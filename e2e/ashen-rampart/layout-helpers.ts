@@ -152,6 +152,11 @@ const problemsOf = async (locator: Locator): Promise<string[]> =>
     for (const el of elements) {
       if (isInline(el) || !(el instanceof HTMLElement)) continue;
       if (el.dataset.scrollAllowed === 'true') continue;
+      // 箱の検査は、実際に中身を切り取る箱（overflow が visible 以外）だけに行う。visible の箱は
+      // absolute の飾りの子まで scroll に含めてしまい、飾りのはみ出しを誤検出する（自己検査のケース2で実測: 43>40）。
+      // visible の箱の中身のはみ出しは、下の文字の検査（ボタン・枠の箱との比較）で拾う
+      const style = getComputedStyle(el);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
       // はみ出しを許した飾り（魔力炉の CooldownBar の bottom:-3px など）は data-overflow-decoration で外す。
       // 箱の検査を overflow で絞ると、button（overflow: visible）の中身のはみ出しを見逃す（検証2回目で実測）
       if (el.dataset.overflowDecoration === 'true') continue;
@@ -171,7 +176,8 @@ const problemsOf = async (locator: Locator): Promise<string[]> =>
       // 文字は、いちばん近いクリップする祖先に加え、いちばん近いボタン（札など）の箱とも比べる。
       // 横並びではどの祖先もクリップしないので、祖先だけでは札の外へ折れた名前を見逃す
       const ownerBox = parent.closest('button, [role="group"] > *');
-      if (ownerBox && ownerBox !== parent && root.contains(ownerBox)) {
+      // 文字の親がボタン自身の場合も、そのボタンの箱と比べる（縦に折れた名前を拾うため）
+      if (ownerBox && root.contains(ownerBox)) {
         const o = ownerBox.getBoundingClientRect();
         const insideOwner =
           text.left >= o.left - TOLERANCE && text.right <= o.right + TOLERANCE &&
