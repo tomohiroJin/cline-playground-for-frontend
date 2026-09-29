@@ -36,10 +36,12 @@
 
 ## この計画で下した判断（設計書に無い具体化。実行前にユーザーに見せる対象ではないが、レビューで争点になりうるもの）
 
-1. **簡略化は1段階**: 設計書 §3.2 は「手順1〜3を同じ順で当てる」だが、いまの `HandArea` は `HAND_NARROW_MAX_WIDTH` 以下で「バッジを隠す」と「2つ目以降の数値を隠す」を同時に行う。段階を分けると CSS のメディアクエリが3段になり検査も3倍になるので、**いまの1段階の簡略化を「狭い」と判定する幅を広げる**形にする。狭いと判定する条件は Task 7 で実測して決める
+1. **簡略化は1段階（本人に確かめてから実行する）**: 設計書 §3.2 は「手順1〜3を同じ順で当てる」だが、いまの `HandArea` は `HAND_NARROW_MAX_WIDTH` 以下で「バッジを隠す」と「2つ目以降の数値を隠す」を同時に行う。段階を分けると CSS のメディアクエリが3段になり検査も3倍になるので、**いまの1段階の簡略化を「狭い」と判定する幅を広げる**形にする。狭いと判定する条件は Task 7 で実測して決める。設計書 §9 は「1280×720 でも手札が簡略化される」を本人に見せる項目にしているので、**この判断は計画を渡すときに本人に確かめる**（承認の範囲を広げて書かない）
 2. **盤面の読み上げの「設置可」を「経路外」に変える**: 設計書 §3.5 は「置けない」を足すとしているが、「設置可」を残すと網目のセルで「設置可 置けない」と矛盾する
-3. **能力表示の最長幅の測定（設計書 §7.4 の `inspect-width.json`）は Task 12 の E2E の中で行う**: 変更前のビルドで支援と高台つきの塔を置くには、配置の台本が要り、Task 12 の台本と同じ仕事になる
+3. **能力表示の最長の測定（設計書 §7.4 の `inspect-width.json`）は変更後のビルドで、折り返した後の高さを測る**: 設計書は「変更前のビルドで折り返さない幅」としているが、情報の列の予算に効くのは折り返した後の高さで、変更前の幅からは予算を直接決められない。支援と高台つきの塔を置く台本は Task 12 に置く（魔力炉を先に置いてマナを作る）。**設計書 §7.4 の表の行を、Task 14 でこの内容に書き換える**
 4. **スクロールを先頭へ戻すのは `StageView` のマウント時**: ステージごとに key で作り直されるので、層が変わるたびにも先頭へ戻る
+6. **既存の testid `ashen-rampart-layout` と `data-header-clearance` は戦闘画面の外枠に残す**（`AshenRampartGame.test.tsx:189` が見ている）。上の帯の左の逃げ 64px も同じ `HEADER_CLEARANCE` から取る
+7. **網目は `::before` でなく子の `span`（`data-mark="blocked"`）に描く**: テスト補助の `appliedCssOf` は疑似要素の宣言を読めない（`applied-css.ts` の `blocksOf` は `.cls{` しか拾わない）。子要素なら既存の補助で実際の CSS を測れる。レーンの印・矢印と同じ作り
 5. **敵の欄の中の並びは DOM では横並びの順**（予告 → 敵 → 続き → 理由 → 拒否理由）。縦1列の並べ替え（設計書 §3.4）は CSS の `order` で行う。読み上げ順は横並びの順になる
 
 ## 止まる分岐（ユーザーに報告して待つ）
@@ -52,17 +54,20 @@
 
 ## 重いテストの扱い
 
-`npm test` の全体は約229秒かかる。サブエージェントは**対象のテストファイルだけ**を `npx jest <path>` で走らせる。全体（`npm test`・`npm run ci`）と E2E はコントローラが走らせる。
+`npm test` の全体は約229秒、`useAshenRampartGame.test.ts` は単独で約69秒かかる。サブエージェントは**対象のテストファイルだけ**を `npx jest <path>` で走らせ、`useAshenRampartGame.test.ts` は必ず `-t` で絞る。**「（コントローラ）」と書いた Step は、サブエージェントが走らせずにコントローラへ返す**: 全体（`npm test`・`npm run ci`）、presentation 全体、`npm ci`、`npm run build`、すべての E2E。
 
-E2E の走らせ方（セッションごとにブラウザを入れ直す）:
+E2E の走らせ方（セッションごとにブラウザを入れ直す。シェルの変数は Bash の呼び出しをまたいで残らないので、**毎回コマンドの中に `PLAYWRIGHT_BROWSERS_PATH=` を書く**）:
 
 ```bash
 cd /workspaces/claym/local/cline-playground-for-frontend
-export PW=/tmp/claude-1000/pw   # スクラッチパッドの下なら何でもよい
-PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright install --only-shell chromium
+PLAYWRIGHT_BROWSERS_PATH=<スクラッチパッド>/pw npx playwright install --only-shell chromium
 npm run build
-CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/<spec>.ts
+CI=1 PLAYWRIGHT_BROWSERS_PATH=<スクラッチパッド>/pw npx playwright test e2e/ashen-rampart/<spec>.ts --retries=0
 ```
+
+`CI=1` は `retries: 2` になり、時刻に依存する不安定さが再試行で隠れる。**検証のときは必ず `--retries=0` を付ける**。以下の Step では `$PW` を `<スクラッチパッド>/pw` の略として書く。
+
+計測（`計測: …` で始まる test）は、**名前を丸ごと `-g` に渡して1本ずつ**走らせる。`-g "計測"` のように広く当てると、保全済みの JSON を後の値で上書きする。
 
 ---
 
@@ -86,7 +91,7 @@ CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/<spec>.t
 | `presentation/HandArea.tsx` | 6枠・簡略化の条件・帯の高さ | 変更 |
 | `presentation/deck-count-text.ts` | 「あと N 枚」の文言（純粋関数） | 新規 |
 | `presentation/DeckCardRow.tsx` / `DeckBuilder.tsx` | 残り枚数・予告の欄・低い画面 | 変更 |
-| `presentation/ExpeditionView.tsx` / `ExpeditionSummary.tsx` / `StartOverlay.tsx` / `OfferChoice.tsx` | 枠・重ね表示・`inert` | 変更 |
+| `presentation/ExpeditionView.tsx` / `ExpeditionSummary.tsx` / `StartOverlay.tsx` | 枠・重ね表示・`inert`（獲得3択の枠は `ExpeditionView` の `OfferLayout`） | 変更 |
 | `presentation/BoardInfoSlot.tsx` | `INSPECT_HINT_TEXT` から凡例を外す・能力表示の折り返し | 変更 |
 | `presentation/InspectPanel.tsx` | 情報の列で折り返す | 変更 |
 | `e2e/ashen-rampart/layout-helpers.ts` | 「画面の中にある」の3条件・開始の手順・計測 | 新規 |
@@ -136,6 +141,40 @@ import * as path from 'path';
 
 export const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
 export const WIDEST_HAND_SEED = '748559145';
+const CLOCK_START = new Date('2026-01-01T00:00:00Z');
+const CLOCK_PAUSE = new Date('2026-01-01T00:00:01Z');
+/** 1 tick（useAshenRampartGame の TICK_INTERVAL_MS） */
+export const TICK_MS = 100;
+
+/**
+ * 時計を n tick 進め、React の描画が追い付くのを待つ（installClock のときだけ使う）
+ * runFor は interval を同期的に回すが、setState の反映は次の描画になる
+ */
+export const advanceTicks = async (page: Page, ticks: number): Promise<void> => {
+  await page.clock.runFor(ticks * TICK_MS);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
+};
+
+/** 手札にその名前の札が来るまで、1秒ずつ時計を進める（最大 maxSeconds 秒） */
+export const waitForCardInHand = async (page: Page, cardName: string, maxSeconds: number): Promise<boolean> => {
+  const card = page.getByRole('group', { name: '手札' }).getByRole('button', { name: new RegExp(`${cardName} コスト`) });
+  for (let second = 0; second <= maxSeconds; second += 1) {
+    if ((await card.count()) > 0) return true;
+    await advanceTicks(page, 10);
+  }
+  return false;
+};
+
+/**
+ * 盤面の敵の種類をその位置で押す（敵のマーカーは role="img"・pointer-events: none で、
+ * セルの子ではなく盤面の直下にある。中心を押すと下のセルに当たる）
+ */
+export const clickEnemyOnBoard = async (page: Page, enemyName: string): Promise<void> => {
+  const marker = page.getByTestId('board-wrapper').getByRole('img', { name: new RegExp(enemyName) }).first();
+  const box = await marker.boundingBox();
+  if (!box) throw new Error(`盤面に${enemyName}がいない`);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+};
 
 export interface Box {
   top: number;
@@ -163,8 +202,10 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
     localStorage.removeItem('ashen-rampart:play-log-v7');
     localStorage.removeItem('ashen-rampart:briefing-seen-v1');
   }, NOTICE_STORAGE_KEY);
-  if (options.installClock) await page.clock.install();
+  // install だけでは時計は実時間で流れ続ける（計画の検証で実測）。止めてから runFor で進める
+  if (options.installClock) await page.clock.install({ time: CLOCK_START });
   await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
+  if (options.installClock) await page.clock.pauseAt(CLOCK_PAUSE);
   const presetName = options.deck ? undefined : (options.preset ?? '速攻型');
   if (presetName) {
     const presetButton = page.getByRole('button', { name: new RegExp(`${presetName} を読み込む`) });
@@ -213,10 +254,15 @@ const problemsOf = async (locator: Locator): Promise<string[]> =>
       }
       return null;
     };
+    // 実際に中身を切り取る箱（overflow が visible 以外）だけを測る。visible の箱で
+    // scroll > client になるのは、はみ出しを許した飾り（魔力炉の CooldownBar の bottom:-3px など）で、
+    // 切れていない（計画の検証で実測: 43/40）
     const elements = [root, ...Array.from(root.querySelectorAll('*'))];
     for (const el of elements) {
       if (isInline(el) || !(el instanceof HTMLElement)) continue;
       if (el.dataset.scrollAllowed === 'true') continue;
+      const own = getComputedStyle(el);
+      if (own.overflowX === 'visible' && own.overflowY === 'visible') continue;
       if (el.scrollWidth > el.clientWidth + TOLERANCE) problems.push(`横に切れている: ${el.outerHTML.slice(0, 80)}`);
       if (el.scrollHeight > el.clientHeight + TOLERANCE) problems.push(`縦に切れている: ${el.outerHTML.slice(0, 80)}`);
     }
@@ -290,7 +336,7 @@ export const screenshotPath = (name: string): string | undefined => {
  * ASHEN_LAYOUT_BEFORE=1 のときだけ動く。出力は ASHEN_LAYOUT_OUT のディレクトリへ書く。
  */
 import { test, expect, type Page } from '@playwright/test';
-import { boxOf, screenshotPath, startExpedition, WIDEST_HAND_SEED, writeArtifact } from './layout-helpers';
+import { advanceTicks, boxOf, screenshotPath, startExpedition, waitForCardInHand, WIDEST_HAND_SEED, writeArtifact } from './layout-helpers';
 
 test.skip(!process.env.ASHEN_LAYOUT_BEFORE, '変更前のビルドでだけ走らせる');
 
@@ -341,16 +387,17 @@ test('変更前の盤面を札3種と魔力炉の配置待ちで撮る', async (
   await startExpedition(page, {
     deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 },
     seed: WIDEST_HAND_SEED,
+    installClock: true,
   });
   const shoot = async (name: string): Promise<void> => {
     const file = screenshotPath(name);
     if (file) await page.getByTestId('board-wrapper').screenshot({ path: file });
   };
   const hand = page.getByRole('group', { name: '手札' });
+  // 開始手札は3枚（INITIAL_HAND_SIZE）なので、目的の札が来るまで時計を進める
   const select = async (cardName: string): Promise<boolean> => {
-    const card = hand.getByRole('button', { name: new RegExp(`${cardName} コスト`) }).first();
-    if ((await card.count()) === 0) return false;
-    await card.click();
+    if (!(await waitForCardInHand(page, cardName, 60))) return false;
+    await hand.getByRole('button', { name: new RegExp(`${cardName} コスト`) }).first().click();
     return true;
   };
   for (const [cardName, file] of [
@@ -363,10 +410,14 @@ test('変更前の盤面を札3種と魔力炉の配置待ちで撮る', async (
       await select(cardName); // 選択を外す
     }
   }
-  // 魔力炉を1つ置いた直後にもう1枚の魔力炉を選ぶと、配置待ちの間の表示になる
-  if (await select('魔力炉')) {
+  // 魔力炉を1つ置いた直後にもう1枚の魔力炉を選ぶと、配置待ちの間の表示になる。
+  // 2枚目は引くまで待つと配置待ちが明けうるので、手札に2枚そろってから置く
+  const reactors = hand.getByRole('button', { name: /魔力炉 コスト/ });
+  for (let second = 0; second < 90 && (await reactors.count()) < 2; second += 1) await advanceTicks(page, 10);
+  if ((await reactors.count()) >= 2) {
+    await reactors.first().click();
     await page.locator('[aria-label*="ここに置ける"]').first().click();
-    await page.waitForTimeout(300);
+    await advanceTicks(page, 1);
     if (await select('魔力炉')) {
       await shoot('2026-09-29-ashen-rampart-iteration7-screen-layout-before-board-reactor-waiting.png');
     }
@@ -374,7 +425,7 @@ test('変更前の盤面を札3種と魔力炉の配置待ちで撮る', async (
 });
 ```
 
-注: 開始手札に目的の札が無い場合は撮れない。撮れなかった画像があれば、Step 4 で `WIDEST_HAND_SEED` 以外のシード（`1`〜`20`）を順に試し、4枚そろうシードを spec に書き直す。
+注: 変更前のビルドにも `page.clock` は効く（ループは `setInterval` だけ）。60秒以内に目的の札が来ないシードなら、`1`〜`20` を順に試して4枚とも撮れるシードに書き直す。
 
 - [ ] **Step 3: 変更前のビルドで走らせる**
 
@@ -382,14 +433,14 @@ test('変更前の盤面を札3種と魔力炉の配置待ちで撮る', async (
 cd /workspaces/claym/local/cline-playground-for-frontend
 git worktree add ../ar-before 05dca9f4
 cp e2e/ashen-rampart/layout-helpers.ts e2e/ashen-rampart/layout-before.spec.ts ../ar-before/e2e/ashen-rampart/
-cd ../ar-before && npm ci && npm run build
+cd ../ar-before && npm ci && npm run build   # （コントローラ）
 ASHEN_LAYOUT_BEFORE=1 ASHEN_LAYOUT_OUT=/workspaces/claym/local/cline-playground-for-frontend/docs/superpowers/specs \
-  CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/layout-before.spec.ts
+  CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/layout-before.spec.ts --retries=0
 ```
 
-（新規ファイルは worktree へコピーするだけで足りる。作業ツリーを退避しない）
-
 Expected: 2 passed。`docs/superpowers/specs/` に JSON 1つと PNG 4つができる。
+
+（新規ファイルは worktree へコピーするだけで足りる。作業ツリーを退避しない）
 
 - [ ] **Step 4: 設計書 §1 の値と比べる**
 
@@ -426,9 +477,9 @@ Expected: `git ls-files` に JSON 1つと PNG 4つが出る。
   - `INFO_COLUMN_WIDTH = 'clamp(320px, 30vw, 480px)'`
   - `BOARD_COLUMNS = 9`・`BOARD_ROWS = 7`・`CELL_MAX_PX = 96`・`BOARD_MAX_PX = 864`・`BOARD_PADDING_PX = 12`
   - `MORE_BELOW_LINE_PX = 20`
-  - `SIDE_BY_SIDE_MIN_WIDTH_PX = 1024`・`LOW_SCREEN_MAX_HEIGHT_PX = 499`
+  - `SIDE_BY_SIDE_MIN_WIDTH_PX = 1024`・`LOW_SCREEN_MIN_SIDE_BY_SIDE_HEIGHT_PX = 500`
   - `MEDIA_SIDE_BY_SIDE = '(min-width: 1024px) and (min-height: 500px) and (orientation: landscape)'`
-  - `MEDIA_LOW = '(max-height: 499px)'`
+  - `MEDIA_LOW = '(max-height: 499.98px)'`
   - `MEDIA_STACKED_NARROW_HAND = '(max-width: 480px)'`
 
 - [ ] **Step 1: 失敗するテストを書く**
@@ -436,9 +487,6 @@ Expected: `git ls-files` に JSON 1つと PNG 4つが出る。
 ```ts
 // layout-constants.test.ts
 import {
-  BOARD_MAX_PX,
-  CELL_MAX_PX,
-  BOARD_COLUMNS,
   HAND_BAND_PX,
   HAND_SLOT_COUNT,
   MEDIA_LOW,
@@ -469,13 +517,9 @@ describe('画面の寸法の定数（画面の寸法の設計書 §3.2・§3.4�
     expect(wide.columns * wide.rows).toBeGreaterThanOrEqual(HAND_SLOT_COUNT);
   });
 
-  it('盤面の上限は1マス 96px × 9列', () => {
-    expect(BOARD_MAX_PX).toBe(CELL_MAX_PX * BOARD_COLUMNS);
-  });
-
-  it('横並びと低い画面の条件は重ならない（高さ 500 を境にする）', () => {
+  it('横並びと低い画面の条件は重ならず、隙間も無い（高さ 500 を境にする）', () => {
     expect(MEDIA_SIDE_BY_SIDE).toContain('min-height: 500px');
-    expect(MEDIA_LOW).toContain('max-height: 499px');
+    expect(MEDIA_LOW).toContain('max-height: 499.98px');
   });
 });
 ```
@@ -534,11 +578,14 @@ export const BOARD_PADDING_PX = 12;
 export const MORE_BELOW_LINE_PX = 20;
 
 export const SIDE_BY_SIDE_MIN_WIDTH_PX = 1024;
-export const LOW_SCREEN_MAX_HEIGHT_PX = 499;
+export const LOW_SCREEN_MIN_SIDE_BY_SIDE_HEIGHT_PX = 500;
 /** 横並び: 幅 1024px 以上・横長・高さ 500px 以上 */
-export const MEDIA_SIDE_BY_SIDE = `(min-width: ${SIDE_BY_SIDE_MIN_WIDTH_PX}px) and (min-height: ${LOW_SCREEN_MAX_HEIGHT_PX + 1}px) and (orientation: landscape)`;
-/** 低い画面: 手札の帯を固定しない */
-export const MEDIA_LOW = `(max-height: ${LOW_SCREEN_MAX_HEIGHT_PX}px)`;
+export const MEDIA_SIDE_BY_SIDE = `(min-width: ${SIDE_BY_SIDE_MIN_WIDTH_PX}px) and (min-height: ${LOW_SCREEN_MIN_SIDE_BY_SIDE_HEIGHT_PX}px) and (orientation: landscape)`;
+/**
+ * 低い画面: 手札の帯を固定しない。上限を 499.98px にするのは、表示倍率で高さが
+ * 499.5px のような端数になったとき、横並びにも低い画面にも入らない隙間を作らないため
+ */
+export const MEDIA_LOW = `(max-height: ${LOW_SCREEN_MIN_SIDE_BY_SIDE_HEIGHT_PX - 0.02}px)`;
 /** 縦1列で手札を2列にする幅 */
 export const MEDIA_STACKED_NARROW_HAND = `(max-width: ${STACKED_HAND_LAYOUT.narrow.maxWidth}px)`;
 ```
@@ -546,7 +593,7 @@ export const MEDIA_STACKED_NARROW_HAND = `(max-width: ${STACKED_HAND_LAYOUT.narr
 - [ ] **Step 4: 走らせて通ることを確かめる**
 
 Run: `npx jest src/features/ashen-rampart/presentation/layout-constants.test.ts`
-Expected: PASS（6件）
+Expected: PASS（5件）。注: この Task の検査は定数の関係を守るだけで、画面の寸法そのものは Task 11〜13 の E2E で測る
 
 - [ ] **Step 5: コミット**
 
@@ -702,10 +749,6 @@ Expected: PASS（3件）
       expect(blockedShadeOver(BOARD_COLORS.path)).toBe(compositeOver(COLORS.dominant, BOARD_COLORS.path, 0.6));
     });
 
-    it('網目の点は撃破の ✕ や射程の斜線と色が違う（形と色の衝突を避ける）', () => {
-      expect(BOARD_COLORS.meshDot).not.toBe(BOARD_COLORS.rangeStripe);
-      expect(BOARD_COLORS.meshDot).not.toBe(COLORS.dangerText);
-    });
   });
 ```
 
@@ -717,7 +760,7 @@ Expected: FAIL（`blockedShadeOver` が無い）
 - [ ] **Step 7: 色を足し、琥珀の縁の定数を外す**
 
 `board-colors.ts`:
-- `BOARD_COLORS` から `placeableHalo` を消し、`meshDot: '#b5aca2'` を足す（コメント: 「置けないセルの網目の点。灰色（承認）。secondary より暗くし、覆いの上で 3:1 を保つ」）
+- `BOARD_COLORS` から `placeableHalo` を消し、`meshDot: compositeOver(COLORS.secondary, COLORS.dominant, MESH_DOT_OPACITY)` を足す（`MESH_DOT_OPACITY = 0.75` を先に定義。コメント: 「置けないセルの網目の点。secondary を基にした灰色（承認）。覆いの上で 3:1 を保つ」）。`BOARD_COLORS` の `as const` はこの値で外れるので、型は `Record<…, string>` の形にしてよい
 - `PLACEABLE_HALO_PX` を消す
 - 次を足す:
 
@@ -735,7 +778,7 @@ export const blockedShadeOver = (background: string): string =>
 ファイル冒頭のコメントの「『置ける』は琥珀の outline が担っているので」を「『置けない』は網目が担うので」に直す。
 
 Run: `npx jest src/features/ashen-rampart/presentation/board-colors.test.ts`
-Expected: PASS。**網目の点のどれかが 3:1 を下回ったら、`meshDot` を明るくする方向にだけ直す**（灰色の範囲で。色相を変えない）。
+Expected: PASS。**網目の点のどれかが 3:1 を下回ったら、`MESH_DOT_OPACITY` を上げる方向にだけ直す**（secondary を基にした灰色のまま。色相を変えない）。
 
 - [ ] **Step 8: 盤面の失敗するテストを書く**
 
@@ -753,10 +796,11 @@ describe('置けないセルの網目（画面の寸法の設計書 §3.5）', (
     expect(Array.from(marked).map((el) => el.getAttribute('data-testid')).sort()).toEqual(['cell-0-0', 'cell-8-3']);
   });
 
-  it('網目のセルは「置けない」と読み上げられ、「ここに置ける」は付かない', () => {
+  it('網目のセルは「置けない」と読み上げられ、経路外のセルは「設置可」と読まれない', () => {
     render(<BoardGrid {...defaultProps} blockedCells={blocked} />);
     expect(screen.getByTestId('cell-8-3')).toHaveAccessibleName(/置けない/);
-    expect(screen.getByTestId('cell-8-3')).not.toHaveAccessibleName(/ここに置ける/);
+    expect(screen.getByTestId('cell-1-1')).toHaveAccessibleName(/経路外/);
+    expect(screen.getByTestId('cell-1-1')).not.toHaveAccessibleName(/設置可/);
   });
 
   it('置けるセルに琥珀の縁取りと黒い縁が無い', () => {
@@ -766,11 +810,19 @@ describe('置けないセルの網目（画面の寸法の設計書 §3.5）', (
     expect(appliedValueOf(placeable, 'box-shadow') ?? 'none').toBe('none');
   });
 
-  it('網目のセルは実際に網目の点の色と覆いを描く', () => {
+  it('網目のセルは実際に網目の点の色と覆いを描く（子の印の実際の CSS）', () => {
     render(<BoardGrid {...defaultProps} blockedCells={blocked} />);
-    const css = appliedCssOf(screen.getByTestId('cell-8-3'));
+    const mesh = screen.getByTestId('cell-8-3').querySelector('[data-mark="blocked"]');
+    expect(mesh).not.toBeNull();
+    const css = appliedCssOf(mesh!);
     expect(css).toContain(BOARD_COLORS.meshDot);
     expect(css).toContain('radial-gradient');
+    expect(css).toContain(BLOCKED_SHADE_COLOR);
+  });
+
+  it('置けるセルには網目の印が無い', () => {
+    render(<BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} blockedCells={blocked} />);
+    expect(screen.getByTestId('cell-1-1').querySelector('[data-mark="blocked"]')).toBeNull();
   });
 
   it('blockedCells を渡さなければ網目は0個', () => {
@@ -780,7 +832,7 @@ describe('置けないセルの網目（画面の寸法の設計書 §3.5）', (
 });
 ```
 
-（import に `appliedCssOf` を足す）
+（import に `appliedCssOf` と `BLOCKED_SHADE_COLOR` を足す）
 
 - [ ] **Step 9: 走らせて失敗を確かめる**
 
@@ -792,31 +844,29 @@ Expected: FAIL（`data-blocked` が無い・`経路外` が無い）
 `BoardGrid.tsx`:
 - import から `PLACEABLE_HALO_PX` を消し、`BLOCKED_SHADE_OPACITY` を足す
 - `Cell` の `outline`・`outline-offset`・`box-shadow` の3つを消す。`cursor` と `::after`（タッチの拡張）は残す
-- `Cell` に `$blocked: boolean` を足し、次を足す:
+- 網目は子の `span` に描く（この計画の判断7）:
 
 ```ts
-  /* 置けないセル: 暗い覆い（補助）と灰色の点の網目（主）を重ねる（画面の寸法の設計書 §3.5）。
-     点の大きさと間隔はセルの幅に比例させる（25% ごとに1点） */
-  ${({ $blocked }) =>
-    $blocked
-      ? `
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background-color: rgba(26, 22, 20, ${BLOCKED_SHADE_OPACITY});
-      background-image: radial-gradient(circle, ${BOARD_COLORS.meshDot} 18%, transparent 20%);
-      background-size: 25% 25%;
-    }
-  `
-      : ''}
+/**
+ * 置けないセルの印（反復7 画面の寸法・設計書 §3.5）
+ *
+ * 暗い覆い（補助）と灰色の点の網目（主）を重ねる。点の大きさと間隔はセルの幅に比例させる
+ * （25% ごとに1点）。覆いは背景色、点は背景画像にする（opacity で覆いを薄くすると点も薄くなる）
+ */
+const BlockedMesh = styled.span`
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: ${BLOCKED_SHADE_COLOR};
+  background-image: radial-gradient(circle, ${BOARD_COLORS.meshDot} 18%, transparent 20%);
+  background-size: 25% 25%;
+`;
 ```
 
-（`rgba(26, 22, 20, …)` は `COLORS.dominant` の `#1a1614`。定数から作るなら `hexToRgb` が `contrast.ts` にあれば使う。無ければこの行の上にコメントで対応を書く）
+`board-colors.ts` に `alphaHexOf = (alpha: number): string => Math.round(alpha * 255).toString(16).padStart(2, '0')` と `export const BLOCKED_SHADE_COLOR = COLORS.dominant + alphaHexOf(BLOCKED_SHADE_OPACITY)` を足す（8桁の16進色。styled-components はそのまま出す）
 - `Props` に `blockedCells?: readonly CellPos[]` を足し、既定値 `[]`
 - ラベルの `isPath ? '経路' : '設置可'` を `isPath ? '経路' : '経路外'` にし、`blocked ? '置けない' : ''` を `highlighted` の後に足す
-- `<Cell … data-blocked={blocked ? 'true' : 'false'} $blocked={blocked}>`
+- `<Cell … data-blocked={blocked ? 'true' : 'false'}>` の子の先頭に `{blocked && <BlockedMesh data-mark="blocked" aria-hidden="true" />}`（レーンの印・矢印より前に置き、印が網目の上に出るようにする。網目のセルに設置物は無いので `MAX_CELL_MARKS` の数に影響しない）
 - ファイル冒頭のコメント「カード選択中は『置けるマスだけ』を琥珀でハイライトし」を「カード選択中は置けないマスに網目を重ねる（反復7 画面の寸法 §3.5）」に直す
 
 Run: `npx jest src/features/ashen-rampart/presentation/BoardGrid.test.tsx`
@@ -828,8 +878,6 @@ Expected: PASS
 
 ```ts
   describe('置けないセル（画面の寸法の設計書 §3.5）', () => {
-    const allReactors = (): string[] => Array.from({ length: 12 }, () => 'reactor');
-
     it('配置の要る札を選ぶと、置けないセルが返り、置けるセルとは重ならない', () => {
       const { result } = renderHook(() => useAshenRampartGame({ cards: swiftCards(), seed: 1 }));
       const index = result.current.state.deck.hand.findIndex((id) => placementKindOf(getCardDefinition(id)) !== 'none');
@@ -839,18 +887,27 @@ Expected: PASS
       expect(result.current.blockedCells.some((c) => open.has(`${c.x},${c.y}`))).toBe(false);
     });
 
-    it('札を選んでいないとき・一時停止中は置けないセルが0個', () => {
+    it('札を選んでいないときは置けないセルが0個', () => {
       const { result } = renderHook(() => useAshenRampartGame({ cards: swiftCards(), seed: 1 }));
-      expect(result.current.blockedCells).toEqual([]);
-      act(() => result.current.togglePause());
-      act(() => result.current.selectCard(0));
       expect(result.current.blockedCells).toEqual([]);
     });
 
     it('魔力炉の配置待ちの間は、置けるセルを見せず、斜線は配置待ちの前と同じ', () => {
-      const { result } = renderHook(() => useAshenRampartGame({ cards: allReactors(), seed: 1 }));
-      act(() => result.current.selectCard(0));
+      // 手札に魔力炉2枚を直接入れた状態から始める（魔力炉は同名3枚までなので、
+      // 12枚の魔力炉のデッキは validateDeck で落ちる。計画の検証 C4）。
+      // 城下（prov-t3-a）の台本には射程持ちの敵がいるので、斜線は空にならない
+      const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+      const initialState = createCombatState(
+        { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
+        castleTown.waves
+      );
+      const { result } = renderHook(() =>
+        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: PLAINS_MAP, initialState })
+      );
+      const reactorIndex = () => result.current.state.deck.hand.findIndex((id) => id === 'reactor');
+      act(() => result.current.selectCard(reactorIndex()));
       const threatBefore = result.current.threatenedCells;
+      expect(threatBefore.length).toBeGreaterThan(0);
       const first = result.current.visiblePlaceableCells[0];
       expect(first).toBeDefined();
       act(() => result.current.clickCell(first!));
@@ -858,7 +915,7 @@ Expected: PASS
         jest.advanceTimersByTime(TICK_INTERVAL_MS);
       });
       expect(result.current.state.placeCooldown).toBeGreaterThan(0);
-      act(() => result.current.selectCard(0));
+      act(() => result.current.selectCard(reactorIndex()));
       expect(result.current.visiblePlaceableCells).toEqual([]);
       expect(result.current.blockedCells).toHaveLength(PLAINS_MAP.width * PLAINS_MAP.height - 1);
       expect(result.current.threatenedCells).toEqual(threatBefore);
@@ -866,7 +923,10 @@ Expected: PASS
   });
 ```
 
-注: 3つ目は既定の台本に射程持ちの敵がいないと `threatBefore` が空になり、斜線の検査が空虚になる。**`expect(threatBefore.length).toBeGreaterThan(0)` を `const threatBefore` の直後に足し、赤ならこの表明の対象を「射程持ちの敵が出る台本」に変える方法をコントローラに報告する**（`useAshenRampartGame` に `initialState` を渡せる。`StageView` がそうしている）。
+注:
+- import に `PROVISIONAL_STAGES`（`../domain/expedition/stage-pool`）と `createCombatState`（`../domain/combat/combat-state`）を足す
+- `initialState` から始めたとき、カウントダウン（`COUNTDOWN_TICKS`）の間に配置が反映されるかを先に確かめる（`grep -n "COUNTDOWN_TICKS" src/features/ashen-rampart/domain/combat/step-tick.ts`）。反映されなければ `clickCell` の前に `jest.advanceTimersByTime(TICK_INTERVAL_MS * COUNTDOWN_TICKS)` を入れる
+- 一時停止中に0個になることは、`togglePause` が選択を消す（`useAshenRampartGame.ts:629`）ので、フックのテストでは実装の分岐を測れない。純粋関数のテスト（`isPlacing: false`）で測る
 
 - [ ] **Step 12: 走らせて失敗を確かめる**
 
@@ -879,8 +939,9 @@ Expected: FAIL（`blockedCells` が undefined）
 
 ```ts
   // 配置の要る札を選んでいる間（反復7 画面の寸法 §3.5）。斜線と網目の条件をここに揃える
-  const selectedCard =
-    selectedIndex === null || isPaused ? undefined : getCardDefinition(state.deck.hand[selectedIndex] ?? '');
+  // getCardDefinition は未知の id で例外を投げる（card-pool.ts）ので、手札に無い添字は先に外す
+  const selectedCardId = selectedIndex === null || isPaused ? undefined : state.deck.hand[selectedIndex];
+  const selectedCard = selectedCardId === undefined ? undefined : getCardDefinition(selectedCardId);
   const isPlacing = selectedCard !== undefined && placementKindOf(selectedCard) !== 'none';
   // 魔力炉の配置待ちは domain の placeableCells が見ない（step-tick.ts の canPlaceAt）。
   // placeableCells は較正のシミュレーションも使うので、見せ方だけをここで変える
@@ -899,16 +960,14 @@ Expected: FAIL（`blockedCells` が undefined）
   const threatenedCells: readonly CellPos[] = isPlacing ? reachCells : [];
 ```
 
-注: `getCardDefinition('')` が例外を投げるなら、`state.deck.hand[selectedIndex]` が undefined のときは `undefined` にする三項演算子に書き換える（先に `grep -n "export const getCardDefinition" -A6 ../domain/cards/card-pool.ts` で確かめる）。
-
 戻り値に `visiblePlaceableCells: mask.visiblePlaceable` と `blockedCells: mask.blocked` を足す。import に `placementMaskOf` を足す。
 
 `StageView.tsx` の `BoardGrid` に `placeableCells={game.visiblePlaceableCells}` と `blockedCells={game.blockedCells}` を渡す。
 
 - [ ] **Step 14: 走らせて通ることを確かめる**
 
-Run: `npx jest src/features/ashen-rampart/presentation/useAshenRampartGame.test.ts src/features/ashen-rampart/presentation/BoardGrid.test.tsx src/features/ashen-rampart/presentation/StageView.test.tsx`
-Expected: PASS
+Run: `npx jest src/features/ashen-rampart/presentation/useAshenRampartGame.test.ts -t "置けないセル|置けるマス|一時停止中は配置できない"` と `npx jest src/features/ashen-rampart/presentation/BoardGrid.test.tsx src/features/ashen-rampart/presentation/StageView.test.tsx`
+Expected: PASS（`useAshenRampartGame.test.ts` の全体はコントローラが Task 10 Step 5 でまとめて走らせる）
 
 - [ ] **Step 15: 開始説明の文言**
 
@@ -947,51 +1006,69 @@ git commit -m "feat(ashen-rampart): 置けないセルに網目を重ね、魔�
  * E2E: 置けないセルの網目の撮影（画面の寸法の設計書 §3.5・§7.3 の1）
  *
  * 本人に見せる画像を作るだけで、表明は撮れたことだけ。ASHEN_LAYOUT_OUT が要る。
- * reactor-on-path は、魔力炉を選択中で経路の上に雑兵と群れがいる盤面（灰色の敵と網目の見分け）。
+ * 灰色の敵と網目の見分けを見るため、魔力炉を選択中で経路に雑兵がいる盤面と、
+ * 群れがいる盤面を別々に撮る（無配置では雑兵は tick 約200 で砦に届き、群れは tick 350 から。同時にはいない）。
  */
 import { test, expect } from '@playwright/test';
-import { screenshotPath, startExpedition, WIDEST_HAND_SEED } from './layout-helpers';
+import { advanceTicks, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
 
-test('網目を札3種と、灰色の敵が経路にいる魔力炉で撮る', async ({ page }) => {
+/** 層1 で涸れ沢（prov-t1-b。1波目 雑兵・2波目 群れ）を引くシード。下の注の手順で探して書く */
+const DRY_CREEK_SEED = 'ここに探したシードを書く';
+
+test('網目を札3種と、灰色の敵（雑兵・群れ）が経路にいる魔力炉で撮る', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await startExpedition(page, { deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 }, seed: WIDEST_HAND_SEED });
+  await startExpedition(page, { deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 }, seed: DRY_CREEK_SEED, installClock: true });
+  await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText('涸れ沢');
   const hand = page.getByRole('group', { name: '手札' });
   const board = page.getByTestId('board-wrapper');
   const shots: string[] = [];
   const shoot = async (file: string): Promise<void> => {
     const target = screenshotPath(`2026-09-29-ashen-rampart-iteration7-screen-layout-mesh-${file}.png`);
-    if (target) {
-      await board.screenshot({ path: target });
-      shots.push(file);
-    }
+    if (!target) return;
+    await board.screenshot({ path: target });
+    shots.push(file);
+  };
+  const toggle = async (cardName: string): Promise<boolean> => {
+    if (!(await waitForCardInHand(page, cardName, 30))) return false;
+    await hand.getByRole('button', { name: new RegExp(`${cardName} コスト`) }).first().click();
+    return true;
   };
   for (const [cardName, file] of [['弩砲', 'guard'], ['棘罠', 'trap']] as const) {
-    const card = hand.getByRole('button', { name: new RegExp(`${cardName} コスト`) }).first();
-    if ((await card.count()) === 0) continue;
-    await card.click();
-    await shoot(file);
-    await card.click();
+    if (await toggle(cardName)) {
+      await shoot(file);
+      await toggle(cardName);
+    }
   }
-  // 雑兵（北）が経路に出るまで待ってから魔力炉を選ぶ（層1 の最初の波は雑兵）
-  await expect(page.locator('[data-testid^="enemy-marker"]').first()).toBeVisible({ timeout: 30_000 });
-  const reactor = hand.getByRole('button', { name: /魔力炉 コスト/ }).first();
-  if ((await reactor.count()) > 0) {
-    await reactor.click();
-    await shoot('reactor-on-path');
+  // 雑兵が経路にいる時点（北レーン・tick 60〜180）
+  await advanceTicks(page, 100);
+  await expect(board.getByRole('img', { name: /雑兵/ }).first()).toBeVisible();
+  if (await toggle('魔力炉')) {
+    await shoot('reactor-with-grunt');
+    await toggle('魔力炉');
   }
-  expect(shots.length).toBeGreaterThan(0);
+  // 群れが経路にいる時点（2波目 tick 350〜）
+  await advanceTicks(page, 280);
+  await expect(board.getByRole('img', { name: /群れ/ }).first()).toBeVisible();
+  if (await toggle('魔力炉')) await shoot('reactor-with-swarm');
+  expect(shots).toEqual(expect.arrayContaining(['reactor-with-grunt', 'reactor-with-swarm']));
 });
 ```
 
-注: 敵のマーカーの `data-testid` は `EnemyMarker.tsx` で確かめる（`grep -n "data-testid" src/features/ashen-rampart/presentation/EnemyMarker.tsx`）。違えばその値に合わせる。群れが写らない場合は、層1 の群れの台本（`prov-t1-b`「涸れ沢」）を引くシードを `1`〜`50` から探し（開始時の予告に「群れ」が出るもの）、`seed` を差し替える。
+注:
+- `DRY_CREEK_SEED` は、構築画面でシードを入れて開始し、遠征の帯のステージ名が「涸れ沢（暫定）」になるものを `1`〜`50` から探して定数に書く（`stage-draw.ts` の抽選は層ごとに1回なので、層1 のステージはシードで決まる。`drawStages` を node で回して探してもよい）。定数を書き換えずに走らせると、上の `toContainText('涸れ沢')` で赤になる
+- 敵のマーカーは `role="img"`・`aria-label` が敵の名前（`EnemyMarker.tsx`）。`data-testid` は無い
+- `waitForCardInHand` も時計を進めるので、雑兵と群れの時点が合わなければ、各 `advanceTicks` の前に `toggle` で待った tick を差し引く（手札が来るまでの待ちは最大30秒＝300 tick なので、その場合は先に魔力炉を手札にそろえてから時点を合わせる）
+- ファイル名は `mesh-reactor-on-path` を `mesh-reactor-with-grunt` と `mesh-reactor-with-swarm` の2枚に分けた。設計書 §7.4 の表は Task 14 で書き換える
 
 - [ ] **Step 2: 撮る**
 
+（コントローラ）
+
 ```bash
 npm run build
-ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/mesh-photos.spec.ts
+ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/mesh-photos.spec.ts --retries=0
 git add e2e/ashen-rampart/mesh-photos.spec.ts docs/superpowers/specs/*screen-layout-mesh-*
 git ls-files docs/superpowers/specs | grep screen-layout-mesh
 git commit -m "test(ashen-rampart): 置けないセルの網目を撮って保全する"
@@ -1001,7 +1078,7 @@ git commit -m "test(ashen-rampart): 置けないセルの網目を撮って保�
 
 順番を守る（設計書 §7.3 の1。先に新しい画像を見せると記憶が上書きされる）:
 1. Task 1 の `before-board-guard.png` と `before-board-reactor-waiting.png` を見せ、「以前『置けないっぽい黒い表示』と言っていたのは、この画像のどこですか」と開いた形で聞く。答えを本人の言葉のまま設計書 §3.5 に追記する
-2. `mesh-guard.png`・`mesh-trap.png`・`mesh-reactor-on-path.png` を見せ、「置けない場所と置ける場所は見分けられますか。灰色の敵と網目は区別できますか」と聞く
+2. `mesh-guard.png`・`mesh-trap.png`・`mesh-reactor-with-grunt.png`・`mesh-reactor-with-swarm.png` を見せ、「置けない場所と置ける場所は見分けられますか。灰色の敵と網目は区別できますか」と聞く
 3. **見分けられない・区別できないと言われたら止める。** 網目の色か形を変える案（例: 点を明るい灰に・点を斜めの格子に）を2〜3個持って行き、選んでもらう。私の判断で変えない
 
 Expected: 本人が「見分けられる」と答えたことを設計書に記録してコミット（`docs(ashen-rampart): 網目の見え方を本人に確かめた記録を残す`）してから Task 5 に進む。
@@ -1198,8 +1275,9 @@ Expected: PASS
 - テスト: `grep -rn "凡例\|の能力を見る\|EnemyLegend" src/features/ashen-rampart` で残りを探し、凡例のボタンを押している単体テストは盤面の敵セルから開く形に直すか、凡例の入口のテストなら消す（`source: 'legend'` のログのテストは型の互換として残す。設計書 §6.1）
 - 文言のテストを足す（`BoardInfoSlot.test.tsx` と開始説明のテスト）: `expect(INSPECT_HINT_TEXT).not.toContain('凡例')`・開始説明に「凡例」が無い
 
-Run: `npx jest src/features/ashen-rampart/presentation`
-Expected: PASS（`useAshenRampartGame.test.ts` は重いので `-t` で絞らない。この1回はコントローラが走らせてもよい）
+Run（サブエージェント）: `npx jest src/features/ashen-rampart/presentation/StageEnemyList.test.tsx src/features/ashen-rampart/presentation/BoardInfoSlot.test.tsx src/features/ashen-rampart/presentation/StartOverlay.test.tsx src/features/ashen-rampart/presentation/InspectPanel.test.tsx src/features/ashen-rampart/presentation/StageView.test.tsx`
+Run（コントローラ）: `npx jest src/features/ashen-rampart/presentation`
+Expected: PASS
 
 - [ ] **Step 6: コミット**
 
@@ -1228,7 +1306,7 @@ git commit -m "feat(ashen-rampart): 凡例をこのステージの敵の一覧�
   - `WavePreviewLine: React.FC<{ state: Pick<CombatState, 'waves' | 'tick'> }>`（`data-testid="info-preview"`）
   - `LifeLossReasonLine: React.FC<{ reason?: string }>`（`data-testid="life-loss-reason-slot"`）
   - `DANGER_LIFE`（`RunStatusBar.tsx` から export。`BattleTopBand` が使う）
-  - `StageView` の DOM の testid: `battle-screen`・`battle-top-band`・`board-side`・`board-wrapper`・`info-column`・`info-preview`・`info-enemies`（Task 8 で中身をスクロールにする）・`info-more-below`（Task 8）・`life-loss-reason-slot`・`board-info-slot`・`low-screen-hint`
+  - `StageView` の DOM の testid: `ashen-rampart-layout`（外枠。`data-header-clearance` も残す）・`battle-top-band`・`board-side`・`board-wrapper`・`info-column`・`info-preview`・`info-enemies`（Task 8 で中身をスクロールにする）・`info-more-below`（Task 8）・`life-loss-reason-slot`・`board-info-slot`・`low-screen-hint`
   - `INSPECT_WRAP_SLOT_PX = 104`（情報の列の拒否理由／能力表示の枠。`layout-constants.ts`）
 
 - [ ] **Step 1: 状態帯を分けるテストを書く**
@@ -1265,8 +1343,8 @@ it('遠征の帯・ライフ・危険・シード・一時停止を1つの帯に
 ```tsx
 describe('戦闘画面の骨組み（画面の寸法の設計書 §3.2）', () => {
   it('上の帯・盤面の側・情報の列・手札の帯の順に並ぶ', () => {
-    renderStage();
-    const screenEl = screen.getByTestId('battle-screen');
+    renderStage(initial, false);
+    const screenEl = screen.getByTestId('ashen-rampart-layout');
     const order = Array.from(screenEl.querySelectorAll('[data-testid]'))
       .map((el) => el.getAttribute('data-testid'))
       .filter((id) => ['battle-top-band', 'board-side', 'info-column', 'hand-band'].includes(id ?? ''));
@@ -1274,27 +1352,27 @@ describe('戦闘画面の骨組み（画面の寸法の設計書 §3.2）', () =
   });
 
   it('情報の列は DOM で 予告 → 敵 → 続き → 理由 → 拒否理由 の順', () => {
-    renderStage();
+    renderStage(initial, false);
     const column = screen.getByTestId('info-column');
     const ids = Array.from(column.children).map((el) => el.getAttribute('data-testid'));
     expect(ids).toEqual(['info-preview', 'info-enemies', 'info-more-below', 'life-loss-reason-slot', 'board-info-slot']);
   });
 
   it('決着の表示は盤面の枠の子として描かれる', () => {
-    renderStage({ initialState: settledState('won') });
+    renderStage(wonState, false);
     const wrapper = screen.getByTestId('board-wrapper');
     expect(within(wrapper).getByRole('button', { name: /獲得へ進む|遠征の結果へ/ })).toBeInTheDocument();
   });
 
   it('マウント時に文書の先頭へ戻す（デッキ構成のスクロール位置を持ち越さない）', () => {
     const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-    renderStage();
+    renderStage(initial, false);
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
     scrollTo.mockRestore();
   });
 
   it('低い画面の案内を2種類とも持つ（出し分けは CSS。E2E で測る）', () => {
-    renderStage();
+    renderStage(initial, false);
     const hint = screen.getByTestId('low-screen-hint');
     expect(hint).toHaveTextContent('画面を縦にすると盤面と手札を同時に見られます');
     expect(hint).toHaveTextContent('ウィンドウの高さを 500px 以上にすると盤面と手札を同時に見られます');
@@ -1302,7 +1380,7 @@ describe('戦闘画面の骨組み（画面の寸法の設計書 §3.2）', () =
 });
 ```
 
-注: `settledState('won')` は `outcome: 'won'` の `CombatState`。既存の `StageView.test.tsx` に決着を作る補助があればそれを使う（`grep -n "outcome" StageView.test.tsx`）。無ければ `createCombatState(...)` の戻り値に `{ ...state, outcome: 'won' as const }` を重ねる。`hand-band` は Task 7 で `HandArea` に付けるので、**この Task では `HandArea` の `Bar` に `data-testid="hand-band"` だけ先に足す**。
+注: `initial` と `wonState` は `StageView.test.tsx` にある既存の定義（ファイル冒頭の `initial` と、決着のテストの `wonState`）を使う。`wonState` がテストの中のローカル変数なら、ファイルの先頭へ移す。`hand-band` は Task 7 で `HandArea` に付けるので、**この Task では `HandArea` の `Bar` に `data-testid="hand-band"` だけ先に足す**。
 
 - [ ] **Step 3: 走らせて失敗を確かめる**
 
@@ -1549,7 +1627,7 @@ const HandAreaSlot = styled.div`
 JSX（`return` の中身）:
 
 ```tsx
-    <Screen data-testid="battle-screen">
+    <Screen data-testid="ashen-rampart-layout" data-header-clearance={HEADER_CLEARANCE}>
       <TopArea>
         <BattleTopBand
           banner={banner}
@@ -1596,10 +1674,12 @@ JSX（`return` の中身）:
 
 `ExpeditionView.tsx` は変えない（`banner` はそのまま `StageView` に渡る）。
 
+`BoardGrid.tsx` の `Frame` から `max-width: 720px;` を外す（盤面の上限は `BoardWrapper` の 864px が代わる。設計書 §3.2）。コメントも直す。
+
 - [ ] **Step 7: 走らせて通ることを確かめる**
 
-Run: `npx jest src/features/ashen-rampart/presentation/StageView.test.tsx src/features/ashen-rampart/presentation/BattleTopBand.test.tsx src/features/ashen-rampart/presentation/RunStatusBar.test.tsx src/features/ashen-rampart/presentation/InspectPanel.test.tsx src/features/ashen-rampart/presentation/BoardInfoSlot.test.tsx src/features/ashen-rampart/presentation/ExpeditionView.test.tsx`
-Expected: PASS
+Run: `npx jest src/features/ashen-rampart/presentation/StageView.test.tsx src/features/ashen-rampart/presentation/BattleTopBand.test.tsx src/features/ashen-rampart/presentation/RunStatusBar.test.tsx src/features/ashen-rampart/presentation/InspectPanel.test.tsx src/features/ashen-rampart/presentation/BoardInfoSlot.test.tsx src/features/ashen-rampart/presentation/ExpeditionView.test.tsx src/features/ashen-rampart/presentation/AshenRampartGame.test.tsx src/features/ashen-rampart/presentation/BoardGrid.test.tsx`
+Expected: PASS。`AshenRampartGame.test.tsx:189`（`ashen-rampart-layout` の `data-header-clearance`）が通ることを確かめる
 
 - [ ] **Step 8: 型と lint**
 
@@ -1641,14 +1721,21 @@ describe('手札の帯の枠（画面の寸法の設計書 §3.2・§3.4）', ()
     expect(appliedCssOf(cards)).toContain(`repeat(${HAND_SLOT_COUNT}, minmax(0, 1fr))`);
   });
 
-  it('簡略化の条件は 480px 以下だけでなく、横並びと縦1列の狭い幅にも効く', () => {
-    expect(MEDIA_HAND_COMPACT).toContain(`max-width: ${HAND_COMPACT_STACKED_MAX_WIDTH_PX}px`);
-    expect(MEDIA_HAND_COMPACT).toContain(`max-width: ${HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX}px`);
+  it('属性バッジは MEDIA_HAND_COMPACT のメディアクエリの中で隠れ、480px の古い条件は残らない', () => {
+    render(<HandArea {...propsWithHand(6)} />);
+    const badges = document.querySelector('[data-hand-badges="true"]');
+    expect(badges).not.toBeNull();
+    const className = Array.from(badges!.classList).find((name) => document.querySelector('style')?.textContent?.includes(`.${name}`));
+    const css = Array.from(document.querySelectorAll('style')).map((el) => el.textContent ?? '').join('');
+    const mediaBlock = css.slice(css.indexOf(`@media ${MEDIA_HAND_COMPACT}{`));
+    expect(css.indexOf(`@media ${MEDIA_HAND_COMPACT}{`)).toBeGreaterThanOrEqual(0);
+    expect(mediaBlock).toContain(`.${className}{display:none;}`);
+    expect(css).not.toContain('max-width: 480px){.' + className);
   });
 });
 ```
 
-注: `propsWithHand(n)` は既存の `HandArea.test.tsx` の props の作り方に合わせる（`grep -n "createCombatState\|hand:" HandArea.test.tsx`）。6枚の手札は `['reactor', 'ballista', 'ballista', 'cannon-tower', 'cannon-tower', 'piercer']` を `hand` に直接入れる。`appliedCssOf` はメディアクエリの中の宣言も返すので、`repeat(6, …)` が横並びのメディアクエリの中にあることまでは測れない（寸法は E2E で測る）。
+注: `Badges` に `data-hand-badges="true"` を足す（Step 4）。styled-components が出す CSS の空白の入り方（`{display:none;}` か `{display: none;}` か）は、Step 2 で失敗させたときの実際の `<style>` を見て表明を合わせる（期待値を実物に合わせるのはこの書式だけ）。`propsWithHand(n)` は既存の `HandArea.test.tsx` の props の作り方に合わせる（`grep -n "createCombatState\|hand:" HandArea.test.tsx`）。6枚の手札は `['reactor', 'ballista', 'ballista', 'cannon-tower', 'cannon-tower', 'piercer']` を `hand` に直接入れる。`appliedCssOf` はメディアクエリの中の宣言も返すので、`repeat(6, …)` が横並びのメディアクエリの中にあることまでは測れない（寸法は E2E で測る）。
 
 - [ ] **Step 2: 走らせて失敗を確かめる**
 
@@ -1704,62 +1791,113 @@ const Cards = styled.div`
 
 - `Card` の `min-width: 112px` を `min-width: 0` にし、`CardSlot` に `min-width: 0` を足す（格子の枠より広がらないように。中身が切れていないかは E2E の条件2で測る）
 - `CardHead` に `min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;` は**付けない**（名前は削らない約束。切れたら E2E で赤になるのが正しい）
-- `<Cards role="group" aria-label="手札" data-slot-count={HAND_SLOT_COUNT}>`
+- `<Cards role="group" aria-label="手札" data-slot-count={HAND_SLOT_COUNT}>`、`<Badges data-hand-badges="true">`
 
 - [ ] **Step 5: 走らせて通ることを確かめる**
 
 Run: `npx jest src/features/ashen-rampart/presentation/HandArea.test.tsx`
 Expected: PASS。既存の「`HAND_NARROW_MAX_WIDTH` 以下で隠す」を測るテストがあれば `MEDIA_HAND_COMPACT` に合わせて直す。
 
-- [ ] **Step 6: 閾値と札の段の高さを実測する**
+- [ ] **Step 6: 6枚の手札の固定値を探す**
+
+`src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts` を作る。**環境変数で止める**（`jest.config.js` に manual の除外は無い。既存の `axis-demand-gate.manual.test.ts` と同じ作り）:
+
+```ts
+/**
+ * E2E の固定値を探す（ASHEN_RAMPART_E2E_FIXTURES=1 のときだけ走る）
+ *
+ * デッキは札の**名前**をキーにし、その挿入順で配列を組む。E2E はこの順で ＋ を押し
+ * （DeckBuilder は押した順に配列へ足す）、山札は配列の順を元にシャッフルするので、
+ * 順が違うと同じシードでも手札が変わる。
+ */
+const describeIfEnabled = process.env.ASHEN_RAMPART_E2E_FIXTURES === '1' ? describe : describe.skip;
+```
+
+1つ目の `it`（名前に「6枚」を含める）:
+1. デッキ = `{ 弩砲: 3, 徹甲弩: 3, 火砲台: 3, 魔力炉: 3 }`（名前 → id は `CARD_IDS` と `getCardDefinition(id).name` で引く）。`validateDeck` が通らなければ**止めて報告**（止まる分岐）
+2. シード 1〜10,000 について、`startExpedition(cards, seed, createSeededRandom)` → `startStage(...)` で層1 の戦闘状態を作り（`StageView.test.tsx` 冒頭と同じ）、行動なしで `stepTick` を回す。**開始手札（3枚）に魔力炉が無いシードに限り**、`state.deck.hand.length === 6` になった最初の tick を記録する（6枚目が魔力炉になり、最も幅の広い5枚がそろう）。敗北より先に6枚にならなければ次のシード。見つからなければ**止めて報告**
+3. `e2e/ashen-rampart/fixtures/six-card-hand.json` に `{ deck, seed, ticksToSixCards }` を書く
+
+`stepTick` の呼び方は `application/simulation/expedition-simulation.ts` を読んで合わせる。
+
+（コントローラ）`ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "6枚"`
+
+- [ ] **Step 7: 閾値と札の段の高さを実測する**
+
+**閾値を仮に置く前の状態で測る**: Step 3 の2つの閾値を一時的に `0` にし（簡略化が効かない）、ビルドして測る。札の段の高さは `grid-auto-rows` で固定されるので、**札のボタンの `scrollHeight`・`scrollWidth` と `clientHeight`・`clientWidth`** を測る。
 
 `e2e/ashen-rampart/screen-layout.spec.ts` を作り、次の計測だけを先に入れる（Task 11 で表明を足していく）:
 
 ```ts
 import { test, expect } from '@playwright/test';
-import { startExpedition, writeArtifact } from './layout-helpers';
+import * as fs from 'fs';
+import * as path from 'path';
+import { advanceTicks, startExpedition, writeArtifact } from './layout-helpers';
 
-const WIDEST_DECK = { 弩砲: 3, 徹甲弩: 3, 火砲台: 3, 魔力炉: 3 };
+const sixCardHand = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'fixtures', 'six-card-hand.json'), 'utf8')
+) as { deck: Record<string, number>; seed: string; ticksToSixCards: number };
 
-test('計測: 最も幅の広い札の中身の幅と、札の段の高さ', async ({ page }) => {
+const measureHand = async (page: import('@playwright/test').Page, widths: readonly number[]) => {
   const rows: unknown[] = [];
-  for (const viewport of [
-    { width: 1280, height: 720 }, { width: 1400, height: 720 }, { width: 1024, height: 720 },
-    { width: 700, height: 800 }, { width: 600, height: 800 }, { width: 360, height: 740 },
-  ]) {
+  for (const width of widths) {
+    const viewport = { width, height: width >= 1024 ? 720 : 900 };
     await page.setViewportSize(viewport);
-    await startExpedition(page, { deck: WIDEST_DECK, seed: '1' });
+    await startExpedition(page, { deck: sixCardHand.deck, seed: sixCardHand.seed, installClock: true });
+    await advanceTicks(page, sixCardHand.ticksToSixCards + 1);
     rows.push({
       viewport,
       cards: await page.evaluate(() =>
         Array.from(document.querySelectorAll('[role="group"][aria-label="手札"] > *')).map((slot) => {
           const card = slot.querySelector('button');
-          return { slot: slot.getBoundingClientRect().width, scroll: card?.scrollWidth, client: card?.clientWidth, height: card?.getBoundingClientRect().height };
+          return {
+            name: card?.getAttribute('aria-label'),
+            slotWidth: slot.getBoundingClientRect().width,
+            scrollWidth: card?.scrollWidth, clientWidth: card?.clientWidth,
+            scrollHeight: card?.scrollHeight, clientHeight: card?.clientHeight,
+          };
         })
       ),
     });
   }
+  return rows;
+};
+
+const HAND_WIDTHS = [1440, 1400, 1375, 1360, 1280, 1024, 800, 700, 600, 481] as const;
+
+test('計測: 手札の札の中身（簡略化なし）', async ({ page }) => {
+  const rows = await measureHand(page, HAND_WIDTHS);
   writeArtifact('2026-09-29-ashen-rampart-iteration7-screen-layout-hand-measure.json', rows);
-  expect(rows).toHaveLength(6);
+  expect(rows).toHaveLength(HAND_WIDTHS.length);
+});
+
+test('計測: 手札の札の中身（簡略化あり）', async ({ page }) => {
+  const rows = await measureHand(page, HAND_WIDTHS);
+  writeArtifact('2026-09-29-ashen-rampart-iteration7-screen-layout-hand-measure-compact.json', rows);
+  expect(rows).toHaveLength(HAND_WIDTHS.length);
 });
 ```
 
+（コントローラ）閾値を `0` にしたビルドで1本目だけ:
+
 ```bash
 npm run build
-ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts -g "計測"
+ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts -g "計測: 手札の札の中身（簡略化なし）" --retries=0
 ```
 
-JSON を読み、次を決めて `layout-constants.ts` を直す:
-- `HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX`: 簡略化しない状態で `scroll > client` になる最大の幅（1400 で切れていなければ 1375 のまま。切れていれば幅を足して測り直す）
-- `HAND_COMPACT_STACKED_MAX_WIDTH_PX`: 同じ考えで縦1列の3列
-- `HAND_CARD_ROW_PX`: 各幅の `height` の最大値（50 と違えば直す。`handBandPx` のテストの期待値も直す）
+JSON を読み、次を決めて `layout-constants.ts` を直す（一時的な `0` を戻す）:
+- `HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX`: 横並びの幅で、どれかの札が `scrollWidth > clientWidth` か `scrollHeight > clientHeight` になる最大の幅。1440 でも切れるなら幅を足して測り直す
+- `HAND_COMPACT_STACKED_MAX_WIDTH_PX`: 同じ考えで縦1列（481〜1023px）
+- `HAND_CARD_ROW_PX`: 切れない幅での `scrollHeight` の最大値（50 と違えば直し、`layout-constants.test.ts` の期待値も直す）
 
-決めた値と根拠（JSON のファイル名）を定数のコメントに書く。JSON を git に入れる。
+（コントローラ）閾値を戻したビルドで2本目を走らせ（`-g "計測: 手札の札の中身（簡略化あり）"`）、**簡略化した状態でどの幅でも切れていない**ことを確かめる。切れていれば止めて報告する（簡略化の1段階では足りない＝この計画の判断1 が崩れる）。
 
-- [ ] **Step 7: コミット**
+決めた値と根拠（JSON のファイル名）を定数のコメントに書く。
+
+- [ ] **Step 8: コミット**
 
 ```bash
-git add src/features/ashen-rampart/presentation/ e2e/ashen-rampart/screen-layout.spec.ts docs/superpowers/specs/*hand-measure.json
+git add src/features/ashen-rampart/presentation/ src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts e2e/ashen-rampart/ docs/superpowers/specs/*hand-measure*.json
 git commit -m "feat(ashen-rampart): 手札の帯を6枠の格子にし、簡略化を実測した幅まで広げる"
 ```
 
@@ -2103,7 +2241,7 @@ git commit -m "feat(ashen-rampart): デッキ構成に札ごとの「入れた�
 
 ```tsx
 it('記録した後の操作はスクロールする本文の外の固定の帯に並ぶ（設計書 §5）', () => {
-  renderSummary();
+  renderSummary(failedAtTier2());
   fireEvent.change(screen.getByLabelText(/遠征の振り返りを記録する/), { target: { value: 'メモ' } });
   fireEvent.click(screen.getByRole('button', { name: '記録する' }));
   const actions = screen.getByTestId('summary-actions');
@@ -2116,21 +2254,26 @@ it('記録した後の操作はスクロールする本文の外の固定の帯�
 });
 ```
 
-`ExpeditionView.test.tsx` に足す（結果画面まで進める既存の補助を使う: `grep -n "説明をもう一度見る" ExpeditionView.test.tsx`）:
+`AshenRampartGame.test.tsx` の「結果画面の『説明をもう一度見る』でブリーフィングが出て、閉じると結果画面へ戻る」（471行付近）の後に足す。手順は同じテストの補助（`startRunning`・`advanceUntilExpeditionEnds`・`submitExpeditionNote`）をそのまま使う:
 
 ```tsx
-it('結果画面から説明を開くと、下の結果画面は inert になる（Tab で届かない。設計書 §5）', () => {
-  // …既存の手順で結果画面へ進み、記録して「説明をもう一度見る」を押す…
+it('結果画面から説明を開くと、下の結果画面は inert になり、閉じると外れる（設計書 §5）', () => {
+  render(<AshenRampartGame />);
+  startRunning();
+  advanceUntilExpeditionEnds();
+  submitExpeditionNote();
+  expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
   expect(screen.getByTestId('ashen-rampart-start-overlay')).toBeInTheDocument();
   expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '開始' }));
+  expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).toBeNull();
 });
 ```
 
-注: 「…既存の手順で…」の部分は `ExpeditionView.test.tsx` の「説明をもう一度見る」のテストの手順をそのまま写す（書き換えない）。
-
 - [ ] **Step 2: 走らせて失敗を確かめる**
 
-Run: `npx jest src/features/ashen-rampart/presentation/ExpeditionSummary.test.tsx src/features/ashen-rampart/presentation/ExpeditionView.test.tsx`
+Run: `npx jest src/features/ashen-rampart/presentation/ExpeditionSummary.test.tsx src/features/ashen-rampart/presentation/AshenRampartGame.test.tsx -t "固定の帯|inert"`
 Expected: FAIL
 
 - [ ] **Step 3: 書く**
@@ -2154,6 +2297,8 @@ Run: `npx jest src/features/ashen-rampart/presentation/ExpeditionSummary.test.ts
 Expected: PASS
 
 - [ ] **Step 5: 全体の単体テスト・型・lint（コントローラ）**
+
+`useAshenRampartGame.test.ts` の全体もここで走る（Task 3 で `-t` に絞った分）。
 
 Run: `npm run typecheck && npm run lint:ci && npm test`
 Expected: すべて緑
@@ -2180,7 +2325,8 @@ git commit -m "feat(ashen-rampart): 獲得・結果・開始説明を表示領�
 `screen-layout.spec.ts` に足す:
 
 ```ts
-import { boxOf, expectClickable, expectEachFullyVisible, expectFullyVisible, WIDEST_HAND_SEED } from './layout-helpers';
+import type { Page } from '@playwright/test';
+import { boxOf, clickEnemyOnBoard, expectClickable, expectEachFullyVisible, expectFullyVisible, NOTICE_STORAGE_KEY, WIDEST_HAND_SEED } from './layout-helpers';
 
 const INFO_SLOTS = ['info-preview', 'info-enemies', 'life-loss-reason-slot', 'board-info-slot'] as const;
 
@@ -2229,9 +2375,9 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await expectBattleVisible(page);
 
     await page.getByRole('button', { name: /弩砲 コスト2/ }).click(); // 選択を外す
-    await page.clock.runFor(15_000);
-    const enemyCell = page.locator('[data-testid^="cell-"][data-path="true"]').filter({ has: page.locator('[data-testid^="enemy-marker"]') }).first();
-    await enemyCell.click();
+    // 層1 の最初の波は雑兵（北）。tick 60〜180 は経路の上にいる（tick 約200 で砦に届く）
+    await advanceTicks(page, 100);
+    await clickEnemyOnBoard(page, '雑兵');
     await expect(page.getByTestId('enemy-inspect-panel')).toBeVisible();
     snapshots.push(await snapshotOf(page));
     await expectBattleVisible(page);
@@ -2252,14 +2398,19 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
   test('戦闘: 手札が5枚になった時点', async ({ page }) => {
     await startExpedition(page, { seed: WIDEST_HAND_SEED, installClock: true });
     const cards = page.getByRole('group', { name: '手札' }).locator(':scope > *');
-    for (let i = 0; i < 60 && (await cards.count()) < 5; i += 1) await page.clock.runFor(1_000);
+    for (let i = 0; i < 60 && (await cards.count()) < 5; i += 1) await advanceTicks(page, 10);
     expect(await cards.count()).toBeGreaterThanOrEqual(5);
     await expectBattleVisible(page);
   });
 
+  test('戦闘: 徴発（LevyChoice）は描画されない（設計書 §3.2）', async ({ page }) => {
+    await startExpedition(page, { seed: WIDEST_HAND_SEED });
+    await expect(page.getByText(/徴発/)).toHaveCount(0);
+  });
+
   test('戦闘・決着と遠征の結果: 無配置の敗北で到達し、決着のボタン・記録の操作が画面の中', async ({ page }) => {
     await startExpedition(page, { installClock: true });
-    await page.clock.runFor(130_000);
+    await advanceTicks(page, 1_300);
     const settle = page.getByRole('button', { name: '遠征の結果へ' });
     await expectFullyVisible(page, settle);
     await expectClickable(settle);
@@ -2273,16 +2424,20 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     }
     await page.getByRole('button', { name: '説明をもう一度見る' }).click();
     await expectFullyVisible(page, page.getByRole('button', { name: '開始' }));
-    await page.keyboard.press('Tab');
-    const focusedInSummary = await page.evaluate(() =>
-      Boolean(document.activeElement?.closest('[data-testid="ashen-rampart-expedition-summary"]'))
-    );
-    expect(focusedInSummary).toBe(false);
+    // 1回の Tab では inert が無くても文書の外へ出るので、一巡以上押して一度も入らないことを見る
+    const focusables = await page.evaluate(() => document.querySelectorAll('button, textarea, input, a[href]').length);
+    for (let i = 0; i < focusables + 2; i += 1) {
+      await page.keyboard.press('Tab');
+      const inSummary = await page.evaluate(() =>
+        Boolean(document.activeElement?.closest('[data-testid="ashen-rampart-expedition-summary"]'))
+      );
+      expect(inSummary, `Tab ${i + 1} 回目`).toBe(false);
+    }
   });
 });
 ```
 
-（import に `type Page`・`NOTICE_STORAGE_KEY` を足す。開始説明の「開始」の時点は `startExpedition` の中でクリックする前に測れないので、次の1本を足す）
+（開始説明の「開始」の時点は `startExpedition` の中でクリックする前に測れないので、次の1本を足す）
 
 ```ts
   test('開始説明: 「開始」が画面の中', async ({ page }) => {
@@ -2298,7 +2453,8 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
 ```
 
 注:
-- 敵のマーカーの testid と、敵のいるセルの選び方は `EnemyMarker.tsx` と `BoardGrid.tsx` で確かめる。マーカーがセルの子でなければ（盤面の上に絶対配置なら）、マーカーの座標から `cell-x-y` を求めてクリックする
+- 無配置の敗北まで 1,300 tick で足りることは確かめ済み（2026-09-29。`runFor(130000)` で約2秒）
+- 徴発の検査の文字「徴発」は、デッキ構成の画面では一覧に出ない（retired）。戦闘画面の開始説明の文にも無いことを `grep -n "徴発" src/features/ashen-rampart/presentation/StartOverlay.tsx` で確かめてから書く。あれば、盤面の側（`board-side`）の中に限って数える
 - 獲得3択の時点は Task 12 の台本で到達するので、ここでは測らない
 - **1280×720 で手札の帯が画面に入らず、原因が外枠の余白（`GamePageWrapper` など）なら止めて報告する**（止まる分岐）
 
@@ -2306,7 +2462,7 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
 
 ```bash
 npm run build
-CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts
+CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts --grep-invert "計測" --retries=0
 ```
 
 Expected: PASS。赤なら、どの要素のどの条件（範囲外・切れ・覆い・0px）かをメッセージで読み、製品のコードを直す（テストの閾値を緩めない）。
@@ -2323,8 +2479,8 @@ git commit -m "test(ashen-rampart): 1280×720 の戦闘・決着・結果・開�
 ### Task 12: E2E — 城下（6種）・6枚の手札・獲得3択・能力表示の最長
 
 **Files:**
-- Create: `src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts`
-- Create: `e2e/ashen-rampart/fixtures/six-card-hand.json`・`e2e/ashen-rampart/fixtures/reach-castle-town.json`
+- Modify: `src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts`（Task 7 で作ったもの）
+- Create: `e2e/ashen-rampart/fixtures/reach-castle-town.json`
 - Modify: `e2e/ashen-rampart/screen-layout.spec.ts`
 
 **Interfaces:**
@@ -2333,40 +2489,35 @@ git commit -m "test(ashen-rampart): 1280×720 の戦闘・決着・結果・開�
   - `six-card-hand.json`: `{ deck: Record<string, number>; seed: string; ticksToSixCards: number }`
   - `reach-castle-town.json`: `{ deck: Record<string, number>; seed: string; stages: Array<{ actions: Array<{ tick: number; cardName: string; cell: { x: number; y: number } }>; offerCardName?: string }> }`
 
-- [ ] **Step 1: 6枚のシードを探す手動テストを書く**
+- [ ] **Step 1: 城下へ到達する台本を探す**
 
-```ts
-// e2e-fixtures.manual.test.ts
-/**
- * E2E の固定値を探す（手動で走らせる。CI では走らない: *.manual.test.ts）
- *
- * 1. 6枚の手札: 最も幅の広い札5枚＋魔力炉（6枚目は必ず魔力炉。deck.ts の drawOne）。
- *    何も置かずに時間だけ進め、手札が6枚になるシードを探す。
- * 2. 城下（prov-t3-a）への到達: 層3 で城下を引くシードで、既存の戦略が層1・2 を勝つ台本。
- */
-```
+`e2e-fixtures.manual.test.ts` に2つ目の `it`（名前に「城下」を含める）を足す。先に次を読む: `application/use-cases/start-expedition.ts`・`application/simulation/expedition-simulation.ts`・`expedition-replay.test.ts`。
 
-中身の手順（コードは既存の API に合わせて書く。先に次を読む: `application/use-cases/start-expedition.ts`・`application/simulation/expedition-simulation.ts`・`expedition-replay.test.ts`・`domain/cards/deck-builder.ts` の `validateDeck`）:
-1. デッキ = 弩砲3・徹甲弩3・火砲台3・魔力炉3 の id（`ballista`・`piercer`・`cannon-tower`・`reactor`）。`validateDeck` が通らなければ**止めて報告**（止まる分岐）
-2. シード 1〜10,000 について、遠征を始めて層1 の戦闘状態を作り、行動なしで `stepTick` を回す。`state.deck.hand.length === 6` になった最初のシードと tick を記録。敗北より先に6枚にならなければ次のシード。見つからなければ**止めて報告**
-3. 城下: シード 1〜10,000 について `drawStages` の層3 が `prov-t3-a` のものを選び、`expedition-simulation.ts` の貪欲な戦略（名前は読んで確かめる）で層1・2 を勝つものを探す。見つけたら、各ステージの行動（tick・札の名前・セル）と獲得で選んだ札の名前を記録
-4. 2つを JSON で `e2e/ashen-rampart/fixtures/` に書く（`fs.writeFileSync`）
+1. デッキは名前をキーにした挿入順の配列（Task 7 Step 6 と同じ）。**篝火・鍛冶場を含める**（能力表示の最長を測るため。例: `{ 魔力炉: 3, 石壁: 3, 弩砲: 3, 篝火: 1, 鍛冶場: 1, 火砲台: 1 }`）。`validateDeck` が通らなければ**止めて報告**
+2. シード 1〜10,000 について、`drawStages` の層3 が `prov-t3-a` のものを選び、`expedition-simulation.ts` の貪欲な戦略（名前は読んで確かめる）で層1・2 を勝つものを探す
+3. 見つけたら、各ステージの行動（tick・札の**名前**・セル）と獲得で選んだ札の名前を記録する。層1 の行動に「篝火と鍛冶場が弩砲の隣にあり、弩砲が高台（2,3）か（6,3）にある」形が無ければ、層1 の台本の末尾に「魔力炉で作ったマナで 篝火(1,3)・鍛冶場(3,3)・弩砲(2,3)」の3手を足し（マナが足りる tick まで待つ。収入は魔力炉だけ）、シミュレーションで勝てることを確かめ直す。勝てなければ能力表示の最長は測らずに報告する
+4. `e2e/ashen-rampart/fixtures/reach-castle-town.json` に `{ deck, seed, stages: [{ actions, offerCardName }], inspectCell?: { x, y } }` を書く（`inspectCell` は支援と高台つきの弩砲のセル）
 
-Run: `npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts --testPathIgnorePatterns=[]`
-（`*.manual.test.ts` が jest の設定で除外されていれば、`jest.config.js` の除外の書き方を読み、この1回だけ除外を外す方法で走らせる。設定ファイルは変えない）
+（コントローラ）`ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "城下"`
 
 - [ ] **Step 2: E2E を足す**
 
 ```ts
-import sixCardHand from './fixtures/six-card-hand.json';
-import reachCastleTown from './fixtures/reach-castle-town.json';
+const reachCastleTown = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'fixtures', 'reach-castle-town.json'), 'utf8')
+) as {
+  deck: Record<string, number>;
+  seed: string;
+  stages: Array<{ actions: Array<{ tick: number; cardName: string; cell: { x: number; y: number } }>; offerCardName?: string }>;
+  inspectCell?: { x: number; y: number };
+};
 
 test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
   test('手札が6枚になった時点: 6枚すべてが画面の中で、中身が切れていない', async ({ page }) => {
     await startExpedition(page, { deck: sixCardHand.deck, seed: sixCardHand.seed, installClock: true });
-    await page.clock.runFor(sixCardHand.ticksToSixCards * 100 + 100);
+    await advanceTicks(page, sixCardHand.ticksToSixCards + 1);
     const cards = page.getByRole('group', { name: '手札' }).locator(':scope > *');
     await expect(cards).toHaveCount(6);
     await expectBattleVisible(page);
@@ -2377,13 +2528,25 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
     for (const [index, stage] of reachCastleTown.stages.entries()) {
       let tick = 0;
       for (const action of stage.actions) {
-        await page.clock.runFor((action.tick - tick) * 100);
+        // 時計は止まっているので、操作の間に tick は進まない（layout-helpers の pauseAt）
+        await advanceTicks(page, action.tick - tick);
         tick = action.tick;
         await page.getByRole('group', { name: '手札' }).getByRole('button', { name: new RegExp(`${action.cardName} コスト`) }).first().click();
         await page.getByTestId(`cell-${action.cell.x}-${action.cell.y}`).click();
       }
       const toOffer = page.getByRole('button', { name: '獲得へ進む' });
-      for (let i = 0; i < 200 && (await toOffer.count()) === 0; i += 1) await page.clock.runFor(1_000);
+      if (index === 0 && reachCastleTown.inspectCell) {
+        const { x, y } = reachCastleTown.inspectCell;
+        await page.getByTestId(`cell-${x}-${y}`).click();
+        await expectFullyVisible(page, page.getByTestId('board-info-slot'));
+        writeArtifact('2026-09-29-ashen-rampart-iteration7-screen-layout-inspect-width.json', {
+          cell: reachCastleTown.inspectCell,
+          panel: await page.getByTestId('inspect-panel').evaluate((el) => ({ scrollHeight: el.scrollHeight, clientWidth: el.clientWidth })),
+          slotHeight: (await boxOf(page, '[data-testid="board-info-slot"]')).height,
+        });
+        await page.getByTestId(`cell-${x}-${y}`).click();
+      }
+      for (let i = 0; i < 200 && (await toOffer.count()) === 0; i += 1) await advanceTicks(page, 10);
       await expectFullyVisible(page, toOffer);
       await toOffer.click();
       const offers = page.getByRole('button', { name: /を加える$/ });
@@ -2392,6 +2555,7 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
       if (index === reachCastleTown.stages.length - 1) break;
     }
     await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText('層 3 / 3');
+    await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText('城下');
     await expect(page.getByRole('list', { name: 'このステージの敵' }).getByRole('listitem')).toHaveCount(6);
     await expectBattleVisible(page);
     const hasOverflow = await page.getByTestId('info-enemies').evaluate((el) => el.scrollHeight > el.clientHeight + 1);
@@ -2401,15 +2565,16 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
 ```
 
 注:
-- 台本の再生は、クリックが次の tick で反映される前提（`useAshenRampartGame` の `pendingRef`）。**ブラウザで層1・2 を勝てなければ止めて報告する**（止まる分岐）。1 tick ずれで負ける場合に限り、`runFor` を `(action.tick - tick - 1) * 100` に変えて1回だけ試してよい
-- `resolveJsonModule` が E2E の tsconfig で無効なら、`fs.readFileSync` で読む
-- 能力表示の最長（この計画の判断3）: 台本の中に篝火・鍛冶場（支援）と高台（2,3）への配置があれば、層3 の開始直後にその塔をタップして `board-info-slot` を `expectFullyVisible` で測る。**台本に無ければ、層1 の最初に「篝火を (1,3)・鍛冶場を (3,3)・弩砲を高台 (2,3)」の3手を足した別の1本を書く**（デッキに篝火・鍛冶場を入れた `deck` を使い、マナは `runFor` で貯める）。測った能力表示の `scrollHeight` を `writeArtifact('…-inspect-width.json', …)` で残す
+- 台本の再生は、クリックが次の tick で反映される前提（`useAshenRampartGame` の `pendingRef`）。**ブラウザで層1・2 を勝てなければ止めて報告する**（止まる分岐）。1 tick ずれで負ける場合に限り、`advanceTicks(page, action.tick - tick - 1)` に変えて1回だけ試してよい
+- E2E の TypeScript は `tsc`・ESLint の対象外（`src` だけ）なので、型の誤りはテストを走らせて初めて分かる
+- 遠征の帯に「城下」が含まれることを表明するのは、シードが城下を引かなかったときに6種の検査が別のステージで通らないようにするため
 
 - [ ] **Step 3: 走らせる（コントローラ）**
 
 ```bash
 npm run build
-ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts
+ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts -g "城下（6種）の開始直後と獲得3択" --retries=0
+CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts --grep-invert "計測|城下" --retries=0
 ```
 
 Expected: PASS。能力表示が 104px の枠を超えたら `INSPECT_WRAP_SLOT_PX` を実測値に上げ、設計書 §3.2 の予算の表に実測値を追記する（上げた分だけ敵の欄が減ることも書く）。
@@ -2418,6 +2583,7 @@ Expected: PASS。能力表示が 104px の枠を超えたら `INSPECT_WRAP_SLOT_
 
 ```bash
 git add src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts e2e/ashen-rampart/ docs/superpowers/specs/*inspect-width.json src/features/ashen-rampart/presentation/layout-constants.ts
+git ls-files docs/superpowers/specs | grep inspect-width
 git commit -m "test(ashen-rampart): 城下の6種・6枚の手札・獲得3択・能力表示の最長を 1280×720 で測る"
 ```
 
@@ -2445,6 +2611,8 @@ test('計測: 層1 の敵の欄があふれる、横並びの最も高い高さ'
 });
 ```
 
+（コントローラ）`ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts -g "計測: 層1 の敵の欄があふれる、横並びの最も高い高さ" --retries=0`
+
 **どの高さでもあふれなければ止めて報告する**（止まる分岐）。あふれる最も高い高さを `OVERFLOW_HEIGHT` として spec の定数に書く。
 
 - [ ] **Step 2: あふれる寸法と補助の寸法の表明を書く**
@@ -2455,6 +2623,7 @@ test(`${OVERFLOW_HEIGHT}px: 敵の欄だけがスクロールし、「続きが�
   await startExpedition(page, { seed: WIDEST_HAND_SEED, installClock: true });
   const more = page.getByTestId('info-more-below');
   await expect(more).toHaveCSS('visibility', 'visible');
+  await expect(more).toBeInViewport({ ratio: 1 });
   const before = await snapshotOf(page);
   await page.getByTestId('info-enemies').evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await expect(more).toHaveCSS('visibility', 'hidden');
@@ -2472,7 +2641,7 @@ for (const viewport of [{ width: 1024, height: 720 }, { width: 1366, height: 630
   test(`${viewport.width}×${viewport.height}: 最も幅の広い5枚＋魔力炉の手札で戦闘が画面の中`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await startExpedition(page, { deck: sixCardHand.deck, seed: sixCardHand.seed, installClock: true });
-    await page.clock.runFor(sixCardHand.ticksToSixCards * 100 + 100);
+    await advanceTicks(page, sixCardHand.ticksToSixCards + 1);
     await expectBattleVisible(page);
   });
 }
@@ -2480,14 +2649,16 @@ for (const viewport of [{ width: 1024, height: 720 }, { width: 1366, height: 630
 test(`簡略化の閾値ちょうど（${HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX + 1}×720）: 簡略化しない側でも6枚が切れない`, async ({ page }) => {
   await page.setViewportSize({ width: HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX + 1, height: 720 });
   await startExpedition(page, { deck: sixCardHand.deck, seed: sixCardHand.seed, installClock: true });
-  await page.clock.runFor(sixCardHand.ticksToSixCards * 100 + 100);
+  await advanceTicks(page, sixCardHand.ticksToSixCards + 1);
   await expectBattleVisible(page);
 });
 
-test('1920×940: 1マス 96px の上限', async ({ page }) => {
+test('1920×940: 1マス 96px の上限（盤面の Frame の max-width 720px が外れている）', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 940 });
   await startExpedition(page, { seed: WIDEST_HAND_SEED });
-  expect((await boxOf(page, '[data-testid="board-wrapper"]')).width).toBeLessThanOrEqual(864 + 2);
+  const cell = await boxOf(page, '[data-testid="cell-0-0"]');
+  expect(cell.width * 9).toBeGreaterThanOrEqual(864 - 2);
+  expect(cell.width * 9).toBeLessThanOrEqual(864 + 2);
   await expectBattleVisible(page);
 });
 
@@ -2510,7 +2681,7 @@ for (const viewport of [{ width: 1000, height: 700 }, { width: 360, height: 740 
 test('600×800（縦1列の3列）: 最も幅の広い5枚＋魔力炉の札の中身が切れていない', async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 800 });
   await startExpedition(page, { deck: sixCardHand.deck, seed: sixCardHand.seed, installClock: true });
-  await page.clock.runFor(sixCardHand.ticksToSixCards * 100 + 100);
+  await advanceTicks(page, sixCardHand.ticksToSixCards + 1);
   await page.getByTestId('hand-band').scrollIntoViewIfNeeded();
   await expectEachFullyVisible(page, page.getByRole('group', { name: '手札' }).locator(':scope > *'));
 });
@@ -2523,7 +2694,7 @@ test('360×740: 手札が1枚から6枚まで変わっても帯の上端と高�
   for (let i = 0; i <= sixCardHand.ticksToSixCards / 10 + 1; i += 1) {
     const band = await boxOf(page, '[data-testid="hand-band"]');
     samples.push({ count: await cards.count(), top: band.top, height: band.height });
-    await page.clock.runFor(1_000);
+    await advanceTicks(page, 10);
   }
   expect(new Set(samples.map((s) => s.count)).size).toBeGreaterThan(1);
   expect(samples.some((s) => s.count === 6)).toBe(true);
@@ -2565,15 +2736,17 @@ test.describe('低い画面', () => {
 
 - `VIEWPORTS` を `1280x720` と `360x740` にする（1280×800 は外す。設計書 §3.4 の測り方）
 - 360×740 では手札を画面座標（`getBoundingClientRect().top` のまま）で測る。`measure` の `hand` の計算を、幅が 1024 未満なら `+ window.scrollY` をしない形に分ける（コメント: 「縦1列の手札は sticky なので文書座標はスクロールで変わる。画面座標で測る（設計書 §3.4）」）
-- 「盾衛 の能力を見る」の3行を、盤面の敵セルを押して `enemy-inspect-panel` を開く形に置き換える（Task 11 と同じ敵セルの選び方）
+- 「盾衛 の能力を見る」の3行を、`clickEnemyOnBoard(page, '雑兵')` で `enemy-inspect-panel` を開く形に置き換える（このテストは実時間で進むので、直前に `await expect(page.getByTestId('board-wrapper').getByRole('img', { name: /雑兵/ }).first()).toBeVisible()` を置く）
 - 手札の要素は `[data-testid="hand-band"]` を測る
 
 - [ ] **Step 4: 走らせる（コントローラ）**
 
 ```bash
 npm run build
-ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/
+CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/ --grep-invert "計測" --retries=0
 ```
+
+（`ASHEN_LAYOUT_OUT` を付けない。付けると保全済みの画像と JSON を上書きする）
 
 Expected: すべて PASS（`layout-before.spec.ts` と `mesh-photos.spec.ts` は skip）。
 
@@ -2614,7 +2787,7 @@ test('計測: 変更後の各寸法の要素の位置と高さ', async ({ page }
 
 ```bash
 npm run build
-ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts -g "計測"
+ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/screen-layout.spec.ts -g "計測: 変更後の各寸法の要素の位置と高さ" --retries=0
 git ls-files docs/superpowers/specs | grep screen-layout
 ```
 
@@ -2622,7 +2795,7 @@ Expected: `before`・`before-board-*`・`mesh-*`・`hand-measure`・`inspect-wid
 
 - [ ] **Step 2: 設計書に実測を追記する**
 
-`2026-09-29-...-screen-layout-design.md` の §3.2 の「盤面の寸法」「情報の列の高さの予算」の表の下に、`after.json` の 1280×720・1024×720・1366×630 の実測値（中央の行・盤面の幅と高さ・敵の欄の高さ・手札の帯の上端）を「実測（`<コミット>`・`after.json`）」として足す。計算値と 2px を超えて違う行は、違う理由を1行で書く。§3.2 の手札の簡略化の閾値と `HAND_CARD_ROW_PX` の決定値を `hand-measure.json` の名前とともに書く。§7.1 の「敵の欄があふれる寸法」に `OVERFLOW_HEIGHT` を書く。
+`2026-09-29-...-screen-layout-design.md` の §3.2 の「盤面の寸法」「情報の列の高さの予算」の表の下に、`after.json` の 1280×720・1024×720・1366×630 の実測値（中央の行・盤面の幅と高さ・敵の欄の高さ・手札の帯の上端）を「実測（`<コミット>`・`after.json`）」として足す。計算値と 2px を超えて違う行は、違う理由を1行で書く。§3.2 の手札の簡略化の閾値と `HAND_CARD_ROW_PX` の決定値を `hand-measure.json` の名前とともに書く。§7.1 の「敵の欄があふれる寸法」に `OVERFLOW_HEIGHT` を書く。§7.4 の表を実際に保全したファイルに合わせて書き換える（`mesh-reactor-on-path` → `mesh-reactor-with-grunt`・`mesh-reactor-with-swarm`、`inspect-width` は変更後の折り返した高さ（この計画の判断3）、`hand-measure`・`hand-measure-compact` を足す）。
 
 - [ ] **Step 3: 親の設計書を直す**
 
