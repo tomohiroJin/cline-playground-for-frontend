@@ -56,7 +56,8 @@ test('変更前の盤面を札3種と魔力炉の配置待ちで撮る', async (
   await page.setViewportSize({ width: 1280, height: 800 });
   await startExpedition(page, {
     deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 },
-    seed: WIDEST_HAND_SEED,
+    // シード7: 1〜8 を試した中で、弩砲・魔力炉・棘罠・魔力炉の配置待ちの4枚がそろって撮れた最初のシード（1〜6 は reactor-waiting か trap が撮れない）
+    seed: '7',
     installClock: true,
   });
   const shoot = async (name: string): Promise<void> => {
