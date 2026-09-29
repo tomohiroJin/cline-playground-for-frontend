@@ -6,10 +6,12 @@
  */
 import { compositeOver, contrastRatio } from './contrast';
 import {
+  BLOCKED_SHADE_OPACITY,
   BOARD_COLORS,
   CELL_ARROW_OPACITY,
   LANE_MARK_OPACITY,
   WCAG_NON_TEXT_CONTRAST_MIN,
+  blockedShadeOver,
   cellBackgroundOf,
 } from './board-colors';
 import { COLORS } from './theme';
@@ -47,10 +49,21 @@ describe('盤面の色', () => {
     );
   });
 
-  it('置けるセルの琥珀の縁取りは、内側の暗い縁に対して 3:1 以上', () => {
-    expect(contrastRatio(COLORS.opportunity, BOARD_COLORS.placeableHalo)).toBeGreaterThanOrEqual(
-      WCAG_NON_TEXT_CONTRAST_MIN
-    );
+  describe('置けないセルの網目（画面の寸法の設計書 §3.5）', () => {
+    const shadedGrounds = {
+      道: blockedShadeOver(BOARD_COLORS.path),
+      経路外: blockedShadeOver(BOARD_COLORS.slot),
+      斜線の明るい部分: blockedShadeOver(BOARD_COLORS.rangeStripe),
+    };
+
+    it.each(Object.entries(shadedGrounds))('網目の点は、覆いを重ねた%sに対して 3:1 以上', (_name, ground) => {
+      expect(contrastRatio(BOARD_COLORS.meshDot, ground)).toBeGreaterThanOrEqual(WCAG_NON_TEXT_CONTRAST_MIN);
+    });
+
+    it('覆いは暗い地の色を不透明度 0.6 で重ねたもの', () => {
+      expect(BLOCKED_SHADE_OPACITY).toBe(0.6);
+      expect(blockedShadeOver(BOARD_COLORS.path)).toBe(compositeOver(COLORS.dominant, BOARD_COLORS.path, 0.6));
+    });
   });
 
   it('射程の斜線は「置ける」の琥珀と別の色（役割を分ける。設計書 §4.3 #5）', () => {

@@ -20,6 +20,12 @@ describe('StartOverlay', () => {
     );
   });
 
+  it('開始説明は置けない場所の網目を説明し、琥珀色に触れない', () => {
+    render(<StartOverlay preview="北 雑兵2" onStart={jest.fn()} />);
+    expect(screen.getByText(/置けない場所は点の網目で暗くなります/)).toBeInTheDocument();
+    expect(screen.queryByText(/琥珀色/)).toBeNull();
+  });
+
   it('目的が示される', () => {
     render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
     expect(screen.getByText(/砦を守/)).toBeInTheDocument();

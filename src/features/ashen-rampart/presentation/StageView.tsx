@@ -149,7 +149,8 @@ export const StageView: React.FC<StageViewProps> = ({
           <BoardGrid
             map={game.map}
             state={game.state}
-            placeableCells={game.placeableCells}
+            placeableCells={game.visiblePlaceableCells}
+            blockedCells={game.blockedCells}
             effects={game.effects}
             onCellClick={game.interactCell}
             inspectedPlate={game.inspectedPlate}

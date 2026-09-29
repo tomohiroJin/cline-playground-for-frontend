@@ -2,8 +2,7 @@
  * 灰燼の城壁 - 盤面
  *
  * 経路（2レーン）・地形・設置物・敵を1つの視覚野にまとめる。
- * カード選択中は「置けるマスだけ」を琥珀でハイライトし、選択空間を
- * 60通りから数個に落とす（設計書 §9.7）。
+ * カード選択中は置けないマスに網目を重ねる（反復7 画面の寸法 §3.5）。
  *
  * z 順序: セル(0) < 台座(0) < エフェクト(1) < 状態バー(2) < 敵マーカー(3)。
  * 台座は BoardEffectLayer より前に置き、攻撃エフェクトが台座の上に乗る
@@ -26,10 +25,10 @@ import { BoardEffectLayer } from './BoardEffectLayer';
 import type { Effect } from './combat-effects';
 import { COLORS } from './theme';
 import {
+  BLOCKED_SHADE_COLOR,
   BOARD_COLORS,
   CELL_ARROW_OPACITY,
   LANE_MARK_OPACITY,
-  PLACEABLE_HALO_PX,
   cellBackgroundOf,
 } from './board-colors';
 
@@ -62,12 +61,6 @@ const Cell = styled.button<{ $kind: string; $highlighted: boolean; $threatened: 
   border: 1px solid ${({ $kind }) => ($kind === 'path' ? BOARD_COLORS.pathEdge : COLORS.grid)};
   background: ${({ $kind, $threatened }) =>
     cellBackgroundOf({ isPath: $kind === 'path', isThreatened: $threatened })};
-  outline: ${({ $highlighted }) =>
-    $highlighted ? `2px solid ${COLORS.opportunity}` : 'none'};
-  outline-offset: -2px;
-  /* 経路を明るくしたので、琥珀の縁取りの内側に暗い縁を敷いて琥珀を読ませる（§4.0 b） */
-  box-shadow: ${({ $highlighted }) =>
-    $highlighted ? `inset 0 0 0 ${PLACEABLE_HALO_PX}px ${BOARD_COLORS.placeableHalo}` : 'none'};
   cursor: ${({ $highlighted }) => ($highlighted ? 'pointer' : 'default')};
   color: ${COLORS.secondary};
   font-size: 11px;
@@ -86,6 +79,21 @@ const Cell = styled.button<{ $kind: string; $highlighted: boolean; $threatened: 
     }
   `
       : ''}
+`;
+
+/**
+ * 置けないセルの印（反復7 画面の寸法・設計書 §3.5）
+ *
+ * 暗い覆い（補助）と灰色の点の網目（主）を重ねる。点の大きさと間隔はセルの幅に比例させる
+ * （25% ごとに1点）。覆いは背景色、点は背景画像にする（opacity で覆いを薄くすると点も薄くなる）
+ */
+const BlockedMesh = styled.span`
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: ${BLOCKED_SHADE_COLOR};
+  background-image: radial-gradient(circle, ${BOARD_COLORS.meshDot} 18%, transparent 20%);
+  background-size: 25% 25%;
 `;
 
 /**
@@ -136,6 +144,8 @@ interface Props {
   inspectedPlate?: PlateModel;
   /** 敵の射程が届く経路外セル（カード選択中のみ非空。反復7 段階2・§4.3 #5） */
   threatenedCells?: readonly CellPos[];
+  /** 網目を重ねる置けないセル（配置の要る札を選んでいる間のみ非空。反復7 §3.5） */
+  blockedCells?: readonly CellPos[];
 }
 
 const samePos = (a: CellPos, b: CellPos): boolean => a.x === b.x && a.y === b.y;
@@ -160,6 +170,7 @@ export const BoardGrid: React.FC<Props> = ({
   onCellClick,
   inspectedPlate,
   threatenedCells = [],
+  blockedCells = [],
 }) => {
   const cells: CellPos[] = [];
   for (let y = 0; y < map.height; y++) {
@@ -180,6 +191,7 @@ export const BoardGrid: React.FC<Props> = ({
           laneIndex !== undefined ? pathDirectionAt(laneOf(map, laneIndex), pos) : undefined;
         const highlighted = placeableCells.some((c) => samePos(c, pos));
         const threatened = !isPath && threatenedCells.some((c) => samePos(c, pos));
+        const blocked = blockedCells.some((c) => samePos(c, pos));
         const plate = plateByCell.get(plateKeyOf(pos));
         const terrain = isHighGround(map, pos) ? '高台' : isSlowCell(map, pos) ? '滞留' : '';
         const occupantText = plate
@@ -187,10 +199,11 @@ export const BoardGrid: React.FC<Props> = ({
           : undefined;
         const label = [
           `${pos.x},${pos.y}`,
-          isPath ? '経路' : '設置可',
+          isPath ? '経路' : '経路外',
           terrain,
           occupantText,
           highlighted ? 'ここに置ける' : '',
+          blocked ? '置けない' : '',
           threatened ? '敵の射程内' : '',
         ]
           .filter(Boolean)
@@ -203,12 +216,14 @@ export const BoardGrid: React.FC<Props> = ({
             data-path={isPath ? 'true' : 'false'}
             data-lane={laneIndex}
             data-threatened={threatened ? 'true' : 'false'}
+            data-blocked={blocked ? 'true' : 'false'}
             $kind={isPath ? 'path' : 'slot'}
             $highlighted={highlighted}
             $threatened={threatened}
             aria-label={label}
             onClick={() => onCellClick(pos)}
           >
+            {blocked && <BlockedMesh data-mark="blocked" aria-hidden="true" />}
             {/* 設置物が乗ったマスではレーン印と矢印を隠す。配置時点で判断済みの
                 情報であり、上限3を守るために優先度が最も低い（設計書 §4.6） */}
             {!plate && laneIndex !== undefined && (

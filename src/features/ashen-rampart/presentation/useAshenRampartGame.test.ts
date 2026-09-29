@@ -11,7 +11,8 @@ import type { CellPos } from '../domain/board/stage-map';
 import { PLAINS_MAP } from '../domain/board/stage-map';
 import { getCardDefinition, PRESET_DECKS } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
-import { COUNTDOWN_TICKS } from '../domain/combat/combat-state';
+import { COUNTDOWN_TICKS, createCombatState } from '../domain/combat/combat-state';
+import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
 import { enemyPosition } from '../domain/combat/enemy-position';
 import type { PlayLogEventBody, PlayLogPort } from '../application/ports/play-log-port';
 
@@ -192,6 +193,51 @@ describe('useAshenRampartGame', () => {
     expect(result.current.placeableCells.length).toBe(
       EXPECTED_MAX_BY_KIND[kind as 'unit' | 'reactor' | 'path']
     );
+  });
+
+  describe('置けないセル（画面の寸法の設計書 §3.5）', () => {
+    it('配置の要る札を選ぶと、置けないセルが返り、置けるセルとは重ならない', () => {
+      const { result } = renderHook(() => useAshenRampartGame({ cards: swiftCards(), seed: 1 }));
+      const index = result.current.state.deck.hand.findIndex((id) => placementKindOf(getCardDefinition(id)) !== 'none');
+      act(() => result.current.selectCard(index));
+      const open = new Set(result.current.visiblePlaceableCells.map((c) => `${c.x},${c.y}`));
+      expect(result.current.blockedCells.length).toBeGreaterThan(0);
+      expect(result.current.blockedCells.some((c) => open.has(`${c.x},${c.y}`))).toBe(false);
+    });
+
+    it('札を選んでいないときは置けないセルが0個', () => {
+      const { result } = renderHook(() => useAshenRampartGame({ cards: swiftCards(), seed: 1 }));
+      expect(result.current.blockedCells).toEqual([]);
+    });
+
+    it('魔力炉の配置待ちの間は、置けるセルを見せず、斜線は配置待ちの前と同じ', () => {
+      // 手札に魔力炉2枚を直接入れた状態から始める（魔力炉は同名3枚までなので、
+      // 12枚の魔力炉のデッキは validateDeck で落ちる。計画の検証 C4）。
+      // 城下（prov-t3-a）の台本には射程持ちの敵がいるので、斜線は空にならない
+      const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+      const initialState = createCombatState(
+        { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
+        castleTown.waves
+      );
+      const { result } = renderHook(() =>
+        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: PLAINS_MAP, initialState })
+      );
+      const reactorIndex = () => result.current.state.deck.hand.findIndex((id) => id === 'reactor');
+      act(() => result.current.selectCard(reactorIndex()));
+      const threatBefore = result.current.threatenedCells;
+      expect(threatBefore.length).toBeGreaterThan(0);
+      const first = result.current.visiblePlaceableCells[0];
+      expect(first).toBeDefined();
+      act(() => result.current.clickCell(first!));
+      act(() => {
+        jest.advanceTimersByTime(TICK_INTERVAL_MS);
+      });
+      expect(result.current.state.placeCooldown).toBeGreaterThan(0);
+      act(() => result.current.selectCard(reactorIndex()));
+      expect(result.current.visiblePlaceableCells).toEqual([]);
+      expect(result.current.blockedCells).toHaveLength(PLAINS_MAP.width * PLAINS_MAP.height - 1);
+      expect(result.current.threatenedCells).toEqual(threatBefore);
+    });
   });
 
   it('選択せずにセルを押しても何も起きない', () => {

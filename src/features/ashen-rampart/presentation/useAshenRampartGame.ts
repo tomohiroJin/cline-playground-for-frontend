@@ -13,6 +13,7 @@ import type { CombatState } from '../domain/combat/combat-state';
 import { stepTick, placeableCells as computePlaceableCells, type PlayerAction } from '../domain/combat/step-tick';
 import { enemyReachCells } from '../domain/combat/enemy-reach';
 import { buildPlates, plateKeyOf, type PlateModel } from './board-plates';
+import { placementMaskOf } from './placement-mask';
 import { nextWavePreview } from './wave-preview';
 import { decideBattleAnnouncement } from './battle-announcement';
 import { advanceEffects, type Effect } from './combat-effects';
@@ -429,10 +430,28 @@ export const useAshenRampartGame = ({
     return computePlaceableCells(state, card, map);
   })();
 
+  // 配置の要る札を選んでいる間（反復7 画面の寸法 §3.5）。斜線と網目の条件をここに揃える
+  // getCardDefinition は未知の id で例外を投げる（card-pool.ts）ので、手札に無い添字は先に外す
+  const selectedCardId = selectedIndex === null || isPaused ? undefined : state.deck.hand[selectedIndex];
+  const selectedCard = selectedCardId === undefined ? undefined : getCardDefinition(selectedCardId);
+  const isPlacing = selectedCard !== undefined && placementKindOf(selectedCard) !== 'none';
+  // 魔力炉の配置待ちは domain の placeableCells が見ない（step-tick.ts の canPlaceAt）。
+  // placeableCells は較正のシミュレーションも使うので、見せ方だけをここで変える
+  const isWaiting = isPlacing && selectedCard.type === 'reactor' && state.placeCooldown > 0;
+  const mask = placementMaskOf({
+    map,
+    placeable: placeableCells,
+    occupied: buildPlates(state, map).map((plate) => plate.pos),
+    isPlacing,
+    isWaiting,
+  });
+
   // 敵の射程が届く経路外セル（反復7 段階2・§4.3 #5）。台本と地図だけから静的に求まるので
-  // ステージの間は一度だけ計算する。置けるセルがある間（カード選択中）だけ盤面に出す
+  // ステージの間は一度だけ計算する
   const reachCells = useMemo(() => enemyReachCells(map, state.waves), [map, state.waves]);
-  const threatenedCells: readonly CellPos[] = placeableCells.length > 0 ? reachCells : [];
+  // 斜線は「配置の要る札を選んでいる間」に出す。置けるセルの有無に結び付けると、
+  // 魔力炉の配置待ちの間に斜線が消える（第4版の検証 I5）
+  const threatenedCells: readonly CellPos[] = isPlacing ? reachCells : [];
 
   const selectCard = useCallback(
     (handIndex: number) => {
@@ -694,6 +713,8 @@ export const useAshenRampartGame = ({
     levyOptions: state.levyOptions,
     selectedIndex,
     placeableCells,
+    visiblePlaceableCells: mask.visiblePlaceable,
+    blockedCells: mask.blocked,
     threatenedCells,
     isPaused,
     overflowNotice,

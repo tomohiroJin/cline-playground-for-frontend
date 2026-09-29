@@ -7,11 +7,15 @@
  * 射程の警告（§4.3 #5）は**塗りの色ではなく斜線の模様**で出す。
  * 経路外の塗りを明るくして区別すると経路との 3:1 が崩れ、暗くすると経路外と
  * 見分けられない。模様なら地の色を変えずに両立する。
- * 「置ける」は琥珀の outline が担っているので、斜線には別の色（dangerText）を使う。
+ * 「置けない」は網目が担うので、斜線には別の色（dangerText）を使う。
  */
 import { COLORS } from './theme';
+import { compositeOver } from './contrast';
 
-export const BOARD_COLORS = {
+/** 網目の点の不透明度（secondary を暗い地に重ねる） */
+const MESH_DOT_OPACITY = 0.75;
+
+export const BOARD_COLORS: Record<'path' | 'pathEdge' | 'slot' | 'rangeStripe' | 'meshDot', string> = {
   /** 経路（道）。経路外に対して約 3.37:1 */
   path: '#7d6d58',
   /** 経路の縁 */
@@ -20,15 +24,26 @@ export const BOARD_COLORS = {
   slot: '#211c19',
   /** 敵の射程が届く経路外に重ねる斜線。射程は「削られる」脅威なので危険系の明るい色 */
   rangeStripe: COLORS.dangerText,
-  /** 置けるセルの琥珀の縁取りの内側に敷く暗い縁（明るい経路の上でも琥珀を読ませる） */
-  placeableHalo: COLORS.dominant,
-} as const;
+  /** 置けないセルの網目の点。secondary を基にした灰色（承認）。覆いの上で 3:1 を保つ */
+  meshDot: compositeOver(COLORS.secondary, COLORS.dominant, MESH_DOT_OPACITY),
+};
 
 /** WCAG 1.4.11（非テキストのコントラスト）の最小比 */
 export const WCAG_NON_TEXT_CONTRAST_MIN = 3;
 
-/** 置けるセルの暗い縁の太さ（px）。琥珀の outline（2px）より内側に2px 見える */
-export const PLACEABLE_HALO_PX = 4;
+/** 置けないセルに重ねる暗い覆いの不透明度（補助の手がかり。主は網目の形） */
+export const BLOCKED_SHADE_OPACITY = 0.6;
+
+/** 覆いを重ねた後の地の色（コントラストの検査に使う） */
+export const blockedShadeOver = (background: string): string =>
+  compositeOver(COLORS.dominant, background, BLOCKED_SHADE_OPACITY);
+
+/** 0〜1 の不透明度を 2桁の16進にする */
+export const alphaHexOf = (alpha: number): string =>
+  Math.round(alpha * 255).toString(16).padStart(2, '0');
+
+/** 覆いの色（8桁の16進色。styled-components はそのまま出す） */
+export const BLOCKED_SHADE_COLOR = COLORS.dominant + alphaHexOf(BLOCKED_SHADE_OPACITY);
 
 /**
  * LaneMark（レーン印）の不透明度。BoardGrid.tsx の LaneMark が実際に使う値。
