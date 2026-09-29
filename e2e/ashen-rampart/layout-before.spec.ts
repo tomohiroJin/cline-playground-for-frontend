@@ -60,9 +60,12 @@ test('変更前の盤面を札3種と魔力炉の配置待ちで撮る', async (
     seed: '7',
     installClock: true,
   });
+  let shots = 0;
   const shoot = async (name: string): Promise<void> => {
     const file = screenshotPath(name);
-    if (file) await page.getByTestId('board-wrapper').screenshot({ path: file });
+    if (!file) return;
+    await page.getByTestId('board-wrapper').screenshot({ path: file });
+    shots += 1;
   };
   const hand = page.getByRole('group', { name: '手札' });
   // 開始手札は3枚（INITIAL_HAND_SIZE）なので、目的の札が来るまで時計を進める
@@ -93,4 +96,6 @@ test('変更前の盤面を札3種と魔力炉の配置待ちで撮る', async (
       await shoot('2026-09-29-ashen-rampart-iteration7-screen-layout-before-board-reactor-waiting.png');
     }
   }
+  // 保全が目的なので、出力先があるときは4枚そろったことを表明する
+  if (process.env.ASHEN_LAYOUT_OUT) expect(shots).toBe(4);
 });

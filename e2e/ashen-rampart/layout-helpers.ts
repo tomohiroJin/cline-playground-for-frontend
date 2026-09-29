@@ -4,8 +4,10 @@
  *
  * 「画面の中にある」は3つの条件をすべて満たすこと:
  * 1. toBeInViewport({ ratio: 1 })（祖先のクリップも見る）
- * 2. 中身が切れていない（ブロックの箱は scroll ≤ client、文字は Range が
- *    いちばん近いクリップする祖先の箱に収まる。インライン要素は client が 0 なので箱では測らない）
+ * 2. 中身が切れていない（実際に切り取る箱＝overflow が visible 以外は scroll ≤ client。
+ *    文字は Range が、ルート自身・いちばん近いボタン/枠・いちばん近いクリップする祖先の
+ *    箱のすべてに収まる。visible で高さ固定の箱からの文字のはみ出しは、ルートとの比較で拾う。
+ *    インライン要素は client が 0 なので箱では測らない）
  * 3. 覆われていない（中心の点の elementFromPoint が自身か子孫）
  */
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -122,7 +124,7 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
 export const boxOf = async (page: Page, selector: string): Promise<Box> =>
   page.evaluate((sel) => {
     const el = document.querySelector(sel);
-    if (!el) return { top: Number.NaN, left: Number.NaN, width: Number.NaN, height: Number.NaN, bottom: Number.NaN };
+    if (!el) throw new Error(`boxOf: セレクタに一致する要素が無い: ${sel}`);
     const r = el.getBoundingClientRect();
     return { top: r.top, left: r.left, width: r.width, height: r.height, bottom: r.bottom };
   }, selector);
@@ -135,6 +137,11 @@ const problemsOf = async (locator: Locator): Promise<string[]> =>
     const isInline = (el: Element): boolean => {
       const display = getComputedStyle(el).display;
       return display === 'inline' || display === 'contents';
+    };
+    // 省略記号付きで意図して切る箱（設計書 §3.2: 上の帯の文字）。中の文字と箱の検査から外す
+    const isEllipsisBox = (el: Element): boolean => {
+      const style = getComputedStyle(el);
+      return style.textOverflow === 'ellipsis' && style.overflowX !== 'visible';
     };
     const clipsOf = (el: Element): Element | null => {
       let current = el.parentElement;
@@ -152,9 +159,10 @@ const problemsOf = async (locator: Locator): Promise<string[]> =>
     for (const el of elements) {
       if (isInline(el) || !(el instanceof HTMLElement)) continue;
       if (el.dataset.scrollAllowed === 'true') continue;
+      if (isEllipsisBox(el)) continue;
       // 箱の検査は、実際に中身を切り取る箱（overflow が visible 以外）だけに行う。visible の箱は
       // absolute の飾りの子まで scroll に含めてしまい、飾りのはみ出しを誤検出する（自己検査のケース2で実測: 43>40）。
-      // visible の箱の中身のはみ出しは、下の文字の検査（ボタン・枠の箱との比較）で拾う
+      // visible の箱からの文字のはみ出しは、下の文字の検査（ルート・ボタン・枠との比較）で拾う
       const style = getComputedStyle(el);
       if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
       // はみ出しを許した飾り（魔力炉の CooldownBar の bottom:-3px など）は data-overflow-decoration で外す。
@@ -176,6 +184,22 @@ const problemsOf = async (locator: Locator): Promise<string[]> =>
       // 文字は、いちばん近いクリップする祖先に加え、いちばん近いボタン（札など）の箱とも比べる。
       // 横並びではどの祖先もクリップしないので、祖先だけでは札の外へ折れた名前を見逃す
       const ownerBox = parent.closest('button, [role="group"] > *');
+      // data-scroll-allowed の中の文字（枠内スクロールを許した所）は、ルートとの比較から除く
+      if (parent.closest('[data-scroll-allowed="true"]')) continue;
+      // 省略記号付きの箱（意図した省略）の中の文字は、切れていても誤りにしない
+      let ellipsisAncestor: Element | null = parent;
+      while (ellipsisAncestor && isEllipsisBox(ellipsisAncestor) === false) {
+        if (ellipsisAncestor === root) { ellipsisAncestor = null; break; }
+        ellipsisAncestor = ellipsisAncestor.parentElement;
+      }
+      if (ellipsisAncestor) continue;
+      // まずルート自身の矩形と比べる。overflow: visible で高さが固定された箱（帯・固定高の欄）から
+      // 文字が下へはみ出しても、箱の検査もクリップ祖先の検査も通り抜けるため
+      const rootBox = root.getBoundingClientRect();
+      const insideRoot =
+        text.left >= rootBox.left - TOLERANCE && text.right <= rootBox.right + TOLERANCE &&
+        text.top >= rootBox.top - TOLERANCE && text.bottom <= rootBox.bottom + TOLERANCE;
+      if (!insideRoot) problems.push(`文字がルートの外にはみ出している: ${node.textContent.slice(0, 30)}`);
       // 文字の親がボタン自身の場合も、そのボタンの箱と比べる（縦に折れた名前を拾うため）
       if (ownerBox && root.contains(ownerBox)) {
         const o = ownerBox.getBoundingClientRect();
