@@ -40,9 +40,9 @@
 2. **盤面の読み上げの「設置可」を「経路外」に変える**: 設計書 §3.5 は「置けない」を足すとしているが、「設置可」を残すと網目のセルで「設置可 置けない」と矛盾する
 3. **能力表示の最長の測定（設計書 §7.4 の `inspect-width.json`）は変更後のビルドで、折り返した後の高さを測る**: 設計書は「変更前のビルドで折り返さない幅」としているが、情報の列の予算に効くのは折り返した後の高さで、変更前の幅からは予算を直接決められない。支援と高台つきの塔を置く台本は Task 12 に置く（魔力炉を先に置いてマナを作る）。**設計書 §7.4 の表の行を、Task 14 でこの内容に書き換える**
 4. **スクロールを先頭へ戻すのは `StageView` のマウント時**: ステージごとに key で作り直されるので、層が変わるたびにも先頭へ戻る
+5. **敵の欄の中の並びは DOM では横並びの順**（予告 → 敵 → 続き → 理由 → 拒否理由）。縦1列の並べ替え（設計書 §3.4）は CSS の `order` で行う。読み上げ順は横並びの順になる
 6. **既存の testid `ashen-rampart-layout` と `data-header-clearance` は戦闘画面の外枠に残す**（`AshenRampartGame.test.tsx:189` が見ている）。上の帯の左の逃げ 64px も同じ `HEADER_CLEARANCE` から取る
 7. **網目は `::before` でなく子の `span`（`data-mark="blocked"`）に描く**: テスト補助の `appliedCssOf` は疑似要素の宣言を読めない（`applied-css.ts` の `blocksOf` は `.cls{` しか拾わない）。子要素なら既存の補助で実際の CSS を測れる。レーンの印・矢印と同じ作り
-5. **敵の欄の中の並びは DOM では横並びの順**（予告 → 敵 → 続き → 理由 → 拒否理由）。縦1列の並べ替え（設計書 §3.4）は CSS の `order` で行う。読み上げ順は横並びの順になる
 
 ## 止まる分岐（ユーザーに報告して待つ）
 
@@ -110,6 +110,7 @@ CI=1 PLAYWRIGHT_BROWSERS_PATH=<スクラッチパッド>/pw npx playwright test 
 **Files:**
 - Create: `e2e/ashen-rampart/layout-helpers.ts`
 - Create: `e2e/ashen-rampart/layout-before.spec.ts`
+- Create: `e2e/ashen-rampart/layout-helpers.selftest.spec.ts`（補助の自己検査。Step 1 の末尾）
 - Create（生成物）: `docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-before.json`
 - Create（生成物）: `docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-before-board-{guard,reactor,trap,reactor-waiting}.png`
 
@@ -142,17 +143,31 @@ import * as path from 'path';
 export const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
 export const WIDEST_HAND_SEED = '748559145';
 const CLOCK_START = new Date('2026-01-01T00:00:00Z');
-const CLOCK_PAUSE = new Date('2026-01-01T00:00:01Z');
+/** 止める時刻はページの今の時刻からの差にする（固定の時刻だと goto が長引いたとき「過去へは進めない」で落ちる） */
+const CLOCK_PAUSE_AFTER_MS = 1_000;
 /** 1 tick（useAshenRampartGame の TICK_INTERVAL_MS） */
 export const TICK_MS = 100;
 
 /**
- * 時計を n tick 進め、React の描画が追い付くのを待つ（installClock のときだけ使う）
- * runFor は interval を同期的に回すが、setState の反映は次の描画になる
+ * React の描画が追い付くのを待つ。page.clock は requestAnimationFrame も止めるので rAF では待てない
+ * （計画の検証2回目で実測: 永久に解決しない）。React の scheduler と同じ MessageChannel で1巡待つ
  */
+const settle = async (page: Page): Promise<void> => {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => resolve(null);
+        channel.port2.postMessage(null);
+      })
+  );
+};
+
+/** 時計を n tick 進め、描画が追い付くのを待つ（installClock のときだけ使う） */
 export const advanceTicks = async (page: Page, ticks: number): Promise<void> => {
   await page.clock.runFor(ticks * TICK_MS);
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
+  await settle(page);
+  await settle(page);
 };
 
 /** 手札にその名前の札が来るまで、1秒ずつ時計を進める（最大 maxSeconds 秒） */
@@ -202,10 +217,14 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
     localStorage.removeItem('ashen-rampart:play-log-v7');
     localStorage.removeItem('ashen-rampart:briefing-seen-v1');
   }, NOTICE_STORAGE_KEY);
-  // install だけでは時計は実時間で流れ続ける（計画の検証で実測）。止めてから runFor で進める
+  // install だけでは時計は実時間で流れ続ける（計画の検証で実測）。描画を待ってから止め、runFor で進める。
+  // goto の前に止めると画面が描画されない（検証2回目で実測）
   if (options.installClock) await page.clock.install({ time: CLOCK_START });
   await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
-  if (options.installClock) await page.clock.pauseAt(CLOCK_PAUSE);
+  if (options.installClock) {
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + CLOCK_PAUSE_AFTER_MS);
+  }
   const presetName = options.deck ? undefined : (options.preset ?? '速攻型');
   if (presetName) {
     const presetButton = page.getByRole('button', { name: new RegExp(`${presetName} を読み込む`) });
@@ -261,8 +280,10 @@ const problemsOf = async (locator: Locator): Promise<string[]> =>
     for (const el of elements) {
       if (isInline(el) || !(el instanceof HTMLElement)) continue;
       if (el.dataset.scrollAllowed === 'true') continue;
-      const own = getComputedStyle(el);
-      if (own.overflowX === 'visible' && own.overflowY === 'visible') continue;
+      // はみ出しを許した飾り（魔力炉の CooldownBar の bottom:-3px など）は data-overflow-decoration で外す。
+      // 箱の検査を overflow で絞ると、button（overflow: visible）の中身のはみ出しを見逃す（検証2回目で実測）
+      if (el.dataset.overflowDecoration === 'true') continue;
+      if (el.closest('[data-overflow-decoration="true"]')) continue;
       if (el.scrollWidth > el.clientWidth + TOLERANCE) problems.push(`横に切れている: ${el.outerHTML.slice(0, 80)}`);
       if (el.scrollHeight > el.clientHeight + TOLERANCE) problems.push(`縦に切れている: ${el.outerHTML.slice(0, 80)}`);
     }
@@ -275,6 +296,16 @@ const problemsOf = async (locator: Locator): Promise<string[]> =>
       range.selectNodeContents(node);
       const text = range.getBoundingClientRect();
       if (text.width === 0) continue;
+      // 文字は、いちばん近いクリップする祖先に加え、いちばん近いボタン（札など）の箱とも比べる。
+      // 横並びではどの祖先もクリップしないので、祖先だけでは札の外へ折れた名前を見逃す
+      const ownerBox = parent.closest('button, [role="group"] > *');
+      if (ownerBox && ownerBox !== parent && root.contains(ownerBox)) {
+        const o = ownerBox.getBoundingClientRect();
+        const insideOwner =
+          text.left >= o.left - TOLERANCE && text.right <= o.right + TOLERANCE &&
+          text.top >= o.top - TOLERANCE && text.bottom <= o.bottom + TOLERANCE;
+        if (!insideOwner) problems.push(`文字がボタン・枠の外にはみ出している: ${node.textContent.slice(0, 30)}`);
+      }
       const clip = clipsOf(parent);
       if (!clip) continue;
       const c = clip.getBoundingClientRect();
@@ -323,7 +354,16 @@ export const screenshotPath = (name: string): string | undefined => {
 };
 ```
 
+`data-overflow-decoration="true"` は、わざとはみ出す飾り（魔力炉の `CooldownBar`）に製品のコードで付ける印。Task 7 で `HandArea.tsx` の `CooldownBar` に付ける。
+
+**この補助そのものの検査（Step 1b）**: 補助が空虚でないことを先に確かめる。`e2e/ashen-rampart/layout-helpers.selftest.spec.ts` を作り、`page.setContent` で次の3つの小さな HTML を組んで `expectFullyVisible` を当てる:
+1. 50px の格子の行に、縦に折れて 330px になる名前の入った `button`（`min-width: 0`）→ **赤になる**ことを `expect(...).rejects` で表明
+2. 同じ `button` に `position:absolute; bottom:-3px` の子（`data-overflow-decoration="true"`）だけがはみ出す → **通る**
+3. `overflow: hidden` の箱の中で右に切れた文字 → **赤になる**
+
 `data-scroll-allowed="true"` は、枠の中のスクロールを許す要素（敵の欄・結果画面の本文）に製品のコードで付ける印。設計書 §7.1 の「例外」を表す（Task 8・Task 10 で付ける）。
+
+（コントローラ）自己検査を走らせる: `CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/layout-helpers.selftest.spec.ts --retries=0`。Expected: 3 passed（1 と 3 は「赤になる」ことの表明が通る）
 
 - [ ] **Step 2: 変更前の計測の spec を書く**
 
@@ -451,7 +491,7 @@ JSON の `1280x720` で、`statusBar.height` ≈ 133、`boardInfo.height` ≈ 60
 ```bash
 cd /workspaces/claym/local/cline-playground-for-frontend
 git worktree remove ../ar-before
-git add e2e/ashen-rampart/layout-helpers.ts e2e/ashen-rampart/layout-before.spec.ts docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-before*
+git add e2e/ashen-rampart/layout-helpers.ts e2e/ashen-rampart/layout-helpers.selftest.spec.ts e2e/ashen-rampart/layout-before.spec.ts docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-before*
 git ls-files docs/superpowers/specs | grep screen-layout-before
 git commit -m "test(ashen-rampart): 画面の寸法の検査の補助と、変更前の計測・撮影を保全する"
 ```
@@ -619,7 +659,7 @@ git commit -m "feat(ashen-rampart): 画面の寸法とメディアクエリの�
 - Consumes: なし
 - Produces:
   - `placementMaskOf(input: { map: StageMap; placeable: readonly CellPos[]; occupied: readonly CellPos[]; isPlacing: boolean; isWaiting: boolean }): { visiblePlaceable: readonly CellPos[]; blocked: readonly CellPos[] }`
-  - `BOARD_COLORS.meshDot`・`BLOCKED_SHADE_OPACITY = 0.6`・`blockedShadeOver(background: string): string`（覆いを合成した地の色）
+  - `BOARD_COLORS.meshDot`・`MESH_DOT_OPACITY`・`BLOCKED_SHADE_OPACITY = 0.6`・`alphaHexOf(alpha: number): string`・`BLOCKED_SHADE_COLOR`（8桁の16進色）・`blockedShadeOver(background: string): string`（覆いを合成した地の色）
   - `BoardGrid` の新しい prop `blockedCells?: readonly CellPos[]`
   - フックの戻り値に `blockedCells: readonly CellPos[]` と `visiblePlaceableCells: readonly CellPos[]`（`placeableCells` は domain の値のまま残す）
 
@@ -832,7 +872,7 @@ describe('置けないセルの網目（画面の寸法の設計書 §3.5）', (
 });
 ```
 
-（import に `appliedCssOf` と `BLOCKED_SHADE_COLOR` を足す）
+（テストの import に `appliedCssOf` と `BLOCKED_SHADE_COLOR` を足す）
 
 - [ ] **Step 9: 走らせて失敗を確かめる**
 
@@ -842,7 +882,7 @@ Expected: FAIL（`data-blocked` が無い・`経路外` が無い）
 - [ ] **Step 10: 盤面を直す**
 
 `BoardGrid.tsx`:
-- import から `PLACEABLE_HALO_PX` を消し、`BLOCKED_SHADE_OPACITY` を足す
+- import から `PLACEABLE_HALO_PX` を消し、`BLOCKED_SHADE_COLOR` を足す
 - `Cell` の `outline`・`outline-offset`・`box-shadow` の3つを消す。`cursor` と `::after`（タッチの拡張）は残す
 - 網目は子の `span` に描く（この計画の判断7）:
 
@@ -996,7 +1036,7 @@ git commit -m "feat(ashen-rampart): 置けないセルに網目を重ね、魔�
 
 **Files:**
 - Create: `e2e/ashen-rampart/mesh-photos.spec.ts`
-- Create（生成物）: `docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-mesh-{guard,reactor,trap,reactor-on-path}.png`
+- Create（生成物）: `docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-mesh-{guard,trap,reactor-with-grunt,reactor-with-swarm}.png`
 
 - [ ] **Step 1: 撮影の spec を書く**
 
@@ -1757,10 +1797,12 @@ Expected: FAIL
  */
 export const HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX = 1375;
 export const HAND_COMPACT_STACKED_MAX_WIDTH_PX = 700;
+// カンマの後に空白を入れない。styled-components（stylis）は出力でこの空白を消すので、
+// 入れるとテストで CSS の文字列を探せない（検証2回目で実測）
 export const MEDIA_HAND_COMPACT = [
   `(max-width: ${HAND_COMPACT_STACKED_MAX_WIDTH_PX}px)`,
   `${MEDIA_SIDE_BY_SIDE} and (max-width: ${HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX}px)`,
-].join(', ');
+].join(',');
 ```
 
 注: 縦1列で幅 701〜1023px のときは3列なので、1枠は約 (幅 − 余白)/3。701px で約220px あり足りる。
@@ -1792,6 +1834,8 @@ const Cards = styled.div`
 - `Card` の `min-width: 112px` を `min-width: 0` にし、`CardSlot` に `min-width: 0` を足す（格子の枠より広がらないように。中身が切れていないかは E2E の条件2で測る）
 - `CardHead` に `min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;` は**付けない**（名前は削らない約束。切れたら E2E で赤になるのが正しい）
 - `<Cards role="group" aria-label="手札" data-slot-count={HAND_SLOT_COUNT}>`、`<Badges data-hand-badges="true">`
+- `<CooldownBar … data-overflow-decoration="true">`（わざと 3px はみ出す飾り。E2E の「中身が切れていない」から外す印。Task 1 の補助）
+- 計測用に `CardHead` と `StatRow` に `data-hand-part="head"`・`data-hand-part="stats"` を付ける（Step 7 で中身の高さを測る）
 
 - [ ] **Step 5: 走らせて通ることを確かめる**
 
@@ -1850,11 +1894,13 @@ const measureHand = async (page: import('@playwright/test').Page, widths: readon
       cards: await page.evaluate(() =>
         Array.from(document.querySelectorAll('[role="group"][aria-label="手札"] > *')).map((slot) => {
           const card = slot.querySelector('button');
+          const parts = Array.from(card?.querySelectorAll('[data-hand-part]') ?? []);
           return {
             name: card?.getAttribute('aria-label'),
             slotWidth: slot.getBoundingClientRect().width,
             scrollWidth: card?.scrollWidth, clientWidth: card?.clientWidth,
             scrollHeight: card?.scrollHeight, clientHeight: card?.clientHeight,
+            contentHeight: parts.reduce((sum, part) => sum + part.getBoundingClientRect().height, 0),
           };
         })
       ),
@@ -1888,7 +1934,7 @@ ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW
 JSON を読み、次を決めて `layout-constants.ts` を直す（一時的な `0` を戻す）:
 - `HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX`: 横並びの幅で、どれかの札が `scrollWidth > clientWidth` か `scrollHeight > clientHeight` になる最大の幅。1440 でも切れるなら幅を足して測り直す
 - `HAND_COMPACT_STACKED_MAX_WIDTH_PX`: 同じ考えで縦1列（481〜1023px）
-- `HAND_CARD_ROW_PX`: 切れない幅での `scrollHeight` の最大値（50 と違えば直し、`layout-constants.test.ts` の期待値も直す）
+- `HAND_CARD_ROW_PX`: 札の段は `grid-auto-rows` と `align-items: stretch` で約50px に固定されるので、札の `scrollHeight` は 50 未満にならない。**中身の高さ（`[data-hand-part]` の2つの高さの合計＋札の上下の余白 12px＋間 2px＋線 2px）**の最大値で決める（50 と違えば直し、`layout-constants.test.ts` の期待値も直す）
 
 （コントローラ）閾値を戻したビルドで2本目を走らせ（`-g "計測: 手札の札の中身（簡略化あり）"`）、**簡略化した状態でどの幅でも切れていない**ことを確かめる。切れていれば止めて報告する（簡略化の1段階では足りない＝この計画の判断1 が崩れる）。
 
@@ -2484,9 +2530,8 @@ git commit -m "test(ashen-rampart): 1280×720 の戦闘・決着・結果・開�
 - Modify: `e2e/ashen-rampart/screen-layout.spec.ts`
 
 **Interfaces:**
-- Consumes: `startExpedition`（`application/use-cases/start-expedition.ts`）・`stepTick`・`drawStages`・`expedition-simulation.ts` の戦略
+- Consumes: `startExpedition`（`application/use-cases/start-expedition.ts`）・`stepTick`・`drawStages`・`expedition-simulation.ts` の戦略、Task 7 の `six-card-hand.json`（`{ deck: Record<string, number>; seed: string; ticksToSixCards: number }`）
 - Produces:
-  - `six-card-hand.json`: `{ deck: Record<string, number>; seed: string; ticksToSixCards: number }`
   - `reach-castle-town.json`: `{ deck: Record<string, number>; seed: string; stages: Array<{ actions: Array<{ tick: number; cardName: string; cell: { x: number; y: number } }>; offerCardName?: string }> }`
 
 - [ ] **Step 1: 城下へ到達する台本を探す**
