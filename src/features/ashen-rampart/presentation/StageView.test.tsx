@@ -11,6 +11,8 @@ import type { CombatState } from '../domain/combat/combat-state';
 import { startExpedition, startStage } from '../application/use-cases/start-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { TICK_INTERVAL_MS } from './useAshenRampartGame';
+import { createCombatState } from '../domain/combat/combat-state';
+import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
 
 const expedition = startExpedition([...PRESET_DECKS.swift!.cards], 42, createSeededRandom);
 const initial = startStage(expedition, createSeededRandom);
@@ -167,5 +169,41 @@ describe('敵の能力表示の結線（反復7 段階2・§4.3 #4）', () => {
     const slot = screen.getByTestId('board-info-slot');
     expect(within(slot).getByTestId('inspect-panel')).toBeInTheDocument();
     expect(within(slot).queryByText('クリックで再点火')).not.toBeInTheDocument();
+  });
+});
+
+describe('置けないセルの結線（画面の寸法の設計書 §3.5）', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('魔力炉の配置待ちの間は、描画で「ここに置ける」が0個になり、砦以外のセルすべてに網目が付く', () => {
+    // visiblePlaceableCells / blockedCells の配線（StageView.tsx）が game.placeableCells に戻る・
+    // 渡し忘れると、このテストは赤になる
+    const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+    const state = createCombatState(
+      { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
+      castleTown.waves
+    );
+    renderStage(state, false);
+    const selectReactor = () => fireEvent.click(screen.getAllByRole('button', { name: /コスト/ })[0]!);
+    const blockedCount = () => document.querySelectorAll('[data-blocked="true"]').length;
+    const openCells = () => screen.queryAllByRole('button', { name: /ここに置ける/ });
+
+    // 配置待ちになる前: 置けるセルも網目もある（空虚にしない）
+    selectReactor();
+    expect(openCells().length).toBeGreaterThan(0);
+    expect(blockedCount()).toBeGreaterThan(0);
+
+    fireEvent.click(openCells()[0]!);
+    act(() => {
+      jest.advanceTimersByTime(TICK_INTERVAL_MS);
+    });
+    selectReactor();
+
+    expect(openCells()).toHaveLength(0);
+    expect(blockedCount()).toBe(PLAINS_MAP.width * PLAINS_MAP.height - 1);
   });
 });

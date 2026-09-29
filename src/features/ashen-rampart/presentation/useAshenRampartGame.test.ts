@@ -8,7 +8,7 @@ import React, { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useAshenRampartGame, TICK_INTERVAL_MS } from './useAshenRampartGame';
 import type { CellPos } from '../domain/board/stage-map';
-import { PLAINS_MAP } from '../domain/board/stage-map';
+import { PLAINS_MAP, fortressCell } from '../domain/board/stage-map';
 import { getCardDefinition, PRESET_DECKS } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
 import { COUNTDOWN_TICKS, createCombatState } from '../domain/combat/combat-state';
@@ -237,6 +237,28 @@ describe('useAshenRampartGame', () => {
       expect(result.current.visiblePlaceableCells).toEqual([]);
       expect(result.current.blockedCells).toHaveLength(PLAINS_MAP.width * PLAINS_MAP.height - 1);
       expect(result.current.threatenedCells).toEqual(threatBefore);
+    });
+
+    it('魔力炉の配置待ちの間でも、魔力炉以外（弩砲）を選ぶと置けるセルが見え、網目は設置物のあるセルを除いたものだけ', () => {
+      const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+      const initialState = createCombatState(
+        { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
+        castleTown.waves
+      );
+      const { result } = renderHook(() =>
+        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: PLAINS_MAP, initialState })
+      );
+      const indexOf = (id: string) => result.current.state.deck.hand.findIndex((c) => c === id);
+      act(() => result.current.selectCard(indexOf('reactor')));
+      act(() => result.current.clickCell(result.current.visiblePlaceableCells[0]!));
+      act(() => {
+        jest.advanceTimersByTime(TICK_INTERVAL_MS);
+      });
+      expect(result.current.state.placeCooldown).toBeGreaterThan(0);
+      act(() => result.current.selectCard(indexOf('ballista')));
+      expect(result.current.visiblePlaceableCells.length).toBeGreaterThan(0);
+      // 網目は砦だけ（設置物のある魔力炉のセルは、台座が埋まりを示すので網目に含めない）
+      expect(result.current.blockedCells).toEqual([fortressCell(PLAINS_MAP)]);
     });
   });
 
