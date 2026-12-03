@@ -296,3 +296,23 @@ describe('敵の能力表示（反復7 段階2・設計書 §4.3 #4）', () => {
     expect(appliedValueOf(panel, 'flex-wrap')).toBe('nowrap');
   });
 });
+
+describe('「敵の射程内」のチップ（画面の寸法の設計書 §3.5.1 の A の一部）', () => {
+  it('isInEnemyReach を渡すとチップが出て、名前の strong の直後の兄弟である', () => {
+    render(<InspectPanel plate={plateFor('ballista')!} isInEnemyReach />);
+    const chip = screen.getByTestId('enemy-reach-chip');
+
+    expect(chip).toHaveTextContent('敵の射程内');
+    const name = screen.getByTestId('inspect-panel').querySelector('strong');
+    expect(name).not.toBeNull();
+    expect(name!.nextElementSibling).toBe(chip);
+  });
+
+  it('渡さなければ出ない', () => {
+    render(<InspectPanel plate={plateFor('ballista')!} />);
+
+    expect(screen.getByTestId('inspect-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('enemy-reach-chip')).not.toBeInTheDocument();
+    expect(screen.queryByText('敵の射程内')).not.toBeInTheDocument();
+  });
+});

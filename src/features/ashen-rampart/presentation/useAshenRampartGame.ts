@@ -14,6 +14,7 @@ import { stepTick, placeableCells as computePlaceableCells, type PlayerAction } 
 import { enemyReachCells } from '../domain/combat/enemy-reach';
 import { buildPlates, plateKeyOf, type PlateModel } from './board-plates';
 import { placementMaskOf } from './placement-mask';
+import { isPlateInEnemyReach } from './enemy-reach-chip';
 import { nextWavePreview } from './wave-preview';
 import { decideBattleAnnouncement } from './battle-announcement';
 import { advanceEffects, type Effect } from './combat-effects';
@@ -449,9 +450,10 @@ export const useAshenRampartGame = ({
   // 敵の射程が届く経路外セル（反復7 段階2・§4.3 #5）。台本と地図だけから静的に求まるので
   // ステージの間は一度だけ計算する
   const reachCells = useMemo(() => enemyReachCells(map, state.waves), [map, state.waves]);
-  // 斜線は「配置の要る札を選んでいる間」に出す。置けるセルの有無に結び付けると、
-  // 魔力炉の配置待ちの間に斜線が消える（第4版の検証 I5）
-  const threatenedCells: readonly CellPos[] = isPlacing ? reachCells : [];
+  // 斜線は守り手を選んでいる間に出す（画面の寸法の設計書 §3.5.1 決まったこと1。射程攻撃を受けるのは守り手だけ）。
+  // 置けるセルの有無には結び付けない（配置待ちの間に守り手を選んでも出る）。網目の条件 isPlacing は変えない
+  const isGuardPlacing = isPlacing && placementKindOf(selectedCard) === 'unit';
+  const threatenedCells: readonly CellPos[] = isGuardPlacing ? reachCells : [];
 
   const selectCard = useCallback(
     (handIndex: number) => {
@@ -705,6 +707,9 @@ export const useAshenRampartGame = ({
     inspectedKey === null
       ? undefined
       : buildPlates(state, map).find((plate) => plate.key === inspectedKey);
+  // 開いている設置物が「敵の射程内」か（§3.5.1）。選択に結び付いた threatenedCells ではなく
+  // reachCells から判定する（threatenedCells だと選択を外したときにチップが消える）
+  const inspectedPlateInReach = inspectedPlate !== undefined && isPlateInEnemyReach(inspectedPlate, reachCells);
 
   return {
     state,
@@ -734,6 +739,7 @@ export const useAshenRampartGame = ({
     exportLogJson,
     summary: summarize(tally, cards),
     inspectedPlate,
+    inspectedPlateInReach,
     inspectedEnemyId: inspectedEnemyId ?? undefined,
     inspectEnemy,
   };

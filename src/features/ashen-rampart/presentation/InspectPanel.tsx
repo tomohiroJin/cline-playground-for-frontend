@@ -135,13 +135,20 @@ interface Props {
    * 省略時は false
    */
   isDuringCardSelection?: boolean;
+  /**
+   * 置いた守り手が敵の射程の届くセルにあるか（画面の寸法の設計書 §3.5.1 の A の一部）。
+   * 札の選択と無関係に出す（斜線は選択中にしか出ないので、置いた後の手がかりはこれだけ）。省略時は出さない
+   */
+  isInEnemyReach?: boolean;
 }
 
-export const InspectPanel: React.FC<Props> = ({ plate, isDuringCardSelection = false }) => (
+export const InspectPanel: React.FC<Props> = ({ plate, isDuringCardSelection = false, isInEnemyReach = false }) => (
   <Panel data-testid="inspect-panel" role="status">
     <strong>
       {roleLabelOf(plate.visual.role)} {plate.visual.name}
     </strong>
+    {/* 名前の直後に置く（Panel は横にスクロールするので最後だと狭い画面で見えない） */}
+    {isInEnemyReach && <Chip data-testid="enemy-reach-chip">敵の射程内</Chip>}
     {chipsOf(plate, isDuringCardSelection).map((chip) => (
       <Chip key={chip}>{chip}</Chip>
     ))}

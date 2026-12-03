@@ -10,6 +10,11 @@ import {
   BOARD_COLORS,
   CELL_ARROW_OPACITY,
   LANE_MARK_OPACITY,
+  RANGE_STRIPE_ANGLE_DEG,
+  RANGE_STRIPE_OPACITY,
+  RANGE_STRIPE_PERIOD_PX,
+  RANGE_STRIPE_WIDTH_PX,
+  STRIPE_SWATCH_WIDTH_PX,
   WCAG_NON_TEXT_CONTRAST_MIN,
   blockedShadeOver,
   cellBackgroundOf,
@@ -86,5 +91,24 @@ describe('cellBackgroundOf', () => {
 
   it('経路には射程の斜線を付けない（経路は置いて塞ぐ場所で、射程の警告の対象外）', () => {
     expect(cellBackgroundOf({ isPath: true, isThreatened: true })).toBe(BOARD_COLORS.path);
+  });
+});
+
+describe('斜線を薄くする（画面の寸法の設計書 §3.5.1 未決2 (a)）', () => {
+  it('斜線の色は dangerText を経路外の地に不透明度 0.7 で重ねた色', () => {
+    expect(RANGE_STRIPE_OPACITY).toBe(0.7);
+    expect(BOARD_COLORS.rangeStripe).toBe(compositeOver(COLORS.dangerText, BOARD_COLORS.slot, 0.7));
+  });
+
+  it('cellBackgroundOf の斜線は定数から組んだ文字列と完全一致する', () => {
+    expect(cellBackgroundOf({ isPath: false, isThreatened: true })).toBe(
+      `repeating-linear-gradient(${RANGE_STRIPE_ANGLE_DEG}deg, ` +
+        `${BOARD_COLORS.rangeStripe} 0 ${RANGE_STRIPE_WIDTH_PX}px, ` +
+        `transparent ${RANGE_STRIPE_WIDTH_PX}px ${RANGE_STRIPE_PERIOD_PX}px), ${BOARD_COLORS.slot}`
+    );
+  });
+
+  it('説明の行の見本は周期の2倍以上の幅（線が2本以上見える）', () => {
+    expect(STRIPE_SWATCH_WIDTH_PX).toBeGreaterThanOrEqual(RANGE_STRIPE_PERIOD_PX * 2);
   });
 });
