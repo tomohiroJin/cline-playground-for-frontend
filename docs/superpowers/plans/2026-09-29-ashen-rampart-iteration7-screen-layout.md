@@ -17,7 +17,7 @@
 - 上の帯 64px・手札の帯 145px（横並び・仮の予算）・情報の列の幅 `clamp(320px, 30vw, 480px)`・1マスの上限 96px（盤面 864px）
 - 中央の行は `minmax(0, 1fr)`、中の列に `min-height: 0`。敵の欄は `flex: 1 1 0`
 - 手札は最大6枚（`HAND_LIMIT + 1`）。横並びは6枠
-- 色・形・アニメーションは変えない（例外は置けないセルの網目とデッキの残り枚数の表示）
+- 色・形・アニメーションは変えない（例外は置けないセルの網目・デッキの残り枚数の表示・§3.5.2 の影と射程の知らせ。斜線は Task 4c で消す）
 - domain の `placeableCells` は変えない（較正のシミュレーションが使うため）
 - 製品のコードにテスト用の入口を足さない
 - ログのスキーマは v7 のまま
@@ -29,7 +29,7 @@
 - **手札が6枚になった瞬間**（魔力炉が上限を超えて入る）: 6枚目が2行目に回り、手札の帯が伸びて画面の外へ押し出される → Task 7（6枠）と Task 12（6枚の時点の E2E）
 - **敵の種類が多いステージ**（城下の6種）: 情報の列が押し広げられ、手札の帯が画面の下へ出る → Task 2（`minmax(0,1fr)`）・Task 8（`flex: 1 1 0`）と Task 12（城下の E2E）
 - **魔力炉の配置待ちの間に魔力炉を選ぶ**: 「置ける」と表示されたまま押すと拒否される → Task 3（網目・読み上げ・タッチ拡張）。斜線は Task 4b で守り手の選択中だけになった
-- **斜線が「置ける印」に読まれる**（Task 4 の本人確認）→ Task 4b（守り手の選択中だけ・薄く・説明の行）
+- **斜線が「置ける印」に読まれる**（Task 4 の本人確認）→ Task 4b（守り手の選択中だけ・薄く・説明の行）→ 1b で「置けない印」と読まれ説明の行は気付かれず → Task 4c（選択中は斜線なし・乗せたマスに影と知らせ）
 - **デッキ構成を下までスクロールしてから開始**（縦1列）: 戦闘が途中から見え、手札か盤面を見失う → Task 6（開始時に先頭へ戻す）と Task 13（360×740・1000×700 の E2E）
 - **能力表示を開くたびに情報の列の中の欄が上下する**: 欄の高さの予約漏れ → Task 6（欄の高さの予約）と Task 11（4つの欄の 0px）
 
@@ -49,7 +49,7 @@
 
 - Task 1: 変更前の実測が設計書 §1 の値から 2px を超えてずれた
 - Task 4: 網目の画像を見たユーザーが、灰色の敵と見分けられないと言った（網目の色か形を変える案を持って行く。私の判断で変えない）
-- Task 4c: 影の画像を見た本人が、黒い経路外をまだ置けないと読む・影や知らせに気付かない（設計書 §3.5.2）
+- Task 4c: 影の画像を見た本人が、影のある画像で黒い経路外を置けると読まない・影を別のものと読む・知らせが伝わらない（設計書 §7.3 の 1c）
 - Task 4b: 斜線を直した画像を見た本人が、斜線をまだ「置ける印」と読む・説明の行に気付かない（設計書 §7.3 の 1b）。(b) を選んだら定数を差し替えて検査を走らせ直してから進む
 - Task 11: 画面の外枠（`GamePageWrapper` など）が `100dvh` の外に余白を足していて、1280×720 で手札の帯が画面に入らない
 - Task 12: 城下に到達する台本がブラウザで勝てない／6枚になるシードが 10,000 までに見つからない／最も幅の広い5枚＋魔力炉のデッキが `validateDeck` を通らない
@@ -1400,7 +1400,9 @@ npm run build     # (a) に戻したビルドで後の E2E を走らせる
 
 ### Task 4c: 選択中は斜線を出さず、乗せたマスに札の影と射程の知らせを出す（設計書 §3.5.2）
 
-> 2026-12-04 追加。Task 4b の 1b で、斜線と黒い経路外が「置けない」と読まれ、説明の行に気付かれなかった（設計書 §3.5.1 の答え）。本人が §3.5.2 の推奨2つを選んだ。§3.5.2 の「私の具体化（未確認）」を実装し、Step 7 の画像で本人に見てもらう。
+> 2026-12-04 追加。Task 4b の 1b で、斜線と黒い経路外が「置けない」と読まれ、説明の行に気付かれなかった（設計書 §3.5.1 の答え）。本人が §3.5.2 の推奨2つを選んだ。§3.5.2 の「私の具体化（未確認）」を実装し、Step 7 の画像で本人に見てもらう（設計書 §7.3 の 1c）。
+>
+> 2026-12-04 に2人の検証者で検証した（Critical 1・Important 6・Minor 11。重複を含む）。下はそれを反映した版。
 
 **Files:**
 - Modify: `presentation/board-colors.ts`（斜線の色・寸法・見本の定数と `cellBackgroundOf` の斜線を消す）
@@ -1418,8 +1420,8 @@ npm run build     # (a) に戻したビルドで後の E2E を走らせる
 **この Task で下した判断**（設計書 §3.5.2 の具体化の実装の仕方）:
 - 乗せたマスの状態は `BoardGrid` の中の `useState<CellPos | undefined>` で持つ（盤面の見た目だけの状態。フックに上げない）。`onPointerEnter`／`onPointerLeave`／`onFocus`／`onBlur` で更新する
 - 影を出す条件は `placingCardId !== undefined` かつ乗せたマスが `placeableCells`（`BoardGrid` に渡る値＝`visiblePlaceableCells`）に入ること。置けないマス・設置物のあるマス・魔力炉の配置待ちは、この集合に入らないので自然に除かれる
-- 影は `ghostPlateOf(cardId, pos)`（`plateOf` の状態バーなし版。`statusMax: 0`）を `UnitPlate` で描き、`Frame` と同じ大きさの `GhostLayer`（`position: absolute; inset: 0; opacity: 0.5; pointer-events: none`）で包む。`data-testid="placement-ghost"`・`data-x`・`data-y`
-- 射程の知らせは、影を出す条件に加えて `reachHintCells`（＝フックの `threatenedCells`。守り手の選択中だけ非空）に乗せたマスが入るとき。`data-testid="placement-reach-hint"`・文言の定数 `REACH_HINT_TEXT = '射程内：置けるが削られる'`。乗せたマスの上に出し、`y === 0` のときは下（`data-side="above" | "below"`）。位置は `UnitPlate` と同じ百分率の計算で決める。文字 12px・背景 `COLORS.dominant`・縁 `COLORS.dangerText`・文字色 `COLORS.dangerText`・`white-space: nowrap`・`pointer-events: none`・`z-index` は敵マーカーより上
+- 影は `ghostPlateOf(cardId, pos)`（`plateOf` の状態バーなし版。`statusMax: 0`）を `UnitPlate` で描き、`Frame` と同じ大きさの `GhostLayer`（`position: absolute; inset: 0; opacity: 0.5; pointer-events: none`、`aria-hidden="true"`、`& * { animation: none; }`＝`popIn` を止める）で包む。`data-testid="placement-ghost"`・`data-x`・`data-y`。**JSX の順は台座（`plates.map(UnitPlate)`）の直後・`BoardEffectLayer` の前**（敵やエフェクトを影が覆わない）。`GhostLayer` の中の `UnitPlate` も `data-testid="unit-plate-x-y"` を持つが、影は設置物の無いマスにだけ出るので実物と重複しない（`getAllByTestId(/^unit-plate-/)` を使う既存のテストは `placingCardId` を渡さないので影を数えない）
+- 射程の知らせは、影を出す条件に加えて `reachHintCells`（＝フックの `threatenedCells`。守り手の選択中だけ非空）に乗せたマスが入るとき。`data-testid="placement-reach-hint"`・文言の定数 `REACH_HINT_TEXT = '射程内：置けるが削られる'`。乗せたマスの上に出し、`y === 0` のときは下（`data-side="above" | "below"`）。横は `x === 0` で左端をマスの左端に、`x === width - 1` で右端をマスの右端に、それ以外はマスの中央に揃える（`data-align="start" | "end" | "center"`。12字は約160px でマスより広く、中央揃えだと端の列で盤面の外にはみ出す）。位置は `UnitPlate` と同じ百分率の計算で決める。文字 12px・背景 `COLORS.dominant`・縁 `COLORS.dangerText`・文字色 `COLORS.dangerText`・`white-space: nowrap`・`pointer-events: none`・`aria-hidden="true"`（読み上げはセルの「敵の射程内」が担う）。**`GhostLayer` の外・`Frame` の直下・敵マーカーより後に置き `z-index: 4`**（`GhostLayer` の中だと `opacity` で半透明になり、z も層の中に閉じる。敵マーカーは z 3）
 - `BoardGrid` の `threatenedCells` prop は `reachHintCells` に名前を変える（背景を塗らない。読み上げの「敵の射程内」と `data-threatened` には今までどおり使う）
 - 斜線を描く場面が無くなるので、斜線の定数・`BOARD_COLORS.rangeStripe`・`cellBackgroundOf` の `isThreatened`・`STRIPE_SWATCH_WIDTH_PX`・説明の行を**消す**（死んだコードを残さない）。網目のコントラストの検査の「斜線の明るい部分」も消す
 - フックは `placingCardId`（配置の要る札を選んでいる間の札の id。一時停止中は undefined。魔力炉の配置待ちでも id は返す。影は `visiblePlaceableCells` が空なので出ない）を返す
@@ -1432,10 +1434,12 @@ npm run build     # (a) に戻したビルドで後の E2E を走らせる
 - 網目のマス（砦）・`placeableCells` に無いマスに乗せる → 影 0個・知らせ 0個
 - `placingCardId` が undefined → どのマスでも影 0個
 - (0,1)（`reachHintCells` に入る）に乗せる → 影と `placement-reach-hint`（文言 `REACH_HINT_TEXT`）。(0,0) では知らせ 0個
-- `y === 0` のマスの知らせは `data-side="below"`、それ以外は `"above"`
+- `reachHintCells` に入っていて置けないマス（例: (1,1) を `blockedCells` と `reachHintCells` に入れ、`placeableCells` には入れない）に乗せる → 影も知らせも 0個（知らせの条件が影の条件を含むこと）
+- `data-side`: 別の描画（`placeableCells` と `reachHintCells` に (3,0) を入れる）で (3,0) に乗せる → `"below"`。(0,1) は `"above"`
+- `data-align`: (0,1) は `"start"`、(8,1)（`placeableCells`・`reachHintCells` に入れる）は `"end"`、(4,1) は `"center"`
 - 影の層の `opacity` が 0.5・`pointer-events: none`（`appliedValueOf`）。知らせの `pointer-events: none`
 - 影の台座が `placingCardId` の札の見た目（`getUnitVisual(cardId).name` を読み上げや文字で確かめる。`UnitPlate` の既存テストに倣う）
-- **斜線を描かない**: `reachHintCells` に入る経路外セルの `background` が `BOARD_COLORS.slot` と一致し（正規化して比べる）、`repeating-linear-gradient` を含まない。読み上げに「敵の射程内」が残る。既存の `BoardGrid.test.tsx:277` 付近の斜線のテストはこの内容に書き換える
+- **斜線を描かない**: `reachHintCells` に入る経路外セルの `background` が `BOARD_COLORS.slot` と一致し（正規化して比べる）、`repeating-linear-gradient` を含まない。読み上げに「敵の射程内」が残る。既存の `BoardGrid.test.tsx:269-278` の斜線のテストはこの内容に書き換える。隣の `BoardGrid.test.tsx:280-289` は prop の名前を `reachHintCells` に直すだけ（jest は型を見ないので、直さないと prop が無視されたまま空虚に緑になる）
 
 `board-plates.test.ts`: `ghostPlateOf('ballista', {x:2,y:3})` が `statusMax: 0`・`key: '2,3'`・`visual` が `getUnitVisual('ballista')`。
 
@@ -1443,7 +1447,7 @@ Run: `npx jest src/features/ashen-rampart/presentation/BoardGrid.test.tsx src/fe
 
 - [ ] **Step 2: BoardGrid・board-plates・board-colors を実装する**
 
-上の判断どおり。`board-colors.ts` から `RANGE_STRIPE_*`・`STRIPE_SWATCH_WIDTH_PX`・`rangeStripe`・`cellBackgroundOf` の `isThreatened` を消し、`cellBackgroundOf({ isPath })` にする（`SLOT_COLOR` は残す）。`board-colors.test.ts` の斜線の検査（3:1・`toBe(0.7)`・完全一致・見本の幅・`斜線の明るい部分`・琥珀と別の色）を消す。ファイル冒頭のコメントの「射程の警告は…斜線の模様で出す」を「射程は乗せたマスの知らせで出す（§3.5.2）」に直す。
+上の判断どおり。`board-colors.ts` から `RANGE_STRIPE_*`・`STRIPE_SWATCH_WIDTH_PX`・`rangeStripe`・`cellBackgroundOf` の `isThreatened` を消し、`cellBackgroundOf({ isPath })` にする（`SLOT_COLOR` は残す）。`board-colors.test.ts` の斜線の検査（3:1・`toBe(0.7)`・完全一致・見本の幅・`斜線の明るい部分`・琥珀と別の色）を消し、`board-colors.test.ts:81-93` の `cellBackgroundOf({ isPath, isThreatened })` の呼び出しを `{ isPath }` に直す。ファイル冒頭のコメントの「射程の警告は…斜線の模様で出す」を「射程は乗せたマスの知らせで出す（§3.5.2）」に直す。
 
 Run: Step 1 と同じ＋`npx jest src/features/ashen-rampart/presentation/board-colors.test.ts` → 緑。`npm run typecheck` で `rangeStripe`・`STRIPE_*`・`isThreatened` の残りを見つけて消す（`BoardInfoSlot.tsx` は Step 4）
 
@@ -1451,13 +1455,14 @@ Run: Step 1 と同じ＋`npx jest src/features/ashen-rampart/presentation/board-
 
 `useAshenRampartGame.threat.test.ts`: `placingCardId` が、札を選ぶ前 undefined／弩砲を選ぶと `'ballista'`／一時停止で undefined／魔力炉を選ぶと `'reactor'`。
 
-`BoardInfoSlot.test.tsx`: 説明の行のテストを消し、「`board-info-slot` に `stripe-legend` が無い」を1件足す（`showStripeLegend` を渡す経路が無くなったことの確認として、札の選択中の `StageView` でも確かめる）。
+`BoardInfoSlot.test.tsx`: 説明の行のテストを消す（足すテストは無い）。
 
 `StageView.test.tsx`: Task 4b の「斜線の説明の行の結線」の `describe` を「乗せたマスの影と射程の知らせの結線（§3.5.2）」に書き換える。涸れ沢の状態・手札 `['ballista', 'reactor', …]` はそのまま使う:
 - 弩砲を選んで射程内の経路外セル（`enemyReachCells` の先頭）に `pointerEnter` → 影と知らせ。射程外の経路外セル → 影だけ。砦 → どちらも無し
 - 魔力炉を選んで射程内の経路外セルに乗せる → 影はあり知らせは無し（守り手だけ）
 - 選択を外す → 乗せても影は無い。一時停止 → 影は無い
 - 盤面に斜線が無い（弩砲を選んだ後、どのセルの `background` にも `repeating-linear-gradient` が無い）
+- 弩砲を選んでいる間も、盤面の下の枠は導線 `inspect-hint` のまま（Task 4b の説明の行に戻らない）
 - 「敵の射程内」のチップのテスト（Task 4b）はそのまま残す
 
 `EnemyLegend.test.tsx`: 注記の正規表現を `/守り手の札を選んでマスにマウスを乗せると、射程の届くマスでは知らせが出ます/` にする。
@@ -1469,8 +1474,9 @@ Run: `npx jest src/features/ashen-rampart/presentation/useAshenRampartGame.threa
 - フック: `placingCardId: isPlacing ? selectedCardId : undefined` を返す
 - `StageView.tsx`: `BoardGrid` に `placingCardId={game.placingCardId}`・`reachHintCells={game.threatenedCells}`。`BoardInfoSlot` の `showStripeLegend` を外す
 - `BoardInfoSlot.tsx`: `StripeLegend`・`StripeLegendBox`・`StripeLegendLine`・`StripeSwatch`・`STRIPE_LEGEND_*`・`showStripeLegend` を消し、冒頭のコメントを Task 4b の前に戻す（「敵の射程内」の `inspectedPlateInReach` は残す）
-- `EnemyLegend.tsx:125`: 「射程を持つ敵は、経路の脇に置いた守り手も削ります。守り手の札を選んでマスにマウスを乗せると、射程の届くマスでは知らせが出ます。」。Task 5 の `RANGE_NOTE` も同じ文言に直す（計画の Task 5 の該当行を書き換える）
-- `e2e/ashen-rampart/stripe-legend.spec.ts` を消す。`stripe-photos.spec.ts` の冒頭に `test.skip(true, 'Task 4c で説明の行を消した。Task 4b の画像の作り方の記録として残す')` を足す
+- `EnemyLegend.tsx:125`: 「射程を持つ敵は、経路の脇に置いた守り手も削ります。守り手の札を選んでマスにマウスを乗せると、射程の届くマスでは知らせが出ます。」（Task 5 の `RANGE_NOTE` は計画の上で直し済み）
+- `grep -rn "斜線" src/features/ashen-rampart e2e/ashen-rampart` で残ったコメント・テストの説明を直す（`InspectPanel.tsx`・`enemy-reach-chip.ts`・`useAshenRampartGame.ts`・`useAshenRampartGame.test.ts:213-243`・`layout-stability.spec.ts:100` など。製品の動作は変えない）
+- `e2e/ashen-rampart/stripe-legend.spec.ts` を消す。`stripe-photos.spec.ts` の冒頭に `test.skip(true, 'Task 4c で説明の行（参照する testid stripe-legend）を消した。Task 4b の画像の作り方の記録として残す')` を足す
 
 Run: Step 3 と同じ＋Step 1 のファイル＋`npx jest src/features/ashen-rampart/presentation/InspectPanel.test.tsx src/features/ashen-rampart/presentation/enemy-reach-chip.test.ts` → 緑。`npx jest src/features/ashen-rampart/presentation/useAshenRampartGame.test.ts -t "魔力炉の配置待ち"` → 緑。`npm run typecheck`・`npx eslint src/features/ashen-rampart/presentation e2e/ashen-rampart --max-warnings 0` → 0
 
@@ -1495,13 +1501,21 @@ CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/layout-s
 
 - [ ] **Step 6: 撮影（コントローラ）**
 
-`e2e/ashen-rampart/ghost-photos.spec.ts`（stripe-photos.spec.ts と同じ作り・ページ全体の座標で盤面と下の枠を撮る・1280×800・シード '1'）: 弩砲を選んで、`page.hover` で (1) 射程外の黒い経路外のマス（射程のセルに入らない経路外。涸れ沢では最下段 `cell-0-6` などを `data-threatened="false"`・`data-path="false"` で選ぶ）→ `ghost-slot.png` (2) 射程内のマス `cell-0-1` → `ghost-reach.png` (3) 砦 → `ghost-fort.png`。それぞれ撮る前に影と知らせの有無を表明する（(1) 影あり知らせ無し (2) 両方あり (3) 両方無し）。**撮った画像を目で1枚ずつ確かめる**。`git add` → `git ls-files` で3枚を確かめ、設計書 §7.4 の表に `ghost-{slot,reach,fort}` の行を足して同じコミットに入れる: `test(ashen-rampart): 乗せたマスの影と射程の知らせを撮って保全する`
+`e2e/ashen-rampart/ghost-photos.spec.ts`（stripe-photos.spec.ts と同じ作り・1280×800・シード '1'・`ASHEN_LAYOUT_OUT` が要る）。涸れ沢の射程は y=1 と y=3 の経路外、砦は `cell-8-3`、射程外の経路外は y=0・y=6（検証で計算済み）:
+- (0) 弩砲を選び、マウスを盤面の外（`page.mouse.move(5, 5)`）→ 影 0個・知らせ 0個・斜線 0個を表明 → `ghost-none.png`
+- (1) `page.hover('cell-0-6')` → 影あり・知らせ無し → `ghost-slot.png`
+- (2) `page.hover('cell-0-1')` → 影あり・知らせあり・知らせの矩形が盤面の外枠（`board-wrapper` の中の盤面）とビューポートの中 → `ghost-reach.png`
+- (3) `page.hover('cell-8-3')` → どちらも無し → `ghost-fort.png`
+- (4) 弩砲の選択を外して魔力炉を選び、`page.hover('cell-0-6')` → 影あり・知らせ無し → `ghost-reactor.png`
+- 乗せた画像には、撮る直前に**マウスの位置の印**をページに足す（`page.evaluate` で `position: fixed`・`pointer-events: none`・`z-index` 最大の矢印の要素をマウスの座標に置き、撮ったら消す。E2E だけのもので製品には入れない）
+- 撮る範囲は盤面と下の枠と知らせの矩形を含む（ページ全体の座標）。`page.screenshot({ animations: 'disabled', … })`
+- **撮った画像を目で1枚ずつ確かめる**（影が半透明で写っている・矢印の印がマスの上にある・知らせが切れていない）。`git add` → `git ls-files` で5枚を確かめてからコミット: `test(ashen-rampart): 乗せたマスの影と射程の知らせを撮って保全する`（設計書 §7.4 の行は設計の段階で足し済み）
 
 - [ ] **Step 7: 本人に見せる（コントローラ。止まる分岐）**
 
-先に `ghost-slot.png` だけを見せて、§3.5.1 と同じ問い**「この画面で、どこに置けると思いますか」**を開いた形で聞き、答えを本人の言葉のまま設計書 §3.5.2 に記録する。その後で `ghost-reach.png`・`ghost-fort.png` を見せ、知らせの文言と位置・影の濃さ・網目を残すか・§3.5.2 の「私の具体化（未確認）」に違うものがあるかを聞く。
+設計書 §7.3 の 1c の手順どおり: (0) `ghost-none` だけを見せて「どこに置けると思いますか」→ 記録 → 「矢印の先のマスにマウスを乗せた状態です」とだけ添えて (1)〜(4) を「何が見えますか。どう読みますか」→ 記録 → 画像に現れない具体化を文で示して違うものを聞く。答えは本人の言葉のまま設計書 §3.5.2 に記録してコミットする。
 
-**通らなかったとき**（黒い経路外をまだ置けないと読む・影や知らせに気付かない）: Task 5 に進まず、場面を聞き直して設計を直す（私の判断で直さない）。
+**通らなかったとき**（§7.3 の 1c の 4）: Task 5 に進まず、場面を聞き直して設計を直す（私の判断で直さない）。影に気付くか・黒い場所に置いてみるかは静止画では測れないので、§7.3 の2（遊んでもらう確認。Task 14 の後）で聞く。
 
 **後のタスクへの申し送り**: Task 5 の `RANGE_NOTE` は上の注記の文言。Task 6 は説明の行の扱いが不要になる（Task 4b の申し送りのうち説明の行に関するものは失効）。Task 11 で `stripe-legend.spec.ts` を走らせ直す手順は失効（ファイルを消した）。Task 12 の「敵の射程内」のチップの申し送りは有効。Task 14 の保全の確認に `ghost-*` を含める。
 
@@ -3230,7 +3244,7 @@ Expected: `before`・`before-board-*`・`mesh-*`・`stripe-*`（Task 4b）・`gh
 `2026-09-23-...-design.md`:
 - §4.0 a の行の出口（E2E の欄）を「1280×720 と 360×740。横並びは盤面と手札の両方を画面座標で 0px、縦1列は盤面を文書座標・手札を画面座標で 0px（画面の寸法の設計書 §3.4・§7.1）」に書き換える（2026-09-29 注記の文を置き換える）
 - §7 の表の「画面全体の寸法」の扱いに「実装済み（<この Task のコミット>）。本人の確認（画面の寸法の設計書 §7.3 の2）待ち」を足す
-- §7 の表の「置けるセルと置けないセルの見分け」に「網目を実装し、本人に画像で確かめた（Task 4）」を足す
+- §7 の表の「置けるセルと置けないセルの見分け」に「網目（Task 3）・斜線の見直し（Task 4b → 4c：選択中は斜線なし・乗せたマスに影と射程の知らせ）。本人確認は §7.3 の 1・1b・1c」を足す
 
 - [ ] **Step 4: CI の全体（コントローラ）**
 
