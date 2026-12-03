@@ -8,7 +8,7 @@
 
 **Tech Stack:** React 19 / styled-components / Jest 30 + Testing Library（jsdom）/ Playwright（ビルド済み dist・`page.clock`）
 
-**Spec:** `docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-design.md`（第4版＋追補 `fdf13a36`）。親: `docs/superpowers/specs/2026-09-23-ashen-rampart-iteration7-design.md`
+**Spec:** `docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-design.md`（第4版＋追補 `fdf13a36`。Task 4b は第5版 §3.5.1 と 2026-12-03 の追補 `6393a929`）。親: `docs/superpowers/specs/2026-09-23-ashen-rampart-iteration7-design.md`
 
 ## Global Constraints
 
@@ -48,6 +48,7 @@
 
 - Task 1: 変更前の実測が設計書 §1 の値から 2px を超えてずれた
 - Task 4: 網目の画像を見たユーザーが、灰色の敵と見分けられないと言った（網目の色か形を変える案を持って行く。私の判断で変えない）
+- Task 4b: 斜線を直した画像を見た本人が、斜線をまだ「置ける印」と読む・説明の行に気付かない（設計書 §7.3 の 1b）。(b) を選んだら定数を差し替えて検査を走らせ直してから進む
 - Task 11: 画面の外枠（`GamePageWrapper` など）が `100dvh` の外に余白を足していて、1280×720 で手札の帯が画面に入らない
 - Task 12: 城下に到達する台本がブラウザで勝てない／6枚になるシードが 10,000 までに見つからない／最も幅の広い5枚＋魔力炉のデッキが `validateDeck` を通らない
 - Task 13: 横並びで高さ 500px 以上のどこでも層1 の敵の欄があふれない
@@ -78,6 +79,7 @@ CI=1 PLAYWRIGHT_BROWSERS_PATH=<スクラッチパッド>/pw npx playwright test 
 | `presentation/layout-constants.ts` | 寸法・メディアクエリ・手札の帯の高さの計算 | 変更 |
 | `presentation/placement-mask.ts` | 置けないセルと見せる置けるセルの計算（純粋関数） | 新規 |
 | `presentation/board-colors.ts` | 網目の色・覆いの不透明度 | 変更 |
+| `presentation/enemy-reach-chip.ts` | 置いた札が「敵の射程内」か（純粋関数。Task 4b） | 新規 |
 | `presentation/BoardGrid.tsx` | 網目の描画・読み上げ | 変更 |
 | `presentation/useAshenRampartGame.ts` | `blockedCells`・`visiblePlaceableCells`・斜線の条件 | 変更 |
 | `presentation/enemy-text.ts` | `abilityTextsOf` の移設先 | 新規 |
@@ -1122,6 +1124,237 @@ git commit -m "test(ashen-rampart): 置けないセルの網目を撮って保�
 3. **見分けられない・区別できないと言われたら止める。** 網目の色か形を変える案（例: 点を明るい灰に・点を斜めの格子に）を2〜3個持って行き、選んでもらう。私の判断で変えない
 
 Expected: 本人が「見分けられる」と答えたことを設計書に記録してコミット（`docs(ashen-rampart): 網目の見え方を本人に確かめた記録を残す`）してから Task 5 に進む。
+
+---
+
+### Task 4b: 赤い斜線を守り手の選択中だけにし、薄くして説明の行を出す（設計書 §3.5.1）
+
+> 2026-12-03 追加。設計書 §3.5.1 の「決まったこと」（本人「お勧めで」）と「私の具体化（未確認）」を実装する。私の具体化は Step 7 の画像で本人に見てもらう（§7.3 の 1b）。
+
+**Files:**
+- Modify: `src/features/ashen-rampart/presentation/board-colors.ts`（斜線の不透明度・寸法の定数、見本の幅）
+- Modify: `src/features/ashen-rampart/presentation/useAshenRampartGame.ts`（斜線を守り手の選択中だけに・`inspectedPlateInReach`）
+- Create: `src/features/ashen-rampart/presentation/enemy-reach-chip.ts`（置いた札が「敵の射程内」か。純粋関数）
+- Modify: `src/features/ashen-rampart/presentation/BoardInfoSlot.tsx`（説明の行）
+- Modify: `src/features/ashen-rampart/presentation/InspectPanel.tsx`（「敵の射程内」のチップ）
+- Modify: `src/features/ashen-rampart/presentation/StageView.tsx`（配線）
+- Test: `board-colors.test.ts`・`enemy-reach-chip.test.ts`（新規）・`BoardInfoSlot.test.tsx`・`InspectPanel.test.tsx`・`useAshenRampartGame.threat.test.ts`・`StageView.test.tsx`・`BoardGrid.test.tsx`
+- Create: `e2e/ashen-rampart/stripe-legend.spec.ts`・`e2e/ashen-rampart/stripe-photos.spec.ts`
+- Create（生成物）: `docs/superpowers/specs/2026-09-29-ashen-rampart-iteration7-screen-layout-stripe-{guard-a,guard-b,inspect}.png`
+
+**この Task で下した判断**（設計書に無い具体化）:
+- 「守り手」は `placementKindOf(card) === 'unit'`（`type: 'tower'`。石壁・支援塔も含む。射程攻撃の的 `units` と同じ集合）
+- 「薄く」(a) は `BOARD_COLORS.rangeStripe` を **`compositeOver(COLORS.dangerText, BOARD_COLORS.slot, 0.7)` の不透明な色**にする（`opacity` は見本も地も暗くするので使わない。合成した色なら既存の 3:1 の検査がそのまま「見えている色」を測る）。地は経路外の `slot` のみ（斜線は経路外にしか出ない）
+- (b) は製品に入れない。撮影のときだけ定数を一時的に書き換えてビルドし、撮ったら `git checkout` で戻す（製品のコードにテスト用の入口を足さない）
+- 長い文と短い文の切り替えは **CSS のコンテナクエリ**（説明の行を包む要素に `container-type: inline-size`）。両方の `span` を描き、幅で片方を `display: none` にする。jsdom はコンテナクエリを評価しないので、切り替えの正しさは E2E で測る
+- 「敵の射程内」は**選択と無関係**の `reachCells` から判定し、フックが `inspectedPlateInReach: boolean` を返す（設計書 §3.5.1）
+
+- [ ] **Step 1: 失敗するテストを書く（board-colors）**
+
+`board-colors.test.ts` に足す:
+
+```ts
+import { RANGE_STRIPE_OPACITY, RANGE_STRIPE_WIDTH_PX, RANGE_STRIPE_PERIOD_PX, RANGE_STRIPE_ANGLE_DEG, STRIPE_SWATCH_WIDTH_PX } from './board-colors';
+
+describe('斜線を薄くする（画面の寸法の設計書 §3.5.1 未決2 (a)）', () => {
+  it('斜線の色は dangerText を経路外の地に不透明度 0.7 で重ねた色', () => {
+    expect(RANGE_STRIPE_OPACITY).toBe(0.7);
+    expect(BOARD_COLORS.rangeStripe).toBe(compositeOver(COLORS.dangerText, BOARD_COLORS.slot, 0.7));
+  });
+
+  it('cellBackgroundOf の斜線は定数から組んだ文字列と完全一致する', () => {
+    expect(cellBackgroundOf({ isPath: false, isThreatened: true })).toBe(
+      `repeating-linear-gradient(${RANGE_STRIPE_ANGLE_DEG}deg, ` +
+        `${BOARD_COLORS.rangeStripe} 0 ${RANGE_STRIPE_WIDTH_PX}px, ` +
+        `transparent ${RANGE_STRIPE_WIDTH_PX}px ${RANGE_STRIPE_PERIOD_PX}px), ${BOARD_COLORS.slot}`
+    );
+  });
+
+  it('説明の行の見本は周期の2倍以上の幅（線が2本以上見える）', () => {
+    expect(STRIPE_SWATCH_WIDTH_PX).toBeGreaterThanOrEqual(RANGE_STRIPE_PERIOD_PX * 2);
+  });
+});
+```
+
+既存の「射程の斜線は経路外に対して 3:1 以上」と網目の `斜線の明るい部分` は、`rangeStripe` が合成後の色になるので**そのまま「見えている色」の検査になる**（直さない）。比は 3.50:1 の見込み（設計書 §3.5.1 I1）。
+
+Run（サブエージェント）: `npx jest src/features/ashen-rampart/presentation/board-colors.test.ts` → 新しい3件が赤（import の未定義・色の不一致）
+
+- [ ] **Step 2: board-colors を実装する**
+
+```ts
+/**
+ * 射程の斜線の不透明度（画面の寸法の設計書 §3.5.1。本人承認 2026-12-03「お勧めで」の (a)）
+ *
+ * 選択中に一番目立つ斜線が「置ける印」に読まれていた（§3.5）ので、脇役に下げる。
+ * opacity ではなく経路外の地に合成した不透明な色にする（見本と盤面で同じ値を使い、3:1 の検査が見えている色を測る）。
+ * 0.7 で経路外に対して約 3.50:1。約 0.62 未満で 3:1 を割る。
+ */
+export const RANGE_STRIPE_OPACITY = 0.7;
+export const RANGE_STRIPE_ANGLE_DEG = 135;
+export const RANGE_STRIPE_WIDTH_PX = 2;
+export const RANGE_STRIPE_PERIOD_PX = 8;
+/** 説明の行の先頭の見本の幅。周期の3倍（線が3本見える。12px 四方では1本しか見えない） */
+export const STRIPE_SWATCH_WIDTH_PX = RANGE_STRIPE_PERIOD_PX * 3;
+```
+
+`BOARD_COLORS` の `slot` を先に定数 `SLOT_COLOR` に出し、`rangeStripe: compositeOver(COLORS.dangerText, SLOT_COLOR, RANGE_STRIPE_OPACITY)` にする（コメントに合成した理由）。既存の `const RANGE_STRIPE_*` 3つは上の export に置き換える。`cellBackgroundOf` の本体は変えない。
+
+Run: 同上 → 緑。`npx jest src/features/ashen-rampart/presentation/BoardGrid.test.tsx` も緑（`toContain(BOARD_COLORS.rangeStripe)` は新しい値を見る）
+
+- [ ] **Step 3: 失敗するテストを書く（フック・純粋関数）**
+
+`useAshenRampartGame.threat.test.ts` の1件目は「置ける札」を `!== 'none'` で探しており、魔力炉・罠・燠火に当たりうる。**守り手（`=== 'unit'`）を探すように直し**、次を足す:
+
+```ts
+it('魔力炉・罠・燠火を選んでいる間は斜線を出さない（射程攻撃を受けるのは守り手だけ。§3.5.1 未決1）', () => {
+  // 手札を明示して、守り手以外の配置の要る札を確実に選ぶ
+  // createCombatState で { hand: ['reactor', 'spike-trap', ...] } の状態を作り initialState で渡す
+  //（札の id は card-pool.ts で確かめる。initialState の渡し方は useAshenRampartGame.stage.test.ts に倣う）
+  // それぞれ selectCard した後 threatenedCells が [] であること。
+  // 空虚にしないため、同じ状態で守り手を選ぶと threatenedCells.length > 0 になることも同じテストで表明する
+});
+
+it('inspectedPlateInReach: 射程内の経路外に置いた守り手は、選択を外しても true', () => {
+  // reachCells の1つに守り手を置いた状態（units に足す）を initialState で作り、
+  // 札を選ばずに interactCell(その座標) で能力表示を開く → true。
+  // 札を選んでから外しても true のまま（threatenedCells に結び付けていないことを確かめる）
+});
+
+it('inspectedPlateInReach: 能力表示を開いていなければ false', () => { /* … */ });
+```
+
+`enemy-reach-chip.test.ts`（新規）:
+
+```ts
+import { isPlateInEnemyReach } from './enemy-reach-chip';
+// 座標を作って確かめる（罠・燠火は経路にしか置けないので、統合の検査では空虚になる）
+it('守り手のセルが reachCells に入れば true', …);
+it('守り手のセルが reachCells に入らなければ false', …);
+it('魔力炉は同じ座標でも false（射程攻撃を受けない）', …);
+it('罠・燠火は同じ座標でも false', …);
+```
+
+`PlateModel` は `board-plates.ts` の生成関数（`buildPlates` か内部の組み立て）に倣って作る。cardId は `card-pool.ts` の守り手・魔力炉・罠・燠火の実在の id を使う。
+
+Run: `npx jest src/features/ashen-rampart/presentation/useAshenRampartGame.threat.test.ts src/features/ashen-rampart/presentation/enemy-reach-chip.test.ts` → 赤
+
+- [ ] **Step 4: フックと純粋関数を実装する**
+
+```ts
+// enemy-reach-chip.ts
+/**
+ * 置いた札が「敵の射程内」か（画面の寸法の設計書 §3.5.1 の A の一部）
+ *
+ * 射程攻撃を受けるのは守り手（units）だけ（step-tick.ts・blocking.ts）。魔力炉・罠・燠火は HP を持たないので付けない。
+ * reachCells は経路外だけ（enemy-reach.ts）なので、経路の上の守り手には付かない（斜線と範囲を揃えた割り切り）。
+ * reachCells は台本全体から求めた集合なので、射程持ちが倒れた後も出続ける（「このステージで届く場所」の意味）。
+ */
+export const isPlateInEnemyReach = (plate: PlateModel, reachCells: readonly CellPos[]): boolean =>
+  placementKindOf(getCardDefinition(plate.cardId)) === 'unit' &&
+  reachCells.some((cell) => cell.x === plate.pos.x && cell.y === plate.pos.y);
+```
+
+`useAshenRampartGame.ts`:
+- `const isGuardPlacing = isPlacing && placementKindOf(selectedCard) === 'unit';` を足し、`threatenedCells` を `isGuardPlacing ? reachCells : []` にする。コメントの「斜線は配置の要る札を選んでいる間」を「守り手を選んでいる間（§3.5.1 未決1。射程攻撃を受けるのは守り手だけ）」に直す。**網目の `isPlacing` は変えない**
+- 返り値に `inspectedPlateInReach: inspectedPlate !== undefined && isPlateInEnemyReach(inspectedPlate, reachCells)` を足す（`reachCells` を使う。`threatenedCells` に配線すると選択を外したときに消える）
+
+Run: Step 3 と同じ → 緑
+
+- [ ] **Step 5: 失敗するテストを書く（説明の行・チップ・配線）**
+
+`BoardInfoSlot.test.tsx` に足す:
+- `showStripeLegend` を渡すと `data-testid="stripe-legend"` が出て、`STRIPE_LEGEND_TEXT`（29字）と `STRIPE_LEGEND_SHORT_TEXT`（23字）の両方の `span`（`data-variant="long" / "short"`）を含む。導線 `inspect-hint` は出ない
+- 渡さなければ導線が出て説明の行は出ない
+- `inspectedPlate` と `showStripeLegend` を両方渡すと能力表示が出る（能力表示が優先・行は1つ）
+- 見本 `data-testid="stripe-swatch"` の `background` が `cellBackgroundOf({ isPath: false, isThreatened: true })` と一致し、幅が `STRIPE_SWATCH_WIDTH_PX`（`appliedValueOf` で測る。BoardGrid.test.tsx の使い方に倣う）
+- 説明の行の要素と文の `span` に `text-overflow` が無く、`opacity` が無い（`appliedCssOf` で宣言を読む）
+- 文言の表明: `STRIPE_LEGEND_TEXT === '赤い斜線：射程を持つ敵の攻撃が届く場所（置けるが削られる）'`・`STRIPE_LEGEND_SHORT_TEXT === '斜線：射程の敵の攻撃が届く（置けるが削られる）'`（本人に示した文言。変えない）
+
+`InspectPanel.test.tsx` に足す:
+- `isInEnemyReach` を渡すと「敵の射程内」のチップが出て、**名前の `strong` の直後の兄弟**である
+- 渡さなければ出ない
+
+`StageView.test.tsx` に `describe('斜線の説明の行の結線（§3.5.1）')`:
+- 涸れ沢（`PROVISIONAL_STAGES` の `prov-t1-b`）の台本で、手札 `['ballista', 'reactor', …]` の状態を `createCombatState` で作る（`enemyReachCells(PLAINS_MAP, waves).length > 0` を先に表明して空虚にしない。0 なら射程持ちのいる別の暫定ステージに替える）
+- 弩砲を選ぶ → `stripe-legend` が出る／もう一度押して外す → 導線に戻る／選び直して一時停止 → 導線に戻る（一時停止のボタンの名前は StageView.test の既存の書き方に倣う）
+- 魔力炉を選ぶ → 出ない。**魔力炉を1つ置いて配置待ちにしてから選んでも出ない**（上の「魔力炉の配置待ち」のテストの手順に倣う）
+- 射程内の経路外セル（`enemyReachCells` の先頭）に弩砲を置き（`units` に入れた状態を作ってよい）、札を選ばずにそのセルをタップ → 能力表示に「敵の射程内」が出る。**弩砲を選んで外してから**もう一度確かめる
+
+Run: `npx jest src/features/ashen-rampart/presentation/BoardInfoSlot.test.tsx src/features/ashen-rampart/presentation/InspectPanel.test.tsx src/features/ashen-rampart/presentation/StageView.test.tsx` → 新しい分が赤
+
+- [ ] **Step 6: 説明の行・チップ・配線を実装する**
+
+`BoardInfoSlot.tsx`:
+- `STRIPE_LEGEND_TEXT`・`STRIPE_LEGEND_SHORT_TEXT` を export する
+- `STRIPE_LEGEND_LONG_MIN_PX`（長い文が収まる説明の行の最小幅）を export する。初期値は `INSPECT_ROW_HEIGHT_PX` の行で 11px の文字 29字＋見本＋隙間＋左右の余白から見積もった値（約 370px）とし、**Step 8 の E2E で実測して直す**
+- 説明の行は `Hint` を流用しない別の要素。外側 `StripeLegendBox`（`container-type: inline-size; height: INSPECT_ROW_HEIGHT_PX`）、内側 `StripeLegendLine`（`display: flex; align-items: center; gap: 6px; padding: 0 8px; white-space: nowrap; font-size: 11px; color: COLORS.secondary; overflow: hidden`。**`text-overflow` と `opacity` を付けない**）
+- 見本 `StripeSwatch`（`flex: none; width: STRIPE_SWATCH_WIDTH_PX; height: 12px 以上; background: cellBackgroundOf({ isPath: false, isThreatened: true })`、`aria-hidden`）
+- 長短の切り替え: `@container (max-width: ${STRIPE_LEGEND_LONG_MIN_PX - 1}px) { [data-variant="long"] { display: none } }`、既定は `[data-variant="short"] { display: none }` で、同じクエリの中で short を `display: inline` にする
+- `Props` に `showStripeLegend?: boolean`・`inspectedPlateInReach?: boolean` を足し、`inspectRowOf` の順を「設置物 → 敵 → 説明の行 → 導線」にする。`InspectPanel` に `isInEnemyReach={inspectedPlateInReach}` を渡す
+- ファイル冒頭のコメントに §3.5.1 の説明を足す（導線の「置いた札は選択中も可」は説明を出している間は見えないが、動作は変えない）
+
+`InspectPanel.tsx`: `Props` に `isInEnemyReach?: boolean`。`<strong>` の直後に `{isInEnemyReach && <Chip data-testid="enemy-reach-chip">敵の射程内</Chip>}`。コメントに「名前の直後に置く（Panel は横にスクロールするので最後だと狭い画面で見えない）」
+
+`StageView.tsx`: `BoardInfoSlot` に `showStripeLegend={game.threatenedCells.length > 0}` と `inspectedPlateInReach={game.inspectedPlateInReach}` を渡す
+
+Run: Step 5 と同じ → 緑。続けて `npx jest src/features/ashen-rampart/presentation/BoardGrid.test.tsx src/features/ashen-rampart/presentation/board-colors.test.ts src/features/ashen-rampart/presentation/useAshenRampartGame.threat.test.ts src/features/ashen-rampart/presentation/enemy-reach-chip.test.ts` → 緑。`npm run typecheck`・`npx eslint src/features/ashen-rampart/presentation --max-warnings 0` → 0
+
+**変異で確かめる**（レビューで「テストが空虚」を毎回指摘されている。計画の Review Focus）: 次を1つずつ入れて、該当のテストが赤になることを確かめてから戻す。結果を報告に書く
+1. `threatenedCells` を `isPlacing ? reachCells : []` に戻す
+2. `inspectedPlateInReach` を `threatenedCells` から判定する
+3. `StageView` の `showStripeLegend` を渡さない
+4. `RANGE_STRIPE_OPACITY` を 1 にする
+5. チップを `chipsOf` の後ろに移す
+
+コミット: `feat(ashen-rampart): 赤い斜線を守り手の選択中だけにし、薄くして説明の行を出す`
+
+- [ ] **Step 7: E2E — 説明の行が収まる（コントローラ）**
+
+`e2e/ashen-rampart/stripe-legend.spec.ts`: 1280×720・1024×720・360×740 のそれぞれで、`startExpedition(page, { deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 }, seed: '1', installClock: true })`（mesh-photos.spec.ts と同じ。層1 が涸れ沢で斜線が出る）→ 弩砲を選ぶ（`waitForCardInHand`）→
+- `stripe-legend` が見え、`scrollWidth <= clientWidth`（`page.evaluate` で直接測る。`expectFullyVisible` の省略記号の免除に頼らない）
+- 長い文と短い文の**どちらか片方だけ**が表示されている（`getComputedStyle(...).display`）
+- 長い文が表示されている寸法では、その寸法の説明の行の `clientWidth >= STRIPE_LEGEND_LONG_MIN_PX`、短い文の寸法では `<`（定数は e2e から import できないので、値を spec に写し、コメントで出どころを書く。Task 7 の数値の写し方に倣う）
+- 1つの寸法で長い文が表示されているとき、長い文の `span` の幅＋見本＋隙間＋余白が `STRIPE_LEGEND_LONG_MIN_PX` 以下（閾値が実測より小さいと、閾値ちょうどの幅で長い文がはみ出す）。満たさなければ定数を実測に合わせて直し、Step 6 のテストを走らせ直す
+- `layout-stability.spec.ts` を走らせ、弩砲を選んだ時点の 0px が保たれる
+
+```bash
+npm run build
+CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/stripe-legend.spec.ts e2e/ashen-rampart/layout-stability.spec.ts --retries=0
+```
+
+コミット: `test(ashen-rampart): 斜線の説明の行が3つの寸法で収まることを E2E で確かめる`
+
+- [ ] **Step 8: 撮影（コントローラ）**
+
+`e2e/ashen-rampart/stripe-photos.spec.ts`（mesh-photos.spec.ts と同じ作り・`ASHEN_LAYOUT_OUT` が要る・1280×800）:
+1. 弩砲を選んだ盤面と、その下の説明の行が入る範囲（`board-wrapper` と `board-info-slot` を含む矩形。`page.screenshot({ clip })`）を `stripe-guard-${ASHEN_STRIPE_VARIANT ?? 'a'}.png` に撮る
+2. 射程内の経路外に弩砲を置き、選択を外してからそのセルをタップし、能力表示（「敵の射程内」）が入る範囲を `stripe-inspect.png` に撮る（(a) のときだけ）
+
+```bash
+npm run build
+ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/stripe-photos.spec.ts --retries=0
+# (b) 線 1px・周期 12px・不透明度 1 を一時的に入れて撮る（製品には入れない）
+sed -i 's/RANGE_STRIPE_OPACITY = 0.7/RANGE_STRIPE_OPACITY = 1/; s/RANGE_STRIPE_WIDTH_PX = 2/RANGE_STRIPE_WIDTH_PX = 1/; s/RANGE_STRIPE_PERIOD_PX = 8/RANGE_STRIPE_PERIOD_PX = 12/' src/features/ashen-rampart/presentation/board-colors.ts
+npm run build
+ASHEN_STRIPE_VARIANT=b ASHEN_LAYOUT_OUT=$(pwd)/docs/superpowers/specs CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/stripe-photos.spec.ts --retries=0
+git checkout src/features/ashen-rampart/presentation/board-colors.ts
+git diff --stat   # board-colors.ts が戻っていること
+npm run build     # (a) に戻したビルドで後の E2E を走らせる
+```
+
+**撮った画像を目で1枚ずつ確かめる**（[[e2e-photos-verify-by-eye]]: (a) と (b) で斜線の見た目が違う・説明の行が見える・能力表示に「敵の射程内」がある）。保全済みの網目の画像は上書きしない。`git add` → `git ls-files docs/superpowers/specs | grep screen-layout-stripe` で3枚を確かめてからコミット: `test(ashen-rampart): 斜線を直した盤面を (a)(b) と能力表示で撮って保全する`
+
+- [ ] **Step 9: 本人に見せる（コントローラ。止まる分岐・設計書 §7.3 の 1b）**
+
+先に `stripe-guard-a.png` だけを見せて**「この画面で、どこに置けると思いますか。赤い斜線は何だと思いますか」**と開いた形で聞き、答えを本人の言葉のまま設計書 §3.5.1 に記録する。その後で:
+- `stripe-guard-a.png` と `stripe-guard-b.png` を並べて「薄く」の (a)・(b) を選んでもらう（(b) なら定数を差し替えて Step 6・7 の検査を走らせ直す）
+- 網目（置けないセルの灰色の点）を残すか
+- `stripe-inspect.png` と、§3.5.1 の「私の具体化（未確認）」（説明の行の位置・見本・チップの位置）に違うものがあるか
+
+**通らなかったとき**（斜線をまだ「置ける印」と読む・説明の行に気付かない）: Task 5 に進まず、その場面を聞き直して設計書を直す。
+
+**後のタスクへの申し送り**: Task 6 は `BoardInfoSlot` の高さを `INSPECT_WRAP_SLOT_PX` に変え `Hint` の `nowrap` を外すが、**説明の行（`StripeLegendLine`）の `nowrap` とコンテナクエリは残す**。情報の列（320〜480px）に移ると 1024×720 では短い文になる見込み（設計書 §3.5.1 I3）。Task 11 の 1280×720 の各時点の E2E に「弩砲を選んだ時点で `stripe-legend` の `scrollWidth <= clientWidth`」を足す。
 
 ---
 
