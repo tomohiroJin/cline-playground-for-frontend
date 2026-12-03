@@ -4,7 +4,8 @@
  * 状態バーは常に1本で、意味は役割が決める（設計書 §5.1）。
  * 守り手=残HP、罠=残り回数、燠=再点火の進捗、炉=マナ生成の進捗。
  */
-import { buildPlates } from './board-plates';
+import { buildPlates, ghostPlateOf } from './board-plates';
+import { getUnitVisual } from './unit-visual';
 import { CARD_IDS, getCardDefinition } from '../domain/cards/card-pool';
 import type { CombatState, PlacedUnit, PlacedTrap, PlacedReactor, PlacedEmber } from '../domain/combat/combat-state';
 import { createCombatState } from '../domain/combat/combat-state';
@@ -213,5 +214,18 @@ describe('実効値（反復7 段階2・設計書 §4.3 #3）', () => {
 
   it('盤面を渡さなければ実効値は載らない（既存の呼び出しの互換）', () => {
     expect(buildPlates(stateWith({ units: [unit('arrow-tower', 2, 1)] }))[0]?.effective).toBeUndefined();
+  });
+});
+
+describe('ghostPlateOf（乗せたマスの影の台座・画面の寸法 §3.5.2）', () => {
+  it('状態バーを持たず、座標の key と札の見た目を持つ', () => {
+    const plate = ghostPlateOf('ballista', { x: 2, y: 3 });
+    expect(plate.statusMax).toBe(0);
+    expect(plate.key).toBe('2,3');
+    expect(plate.pos).toEqual({ x: 2, y: 3 });
+    expect(plate.cardId).toBe('ballista');
+    expect(plate.visual).toEqual(getUnitVisual('ballista'));
+    expect(plate.isFiring).toBe(false);
+    expect(plate.isReady).toBe(false);
   });
 });

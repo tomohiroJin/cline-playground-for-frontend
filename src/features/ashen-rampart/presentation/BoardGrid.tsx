@@ -3,20 +3,22 @@
  *
  * 経路（2レーン）・地形・設置物・敵を1つの視覚野にまとめる。
  * カード選択中は置けないマスに網目を重ねる（反復7 画面の寸法 §3.5）。
+ * 配置の要る札を選んでいる間は、乗せたマス（マウス・キーボードの焦点）が置けるマスなら
+ * 札の半透明の影を重ね、敵の射程内なら「射程内：置けるが削られる」と知らせる（§3.5.2）。
  *
- * z 順序: セル(0) < 台座(0) < エフェクト(1) < 状態バー(2) < 敵マーカー(3)。
+ * z 順序: セル(0) < 台座(0) = 影(0) < エフェクト(1) < 状態バー(2) < 敵マーカー(3) < 射程の知らせ(4)。
  * 台座は BoardEffectLayer より前に置き、攻撃エフェクトが台座の上に乗る
  * ようにする。状態バーは反復2・3 と同じ理由で BoardEffectLayer より後に置き、
  * エフェクトが状態バーを覆わないようにする。
  */
-import React from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
 import type { CellPos, PathDirection, StageMap } from '../domain/board/stage-map';
 import { isHighGround, isSlowCell, isPathCell, laneOf, pathDirectionAt } from '../domain/board/stage-map';
 import type { CombatState } from '../domain/combat/combat-state';
 import { stackEnemies } from './enemy-stack';
 import { EnemyMarker } from './EnemyMarker';
-import { buildPlates, plateKeyOf, type PlateModel } from './board-plates';
+import { buildPlates, ghostPlateOf, plateKeyOf, type PlateModel } from './board-plates';
 import { UnitPlate } from './UnitPlate';
 import { PlacedStatusBar } from './PlacedStatusBar';
 import { RangeOverlay } from './RangeOverlay';
@@ -56,11 +58,10 @@ const Frame = styled.div<{ $columns: number; $rows: number }>`
   container-type: inline-size;
 `;
 
-const Cell = styled.button<{ $kind: string; $highlighted: boolean; $threatened: boolean }>`
+const Cell = styled.button<{ $kind: string; $highlighted: boolean }>`
   position: relative;
   border: 1px solid ${({ $kind }) => ($kind === 'path' ? BOARD_COLORS.pathEdge : COLORS.grid)};
-  background: ${({ $kind, $threatened }) =>
-    cellBackgroundOf({ isPath: $kind === 'path', isThreatened: $threatened })};
+  background: ${({ $kind }) => cellBackgroundOf({ isPath: $kind === 'path' })};
   cursor: ${({ $highlighted }) => ($highlighted ? 'pointer' : 'default')};
   color: ${COLORS.secondary};
   font-size: 11px;
@@ -126,6 +127,86 @@ const CellArrow = styled.span`
   pointer-events: none;
 `;
 
+/** 乗せたマスの影の不透明度（§3.5.2） */
+const GHOST_OPACITY = 0.5;
+
+/**
+ * 乗せたマスの影の層（§3.5.2）
+ *
+ * Frame と同じ大きさに広げ、中の UnitPlate の百分率・cqw の位置をそのまま使う。
+ * 影は乗せるたびに点滅しないよう、台座の popIn を止める（詳細度を上げて台座の animation に勝たせる）
+ */
+const GhostLayer = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: ${GHOST_OPACITY};
+  pointer-events: none;
+
+  && * {
+    animation: none;
+  }
+`;
+
+/** 射程の知らせの文言（§3.5.2） */
+export const REACH_HINT_TEXT = '射程内：置けるが削られる';
+
+type HintSide = 'above' | 'below';
+type HintAlign = 'start' | 'center' | 'end';
+
+/** 知らせの縦の置き場所。一番上の行では盤面の外に出ないよう下に置く */
+const hintSideOf = (pos: CellPos): HintSide => (pos.y === 0 ? 'below' : 'above');
+
+/** 知らせの横の揃え。知らせはマスより広いので、端の列では盤面の内側へ寄せる */
+const hintAlignOf = (pos: CellPos, columns: number): HintAlign => {
+  if (pos.x === 0) return 'start';
+  if (pos.x === columns - 1) return 'end';
+  return 'center';
+};
+
+const HINT_ANCHOR_X: Record<HintAlign, number> = { start: 0, center: 0.5, end: 1 };
+const HINT_SHIFT_X: Record<HintAlign, string> = { start: '0', center: '-50%', end: '-100%' };
+
+/** 射程の知らせ。敵マーカー（z 3）より前に出す */
+const ReachHint = styled.div<{ $left: number; $top: number; $side: HintSide; $align: HintAlign }>`
+  position: absolute;
+  left: ${({ $left }) => $left}%;
+  top: ${({ $top }) => $top}%;
+  transform: translate(
+    ${({ $align }) => HINT_SHIFT_X[$align]},
+    ${({ $side }) => ($side === 'above' ? '-100%' : '0')}
+  );
+  z-index: 4;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: ${COLORS.dangerText};
+  background: ${COLORS.dominant};
+  border: 1px solid ${COLORS.dangerText};
+  border-radius: 4px;
+  pointer-events: none;
+`;
+
+/** 乗せたマスの近くに射程の知らせを置く。位置は UnitPlate と同じく盤面に対する百分率で決める */
+const ReachHintAt: React.FC<{ pos: CellPos; columns: number; rows: number }> = ({ pos, columns, rows }) => {
+  const side = hintSideOf(pos);
+  const align = hintAlignOf(pos, columns);
+  return (
+    <ReachHint
+      data-testid="placement-reach-hint"
+      data-side={side}
+      data-align={align}
+      aria-hidden="true"
+      $left={((pos.x + HINT_ANCHOR_X[align]) / columns) * 100}
+      $top={((side === 'above' ? pos.y : pos.y + 1) / rows) * 100}
+      $side={side}
+      $align={align}
+    >
+      {REACH_HINT_TEXT}
+    </ReachHint>
+  );
+};
+
 const ARROW_GLYPH: Record<PathDirection, string> = {
   right: '→',
   left: '←',
@@ -142,10 +223,15 @@ interface Props {
   onCellClick: (pos: CellPos) => void;
   /** 能力表示の対象（未選択なら undefined） */
   inspectedPlate?: PlateModel;
-  /** 敵の射程が届く経路外セル（カード選択中のみ非空。反復7 段階2・§4.3 #5） */
-  threatenedCells?: readonly CellPos[];
+  /**
+   * 敵の射程が届く経路外セル（守り手の選択中のみ非空。反復7 段階2・§4.3 #5）。
+   * 塗りは変えず、読み上げの「敵の射程内」と、乗せたマスの射程の知らせに使う（§3.5.2）
+   */
+  reachHintCells?: readonly CellPos[];
   /** 網目を重ねる置けないセル（配置の要る札を選んでいる間のみ非空。反復7 §3.5） */
   blockedCells?: readonly CellPos[];
+  /** 配置の要る札を選んでいる間の札の id（影に使う。一時停止中は undefined。§3.5.2） */
+  placingCardId?: string;
 }
 
 const samePos = (a: CellPos, b: CellPos): boolean => a.x === b.x && a.y === b.y;
@@ -169,9 +255,12 @@ export const BoardGrid: React.FC<Props> = ({
   effects,
   onCellClick,
   inspectedPlate,
-  threatenedCells = [],
+  reachHintCells = [],
   blockedCells = [],
+  placingCardId,
 }) => {
+  // 乗せたマス（マウス・キーボードの焦点）。盤面の見た目だけの状態なのでフックに上げない
+  const [hoveredCell, setHoveredCell] = useState<CellPos | undefined>(undefined);
   const cells: CellPos[] = [];
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) cells.push({ x, y });
@@ -181,6 +270,14 @@ export const BoardGrid: React.FC<Props> = ({
   const laneIndexByCell = buildLaneIndexByCell(map);
   const plates = buildPlates(state, map);
   const plateByCell = new Map(plates.map((plate) => [plate.key, plate]));
+  // 影は「選んだ札がある」かつ「乗せたマスが置けるマス」のときだけ。置けないマス・設置物のあるマス・
+  // 魔力炉の配置待ちは placeableCells に入らないので、ここで自然に除かれる
+  const ghostCell =
+    placingCardId !== undefined && hoveredCell !== undefined && placeableCells.some((c) => samePos(c, hoveredCell))
+      ? hoveredCell
+      : undefined;
+  const hintCell =
+    ghostCell !== undefined && reachHintCells.some((c) => samePos(c, ghostCell)) ? ghostCell : undefined;
 
   return (
     <Frame $columns={map.width} $rows={map.height}>
@@ -190,7 +287,7 @@ export const BoardGrid: React.FC<Props> = ({
         const direction =
           laneIndex !== undefined ? pathDirectionAt(laneOf(map, laneIndex), pos) : undefined;
         const highlighted = placeableCells.some((c) => samePos(c, pos));
-        const threatened = !isPath && threatenedCells.some((c) => samePos(c, pos));
+        const threatened = !isPath && reachHintCells.some((c) => samePos(c, pos));
         const blocked = blockedCells.some((c) => samePos(c, pos));
         const plate = plateByCell.get(plateKeyOf(pos));
         const terrain = isHighGround(map, pos) ? '高台' : isSlowCell(map, pos) ? '滞留' : '';
@@ -219,9 +316,12 @@ export const BoardGrid: React.FC<Props> = ({
             data-blocked={blocked ? 'true' : 'false'}
             $kind={isPath ? 'path' : 'slot'}
             $highlighted={highlighted}
-            $threatened={threatened}
             aria-label={label}
             onClick={() => onCellClick(pos)}
+            onPointerEnter={() => setHoveredCell(pos)}
+            onPointerLeave={() => setHoveredCell(undefined)}
+            onFocus={() => setHoveredCell(pos)}
+            onBlur={() => setHoveredCell(undefined)}
           >
             {blocked && <BlockedMesh data-mark="blocked" aria-hidden="true" />}
             {/* 設置物が乗ったマスではレーン印と矢印を隠す。配置時点で判断済みの
@@ -238,6 +338,16 @@ export const BoardGrid: React.FC<Props> = ({
       {plates.map((plate) => (
         <UnitPlate key={plate.key} plate={plate} columns={map.width} rows={map.height} />
       ))}
+      {ghostCell && placingCardId !== undefined && (
+        <GhostLayer
+          data-testid="placement-ghost"
+          data-x={ghostCell.x}
+          data-y={ghostCell.y}
+          aria-hidden="true"
+        >
+          <UnitPlate plate={ghostPlateOf(placingCardId, ghostCell)} columns={map.width} rows={map.height} />
+        </GhostLayer>
+      )}
       <BoardEffectLayer effects={effects} map={map} />
       {plates.map((plate) => (
         <PlacedStatusBar key={plate.key} plate={plate} columns={map.width} rows={map.height} />
@@ -248,6 +358,7 @@ export const BoardGrid: React.FC<Props> = ({
       {stacks.map((stack) => (
         <EnemyMarker key={stack.id} stack={stack} columns={map.width} rows={map.height} />
       ))}
+      {hintCell && <ReachHintAt pos={hintCell} columns={map.width} rows={map.height} />}
     </Frame>
   );
 };

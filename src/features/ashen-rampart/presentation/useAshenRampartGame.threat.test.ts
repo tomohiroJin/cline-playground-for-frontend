@@ -44,7 +44,7 @@ describe('threatenedCells', () => {
     );
     expect(index).toBeGreaterThanOrEqual(0);
     act(() => result.current.selectCard(index));
-    // 空虚にしないため、一時停止の前は斜線が出ていることを先に表明する
+    // 空虚にしないため、一時停止の前は射程のセルが返っていることを先に表明する
     expect(result.current.threatenedCells.length).toBeGreaterThan(0);
     act(() => result.current.togglePause());
 
@@ -52,7 +52,7 @@ describe('threatenedCells', () => {
   });
 });
 
-/** 涸れ沢（暫定）。射程持ちの敵がいて斜線が出る */
+/** 涸れ沢（暫定）。射程持ちの敵がいて射程のセルがある */
 const dryRavine = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t1-b')!;
 const reachOf = (): CellPos[] => enemyReachCells(PLAINS_MAP, dryRavine.waves);
 const sameCell = (a: CellPos, b: CellPos): boolean => a.x === b.x && a.y === b.y;
@@ -74,8 +74,8 @@ const renderRavine = (initialState: CombatState) =>
     useAshenRampartGame({ cards: [...PRESET_DECKS.swift!.cards], seed: 1, playLog: silentLog, map: PLAINS_MAP, initialState })
   );
 
-describe('斜線を出す札（画面の寸法の設計書 §3.5.1 決まったこと1）', () => {
-  it('魔力炉・罠・燠火を選んでいる間は斜線を出さない（射程攻撃を受けるのは守り手だけ。§3.5.1 未決1）', () => {
+describe('射程のセルを返す札（画面の寸法の設計書 §3.5.1 決まったこと1・§3.5.2）', () => {
+  it('魔力炉・罠・燠火を選んでいる間は射程のセルを返さない（射程攻撃を受けるのは守り手だけ。§3.5.1 未決1）', () => {
     expect(reachOf().length).toBeGreaterThan(0);
     const { result } = renderRavine(ravineState(['reactor', 'spike-trap', 'ember-blast', 'ballista']));
     (['reactor', 'spike-trap', 'ember-blast'] as const).forEach((cardId) => {
@@ -87,7 +87,7 @@ describe('斜線を出す札（画面の寸法の設計書 §3.5.1 決まった�
       act(() => result.current.selectCard(index));
       expect(result.current.selectedIndex).toBeNull();
     });
-    // 空虚にしないため、同じ状態で守り手（弩砲）を選ぶと斜線が出ることも表明する
+    // 空虚にしないため、同じ状態で守り手（弩砲）を選ぶと射程のセルが返ることも表明する
     act(() => result.current.selectCard(result.current.state.deck.hand.indexOf('ballista')));
     expect(result.current.threatenedCells.length).toBeGreaterThan(0);
   });
@@ -135,5 +135,24 @@ describe('inspectedPlateInReach（画面の寸法の設計書 §3.5.1 の A の�
     const { result } = renderRavine(ravineState(['ballista'], { units: [placedUnit('ballista', target)] }));
     expect(result.current.inspectedPlate).toBeUndefined();
     expect(result.current.inspectedPlateInReach).toBe(false);
+  });
+});
+
+describe('placingCardId（乗せたマスの影の札。画面の寸法の設計書 §3.5.2）', () => {
+  it('札を選ぶ前は undefined、弩砲を選ぶと ballista、一時停止で undefined', () => {
+    const { result } = renderRavine(ravineState(['ballista', 'reactor']));
+    expect(result.current.placingCardId).toBeUndefined();
+
+    act(() => result.current.selectCard(result.current.state.deck.hand.indexOf('ballista')));
+    expect(result.current.placingCardId).toBe('ballista');
+
+    act(() => result.current.togglePause());
+    expect(result.current.placingCardId).toBeUndefined();
+  });
+
+  it('魔力炉を選ぶと reactor（配置待ちでも id は返す。影は置けるセルが空なので出ない）', () => {
+    const { result } = renderRavine(ravineState(['ballista', 'reactor']));
+    act(() => result.current.selectCard(result.current.state.deck.hand.indexOf('reactor')));
+    expect(result.current.placingCardId).toBe('reactor');
   });
 });

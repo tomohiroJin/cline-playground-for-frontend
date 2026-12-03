@@ -210,11 +210,11 @@ describe('useAshenRampartGame', () => {
       expect(result.current.blockedCells).toEqual([]);
     });
 
-    it('魔力炉の配置待ちの間は置けるセルを見せない。斜線は魔力炉の選択中は配置待ちの前も後も出ない', () => {
+    it('魔力炉の配置待ちの間は置けるセルを見せない。射程のセルは魔力炉の選択中は配置待ちの前も後も返さない', () => {
       // 手札に魔力炉2枚を直接入れた状態から始める（魔力炉は同名3枚までなので、
       // 12枚の魔力炉のデッキは validateDeck で落ちる。計画の検証 C4）。
-      // 城下（prov-t3-a）の台本には射程持ちの敵がいるので、守り手を選べば斜線は空にならない。
-      // 斜線は守り手を選んでいる間だけ（画面の寸法の設計書 §3.5.1 決まったこと1）
+      // 城下（prov-t3-a）の台本には射程持ちの敵がいるので、守り手を選べば射程のセルは空にならない。
+      // 射程のセルは守り手を選んでいる間だけ（画面の寸法の設計書 §3.5.1 決まったこと1）
       const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
       const initialState = createCombatState(
         { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
@@ -237,7 +237,7 @@ describe('useAshenRampartGame', () => {
       expect(result.current.visiblePlaceableCells).toEqual([]);
       expect(result.current.blockedCells).toHaveLength(PLAINS_MAP.width * PLAINS_MAP.height - 1);
       expect(result.current.threatenedCells).toEqual([]);
-      // 空虚にしないため、配置待ちのまま弩砲（守り手）を選ぶと斜線が出ることを表明する
+      // 空虚にしないため、配置待ちのまま弩砲（守り手）を選ぶと射程のセルが返ることを表明する
       act(() => result.current.selectCard(result.current.state.deck.hand.indexOf('ballista')));
       expect(result.current.state.placeCooldown).toBeGreaterThan(0);
       expect(result.current.threatenedCells.length).toBeGreaterThan(0);

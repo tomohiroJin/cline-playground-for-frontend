@@ -154,7 +154,8 @@ export const StageView: React.FC<StageViewProps> = ({
             effects={game.effects}
             onCellClick={game.interactCell}
             inspectedPlate={game.inspectedPlate}
-            threatenedCells={game.threatenedCells}
+            reachHintCells={game.threatenedCells}
+            placingCardId={game.placingCardId}
           />
           <CountdownDisplay tick={game.state.tick} />
         </BoardWrapper>
@@ -164,8 +165,6 @@ export const StageView: React.FC<StageViewProps> = ({
           // いま札を選んでいる間は再点火チップを出さない（反復7 段階2・§4.3 #4）
           isDuringCardSelection={game.selectedIndex !== null}
           inspectedEnemyId={game.inspectedEnemyId}
-          // 守り手の札を選んでいて斜線のセルがある間は、導線の代わりに斜線の説明を出す（§3.5.1）
-          showStripeLegend={game.threatenedCells.length > 0}
           inspectedPlateInReach={game.inspectedPlateInReach}
         />
         <EnemyLegend inspectedEnemyId={game.inspectedEnemyId} onInspect={game.inspectEnemy} />

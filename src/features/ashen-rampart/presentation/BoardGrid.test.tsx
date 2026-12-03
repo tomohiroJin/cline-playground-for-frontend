@@ -6,7 +6,8 @@
  */
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { BoardGrid, MAX_CELL_MARKS } from './BoardGrid';
+import { BoardGrid, MAX_CELL_MARKS, REACH_HINT_TEXT } from './BoardGrid';
+import { getUnitVisual, roleLabelOf } from './unit-visual';
 import { PLAINS_MAP, allPathCells, laneOf } from '../domain/board/stage-map';
 import { createCombatState } from '../domain/combat/combat-state';
 import { PLAINS_WAVES } from '../domain/combat/waves';
@@ -265,28 +266,161 @@ describe('道と置ける場所の見分け（反復7 段階2・設計書 §4.0 
   });
 });
 
-describe('敵の射程の色調（反復7 段階2・設計書 §4.3 #5）', () => {
-  it('射程内の経路外セルは斜線を持ち、読み上げにも「敵の射程内」が入る', () => {
+describe('敵の射程の色調（反復7 段階2・設計書 §4.3 #5 → 画面の寸法 §3.5.2）', () => {
+  it('射程内の経路外セルは斜線を描かず（経路外の地のまま）、読み上げには「敵の射程内」が残る', () => {
     render(
-      <BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} threatenedCells={[{ x: 1, y: 1 }]} />
+      <BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} reachHintCells={[{ x: 1, y: 1 }]} />
     );
     const cell = screen.getByTestId('cell-1-1');
 
     expect(cell).toHaveAttribute('data-threatened', 'true');
     expect(cell).toHaveAccessibleName(/1,1 経路外 ここに置ける 敵の射程内/);
-    expect(appliedValueOf(cell, 'background')).toContain(BOARD_COLORS.rangeStripe);
+    const background = (appliedValueOf(cell, 'background') ?? '').trim().toLowerCase();
+    expect(background).toBe(BOARD_COLORS.slot.toLowerCase());
+    expect(background).not.toContain('repeating-linear-gradient');
   });
 
-  it('射程外のセルと経路セルには斜線を付けない', () => {
-    // cell-0-2 は経路セル（PLAINS_MAP の北レーン起点）。threatenedCells に含めても、
+  it('射程外のセルと経路セルは「敵の射程内」と読まれない', () => {
+    // cell-0-2 は経路セル（PLAINS_MAP の北レーン起点）。reachHintCells に含めても、
     // 経路は「置いて塞ぐ場所」なので射程の警告の対象外にする（BoardGrid.tsx の !isPath 節）
-    render(<BoardGrid {...defaultProps} threatenedCells={[{ x: 0, y: 2 }]} />);
+    render(<BoardGrid {...defaultProps} reachHintCells={[{ x: 0, y: 2 }]} />);
 
     expect(screen.getByTestId('cell-1-1')).toHaveAttribute('data-threatened', 'false');
     const pathCell = screen.getByTestId('cell-0-2');
     expect(appliedValueOf(pathCell, 'background')).toBe(BOARD_COLORS.path);
     expect(pathCell).toHaveAttribute('data-threatened', 'false');
     expect(pathCell).not.toHaveAccessibleName(/敵の射程内/);
+  });
+});
+
+describe('乗せたマスの影と射程の知らせ（§3.5.2）', () => {
+  const fort = { x: 8, y: 3 };
+  const ghostProps = {
+    ...defaultProps,
+    placeableCells: [{ x: 0, y: 0 }, { x: 0, y: 1 }],
+    reachHintCells: [{ x: 0, y: 1 }],
+    blockedCells: [fort],
+  };
+  const ghosts = () => screen.queryAllByTestId('placement-ghost');
+  const hints = () => screen.queryAllByTestId('placement-reach-hint');
+
+  it('置けるマスにマウスを乗せると札の影が1つ出て、離すと消える', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(1);
+    expect(ghosts()[0]).toHaveAttribute('data-x', '0');
+    expect(ghosts()[0]).toHaveAttribute('data-y', '0');
+
+    fireEvent.pointerLeave(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('キーボードで焦点を当てても影が出て、焦点が外れると消える', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.focus(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(1);
+
+    fireEvent.blur(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('網目のマス（砦）と置けるセルに無いマスでは、影も知らせも出ない', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-8-3'));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+
+    fireEvent.pointerEnter(screen.getByTestId('cell-5-1'));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('札を選んでいなければ（placingCardId が無い）どのマスでも影は出ない', () => {
+    render(<BoardGrid {...ghostProps} />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(0);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('射程内の置けるマスでは影と「射程内：置けるが削られる」の知らせが出る。射程外では知らせは出ない', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(1);
+    expect(hints()[0]).toHaveTextContent(REACH_HINT_TEXT);
+    expect(REACH_HINT_TEXT).toBe('射程内：置けるが削られる');
+
+    fireEvent.pointerLeave(screen.getByTestId('cell-0-1'));
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('射程内でも置けないマスでは、影も知らせも出ない（知らせの条件は影の条件を含む）', () => {
+    render(
+      <BoardGrid
+        {...ghostProps}
+        placingCardId="ballista"
+        reachHintCells={[{ x: 0, y: 1 }, { x: 1, y: 1 }]}
+        blockedCells={[fort, { x: 1, y: 1 }]}
+      />
+    );
+    fireEvent.pointerEnter(screen.getByTestId('cell-1-1'));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('知らせは一番上の行では下に、それ以外では上に出る（data-side）', () => {
+    const { unmount } = render(
+      <BoardGrid
+        {...ghostProps}
+        placingCardId="ballista"
+        placeableCells={[{ x: 3, y: 0 }]}
+        reachHintCells={[{ x: 3, y: 0 }]}
+      />
+    );
+    fireEvent.pointerEnter(screen.getByTestId('cell-3-0'));
+    expect(hints()[0]).toHaveAttribute('data-side', 'below');
+    unmount();
+
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+    expect(hints()[0]).toHaveAttribute('data-side', 'above');
+  });
+
+  it.each([
+    [0, 'start'],
+    [8, 'end'],
+    [4, 'center'],
+  ])('知らせの横の揃え: x=%i は %s（盤面の外にはみ出さない）', (x, align) => {
+    const pos = { x, y: 1 };
+    render(
+      <BoardGrid {...ghostProps} placingCardId="ballista" placeableCells={[pos]} reachHintCells={[pos]} />
+    );
+    fireEvent.pointerEnter(screen.getByTestId(`cell-${x}-1`));
+    expect(hints()[0]).toHaveAttribute('data-align', align);
+  });
+
+  it('影の層は不透明度 0.5 で押せない。知らせも押せない（実際に効いている CSS を読む）', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+    expect(appliedValueOf(ghosts()[0]!, 'opacity')).toBe('0.5');
+    expect(appliedValueOf(ghosts()[0]!, 'pointer-events')).toBe('none');
+    expect(appliedValueOf(hints()[0]!, 'pointer-events')).toBe('none');
+  });
+
+  it('影は選んでいる札の台座の見た目で描かれる', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+    const visual = getUnitVisual('ballista');
+    const ghost = ghosts()[0]!;
+    expect(ghost).toHaveAttribute('aria-hidden', 'true');
+    const plate = ghost.querySelector('[data-testid="unit-plate-0-0"]');
+    expect(plate).not.toBeNull();
+    expect(plate).toHaveAttribute('aria-label', `${roleLabelOf(visual.role)} ${visual.name}`);
+    expect(plate).toHaveTextContent(visual.glyph);
   });
 });
 

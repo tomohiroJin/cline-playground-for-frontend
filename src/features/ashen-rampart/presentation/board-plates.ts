@@ -92,6 +92,14 @@ const plateOf = (
 };
 
 /**
+ * 乗せたマスに重ねる札の影の台座（画面の寸法の設計書 §3.5.2）
+ *
+ * まだ置いていない札なので状態バーは持たない（statusMax: 0）。見た目は置いた後の台座と同じ。
+ */
+export const ghostPlateOf = (cardId: string, pos: CellPos): PlateModel =>
+  plateOf(cardId, pos, { now: 0, max: 0, suffix: '' });
+
+/**
  * この tick に撃った守り手の index を集める
  *
  * cooldownLeft からの逆算はしない。stepTick は発射時に

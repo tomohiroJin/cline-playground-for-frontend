@@ -97,7 +97,7 @@ for (const viewport of VIEWPORTS) {
     await startExpedition(page);
     const samples: Sample[] = [await measure(page, '開始直後')];
 
-    // 札を選ぶ（置けるセルの縁取りと、射程の斜線が出る）
+    // 札を選ぶ（置けないセルの網目が出る。射程の斜線は Task 4c で消した）
     await page.getByRole('button', { name: /弩砲 コスト2/ }).click();
     samples.push(await measure(page, '札を選択'));
 

@@ -15,6 +15,7 @@ import { createCombatState } from '../domain/combat/combat-state';
 import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
 import { enemyReachCells } from '../domain/combat/enemy-reach';
 import { offPathCells, type CellPos } from '../domain/board/stage-map';
+import { appliedValueOf } from './applied-css';
 
 const expedition = startExpedition([...PRESET_DECKS.swift!.cards], 42, createSeededRandom);
 const initial = startStage(expedition, createSeededRandom);
@@ -210,14 +211,14 @@ describe('置けないセルの結線（画面の寸法の設計書 §3.5）', (
   });
 });
 
-describe('斜線の説明の行の結線（§3.5.1）', () => {
+describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     localStorage.clear();
   });
   afterEach(() => jest.useRealTimers());
 
-  /** 涸れ沢（暫定）。射程持ちの敵がいて斜線が出る */
+  /** 涸れ沢（暫定）。射程持ちの敵がいて、射程の届く経路外がある */
   const dryRavine = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t1-b')!;
   const reach = (): CellPos[] => enemyReachCells(PLAINS_MAP, dryRavine.waves);
   const ravineState = (hand: string[], placed: Partial<Pick<CombatState, 'units' | 'reactors'>> = {}): CombatState => ({
@@ -230,52 +231,82 @@ describe('斜線の説明の行の結線（§3.5.1）', () => {
   };
   /** 手札の index 番目の札のボタン（手札の並び順） */
   const cardButton = (index: number) => screen.getAllByRole('button', { name: /コスト/ })[index]!;
-  const legend = () => screen.queryByTestId('stripe-legend');
-  const hint = () => screen.queryByTestId('inspect-hint');
+  const cellAt = (pos: CellPos) => screen.getByTestId(`cell-${pos.x}-${pos.y}`);
+  const ghosts = () => screen.queryAllByTestId('placement-ghost');
+  const hints = () => screen.queryAllByTestId('placement-reach-hint');
+  const outsideReach = (): CellPos => {
+    const outside = offPathCells(PLAINS_MAP).find((cell) => !reach().some((r) => r.x === cell.x && r.y === cell.y));
+    if (!outside) throw new Error('前提が壊れています: 射程外の経路外がありません');
+    return outside;
+  };
+  const fort: CellPos = { x: 8, y: 3 };
 
-  it('前提: 涸れ沢には斜線のセルがある', () => {
+  it('前提: 涸れ沢には射程の届く経路外がある', () => {
     expect(reach().length).toBeGreaterThan(0);
   });
 
-  it('弩砲を選ぶと説明の行が出て、外すと導線に戻り、選び直して一時停止しても導線に戻る', () => {
+  it('弩砲を選んで射程内の経路外に乗せると影と知らせ、射程外の経路外では影だけ、砦ではどちらも無い', () => {
     renderStage(ravineState(['ballista', 'reactor']), false);
-    expect(legend()).not.toBeInTheDocument();
-    expect(hint()).toBeInTheDocument();
-
     fireEvent.click(cardButton(0));
-    expect(legend()).toBeInTheDocument();
-    expect(hint()).not.toBeInTheDocument();
 
-    fireEvent.click(cardButton(0));
-    expect(legend()).not.toBeInTheDocument();
-    expect(hint()).toBeInTheDocument();
+    fireEvent.pointerEnter(cellAt(reach()[0]!));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(1);
+    fireEvent.pointerLeave(cellAt(reach()[0]!));
 
-    fireEvent.click(cardButton(0));
-    expect(legend()).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
-    expect(legend()).not.toBeInTheDocument();
-    expect(hint()).toBeInTheDocument();
+    fireEvent.pointerEnter(cellAt(outsideReach()));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(0);
+    fireEvent.pointerLeave(cellAt(outsideReach()));
+
+    fireEvent.pointerEnter(cellAt(fort));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
   });
 
-  it('魔力炉を選んでも説明の行は出ない。魔力炉を1つ置いて配置待ちにしてから選んでも出ない', () => {
-    renderStage(ravineState(['reactor', 'reactor', 'ballista']), false);
-    const openCells = () => screen.queryAllByRole('button', { name: /ここに置ける/ });
+  it('魔力炉を選んで射程内の経路外に乗せると、影は出るが知らせは出ない（知らせは守り手だけ）', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    fireEvent.click(cardButton(1));
+
+    fireEvent.pointerEnter(cellAt(reach()[0]!));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('選択を外すと乗せても影は出ない。選び直して一時停止しても影は出ない', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    const target = cellAt(outsideReach());
 
     fireEvent.click(cardButton(0));
-    // 空虚にしないため、選択が保たれて置けるセルが出ていることを確かめる
-    expect(openCells().length).toBeGreaterThan(0);
-    expect(legend()).not.toBeInTheDocument();
+    fireEvent.pointerEnter(target);
+    // 空虚にしないため、選択中は影が出ていることを先に表明する
+    expect(ghosts()).toHaveLength(1);
+    fireEvent.pointerLeave(target);
 
-    fireEvent.click(openCells()[0]!);
-    act(() => {
-      jest.advanceTimersByTime(TICK_INTERVAL_MS);
+    fireEvent.click(cardButton(0));
+    fireEvent.pointerEnter(target);
+    expect(ghosts()).toHaveLength(0);
+    fireEvent.pointerLeave(target);
+
+    fireEvent.click(cardButton(0));
+    fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+    fireEvent.pointerEnter(target);
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('弩砲を選んでも盤面のどのセルにも斜線が無く、盤面の下の枠は導線のまま', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    fireEvent.click(cardButton(0));
+
+    // 空虚にしないため、射程のセルが「敵の射程内」と読まれている（選択が効いている）ことを先に表明する
+    expect(cellAt(reach()[0]!)).toHaveAttribute('data-threatened', 'true');
+    const cells = Array.from(document.querySelectorAll('[data-testid^="cell-"]'));
+    expect(cells.length).toBe(PLAINS_MAP.width * PLAINS_MAP.height);
+    cells.forEach((cell) => {
+      expect(appliedValueOf(cell, 'background') ?? '').not.toContain('repeating-linear-gradient');
     });
-    fireEvent.click(cardButton(0));
-    // 配置待ちの網目が出ている（=魔力炉を選んでいる）ことを確かめてから表明する
-    expect(openCells()).toHaveLength(0);
-    expect(document.querySelectorAll('[data-blocked="true"]').length).toBeGreaterThan(0);
-    expect(legend()).not.toBeInTheDocument();
-    expect(hint()).toBeInTheDocument();
+    expect(screen.getByTestId('inspect-hint')).toBeInTheDocument();
+    expect(screen.queryByTestId('stripe-legend')).not.toBeInTheDocument();
   });
 
   it('射程内の経路外に置いた弩砲を、札を選ばずにタップすると能力表示に「敵の射程内」が出る。選んで外した後も、もう一度タップすれば出る', () => {

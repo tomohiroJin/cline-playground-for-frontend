@@ -431,7 +431,7 @@ export const useAshenRampartGame = ({
     return computePlaceableCells(state, card, map);
   })();
 
-  // 配置の要る札を選んでいる間（反復7 画面の寸法 §3.5）。斜線と網目の条件をここに揃える
+  // 配置の要る札を選んでいる間（反復7 画面の寸法 §3.5）。射程の知らせ・影・網目の条件をここに揃える
   // getCardDefinition は未知の id で例外を投げる（card-pool.ts）ので、手札に無い添字は先に外す
   const selectedCardId = selectedIndex === null || isPaused ? undefined : state.deck.hand[selectedIndex];
   const selectedCard = selectedCardId === undefined ? undefined : getCardDefinition(selectedCardId);
@@ -450,10 +450,13 @@ export const useAshenRampartGame = ({
   // 敵の射程が届く経路外セル（反復7 段階2・§4.3 #5）。台本と地図だけから静的に求まるので
   // ステージの間は一度だけ計算する
   const reachCells = useMemo(() => enemyReachCells(map, state.waves), [map, state.waves]);
-  // 斜線は守り手を選んでいる間に出す（画面の寸法の設計書 §3.5.1 決まったこと1。射程攻撃を受けるのは守り手だけ）。
-  // 置けるセルの有無には結び付けない（配置待ちの間に守り手を選んでも出る）。網目の条件 isPlacing は変えない
+  // 射程のセル（読み上げの「敵の射程内」と乗せたマスの知らせ）は守り手を選んでいる間だけ返す
+  // （画面の寸法の設計書 §3.5.1 決まったこと1・§3.5.2。射程攻撃を受けるのは守り手だけ）。
+  // 置けるセルの有無には結び付けない（配置待ちの間に守り手を選んでも返す）。網目の条件 isPlacing は変えない
   const isGuardPlacing = isPlacing && placementKindOf(selectedCard) === 'unit';
   const threatenedCells: readonly CellPos[] = isGuardPlacing ? reachCells : [];
+  // 乗せたマスの影に使う札（§3.5.2）。魔力炉の配置待ちでも id は返す（影は見せる置けるセルが空なので出ない）
+  const placingCardId = isPlacing ? selectedCardId : undefined;
 
   const selectCard = useCallback(
     (handIndex: number) => {
@@ -721,6 +724,7 @@ export const useAshenRampartGame = ({
     visiblePlaceableCells: mask.visiblePlaceable,
     blockedCells: mask.blocked,
     threatenedCells,
+    placingCardId,
     isPaused,
     overflowNotice,
     effects,
