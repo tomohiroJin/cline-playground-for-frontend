@@ -17,7 +17,6 @@ import { buildPlates } from './board-plates';
 import { toSeconds } from './card-text';
 import { getEnemySpec } from '../domain/combat/enemies';
 import { appliedValueOf } from './applied-css';
-import { INSPECT_ROW_HEIGHT_PX } from './layout-constants';
 import type {
   CombatState,
   PlacedUnit,
@@ -90,11 +89,13 @@ describe('InspectPanel', () => {
     });
   });
 
-  it('横スクロールバーが出ても縦スクロールバーは出さない', () => {
+  it('情報の列の中で折り返すので、横にも縦にもスクロールさせない（はみ出しは外側の枠が切る）', () => {
     render(<InspectPanel plate={plateFor('ballista')} />);
     const panel = screen.getByTestId('inspect-panel');
 
-    expect(appliedValueOf(panel, 'overflow-y')).toBe('hidden');
+    expect(appliedValueOf(panel, 'flex-wrap')).toBe('wrap');
+    expect(appliedValueOf(panel, 'overflow-x')).toBeUndefined();
+    expect(appliedValueOf(panel, 'overflow-y')).toBeUndefined();
   });
 
   describe('支援塔', () => {
@@ -285,15 +286,15 @@ describe('敵の能力表示（反復7 段階2・設計書 §4.3 #4）', () => {
     expect(chips.some((chip) => /^装甲|^回復/.test(chip))).toBe(false);
   });
 
-  it('パネルは「敵 名前」を見出しにし、設置物の能力表示と同じ1行の高さに固定する', () => {
+  it('パネルは「敵 名前」を見出しにし、設置物の能力表示と同じく情報の列の中で折り返す', () => {
     render(<EnemyInspectPanel enemyId="mender" />);
     const panel = screen.getByTestId('enemy-inspect-panel');
 
     expect(panel).toHaveAttribute('role', 'status');
     expect(panel).toHaveTextContent('敵 癒し手');
     expect(panel).toHaveTextContent('回復3（4秒ごと・周囲1.5）');
-    expect(appliedValueOf(panel, 'height')).toBe(`${INSPECT_ROW_HEIGHT_PX}px`);
-    expect(appliedValueOf(panel, 'flex-wrap')).toBe('nowrap');
+    expect(appliedValueOf(panel, 'flex-wrap')).toBe('wrap');
+    expect(appliedValueOf(panel, 'height')).toBeUndefined();
   });
 });
 

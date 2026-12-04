@@ -241,7 +241,7 @@ export const HandArea: React.FC<Props> = ({
   const willOverflow = isHandFull && state.deck.drawPile.length > 0;
 
   return (
-    <Bar>
+    <Bar data-testid="hand-band">
       <Row>
         <span>マナ {state.mana}</span>
         <span>墓地 {state.deck.graveyard.length}</span>

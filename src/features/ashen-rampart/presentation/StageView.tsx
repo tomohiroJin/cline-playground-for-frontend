@@ -15,7 +15,9 @@ import type { StageMap } from '../domain/board/stage-map';
 import type { CombatState } from '../domain/combat/combat-state';
 import type { StageResult } from '../domain/expedition/expedition-state';
 import { useAshenRampartGame } from './useAshenRampartGame';
-import { RunStatusBar } from './RunStatusBar';
+import { WavePreviewLine, LifeLossReasonLine, DANGER_LIFE } from './RunStatusBar';
+import { BattleTopBand } from './BattleTopBand';
+import { LowScreenHint } from './LowScreenHint';
 import { BoardGrid } from './BoardGrid';
 import { HandArea } from './HandArea';
 import { BoardInfoSlot } from './BoardInfoSlot';
@@ -24,30 +26,155 @@ import { LevyChoice } from './LevyChoice';
 import { BattleAnnouncer } from './BattleAnnouncer';
 import { CountdownDisplay } from './CountdownDisplay';
 import { COLORS } from './theme';
-import { HEADER_CLEARANCE } from './layout-constants';
-
-const Layout = styled.div`
-  display: flex;
-  flex-direction: column;
-  min-height: 70vh;
-  padding-top: ${HEADER_CLEARANCE};
-  background: ${COLORS.dominant};
-  color: ${COLORS.secondary};
-`;
+import {
+  BOARD_COLUMNS,
+  BOARD_MAX_PX,
+  BOARD_PADDING_PX,
+  BOARD_ROWS,
+  HAND_BAND_PX,
+  HEADER_CLEARANCE,
+  INFO_COLUMN_WIDTH,
+  MEDIA_LOW,
+  MEDIA_SIDE_BY_SIDE,
+  MEDIA_STACKED_NARROW_HAND,
+  STACKED_HAND_LAYOUT,
+  TOP_BAND_PX,
+  TOP_BAND_STACKED_PX,
+  handBandPx,
+} from './layout-constants';
 
 /**
- * 盤面・盤面の下の枠・このステージの敵・決着
+ * 戦闘画面（反復7 画面の寸法・設計書 §3.2・§3.4）
  *
- * `flex: 1` を持たせない（反復7 段階2・設計書 §4.0 a）。持たせると、中身が
- * Layout の min-height（70vh）未満のとき手札が伸びた分だけ Center が縮み、
- * 手札の上端が上がる。
+ * 横並び: 100dvh のグリッド。上の帯と手札の帯は高さ固定、中央の行は minmax(0, 1fr)
+ * （1fr のままだと最小値が auto になり、情報の列の中身に押し広げられて手札の帯が
+ * 画面の外へ出る。第3版の検証者の模型で実測）。中央は「盤面の側｜情報の列（固定幅）」。
+ * 縦1列: 文書のスクロールを許し、手札の帯を下端に固定（sticky）。盤面は表示領域の高さで頭打ち。
+ * 低い画面: 縦1列だが手札の帯を固定しない。
  */
-const Center = styled.div`
-  padding: 12px;
+const Screen = styled.div`
+  --top-band-h: ${TOP_BAND_STACKED_PX}px;
+  --hand-band-h: ${handBandPx(STACKED_HAND_LAYOUT.wide.rows)}px;
+  display: flex;
+  flex-direction: column;
+  background: ${COLORS.dominant};
+  color: ${COLORS.secondary};
+
+  @media ${MEDIA_STACKED_NARROW_HAND} {
+    --hand-band-h: ${handBandPx(STACKED_HAND_LAYOUT.narrow.rows)}px;
+  }
+
+  @media ${MEDIA_SIDE_BY_SIDE} {
+    --top-band-h: ${TOP_BAND_PX}px;
+    --hand-band-h: ${HAND_BAND_PX}px;
+    display: grid;
+    height: 100dvh;
+    grid-template-rows: var(--top-band-h) minmax(0, 1fr) var(--hand-band-h);
+    grid-template-columns: minmax(0, 1fr) ${INFO_COLUMN_WIDTH};
+    grid-template-areas:
+      'top top'
+      'board info'
+      'hand hand';
+  }
+`;
+
+const TopArea = styled.div`
+  grid-area: top;
+`;
+
+/** 盤面の側。横並びでは幅も高さもグリッドで決まるので、ここにだけ container-type: size を付ける */
+const BoardSide = styled.div`
+  grid-area: board;
+  position: relative;
+  padding: ${BOARD_PADDING_PX}px;
+
+  @media ${MEDIA_SIDE_BY_SIDE} {
+    min-height: 0;
+    container-type: size;
+  }
 `;
 
 const BoardWrapper = styled.div`
   position: relative;
+  margin: 0 auto;
+  /* 縦1列: 幅いっぱい。ただし表示領域の高さから上の帯・手札の帯・余白を引いた高さで頭打ち */
+  width: min(
+    100%,
+    calc((100dvh - var(--top-band-h) - var(--hand-band-h) - ${BOARD_PADDING_PX * 2}px) * ${BOARD_COLUMNS} / ${BOARD_ROWS}),
+    ${BOARD_MAX_PX}px
+  );
+
+  @media ${MEDIA_LOW} {
+    width: min(100%, ${BOARD_MAX_PX}px);
+  }
+
+  @media ${MEDIA_SIDE_BY_SIDE} {
+    width: min(100cqw, calc(100cqh * ${BOARD_COLUMNS} / ${BOARD_ROWS}), ${BOARD_MAX_PX}px);
+  }
+`;
+
+/** 決着は盤面の枠の上に重ねる（いままでは凡例の下にあり、1280×720 では画面の外になる） */
+const SettleOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(26, 22, 20, 0.72);
+  z-index: 5;
+`;
+
+const InfoColumn = styled.div`
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+
+  /* 縦1列: 拒否理由／能力表示 → 理由 → 予告 → 敵（設計書 §3.4。拒否理由は盤面のすぐ下） */
+  & > [data-testid='board-info-slot'] {
+    order: 1;
+  }
+  & > [data-testid='life-loss-reason-slot'] {
+    order: 2;
+  }
+  & > [data-testid='info-preview'] {
+    order: 3;
+  }
+  & > [data-testid='info-enemies'] {
+    order: 4;
+  }
+  & > [data-testid='info-more-below'] {
+    order: 5;
+  }
+
+  @media ${MEDIA_SIDE_BY_SIDE} {
+    min-height: 0;
+    & > * {
+      order: 0 !important;
+    }
+  }
+`;
+
+/** 敵の欄。横並びでは列の残りの高さを取り、欄の中だけ縦にスクロールする（Task 8 で MoreBelowScroll に置き換える） */
+const EnemiesSlot = styled.div`
+  @media ${MEDIA_SIDE_BY_SIDE} {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+`;
+
+const HandAreaSlot = styled.div`
+  grid-area: hand;
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+
+  @media ${MEDIA_LOW} {
+    position: static;
+  }
 `;
 
 const Result = styled.div`
@@ -108,6 +235,12 @@ export const StageView: React.FC<StageViewProps> = ({
   // OfferChoice と同じ考え方でUI側からも二重送信の経路を断つ
   const [isSettled, setIsSettled] = useState(false);
 
+  // デッキ構成を下までスクロールしてから始めると、縦1列では戦闘が途中から見える（設計書 §4.3）。
+  // ステージごとに key で作り直されるので、層が変わるたびにも先頭へ戻す
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   // スペースキーで一時停止（設計書 §9.6）
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -130,20 +263,23 @@ export const StageView: React.FC<StageViewProps> = ({
   const isLevyBlocked = game.isPaused || game.state.outcome !== 'playing';
 
   return (
-    <Layout data-testid="ashen-rampart-layout" data-header-clearance={HEADER_CLEARANCE}>
-      {/* 徴発は構築・獲得の両プールから外れており（availability: 'retired'）遠征では描画されない。
-          盤面の上に残すが高さは変わらない（反復7 段階2 §4.0 a。§3.5 により徴発の UI は触らない） */}
-      <LevyChoice options={game.levyOptions} onChoose={game.chooseLevy} disabled={isLevyBlocked} />
-      {banner}
-      <RunStatusBar
-        state={game.state}
-        isPaused={game.isPaused}
-        onTogglePause={game.togglePause}
-        runSeed={game.runSeed}
-        isLeaking={game.effects.some((e) => e.kind === 'leak')}
-        lifeLossReason={game.lifeLossReason}
-      />
-      <Center>
+    <Screen data-testid="ashen-rampart-layout" data-header-clearance={HEADER_CLEARANCE}>
+      <TopArea>
+        <BattleTopBand
+          banner={banner}
+          life={game.state.life}
+          isDanger={game.state.life <= DANGER_LIFE}
+          isLeaking={game.effects.some((e) => e.kind === 'leak')}
+          isPaused={game.isPaused}
+          onTogglePause={game.togglePause}
+          runSeed={game.runSeed}
+        />
+      </TopArea>
+      <BoardSide data-testid="board-side">
+        <LowScreenHint />
+        {/* 徴発は構築・獲得の両プールから外れており（availability: 'retired'）遠征では描画されない。
+            盤面の上に残すが高さは変わらない（反復7 段階2 §4.0 a。§3.5 により徴発の UI は触らない） */}
+        <LevyChoice options={game.levyOptions} onChoose={game.chooseLevy} disabled={isLevyBlocked} />
         <BattleAnnouncer message={game.announcement} />
         <BoardWrapper data-testid="board-wrapper">
           <BoardGrid
@@ -158,7 +294,32 @@ export const StageView: React.FC<StageViewProps> = ({
             placingCardId={game.placingCardId}
           />
           <CountdownDisplay tick={game.state.tick} />
+          {game.state.outcome !== 'playing' && (
+            <SettleOverlay>
+              <Result>
+                <p>{game.state.outcome === 'won' ? '砦は守られた' : '城壁は灰燼に帰した'}</p>
+                <ActionButton
+                  type="button"
+                  disabled={isSettled}
+                  onClick={() => {
+                    setIsSettled(true);
+                    onSettled({ won: game.state.outcome === 'won', lifeLeft: game.state.life });
+                  }}
+                >
+                  {game.state.outcome === 'won' && !isFinalStage ? SETTLE_TO_OFFER_LABEL : SETTLE_TO_SUMMARY_LABEL}
+                </ActionButton>
+              </Result>
+            </SettleOverlay>
+          )}
         </BoardWrapper>
+      </BoardSide>
+      <InfoColumn data-testid="info-column">
+        <WavePreviewLine state={game.state} />
+        <EnemiesSlot data-testid="info-enemies">
+          <StageEnemyList waves={game.state.waves} />
+        </EnemiesSlot>
+        <div data-testid="info-more-below" />
+        <LifeLossReasonLine reason={game.lifeLossReason} />
         <BoardInfoSlot
           rejectionNotice={game.rejectionNotice}
           inspectedPlate={game.inspectedPlate}
@@ -167,30 +328,16 @@ export const StageView: React.FC<StageViewProps> = ({
           inspectedEnemyId={game.inspectedEnemyId}
           inspectedPlateInReach={game.inspectedPlateInReach}
         />
-        <StageEnemyList waves={game.state.waves} />
-        {game.state.outcome !== 'playing' && (
-          <Result>
-            <p>{game.state.outcome === 'won' ? '砦は守られた' : '城壁は灰燼に帰した'}</p>
-            <ActionButton
-              type="button"
-              disabled={isSettled}
-              onClick={() => {
-                setIsSettled(true);
-                onSettled({ won: game.state.outcome === 'won', lifeLeft: game.state.life });
-              }}
-            >
-              {game.state.outcome === 'won' && !isFinalStage ? SETTLE_TO_OFFER_LABEL : SETTLE_TO_SUMMARY_LABEL}
-            </ActionButton>
-          </Result>
-        )}
-      </Center>
-      <HandArea
-        state={game.state}
-        selectedIndex={game.selectedIndex}
-        onSelect={game.selectCard}
-        onDiscard={game.discardCard}
-        overflowNotice={game.overflowNotice}
-      />
-    </Layout>
+      </InfoColumn>
+      <HandAreaSlot>
+        <HandArea
+          state={game.state}
+          selectedIndex={game.selectedIndex}
+          onSelect={game.selectCard}
+          onDiscard={game.discardCard}
+          overflowNotice={game.overflowNotice}
+        />
+      </HandAreaSlot>
+    </Screen>
   );
 };

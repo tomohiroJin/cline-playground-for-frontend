@@ -38,8 +38,21 @@ const renderStage = (initialState: CombatState, isFinalStage: boolean) => {
   return onSettled;
 };
 
+/** 勝って決着した状態。ゲームループは outcome !== 'playing' では回らないので、開いた時点で決着パネルが出る */
+const wonState: CombatState = { ...initial, outcome: 'won' };
+
 /** 1 tick 進めれば決着するよう、ライフ0・進行中の状態を作る（stepTick が敗北を確定させる） */
 const aboutToLose = (): CombatState => ({ ...initial, life: 0 });
+
+/**
+ * jsdom は window.scrollTo を実装しておらず、StageView のマウント時の先頭戻しで
+ * 「Not implemented」を出す。setupTests.ts は全テストに効くので触らず、ここで止める
+ */
+let scrollToSpy: jest.SpyInstance;
+beforeEach(() => {
+  scrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+});
+afterEach(() => scrollToSpy.mockRestore());
 
 describe('StageView', () => {
   beforeEach(() => {
@@ -94,9 +107,8 @@ describe('StageView', () => {
   });
 
   it('最終ステージでなければ、勝って決着した状態で開くと「獲得へ進む」が出て、押すと残ライフつきで onSettled が呼ばれる（Minor 1）', () => {
-    // outcome を最初から 'won' にしておく。ゲームループは outcome !== 'playing' では
+    // outcome を最初から 'won' にしておく（wonState）。ゲームループは outcome !== 'playing' では
     // 回らない（useAshenRampartGame.ts）ため、tick を進めずとも決着パネルが即座に出る
-    const wonState: CombatState = { ...initial, outcome: 'won' };
     const onSettled = renderStage(wonState, false);
 
     expect(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL })).toBeInTheDocument();
@@ -105,11 +117,66 @@ describe('StageView', () => {
   });
 
   it('最終ステージで勝って決着した状態で開くと「遠征の結果へ」が出る（Minor 1）', () => {
-    const wonState: CombatState = { ...initial, outcome: 'won' };
     renderStage(wonState, true);
 
     expect(screen.getByRole('button', { name: SETTLE_TO_SUMMARY_LABEL })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SETTLE_TO_OFFER_LABEL })).not.toBeInTheDocument();
+  });
+});
+
+describe('戦闘画面の骨組み（画面の寸法の設計書 §3.2）', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('上の帯・盤面の側・情報の列・手札の帯の順に並ぶ', () => {
+    renderStage(initial, false);
+    const screenEl = screen.getByTestId('ashen-rampart-layout');
+    const order = Array.from(screenEl.querySelectorAll('[data-testid]'))
+      .map((el) => el.getAttribute('data-testid'))
+      .filter((id) => ['battle-top-band', 'board-side', 'info-column', 'hand-band'].includes(id ?? ''));
+    expect(order).toEqual(['battle-top-band', 'board-side', 'info-column', 'hand-band']);
+  });
+
+  it('遠征の帯は上の帯の中に描かれる', () => {
+    renderStage(initial, false);
+    expect(within(screen.getByTestId('battle-top-band')).getByText('帯のテスト')).toBeInTheDocument();
+  });
+
+  it('情報の列は DOM で 予告 → 敵 → 続き → 理由 → 拒否理由 の順', () => {
+    renderStage(initial, false);
+    const column = screen.getByTestId('info-column');
+    const ids = Array.from(column.children).map((el) => el.getAttribute('data-testid'));
+    expect(ids).toEqual(['info-preview', 'info-enemies', 'info-more-below', 'life-loss-reason-slot', 'board-info-slot']);
+  });
+
+  it('このステージの敵の一覧は敵の欄の中にある', () => {
+    renderStage(initial, false);
+    expect(
+      within(screen.getByTestId('info-enemies')).getByRole('list', { name: 'このステージの敵' })
+    ).toBeInTheDocument();
+  });
+
+  it('決着の表示は盤面の枠の子として描かれる', () => {
+    renderStage(wonState, false);
+    const wrapper = screen.getByTestId('board-wrapper');
+    expect(within(wrapper).getByRole('button', { name: /獲得へ進む|遠征の結果へ/ })).toBeInTheDocument();
+  });
+
+  it('マウント時に文書の先頭へ戻す（デッキ構成のスクロール位置を持ち越さない）', () => {
+    const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    renderStage(initial, false);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
+  it('低い画面の案内を2種類とも持つ（出し分けは CSS。E2E で測る）', () => {
+    renderStage(initial, false);
+    const hint = screen.getByTestId('low-screen-hint');
+    expect(hint).toHaveTextContent('画面を縦にすると盤面と手札を同時に見られます');
+    expect(hint).toHaveTextContent('ウィンドウの高さを 500px 以上にすると盤面と手札を同時に見られます');
   });
 });
 

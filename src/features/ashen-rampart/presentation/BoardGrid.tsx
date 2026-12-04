@@ -50,8 +50,9 @@ const Frame = styled.div<{ $columns: number; $rows: number }>`
   grid-template-columns: repeat(${({ $columns }) => $columns}, 1fr);
   grid-template-rows: repeat(${({ $rows }) => $rows}, 1fr);
   aspect-ratio: ${({ $columns, $rows }) => `${$columns} / ${$rows}`};
+  /* 盤面の上限は外側の枠（StageView の BoardWrapper・1マス 96px × 9 = 864px）が決める
+     （画面の寸法の設計書 §3.2。段階2 までの max-width: 720px は外した） */
   width: 100%;
-  max-width: 720px;
   margin: 0 auto;
   background: ${COLORS.dominant};
   border: 1px solid ${COLORS.grid};

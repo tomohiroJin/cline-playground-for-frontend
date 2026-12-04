@@ -23,14 +23,19 @@ export const HEADER_CLEARANCE = '64px';
  * 一時表示（拒否理由・能力表示・溢れ通知・ライフが減った理由）が出るたびに
  * 盤面と手札が押し下げられていた。一時表示は空のときも同じ高さを占める枠に出す。
  */
-/** 盤面の下の拒否理由の1行 */
+/** 拒否理由の1行 */
 export const BOARD_INFO_LINE_PX = 20;
 /** 拒否理由と能力表示の間 */
 export const BOARD_INFO_GAP_PX = 4;
-/** 能力表示の1行（チップは折り返さず横へ流す） */
-export const INSPECT_ROW_HEIGHT_PX = 36;
-/** 盤面の下の枠の全体 */
-export const BOARD_INFO_SLOT_HEIGHT_PX = BOARD_INFO_LINE_PX + BOARD_INFO_GAP_PX + INSPECT_ROW_HEIGHT_PX;
+/**
+ * 情報の列の拒否理由／能力表示の枠（反復7 画面の寸法・設計書 §3.2）
+ *
+ * 能力表示は情報の列（320〜480px）では折り返す。最悪と思われる塔（支援2種と高台）で
+ * 320px の文字の枠に約65〜86px（第4版の検証者の模型）。拒否理由の行を足して 104px を予約する。
+ * Task 12 の E2E で、支援と高台つきの塔の能力表示がこの枠に収まることを測る。
+ * （段階2 の「能力表示を1行 36px に固定し横へ流す」枠はこれに置き換えた）
+ */
+export const INSPECT_WRAP_SLOT_PX = 104;
 /** 手札の上の通知の1行 */
 export const HAND_NOTICE_LINE_PX = 20;
 /** 手札の上の通知の行数（これを超える通知は優先順の下位を出さない） */

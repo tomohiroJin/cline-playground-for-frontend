@@ -171,6 +171,16 @@ const isHandButtonNameFor =
 // （下の「徴発を加えると開始ボタンが無効になり…」テストを参照）、徴発を
 // 手札に引くまで tick を進めてプレイする旧ヘルパーは使い道がなくなった。
 
+/**
+ * jsdom は window.scrollTo を実装しておらず、StageView のマウント時の先頭戻しで
+ * 「Not implemented」を出す。setupTests.ts は全テストに効くので触らず、ここで止める
+ */
+let scrollToSpy: jest.SpyInstance;
+beforeEach(() => {
+  scrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+});
+afterEach(() => scrollToSpy.mockRestore());
+
 describe('AshenRampartGame', () => {
   beforeEach(() => {
     jest.useFakeTimers();

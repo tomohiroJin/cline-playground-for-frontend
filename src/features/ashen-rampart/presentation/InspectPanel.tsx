@@ -15,25 +15,22 @@ import { toSeconds, TICKS_PER_SECOND } from './card-text';
 import { getEnemySpec, type EnemySpec } from '../domain/combat/enemies';
 import { abilityTextsOf } from './enemy-text';
 import { COLORS } from './theme';
-import { INSPECT_ROW_HEIGHT_PX } from './layout-constants';
 
 /**
- * 能力表示の1行（反復7 段階2・設計書 §4.0 a）
+ * 能力表示（反復7 画面の寸法・設計書 §3.2）
  *
- * 高さを固定し、チップは折り返さず横へ流す（狭い画面では横にスクロールして読む）。
- * 折り返すと、開くたびに枠の高さが変わって手札が動く。
+ * 情報の列の中で折り返す。高さは外側の枠（BoardInfoSlot）が予約するので、
+ * 開いても閉じても列の中の他の欄は動かない（段階2 は1行に固定して横へ流していた）。
  */
 const Panel = styled.div`
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  align-content: flex-start;
   gap: 6px;
-  height: ${INSPECT_ROW_HEIGHT_PX}px;
+  row-gap: 2px;
   box-sizing: border-box;
-  padding: 0 8px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
+  padding: 4px 8px;
   color: ${COLORS.secondary};
   border: 1px solid ${COLORS.grid};
   border-radius: 4px;
@@ -147,7 +144,7 @@ export const InspectPanel: React.FC<Props> = ({ plate, isDuringCardSelection = f
     <strong>
       {roleLabelOf(plate.visual.role)} {plate.visual.name}
     </strong>
-    {/* 名前の直後に置く（Panel は横にスクロールするので最後だと狭い画面で見えない） */}
+    {/* 名前の直後に置く（折り返した後も最初の行に出て、枠からはみ出しても切れにくい） */}
     {isInEnemyReach && <Chip data-testid="enemy-reach-chip">敵の射程内</Chip>}
     {chipsOf(plate, isDuringCardSelection).map((chip) => (
       <Chip key={chip}>{chip}</Chip>
@@ -177,8 +174,8 @@ export const enemyChipsOf = (spec: EnemySpec): string[] => [
 /**
  * 敵の能力表示（反復7 段階2）
  *
- * 設置物の能力表示と同じ Panel（高さ INSPECT_ROW_HEIGHT_PX・折り返さない）を使い、
- * BoardInfoSlot の同じ1行に出す。枠の高さは変わらない。
+ * 設置物の能力表示と同じ Panel（情報の列の中で折り返す）を使い、
+ * BoardInfoSlot の同じ枠に出す。枠の高さは変わらない。
  */
 export const EnemyInspectPanel: React.FC<{ enemyId: string }> = ({ enemyId }) => {
   const spec = getEnemySpec(enemyId);
