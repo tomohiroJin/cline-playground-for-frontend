@@ -17,7 +17,7 @@
 - `any`・`dangerouslySetInnerHTML` 禁止。SVG は JSX で書く。外部の画像素材・ライブラリは使わない
 - 色は `theme.ts` の役割に従う（赤＝危険・緑＝回復）。**緑＝回復の決まりは残す**。草原は彩度を落とし、HP バーには暗い縁 1px を付けて草原の上で 3:1 以上
 - 盤面の外の画面の地（`COLORS.dominant`）は変えない
-- 手札の札の大きさ・並びは変えない（本人の選択「中くらい・札の形は今のまま」）。手札の帯の高さ（`HAND_CARD_ROW_PX = 50`）が変わるなら**止めて報告**
+- 手札の札の高さ（`HAND_CARD_ROW_PX = 50`）と1段の並びは変えない。絵は**名前の左に 36px**（本人の選択 2026-12-04。札1枚の幅は約40px広がってよい）。札の高さが 50px を超える・2段になるなら**止めて報告**（Task 7 の E2E で測る）
 - 動きは今あるもの（台座の `popIn`・撃ったときの脈動・`prefers-reduced-motion`）だけ。新しいアニメーションは足さない
 - コメント・文言は日本語。コミットのトレーラーは実際に作業したモデルの名義
 - 重いテスト: サブエージェントは対象ファイルだけ `npx jest <path>`。`useAshenRampartGame.test.ts` は `-t` で絞る。`npm test` 全体・`npm run build`・E2E はコントローラ
@@ -28,7 +28,8 @@
 - **絵を足して盤面と手札の位置が動く** → Task 7 で `layout-stability.spec.ts` の 0px。Task 5 で手札の札の高さを jsdom で測れないので、E2E を必ず走らせる
 - **道のマスで乗せた表示が出ない／草地だけに出る**（道に置けることが伝わらない）→ Task 6 の単体テストで「道のマスに乗せても枠と絵が出る」
 - **1 tick ごとの再描画でもたつく** → 地面の SVG は `React.memo` で `map` が変わらない限り描き直さない（Task 2 のテストで、`state` だけ変えた再描画で地面の部品が再度呼ばれないことを数える）
-- **既存のレーン印・進行方向の矢印が新しい道の上で読めない** → Task 2 の `board-colors.test.ts` で、印と矢印の合成色が新しい道の色に対して 3:1 以上
+- **既存のレーン印・進行方向の矢印が新しい道の上で読めない** → Task 2 で印と矢印を暗い色（`COLORS.dominant`）にし、道の帯の内側に置く。`board-colors.test.ts` で道に対して 3:1 以上
+- **手札が2段になる・札が高くなる** → Task 7 の E2E で 1280・1024・360 の札の高さ 50 以下・上端が1種類
 
 ---
 
@@ -45,7 +46,7 @@
 | `board-colors.ts` | 地面の色（草原・道・道の縁・岩・ぬかるみ） | 変更 |
 | `BoardGrid.tsx` | 地面を敷き、セルを透明に。乗せたときの表示 | 変更 |
 | `UnitPlate.tsx` | 漢字1字と形の代わりに札の絵 | 変更 |
-| `EnemyMarker.tsx` / `enemy-visual.ts` | 色と形の代わりに敵の絵。HP バーに縁 | 変更 |
+| `EnemyMarker.tsx` / `enemy-visual.ts` / `EnemyLegend.tsx` | 色と形の代わりに敵の絵（盤面と凡例）。HP バーに縁 | 変更 |
 | `PlacedStatusBar.tsx` | 守り手の HP バーに縁 | 変更 |
 | `CardArt.tsx`（`CardGlyph.tsx` を置き換え） | 手札・デッキ構成・獲得の札の絵（36px） | 新規・削除 |
 | `HandArea.tsx` / `DeckCardRow.tsx` / `OfferChoice.tsx` | `CardGlyph` → `CardArt` | 変更 |
@@ -66,7 +67,7 @@
   - `type ArtRenderer = () => React.ReactElement`（`viewBox 0 0 100 100` の中に置く `<g>`。`<svg>` は含まない）
   - `CARD_ART: Readonly<Record<string, ArtRenderer>>`・`MISSING_CARD_ART_IDS: readonly string[]`（`CARD_IDS` から引いて無いもの）
   - `ENEMY_ART: Readonly<Record<string, ArtRenderer>>`・`MISSING_ENEMY_ART_IDS: readonly string[]`（`ENEMY_IDS` 相当。`domain/combat/enemies.ts` の一覧から）
-  - `ArtIcon: React.FC<{ art: ArtRenderer; artId: string; className?: string; style?: React.CSSProperties }>` → `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-art={artId} …>{art()}</svg>`。幅と高さは親が決める（`width="100%" height="100%"`）
+  - `ArtIcon: React.FC<{ art: ArtRenderer; artId: string } & Omit<React.SVGProps<SVGSVGElement>, 'ref'>>` → `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-art={artId} width="100%" height="100%" {...rest}>{art()}</svg>`（`data-mark` などの残りの属性はそのまま渡す）
   - `cardArtOf(cardId: string): ArtRenderer`・`enemyArtOf(enemyId: string): ArtRenderer`（未定義の id で例外。`getUnitVisual` と同じ方針）
 
 絵の中身（形の方向。細部は作り手に任せる。手本はモックアップの `SYMBOLS`）:
@@ -102,18 +103,22 @@
 ```ts
 // art/card-art.test.tsx
 it('全札に絵がある', () => expect(MISSING_CARD_ART_IDS).toEqual([]));
-it.each(CARD_IDS)('%s の絵は SVG の要素を1つ以上描き、細すぎる線（stroke-width < 2）を使わない', (id) => {
+// 線を引く要素ごとに、祖先から受け継いだ stroke / stroke-width を解決して判定する（省略時の既定は 1）。
+// 360px の台座は約20px なので、100 の viewBox で 5 以上＝約1px 以上
+const MIN_STROKE = 5;
+it.each(CARD_IDS)('%s の絵は SVG の要素を1つ以上描き、線は太さ %s 以上', (id) => {
   const { container } = render(<svg>{cardArtOf(id)()}</svg>);
-  const drawn = container.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line');
+  const drawn = [...container.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line')];
   expect(drawn.length).toBeGreaterThan(0);
   drawn.forEach((el) => {
-    const w = el.getAttribute('stroke-width');
-    if (w !== null) expect(Number(w)).toBeGreaterThanOrEqual(2);
+    const stroke = inheritedAttr(el, 'stroke');   // テスト内の補助: 自分→祖先の順で最初に見つかった値
+    if (stroke === undefined || stroke === 'none') return;
+    expect(Number(inheritedAttr(el, 'stroke-width') ?? '1')).toBeGreaterThanOrEqual(MIN_STROKE);
   });
 });
 it('未知の id は例外', () => expect(() => cardArtOf('nope')).toThrow());
-it('14種の絵はすべて互いに違う（同じ関数の使い回しをしない）', () =>
-  expect(new Set(CARD_IDS.map((id) => cardArtOf(id))).size).toBe(CARD_IDS.length));
+it('14種の絵は描いた結果がすべて互いに違う', () =>
+  expect(new Set(CARD_IDS.map((id) => render(<svg>{cardArtOf(id)()}</svg>).container.innerHTML)).size).toBe(CARD_IDS.length));
 ```
 
 `enemy-art.test.tsx` も同じ4件（敵7種）。`ArtIcon.test.tsx`: `viewBox="0 0 100 100"`・`aria-hidden="true"`・`data-art` が渡した id。
@@ -129,18 +134,21 @@ it('14種の絵はすべて互いに違う（同じ関数の使い回しをし�
 
 **Files:**
 - Create: `BoardTerrain.tsx`・`BoardTerrain.test.tsx`
-- Modify: `board-colors.ts`・`board-colors.test.ts`・`BoardGrid.tsx`・`BoardGrid.test.tsx`
+- Create: `board-terrain-shapes.ts`・`board-terrain-shapes.test.ts`（地面の形を求める純粋関数）
+- Modify: `board-colors.ts`・`board-colors.test.ts`・`BoardGrid.tsx`・`BoardGrid.test.tsx`（`BOARD_COLORS.path`・`slot` を使う 251〜253・279・290 行付近も新しい名前に）
 
 **Interfaces:**
 - Consumes: `StageMap`・`laneOf`・`isHighGround`・`isSlowCell`（domain）
 - Produces:
   - `BoardTerrain: React.FC<{ map: StageMap }>`（`React.memo`）。`Frame` の最初の子に置く `<svg data-testid="board-terrain" viewBox="0 0 {width*100} {height*100}" preserveAspectRatio="none" aria-hidden="true">`、`position:absolute; inset:0; pointer-events:none; z-index:0`
   - 中の目印: 道はレーンごとに `<g data-terrain="road" data-lane={i}>`、高台はマスごとに `data-terrain="high"`、滞留は `data-terrain="mud"`、砦は `data-terrain="fort"`
-  - `BOARD_COLORS` に `grass`・`grassBlade`・`road`・`roadEdge`・`rock`・`mud` を足す。`path`・`pathEdge`・`slot` は消す（使う所を新しい名前に替える）
+  - `terrainShapesOf(map: StageMap): { roads: { lane: number; points: string }[]; high: CellPos[]; mud: CellPos[]; fort: CellPos }`（`board-terrain-shapes.ts`。`BoardTerrain` はこれを呼んで描くだけ）
+  - `BOARD_COLORS` の型を `Record<'grass' | 'grassBlade' | 'road' | 'roadEdge' | 'rock' | 'mud' | 'meshDot', string>` にする。`path`・`pathEdge`・`slot` は消す
 
 決めたこと:
-- 草原: `pattern`（`id` は `ar-grass-{useId}` のように `React.useId()` で一意にする）で地の色＋短い草の線。地の色の初期値 `#4b5e3c`（くすんだ緑）、草の線 `#62784c`
-- 道: レーンごとに、各マスの中心を結ぶ折れ線（レーンの最後に砦のマスを足す）を2回描く（縁 `roadEdge` 幅 86・道 `road` 幅 76。`stroke-linejoin="round"`）。初期値 `road #a88a5e`・`roadEdge #6f5536`
+- 草原: `pattern`（`id` は `React.useId()` で一意にする）で地の色＋短い草の線。地の色 **`#5a6b46`**、草の線は地より少し明るい緑（検証で計算した組。下の閾値をすべて満たす）
+- 道: レーンごとに、各マスの中心を結ぶ折れ線（レーンの点列は `laneOf(map, i)` のまま。**各レーンの最後はすでに砦**なので足さない）。**全レーンの縁を先に描き、その後で全レーンの道を描く**（後のレーンの縁が先の道に重ならない）。縁 `roadEdge` 幅 100・道 `road` 幅 88（道がマスをほぼ埋め、印と矢印が道の上に載る）。道 **`#d4bd92`**、縁は道より暗い茶
+- **レーン印と進行方向の矢印は `COLORS.dominant`（暗い色）に変える**（明るい道の上で読めるように。今の `secondary` のままでは道と草原と HP バーの縁の閾値を同時に満たせないことを検証で計算した）。`LANE_MARK_OPACITY`・`CELL_ARROW_OPACITY` の検査は地を `road` にして計算し直す
 - 高台: マスに角丸の岩の台（`rock #6f7466`）と山形の線。滞留: 道の上に茶の水たまり（`mud #6b4f33`）。砦: Task 1 にない城の絵を `BoardTerrain` の中に描く（胸壁・門・赤い旗。旗は `COLORS.danger` を使わず茶系か白）
 - セル（`Cell`）の背景は `transparent`、枠線は `rgba(0,0,0,0.18)` の 1px。`cellBackgroundOf` は消す
 - マス目の線と進行方向の矢印・レーン印は今のまま（上に重なる）
@@ -156,7 +164,7 @@ it('HP バーの縁（dominant）は草原と道の両方に 3:1 以上', () => 
   expect(contrastRatio(COLORS.dominant, BOARD_COLORS.grass)).toBeGreaterThanOrEqual(3);
   expect(contrastRatio(COLORS.dominant, BOARD_COLORS.road)).toBeGreaterThanOrEqual(3);
 });
-// レーン印・矢印の合成色は新しい道に対して 3:1 以上（既存の検査の地を road に替える）
+// レーン印・矢印（dominant を各不透明度で合成）は道に対して 3:1 以上（既存の検査の前景を dominant・地を road に替える）
 // 網目の点は、覆いを重ねた草原・道に対して 3:1 以上（既存の検査の地を grass・road に替える）
 ```
 （3:1 を満たさなければ初期値の色を動かしてよい。閾値は動かさない）
@@ -164,7 +172,8 @@ it('HP バーの縁（dominant）は草原と道の両方に 3:1 以上', () => 
 `BoardTerrain.test.tsx`（`PLAINS_MAP` で）:
 - 道の `g` がレーンの数だけ（`data-lane` 0・1）
 - `data-terrain="high"` の数が `PLAINS_MAP` の高台の数、`"mud"` が滞留の数、`"fort"` が1
-- `React.memo`: 同じ `map` で親を再描画しても、`BoardTerrain` の中身の要素が同じ DOM ノードのまま（`container.querySelector('[data-terrain="fort"]')` が再描画の前後で `toBe` 同一）
+- `React.memo`: `jest.mock('./board-terrain-shapes', () => ({ terrainShapesOf: jest.fn(jest.requireActual('./board-terrain-shapes').terrainShapesOf) }))` で、同じ `map` のまま `BoardGrid` に別の `state` を渡して再描画しても `terrainShapesOf` の呼び出しが1回のまま（memo が無いと2回になる）。あわせて `BoardTerrain.$$typeof === Symbol.for('react.memo')`
+- `board-terrain-shapes.test.ts`: `PLAINS_MAP` で道が2本・各点列の最後が砦の中心・高台と滞留の数が地図どおり
 
 `BoardGrid.test.tsx`:
 - `board-terrain` が `Frame` の最初の子
@@ -181,7 +190,7 @@ it('HP バーの縁（dominant）は草原と道の両方に 3:1 以上', () => 
 ### Task 3: 置いた札を絵にする
 
 **Files:**
-- Modify: `UnitPlate.tsx`・`UnitPlate.test.tsx`・`unit-visual.ts`・`unit-visual.test.ts`・`BoardGrid.test.tsx`（`MAX_CELL_MARKS` の数え方）
+- Modify: `UnitPlate.tsx`・`UnitPlate.test.tsx`（`unit-shape-` の参照も）・`unit-visual.ts`・`unit-visual.test.ts`・`BoardGrid.test.tsx`（`MAX_CELL_MARKS` の数え方と、423 行付近の影の検査の `toHaveTextContent(visual.glyph)` → `svg[data-art]`）
 
 **Interfaces:**
 - Consumes: `ArtIcon`・`cardArtOf`（Task 1）
@@ -194,7 +203,7 @@ it('HP バーの縁（dominant）は草原と道の両方に 3:1 以上', () => 
 - `popIn` と撃ったときの脈動（`firePulse`）はそのまま
 - `unit-visual.ts` の `glyph`・`GLYPHS`・`MISSING_GLYPH_IDS`・`getRoleClipPath`・`CLIP_PATHS` を消す（Task 5 で `CardGlyph` も消えるので使う所が無くなる。`CardGlyph` がまだ使っているなら、この Task では `CardGlyph` が使う分だけ残し Task 5 で消す）
 
-- [ ] **Step 1: 失敗するテストを書く**（`UnitPlate.test.tsx`）: 14種それぞれで `unit-plate-x-y` の中に `svg[data-art="{cardId}"]` が1つ／漢字（`getUnitVisual` の旧 `glyph`）の文字が無い／`isReady` で `data-ready="true"` と `filter` に `opportunity` の色。`BoardGrid.test.tsx:118` の `MAX_CELL_MARKS`: 設置済みセルの印（台座・絵・状態バー）が3以下のまま（数える `data-mark` の名前を `glyph` → `art` に替える）
+- [ ] **Step 1: 失敗するテストを書く**（`UnitPlate.test.tsx`）: 14種それぞれで `unit-plate-x-y` の中に `svg[data-art="{cardId}"]` が1つ／漢字（`getUnitVisual` の旧 `glyph`）の文字が無い／`isReady` で `data-ready="true"` と `filter` に `opportunity` の色。`BoardGrid.test.tsx:118` の `MAX_CELL_MARKS`: 形と文字が絵1つになるので、設置済みセルの印は絵＋状態バーの **2**（`toBe(2)` に直し、`MAX_CELL_MARKS` は3のまま「レーン印と矢印の抑制が外れると超える」意味を保つ。`data-mark="art"` は `ArtIcon` に渡す）
 - [ ] **Step 2: 赤を確かめる** — `npx jest src/features/ashen-rampart/presentation/UnitPlate.test.tsx src/features/ashen-rampart/presentation/BoardGrid.test.tsx`
 - [ ] **Step 3: 実装する**
 - [ ] **Step 4: 緑を確かめる**（同じ＋`unit-visual.test.ts`）。`npm run typecheck` 0
@@ -205,19 +214,19 @@ it('HP バーの縁（dominant）は草原と道の両方に 3:1 以上', () => 
 ### Task 4: 敵を絵にし、HP バーに縁を付ける
 
 **Files:**
-- Modify: `EnemyMarker.tsx`・`enemy-visual.ts`・`enemy-visual.test.ts`・`PlacedStatusBar.tsx`・`PlacedStatusBar.test.tsx`・（`EnemyMarker` の既存テストがあれば）
+- Modify: `EnemyMarker.tsx`・`enemy-visual.ts`・`enemy-visual.test.ts`・`EnemyLegend.tsx`・`EnemyLegend.test.tsx`・`PlacedStatusBar.tsx`・`PlacedStatusBar.test.tsx`
 
 **Interfaces:**
 - Consumes: `ArtIcon`・`enemyArtOf`（Task 1）
 - Produces: `EnemyMarker` の Props・`role="img"`・`aria-label`（「雑兵」「雑兵 3体」）・`×N` のバッジは変えない
 
 決めたこと:
-- `Body`（色の形と clip-path・`ringColor` の輪）を `<ArtIcon art={enemyArtOf(stack.enemyId)} artId={stack.enemyId} />` に替える。大きさは今の `sizePct` を 1.6 倍（絵は余白を含むので）。`getShapeClipPath`・`shape`・`ringColor` は使う所が無くなれば消す（凡例 `EnemyLegend` が使っていればそこも絵にする）
+- `Body`（色の形と clip-path・`ringColor` の輪）を `<ArtIcon art={enemyArtOf(stack.enemyId)} artId={stack.enemyId} />` に替える。大きさは今の `sizePct` を 1.4 倍、ただし上限はマスの幅の 90%（`100 / columns * 0.9` cqw。重装 7.5×1.4＝10.5 がマス 11.1 に収まる）。凡例 `EnemyLegend.tsx:111` の `Swatch`（形の色見本）も同じ絵にする。`getShapeClipPath`・`shape`・`ringColor` は使う所が無くなったら消す
 - 飛ぶ敵（`getEnemySpec(id).flying`）は絵を `translateY(-0.8cqw)` で浮かせ、下に楕円の影を置く（`data-flying="true"`）
 - 今の外周の `drop-shadow`（暗い縁取り）は残す
-- HP バー（敵の `BarTrack`・守り手の `PlacedStatusBar`）に `outline: 1px solid ${COLORS.dominant}`（または `border`。高さが変わらない方）
+- 守り手の HP バー（`PlacedStatusBar`）に `outline: 1px solid ${COLORS.dominant}`（高さが変わらない）。敵の HP バーは `Wrapper` の4方向の `drop-shadow` がすでに dominant で縁取っているので足さない（二重になる）。その `filter` が残っていることを検査する
 
-- [ ] **Step 1: 失敗するテストを書く**: 7種それぞれで `role="img"` の中に `svg[data-art="{enemyId}"]`／鴉だけ `data-flying="true"`／敵と守り手の HP バーの外枠に `COLORS.dominant` の 1px（`appliedValueOf(bar, 'outline')` か `border`）。`EnemyLegend` が形の部品を使っているなら、凡例の各行に同じ `data-art` の絵があること
+- [ ] **Step 1: 失敗するテストを書く**: 7種それぞれで `role="img"` の中に `svg[data-art="{enemyId}"]`／鴉だけ `data-flying="true"`／守り手の HP バーの `outline` に `COLORS.dominant`（`appliedValueOf`）／敵のマーカーの `filter` に `drop-shadow` と `COLORS.dominant`／凡例の各行に同じ `data-art` の絵があり、`clip-path` の色見本が無いこと
 - [ ] **Step 2: 赤を確かめる**
 - [ ] **Step 3: 実装する**
 - [ ] **Step 4: 緑を確かめる**（`EnemyLegend.test.tsx`・`StageView.test.tsx`・`BoardGrid.test.tsx` も）。`npm run typecheck` 0
@@ -230,14 +239,14 @@ it('HP バーの縁（dominant）は草原と道の両方に 3:1 以上', () => 
 **Files:**
 - Create: `CardArt.tsx`・`CardArt.test.tsx`
 - Delete: `CardGlyph.tsx`・`CardGlyph.test.tsx`
-- Modify: `HandArea.tsx`・`DeckCardRow.tsx`・`OfferChoice.tsx`・それぞれのテスト・`unit-visual.ts`（Task 3 で残した分）
+- Modify: `HandArea.tsx`・`DeckCardRow.tsx`・`OfferChoice.tsx`・それぞれのテスト（`HandArea.test.tsx:133`・`DeckBuilder.test.tsx:182` の `card-glyph-`）・`board-plates.test.ts`（`visual.glyph` の 54・74・181 行付近）・`unit-visual.ts`（Task 3 で残した分）
 
 **Interfaces:**
 - Consumes: `ArtIcon`・`cardArtOf`
 - Produces: `CardArt: React.FC<{ cardId: string; sizePx?: number }>`（既定 `CARD_ART_SIZE_PX = 36`）。`data-testid="card-art-{cardId}"`・`data-role`（`getUnitVisual(cardId).role`）・`aria-hidden="true"`
 
 決めたこと:
-- **手札の札では、絵を名前の上ではなく左に置き、2行（名前の行と数値の行）にまたがらせる**。札の行の高さ 50px（`HAND_CARD_ROW_PX`）に、36px の絵と名前と数値の2行を縦に積むと収まらないため（36＋名前＋数値 > 50）。設計の「名前の上」からの変更なので、Task 7 の画像で本人に見せ、報告で明記する
+- **手札の札では、絵を名前の左に置き、2行（名前の行と数値の行）にまたがらせる**（本人の選択 2026-12-04・設計書 §5 の5）。札の高さ 50px は変えない。札1枚の幅は約40px広がってよい
 - 手札の `CardHead`・`StatRow` を、絵（左・`flex: none`）と文字の列（右）の横並びで包む。札の幅が足りない 360px では絵を 28px に縮める（`HAND_NARROW_MAX_WIDTH` のメディアクエリ）
 - デッキ構成の行・獲得の3択では、今の `CardGlyph` の位置に 36px で置く
 - 「盤面の絵と手札の絵が同じ」は、同じ `cardArtOf(id)` を使うことで保つ（今の `CardGlyph.test` の「台座と同じ形」の検査を、両方の `data-art` が同じ id であることに置き換える）
@@ -264,7 +273,7 @@ it('HP バーの縁（dominant）は草原と道の両方に 3:1 以上', () => 
 - 出す条件（置けるマスに乗せたとき・`placingCardId` があるとき）と射程の知らせは Task 4c のまま
 - 開始説明（`StartOverlay.tsx:53`）: 「カードを選んで盤面に置きます。道に置くと敵を足止めできます。置けない場所は点の網目で暗くなります」
 
-- [ ] **Step 1: 失敗するテストを書く**: 置けるマスに乗せると `placement-frame` があり、その `border-style` が `dashed`／絵の層の `opacity` が 0.75／**道のマス**（`data-path="true"` で `placeableCells` に入るもの）に乗せても枠と絵が出る（`StageView` の描画で、弩砲を選んで経路のセルに `pointerEnter`）／開始説明に「道に置くと敵を足止めできます」
+- [ ] **Step 1: 失敗するテストを書く**: 置けるマスに乗せると `placement-frame` があり、`appliedValueOf(frame, 'border')` が `dashed` を含む／絵の層の `opacity` が 0.75／**道のマス**に乗せても枠と絵が出る（`StageView` の描画で、弩砲を選んで経路のセルに `pointerEnter`。乗せるセルの `data-path` が `"true"` であることも同じテストで表明する）／開始説明に「道に置くと敵を足止めできます」
 - [ ] **Step 2: 赤を確かめる**
 - [ ] **Step 3: 実装する**
 - [ ] **Step 4: 緑を確かめる**（`BoardGrid`・`StageView`・`StartOverlay`）。`npm run typecheck` 0・`npx eslint src/features/ashen-rampart/presentation --max-warnings 0` 0
@@ -275,6 +284,6 @@ it('HP バーの縁（dominant）は草原と道の両方に 3:1 以上', () => 
 ### Task 7: 全体の検査・撮影・本人確認（コントローラ）
 
 - [ ] **Step 1: 全体の単体テスト** — `npm test`（約4分）。赤は直す（閾値を緩めない）
-- [ ] **Step 2: ビルドと E2E** — `npm run build` → `CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/layout-stability.spec.ts e2e/ashen-rampart/expedition-flow.spec.ts e2e/ashen-rampart/layout-helpers.selftest.spec.ts --retries=0`。`layout-stability` の 0px が崩れたら**止めて報告**。`stripe-photos`・`ghost-photos`・`mesh-photos` は保全済みの記録で、走らせない（`ASHEN_LAYOUT_OUT` を付けない）
+- [ ] **Step 2: ビルドと E2E** — `npm run build` → `CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/layout-stability.spec.ts e2e/ashen-rampart/expedition-flow.spec.ts e2e/ashen-rampart/layout-helpers.selftest.spec.ts --retries=0`。`layout-stability` の 0px が崩れたら**止めて報告**。あわせて `e2e/ashen-rampart/hand-height.spec.ts` を足して走らせる: 1280×720・1024×720・360×740 で戦闘開始時の手札の札（`getByRole('group', { name: '手札' })` の中のボタン）がすべて高さ 50px 以下・`top` の値が1種類（1段）。満たさなければ**止めて報告**。`stripe-photos`・`ghost-photos`・`mesh-photos` は保全済みの記録で、走らせない（`ASHEN_LAYOUT_OUT` を付けない）
 - [ ] **Step 3: 撮影** — `e2e/ashen-rampart/redesign-photos.spec.ts`（`ghost-photos.spec.ts` の撮り方とマウスの位置の印を流用。シード '1'）で設計書 §8・§9 の5枚: `2026-12-04-ashen-rampart-visual-redesign-{none,grass,road,trap}.png`（1280×720。none＝札を選んでいない・grass＝弩砲で `cell-0-6`・road＝弩砲で `cell-1-2`・trap＝棘罠を選んだ）と `…-360.png`（360×740・札を選んでいない）。**目で1枚ずつ確かめる**（絵が見分けられる・枠が見える・360px で潰れていない）。`git ls-files` で5枚を確かめてコミット
-- [ ] **Step 4: 本人に見せる（止まる分岐）** — 5枚をまとめて見せ、問いは1つ「この画面で、困るところ・分からないところはありますか」。手札の絵を名前の左に置いた変更（Task 5）を添える。答えを設計書 §8 の後に原文で記録。設計書 §8 の「通らなかったとき」に従う。通れば画面の寸法の計画の Task 5 へ
+- [ ] **Step 4: 本人に見せる（止まる分岐）** — 5枚をまとめて見せ、問いは1つ「この画面で、困るところ・分からないところはありますか」。答えを設計書 §8 の後に原文で記録。設計書 §8 の「通らなかったとき」に従う。通れば画面の寸法の計画の Task 5 へ
