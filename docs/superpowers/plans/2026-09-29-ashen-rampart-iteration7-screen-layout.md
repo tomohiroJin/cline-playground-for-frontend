@@ -17,7 +17,7 @@
 - 上の帯 64px・手札の帯 145px（横並び・仮の予算）・情報の列の幅 `clamp(320px, 30vw, 480px)`・1マスの上限 96px（盤面 864px）
 - 中央の行は `minmax(0, 1fr)`、中の列に `min-height: 0`。敵の欄は `flex: 1 1 0`
 - 手札は最大6枚（`HAND_LIMIT + 1`）。横並びは6枠
-- 色・形・アニメーションは変えない（例外は置けないセルの網目・デッキの残り枚数の表示・§3.5.2 の影と射程の知らせ。斜線は Task 4c で消す）
+- 色・形・アニメーションは変えない（例外: 見た目の作り直し（`2026-12-04-ashen-rampart-visual-redesign` の設計・計画。本人承認）・デッキの残り枚数の表示・射程の知らせ。置けないマスは灰色の斜線、乗せたマスは白い点線の枠と札の絵）
 - domain の `placeableCells` は変えない（較正のシミュレーションが使うため）
 - 製品のコードにテスト用の入口を足さない
 - ログのスキーマは v7 のまま
@@ -1533,7 +1533,7 @@ CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/layout-s
 - Modify: `src/features/ashen-rampart/presentation/StageView.tsx`（`EnemyLegend` を `StageEnemyList` に）
 
 **Interfaces:**
-- Consumes: `WaveDefinition`（`../domain/combat/waves`）・`ENEMY_IDS`・`getEnemySpec`・`getEnemyVisual`・`getShapeClipPath`
+- Consumes: `WaveDefinition`（`../domain/combat/waves`）・`ENEMY_IDS`・`getEnemySpec`・`getEnemyVisual`・`ArtIcon`（`./art/ArtIcon`）・`enemyArtOf`（`./art/enemy-art`）
 - Produces:
   - `abilityTextsOf(spec: EnemySpec): string[]`（`enemy-text.ts`。中身は `EnemyLegend.tsx` のまま）
   - `stageEnemyIdsOf(waves: readonly WaveDefinition[]): string[]`（`ENEMY_IDS` の順・重複なし）
@@ -1541,6 +1541,8 @@ CI=1 PLAYWRIGHT_BROWSERS_PATH=$PW npx playwright test e2e/ashen-rampart/layout-s
   - 注記の文言の定数 `RANGE_NOTE`・`ARMOR_NOTE`・`HEAL_NOTE`
 
 - [ ] **Step 1: 失敗するテストを書く**
+
+**（2026-12-04 追記）`EnemyLegend.test.tsx` のうちボタン以外の表明を、`prov-t3-a` を描画した `StageEnemyList.test.tsx` へ移す**: 行ごとの `svg[data-art=id]` があり `clip-path` の色見本が無い／「鴉（飛行・弩砲のみ有効）」／「射程 」の数が出る種類の射程持ちの数と一致し「射程 0」を出さない／「装甲4」「回復3（4秒ごと・周囲1.5）」／射程の注記の文言。`InspectPanel.tsx` の `enemyChipsOf` のコメントの `EnemyLegend.test.tsx` の参照を `StageEnemyList.test.tsx` に直す。
 
 ```tsx
 // StageEnemyList.test.tsx
@@ -1617,7 +1619,9 @@ import React from 'react';
 import styled from 'styled-components';
 import type { WaveDefinition } from '../domain/combat/waves';
 import { ENEMY_IDS, getEnemySpec } from '../domain/combat/enemies';
-import { getEnemyVisual, getShapeClipPath } from './enemy-visual';
+import { getEnemyVisual } from './enemy-visual';
+import { ArtIcon } from './art/ArtIcon';
+import { enemyArtOf } from './art/enemy-art';
 import { abilityTextsOf } from './enemy-text';
 import { COLORS } from './theme';
 
@@ -1644,13 +1648,12 @@ const Row = styled.li`
   font-size: 12px;
 `;
 
-const Swatch = styled.span<{ $color: string; $clip?: string }>`
+/** 敵の絵の見本（見た目の作り直しで凡例を絵にした。EnemyLegend の Swatch と同じ 12px・色は持たない） */
+const Swatch = styled.span`
   flex-shrink: 0;
+  display: inline-block;
   width: 12px;
   height: 12px;
-  background: ${({ $color }) => $color};
-  clip-path: ${({ $clip }) => $clip ?? 'none'};
-  border-radius: ${({ $clip }) => ($clip ? '0' : '50%')};
 `;
 
 const Stat = styled.span`
@@ -1675,7 +1678,9 @@ export const StageEnemyList: React.FC<{ waves: readonly WaveDefinition[] }> = ({
       <List aria-label="このステージの敵">
         {specs.map(({ id, spec, visual }) => (
           <Row key={id}>
-            <Swatch $color={visual.color} $clip={getShapeClipPath(visual.shape)} />
+            <Swatch>
+              <ArtIcon art={enemyArtOf(id)} artId={id} />
+            </Swatch>
             <span>
               {visual.name}
               {spec.flying ? '（飛行・弩砲のみ有効）' : ''}
@@ -1708,7 +1713,7 @@ Expected: PASS
 - `EnemyLegend.tsx` と `EnemyLegend.test.tsx` を `git rm`
 - `BoardInfoSlot.tsx`: `INSPECT_HINT_TEXT = '札・敵をタップで能力表示（置いた札は選択中も可）'`（コメントの「27字」を字数に合わせて直す）
 - `StartOverlay.tsx`: 3つ目の `<li>` から「敵の能力は凡例のボタンからも見られます」を消し、「盤面の設置物や敵をタップすると範囲と能力が表示されます（札を選んでいても可）」にする
-- テスト: `grep -rn "凡例\|の能力を見る\|EnemyLegend" src/features/ashen-rampart` で残りを探し、凡例のボタンを押している単体テストは盤面の敵セルから開く形に直すか、凡例の入口のテストなら消す（`source: 'legend'` のログのテストは型の互換として残す。設計書 §6.1）
+- テスト: `grep -rn "凡例\|の能力を見る\|EnemyLegend" src/features/ashen-rampart`（`ExpeditionBar.tsx` のコメントも含む） で残りを探し、凡例のボタンを押している単体テストは盤面の敵セルから開く形に直すか、凡例の入口のテストなら消す（`source: 'legend'` のログのテストは型の互換として残す。設計書 §6.1）
 - 文言のテストを足す（`BoardInfoSlot.test.tsx` と開始説明のテスト）: `expect(INSPECT_HINT_TEXT).not.toContain('凡例')`・開始説明に「凡例」が無い
 
 Run（サブエージェント）: `npx jest src/features/ashen-rampart/presentation/StageEnemyList.test.tsx src/features/ashen-rampart/presentation/BoardInfoSlot.test.tsx src/features/ashen-rampart/presentation/StartOverlay.test.tsx src/features/ashen-rampart/presentation/InspectPanel.test.tsx src/features/ashen-rampart/presentation/StageView.test.tsx`
@@ -3244,7 +3249,7 @@ Expected: `before`・`before-board-*`・`mesh-*`・`stripe-*`（Task 4b）・`gh
 `2026-09-23-...-design.md`:
 - §4.0 a の行の出口（E2E の欄）を「1280×720 と 360×740。横並びは盤面と手札の両方を画面座標で 0px、縦1列は盤面を文書座標・手札を画面座標で 0px（画面の寸法の設計書 §3.4・§7.1）」に書き換える（2026-09-29 注記の文を置き換える）
 - §7 の表の「画面全体の寸法」の扱いに「実装済み（<この Task のコミット>）。本人の確認（画面の寸法の設計書 §7.3 の2）待ち」を足す
-- §7 の表の「置けるセルと置けないセルの見分け」に「網目（Task 3）・斜線の見直し（Task 4b → 4c：選択中は斜線なし・乗せたマスに影と射程の知らせ）。本人確認は §7.3 の 1・1b・1c」を足す
+- §7 の表の「置けるセルと置けないセルの見分け」に「置けないセルの印（Task 3 の網目 → Task 4b・4c の斜線と影の見直し → 見た目の作り直し `2026-12-04-ashen-rampart-visual-redesign`：SVG の箱庭・置けないマスは灰色の斜線・乗せたマスは白い点線の枠と札の絵）。本人確認は §7.3 の 1・1b・1c と作り直しの設計書 §10」を足す
 
 - [ ] **Step 4: CI の全体（コントローラ）**
 
@@ -3261,4 +3266,4 @@ git commit -m "docs(ashen-rampart): 画面の寸法の変更後の実測を保�
 
 - [ ] **Step 6: 本人の確認を依頼する（コントローラ。判定ではない）**
 
-設計書 §7.3 の2 の手順どおりに依頼する。最初の問いは「画面で困ったことはありましたか」だけにし、答えを先に示さない。その後で、遊んだ窓の寸法・切り替わりで迷ったか・網目・残り枚数の表示・1280×720 で手札の札が簡略化されていることを聞く。**通らなかったら段階3 の計画に進まない**。
+設計書 §7.3 の2 の手順どおりに依頼する。最初の問いは「画面で困ったことはありましたか」だけにし、答えを先に示さない。その後で、遊んだ窓の寸法・切り替わりで迷ったか・置けない場所の灰色の斜線・残り枚数の表示・1280×720 で手札の札が簡略化されていることを聞く。**通らなかったら段階3 の計画に進まない**。
