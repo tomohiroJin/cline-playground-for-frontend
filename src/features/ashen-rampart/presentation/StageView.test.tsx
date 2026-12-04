@@ -264,6 +264,18 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
     expect(hints()).toHaveLength(0);
   });
 
+  it('弩砲を選んで道のマスに乗せても、白い点線の枠と札の絵が出る（道に置けることを伝える）', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    fireEvent.click(cardButton(0));
+    const road = cellAt({ x: 1, y: 2 });
+    expect(road).toHaveAttribute('data-path', 'true');
+
+    fireEvent.pointerEnter(road);
+    expect(ghosts()).toHaveLength(1);
+    expect(screen.getAllByTestId('placement-frame')).toHaveLength(1);
+    expect(screen.getByTestId('placement-art').querySelector('svg[data-art="ballista"]')).not.toBeNull();
+  });
+
   it('魔力炉を選んで射程内の経路外に乗せると、影は出るが知らせは出ない（知らせは守り手だけ）', () => {
     renderStage(ravineState(['ballista', 'reactor']), false);
     fireEvent.click(cardButton(1));

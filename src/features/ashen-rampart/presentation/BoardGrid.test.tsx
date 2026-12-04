@@ -5,14 +5,14 @@
  * （S1 の教訓: aria-label だけを見るテストは描画の潰れを検出できなかった）。
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { BoardGrid, MAX_CELL_MARKS, REACH_HINT_TEXT } from './BoardGrid';
 import { getUnitVisual, roleLabelOf } from './unit-visual';
 import { PLAINS_MAP, allPathCells, laneOf } from '../domain/board/stage-map';
 import { createCombatState } from '../domain/combat/combat-state';
 import { PLAINS_WAVES } from '../domain/combat/waves';
 import { createDeck } from '../domain/cards/deck';
-import { appliedCssOf, appliedValueOf } from './applied-css';
+import { appliedCssOf, appliedLengthOf, appliedValueOf } from './applied-css';
 import { BLOCKED_SHADE_COLOR, BOARD_COLORS } from './board-colors';
 import { COLORS } from './theme';
 
@@ -426,12 +426,63 @@ describe('乗せたマスの影と射程の知らせ（§3.5.2）', () => {
     expect(hints()[0]).toHaveAttribute('data-align', align);
   });
 
-  it('影の層は不透明度 0.5 で押せない。知らせも押せない（実際に効いている CSS を読む）', () => {
+  it('乗せた表示の層は押せない。知らせも押せない（実際に効いている CSS を読む）', () => {
     render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
     fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
-    expect(appliedValueOf(ghosts()[0]!, 'opacity')).toBe('0.5');
     expect(appliedValueOf(ghosts()[0]!, 'pointer-events')).toBe('none');
     expect(appliedValueOf(hints()[0]!, 'pointer-events')).toBe('none');
+  });
+
+  describe('白い点線の枠と札の絵（見た目の作り直しの計画 Task 6）', () => {
+    it('置けるマスに乗せると、白い点線の枠（placement-frame）が1つ出る', () => {
+      render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+      const frames = within(ghosts()[0]!).getAllByTestId('placement-frame');
+      expect(frames).toHaveLength(1);
+      const border = appliedValueOf(frames[0]!, 'border') ?? '';
+      expect(border).toContain('dashed');
+      expect(border).toContain('3px');
+      expect(border).toContain('rgba(255, 255, 255, 0.9)');
+    });
+
+    it('枠は乗せたマスの位置（マスの内側 4%）に置かれる', () => {
+      render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+      const frame = screen.getByTestId('placement-frame');
+      const left = appliedLengthOf(frame, 'left');
+      const top = appliedLengthOf(frame, 'top');
+      const width = appliedLengthOf(frame, 'width');
+      const height = appliedLengthOf(frame, 'height');
+      const cellW = 100 / PLAINS_MAP.width;
+      const cellH = 100 / PLAINS_MAP.height;
+      expect(left).toBeCloseTo(cellW * 0.04, 3);
+      expect(top).toBeCloseTo(cellH * (1 + 0.04), 3);
+      expect(width).toBeCloseTo(cellW * 0.92, 3);
+      expect(height).toBeCloseTo(cellH * 0.92, 3);
+    });
+
+    it('札の絵の層は不透明度 0.75 で、影の層全体を 0.5 で薄めない（枠は薄めない）', () => {
+      render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+      const ghost = ghosts()[0]!;
+      expect(appliedValueOf(ghost, 'opacity')).toBeUndefined();
+      const art = within(ghost).getByTestId('placement-art');
+      expect(appliedValueOf(art, 'opacity')).toBe('0.75');
+      expect(art.querySelector('svg[data-art="ballista"]')).not.toBeNull();
+      // 枠は絵の層の外にある（絵の不透明度を受けない）
+      expect(art.contains(screen.getByTestId('placement-frame'))).toBe(false);
+    });
+
+    it('乗せた表示では台座の popIn を止める', () => {
+      render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+      // `&& *` は `.c.c *{…}` として注入されるため appliedCssOf では拾えない。注入された CSS を直接読む
+      const css = Array.from(document.querySelectorAll('style'))
+        .map((el) => el.textContent ?? '')
+        .join('');
+      const classes = ghosts()[0]!.className.split(' ').filter(Boolean);
+      expect(classes.some((c) => css.includes(`.${c}.${c} *{animation:none;}`))).toBe(true);
+    });
   });
 
   it('影は選んでいる札の台座の見た目で描かれる', () => {

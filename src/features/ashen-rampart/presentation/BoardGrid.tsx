@@ -5,7 +5,8 @@
  * 地面（草原・道・高台・ぬかるみ・城）は BoardTerrain の SVG を一番下に敷き、セルは透明にして上に重ねる。
  * カード選択中は置けないマスに網目を重ねる（反復7 画面の寸法 §3.5）。
  * 配置の要る札を選んでいる間は、乗せたマス（マウス・キーボードの焦点）が置けるマスなら
- * 札の半透明の影を重ね、敵の射程内なら「射程内：置けるが削られる」と知らせる（§3.5.2）。
+ * 白い点線の枠と半透明の札の絵を重ね（道のマスでも出す）、敵の射程内なら
+ * 「射程内：置けるが削られる」と知らせる（§3.5.2・見た目の作り直しの設計書 §6）。
  *
  * z 順序: 地面の SVG(0) < セル(0) < 台座(0) = 影(0) < エフェクト(1) < 状態バー(2) < 敵マーカー(3) < 射程の知らせ(4)。
  * 台座は BoardEffectLayer より前に置き、攻撃エフェクトが台座の上に乗る
@@ -133,25 +134,69 @@ const CellArrow = styled.span`
   pointer-events: none;
 `;
 
-/** 乗せたマスの影の不透明度（§3.5.2） */
-const GHOST_OPACITY = 0.5;
+/** 乗せたマスに出す札の絵の不透明度（見た目の作り直しの設計書 §6） */
+const PLACEMENT_ART_OPACITY = 0.75;
+
+/** 乗せたマスの枠を、マスの辺に対してどれだけ内側に置くか（割合） */
+const PLACEMENT_FRAME_INSET = 0.04;
 
 /**
- * 乗せたマスの影の層（§3.5.2）
+ * 乗せた表示の層（§3.5.2 の影を、見た目の作り直しの設計書 §6 で置き換えた）
  *
  * Frame と同じ大きさに広げ、中の UnitPlate の百分率・cqw の位置をそのまま使う。
- * 影は乗せるたびに点滅しないよう、台座の popIn を止める（詳細度を上げて台座の animation に勝たせる）
+ * 層全体は薄めない（白い点線の枠まで薄まると草原の上で見えないため）。薄めるのは札の絵だけ。
+ * 乗せるたびに点滅しないよう、台座の popIn を止める（詳細度を上げて台座の animation に勝たせる）
  */
 const GhostLayer = styled.div`
   position: absolute;
   inset: 0;
-  opacity: ${GHOST_OPACITY};
   pointer-events: none;
 
   && * {
     animation: none;
   }
 `;
+
+/** 札の絵の層。不透明度だけを持ち、位置は中の UnitPlate が決める */
+const PlacementArt = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: ${PLACEMENT_ART_OPACITY};
+`;
+
+/** 乗せたマスの白い点線の枠。位置は盤面に対する百分率で決める（UnitPlate と同じ考え方） */
+const PlacementFrame = styled.div<{ $left: number; $top: number; $width: number; $height: number }>`
+  position: absolute;
+  left: ${({ $left }) => $left}%;
+  top: ${({ $top }) => $top}%;
+  width: ${({ $width }) => $width}%;
+  height: ${({ $height }) => $height}%;
+  box-sizing: border-box;
+  border: 3px dashed rgba(255, 255, 255, 0.9);
+  border-radius: 10%;
+  background: rgba(255, 255, 255, 0.15);
+`;
+
+/** 乗せたマスに、白い点線の枠と半透明の札の絵を重ねる */
+const PlacementGhost: React.FC<{ cardId: string; pos: CellPos; columns: number; rows: number }> = ({
+  cardId,
+  pos,
+  columns,
+  rows,
+}) => (
+  <GhostLayer data-testid="placement-ghost" data-x={pos.x} data-y={pos.y} aria-hidden="true">
+    <PlacementFrame
+      data-testid="placement-frame"
+      $left={((pos.x + PLACEMENT_FRAME_INSET) / columns) * 100}
+      $top={((pos.y + PLACEMENT_FRAME_INSET) / rows) * 100}
+      $width={((1 - 2 * PLACEMENT_FRAME_INSET) / columns) * 100}
+      $height={((1 - 2 * PLACEMENT_FRAME_INSET) / rows) * 100}
+    />
+    <PlacementArt data-testid="placement-art">
+      <UnitPlate plate={ghostPlateOf(cardId, pos)} columns={columns} rows={rows} />
+    </PlacementArt>
+  </GhostLayer>
+);
 
 /** 射程の知らせの文言（§3.5.2） */
 export const REACH_HINT_TEXT = '射程内：置けるが削られる';
@@ -345,14 +390,7 @@ export const BoardGrid: React.FC<Props> = ({
         <UnitPlate key={plate.key} plate={plate} columns={map.width} rows={map.height} />
       ))}
       {ghostCell && placingCardId !== undefined && (
-        <GhostLayer
-          data-testid="placement-ghost"
-          data-x={ghostCell.x}
-          data-y={ghostCell.y}
-          aria-hidden="true"
-        >
-          <UnitPlate plate={ghostPlateOf(placingCardId, ghostCell)} columns={map.width} rows={map.height} />
-        </GhostLayer>
+        <PlacementGhost cardId={placingCardId} pos={ghostCell} columns={map.width} rows={map.height} />
       )}
       <BoardEffectLayer effects={effects} map={map} />
       {plates.map((plate) => (
