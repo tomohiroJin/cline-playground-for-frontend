@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ExpeditionSummary, COPY_LOG_LABEL, EXPEDITION_ENDED_HEADING, expeditionHeadline } from './ExpeditionSummary';
 import { PRESET_DECKS, getCardDefinition } from '../domain/cards/card-pool';
 import {
@@ -117,5 +117,18 @@ describe('ExpeditionSummary', () => {
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('{"version":6,"events":[]}'));
     expect(await screen.findByText('判定用の記録をコピーしました')).toBeInTheDocument();
+  });
+
+  it('記録した後の操作はスクロールする本文の外の固定の帯に並ぶ（設計書 §5）', () => {
+    renderSummary(failedAtTier2());
+    fireEvent.change(screen.getByLabelText(/遠征の振り返りを記録する/), { target: { value: 'メモ' } });
+    fireEvent.click(screen.getByRole('button', { name: '記録する' }));
+    const actions = screen.getByTestId('summary-actions');
+    const body = screen.getByTestId('summary-body');
+    expect(body.contains(actions)).toBe(false);
+    ['同じデッキで別のシードに挑む', 'デッキを組み直す', '説明をもう一度見る'].forEach((name) => {
+      expect(within(actions).getByRole('button', { name })).toBeInTheDocument();
+    });
+    expect(body).toHaveAttribute('data-scroll-allowed', 'true');
   });
 });

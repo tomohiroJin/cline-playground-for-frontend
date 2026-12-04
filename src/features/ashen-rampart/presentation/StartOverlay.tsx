@@ -19,7 +19,12 @@ const Panel = styled.div`
   padding-top: ${HEADER_CLEARANCE};
   background: ${COLORS.dominant};
   color: ${COLORS.secondary};
-  min-height: 60vh;
+  /* 他の画面の上に重ねる。重ねないと結果画面と縦に積まれて 200dvh になる（反復7 画面の寸法・設計書 §5） */
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  box-sizing: border-box;
 `;
 
 const List = styled.ul`

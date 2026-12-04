@@ -494,6 +494,19 @@ describe('AshenRampartGame', () => {
     expect(readExportedLog().events.filter((e) => e.kind === 'expedition_note')).toHaveLength(1);
   });
 
+  it('結果画面から説明を開くと、下の結果画面は inert になり、閉じると外れる（設計書 §5）', () => {
+    render(<AshenRampartGame />);
+    startRunning();
+    advanceUntilExpeditionEnds();
+    submitExpeditionNote();
+    expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
+    expect(screen.getByTestId('ashen-rampart-start-overlay')).toBeInTheDocument();
+    expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '開始' }));
+    expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).toBeNull();
+  });
+
   // ステージをまたいだ遷移（獲得後に新しい手札で始まるか・isFinalStage・StageView の
   // 再マウント）は ExpeditionView.test.tsx が StageView をスタブ化して決定的に検査する。
   // このファイルは無配置で進めるため、速攻型・重厚型のどちらのシード（1〜500 で探索

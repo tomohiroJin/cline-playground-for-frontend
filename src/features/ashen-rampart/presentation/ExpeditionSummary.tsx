@@ -28,16 +28,32 @@ export const EXPEDITION_ENDED_HEADING = '遠征が終わった';
 export const expeditionHeadline = (exp: ExpeditionState): string =>
   exp.outcome === 'cleared' ? '遠征を踏破した' : `遠征は層${currentStage(exp)?.tier ?? '?'} で潰えた`;
 
+/**
+ * 表示領域の枠（反復7 画面の寸法・設計書 §5）: 見出し → スクロールする本文 → 固定の操作の帯。
+ * 記録した後の操作がスクロールの中に入ると、記録した後に画面の外へ出うる（第3版の検証 16）
+ */
 const Layout = styled.section`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
   gap: 12px;
+  height: 100dvh;
+  box-sizing: border-box;
   padding: 16px;
   padding-top: ${HEADER_CLEARANCE};
   color: ${COLORS.secondary};
   background: ${COLORS.dominant};
-  min-height: 70vh;
+`;
+
+/** 長い中身（記録のフォーム・獲得した札・コピーの結果）だけが枠の中でスクロールする */
+const Body = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
 `;
 
 const NoteForm = styled.form`
@@ -57,6 +73,7 @@ const NoteInput = styled.textarea`
   border-radius: 4px;
 `;
 
+/** 記録した後の操作の固定の帯。記録前は空で高さ 0 */
 const ActionRow = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -123,26 +140,34 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
   return (
     <Layout data-testid="ashen-rampart-expedition-summary">
       <h2>{isUnlocked ? expeditionHeadline(expedition) : EXPEDITION_ENDED_HEADING}</h2>
-      <NoteForm onSubmit={handleSubmit}>
-        <label htmlFor="ashen-rampart-expedition-note">遠征の振り返りを記録する（記録すると結果が開きます）</label>
-        <NoteInput
-          id="ashen-rampart-expedition-note"
-          value={noteText}
-          onChange={(event) => setNoteText(event.target.value)}
-          readOnly={isUnlocked}
-        />
-        {/* 記録後は再送信できないよう disabled にする（Minor 2）。
-            記録済みかどうかは isUnlocked の1箇所だけで判断し、textarea の
-            readOnly と食い違わないようにする */}
-        <ActionButton type="submit" disabled={isUnlocked}>
-          記録する
-        </ActionButton>
-      </NoteForm>
-      {isUnlocked && (
-        <>
-          <Feedback>記録しました</Feedback>
-          <p>獲得した札: {acquiredText(expedition)}</p>
-          <ActionRow>
+      <Body data-testid="summary-body" data-scroll-allowed="true">
+        <NoteForm onSubmit={handleSubmit}>
+          <label htmlFor="ashen-rampart-expedition-note">遠征の振り返りを記録する（記録すると結果が開きます）</label>
+          <NoteInput
+            id="ashen-rampart-expedition-note"
+            value={noteText}
+            onChange={(event) => setNoteText(event.target.value)}
+            readOnly={isUnlocked}
+          />
+          {/* 記録後は再送信できないよう disabled にする（Minor 2）。
+              記録済みかどうかは isUnlocked の1箇所だけで判断し、textarea の
+              readOnly と食い違わないようにする */}
+          <ActionButton type="submit" disabled={isUnlocked}>
+            記録する
+          </ActionButton>
+        </NoteForm>
+        {isUnlocked && (
+          <>
+            <Feedback>記録しました</Feedback>
+            <p>獲得した札: {acquiredText(expedition)}</p>
+            {copyStatus === 'copied' && <Feedback>判定用の記録をコピーしました</Feedback>}
+            {copyStatus === 'failed' && <Feedback>コピーに失敗しました。コンソールに出力しています</Feedback>}
+          </>
+        )}
+      </Body>
+      <ActionRow data-testid="summary-actions">
+        {isUnlocked && (
+          <>
             <ActionButton type="button" onClick={handleCopy}>
               {COPY_LOG_LABEL}
             </ActionButton>
@@ -155,11 +180,9 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
             <ActionButton type="button" onClick={onShowBriefing}>
               説明をもう一度見る
             </ActionButton>
-          </ActionRow>
-          {copyStatus === 'copied' && <Feedback>判定用の記録をコピーしました</Feedback>}
-          {copyStatus === 'failed' && <Feedback>コピーに失敗しました。コンソールに出力しています</Feedback>}
-        </>
-      )}
+          </>
+        )}
+      </ActionRow>
     </Layout>
   );
 };
