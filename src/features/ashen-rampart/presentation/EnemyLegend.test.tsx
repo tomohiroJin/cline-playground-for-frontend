@@ -15,6 +15,18 @@ describe('EnemyLegend', () => {
     });
   });
 
+  it('各行にその敵の絵があり、clip-path の色見本は無い（盤面と同じ絵で結ぶ）', () => {
+    render(<EnemyLegend />);
+    ENEMY_IDS.forEach((id) => {
+      const button = screen.getByRole('button', { name: `${getEnemySpec(id).name} の能力を見る` });
+      expect(button.querySelectorAll(`svg[data-art="${id}"]`)).toHaveLength(1);
+      // SVG の要素は className が文字列でないので、styled-components の付く HTML 要素だけを見る
+      button.querySelectorAll('*').forEach((el) => {
+        if (el instanceof HTMLElement) expect(appliedValueOf(el, 'clip-path')).toBeUndefined();
+      });
+    });
+  });
+
   it('飛行する敵には対処法が添えられる', () => {
     render(<EnemyLegend />);
     expect(screen.getByText('鴉（飛行・弩砲のみ有効）')).toBeInTheDocument();

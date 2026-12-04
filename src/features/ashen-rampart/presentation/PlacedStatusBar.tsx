@@ -27,6 +27,8 @@ const Track = styled.div<{ $left: number; $top: number; $widthCqw: number }>`
   height: 3px;
   transform: translate(-50%, -50%);
   background: ${COLORS.grid};
+  /* 草原の上でも読めるよう暗い縁を付ける。outline は高さに数えないので位置は変わらない */
+  outline: 1px solid ${COLORS.dominant};
   z-index: 2;
   pointer-events: none;
 `;

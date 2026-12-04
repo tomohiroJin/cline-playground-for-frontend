@@ -70,10 +70,9 @@ const Brute: ArtRenderer = () => (
   </g>
 );
 
-/** 鴉: 翼を広げた黒い鳥。飛ぶ敵なので、地面の影を離して描く */
+/** 鴉: 翼を広げた黒い鳥。地面の影は EnemyMarker が浮かせた絵の外に置く（絵の中に描くと影も一緒に浮く） */
 const Raven: ArtRenderer = () => (
   <g strokeLinejoin="round">
-    <ellipse cx="50" cy="90" rx="22" ry="6" fill="#000000" opacity="0.35" />
     <path
       d="M4 34 Q28 18 50 44 Q72 18 96 34 Q76 38 60 60 L50 74 L40 60 Q24 38 4 34 Z"
       fill="#1f2d3a"

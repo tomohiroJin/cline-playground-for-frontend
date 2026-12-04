@@ -10,7 +10,9 @@
 import React from 'react';
 import styled from 'styled-components';
 import { ENEMY_IDS, getEnemySpec, type EnemySpec } from '../domain/combat/enemies';
-import { getEnemyVisual, getShapeClipPath } from './enemy-visual';
+import { getEnemyVisual } from './enemy-visual';
+import { ArtIcon } from './art/ArtIcon';
+import { enemyArtOf } from './art/enemy-art';
 import { toSeconds } from './card-text';
 import { COLORS } from './theme';
 
@@ -54,12 +56,17 @@ const ItemButton = styled.button<{ $pressed: boolean }>`
   cursor: pointer;
 `;
 
-const Swatch = styled.span<{ $color: string; $clip?: string }>`
+/**
+ * 盤面の敵マーカーと同じ絵の見本
+ *
+ * 大きさは旧来の色見本と同じ 12px のまま。広げると 360px で凡例の折り返しが増え、
+ * 手札の位置が動きうる（見た目の作り直しの Global Constraints）。
+ */
+const Swatch = styled.span`
+  display: inline-flex;
+  flex: 0 0 auto;
   width: 12px;
   height: 12px;
-  background: ${({ $color }) => $color};
-  clip-path: ${({ $clip }) => $clip ?? 'none'};
-  border-radius: ${({ $clip }) => ($clip ? '0' : '50%')};
 `;
 
 const Stat = styled.span`
@@ -108,7 +115,9 @@ export const EnemyLegend: React.FC<Props> = ({ inspectedEnemyId, onInspect }) =>
               $pressed={isPressed}
               onClick={() => onInspect?.(id)}
             >
-              <Swatch $color={visual.color} $clip={getShapeClipPath(visual.shape)} />
+              <Swatch>
+                <ArtIcon art={enemyArtOf(id)} artId={id} />
+              </Swatch>
               <span>
                 {visual.name}
                 {spec.flying ? '（飛行・弩砲のみ有効）' : ''}
