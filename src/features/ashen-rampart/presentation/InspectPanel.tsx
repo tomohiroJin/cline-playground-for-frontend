@@ -13,7 +13,7 @@ import { HIGH_GROUND_DAMAGE_MULT } from '../domain/combat/step-tick';
 import { roleLabelOf } from './unit-visual';
 import { toSeconds, TICKS_PER_SECOND } from './card-text';
 import { getEnemySpec, type EnemySpec } from '../domain/combat/enemies';
-import { abilityTextsOf } from './EnemyLegend';
+import { abilityTextsOf } from './enemy-text';
 import { COLORS } from './theme';
 import { INSPECT_ROW_HEIGHT_PX } from './layout-constants';
 
@@ -162,8 +162,8 @@ const SPEED_DISPLAY_DECIMALS = 1;
  * 敵の種類の能力チップ（反復7 段階2・設計書 §4.3 #4・判定項目9(b)）
  *
  * 個体の今の HP ではなく種類の値を出す（HP はマーカーのバーが示す）。
- * 装甲・回復は凡例と同じ abilityTextsOf で作り、凡例と表記をずらさない。
- * 「射程 」（空白つき）で始めない（EnemyLegend.test.tsx が凡例の「射程 」の数を数えている）。
+ * 装甲・回復はこのステージの敵の一覧と同じ abilityTextsOf で作り、一覧と表記をずらさない。
+ * 「射程 」（空白つき）で始めない（StageEnemyList.test.tsx が一覧の「射程 」の数を数えている）。
  */
 export const enemyChipsOf = (spec: EnemySpec): string[] => [
   `HP${spec.hp}`,

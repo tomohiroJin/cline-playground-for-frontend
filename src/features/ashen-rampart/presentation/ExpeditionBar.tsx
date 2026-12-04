@@ -9,7 +9,7 @@
  * 指している（獲得を選んだ時点で進むため）。そのため、この帯は獲得画面では
  * 次ステージの層・名前を表示する（意図した挙動: 選ぶ前に「どこへ向かうか」が
  * 見える）。敵の内訳の先出しはこの帯の役目ではなく、引き続きステージ3
- * （StageView・EnemyLegend 等）の仕事。
+ * （StageView・StageEnemyList 等）の仕事。
  */
 import React from 'react';
 import styled from 'styled-components';

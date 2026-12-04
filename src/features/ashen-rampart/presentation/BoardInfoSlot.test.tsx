@@ -27,10 +27,11 @@ describe('BoardInfoSlot', () => {
     expect(appliedValueOf(slot, 'height')).toBe(`${BOARD_INFO_SLOT_HEIGHT_PX}px`);
     expect(screen.getByTestId('rejection-line')).toBeEmptyDOMElement();
     expect(screen.getByTestId('inspect-hint')).toHaveTextContent(INSPECT_HINT_TEXT);
-    // 置いた札は選択中でも開けること、敵と凡例からも開けることを導線で伝える（反復7 段階2・§4.3 #4）
+    // 置いた札は選択中でも開けること、敵からも開けることを導線で伝える（反復7 段階2・§4.3 #4）
     expect(INSPECT_HINT_TEXT).toMatch(/選択中も可/);
     expect(INSPECT_HINT_TEXT).toMatch(/敵/);
-    expect(INSPECT_HINT_TEXT).toMatch(/凡例/);
+    // 凡例はこのステージの敵の一覧に置き換えた（画面の寸法の設計書 §3.3）。無い入口を案内しない
+    expect(INSPECT_HINT_TEXT).not.toContain('凡例');
   });
 
   it('拒否理由と能力表示が同時に出ても、同じ枠の中に収まる', () => {

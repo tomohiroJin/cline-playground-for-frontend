@@ -39,6 +39,14 @@ describe('StartOverlay', () => {
     expect(screen.getByText(/スペース/)).toBeInTheDocument();
   });
 
+  it('開始説明は凡例に触れず、敵もタップすると能力が表示されると伝える（画面の寸法の設計書 §3.3）', () => {
+    render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
+    expect(screen.queryByText(/凡例/)).toBeNull();
+    expect(
+      screen.getByText('盤面の設置物や敵をタップすると範囲と能力が表示されます（札を選んでいても可）')
+    ).toBeInTheDocument();
+  });
+
   it('第1ウェーブの予告が示される', () => {
     render(<StartOverlay preview="雑兵8 俊足5" onStart={jest.fn()} />);
     expect(screen.getByText(/雑兵8 俊足5/)).toBeInTheDocument();

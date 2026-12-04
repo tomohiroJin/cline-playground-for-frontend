@@ -7,7 +7,7 @@ import { StageView, SETTLE_TO_OFFER_LABEL, SETTLE_TO_SUMMARY_LABEL } from './Sta
 import { PLAINS_MAP } from '../domain/board/stage-map';
 import { PRESET_DECKS, getCardDefinition } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
-import type { CombatState } from '../domain/combat/combat-state';
+import type { ActiveEnemy, CombatState } from '../domain/combat/combat-state';
 import { startExpedition, startStage } from '../application/use-cases/start-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { TICK_INTERVAL_MS } from './useAshenRampartGame';
@@ -120,21 +120,33 @@ describe('敵の能力表示の結線（反復7 段階2・§4.3 #4）', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('凡例の「盾衛 の能力を見る」を押すと、盤面の下の枠に盾衛の能力表示が出て、もう一度押すと閉じる', () => {
-    renderStage(initial, false);
-    const button = screen.getByRole('button', { name: '盾衛 の能力を見る' });
+  it('札を選ばずに盾衛のいるセルをタップすると、盤面の下の枠に盾衛の能力表示が出て、もう一度タップすると閉じる', () => {
+    // 凡例のボタンは無くした（画面の寸法の設計書 §3.3）。敵の能力表示の入口は盤面の敵セルだけ。
+    // 北レーンは y=2 を x=0→8 へ進む。progress 2.2 はセル (2,2)（enemy-at-cell.test.ts）
+    const warden: ActiveEnemy = {
+      id: 1, enemyId: 'warden', hp: 45, maxHp: 45, progress: 2.2, spawnTick: 0,
+      laneIndex: 0, alive: true, leaked: false, groundedUntilTick: 0,
+    };
+    renderStage({ ...initial, enemies: [warden] }, false);
+    const cell = screen.getByTestId('cell-2-2');
 
-    fireEvent.click(button);
+    fireEvent.click(cell);
 
     const slot = screen.getByTestId('board-info-slot');
     expect(slot).toHaveTextContent('敵 盾衛');
     expect(slot).toHaveTextContent('装甲4');
-    expect(button).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.click(button);
+    fireEvent.click(cell);
 
     expect(screen.queryByTestId('enemy-inspect-panel')).not.toBeInTheDocument();
-    expect(button).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('このステージの敵の一覧が出て、凡例のボタンは無い', () => {
+    renderStage(initial, false);
+
+    expect(screen.getByRole('list', { name: 'このステージの敵' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: '敵の凡例' })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /の能力を見る/ })).toHaveLength(0);
   });
 
   it('札を選んだまま再点火できる燠火をタップしても、能力表示に「クリックで再点火」は出ない（isDuringCardSelection の配線）', () => {

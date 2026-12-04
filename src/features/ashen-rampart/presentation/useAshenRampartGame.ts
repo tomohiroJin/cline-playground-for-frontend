@@ -596,7 +596,12 @@ export const useAshenRampartGame = ({
     [isPaused, inspectedEnemyId, runId, selectedIndex, state.tick]
   );
 
-  /** 凡例から敵の能力表示を開閉する（UI の入口。札の選択は保つ） */
+  /**
+   * 凡例から敵の能力表示を開閉する（札の選択は保つ）
+   *
+   * 画面の寸法（設計書 §3.3）で凡例を押せない一覧に置き換え、UI からは呼ばれなくなった。
+   * ログの source: 'legend' の型の互換（設計書 §6.1）とテストのために残す。
+   */
   const inspectEnemy = useCallback(
     (enemyId: string) => toggleEnemyInspect(enemyId, 'legend'),
     [toggleEnemyInspect]
@@ -607,7 +612,7 @@ export const useAshenRampartGame = ({
    *
    * カード選択中（反復7 段階2・設計書 §4.3 #4 で変更）:
    *   設置物のあるセル → 能力表示（選択は保つ。配置も再点火もしない）
-   *   それ以外のセル → 配置（敵がいても配置。経路に壁を置く操作を奪わない。敵は凡例から開く）
+   *   それ以外のセル → 配置（敵がいても配置。経路に壁を置く操作を奪わない。敵は選択を外してから開く）
    *   占有セルには canPlaceAt がもともと置かせないので、能力表示に回しても失う操作は無い。
    *   段階1 までは選択中のタップがすべて配置に抜け、能力表示が一度も開かれなかった（§3.8）。
    * 選択なし（設計書 §5.2 の優先順位に敵を足した）:

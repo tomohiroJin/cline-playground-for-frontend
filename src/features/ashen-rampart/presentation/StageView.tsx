@@ -19,7 +19,7 @@ import { RunStatusBar } from './RunStatusBar';
 import { BoardGrid } from './BoardGrid';
 import { HandArea } from './HandArea';
 import { BoardInfoSlot } from './BoardInfoSlot';
-import { EnemyLegend } from './EnemyLegend';
+import { StageEnemyList } from './StageEnemyList';
 import { LevyChoice } from './LevyChoice';
 import { BattleAnnouncer } from './BattleAnnouncer';
 import { CountdownDisplay } from './CountdownDisplay';
@@ -36,7 +36,7 @@ const Layout = styled.div`
 `;
 
 /**
- * 盤面・盤面の下の枠・凡例・決着
+ * 盤面・盤面の下の枠・このステージの敵・決着
  *
  * `flex: 1` を持たせない（反復7 段階2・設計書 §4.0 a）。持たせると、中身が
  * Layout の min-height（70vh）未満のとき手札が伸びた分だけ Center が縮み、
@@ -167,7 +167,7 @@ export const StageView: React.FC<StageViewProps> = ({
           inspectedEnemyId={game.inspectedEnemyId}
           inspectedPlateInReach={game.inspectedPlateInReach}
         />
-        <EnemyLegend inspectedEnemyId={game.inspectedEnemyId} onInspect={game.inspectEnemy} />
+        <StageEnemyList waves={game.state.waves} />
         {game.state.outcome !== 'playing' && (
           <Result>
             <p>{game.state.outcome === 'won' ? '砦は守られた' : '城壁は灰燼に帰した'}</p>
