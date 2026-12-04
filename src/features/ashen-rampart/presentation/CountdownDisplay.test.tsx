@@ -23,6 +23,8 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { CountdownDisplay } from './CountdownDisplay';
 import { COUNTDOWN_TICKS } from '../domain/combat/combat-state';
+import { appliedValueOf } from './applied-css';
+import { TEXT_OUTLINE_SHADOW } from './text-outline';
 
 describe('CountdownDisplay', () => {
   it.each([
@@ -48,5 +50,13 @@ describe('CountdownDisplay', () => {
   it('カウントダウン中は「配置できる」ことを伝える', () => {
     render(<CountdownDisplay tick={0} />);
     expect(screen.getByText(/置けます/)).toBeInTheDocument();
+  });
+
+  it('数字と「いまのうちに置けます」は縁取り文字（盤面の明るい道の上でも読める。設計書 §10）', () => {
+    render(<CountdownDisplay tick={0} />);
+    [screen.getByText('3'), screen.getByText('いまのうちに置けます')].forEach((el) =>
+      // stylis はカンマの後の空白を消すので、空白を除いて比べる
+      expect(appliedValueOf(el, 'text-shadow')?.replace(/\s+/g, '')).toBe(TEXT_OUTLINE_SHADOW.replace(/\s+/g, ''))
+    );
   });
 });

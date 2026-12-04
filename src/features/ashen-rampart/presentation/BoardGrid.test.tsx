@@ -13,7 +13,7 @@ import { createCombatState } from '../domain/combat/combat-state';
 import { PLAINS_WAVES } from '../domain/combat/waves';
 import { createDeck } from '../domain/cards/deck';
 import { appliedCssOf, appliedLengthOf, appliedValueOf } from './applied-css';
-import { BLOCKED_SHADE_COLOR, BOARD_COLORS } from './board-colors';
+import { BLOCKED_HATCH_ANGLE_DEG, BLOCKED_SHADE_COLOR, BOARD_COLORS } from './board-colors';
 import { COLORS } from './theme';
 
 const emptyState = createCombatState({ drawPile: [], hand: [], graveyard: [] }, PLAINS_WAVES);
@@ -521,13 +521,14 @@ describe('置けないセルの網目（画面の寸法の設計書 §3.5）', (
     expect(appliedValueOf(placeable, 'box-shadow') ?? 'none').toBe('none');
   });
 
-  it('網目のセルは実際に網目の点の色と覆いを描く（子の印の実際の CSS）', () => {
+  it('置けないセルは灰色の斜線と覆いを描く（本人の選択 2026-12-04。点の網目ではない）', () => {
     render(<BoardGrid {...defaultProps} blockedCells={blocked} />);
     const mesh = screen.getByTestId('cell-8-3').querySelector('[data-mark="blocked"]');
     expect(mesh).not.toBeNull();
     const css = appliedCssOf(mesh!);
     expect(css).toContain(BOARD_COLORS.meshDot);
-    expect(css).toContain('radial-gradient');
+    expect(css).toContain(`repeating-linear-gradient(${BLOCKED_HATCH_ANGLE_DEG}deg`);
+    expect(css).not.toContain('radial-gradient');
     expect(css).toContain(BLOCKED_SHADE_COLOR);
   });
 

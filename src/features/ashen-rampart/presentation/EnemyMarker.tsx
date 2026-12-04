@@ -17,6 +17,7 @@ import { getEnemySpec } from '../domain/combat/enemies';
 import { ArtIcon } from './art/ArtIcon';
 import { enemyArtOf } from './art/enemy-art';
 import { COLORS } from './theme';
+import { TEXT_OUTLINE_SHADOW, OUTLINE_TEXT_COLOR } from './text-outline';
 
 /**
  * 敵マーカーの縁取り（反復7 段階2・設計書 §4.0 b）
@@ -101,12 +102,12 @@ const BarFill = styled.div<{ $ratio: number }>`
   background: ${HP_BAR_COLOR};
 `;
 
+/** 束ねた敵の数。地の箱の代わりに縁取り文字にする（見た目の作り直し設計書 §10） */
 const Badge = styled.span`
-  font-size: 10px;
-  color: ${COLORS.secondary};
-  background: ${COLORS.dominant};
-  padding: 0 3px;
-  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: ${OUTLINE_TEXT_COLOR};
+  text-shadow: ${TEXT_OUTLINE_SHADOW};
 `;
 
 interface Props {

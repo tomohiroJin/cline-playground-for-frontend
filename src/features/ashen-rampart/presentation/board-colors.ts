@@ -62,3 +62,18 @@ export const LANE_MARK_OPACITY = 0.85;
  * 印と同じく dominant で描く。道に対して約 8.1:1。
  */
 export const CELL_ARROW_OPACITY = 0.9;
+
+/**
+ * 置けないセルの灰色の斜線（見た目の作り直し設計書 §10。本人「斜め斜線のグレイっぽい感じがいい」2026-12-04）
+ *
+ * 色は網目の点と同じ meshDot（覆いを重ねた草原・道に対する 3:1 の検査をそのまま使う）。
+ * 角度は 45 度（作り直しの前の赤い射程の斜線 135 度とは逆向き）。
+ */
+export const BLOCKED_HATCH_ANGLE_DEG = 45;
+const BLOCKED_HATCH_WIDTH_PX = 2;
+const BLOCKED_HATCH_PERIOD_PX = 8;
+
+export const BLOCKED_HATCH_IMAGE =
+  `repeating-linear-gradient(${BLOCKED_HATCH_ANGLE_DEG}deg, ` +
+  `${BOARD_COLORS.meshDot} 0 ${BLOCKED_HATCH_WIDTH_PX}px, ` +
+  `transparent ${BLOCKED_HATCH_WIDTH_PX}px ${BLOCKED_HATCH_PERIOD_PX}px)`;

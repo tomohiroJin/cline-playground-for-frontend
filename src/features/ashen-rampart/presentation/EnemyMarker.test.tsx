@@ -7,6 +7,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { EnemyMarker } from './EnemyMarker';
+import { TEXT_OUTLINE_SHADOW } from './text-outline';
 import type { EnemyStack } from './enemy-stack';
 import { ENEMY_IDS, getEnemySpec } from '../domain/combat/enemies';
 import { getEnemyVisual } from './enemy-visual';
@@ -37,6 +38,13 @@ describe('EnemyMarker', () => {
     render(<EnemyMarker stack={stackOf('swarm', 3)} columns={COLUMNS} rows={ROWS} />);
     const marker = screen.getByRole('img', { name: '群れ 3体' });
     expect(marker).toHaveTextContent('×3');
+  });
+
+  it('×N のバッジは縁取り文字（地の箱を持たず、盤面の上で白に黒縁。設計書 §10）', () => {
+    render(<EnemyMarker stack={stackOf('swarm', 3)} columns={COLUMNS} rows={ROWS} />);
+    const badge = screen.getByText('×3');
+    // stylis はカンマの後の空白を消すので、空白を除いて比べる
+    expect(appliedValueOf(badge, 'text-shadow')?.replace(/\s+/g, '')).toBe(TEXT_OUTLINE_SHADOW.replace(/\s+/g, ''));
   });
 
   it('飛ぶ敵（鴉）だけが data-flying="true" で、浮かせた絵の下に影を置く', () => {

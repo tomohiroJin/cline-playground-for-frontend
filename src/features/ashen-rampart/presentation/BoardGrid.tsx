@@ -3,7 +3,7 @@
  *
  * 経路（2レーン）・地形・設置物・敵を1つの視覚野にまとめる。
  * 地面（草原・道・高台・ぬかるみ・城）は BoardTerrain の SVG を一番下に敷き、セルは透明にして上に重ねる。
- * カード選択中は置けないマスに網目を重ねる（反復7 画面の寸法 §3.5）。
+ * カード選択中は置けないマスに灰色の斜線を重ねる（反復7 画面の寸法 §3.5）。
  * 配置の要る札を選んでいる間は、乗せたマス（マウス・キーボードの焦点）が置けるマスなら
  * 白い点線の枠と半透明の札の絵を重ね（道のマスでも出す）、敵の射程内なら
  * 「射程内：置けるが削られる」と知らせる（§3.5.2・見た目の作り直しの設計書 §6）。
@@ -29,8 +29,8 @@ import { BoardEffectLayer } from './BoardEffectLayer';
 import type { Effect } from './combat-effects';
 import { COLORS } from './theme';
 import {
+  BLOCKED_HATCH_IMAGE,
   BLOCKED_SHADE_COLOR,
-  BOARD_COLORS,
   CELL_ARROW_OPACITY,
   LANE_MARK_OPACITY,
 } from './board-colors';
@@ -91,16 +91,15 @@ const Cell = styled.button<{ $highlighted: boolean }>`
 /**
  * 置けないセルの印（反復7 画面の寸法・設計書 §3.5）
  *
- * 暗い覆い（補助）と灰色の点の網目（主）を重ねる。点の大きさと間隔はセルの幅に比例させる
- * （25% ごとに1点）。覆いは背景色、点は背景画像にする（opacity で覆いを薄くすると点も薄くなる）
+ * 暗い覆い（補助）と灰色の斜線（主）を重ねる（見た目の作り直し設計書 §10。点の網目から替えた）
+ * 覆いは背景色、斜線は背景画像にする（opacity で覆いを薄くすると斜線も薄くなる）
  */
 const BlockedMesh = styled.span`
   position: absolute;
   inset: 0;
   pointer-events: none;
   background-color: ${BLOCKED_SHADE_COLOR};
-  background-image: radial-gradient(circle, ${BOARD_COLORS.meshDot} 18%, transparent 20%);
-  background-size: 25% 25%;
+  background-image: ${BLOCKED_HATCH_IMAGE};
 `;
 
 /**

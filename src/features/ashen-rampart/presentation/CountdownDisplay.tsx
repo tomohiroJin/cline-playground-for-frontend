@@ -8,6 +8,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { countdownLeftAt } from '../domain/combat/combat-state';
 import { COLORS } from './theme';
+import { TEXT_OUTLINE_SHADOW, OUTLINE_TEXT_COLOR } from './text-outline';
 
 /** 1つの数字を表示する tick 数 */
 const TICKS_PER_NUMBER = 30;
@@ -27,10 +28,14 @@ const Overlay = styled.div`
 const Number = styled.span`
   font-size: 64px;
   font-weight: 700;
+  /* 盤面の明るい道の上でも読めるよう縁取る（見た目の作り直し設計書 §10） */
+  text-shadow: ${TEXT_OUTLINE_SHADOW};
 `;
 
 const Hint = styled.span`
-  color: ${COLORS.secondary};
+  color: ${OUTLINE_TEXT_COLOR};
+  font-weight: 700;
+  text-shadow: ${TEXT_OUTLINE_SHADOW};
 `;
 
 interface Props {
