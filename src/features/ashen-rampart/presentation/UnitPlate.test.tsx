@@ -89,7 +89,8 @@ describe('UnitPlate', () => {
     expect(el.querySelectorAll(`svg[data-art="${cardId}"]`)).toHaveLength(1);
     expect(el.querySelectorAll('svg[data-art]')).toHaveLength(1);
     expect(el.querySelector('svg[data-art]')).toHaveAttribute('data-mark', 'art');
-    expect(el).not.toHaveTextContent(getUnitVisual(cardId).glyph);
+    // 以前の漢字1字（弓・弩…）は描かない。漢字の文字そのものが無いことで確かめる
+    expect(el.textContent ?? '').not.toMatch(/[\u4e00-\u9fff]/);
   });
 
   it('台座には影（drop-shadow）が付き、clip-path は掛からない（絵を切らない）', () => {

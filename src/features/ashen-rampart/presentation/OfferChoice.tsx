@@ -9,7 +9,7 @@ import React, { useState } from 'react';
 import styled from 'styled-components';
 import { getCardDefinition } from '../domain/cards/card-pool';
 import { cardStatsOf } from './card-text';
-import { CardGlyph } from './CardGlyph';
+import { CardArt } from './CardArt';
 import { COLORS } from './theme';
 
 const Panel = styled.section`
@@ -72,7 +72,7 @@ export const OfferChoice: React.FC<{ offer: readonly string[]; onChoose: (cardId
               }}
             >
               <span>
-                <CardGlyph cardId={cardId} /> <strong>{card.name}</strong> コスト{card.cost}
+                <CardArt cardId={cardId} /> <strong>{card.name}</strong> コスト{card.cost}
               </span>
               <span>{card.description}</span>
               <span>{cardStatsOf(cardId).join(' ／ ')}</span>

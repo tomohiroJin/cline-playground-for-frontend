@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { OfferChoice, offerButtonLabel } from './OfferChoice';
 import { getCardDefinition } from '../domain/cards/card-pool';
 
@@ -44,5 +44,17 @@ describe('OfferChoice', () => {
 
     fireEvent.click(screen.getByRole('button', { name: offerButtonLabel('arrow-tower') }));
     expect(onChoose).toHaveBeenCalledTimes(1);
+  });
+  it('3択の各札に札の絵（card-art-{id}）があり、古い形アイコンは無い', () => {
+    const { container } = render(<OfferChoice offer={OFFER} onChoose={jest.fn()} />);
+
+    OFFER.forEach((id) => {
+      const button = screen.getByRole('button', { name: offerButtonLabel(id) });
+      expect(within(button).getByTestId(`card-art-${id}`)).toBeInTheDocument();
+    });
+    // 役割を持つ飾り（aria-hidden・data-role）は札の絵だけ。古い形アイコンが残れば別の testid で数に出る
+    container.querySelectorAll('[aria-hidden="true"][data-role]').forEach((el) =>
+      expect(el.getAttribute('data-testid')).toMatch(/^card-art-/)
+    );
   });
 });

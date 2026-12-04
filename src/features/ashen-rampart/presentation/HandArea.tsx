@@ -11,7 +11,7 @@ import { HAND_LIMIT } from '../domain/cards/deck';
 import type { CombatState } from '../domain/combat/combat-state';
 import { DRAW_INTERVAL_TICKS, PLACE_COOLDOWN_TICKS } from '../domain/combat/combat-state';
 import { COLORS } from './theme';
-import { CardGlyph } from './CardGlyph';
+import { CardArt } from './CardArt';
 import { CardBadge } from './CardBadge';
 import { cardBadgesOf, cardStatsOf, toSeconds } from './card-text';
 import { getUnitVisual, roleLabelOf } from './unit-visual';
@@ -69,10 +69,21 @@ const Cards = styled.div`
   flex-wrap: wrap;
 `;
 
+/** 手札の札の絵の大きさ（px）。狭い画面では札の幅を抑えるため縮める */
+const HAND_ART_NARROW_PX = 28;
+
+/**
+ * 札のボタン。絵（左）と文字の列（右）の横並び
+ *
+ * 絵を名前の上に置くと札の高さ 50px（HAND_CARD_ROW_PX）に収まらないため、
+ * 名前の左に置き、名前の行と数値の行の2行にまたがらせる（本人の選択 2026-12-04）。
+ * 札の幅が絵の分（約40px）広がるのは承知の上。
+ */
 const Card = styled.button<{ $selected: boolean }>`
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
   min-width: 112px;
   min-height: 44px;
   padding: 6px 8px;
@@ -86,6 +97,31 @@ const Card = styled.button<{ $selected: boolean }>`
     opacity: 0.45;
     cursor: not-allowed;
   }
+`;
+
+/**
+ * 札の絵の置き場所。狭い画面では中の絵（CardArt）を外側から縮める
+ *
+ * CardArt 自身にメディアクエリを持たせると、デッキ構成・獲得の3択の絵まで縮む。
+ */
+const HandArt = styled.span`
+  display: inline-flex;
+  flex: none;
+
+  @media (max-width: ${HAND_NARROW_MAX_WIDTH}px) {
+    & > * {
+      width: ${HAND_ART_NARROW_PX}px;
+      height: ${HAND_ART_NARROW_PX}px;
+    }
+  }
+`;
+
+/** 名前の行と数値の行を縦に積む文字の列 */
+const CardText = styled.span`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 `;
 
 const CardHead = styled.span`
@@ -241,26 +277,28 @@ export const HandArea: React.FC<Props> = ({
                 disabled={!affordable}
                 onClick={() => onSelect(index)}
               >
-                <CardHead>
-                  <CardGlyph cardId={cardId} />
-                  {card.name}
-                </CardHead>
-                <StatRow>
-                  <span>コスト{card.cost}</span>
-                  {cardStatsOf(cardId).map((stat, statIndex) => (
-                    <Stat key={stat} $isSecondary={statIndex > 0}>
-                      {stat}
-                    </Stat>
-                  ))}
-                  {/* 狭い画面（HAND_NARROW_MAX_WIDTH 以下）では2つ目以降の数値とバッジを
+                <HandArt>
+                  <CardArt cardId={cardId} />
+                </HandArt>
+                <CardText>
+                  <CardHead>{card.name}</CardHead>
+                  <StatRow>
+                    <span>コスト{card.cost}</span>
+                    {cardStatsOf(cardId).map((stat, statIndex) => (
+                      <Stat key={stat} $isSecondary={statIndex > 0}>
+                        {stat}
+                      </Stat>
+                    ))}
+                    {/* 狭い画面（HAND_NARROW_MAX_WIDTH 以下）では2つ目以降の数値とバッジを
                       CSS で隠す。DOM からは削らない（Important I2）。E2E の360px計測で
                       折り返しが解消することを確認する（Playwright はこの単体テストの対象外） */}
-                  <Badges>
-                    {cardBadgesOf(cardId).map((badge) => (
-                      <CardBadge key={badge}>{badge}</CardBadge>
-                    ))}
-                  </Badges>
-                </StatRow>
+                    <Badges>
+                      {cardBadgesOf(cardId).map((badge) => (
+                        <CardBadge key={badge}>{badge}</CardBadge>
+                      ))}
+                    </Badges>
+                  </StatRow>
+                </CardText>
               </Card>
               <DiscardButton
                 type="button"

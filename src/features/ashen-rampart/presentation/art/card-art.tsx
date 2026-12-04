@@ -222,7 +222,7 @@ export const CARD_ART: Readonly<Record<string, ArtRenderer>> = {
   levy: Levy,
 };
 
-/** 絵が全札を網羅していることを起動時に保証する（MISSING_GLYPH_IDS と同じ取り漏れ検出） */
+/** 絵が全札を網羅していることを起動時に保証する（card-text.ts と同じ取り漏れ検出） */
 export const MISSING_CARD_ART_IDS: readonly string[] = CARD_IDS.filter(
   (id) => CARD_ART[id] === undefined
 );

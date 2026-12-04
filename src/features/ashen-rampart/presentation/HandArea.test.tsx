@@ -5,11 +5,13 @@
  * 1本のトラックに統合して「次に何かできるのはいつか」を1箇所で読ませる（設計書 §9.2）。
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { HandArea } from './HandArea';
 import { createCombatState } from '../domain/combat/combat-state';
 import { PLAINS_WAVES } from '../domain/combat/waves';
 import { createDeck, HAND_LIMIT } from '../domain/cards/deck';
+import { getCardDefinition } from '../domain/cards/card-pool';
+import { appliedValueOf } from './applied-css';
 
 const stateWith = (hand: string[], mana = 5) => ({
   ...createCombatState({ drawPile: ['a'], hand, graveyard: [] }, PLAINS_WAVES),
@@ -125,12 +127,12 @@ describe('HandArea', () => {
     expect(onDiscard).toHaveBeenCalledWith(0);
   });
 
-  it('手札のカードに形アイコン・名前・両方の主要数値・属性バッジが出る（最終レビュー指摘 I2）', () => {
+  it('手札のカードに札の絵・名前・両方の主要数値・属性バッジが出る（最終レビュー指摘 I2）', () => {
     // 手札に徹甲弩がある状態で描画する（既存のセットアップ流儀に合わせること）
     render(
       <HandArea state={stateWith(['piercer'])} selectedIndex={null} onSelect={jest.fn()} onDiscard={jest.fn()} />
     );
-    expect(screen.getByTestId('card-glyph-piercer')).toBeInTheDocument();
+    expect(screen.getByTestId('card-art-piercer')).toBeInTheDocument();
     // DOM には両方の主要数値（cardStatsOf の HP14・攻撃14）を常に出す。
     // 狭い画面（HAND_NARROW_MAX_WIDTH 以下）でだけ2つ目を隠す CSS が付くが、
     // jsdom はメディアクエリを解釈しないためここでは検査できない。
@@ -192,6 +194,65 @@ describe('HandArea', () => {
       // 読み上げラベルも同じ条件に従う（画面の文言だけ直して aria が残る事故を防ぐ）
       expect(screen.getByLabelText(/次のドローまで/)).toBeInTheDocument();
       expect(screen.queryByLabelText(/手札がいっぱいです/)).not.toBeInTheDocument();
+    });
+  });
+  describe('札の絵（見た目の作り直しの計画 Task 5）', () => {
+    it('手札の各札に、その札の絵がある', () => {
+      render(
+        <HandArea
+          state={stateWith(['arrow-tower', 'stone-wall', 'mud-time'])}
+          selectedIndex={null}
+          onSelect={jest.fn()}
+          onDiscard={jest.fn()}
+        />
+      );
+      ['arrow-tower', 'stone-wall', 'mud-time'].forEach((id) => {
+        const button = screen.getByRole('button', {
+          name: (accessibleName) => accessibleName.includes(`${getCardDefinition(id).name} コスト`),
+        });
+        expect(within(button).getByTestId(`card-art-${id}`)).toBeInTheDocument();
+      });
+    });
+
+    it('絵は名前の左（DOM 順で名前と数値の行より前）に置き、2行にまたがる', () => {
+      render(
+        <HandArea state={stateWith(['ballista'])} selectedIndex={null} onSelect={jest.fn()} onDiscard={jest.fn()} />
+      );
+      const art = screen.getByTestId('card-art-ballista');
+      const name = screen.getByText('弩砲');
+      const cost = screen.getByText('コスト2');
+      // 名前の行と数値の行の両方より前にある（同じ行の中ではない）
+      expect(art.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(art.compareDocumentPosition(cost) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(art.parentElement?.contains(name)).toBe(false);
+      // 絵の高さは手札では 36px（札の高さ 50px の中に収める）
+      expect(appliedValueOf(art, 'height')).toBe('36px');
+    });
+
+    it('狭い画面（HAND_NARROW_MAX_WIDTH 以下）では絵を 28px に縮める CSS が付く', () => {
+      render(
+        <HandArea state={stateWith(['ballista'])} selectedIndex={null} onSelect={jest.fn()} onDiscard={jest.fn()} />
+      );
+      const slot = screen.getByTestId('card-art-ballista').parentElement;
+      const css = Array.from(document.querySelectorAll('style'))
+        .map((el) => el.textContent ?? '')
+        .join('');
+      const classes = (slot?.className ?? '').split(' ').filter(Boolean);
+      const narrowBlocks = css.split('@media (max-width: 480px){').slice(1);
+      const hit = narrowBlocks.some((block) =>
+        classes.some((c) => block.includes(`.${c}>*{width:28px;height:28px;}`))
+      );
+      expect(hit).toBe(true);
+    });
+
+    it('古い形アイコンはどこにも無い', () => {
+      const { container } = render(
+        <HandArea state={stateWith(['piercer'])} selectedIndex={null} onSelect={jest.fn()} onDiscard={jest.fn()} />
+      );
+      // 役割を持つ飾り（aria-hidden・data-role）は札の絵だけ。古い形アイコンが残れば別の testid で数に出る
+    container.querySelectorAll('[aria-hidden="true"][data-role]').forEach((el) =>
+      expect(el.getAttribute('data-testid')).toMatch(/^card-art-/)
+    );
     });
   });
 });

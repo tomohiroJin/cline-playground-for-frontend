@@ -51,7 +51,7 @@ describe('buildPlates', () => {
     expect(plates[0].statusNow).toBe(4);
     expect(plates[0].statusMax).toBe(8);
     expect(plates[0].statusLabel).toBe('弓兵 の耐久');
-    expect(plates[0].visual.glyph).toBe('弓');
+    expect(plates[0].cardId).toBe('arrow-tower');
   });
 
   it('罠のバーは残り発動回数を表す', () => {
@@ -71,7 +71,7 @@ describe('buildPlates', () => {
     );
     // cooldownLeft 0 = 再点火可能 = 満タン
     expect(plates[0].statusNow).toBe(plates[0].statusMax);
-    expect(plates[0].visual.glyph).toBe('燠');
+    expect(plates[0].visual.role).toBe('ember');
   });
 
   it('燠火のバーは途中の値でも「経過」を表す（満タンの不動点だけで通らない）', () => {
@@ -178,7 +178,7 @@ describe('buildPlates', () => {
         embers: [{ pos: { x: 3, y: 0 }, cooldownLeft: 10 }],
       })
     );
-    expect(plates.map((p) => p.visual.glyph).sort()).toEqual(['弩', '燠', '炉', '網'].sort());
+    expect(plates.map((p) => p.visual.role).sort()).toEqual(['attacker', 'ember', 'reactor', 'trap'].sort());
   });
 });
 

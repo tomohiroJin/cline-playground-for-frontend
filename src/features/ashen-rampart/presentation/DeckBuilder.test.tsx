@@ -176,10 +176,10 @@ describe('DeckBuilder', () => {
     expect(screen.getByText('前回のシード: 777')).toBeInTheDocument();
   });
 
-  it('構築で選べる13種すべてのカードに形アイコンが出る', () => {
+  it('構築で選べる13種すべてのカードに札の絵が出る', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     BUILDABLE_CARD_IDS.forEach((id) => {
-      expect(screen.getByTestId(`card-glyph-${id}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`card-art-${id}`)).toBeInTheDocument();
     });
   });
 

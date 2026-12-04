@@ -52,4 +52,13 @@ describe('DeckCardRow', () => {
 
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
+  it('札の絵（card-art-{id}）を出し、古い形アイコンは出さない', () => {
+    const { container } = render(<DeckCardRow cardId={CARD_ID} count={1} onAdd={jest.fn()} onRemove={jest.fn()} />);
+
+    expect(screen.getByTestId(`card-art-${CARD_ID}`)).toBeInTheDocument();
+    // 役割を持つ飾り（aria-hidden・data-role）は札の絵だけ。古い形アイコンが残れば別の testid で数に出る
+    container.querySelectorAll('[aria-hidden="true"][data-role]').forEach((el) =>
+      expect(el.getAttribute('data-testid')).toMatch(/^card-art-/)
+    );
+  });
 });

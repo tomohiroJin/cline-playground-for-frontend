@@ -8,7 +8,7 @@ import styled from 'styled-components';
 import { getCardDefinition, maxCopiesOf } from '../domain/cards/card-pool';
 import { cardBadgesOf, weaknessTextOf, towerStatsTextOf } from './card-text';
 import { CardBadge } from './CardBadge';
-import { CardGlyph } from './CardGlyph';
+import { CardArt } from './CardArt';
 import { getUnitVisual, roleLabelOf } from './unit-visual';
 import { COLORS } from './theme';
 
@@ -96,7 +96,7 @@ export const DeckCardRow: React.FC<{ cardId: string; count: number; onAdd: () =>
   return (
     <CardRow role="group" aria-label={`${card.name} コスト${card.cost}`}>
       <RowHead>
-        <CardGlyph cardId={cardId} />
+        <CardArt cardId={cardId} />
         <strong>{card.name}</strong>
         <Cost>コスト{card.cost}</Cost>
         <RoleTag>{roleLabelOf(getUnitVisual(cardId).role)}</RoleTag>
