@@ -2138,6 +2138,8 @@ git commit -m "feat(ashen-rampart): 戦闘画面を上の帯・盤面｜情報�
 
 ### Task 7: 手札の帯を6枠にし、簡略化の条件を広げる
 
+> **2026-12-04 改訂（見た目の作り直しの後）**: 札に 36px の絵が入り、札の幅が広がった（2400px 幅の実測で枠 徹甲弩 277・火砲台 245・弩砲 241・業火 238・棘罠 224・魔力炉 209px）。もとの「1段階の簡略化（バッジと2つ目以降の数値を隠す）」では 1024〜約1260px・3列・360px の2列で札が切れる。本人の選択（設計書 §9 の5）で、**簡略化は「数値はコストだけ・バッジを隠す・絵を 28px」**にする。下の Step はこの改訂を反映した。
+
 **Files:**
 - Modify: `src/features/ashen-rampart/presentation/HandArea.tsx`・`HandArea.test.tsx`
 - Modify: `src/features/ashen-rampart/presentation/layout-constants.ts`（簡略化のメディアクエリ）
@@ -2160,6 +2162,19 @@ describe('手札の帯の枠（画面の寸法の設計書 §3.2・§3.4）', ()
     const cards = screen.getByRole('group', { name: '手札' });
     expect(cards).toHaveAttribute('data-slot-count', String(HAND_SLOT_COUNT));
     expect(appliedCssOf(cards)).toContain(`repeat(${HAND_SLOT_COUNT}, minmax(0, 1fr))`);
+  });
+
+  it('簡略化のとき、数値はコストだけ（1つ目の数値も隠す）・絵は 28px（本人の選択 2026-12-04）', () => {
+    render(<HandArea {...propsWithHand(6)} />);
+    const css = Array.from(document.querySelectorAll('style')).map((el) => el.textContent ?? '').join('');
+    const mediaBlock = css.slice(css.indexOf(`@media ${MEDIA_HAND_COMPACT}{`));
+    // 数値の要素（Stat）は1つ目も含めて隠れる。コスト（data-hand-cost）は残る
+    const stat = document.querySelector('[data-hand-stat]');
+    const statClass = Array.from(stat!.classList).find((name) => mediaBlock.includes(`.${name}`));
+    expect(statClass).toBeDefined();
+    expect(document.querySelector('[data-hand-cost]')).toHaveTextContent(/コスト/);
+    expect(mediaBlock).toMatch(/width:28px;height:28px;/);
+    expect(css).not.toContain('max-width: 480px)');
   });
 
   it('属性バッジは MEDIA_HAND_COMPACT のメディアクエリの中で隠れ、480px の古い条件は残らない', () => {
@@ -2189,15 +2204,13 @@ Expected: FAIL
 
 ```ts
 /**
- * 手札の札を簡略化する（属性バッジと2つ目以降の数値を隠す）条件（反復7 画面の寸法・設計書 §3.2・§3.4）
+ * 手札の札を簡略化する（数値はコストだけ・属性バッジを隠す・絵を 28px）条件（反復7 画面の寸法・設計書 §3.2・§3.4・§9 の5）
  *
- * 6枠にしたので、横並びでは 1枠の中身が最も幅の広い札（約171px）に足りない幅まで簡略化が要る。
- * 計算では約1360〜1375px（帯の余白8px・枠の間8px・札と捨てるボタンの間2px の置き方でぶれる）。
- * 縦1列の3列では約700px まで要る（481px で1枠の中身が約98px。Card の min-width 112px を下回る）。
- * 値は Step 6 の E2E で実測して決める。
+ * 札に絵が入った後の実測（2400px）で、簡略化しない6枚が収まるのは約1718px（徹甲弩の枠 277px）。
+ * 縦1列の3列は約863px まで要る。値は Step 7 の E2E で実測して決める。
  */
-export const HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX = 1375;
-export const HAND_COMPACT_STACKED_MAX_WIDTH_PX = 700;
+export const HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX = 1720;
+export const HAND_COMPACT_STACKED_MAX_WIDTH_PX = 870;
 // カンマの後に空白を入れない。styled-components（stylis）は出力でこの空白を消すので、
 // 入れるとテストで CSS の文字列を探せない（検証2回目で実測）
 export const MEDIA_HAND_COMPACT = [
@@ -2211,7 +2224,7 @@ export const MEDIA_HAND_COMPACT = [
 - [ ] **Step 4: 手札の帯を直す**
 
 `HandArea.tsx`:
-- `HAND_NARROW_MAX_WIDTH` を消し、`Stat` と `Badges` のメディアクエリを `@media ${MEDIA_HAND_COMPACT}` に変える。コメントの「HAND_NARROW_MAX_WIDTH 以下でだけ隠す」を「MEDIA_HAND_COMPACT のときだけ隠す」に直す
+- `HAND_NARROW_MAX_WIDTH` を消す。`Stat` は**1つ目も含めてすべて** `@media ${MEDIA_HAND_COMPACT}` で隠す（`$isSecondary` の区別をやめる。各 `Stat` に `data-hand-stat`、コストの `span` に `data-hand-cost`）。`Badges` も同じメディアクエリで隠す。絵の縮小（`HandArt` の 28px。見た目の作り直しの Task 5 で 480px 以下に入れたもの）も同じ `MEDIA_HAND_COMPACT` に揃える。`HandArea.test.tsx` の `'@media (max-width: 480px){'` を測る既存テスト（232 行付近）は `MEDIA_HAND_COMPACT` に直す。コメントの「HAND_NARROW_MAX_WIDTH 以下でだけ隠す」を「MEDIA_HAND_COMPACT のときだけ隠す」に直す
 - `Bar` に `height: var(--hand-band-h, ${HAND_BAND_PX}px); box-sizing: border-box;` を足す（`StageView` の `Screen` が変数を決める）
 - `Cards` を格子にする:
 
@@ -2258,10 +2271,12 @@ Expected: PASS。既存の「`HAND_NARROW_MAX_WIDTH` 以下で隠す」を測る
 const describeIfEnabled = process.env.ASHEN_RAMPART_E2E_FIXTURES === '1' ? describe : describe.skip;
 ```
 
-1つ目の `it`（名前に「6枚」を含める）:
+1つ目の `it`（名前に「6枚」を含める。**簡略化しない側**＝徹甲弩が最も広い）:
 1. デッキ = `{ 弩砲: 3, 徹甲弩: 3, 火砲台: 3, 魔力炉: 3 }`（名前 → id は `CARD_IDS` と `getCardDefinition(id).name` で引く）。`validateDeck` が通らなければ**止めて報告**（止まる分岐）
 2. シード 1〜10,000 について、`startExpedition(cards, seed, createSeededRandom)` → `startStage(...)` で層1 の戦闘状態を作り（`StageView.test.tsx` 冒頭と同じ）、行動なしで `stepTick` を回す。**開始手札（3枚）に魔力炉が無いシードに限り**、`state.deck.hand.length === 6` になった最初の tick を記録する（6枚目が魔力炉になり、最も幅の広い5枚がそろう）。敗北より先に6枚にならなければ次のシード。見つからなければ**止めて報告**
 3. `e2e/ashen-rampart/fixtures/six-card-hand.json` に `{ deck, seed, ticksToSixCards }` を書く
+
+2つ目の `it`（名前に「6枚 簡略化」を含める。**簡略化した側**で最も広いのは名前の長い業火・棘罠）: デッキ `{ 業火: 3, 棘罠: 3, 徹甲弩: 3, 魔力炉: 3 }` で同じ手順。開始手札に魔力炉が無く、6枚の時点で業火と棘罠が両方あるシードを探し、`e2e/ashen-rampart/fixtures/six-card-hand-compact.json` に書く（`-t "6枚"` で両方走る）
 
 `stepTick` の呼び方は `application/simulation/expedition-simulation.ts` を読んで合わせる。
 
@@ -2283,13 +2298,17 @@ const sixCardHand = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'fixtures', 'six-card-hand.json'), 'utf8')
 ) as { deck: Record<string, number>; seed: string; ticksToSixCards: number };
 
-const measureHand = async (page: import('@playwright/test').Page, widths: readonly number[]) => {
+const fixtureOf = (file: string) =>
+  JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', file), 'utf8')) as typeof sixCardHand;
+
+const measureHand = async (page: import('@playwright/test').Page, widths: readonly number[], file = 'six-card-hand.json') => {
+  const hand = fixtureOf(file);
   const rows: unknown[] = [];
   for (const width of widths) {
     const viewport = { width, height: width >= 1024 ? 720 : 900 };
     await page.setViewportSize(viewport);
-    await startExpedition(page, { deck: sixCardHand.deck, seed: sixCardHand.seed, installClock: true });
-    await advanceTicks(page, sixCardHand.ticksToSixCards + 1);
+    await startExpedition(page, { deck: hand.deck, seed: hand.seed, installClock: true });
+    await advanceTicks(page, hand.ticksToSixCards + 1);
     rows.push({
       viewport,
       cards: await page.evaluate(() =>
@@ -2301,7 +2320,11 @@ const measureHand = async (page: import('@playwright/test').Page, widths: readon
             slotWidth: slot.getBoundingClientRect().width,
             scrollWidth: card?.scrollWidth, clientWidth: card?.clientWidth,
             scrollHeight: card?.scrollHeight, clientHeight: card?.clientHeight,
-            contentHeight: parts.reduce((sum, part) => sum + part.getBoundingClientRect().height, 0),
+            // 札は「絵｜文字の列（名前の行・数値の行）」の横並び。文字の列の高さと絵の高さの大きい方
+            contentHeight: Math.max(
+              parts.reduce((sum, part) => sum + part.getBoundingClientRect().height, 0),
+              card?.querySelector('[data-testid^="card-art-"]')?.getBoundingClientRect().height ?? 0
+            ),
           };
         })
       ),
@@ -2310,7 +2333,7 @@ const measureHand = async (page: import('@playwright/test').Page, widths: readon
   return rows;
 };
 
-const HAND_WIDTHS = [1440, 1400, 1375, 1360, 1280, 1024, 800, 700, 600, 481] as const;
+const HAND_WIDTHS = [1720, 1600, 1440, 1280, 1262, 1100, 1024, 870, 800, 700, 600, 481, 400, 360] as const;
 
 test('計測: 手札の札の中身（簡略化なし）', async ({ page }) => {
   const rows = await measureHand(page, HAND_WIDTHS);
@@ -2319,7 +2342,8 @@ test('計測: 手札の札の中身（簡略化なし）', async ({ page }) => {
 });
 
 test('計測: 手札の札の中身（簡略化あり）', async ({ page }) => {
-  const rows = await measureHand(page, HAND_WIDTHS);
+  // 簡略化した側で最も広い手札（業火・棘罠）で測る
+  const rows = await measureHand(page, HAND_WIDTHS, 'six-card-hand-compact.json');
   writeArtifact('2026-09-29-ashen-rampart-iteration7-screen-layout-hand-measure-compact.json', rows);
   expect(rows).toHaveLength(HAND_WIDTHS.length);
 });
@@ -2337,7 +2361,7 @@ JSON を読み、次を決めて `layout-constants.ts` を直す（一時的な 
 - `HAND_COMPACT_STACKED_MAX_WIDTH_PX`: 同じ考えで縦1列（481〜1023px）
 - `HAND_CARD_ROW_PX`: 札の段は `grid-auto-rows` と `align-items: stretch` で約50px に固定されるので、札の `scrollHeight` は 50 未満にならない。**中身の高さ（`[data-hand-part]` の2つの高さの合計＋札の上下の余白 12px＋間 2px＋線 2px）**の最大値で決める（50 と違えば直し、`layout-constants.test.ts` の期待値も直す）
 
-（コントローラ）閾値を戻したビルドで2本目を走らせ（`-g "計測: 手札の札の中身（簡略化あり）"`）、**簡略化した状態でどの幅でも切れていない**ことを確かめる。切れていれば止めて報告する（簡略化の1段階では足りない＝この計画の判断1 が崩れる）。
+（コントローラ）閾値を戻したビルドで2本目を走らせ（`-g "計測: 手札の札の中身（簡略化あり）"`）、**簡略化した状態でどの幅でも切れていない**ことを確かめる（360px の2列を含む）。切れていれば止めて報告する（本人の選んだ「コストだけ」でも足りない）。`e2e/ashen-rampart/hand-height.spec.ts` の `HAND_CARD_ROW_PX` の写しと 360 の `maxRows`（今は2）も、決めた値と格子の段に合わせて直す。
 
 決めた値と根拠（JSON のファイル名）を定数のコメントに書く。
 
@@ -2345,7 +2369,7 @@ JSON を読み、次を決めて `layout-constants.ts` を直す（一時的な 
 
 ```bash
 git add src/features/ashen-rampart/presentation/ src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts e2e/ashen-rampart/ docs/superpowers/specs/*hand-measure*.json
-git commit -m "feat(ashen-rampart): 手札の帯を6枠の格子にし、簡略化を実測した幅まで広げる"
+git commit -m "feat(ashen-rampart): 手札の帯を6枠の格子にし、狭いときは数値をコストだけにする"
 ```
 
 ---
@@ -3037,6 +3061,8 @@ git commit -m "test(ashen-rampart): 城下の6種・6枚の手札・獲得3択�
 ---
 
 ### Task 13: E2E — 補助の寸法と、敵の欄があふれる高さ
+
+> **2026-12-04 追記**: 360×740 でも6枚の手札（`six-card-hand-compact.json`）で `expectEachFullyVisible` を足す（札に絵が入った後、2列の1枠 168px に収まるかを測る）。1024×720 の「最も幅の広い5枚＋魔力炉」も簡略化した側の手札で測る。
 
 **Files:**
 - Modify: `e2e/ashen-rampart/screen-layout.spec.ts`
