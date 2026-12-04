@@ -549,3 +549,54 @@ test.describe('低い画面', () => {
     await expect(page.getByText('画面を縦にすると盤面と手札を同時に見られます')).toBeHidden();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Task 14: 変更後の計測の保全（設計書 §7.4 の after.json）
+// ---------------------------------------------------------------------------
+
+const AFTER_VIEWPORTS = [
+  { width: 1280, height: 720 },
+  { width: 1024, height: 720 },
+  { width: 1366, height: 630 },
+  { width: 1536, height: 730 },
+  { width: 1920, height: 940 },
+  { width: 1000, height: 700 },
+  { width: 360, height: 740 },
+] as const;
+
+/** 0px を測る要素に加えて、§3.2 の表と比べる中央の行・情報の列・上の帯・手札の札の行・文書の寸法を測る */
+const afterSnapshotOf = async (page: Page) => ({
+  ...(await snapshotOf(page)),
+  topBand: await boxOf(page, '[data-testid="battle-top-band"]'),
+  // 盤面側の枠はグリッドの中央の行そのもの（横並び）
+  boardSide: await boxOf(page, '[data-testid="board-side"]'),
+  infoColumn: await boxOf(page, '[data-testid="info-column"]'),
+  handCards: await boxOf(page, '[role="group"][aria-label="手札"]'),
+  document: await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    scrollWidth: document.documentElement.scrollWidth,
+    innerHeight,
+    innerWidth,
+  })),
+});
+
+test('計測: 変更後の各寸法の要素の位置と高さ', async ({ browser, baseURL }) => {
+  test.setTimeout(AFTER_VIEWPORTS.length * 60_000);
+  const results: Record<string, unknown> = {};
+  for (const viewport of AFTER_VIEWPORTS) {
+    // startExpedition は addInitScript を足すので、寸法ごとに新しいコンテキストで始める
+    const context = await browser.newContext({ baseURL, viewport });
+    try {
+      const page = await context.newPage();
+      await startExpedition(page, { seed: WIDEST_HAND_SEED });
+      results[`${viewport.width}x${viewport.height}`] = await afterSnapshotOf(page);
+    } finally {
+      await context.close();
+    }
+  }
+  writeArtifact('2026-09-29-ashen-rampart-iteration7-screen-layout-after.json', {
+    measuredAt: new Date().toISOString(),
+    results,
+  });
+  expect(Object.keys(results)).toHaveLength(AFTER_VIEWPORTS.length);
+});
