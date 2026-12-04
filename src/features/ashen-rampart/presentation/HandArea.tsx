@@ -16,23 +16,28 @@ import { CardBadge } from './CardBadge';
 import { cardBadgesOf, cardStatsOf, toSeconds } from './card-text';
 import { getUnitVisual, roleLabelOf } from './unit-visual';
 import { HandNoticeSlot } from './HandNoticeSlot';
+import {
+  HAND_BAND_PX,
+  HAND_CARD_ROW_PX,
+  HAND_ROW_GAP_PX,
+  HAND_SLOT_COUNT,
+  MEDIA_HAND_COMPACT,
+  MEDIA_SIDE_BY_SIDE,
+  MEDIA_STACKED_NARROW_HAND,
+  STACKED_HAND_LAYOUT,
+} from './layout-constants';
 
 /**
- * 手札を1行1枚に折り返す最小幅（判定はここから下の画面幅を対象にする）
+ * 手札の帯。高さは StageView の Screen が決める変数（--hand-band-h）に従う
  *
- * 反復4 §6.1・360px の実測（docs/superpowers/specs/
- * 2026-09-23-ashen-rampart-iteration7-stage1-360px.json）で、最悪ケースの
- * 開始手札（塔3枚）でも属性バッジ・2つ目の主要数値まで落とせば折り返しが
- * 解消することを確認した。最終レビュー Important I2 により、この簡略化は
- * DOM 自体からは削らず、この幅以下でだけ CSS で隠す（狭くない画面の情報量を
- * 削らない）。
+ * 帯の高さは札の段の数で決まり、手札の枚数では変わらない（画面の寸法の設計書 §3.4）。
  */
-const HAND_NARROW_MAX_WIDTH = 480;
-
 const Bar = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
+  height: var(--hand-band-h, ${HAND_BAND_PX}px);
+  box-sizing: border-box;
   padding: 8px;
   background: ${COLORS.dominant};
   color: ${COLORS.secondary};
@@ -63,14 +68,29 @@ const Marker = styled.div<{ $ratio: number; $color: string; $warning?: boolean }
   background: ${({ $warning, $color }) => ($warning ? COLORS.danger : $color)};
 `;
 
+/**
+ * 手札の札の格子（画面の寸法の設計書 §3.2・§3.4）
+ *
+ * 横並びは HAND_SLOT_COUNT（HAND_LIMIT + 1）枠の1段。魔力炉が上限を超えて入った
+ * 6枚目も2段目に回らない。縦1列は6枚ぶんの段を固定し、帯の高さを枚数で変えない。
+ */
 const Cards = styled.div`
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(${STACKED_HAND_LAYOUT.wide.columns}, minmax(0, 1fr));
+  grid-auto-rows: ${HAND_CARD_ROW_PX}px;
+  gap: ${HAND_ROW_GAP_PX}px 8px;
+
+  @media ${MEDIA_STACKED_NARROW_HAND} {
+    grid-template-columns: repeat(${STACKED_HAND_LAYOUT.narrow.columns}, minmax(0, 1fr));
+  }
+
+  @media ${MEDIA_SIDE_BY_SIDE} {
+    grid-template-columns: repeat(${HAND_SLOT_COUNT}, minmax(0, 1fr));
+  }
 `;
 
-/** 手札の札の絵の大きさ（px）。狭い画面では札の幅を抑えるため縮める */
-const HAND_ART_NARROW_PX = 28;
+/** 簡略化した手札の札の絵の大きさ（px）。札の幅を抑えるため縮める */
+const HAND_ART_COMPACT_PX = 28;
 
 /**
  * 札のボタン。絵（左）と文字の列（右）の横並び
@@ -78,13 +98,16 @@ const HAND_ART_NARROW_PX = 28;
  * 絵を名前の上に置くと札の高さ 50px（HAND_CARD_ROW_PX）に収まらないため、
  * 名前の左に置き、名前の行と数値の行の2行にまたがらせる（本人の選択 2026-12-04）。
  * 札の幅が絵の分（約40px）広がるのは承知の上。
+ *
+ * 最小幅は 0 にし、格子の枠より広がらないようにする。名前は省略記号で削らない
+ * （親 §6.1 の約束）。中身が切れていないかは E2E で測る。
  */
 const Card = styled.button<{ $selected: boolean }>`
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 6px;
-  min-width: 112px;
+  min-width: 0;
   min-height: 44px;
   padding: 6px 8px;
   text-align: left;
@@ -100,7 +123,7 @@ const Card = styled.button<{ $selected: boolean }>`
 `;
 
 /**
- * 札の絵の置き場所。狭い画面では中の絵（CardArt）を外側から縮める
+ * 札の絵の置き場所。簡略化のとき（MEDIA_HAND_COMPACT）は中の絵（CardArt）を外側から縮める
  *
  * CardArt 自身にメディアクエリを持たせると、デッキ構成・獲得の3択の絵まで縮む。
  */
@@ -108,10 +131,10 @@ const HandArt = styled.span`
   display: inline-flex;
   flex: none;
 
-  @media (max-width: ${HAND_NARROW_MAX_WIDTH}px) {
+  @media ${MEDIA_HAND_COMPACT} {
     & > * {
-      width: ${HAND_ART_NARROW_PX}px;
-      height: ${HAND_ART_NARROW_PX}px;
+      width: ${HAND_ART_COMPACT_PX}px;
+      height: ${HAND_ART_COMPACT_PX}px;
     }
   }
 `;
@@ -139,23 +162,24 @@ const StatRow = styled.span`
 `;
 
 /**
- * 2つ目以降の主要数値（cardStatsOf の先頭以外）
+ * 主要数値（cardStatsOf）
  *
- * HAND_NARROW_MAX_WIDTH 以下でだけ隠す。DOM には常に出すため、
- * jsdom（メディアクエリを解釈しない）でも通常の描画として検査できる。
+ * MEDIA_HAND_COMPACT のときだけ、1つ目も含めてすべて隠す（数値はコストだけにする。
+ * 本人の選択 2026-12-04・設計書 §9 の5）。攻撃力などは置いた後の能力表示で読む。
+ * DOM には常に出すため、jsdom（メディアクエリを解釈しない）でも通常の描画として検査できる。
  */
-const Stat = styled.span<{ $isSecondary?: boolean }>`
-  @media (max-width: ${HAND_NARROW_MAX_WIDTH}px) {
-    display: ${({ $isSecondary }) => ($isSecondary ? 'none' : 'inline')};
+const Stat = styled.span`
+  @media ${MEDIA_HAND_COMPACT} {
+    display: none;
   }
 `;
 
-/** 属性バッジの並び。HAND_NARROW_MAX_WIDTH 以下でだけ隠す */
+/** 属性バッジの並び。MEDIA_HAND_COMPACT のときだけ隠す */
 const Badges = styled.span`
   display: flex;
   gap: 4px;
 
-  @media (max-width: ${HAND_NARROW_MAX_WIDTH}px) {
+  @media ${MEDIA_HAND_COMPACT} {
     display: none;
   }
 `;
@@ -165,6 +189,7 @@ const CardSlot = styled.div`
   display: flex;
   align-items: stretch;
   gap: 2px;
+  min-width: 0;
 `;
 
 /**
@@ -259,7 +284,7 @@ export const HandArea: React.FC<Props> = ({
         </Track>
       </Row>
       <HandNoticeSlot overflowNotice={overflowNotice} willOverflow={willOverflow} maxShortage={maxShortage} />
-      <Cards role="group" aria-label="手札">
+      <Cards role="group" aria-label="手札" data-slot-count={HAND_SLOT_COUNT}>
         {state.deck.hand.map((cardId, index) => {
           const card = getCardDefinition(cardId);
           const affordable = card.cost <= state.mana;
@@ -281,18 +306,19 @@ export const HandArea: React.FC<Props> = ({
                   <CardArt cardId={cardId} />
                 </HandArt>
                 <CardText>
-                  <CardHead>{card.name}</CardHead>
-                  <StatRow>
-                    <span>コスト{card.cost}</span>
-                    {cardStatsOf(cardId).map((stat, statIndex) => (
-                      <Stat key={stat} $isSecondary={statIndex > 0}>
+                  {/* data-hand-part は E2E で札の中身の高さを測る印（Task 7 Step 7） */}
+                  <CardHead data-hand-part="head">{card.name}</CardHead>
+                  <StatRow data-hand-part="stats">
+                    <span data-hand-cost>コスト{card.cost}</span>
+                    {cardStatsOf(cardId).map((stat) => (
+                      <Stat key={stat} data-hand-stat>
                         {stat}
                       </Stat>
                     ))}
-                    {/* 狭い画面（HAND_NARROW_MAX_WIDTH 以下）では2つ目以降の数値とバッジを
-                      CSS で隠す。DOM からは削らない（Important I2）。E2E の360px計測で
-                      折り返しが解消することを確認する（Playwright はこの単体テストの対象外） */}
-                    <Badges>
+                    {/* 簡略化のとき（MEDIA_HAND_COMPACT）は数値をコストだけにし、バッジも
+                      CSS で隠す。DOM からは削らない（Important I2）。切れていないことは
+                      E2E（screen-layout.spec.ts）で測る（Playwright はこの単体テストの対象外） */}
+                    <Badges data-hand-badges="true">
                       {cardBadgesOf(cardId).map((badge) => (
                         <CardBadge key={badge}>{badge}</CardBadge>
                       ))}
@@ -309,6 +335,7 @@ export const HandArea: React.FC<Props> = ({
               </DiscardButton>
               {card.type === 'reactor' && (
                 <CooldownBar
+                  data-overflow-decoration="true"
                   $ratio={1 - state.placeCooldown / PLACE_COOLDOWN_TICKS}
                   aria-label={`次に置けるまで ${toSeconds(state.placeCooldown)}秒`}
                 />

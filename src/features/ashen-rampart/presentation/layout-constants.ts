@@ -93,3 +93,20 @@ export const MEDIA_SIDE_BY_SIDE = `(min-width: ${SIDE_BY_SIDE_MIN_WIDTH_PX}px) a
 export const MEDIA_LOW = `(max-height: ${LOW_SCREEN_MIN_SIDE_BY_SIDE_HEIGHT_PX - 0.02}px)`;
 /** 縦1列で手札を2列にする幅 */
 export const MEDIA_STACKED_NARROW_HAND = `(max-width: ${STACKED_HAND_LAYOUT.narrow.maxWidth}px)`;
+
+/**
+ * 手札の札を簡略化する（数値はコストだけ・属性バッジを隠す・絵を 28px）条件（反復7 画面の寸法・設計書 §3.2・§3.4・§9 の5）
+ *
+ * 実測（2026-12-04・`…-hand-measure.json`・簡略化なし・6枚の手札 `six-card-hand.json`）:
+ * 横並びは 1720px で切れず 1600px で徹甲弩が切れる。1枠は (幅 − 56)/6 で、徹甲弩の枠 277px が要るので 1718px 以上。
+ * 縦1列の3列は 870px で切れず 800px で切れる。1枠 277px には 864px 以上が要る。
+ * 余裕を取らずに、切れずに測れた幅の1px手前までを簡略化する。
+ */
+export const HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX = 1719;
+export const HAND_COMPACT_STACKED_MAX_WIDTH_PX = 869;
+// カンマの後に空白を入れない。styled-components（stylis）は出力でこの空白を消すので、
+// 入れるとテストで CSS の文字列を探せない（検証2回目で実測）
+export const MEDIA_HAND_COMPACT = [
+  `(max-width: ${HAND_COMPACT_STACKED_MAX_WIDTH_PX}px)`,
+  `${MEDIA_SIDE_BY_SIDE} and (max-width: ${HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX}px)`,
+].join(',');
