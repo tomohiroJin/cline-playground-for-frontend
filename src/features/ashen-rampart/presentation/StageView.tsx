@@ -22,6 +22,7 @@ import { BoardGrid } from './BoardGrid';
 import { HandArea } from './HandArea';
 import { BoardInfoSlot } from './BoardInfoSlot';
 import { StageEnemyList } from './StageEnemyList';
+import { MoreBelowScroll } from './MoreBelowScroll';
 import { LevyChoice } from './LevyChoice';
 import { BattleAnnouncer } from './BattleAnnouncer';
 import { CountdownDisplay } from './CountdownDisplay';
@@ -154,15 +155,6 @@ const InfoColumn = styled.div`
     & > * {
       order: 0 !important;
     }
-  }
-`;
-
-/** 敵の欄。横並びでは列の残りの高さを取り、欄の中だけ縦にスクロールする（Task 8 で MoreBelowScroll に置き換える） */
-const EnemiesSlot = styled.div`
-  @media ${MEDIA_SIDE_BY_SIDE} {
-    flex: 1 1 0;
-    min-height: 0;
-    overflow-y: auto;
   }
 `;
 
@@ -315,10 +307,10 @@ export const StageView: React.FC<StageViewProps> = ({
       </BoardSide>
       <InfoColumn data-testid="info-column">
         <WavePreviewLine state={game.state} />
-        <EnemiesSlot data-testid="info-enemies">
+        {/* 敵の欄だけ列の中でスクロールし、隠れた中身があれば「続きがあります」を出す（設計書 §3.2） */}
+        <MoreBelowScroll scrollTestId="info-enemies" hintTestId="info-more-below">
           <StageEnemyList waves={game.state.waves} />
-        </EnemiesSlot>
-        <div data-testid="info-more-below" />
+        </MoreBelowScroll>
         <LifeLossReasonLine reason={game.lifeLossReason} />
         <BoardInfoSlot
           rejectionNotice={game.rejectionNotice}
