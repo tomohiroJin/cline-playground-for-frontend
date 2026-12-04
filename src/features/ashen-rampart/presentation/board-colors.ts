@@ -1,8 +1,10 @@
 /**
- * 灰燼の城壁 - 盤面セルの色（反復7 段階2・設計書 §4.0 b / §4.3 #5）
+ * 灰燼の城壁 - 盤面の地面の色（見た目の作り直し・設計書 2026-12-04 §6）
  *
- * 経路は「道」として明るくし縁を付ける。経路外（置ける場所）は据え置きの暗色。
- * 経路と経路外のコントラスト比を 3:1 以上に保つ（board-colors.test.ts が計算で守る）。
+ * 地面は BoardTerrain の SVG（草原・土の道・岩の高台・ぬかるみ・城）で描き、セルは透明にして上に重ねる。
+ * 草原は彩度を落とし、回復の緑（COLORS.heal）と明度で区別できるようにする（緑＝回復の決まりを残す）。
+ * 道と草原、HP バーの縁（dominant）と草原・道、レーン印・矢印と道は、いずれも 3:1 以上に保つ
+ * （board-colors.test.ts が計算で守る）。
  *
  * 射程は盤面の塗りでは出さず、乗せたマスの知らせで出す（画面の寸法の設計書 §3.5.2）。
  */
@@ -12,16 +14,19 @@ import { compositeOver } from './contrast';
 /** 網目の点の不透明度（secondary を暗い地に重ねる） */
 const MESH_DOT_OPACITY = 0.75;
 
-/** 経路外（置ける場所）の地の色。段階1 から据え置き */
-const SLOT_COLOR = '#211c19';
-
-export const BOARD_COLORS: Record<'path' | 'pathEdge' | 'slot' | 'meshDot', string> = {
-  /** 経路（道）。経路外に対して約 3.37:1 */
-  path: '#7d6d58',
-  /** 経路の縁 */
-  pathEdge: '#a39076',
-  /** 経路外（置ける場所）。段階1 から据え置き */
-  slot: SLOT_COLOR,
+export const BOARD_COLORS: Record<'grass' | 'grassBlade' | 'road' | 'roadEdge' | 'rock' | 'mud' | 'meshDot', string> = {
+  /** 草原の地。彩度を落とした緑（本人の選択「落ち着いた草原」2026-12-04） */
+  grass: '#5a6b46',
+  /** 草原の短い草の線。地より少し明るい緑 */
+  grassBlade: '#6c7f55',
+  /** 土の道。草原に対して約 3.17:1 */
+  road: '#d4bd92',
+  /** 道の縁。道より暗い茶 */
+  roadEdge: '#8a6d45',
+  /** 高台の岩の台 */
+  rock: '#6f7466',
+  /** 滞留のぬかるみ（道の上の水たまり） */
+  mud: '#6b4f33',
   /** 置けないセルの網目の点。secondary を基にした灰色（承認）。覆いの上で 3:1 を保つ */
   meshDot: compositeOver(COLORS.secondary, COLORS.dominant, MESH_DOT_OPACITY),
 };
@@ -46,20 +51,14 @@ export const BLOCKED_SHADE_COLOR = COLORS.dominant + alphaHexOf(BLOCKED_SHADE_OP
 /**
  * LaneMark（レーン印）の不透明度。BoardGrid.tsx の LaneMark が実際に使う値。
  *
- * 経路を明るくした後も、opacity 付きで合成した実際の色が経路に対して
- * 3:1 を満たすようにここで固定する（board-colors.test.ts が compositeOver で検査）。
- * 段階1 の 0.6 では合成後の比が約 2.37:1 に留まり 3:1 を割ったため、0.85 まで上げた
- * （経路外での見た目は変えず、経路の上でだけ濃く見える）。
+ * 印は暗い色（COLORS.dominant）で描き、opacity 付きで合成した実際の色が明るい道に対して
+ * 3:1 を満たすようにここで固定する（board-colors.test.ts が compositeOver で検査。約 7.2:1）。
  */
 export const LANE_MARK_OPACITY = 0.85;
 
 /**
  * CellArrow（進行方向の矢印）の不透明度。BoardGrid.tsx の CellArrow が実際に使う値。
  *
- * 段階1 の 0.7 では合成後の比が約 2.68:1 に留まり 3:1 を割ったため、0.9 まで上げた。
+ * 印と同じく dominant で描く。道に対して約 8.1:1。
  */
 export const CELL_ARROW_OPACITY = 0.9;
-
-/** セルの背景。射程は塗りで出さない（§3.5.2） */
-export const cellBackgroundOf = ({ isPath }: { isPath: boolean }): string =>
-  isPath ? BOARD_COLORS.path : BOARD_COLORS.slot;

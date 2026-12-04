@@ -243,14 +243,38 @@ describe('2レーンの盤面', () => {
 });
 
 describe('道と置ける場所の見分け（反復7 段階2・設計書 §4.0 b）', () => {
-  it('経路セルは経路の色と縁、経路外セルは経路外の色で描かれる（実際に効いている CSS を読む）', () => {
+  it('地面の SVG（board-terrain）が盤面の最初の子に敷かれる', () => {
+    render(<BoardGrid {...defaultProps} />);
+    const terrain = screen.getByTestId('board-terrain');
+
+    expect(terrain.parentElement?.firstElementChild).toBe(terrain);
+    expect(terrain.parentElement).toBe(screen.getByTestId('cell-0-0').parentElement);
+  });
+
+  it('経路のセルも経路外のセルも背景は透明（下の地面の SVG を見せる。実際に効いている CSS を読む）', () => {
+    render(<BoardGrid {...defaultProps} />);
+
+    expect(appliedValueOf(screen.getByTestId('cell-0-2'), 'background')).toBe('transparent');
+    expect(appliedValueOf(screen.getByTestId('cell-1-1'), 'background')).toBe('transparent');
+  });
+
+  it('セルの枠線は経路でも経路外でも薄い黒の 1px', () => {
+    render(<BoardGrid {...defaultProps} />);
+
+    expect(appliedValueOf(screen.getByTestId('cell-0-2'), 'border')).toBe('1px solid rgba(0,0,0,0.18)');
+    expect(appliedValueOf(screen.getByTestId('cell-1-1'), 'border')).toBe('1px solid rgba(0,0,0,0.18)');
+  });
+
+  it('レーン印と進行方向の矢印は暗い色（dominant）で描く（明るい道の上で読める）', () => {
     render(<BoardGrid {...defaultProps} />);
     const pathCell = screen.getByTestId('cell-0-2');
-    const slotCell = screen.getByTestId('cell-1-1');
+    const lane = pathCell.querySelector('[data-mark="lane"]');
+    const arrow = pathCell.querySelector('[data-mark="arrow"]');
 
-    expect(appliedValueOf(pathCell, 'background')).toBe(BOARD_COLORS.path);
-    expect(appliedValueOf(pathCell, 'border')).toBe(`1px solid ${BOARD_COLORS.pathEdge}`);
-    expect(appliedValueOf(slotCell, 'background')).toBe(BOARD_COLORS.slot);
+    expect(lane).not.toBeNull();
+    expect(arrow).not.toBeNull();
+    expect(appliedValueOf(lane as HTMLElement, 'background')).toBe(COLORS.dominant);
+    expect(appliedValueOf(arrow as HTMLElement, 'color')).toBe(COLORS.dominant);
   });
 
   it('敵マーカーは背景色で縁取られる（明るい経路の上でも輪郭が溶けない）', () => {
@@ -267,7 +291,7 @@ describe('道と置ける場所の見分け（反復7 段階2・設計書 §4.0 
 });
 
 describe('敵の射程の色調（反復7 段階2・設計書 §4.3 #5 → 画面の寸法 §3.5.2）', () => {
-  it('射程内の経路外セルは斜線を描かず（経路外の地のまま）、読み上げには「敵の射程内」が残る', () => {
+  it('射程内の経路外セルは斜線を描かず（透明で地面のまま）、読み上げには「敵の射程内」が残る', () => {
     render(
       <BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} reachHintCells={[{ x: 1, y: 1 }]} />
     );
@@ -276,7 +300,7 @@ describe('敵の射程の色調（反復7 段階2・設計書 §4.3 #5 → 画�
     expect(cell).toHaveAttribute('data-threatened', 'true');
     expect(cell).toHaveAccessibleName(/1,1 経路外 ここに置ける 敵の射程内/);
     const background = (appliedValueOf(cell, 'background') ?? '').trim().toLowerCase();
-    expect(background).toBe(BOARD_COLORS.slot.toLowerCase());
+    expect(background).toBe('transparent');
     expect(background).not.toContain('repeating-linear-gradient');
   });
 
@@ -287,7 +311,7 @@ describe('敵の射程の色調（反復7 段階2・設計書 §4.3 #5 → 画�
 
     expect(screen.getByTestId('cell-1-1')).toHaveAttribute('data-threatened', 'false');
     const pathCell = screen.getByTestId('cell-0-2');
-    expect(appliedValueOf(pathCell, 'background')).toBe(BOARD_COLORS.path);
+    expect(appliedValueOf(pathCell, 'background')).toBe('transparent');
     expect(pathCell).toHaveAttribute('data-threatened', 'false');
     expect(pathCell).not.toHaveAccessibleName(/敵の射程内/);
   });

@@ -2,11 +2,12 @@
  * 灰燼の城壁 - 盤面
  *
  * 経路（2レーン）・地形・設置物・敵を1つの視覚野にまとめる。
+ * 地面（草原・道・高台・ぬかるみ・城）は BoardTerrain の SVG を一番下に敷き、セルは透明にして上に重ねる。
  * カード選択中は置けないマスに網目を重ねる（反復7 画面の寸法 §3.5）。
  * 配置の要る札を選んでいる間は、乗せたマス（マウス・キーボードの焦点）が置けるマスなら
  * 札の半透明の影を重ね、敵の射程内なら「射程内：置けるが削られる」と知らせる（§3.5.2）。
  *
- * z 順序: セル(0) < 台座(0) = 影(0) < エフェクト(1) < 状態バー(2) < 敵マーカー(3) < 射程の知らせ(4)。
+ * z 順序: 地面の SVG(0) < セル(0) < 台座(0) = 影(0) < エフェクト(1) < 状態バー(2) < 敵マーカー(3) < 射程の知らせ(4)。
  * 台座は BoardEffectLayer より前に置き、攻撃エフェクトが台座の上に乗る
  * ようにする。状態バーは反復2・3 と同じ理由で BoardEffectLayer より後に置き、
  * エフェクトが状態バーを覆わないようにする。
@@ -31,8 +32,8 @@ import {
   BOARD_COLORS,
   CELL_ARROW_OPACITY,
   LANE_MARK_OPACITY,
-  cellBackgroundOf,
 } from './board-colors';
+import { BoardTerrain } from './BoardTerrain';
 
 /**
  * 設置済みセルに常時描く印の上限（台座・文字・状態バー）
@@ -58,10 +59,14 @@ const Frame = styled.div<{ $columns: number; $rows: number }>`
   container-type: inline-size;
 `;
 
-const Cell = styled.button<{ $kind: string; $highlighted: boolean }>`
+/** セルの枠線。地面の SVG の上に薄く重ね、置く単位だけ分かるようにする */
+const CELL_BORDER = 'rgba(0,0,0,0.18)';
+
+/** セルは透明（地面は BoardTerrain が描く） */
+const Cell = styled.button<{ $highlighted: boolean }>`
   position: relative;
-  border: 1px solid ${({ $kind }) => ($kind === 'path' ? BOARD_COLORS.pathEdge : COLORS.grid)};
-  background: ${({ $kind }) => cellBackgroundOf({ isPath: $kind === 'path' })};
+  border: 1px solid ${CELL_BORDER};
+  background: transparent;
   cursor: ${({ $highlighted }) => ($highlighted ? 'pointer' : 'default')};
   color: ${COLORS.secondary};
   font-size: 11px;
@@ -102,27 +107,28 @@ const BlockedMesh = styled.span`
  *
  * data-lane 属性だけでは目に見えないため、レーンごとに形を変えて
  * グレースケールでも判別できるようにする（enemy-visual.ts と同じ方針。
- * 色だけに情報を載せない）。新しい色は増やさず、既存の secondary を使う。
+ * 色だけに情報を載せない）。明るい道の上で読めるよう暗い dominant で描き、
+ * 道の帯（マスの 6% 内側から）の内側に収まるよう、端から 10% 離して置く。
  */
 const LaneMark = styled.span<{ $shape: 'circle' | 'square' }>`
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 10%;
+  left: 10%;
   width: 5px;
   height: 5px;
-  background: ${COLORS.secondary};
+  background: ${COLORS.dominant};
   opacity: ${LANE_MARK_OPACITY};
   border-radius: ${({ $shape }) => ($shape === 'circle' ? '50%' : '1px')};
   pointer-events: none;
 `;
 
-/** 経路の進行方向（レーンごとに算出）。ラベル・占有アイコンと排他にしない */
+/** 経路の進行方向（レーンごとに算出）。ラベル・占有アイコンと排他にしない。レーン印と同じく暗い色で道の帯の内側に置く */
 const CellArrow = styled.span`
   position: absolute;
-  right: 2px;
-  bottom: 1px;
+  right: 10%;
+  bottom: 8%;
   font-size: 10px;
-  color: ${COLORS.secondary};
+  color: ${COLORS.dominant};
   opacity: ${CELL_ARROW_OPACITY};
   pointer-events: none;
 `;
@@ -281,6 +287,7 @@ export const BoardGrid: React.FC<Props> = ({
 
   return (
     <Frame $columns={map.width} $rows={map.height}>
+      <BoardTerrain map={map} />
       {cells.map((pos) => {
         const isPath = isPathCell(map, pos);
         const laneIndex = laneIndexByCell.get(plateKeyOf(pos));
@@ -314,7 +321,6 @@ export const BoardGrid: React.FC<Props> = ({
             data-lane={laneIndex}
             data-threatened={threatened ? 'true' : 'false'}
             data-blocked={blocked ? 'true' : 'false'}
-            $kind={isPath ? 'path' : 'slot'}
             $highlighted={highlighted}
             aria-label={label}
             onClick={() => onCellClick(pos)}
