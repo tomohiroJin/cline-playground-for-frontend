@@ -25,7 +25,8 @@ import { countByCard, costCurve, validateDeck } from '../domain/cards/deck-build
 import { DeckCardRow, Controls, StepButton } from './DeckCardRow';
 import { SeedField } from './SeedField';
 import { COLORS } from './theme';
-import { HEADER_CLEARANCE } from './layout-constants';
+import { HEADER_CLEARANCE, MEDIA_LOW } from './layout-constants';
+import { deckRemainingText } from './deck-count-text';
 
 const Layout = styled.div`
   display: flex;
@@ -35,7 +36,6 @@ const Layout = styled.div`
   padding-top: ${HEADER_CLEARANCE};
   background: ${COLORS.dominant};
   color: ${COLORS.secondary};
-  min-height: 70vh;
 `;
 
 const Cards = styled.div`
@@ -54,6 +54,17 @@ const Footer = styled.div`
   padding: 12px 0;
   background: ${COLORS.dominant};
   border-top: 1px solid ${COLORS.grid};
+
+  /* 低い画面では足元の帯を固定しない。予告の欄と残り枚数を足すと帯が高くなり、低い画面の大半を覆う（設計書 §4.1） */
+  @media ${MEDIA_LOW} {
+    position: static;
+  }
+`;
+
+/** 段階3 の予告の欄（親 §5.3）。いまは空で高さだけ予約する */
+const PreviewSlot = styled.div`
+  flex-basis: 100%;
+  height: 40px;
 `;
 
 const StartButton = styled.button`
@@ -139,9 +150,14 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
       </Cards>
 
       <Footer>
+        <PreviewSlot data-testid="deck-preview-slot" aria-hidden="true" />
         <strong>
           {cards.length} / {DECK_SIZE}
         </strong>
+        {/* デッキ全体の残り（設計書 §4.2）。札を足す・減らすたびに読み上げる */}
+        <span data-testid="deck-remaining" aria-live="polite">
+          {deckRemainingText(cards.length, DECK_SIZE)}
+        </span>
         <CurveList aria-label="コスト曲線">
           {[...curve.entries()]
             .sort((a, b) => a[0] - b[0])

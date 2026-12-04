@@ -10,6 +10,7 @@ import { cardBadgesOf, weaknessTextOf, towerStatsTextOf } from './card-text';
 import { CardBadge } from './CardBadge';
 import { CardArt } from './CardArt';
 import { getUnitVisual, roleLabelOf } from './unit-visual';
+import { copiesText } from './deck-count-text';
 import { COLORS } from './theme';
 
 const CardRow = styled.div`
@@ -65,6 +66,15 @@ export const StepButton = styled.button`
   }
 `;
 
+/**
+ * 上限に達したことを文字で添える（反復7 画面の寸法・設計書 §4.2）。
+ * ＋ が押せなくなるだけでは、色の薄さでしか上限が分からない（色だけに頼らない）
+ */
+const LimitTag = styled.span`
+  font-size: 11px;
+  color: ${COLORS.opportunity};
+`;
+
 const Weakness = styled.p`
   margin: 0;
   font-size: 12px;
@@ -93,6 +103,7 @@ export const DeckCardRow: React.FC<{ cardId: string; count: number; onAdd: () =>
   onRemove,
 }) => {
   const card = getCardDefinition(cardId);
+  const maxCopies = maxCopiesOf(cardId);
   return (
     <CardRow role="group" aria-label={`${card.name} コスト${card.cost}`}>
       <RowHead>
@@ -111,15 +122,14 @@ export const DeckCardRow: React.FC<{ cardId: string; count: number; onAdd: () =>
         <StepButton type="button" aria-label={`${card.name} を1枚減らす`} disabled={count === 0} onClick={onRemove}>
           −
         </StepButton>
-        <span>{count}</span>
-        <StepButton
-          type="button"
-          aria-label={`${card.name} を1枚増やす`}
-          disabled={count >= maxCopiesOf(cardId)}
-          onClick={onAdd}
-        >
+        {/* 入れた枚数 / 上限（設計書 §4.2。本人の言葉「追加したデッキの数がいまいちわかりにくかった」） */}
+        <span data-testid={`copies-${cardId}`} aria-label={`${card.name} ${count}枚 / 上限${maxCopies}枚`}>
+          {copiesText(count, maxCopies)}
+        </span>
+        <StepButton type="button" aria-label={`${card.name} を1枚増やす`} disabled={count >= maxCopies} onClick={onAdd}>
           ＋
         </StepButton>
+        {count >= maxCopies && <LimitTag>上限</LimitTag>}
       </Controls>
     </CardRow>
   );

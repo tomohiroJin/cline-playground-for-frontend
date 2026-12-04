@@ -62,3 +62,18 @@ describe('DeckCardRow', () => {
     );
   });
 });
+
+describe('入れた枚数 / 上限（画面の寸法の設計書 §4.2）', () => {
+  it('数字は「入れた枚数 / 上限」で、読み上げにも枚数と上限が入る', () => {
+    render(<DeckCardRow cardId="ballista" count={2} onAdd={jest.fn()} onRemove={jest.fn()} />);
+    const copies = screen.getByTestId('copies-ballista');
+    expect(copies).toHaveTextContent('2 / 3');
+    expect(copies).toHaveAccessibleName('弩砲 2枚 / 上限3枚');
+    expect(screen.queryByText('上限')).toBeNull();
+  });
+
+  it('上限に達すると「上限」と文字で添える（色だけに頼らない）', () => {
+    render(<DeckCardRow cardId="ballista" count={3} onAdd={jest.fn()} onRemove={jest.fn()} />);
+    expect(screen.getByText('上限')).toBeInTheDocument();
+  });
+});
