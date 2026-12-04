@@ -7,7 +7,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { CardGlyph } from './CardGlyph';
-import { appliedLengthOf, appliedValueOf } from './applied-css';
 import { UnitPlate } from './UnitPlate';
 import { plateKeyOf, type PlateModel } from './board-plates';
 import { getUnitVisual } from './unit-visual';
@@ -38,22 +37,6 @@ const plateFor = (cardId: string): PlateModel => ({
   isReady: false,
 });
 
-/**
- * 実際に適用された CSS から「どの形か」を読み取る
- *
- * clip-path があればその値そのものが形。無ければ角丸 50%（円）か
- * それ以外（角丸長方形）かで分かれる。
- */
-const shapeClassOf = (element: Element): string => {
-  const clipPath = appliedValueOf(element, 'clip-path');
-  if (clipPath !== undefined) return `clip:${clipPath}`;
-  return appliedValueOf(element, 'border-radius') === '50%' ? 'circle' : 'rounded-rect';
-};
-
-/** 実際に適用された幅と高さから「正方形か横長か」を読み取る（単位に依存しない） */
-const aspectClassOf = (element: Element): string =>
-  appliedLengthOf(element, 'width') === appliedLengthOf(element, 'height') ? 'square' : 'wide';
-
 describe('CardGlyph', () => {
   it('個体の文字を描く', () => {
     render(<CardGlyph cardId="ballista" />);
@@ -65,27 +48,21 @@ describe('CardGlyph', () => {
     expect(screen.getByTestId('card-glyph-mud-time')).toHaveAttribute('data-role', 'spell');
   });
 
-  it('全14種で、盤面の台座（UnitPlate）と手札の形アイコン（CardGlyph）が同じ形になる', () => {
-    // **実際に適用された CSS** を突き合わせる。以前はテストのためだけに置いた
-    // data-clip-path / data-wide を比べていたため、形を決める transient prop
-    // （$clipPath）だけを undefined に変えると、手札のアイコンが全部円になるのに
-    // 3つのアサーションは通ってしまった（最終レビュー指摘H-5）。
+  it('全14種で、盤面の台座（UnitPlate）と手札の形アイコン（CardGlyph）が同じ役割を指す', () => {
+    // 盤面の台座は形（clip-path）から札の絵へ置き換えた（見た目の作り直しの計画 Task 3）。
+    // 手札側（CardGlyph）は Task 5 で同じ絵（CardArt）に置き換えるので、それまでの間は
+    // 役割の一致と、台座がその札の絵を描いていることだけを確かめる。
     CARD_IDS.forEach((id) => {
       const { unmount: unmountPlate } = render(
         <UnitPlate plate={plateFor(id)} columns={TEST_COLUMNS} rows={TEST_ROWS} />
       );
       const plateEl = screen.getByTestId(`unit-plate-${TEST_POS.x}-${TEST_POS.y}`);
-      const shapeEl = screen.getByTestId(`unit-shape-${TEST_POS.x}-${TEST_POS.y}`);
 
       const { unmount: unmountGlyph } = render(<CardGlyph cardId={id} />);
       const glyphEl = screen.getByTestId(`card-glyph-${id}`);
 
       expect(glyphEl.getAttribute('data-role')).toBe(plateEl.getAttribute('data-role'));
-      // 形（多角形か、円か、角丸長方形か）
-      expect(shapeClassOf(glyphEl)).toBe(shapeClassOf(shapeEl));
-      // 縦横比の種別（横長は石壁だけ）。盤面は cqw、手札は px と単位が違うため
-      // 絶対値ではなく「正方形か横長か」を比べる
-      expect(aspectClassOf(glyphEl)).toBe(aspectClassOf(plateEl));
+      expect(plateEl.querySelector(`svg[data-art="${id}"]`)).not.toBeNull();
 
       unmountPlate();
       unmountGlyph();

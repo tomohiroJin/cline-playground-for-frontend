@@ -1,7 +1,7 @@
 /**
  * 台座の描画テスト
  *
- * 台座は「形（役割）× サイズ（コスト）× 文字（個体）」を担う。
+ * 台座は「札の絵（個体）× サイズ（コスト）」を担う（見た目の作り直しの設計書 §6）。
  * 敵マーカーと混同しないよう pointer-events を持たず、セルのボタンが
  * クリックを受ける（UnitHpBar と同じ方針）。
  *
@@ -12,8 +12,10 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { UnitPlate } from './UnitPlate';
 import { appliedCssUnderReducedMotionOf, appliedLengthOf, appliedValueOf } from './applied-css';
-import { buildPlates } from './board-plates';
+import { buildPlates, plateKeyOf } from './board-plates';
 import type { PlateModel } from './board-plates';
+import { getUnitVisual } from './unit-visual';
+import { CARD_IDS } from '../domain/cards/card-pool';
 import type { CombatState, PlacedEmber, PlacedUnit } from '../domain/combat/combat-state';
 import { createCombatState } from '../domain/combat/combat-state';
 import type { DeckState } from '../domain/cards/deck';
@@ -61,9 +63,40 @@ const shotEvent: CombatState['events'] = [
 ];
 
 describe('UnitPlate', () => {
-  it('個体を表す文字を描く', () => {
+  it('個体を表す札の絵を描く', () => {
     render(<UnitPlate plate={plateFor('arrow-tower')} columns={9} rows={7} />);
-    expect(screen.getByText('弓')).toBeInTheDocument();
+    const arts = screen.getByTestId('unit-plate-2-3').querySelectorAll('svg[data-art="arrow-tower"]');
+    expect(arts).toHaveLength(1);
+  });
+
+  it.each(CARD_IDS.map((id) => [id]))('%s の台座は札の絵1つで描かれ、漢字の文字は無い', (cardId) => {
+    // 呪文・徴発は盤面に残らないが、UnitPlate は visual から描くだけなので
+    // 14種すべてを手で組んだ PlateModel で確かめる
+    const pos = { x: 2, y: 3 };
+    const plate: PlateModel = {
+      key: plateKeyOf(pos),
+      cardId,
+      pos,
+      visual: getUnitVisual(cardId),
+      statusNow: 0,
+      statusMax: 0,
+      statusLabel: '',
+      isFiring: false,
+      isReady: false,
+    };
+    render(<UnitPlate plate={plate} columns={9} rows={7} />);
+    const el = screen.getByTestId('unit-plate-2-3');
+    expect(el.querySelectorAll(`svg[data-art="${cardId}"]`)).toHaveLength(1);
+    expect(el.querySelectorAll('svg[data-art]')).toHaveLength(1);
+    expect(el.querySelector('svg[data-art]')).toHaveAttribute('data-mark', 'art');
+    expect(el).not.toHaveTextContent(getUnitVisual(cardId).glyph);
+  });
+
+  it('台座には影（drop-shadow）が付き、clip-path は掛からない（絵を切らない）', () => {
+    render(<UnitPlate plate={plateFor('spike-trap')} columns={9} rows={7} />);
+    const plate = screen.getByTestId('unit-plate-2-3');
+    expect(appliedValueOf(plate, 'filter')).toContain('drop-shadow');
+    expect(appliedValueOf(plate, 'clip-path')).toBeUndefined();
   });
 
   it('役割と個体名を aria-label に持つ', () => {
@@ -84,25 +117,6 @@ describe('UnitPlate', () => {
   it('攻撃塔以外は data-role で区別できる', () => {
     render(<UnitPlate plate={plateFor('beacon')} columns={9} rows={7} />);
     expect(screen.getByTestId('unit-plate-2-3')).toHaveAttribute('data-role', 'support');
-  });
-
-  it('文字は clip-path の外に置かれ、形に切られない（設計 Risk 1 の退避先を守る）', () => {
-    // clip-path は子孫まで切る。形と文字を同じ要素に載せていた頃は、最小幅
-    // 360px（セル約37px）で下向き三角のベースライン付近の実効幅が 4px 程度になり、
-    // 「棘」「網」の下半分が消えていた（最終レビュー指摘G）。
-    render(<UnitPlate plate={plateFor('spike-trap')} columns={9} rows={7} />);
-    const shape = screen.getByTestId('unit-shape-2-3');
-    const plate = screen.getByTestId('unit-plate-2-3');
-    const glyph = screen.getByText('棘');
-
-    // 形は確かに clip-path で描かれている（この前提が崩れると検証が空になる）
-    expect(appliedValueOf(shape, 'clip-path')).toContain('polygon');
-    // その要素は文字を含まない（＝文字は切られない）
-    expect(shape).toBeEmptyDOMElement();
-    expect(shape.contains(glyph)).toBe(false);
-    // 文字自身にも、その祖先である台座にも clip-path は掛かっていない
-    expect(appliedValueOf(glyph, 'clip-path')).toBeUndefined();
-    expect(appliedValueOf(plate, 'clip-path')).toBeUndefined();
   });
 
   it('配置時にポップインアニメーションが出力される', () => {
@@ -149,32 +163,26 @@ describe('UnitPlate', () => {
 
   describe('再点火可能な合図（isReady）', () => {
     // 手札もマナも尽きた終盤、プレイヤーがまだ操作できる唯一のものが燠火。
-    // 見落とすとランを失うため、色だけに頼らない合図がここで壊れていないかを
-    // 実際に適用された CSS で検証する（data-* での抜け道は使わない）。
+    // 見落とすとランを失うため、合図がここで壊れていないかを
+    // 実際に適用された CSS で検証する。文字が無くなったので、絵の周りに
+    // 好機色の光（drop-shadow）を足して示す（見た目の作り直しの計画 Task 3）。
 
-    it('再点火可能な燠は好機色になる', () => {
-      // これを壊す一行変更の例: UnitPlate.tsx で `$ready` を参照する条件式を
-      // `plate.isReady` から常に false（または常に true）へ変えること。
+    it('再点火可能な燠は data-ready="true" で、好機色の光が filter に足される', () => {
+      // これを壊す一行変更の例: `$ready` を参照する条件式を常に false にすること。
       render(<UnitPlate plate={emberPlateFor(0)} columns={9} rows={7} />);
-      const glyph = screen.getByText('燠');
-      expect(appliedValueOf(glyph, 'color')).toBe(COLORS.opportunity);
+      const plate = screen.getByTestId('unit-plate-3-3');
+      expect(plate).toHaveAttribute('data-ready', 'true');
+      expect(appliedValueOf(plate, 'filter')).toContain(COLORS.opportunity);
     });
 
-    it('再点火可能な燠は色だけでなく太さも変わる（色のみに依存しない）', () => {
-      // これを壊す一行変更の例: 好機色の分岐から font-weight の宣言を消すこと。
-      // 消すと、上のテストは通ったままここだけが落ちる＝色だけに頼った実装を検知できる。
-      render(<UnitPlate plate={emberPlateFor(0)} columns={9} rows={7} />);
-      const glyph = screen.getByText('燠');
-      expect(appliedValueOf(glyph, 'font-weight')).toBe('700');
-    });
-
-    it('再点火待ちの燠は好機色にも太字にもならない', () => {
-      // これを壊す一行変更の例: $ready の判定を isFiring 等の無関係な値にすり替える、
-      // または常に true にすること（どちらもこのテストが false 側で検知する）。
+    it('再点火待ちの燠には好機色の光が無い', () => {
+      // これを壊す一行変更の例: $ready の判定を常に true にすること。
       render(<UnitPlate plate={emberPlateFor(5)} columns={9} rows={7} />);
-      const glyph = screen.getByText('燠');
-      expect(appliedValueOf(glyph, 'color')).not.toBe(COLORS.opportunity);
-      expect(appliedValueOf(glyph, 'font-weight')).not.toBe('700');
+      const plate = screen.getByTestId('unit-plate-3-3');
+      expect(plate).not.toHaveAttribute('data-ready', 'true');
+      expect(appliedValueOf(plate, 'filter')).not.toContain(COLORS.opportunity);
+      // 影そのものは残る
+      expect(appliedValueOf(plate, 'filter')).toContain('drop-shadow');
     });
   });
 });

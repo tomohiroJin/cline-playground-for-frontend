@@ -121,10 +121,9 @@ describe('BoardGrid', () => {
       units: [{ cardId: 'arrow-tower', pos: { x: 1, y: 2 }, hp: 8, maxHp: 8, cooldownLeft: 0 }],
     };
     render(<BoardGrid {...defaultProps} state={withUnit} />);
-    // 1マスあたりの印を、設計の数え方（形 + 文字 + バー = 3）と同じ粒度で数える。
-    // 台座は形（data-mark="shape"）と文字（data-mark="glyph"）の2ノードなので、
-    // 通過値はちょうど 3 になり緩みが無い（最終レビュー指摘I-4）。
-    // レーン印と矢印の抑制が外れると 3 + 2 = 5 になり、この検証が落ちる。
+    // 1マスあたりの印を数える。台座は札の絵（data-mark="art"）1つ、
+    // 状態バーが1つで、ちょうど 2（見た目の作り直しで形と文字が絵1つになった）。
+    // MAX_CELL_MARKS は 3 のまま。レーン印と矢印の抑制が外れると 2 + 2 = 4 で上限を超える。
     screen.getAllByTestId(/^unit-plate-/).forEach((plate) => {
       const pos = plate.getAttribute('data-testid')!.replace('unit-plate-', '');
       const [x, y] = pos.split('-');
@@ -133,8 +132,8 @@ describe('BoardGrid', () => {
         plate.querySelectorAll('[data-mark]').length +
         (screen.queryByTestId(`unit-status-${pos}`) ? 1 : 0) +
         cell.querySelectorAll('[data-mark]').length;
-      // 上限ちょうどを使い切っていることも確認する（数え漏らしで緩く通らないように）
-      expect(markCount).toBe(MAX_CELL_MARKS);
+      // 数え漏らしで緩く通らないよう、ちょうどの値も確認する
+      expect(markCount).toBe(2);
       expect(markCount).toBeLessThanOrEqual(MAX_CELL_MARKS);
     });
   });
@@ -444,7 +443,7 @@ describe('乗せたマスの影と射程の知らせ（§3.5.2）', () => {
     const plate = ghost.querySelector('[data-testid="unit-plate-0-0"]');
     expect(plate).not.toBeNull();
     expect(plate).toHaveAttribute('aria-label', `${roleLabelOf(visual.role)} ${visual.name}`);
-    expect(plate).toHaveTextContent(visual.glyph);
+    expect(plate!.querySelector('svg[data-art="ballista"]')).not.toBeNull();
   });
 });
 
