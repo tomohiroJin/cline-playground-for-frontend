@@ -8,8 +8,14 @@
  * （DeckBuilder は押した順に配列へ足す）、山札は配列の順を元にシャッフルするので、
  * 順が違うと同じシードでも手札が変わる。
  *
- * Task 12 Step 1 では、層3 で城下（prov-t3-a）を引くシードと、層1・2 を勝ち進める
+ * Task 12 Step 1 では、層3 で城下を引くシードと、層1・2 を勝ち進める
  * 配置の台本（tick・札の名前・セル）を探し、reach-castle-town.json に書く。
+ *
+ * 反復7 段階3（2026-12-06）で暫定ステージ（すべて PLAINS_MAP）を本番6ステージに置き換えたので、
+ * 城下の id を castle-town にし、支援と高台つきの弩砲の3手のセルを層1 のマップの高台から決める
+ * （平原の (1,3)・(2,3)・(3,3) は隘路・涸れ沢では高台ではない）。あわせて、層2・3 の4ステージ
+ * それぞれへ層1・2 を素直な戦略で勝ち進める台本を探し、stage3-routes.json に書く
+ * （stage3-photos.spec.ts が6ステージの開始直後を撮るため。段階3 計画 Task 7 Step 1）。
  *
  * 獲得を強化に作り直した計画（2026-12-05）Task 6 Step 3 で、城下の台本を強化の規則で作り直した。
  * 各層の後に**強化する札の名前**を記録し、層1 の後は必ず弩砲を強化する（upgrade.spec.ts が
@@ -19,6 +25,7 @@
  * CI には常駐させない。実行するには:
  *   ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "6枚"
  *   ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "城下"
+ *   ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "6ステージ"
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -122,8 +129,8 @@ const expectValidDeck = (cards: readonly string[]): void => {
   expect(validateDeck(cards).errors).toEqual([]);
 };
 
-/** 城下（層3 の prov-t3-a。6種の敵が出る。計画 Task 12） */
-const CASTLE_TOWN_STAGE_ID = 'prov-t3-a';
+/** 城下（層3。6種の敵が出る。計画 Task 12。段階3 で暫定の prov-t3-a から本番の castle-town へ） */
+const CASTLE_TOWN_STAGE_ID = 'castle-town';
 /** 台本で勝ち進める層の数（層1・2。層3 は開始直後を測るだけで勝たなくてよい） */
 const SCRIPTED_STAGE_COUNT = 2;
 const BALLISTA_ID = 'ballista';
@@ -155,17 +162,37 @@ interface StageScript {
 const samePos = (a: CellPos, b: CellPos): boolean => a.x === b.x && a.y === b.y;
 const nameOf = (cardId: string): string => getCardDefinition(cardId).name;
 
+type SupportTrio = ReadonlyArray<{ cardId: string; cell: CellPos }>;
+
+const isOnLane = (map: StageMap, pos: CellPos): boolean =>
+  map.lanes.some((lane) => lane.some((cell) => samePos(cell, pos)));
+const isInside = (map: StageMap, pos: CellPos): boolean =>
+  pos.x >= 0 && pos.x < map.width && pos.y >= 0 && pos.y < map.height;
+
 /**
  * 支援と高台つきの弩砲を置く3手（計画 Task 12 Step 1 の3）
  *
  * 能力表示の最長（支援2つ・高台・敵の射程内のチップ）を測るための形。
  * 鍛冶場・篝火を先に置くのは、弩砲を置いた瞬間から支援が効いた表示にするため。
+ *
+ * セルはマップの高台から決める: 左右の隣がどちらも盤面の中で道の外になる最初の高台に弩砲、
+ * 右に鍛冶場・左に篝火（平原では (2,3)・(3,3)・(1,3) で、段階3 より前の固定値と同じ）。
+ * 段階3 の層1 では、隘路は (2,2)・(3,2)・(1,2)、涸れ沢は (5,3)・(6,3)・(4,3)。
+ * 作れないマップは undefined（そのシードは素直な戦略だけで試す）。
  */
-const SUPPORT_TRIO: ReadonlyArray<{ cardId: string; cell: CellPos }> = [
-  { cardId: FORGE_ID, cell: { x: 3, y: 3 } },
-  { cardId: BEACON_ID, cell: { x: 1, y: 3 } },
-  { cardId: BALLISTA_ID, cell: { x: 2, y: 3 } },
-];
+const supportTrioOf = (map: StageMap): SupportTrio | undefined => {
+  const isFree = (pos: CellPos): boolean =>
+    isInside(map, pos) && !isOnLane(map, pos) && !(map.highGround ?? []).some((cell) => samePos(cell, pos));
+  const high = (map.highGround ?? []).find(
+    (cell) => isFree({ x: cell.x - 1, y: cell.y }) && isFree({ x: cell.x + 1, y: cell.y })
+  );
+  if (high === undefined) return undefined;
+  return [
+    { cardId: FORGE_ID, cell: { x: high.x + 1, y: high.y } },
+    { cardId: BEACON_ID, cell: { x: high.x - 1, y: high.y } },
+    { cardId: BALLISTA_ID, cell: high },
+  ];
+};
 
 /**
  * 素直な戦略に、支援と高台つきの弩砲の3手を割り込ませる戦略（層1 用）
@@ -173,9 +200,12 @@ const SUPPORT_TRIO: ReadonlyArray<{ cardId: string; cell: CellPos }> = [
  * 3手の札が手札にあり、マナが足りて、そのセルに置けるなら先に置く。
  * それ以外は素直な戦略に任せるが、3手のセルと、まだ置いていない篝火・鍛冶場は使わせない
  * （素直な戦略が別の場所に置くと、支援の形が作れなくなる）。
+ * 3手のセルはそのマップの高台から決める（supportTrioOf）。作れないマップでは素直な戦略のまま。
  */
 const supportTrioStrategy: Strategy = (state, map) => {
-  const pending = SUPPORT_TRIO.filter(({ cell }) => !state.units.some((unit) => samePos(unit.pos, cell)));
+  const trio = supportTrioOf(map);
+  if (trio === undefined) return greedyStrategy(state, map);
+  const pending = trio.filter(({ cell }) => !state.units.some((unit) => samePos(unit.pos, cell)));
   for (const { cardId, cell } of pending) {
     const handIndex = state.deck.hand.indexOf(cardId);
     if (handIndex < 0) continue;
@@ -409,6 +439,63 @@ const findCastleTownHit = (cards: readonly string[]): CastleTownHit | undefined 
   return undefined;
 };
 
+/** 6ステージの撮影で、層2・3 の各ステージへ勝ち進める遠征のデッキ（素直な戦略で層1・2 を勝つ） */
+const ROUTE_DECK: Readonly<Record<string, number>> = { 魔力炉: 3, 石壁: 3, 弩砲: 3, 火砲台: 3 };
+
+/** 層2・3 の撮影の対象（id と層）。層1 の2本はシード（1 → 涸れ沢・4 → 隘路）で直接引く */
+const ROUTE_TARGETS: ReadonlyArray<{ stageId: string; tier: number }> = [
+  { stageId: 'quarry', tier: 2 },
+  { stageId: 'raven-valley', tier: 2 },
+  { stageId: 'castle-town', tier: 3 },
+  { stageId: 'ash-hill', tier: 3 },
+];
+
+interface RouteHit {
+  seed: number;
+  /** 対象の層より前の各層の台本と、勝った後に強化する札（3択の先頭） */
+  stages: StageScript[];
+  stageIds: string[];
+}
+
+/**
+ * そのシードで、層 tier が対象のステージになり、それより前の層を素直な戦略の台本で勝ち進められるかを調べる
+ *
+ * 勝った後の3択は先頭の札を強化する（撮影はステージの開始直後だけを見るので、どれを強化してもよい。
+ * 断ると E2E が押すボタンが変わるので、必ず強化する）。台本は castleTownHitOf と同じく、
+ * 記録した操作をブラウザと同じ形で再生し直して勝つことと、全手が置けたことを確かめる。
+ */
+const routeHitOf = (cards: readonly string[], seed: number, target: { stageId: string; tier: number }): RouteHit | undefined => {
+  let exp: ExpeditionState = startExpedition(cards, seed, createSeededRandom);
+  if (exp.stages[target.tier - 1]?.id !== target.stageId) return undefined;
+  const stages: StageScript[] = [];
+  for (let index = 0; index < target.tier - 1; index += 1) {
+    const stage = currentStage(exp);
+    if (stage === undefined) return undefined;
+    const initial = startStage(exp, createSeededRandom);
+    const actions = recordScript(initial, greedyStrategy, stage.map);
+    if (actions === undefined) return undefined;
+    const replay = replayScript(initial, actions, stage.map);
+    if (replay.final.outcome !== 'won' || replay.played !== actions.length) return undefined;
+    exp = advanceStage(exp, { won: true, lifeLeft: replay.final.life }, createSeededRandom);
+    if (exp.phase !== 'offer') return undefined;
+    const upgrade = exp.offer[0];
+    if (upgrade === undefined) return undefined;
+    exp = chooseAcquisition(exp, upgrade);
+    stages.push({ actions, upgradeCardName: nameOf(upgrade) });
+  }
+  if (currentStage(exp)?.id !== target.stageId) return undefined;
+  return { seed, stages, stageIds: exp.stages.map((stage) => stage.id) };
+};
+
+/** 対象のステージへ勝ち進める最初のシードを探す */
+const findRouteHit = (cards: readonly string[], target: { stageId: string; tier: number }): RouteHit | undefined => {
+  for (let seed = SEED_FROM; seed <= SEED_TO; seed += 1) {
+    const hit = routeHitOf(cards, seed, target);
+    if (hit !== undefined) return hit;
+  }
+  return undefined;
+};
+
 describeIfEnabled('E2E の固定値（画面の寸法の計画 Task 7 Step 6）', () => {
   it(
     '6枚の手札（簡略化しない側で最も広い徹甲弩を含む）のシードを探す',
@@ -445,7 +532,7 @@ describeIfEnabled('E2E の固定値（画面の寸法の計画 Task 7 Step 6）'
     SEARCH_TIMEOUT_MS
   );
   it(
-    '城下（層3 の prov-t3-a）へ層1・2 を勝ち進め、層1 の後に弩砲・層2 の後に火砲台を強化する台本と、支援と高台つきの弩砲のセルを探す',
+    '城下（層3 の castle-town）へ層1・2 を勝ち進め、層1 の後に弩砲・層2 の後に火砲台を強化する台本と、支援と高台つきの弩砲のセルを探す',
     () => {
       // 篝火・鍛冶場を含める（能力表示の最長を測るため。計画 Task 12 Step 1 の1）
       const deck = { 魔力炉: 3, 石壁: 3, 弩砲: 3, 篝火: 1, 鍛冶場: 1, 火砲台: 1 };
@@ -474,6 +561,26 @@ describeIfEnabled('E2E の固定値（画面の寸法の計画 Task 7 Step 6）'
         isInspectCellInReach: hit!.isInspectCellInReach,
       };
       fs.writeFileSync(path.join(FIXTURES_DIR, 'reach-castle-town.json'), `${JSON.stringify(body, null, 2)}\n`, 'utf8');
+    },
+    SEARCH_TIMEOUT_MS
+  );
+  it(
+    '6ステージの撮影: 層2・3 の各ステージへ、前の層を素直な戦略で勝ち進める台本を探す（段階3 計画 Task 7 Step 1）',
+    () => {
+      const cards = cardsOf(ROUTE_DECK);
+      // 通らなければ止めて報告する（計画の止まる分岐）
+      expectValidDeck(cards);
+
+      const routes: Record<string, { seed: string; stages: StageScript[]; stageIds: string[] }> = {};
+      for (const target of ROUTE_TARGETS) {
+        const hit = findRouteHit(cards, target);
+        // 見つからなければ止めて報告する（計画の止まる分岐。進められないステージは構築画面の予告で代える）
+        expect({ stageId: target.stageId, found: hit !== undefined }).toEqual({ stageId: target.stageId, found: true });
+        routes[target.stageId] = { seed: String(hit!.seed), stages: hit!.stages, stageIds: hit!.stageIds };
+      }
+      fs.mkdirSync(FIXTURES_DIR, { recursive: true });
+      const body = { deck: ROUTE_DECK, routes };
+      fs.writeFileSync(path.join(FIXTURES_DIR, 'stage3-routes.json'), `${JSON.stringify(body, null, 2)}\n`, 'utf8');
     },
     SEARCH_TIMEOUT_MS
   );

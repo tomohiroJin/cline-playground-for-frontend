@@ -8,6 +8,7 @@
 import { test, expect } from '@playwright/test';
 import { advanceTicks, escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
+test.skip(true, '段階3 でステージが変わった（撮り直さない）。シード 1 の涸れ沢は PLAINS_MAP ではなくなり、下のセルの前提が成り立たない。過去の撮影の記録として残す');
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
 
 /** 層1 で涸れ沢（prov-t1-b。1波目 雑兵・2波目 群れ）を引くシード。下の注の手順で探して書く */
