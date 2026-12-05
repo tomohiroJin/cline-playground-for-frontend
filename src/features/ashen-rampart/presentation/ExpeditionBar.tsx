@@ -3,7 +3,8 @@
  *
  * 層・ステージ名・強化した回数だけを出す。ライフは戦闘中に上の帯（BattleTopBand）が
  * 刻々と出しているので、ここで開始時の値を出すと2つのライフが並んで食い違う。
- * **次ステージの予告は段階3 で足す**（暫定ステージは全て同じマップで、まだ違いが無い）。
+ * 獲得の画面では、ステージ名の代わりに次のステージの予告（名前と敵の種類。`stage-preview.ts`）を
+ * 出す（段階3・設計書 §7.1）。戦闘中は予告を渡さない（上の帯の高さ 28px を保つ）。
  *
  * 獲得（offer）画面では `expedition.stageIndex` は既に**次に進むステージ**を
  * 指している（獲得を選んだ時点で進むため）。そのため、この帯は獲得画面では
@@ -28,14 +29,20 @@ const Bar = styled.div`
   font-size: 14px;
 `;
 
-export const ExpeditionBar: React.FC<{ expedition: ExpeditionState }> = ({ expedition }) => {
+interface Props {
+  expedition: ExpeditionState;
+  /** 次のステージの予告。渡すとステージ名の欄をこれに置き換える（獲得の画面だけ） */
+  preview?: string;
+}
+
+export const ExpeditionBar: React.FC<Props> = ({ expedition, preview }) => {
   const stage = currentStage(expedition);
   return (
     <Bar role="status" aria-label="遠征の進み具合">
       <strong>
         層 {stage?.tier ?? TIER_COUNT} / {TIER_COUNT}
       </strong>
-      <span>{stage?.name ?? ''}</span>
+      <span>{preview ?? stage?.name ?? ''}</span>
       <span>強化 {expedition.acquired.length}</span>
     </Bar>
   );

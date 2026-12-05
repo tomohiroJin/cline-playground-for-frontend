@@ -27,6 +27,7 @@ import { SeedField } from './SeedField';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE, MEDIA_LOW } from './layout-constants';
 import { deckRemainingText } from './deck-count-text';
+import { tierPreviewOf } from './stage-preview';
 
 const Layout = styled.div`
   display: flex;
@@ -61,10 +62,20 @@ const Footer = styled.div`
   }
 `;
 
-/** 段階3 の予告の欄（親 §5.3）。いまは空で高さだけ予約する */
-const PreviewSlot = styled.div`
+/** 最初の層。構築画面の時点ではステージが抽選前なので、層1 の2本をまとめて予告する */
+const FIRST_TIER = 1;
+
+/**
+ * 段階3 の予告の欄（親 §5.3・設計書 §7.1）。高さは戦闘の予告と同じ2行 40px のまま
+ * 変えず、はみ出す行は隠す（帯の高さが中身で動かない）
+ */
+const PreviewSlot = styled.p`
   flex-basis: 100%;
+  margin: 0;
   height: 40px;
+  line-height: 20px;
+  font-size: 14px;
+  overflow: hidden;
 `;
 
 const StartButton = styled.button`
@@ -150,7 +161,7 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
       </Cards>
 
       <Footer>
-        <PreviewSlot data-testid="deck-preview-slot" aria-hidden="true" />
+        <PreviewSlot data-testid="deck-preview-slot">{tierPreviewOf(FIRST_TIER)}</PreviewSlot>
         <strong>
           {cards.length} / {DECK_SIZE}
         </strong>

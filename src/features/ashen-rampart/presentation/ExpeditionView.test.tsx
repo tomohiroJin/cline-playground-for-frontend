@@ -19,6 +19,9 @@ import { EXPEDITION_ENDED_HEADING } from './ExpeditionSummary';
 import { PRESET_DECKS } from '../domain/cards/card-pool';
 import type { StageViewProps } from './StageView';
 import { HEADER_CLEARANCE } from './layout-constants';
+import { stagePreviewOf } from './stage-preview';
+import { startExpedition } from '../application/use-cases/start-expedition';
+import { createSeededRandom } from '../infrastructure/random/seeded-random';
 
 /** StageView スタブの実マウント回数。beforeEach でリセットする（"mock" 接頭辞は jest.mock のホイスト制約による） */
 let mockStageViewMounts = 0;
@@ -146,5 +149,17 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
     buttons.forEach((button) => {
       expect(button).toHaveAccessibleName(/を強化$/);
     });
+  });
+
+  it('獲得の3択の画面の遠征の帯に、次のステージの名前と敵の種類の予告が出る（段階3・設計書 §7.1）', () => {
+    // 同じシードで抽選したステージ2 を正とする（予告の文字列は stage-preview.test.ts で台本と突き合わせ済み）
+    const nextStage = startExpedition(SWIFT_CARDS, SEED, createSeededRandom).stages[1]!;
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRetry={jest.fn()} onRebuild={jest.fn()} />);
+    // 戦闘中の帯には予告を出さない（上の帯の高さ 28px を保つ）
+    expect(screen.getByRole('status', { name: '遠征の進み具合' })).not.toHaveTextContent('次:');
+
+    fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
+
+    expect(screen.getByRole('status', { name: '遠征の進み具合' })).toHaveTextContent(stagePreviewOf(nextStage));
   });
 });
