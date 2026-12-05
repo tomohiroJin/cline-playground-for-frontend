@@ -1,6 +1,6 @@
 # 段階3 の6マップの案（使い捨て。製品の BoardTerrain と同じ色・同じ描き方を手で写したもの）
 import json, pathlib
-OUT = pathlib.Path(__file__).parent
+OUT = pathlib.Path('/tmp/claude-1000/s/551367729267/scratchpad/maps')
 C = 80; W, H = 9, 7
 def row(y, x0, x1): step = 1 if x1 >= x0 else -1; return [(x, y) for x in range(x0, x1 + step, step)]
 def col(x, y0, y1): step = 1 if y1 >= y0 else -1; return [(x, y) for y in range(y0, y1 + step, step)]
@@ -14,7 +14,8 @@ F = (8, 3)
 MAPS = {
  'narrows': dict(name='隘路', tier=1, lanes=[row(3, 0, 8)], high=[(2, 2), (4, 4), (6, 2)], slow=[]),
  'dry-creek': dict(name='涸れ沢', tier=1,
-   lanes=[join(col(3, 0, 2), row(2, 3, 7), col(7, 2, 3), [F]), join(col(3, 6, 4), row(4, 3, 7), col(7, 4, 3), [F])],
+   # 2026-12-06 作り手チェックで直した: (7,3) を両レーンで共有すると壁1つで両方を止められるので、北は (8,2)・南は (8,4) から砦へ入る
+   lanes=[join(col(3, 0, 2), row(2, 3, 8), [F]), join(col(3, 6, 4), row(4, 3, 8), [F])],
    high=[(5, 3)], slow=[]),
  'quarry': dict(name='石切場', tier=2,
    lanes=[join(row(1, 0, 8), col(8, 1, 3)), join(row(5, 0, 8), col(8, 5, 3))],
