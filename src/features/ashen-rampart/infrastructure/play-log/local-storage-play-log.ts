@@ -10,13 +10,14 @@ import type {
   PlayLogPort,
 } from '../../application/ports/play-log-port';
 
-// スキーマ v7（反復7 段階2。expedition_abandoned・enemy_inspected と
-// inspect_opened.duringCardSelection を足したため、v6 のデータと混ざらないようキーを変更している）。
-// キーが別なので古いデータを読みに行かず、判定前に旧ログを消す作業も要らない。
-// 段階1 の試遊ログは v6 のキーに残り、読まれない（判定は段階2 以降のログだけで行う）。
-export const PLAY_LOG_STORAGE_KEY = 'ashen-rampart:play-log-v7';
+// スキーマ v8（反復7。`card_acquired` → `card_upgraded`（獲得を強化に作り直した）。
+// 札を足す獲得の v7 のデータと混ざらないようキーを変更している）。
+// v7 は段階2 で expedition_abandoned・enemy_inspected と inspect_opened.duringCardSelection を
+// 足した版。キーが別なので古いデータを読みに行かず、判定前に旧ログを消す作業も要らない。
+// v6・v7 のログは各自のキーに残り、読まれない。
+export const PLAY_LOG_STORAGE_KEY = 'ashen-rampart:play-log-v8';
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 const emptyExport = (): PlayLogExport => ({ version: SCHEMA_VERSION, events: [] });
 

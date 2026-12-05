@@ -88,7 +88,7 @@ export interface StartOptions {
 export const startExpedition = async (page: Page, options: StartOptions = {}): Promise<void> => {
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
-    localStorage.removeItem('ashen-rampart:play-log-v7');
+    localStorage.removeItem('ashen-rampart:play-log-v8');
     localStorage.removeItem('ashen-rampart:briefing-seen-v1');
   }, NOTICE_STORAGE_KEY);
   // install だけでは時計は実時間で流れ続ける（計画の検証で実測）。描画を待ってから止め、runFor で進める。

@@ -16,7 +16,7 @@ import { createCombatState, type CombatState, type PlacedUnit } from '../domain/
 import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
 import type { PlayLogPort } from '../application/ports/play-log-port';
 
-const silentLog: PlayLogPort = { record: () => undefined, exportAll: () => ({ version: 7, events: [] }) };
+const silentLog: PlayLogPort = { record: () => undefined, exportAll: () => ({ version: 8, events: [] }) };
 
 describe('threatenedCells', () => {
   it('カードを選ぶ前は空で、守り手の札を選ぶと台本から求めた射程のセルになる', () => {

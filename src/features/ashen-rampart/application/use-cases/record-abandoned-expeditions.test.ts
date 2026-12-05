@@ -45,7 +45,7 @@ const createLog = (initial: readonly PlayLogEvent[]): PlayLogPort & { recorded: 
     record: (event) => {
       recorded.push(event);
     },
-    exportAll: () => ({ version: 7, events: [...initial, ...recorded.map(at)] }),
+    exportAll: () => ({ version: 8, events: [...initial, ...recorded.map(at)] }),
   };
 };
 

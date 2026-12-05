@@ -50,7 +50,7 @@ export const OfferChoice: React.FC<{ offer: readonly string[]; onChoose: (cardId
   onChoose,
 }) => {
   // 1枚選んだ後は全ボタンを無効にする（PR #211 Fix A）。二重クリックで
-  // acquire が再描画前に2回呼ばれると card_acquired の記録・chooseAcquisition が
+  // acquire が再描画前に2回呼ばれると card_upgraded の記録・chooseAcquisition が
   // 二重に走るため、LevyChoice と同じ考え方でUI側からも二重送信の経路を断つ
   const [isChosen, setIsChosen] = useState(false);
 
