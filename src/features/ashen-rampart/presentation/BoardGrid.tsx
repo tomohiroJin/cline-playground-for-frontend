@@ -111,7 +111,14 @@ const BlockedMesh = styled.span`
  * 色だけに情報を載せない）。明るい道の上で読めるよう暗い dominant で描き、
  * 道の帯（マスの 6% 内側から）の内側に収まるよう、端から 10% 離して置く。
  */
-const LaneMark = styled.span<{ $shape: 'circle' | 'square' }>`
+type LaneMarkShape = 'circle' | 'square' | 'triangle';
+
+/** レーン index → 印の形（段階3・設計書 §7。0＝丸・1＝四角・2＝三角）。4本目以降は来ない想定で三角に寄せる */
+const LANE_MARK_SHAPES: readonly LaneMarkShape[] = ['circle', 'square', 'triangle'];
+const laneMarkShapeOf = (laneIndex: number): LaneMarkShape =>
+  LANE_MARK_SHAPES[laneIndex] ?? 'triangle';
+
+const LaneMark = styled.span<{ $shape: LaneMarkShape }>`
   position: absolute;
   top: 10%;
   left: 10%;
@@ -119,7 +126,8 @@ const LaneMark = styled.span<{ $shape: 'circle' | 'square' }>`
   height: 5px;
   background: ${COLORS.dominant};
   opacity: ${LANE_MARK_OPACITY};
-  border-radius: ${({ $shape }) => ($shape === 'circle' ? '50%' : '1px')};
+  border-radius: ${({ $shape }) => ($shape === 'circle' ? '50%' : $shape === 'square' ? '1px' : '0')};
+  clip-path: ${({ $shape }) => ($shape === 'triangle' ? 'polygon(50% 0, 100% 100%, 0 100%)' : 'none')};
   pointer-events: none;
 `;
 
@@ -378,7 +386,12 @@ export const BoardGrid: React.FC<Props> = ({
             {/* 設置物が乗ったマスではレーン印と矢印を隠す。配置時点で判断済みの
                 情報であり、上限3を守るために優先度が最も低い（設計書 §4.6） */}
             {!plate && laneIndex !== undefined && (
-              <LaneMark data-mark="lane" aria-hidden="true" $shape={laneIndex % 2 === 0 ? 'circle' : 'square'} />
+              <LaneMark
+                data-mark="lane"
+                data-shape={laneMarkShapeOf(laneIndex)}
+                aria-hidden="true"
+                $shape={laneMarkShapeOf(laneIndex)}
+              />
             )}
             {!plate && direction && (
               <CellArrow data-mark="arrow" aria-hidden="true">{ARROW_GLYPH[direction]}</CellArrow>

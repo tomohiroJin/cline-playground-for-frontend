@@ -55,10 +55,13 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRetry, onRebuil
   const { expedition } = game;
   const stage = currentStage(expedition);
 
-  const firstWaves = expedition.stages[0]?.waves ?? [];
+  const firstStage = expedition.stages[0];
   const briefing = isBriefingShown ? (
     <StartOverlay
-      preview={nextWavePreview({ waves: firstWaves, tick: BEFORE_START_TICK })}
+      preview={nextWavePreview(
+        { waves: firstStage?.waves ?? [], tick: BEFORE_START_TICK },
+        firstStage?.map.laneNames ?? []
+      )}
       onStart={() => {
         markBriefingSeen();
         setIsBriefingShown(false);

@@ -348,7 +348,7 @@ export const useAshenRampartGame = ({
   // 次ウェーブ予告の記録（内容が切り替わった tick でだけ記録する。判定項目3
   // 「予告を見た後に配置を変えたか」の起点になるため、毎 tick 記録してはいけない）
   useEffect(() => {
-    const preview = nextWavePreview(state);
+    const preview = nextWavePreview(state, map.laneNames);
     if (lastPreviewRef.current === preview) return;
     lastPreviewRef.current = preview;
     logRef.current.record({
@@ -357,7 +357,7 @@ export const useAshenRampartGame = ({
       tick: state.tick,
       content: preview,
     });
-  }, [state, runId]);
+  }, [state, runId, map]);
 
   // 決着の記録
   useEffect(() => {

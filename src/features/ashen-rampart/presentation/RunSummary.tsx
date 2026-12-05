@@ -13,6 +13,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { getCardDefinition } from '../domain/cards/card-pool';
 import type { RunSummaryView } from './run-summary';
+import { laneLabelOf } from './wave-preview';
 import { COLORS } from './theme';
 
 const List = styled.dl`
@@ -33,17 +34,20 @@ const Detail = styled.dd`
   margin: 0;
 `;
 
-/** レーン index → 表示名。平原マップは北・南の2レーン固定（設計書 §5.2） */
-const LANE_LABELS = ['北', '南'] as const;
-const laneLabel = (laneIndex: number): string => LANE_LABELS[laneIndex] ?? `レーン${laneIndex + 1}`;
-
 const nameOf = (cardId: string): string => getCardDefinition(cardId).name;
 
+/** 項目1: レーンへの配分を「北 3 / 中 0 / 南 2」のようにマップの全レーンで列挙する */
+const formatLaneAllocation = (allocation: RunSummaryView['laneAllocation'], laneNames: readonly string[]): string =>
+  laneNames.map((name, laneIndex) => `${name} ${allocation[laneIndex] ?? 0}`).join(' / ');
+
 /** 項目2: 前線を敷いた位置を「北3・南2」のように列挙する */
-const formatBlockerPositions = (positions: RunSummaryView['blockerPositions']): string =>
+const formatBlockerPositions = (
+  positions: RunSummaryView['blockerPositions'],
+  laneNames: readonly string[]
+): string =>
   positions.length === 0
     ? 'なし'
-    : positions.map((p) => `${laneLabel(p.laneIndex)}${p.index}`).join('・');
+    : positions.map((p) => `${laneLabelOf(laneNames, p.laneIndex)}${p.index}`).join('・');
 
 /** 項目3: 失った守り手をカード名ごとに列挙する */
 const formatUnitsLost = (unitsLost: RunSummaryView['unitsLost']): string => {
@@ -59,9 +63,11 @@ const formatCostHistogram = (histogram: RunSummaryView['costHistogram']): string
 
 interface Props {
   view: RunSummaryView;
+  /** そのステージのマップのレーン名（`StageMap.laneNames`） */
+  laneNames: readonly string[];
 }
 
-export const RunSummary: React.FC<Props> = ({ view }) => (
+export const RunSummary: React.FC<Props> = ({ view, laneNames }) => (
   <List>
     <Term>撃破の内訳</Term>
     <Detail>
@@ -97,12 +103,10 @@ export const RunSummary: React.FC<Props> = ({ view }) => (
     </Detail>
 
     <Term>レーンへの配分</Term>
-    <Detail>
-      北 {view.laneAllocation[0] ?? 0} / 南 {view.laneAllocation[1] ?? 0}
-    </Detail>
+    <Detail>{formatLaneAllocation(view.laneAllocation, laneNames)}</Detail>
 
     <Term>前線を敷いた位置</Term>
-    <Detail>{formatBlockerPositions(view.blockerPositions)}</Detail>
+    <Detail>{formatBlockerPositions(view.blockerPositions, laneNames)}</Detail>
 
     <Term>失った守り手</Term>
     <Detail>{formatUnitsLost(view.unitsLost)}</Detail>

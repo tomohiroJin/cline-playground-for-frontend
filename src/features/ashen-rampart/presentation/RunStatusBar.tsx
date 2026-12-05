@@ -44,9 +44,12 @@ const ReasonLine = styled.p`
   text-overflow: ellipsis;
 `;
 
-/** 次ウェーブの予告（情報の列の1番目） */
-export const WavePreviewLine: React.FC<{ state: Pick<CombatState, 'waves' | 'tick'> }> = ({ state }) => (
-  <PreviewLine data-testid="info-preview">次: {nextWavePreview(state)}</PreviewLine>
+/** 次ウェーブの予告（情報の列の1番目）。レーン名はそのステージのマップの `laneNames` */
+export const WavePreviewLine: React.FC<{
+  state: Pick<CombatState, 'waves' | 'tick'>;
+  laneNames: readonly string[];
+}> = ({ state, laneNames }) => (
+  <PreviewLine data-testid="info-preview">次: {nextWavePreview(state, laneNames)}</PreviewLine>
 );
 
 /**
