@@ -16,10 +16,12 @@ import {
   ACQUIRABLE_CARD_IDS,
   KNOCKOUT_CARD_IDS,
   KNOCKOUT_DERIVATION_FAILURES,
+  UPGRADED_CARD_IDS,
 } from './card-pool';
 import { placementKindOf } from './card-definition';
 import { validateDeck } from './deck-builder';
 import { KNOCKOUT_ID_PREFIX } from './knockout-cards';
+import { isUpgradedId, upgradedIdOf } from './card-upgrade';
 
 describe('カードプール', () => {
   it('カードは14種ある', () => {
@@ -339,5 +341,43 @@ describe('ノックアウト変種は構築規則を通らない', () => {
     const result = validateDeck(deck);
     expect(result.isValid).toBe(false);
     expect(result.errors.some((e) => e.includes('未知のカード'))).toBe(true);
+  });
+});
+
+describe('強化した札はプールに載るが、構築・獲得の一覧には入らない（反復7）', () => {
+  it('UPGRADED_CARD_IDS は retired を除く基の札すべての + である', () => {
+    const expected = CARD_IDS.filter((id) => availabilityOf(id) !== 'retired').map(upgradedIdOf);
+    expect(UPGRADED_CARD_IDS).toEqual(expected);
+  });
+
+  it('強化した札は getCardDefinition から引ける', () => {
+    expect(getCardDefinition('ballista+').name).toBe('弩砲+');
+  });
+
+  it('徴発（retired）には強化が無い', () => {
+    expect(() => getCardDefinition(upgradedIdOf('levy'))).toThrow('未知のカードIDです');
+  });
+
+  it('構築で選べる札・獲得の札の一覧に + は入らない', () => {
+    [...CARD_IDS, ...BUILDABLE_CARD_IDS, ...ACQUIRABLE_CARD_IDS].forEach((id) => {
+      expect(isUpgradedId(id)).toBe(false);
+    });
+  });
+
+  it('CARD_IDS の枚数は強化した札を足しても14のまま', () => {
+    expect(CARD_IDS).toHaveLength(14);
+  });
+
+  it('基礎札の定義が強化した札に上書きされていない', () => {
+    expect(getCardDefinition('ballista').tower?.damage).toBe(9);
+    expect(getCardDefinition('reactor').reactor?.intervalTicks).toBe(60);
+  });
+
+  it('validateDeck は + の札を構築で受け付けない', () => {
+    const deck = [...PRESET_DECKS.swift.cards];
+    deck[deck.indexOf('ballista')] = 'ballista+';
+    const result = validateDeck(deck);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.some((e) => e.includes('ballista+'))).toBe(true);
   });
 });
