@@ -13,6 +13,7 @@ import type { SeededRandomFactory } from '../ports/random-port';
 import { derivedSeed } from '../../domain/shared/derived-seed';
 import { shuffle, INITIAL_HAND_SIZE, type DeckState } from '../../domain/cards/deck';
 import { validateDeck, validateRuntimeDeck } from '../../domain/cards/deck-builder';
+import { upgradedIdOf } from '../../domain/cards/card-upgrade';
 import { createCombatState, type CombatState } from '../../domain/combat/combat-state';
 import { drawStages } from '../../domain/expedition/stage-draw';
 import {
@@ -20,24 +21,14 @@ import {
 } from '../../domain/expedition/expedition-state';
 
 /**
- * 獲得した札を山札の末尾から数えて何枚目に挿すか
+ * 強化した名前の札を `+` の id に写す（並びは変えない）
  *
- * 3 にしてあるのは「必ず引かれるが、序盤には来ない」位置にするため。
- * 12枚デッキなら山札は9枚で、獲得札は末尾から4枚目（残り3枚の手前）に入る。
- * これは山札の添字6（0始まり）＝先頭から7回目のドローに当たり、
- * ドロー間隔40tick なら tick 280 で手札へ来る
- * （レビュー指摘 M3: 従来「tick 240 前後」としていたが1ドロー分ずれていた）。
+ * 基底（構築時の12枚）をシャッフルした後にかけるので、並びは
+ * 強化しない腕と同じになる（反実仮想の比較を保つ。設計書 §8.2 の G1）。
  */
-export const ACQUIRED_INSERT_OFFSET = 3;
-
-/** 獲得札を山札の固定位置へ挿す。獲得が複数なら1枚ずつ手前へずらす */
-const insertAcquired = (drawPile: readonly string[], acquired: readonly string[]): string[] => {
-  let pile = [...drawPile];
-  acquired.forEach((cardId, i) => {
-    const position = Math.max(0, pile.length - ACQUIRED_INSERT_OFFSET - i);
-    pile = [...pile.slice(0, position), cardId, ...pile.slice(position)];
-  });
-  return pile;
+const applyUpgrades = (cards: readonly string[], acquired: readonly string[]): string[] => {
+  const upgraded = new Set(acquired);
+  return cards.map((id) => (upgraded.has(id) ? upgradedIdOf(id) : id));
 };
 
 /** 遠征を開始する。構築規則を満たさないデッキは契約違反 */
@@ -57,8 +48,8 @@ export const startExpedition = (
 /**
  * 現在のステージの戦闘状態を作る
  *
- * 検証は `validateRuntimeDeck`——`validateDeck` は枚数ちょうどを要求するため、
- * 獲得で13枚になった時点で必ず落ちる（初版の設計が落ちた箇所）。
+ * 検証は `validateRuntimeDeck`——`validateDeck` は強化した札（`+`）を
+ * 未知として弾くため、強化した後のステージで必ず落ちる。
  */
 export const startStage = (
   exp: ExpeditionState,
@@ -88,13 +79,16 @@ export const startStage = (
     throw new Error(`遠征中のデッキが不正です: ${validation.errors.join(' / ')}`);
   }
   const shuffleRandom = randomFactory(derivedSeed(exp.seed, 'shuffle', exp.stageIndex));
-  // **基底（構築時の12枚）だけをシャッフルし、獲得札は山札の固定位置へ挿入する。**
-  // 獲得を含めた配列をシャッフルすると、枚数が変わるだけで並びが全面的に変わり、
-  // 獲得する腕としない腕を比較できなくなる（設計書 §8.2。G1 が反転した初版の欠陥）。
-  const shuffled = shuffle(exp.initialDeckCards, () => shuffleRandom.random());
+  // **基底（構築時の12枚）だけをシャッフルし、その後で強化を写す。**
+  // 並びは強化しない腕と同じになり、強化する腕としない腕を比較できる
+  // （設計書 §8.2 の G1。反復6 は獲得札を山札の固定位置へ挿していた）。
+  const shuffled = applyUpgrades(
+    shuffle(exp.initialDeckCards, () => shuffleRandom.random()),
+    exp.acquired
+  );
   const deck: DeckState = {
     hand: shuffled.slice(0, INITIAL_HAND_SIZE),
-    drawPile: insertAcquired(shuffled.slice(INITIAL_HAND_SIZE), exp.acquired),
+    drawPile: shuffled.slice(INITIAL_HAND_SIZE),
     graveyard: [],
   };
   return createCombatState(deck, stage.waves, exp.life);

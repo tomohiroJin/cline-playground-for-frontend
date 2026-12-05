@@ -39,7 +39,7 @@ export interface UseExpeditionOptions {
 /**
  * 候補0枚の提示を自動で辞退する
  *
- * 全獲得札が同名上限に達すると `buildOffer` は空を返し、遠征は `'offer'` のまま
+ * デッキの札の名前がすべて強化済みになると `buildOffer` は空を返し、遠征は `'offer'` のまま
  * 進めなくなる。辞退ボタンは UI に出さない契約（`declineOffer` の docstring）なので、
  * ここで機械的に辞退する——選べる札が無いのだから、プレイヤーの選択ではない。
  */

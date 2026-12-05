@@ -17,6 +17,14 @@
  * 「現行の暫定ステージから、反復7 段階2 で足した新敵（`warden` / `mender`）の出現だけを
  * 取り除いた台本」に差し替え、前提の場面を再現する。**台本を差し替えたのはこのファイルだけ**で、
  * `stage-pool.ts` 本体（他のテスト・アプリ本体が使う台本）は変えていない。
+ *
+ * **反復7 で獲得を強化（札の置き換え）に作り直した（2026-12-05）。** 前提の場面は
+ * 「札を足すとデッキが薄まり、獲得を抜いた再生が勝つ」ことに依存していたので消えた
+ * （強化で弱くなる札は無い）。そこで、このファイルに限り `card-upgrade` の `upgradeCard` を
+ * 「強化すると働かなくなる」版（攻撃 0・HP 1・罠の回数 0・魔力炉はマナを生まない）に
+ * 差し替え、「強化を抜くと勝つ」場面を作る。シードは差し替え後の実測で選び直した
+ * （heavy・シード 1〜120 で前提を満たしたのは 27 シード。元の5シードのうち 34・39 は含まれる）。
+ * 守るものは同じく測定道具の規則（`noExtraOffers` 節）であり、強化の数値ではない。
  */
 import { PRESET_DECKS } from '../../domain/cards/card-pool';
 import { greedyStrategy } from '../../domain/combat/run-simulation';
@@ -66,8 +74,38 @@ jest.mock('../../domain/expedition/stage-pool', () => {
   };
 });
 
+/**
+ * 強化を「働かなくなる」版に差し替える（このファイル限定・反復7）
+ *
+ * `card-pool` はトップレベルで `upgradeCard` を呼んで強化した札を組むので、
+ * モジュールごと差し替えれば `getCardDefinition('<id>+')` がこの版を返す。
+ */
+jest.mock('../../domain/cards/card-upgrade', () => {
+  const actual = jest.requireActual(
+    '../../domain/cards/card-upgrade'
+  ) as typeof import('../../domain/cards/card-upgrade');
+  // マナを実質生まない間隔（暫定ステージの長さより十分長い）
+  const reactorIntervalNeverInFactory = 100000;
+  const crippled = (
+    card: import('../../domain/cards/card-definition').CardDefinition
+  ): import('../../domain/cards/card-definition').CardDefinition => {
+    const upgraded = actual.upgradeCard(card);
+    return {
+      ...upgraded,
+      ...(upgraded.tower && { tower: { ...upgraded.tower, damage: 0, hp: 1 } }),
+      ...(upgraded.trap && { trap: { ...upgraded.trap, damage: 0, uses: 0 } }),
+      ...(upgraded.reactor && {
+        reactor: { ...upgraded.reactor, intervalTicks: reactorIntervalNeverInFactory },
+      }),
+      ...(upgraded.ember && { ember: { ...upgraded.ember, damage: 0 } }),
+    };
+  };
+  return { ...actual, upgradeCard: crippled };
+});
+
 // jest.mock の後に import しないと差し替えが効かない
 import { stagesOfTier } from '../../domain/expedition/stage-pool';
+import { getCardDefinition } from '../../domain/cards/card-pool';
 
 const swift = PRESET_DECKS.swift?.cards ?? [];
 const base = {
@@ -80,7 +118,7 @@ const base = {
 describe('runCounterfactual（台本を新敵の入らない版に固定した交絡検査・修正ラウンド1）', () => {
   it('再生で提示が増える組は交絡として除外される（isClean=false）', () => {
     // **このテストは `isClean` の `noExtraOffers` 節を守る唯一のテストである。**
-    // heavy プリセットはステージ2 で敗北することがあり（40シード中7回）、
+    // heavy プリセットはステージ2 で敗北することがあり、
     // そのとき最後の獲得はステージ1 後の提示になる。獲得を抜いた再生で
     // ステージ2 に勝ってしまうと、**実ランには存在しなかった2回目の提示**が
     // 現れる。この組を測定に使うと、比較していない選択の差が結果に混ざる。
@@ -88,8 +126,9 @@ describe('runCounterfactual（台本を新敵の入らない版に固定した�
     // swift プリセットでは 40/40 でステージ1・2 を必勝するため、この経路は
     // 一度も通らない。**プリセットを変えるとこのテストは何も検査しなくなる。**
     const heavy = PRESET_DECKS.heavy?.cards ?? [];
-    // 実測で要因が `!noExtraOffers` だと確認済みのシード（2026-09-06）
-    const confoundedSeeds = [20, 21, 34, 39, 54];
+    // 強化を「働かなくなる」版に差し替えた上で、実測で要因が `!noExtraOffers` だと
+    // 確認したシード（2026-12-05。反復6 の [20, 21, 34, 39, 54] から選び直した）
+    const confoundedSeeds = [5, 6, 7, 34, 39];
     confoundedSeeds.forEach((seed) => {
       const pair = runCounterfactual({
         ...base, initialDeck: heavy, seed,
@@ -107,6 +146,22 @@ describe('runCounterfactual（台本を新敵の入らない版に固定した�
       expect(pair.actual.stagesCleared).toBeLessThan(2);
       expect(pair.isClean).toBe(false);
     });
+  });
+});
+
+describe('強化の差し替えが効いていることの検査（このファイル限定・反復7）', () => {
+  it('mock 越しの強化した札は働かず、差し替え前（requireActual）の強化した札は働く', () => {
+    // これが無いと、将来 mock が効かなくなっても別の理由で緑のまま残りうる
+    expect(getCardDefinition('ballista+').tower?.damage).toBe(0);
+    expect(getCardDefinition('reactor+').reactor?.intervalTicks).toBeGreaterThan(
+      getCardDefinition('reactor').reactor?.intervalTicks ?? Infinity
+    );
+    const actualUpgrade = jest.requireActual(
+      '../../domain/cards/card-upgrade'
+    ) as typeof import('../../domain/cards/card-upgrade');
+    expect(actualUpgrade.upgradeCard(getCardDefinition('ballista')).tower?.damage).toBeGreaterThan(
+      getCardDefinition('ballista').tower?.damage ?? Infinity
+    );
   });
 });
 

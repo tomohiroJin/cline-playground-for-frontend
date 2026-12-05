@@ -29,11 +29,12 @@ describe('遠征の開始', () => {
     expect(exp.offer).toEqual([]);
   });
 
-  it('獲得しても initialDeckCards は変わらない（シャッフルの基底）', () => {
+  it('強化しても initialDeckCards は変わらない（シャッフルの基底）', () => {
     let exp = completeStage(start(), { won: true, lifeLeft: 8 });
-    exp = chooseAcquisition(presentOffer(exp, ['beacon']), 'beacon');
+    exp = chooseAcquisition(presentOffer(exp, ['ballista']), 'ballista');
     expect(exp.initialDeckCards).toEqual(deck12);
-    expect(exp.deckCards).toHaveLength(deck12.length + 1);
+    expect(exp.deckCards).toHaveLength(deck12.length);
+    expect(exp.deckCards).toContain('ballista+');
   });
 });
 
@@ -59,13 +60,15 @@ describe('ステージの決着', () => {
   it('最終ステージに勝つと踏破（outcome: cleared・獲得の提示は無い）', () => {
     let exp = start();
     exp = completeStage(exp, { won: true, lifeLeft: 9 });
-    exp = chooseAcquisition(presentOffer(exp, ['beacon']), 'beacon');
+    exp = chooseAcquisition(presentOffer(exp, ['ballista']), 'ballista');
     exp = completeStage(exp, { won: true, lifeLeft: 6 });
-    exp = chooseAcquisition(presentOffer(exp, ['forge']), 'forge');
+    exp = chooseAcquisition(presentOffer(exp, ['reactor']), 'reactor');
     exp = completeStage(exp, { won: true, lifeLeft: 4 });
     expect(exp.phase).toBe('ended');
     expect(exp.outcome).toBe('cleared');
-    expect(exp.deckCards).toHaveLength(deck12.length + 2);
+    // 強化は置き換えなので、2回強化しても12枚のまま
+    expect(exp.deckCards).toHaveLength(deck12.length);
+    expect(exp.acquired).toEqual(['ballista', 'reactor']);
   });
 
   it('終わった遠征をさらに進めようとすると契約違反', () => {
@@ -91,14 +94,26 @@ describe('獲得', () => {
     expect(exp.phase).toBe('offer');
   });
 
-  it('選ぶとデッキが1枚増え、stage フェーズへ戻り、offer が空になる', () => {
-    let exp = presentOffer(completeStage(start(), { won: true, lifeLeft: 8 }), ['beacon', 'forge', 'catapult']);
-    exp = chooseAcquisition(exp, 'forge');
-    expect(exp.deckCards).toHaveLength(deck12.length + 1);
-    expect(exp.deckCards[exp.deckCards.length - 1]).toBe('forge');
-    expect(exp.acquired).toEqual(['forge']);
+  it('選ぶとその名前の札がすべて強化され（枚数は同じ）、stage フェーズへ戻り、offer が空になる', () => {
+    let exp = presentOffer(completeStage(start(), { won: true, lifeLeft: 8 }), ['ballista', 'reactor', 'piercer']);
+    exp = chooseAcquisition(exp, 'ballista');
+    expect(exp.deckCards).toHaveLength(deck12.length);
+    expect(exp.deckCards.filter((id) => id === 'ballista+')).toHaveLength(2);
+    expect(exp.deckCards).not.toContain('ballista');
+    expect(exp.acquired).toEqual(['ballista']);
     expect(exp.phase).toBe('stage');
     expect(exp.offer).toEqual([]);
+  });
+
+  it('2回強化すると deckCards は12枚のまま・acquired は2件', () => {
+    let exp = presentOffer(completeStage(start(), { won: true, lifeLeft: 8 }), ['ballista', 'reactor']);
+    exp = chooseAcquisition(exp, 'ballista');
+    exp = presentOffer(completeStage(exp, { won: true, lifeLeft: 8 }), ['reactor', 'piercer']);
+    exp = chooseAcquisition(exp, 'reactor');
+    expect(exp.deckCards).toHaveLength(12);
+    expect(exp.acquired).toEqual(['ballista', 'reactor']);
+    expect(exp.deckCards.filter((id) => id === 'reactor+')).toHaveLength(3);
+    expect(exp.deckCards.filter((id) => id === 'ballista+')).toHaveLength(2);
   });
 
   it('stage フェーズで獲得しようとすると契約違反', () => {

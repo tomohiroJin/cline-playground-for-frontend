@@ -4,7 +4,10 @@
  * UI（構築画面）と CI（バランステスト）の両方がここを使う。
  * UI 側でだけ検証すると「テストは通るが UI で組めないデッキ」が生まれる。
  */
-import { CARD_IDS, DECK_SIZE, maxCopiesOf, getCardDefinition, availabilityOf } from './card-pool';
+import {
+  CARD_IDS, UPGRADED_CARD_IDS, DECK_SIZE, maxCopiesOf, getCardDefinition, availabilityOf,
+} from './card-pool';
+import { upgradeBaseIdOf } from './card-upgrade';
 
 export interface DeckValidation {
   isValid: boolean;
@@ -35,8 +38,12 @@ export const costCurve = (cards: readonly string[]): Map<number, number> => {
  *
  * validateDeck と validateRuntimeDeck で共有。
  */
-const pushUnknownCardErrors = (cards: readonly string[], errors: string[]): void => {
-  const unknown = cards.filter((id) => !CARD_IDS.includes(id));
+const pushUnknownCardErrors = (
+  cards: readonly string[],
+  errors: string[],
+  isKnown: (id: string) => boolean = (id) => CARD_IDS.includes(id)
+): void => {
+  const unknown = cards.filter((id) => !isKnown(id));
   [...new Set(unknown)].forEach((id) => {
     errors.push(`未知のカードが含まれています: ${id}`);
   });
@@ -99,32 +106,36 @@ export const validateDeck = (cards: readonly string[]): DeckValidation => {
 /**
  * 遠征中に許されるデッキの最大枚数（反復6・設計書 §4.3）
  *
- * 獲得は2回なので DECK_SIZE + 2 が上限。
+ * 反復6 は獲得で札を足したので DECK_SIZE + 2 だった。反復7 で獲得を強化
+ * （名前の札を `+` の id に置き換える）に作り直し、枚数は増えなくなったので
+ * DECK_SIZE と同じ。較正の古い記録が参照しうるので定数は残す。
  */
-export const RUNTIME_DECK_MAX = DECK_SIZE + 2;
+export const RUNTIME_DECK_MAX = DECK_SIZE;
 
 /**
- * ステージ開始時のデッキ検証（反復6・設計書 §4.3）
+ * ステージ開始時のデッキ検証（反復6・設計書 §4.3、反復7・強化の設計書 §5）
  *
- * `validateDeck` は**構築時**の規則で、枚数が `DECK_SIZE` ちょうどであることを要求する。
- * 遠征では獲得でデッキが 12 → 13 → 14 と育つため、
- * **ステージ開始でこれを呼ぶと層2 で必ず例外になる**（初版の設計はここで落ちた）。
+ * `validateDeck` は**構築時**の規則で、`+` の札（強化した札）を未知として弾く。
+ * 遠征では強化で `+` の札が入るので、ステージ開始ではこちらを使う。
  *
- * 実行時に守るべきなのは「既知の札」「同名上限」「枚数が範囲内」だけである。
+ * 実行時に守るべきなのは「既知の札（基の札か強化した札）」「同名上限
+ * （強化した札は基の札と合わせて数える）」「枚数がちょうど DECK_SIZE」だけである。
  * **入手経路は検査しない**——獲得専用の札は正当にデッキへ入るため。
  */
 export const validateRuntimeDeck = (cards: readonly string[]): DeckValidation => {
   const errors: string[] = [];
 
-  if (cards.length < DECK_SIZE || cards.length > RUNTIME_DECK_MAX) {
-    errors.push(
-      `遠征中のデッキは${DECK_SIZE}〜${RUNTIME_DECK_MAX}枚です（現在${cards.length}枚）`
-    );
+  if (cards.length !== RUNTIME_DECK_MAX) {
+    errors.push(`遠征中のデッキは${RUNTIME_DECK_MAX}枚です（現在${cards.length}枚）`);
   }
 
-  pushUnknownCardErrors(cards, errors);
-  pushCopyLimitErrors(
+  pushUnknownCardErrors(
     cards,
+    errors,
+    (id) => CARD_IDS.includes(id) || UPGRADED_CARD_IDS.includes(id)
+  );
+  pushCopyLimitErrors(
+    cards.map(upgradeBaseIdOf),
     errors,
     (name, count, limit) => `${name}は${limit}枚までです（現在${count}枚）`
   );

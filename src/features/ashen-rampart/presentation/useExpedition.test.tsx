@@ -104,9 +104,33 @@ describe('useExpedition', () => {
       expect.objectContaining({ offerIndex: 0, cardId: offered[1], offered }),
     ]);
     expect(hook.result.current.expedition.stageIndex).toBe(1);
-    expect(hook.result.current.expedition.deckCards).toHaveLength(13);
+    // 強化は置き換えなので12枚のまま。選んだ名前の札が + になる
+    expect(hook.result.current.expedition.deckCards).toHaveLength(12);
+    expect(hook.result.current.expedition.deckCards).toContain(`${offered[1]}+`);
+    expect(hook.result.current.expedition.deckCards).not.toContain(offered[1]);
     expect(hook.result.current.stageCombat).toBeDefined();
     expect(kinds(log, 'stage_started')[1]).toMatchObject({ stageIndex: 1, tier: 2, life: 12 });
+  });
+
+  it('強化した後に遠征を作り直すと（再挑戦の key 替え）、手札と山札に + が無い', () => {
+    // 再挑戦は AshenRampartGame が ExpeditionView を key で作り直し、構築時の
+    // cards から useExpedition を初期化し直す経路。強化は遠征ごとに戻る
+    const cards = swiftCards();
+    const first = renderHook(() => useExpedition({ cards, seed: SEED, playLog: createRecordingLog() }));
+    act(() => first.result.current.settleStage(WIN));
+    const chosen = first.result.current.expedition.offer[0]!;
+    act(() => first.result.current.acquire(chosen));
+    const upgradedDeck = first.result.current.stageCombat!.deck;
+    // 前提: 1回目の遠征では強化が手札＋山札に写っている
+    expect([...upgradedDeck.hand, ...upgradedDeck.drawPile]).toContain(`${chosen}+`);
+    first.unmount();
+
+    const retried = renderHook(() =>
+      useExpedition({ cards, seed: SEED + 1, playLog: createRecordingLog() })
+    );
+    const { hand, drawPile } = retried.result.current.stageCombat!.deck;
+    expect([...hand, ...drawPile].some((id) => id.endsWith('+'))).toBe(false);
+    expect(retried.result.current.expedition.deckCards).toEqual(PRESET_DECKS.swift!.cards);
   });
 
   it('settleStage を1つの act 内で2回呼んでも例外にならず、決着は1回分だけ進む（PR #211 Fix B）', () => {
@@ -136,7 +160,9 @@ describe('useExpedition', () => {
     });
 
     expect(kinds(log, 'card_acquired')).toHaveLength(1);
-    expect(hook.result.current.expedition.deckCards).toHaveLength(13);
+    // 強化は置き換えなので、2回呼んでも12枚のまま（2回目は無害）
+    expect(hook.result.current.expedition.deckCards).toHaveLength(12);
+    expect(hook.result.current.expedition.acquired).toEqual([offered[0]]);
   });
 
   it('層1 で敗れると遠征が終わり、層3 未到達として expedition_ended が1回記録される', () => {
