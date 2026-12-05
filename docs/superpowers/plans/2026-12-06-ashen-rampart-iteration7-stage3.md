@@ -16,7 +16,7 @@
 - 時間圧の窓 **`W = 100` tick**（設計書 §6。動かさない）。時間圧＝出現 tick `t` が `[s, s+W)` に入る敵の HP の合計の、`s` を出現 tick のどれかに取ったときの最大値
 - 単調の規則: 各量について「層 n の2本の最小値 ≥ 層 n−1 の2本の最大値」（n=2,3）
 - ステージの id: `narrows`・`dry-creek`（層1）、`quarry`・`raven-valley`（層2）、`castle-town`・`ash-hill`（層3）。名前は 隘路・涸れ沢・石切場・鴉の谷・城下・灰の丘（「（暫定）」を付けない）
-- 台本は設計書 §5 の表のとおり（鴉の谷の北の雑兵3 は 300 tick）
+- 台本は設計書 §5 の表のとおり（鴉の谷の北の雑兵3 は 360 tick。設計書 §7.1）。**各ステージの `waves` は `startTick` の昇順**（予告の `nextWavePreview` は配列の順で次の波を探す）
 - レーンの印: 0＝丸・1＝四角・2＝三角。レーン名は `StageMap.laneNames`
 - ログは **v9**（`ashen-rampart:play-log-v9`）
 - `any`・`dangerouslySetInnerHTML` 禁止。コメント・文言は日本語。コミットのトレーラーは実際に作業したモデルの名義
@@ -67,18 +67,20 @@
 
 ### Task 2: 6ステージの台本と難度の土台
 
-**Files:** Create: `domain/expedition/stage-difficulty.ts`・`stage-difficulty.test.ts`。Modify: `domain/expedition/stage-pool.ts`（`PROVISIONAL_STAGES` を `STAGES` に置き換え）・`stage-pool.test.ts`・`stage-definition.ts`（`demands` を消す）・`domain/combat/enemies.test.ts`（射程持ちのレーンの検査を凍結台本だけに）・`domain/expedition/axis-strategy.ts`（`demands` を読んでいれば消すか、使われていなければファイルごと消す）
+**Files:** Create: `domain/expedition/stage-difficulty.ts`・`stage-difficulty.test.ts`。Modify: `domain/expedition/stage-pool.ts`（`PROVISIONAL_STAGES` を `STAGES` に置き換え）・`stage-pool.test.ts`・`stage-definition.ts`（`demands` を消す）・`domain/combat/enemies.test.ts`（射程持ちのレーンの検査を凍結台本だけに）・`domain/combat/enemies.ts`（docstring の「北レーン専属の3種」を直す）・**`domain/expedition/acquisition.test.ts`・`expedition-state.test.ts`・`domain/combat/run-simulation-collecting.test.ts`**（`PROVISIONAL_STAGES` を import しているので、この Task で `STAGES` に移す）。`axis-strategy.ts` は `demands` を読まず manual の記録が使うので触らない
 
 **Interfaces:**
-- Produces（`stage-difficulty.ts`）: `TIME_PRESSURE_WINDOW_TICKS = 100`、`totalHpOf(waves: readonly WaveDefinition[]): number`、`timePressureOf(waves: readonly WaveDefinition[], windowTicks?: number): number`、`laneCountOf(map: StageMap): number`
+- Produces（`stage-difficulty.ts`）: `TIME_PRESSURE_WINDOW_TICKS = 100`、`timePressureOf(waves: readonly WaveDefinition[], windowTicks?: number): number`、`laneCountOf(map: StageMap): number`。総HP は既存の `totalEnemyHp`（`waves.ts`）を使う（重複して作らない）
 - Produces（`stage-pool.ts`）: `STAGES: readonly StageDefinition[]`（6本・層の順）、`stagesOfTier(tier)` は今のまま
 - `StageDefinition` は `{ id; name; tier; map; waves }`（`demands` なし）
 
 - [ ] **Step 1: 失敗するテストを書く**
-  - `stage-difficulty.test.ts`: 手で数えられる小さな台本で `totalHpOf`・`timePressureOf`（窓の端: `s+W` ちょうどは含まない）を確かめる／`STAGES` の値が設計書 §6 の表と一致（隘路 244・100・1／涸れ沢 192・88・2／石切場 379・194・2／鴉の谷 352・192・2／城下 546・342・3／灰の丘 623・357・2。鴉の谷の雑兵を 300 tick にしても値が同じかを実装で確かめ、違えば表と照らして**止めて報告**）
+  - `stage-difficulty.test.ts`: 手で数えられる小さな台本で `totalHpOf`・`timePressureOf`（窓の端: `s+W` ちょうどは含まない）を確かめる／`STAGES` の値が設計書 §6 の表と一致（隘路 244・100・1／涸れ沢 192・88・2／石切場 379・194・2／鴉の谷 352・192・2／城下 546・342・3／灰の丘 623・357・2。違えば**止めて報告**）
   - 単調の規則を3つの量それぞれで表明（Global Constraints の規則）
   - `stage-pool.test.ts`: 6本・各層2本・id と名前と層が Global Constraints のとおり・各ステージのマップが Task 1 の対応するもの／台本の `laneIndex` がそのマップのレーン数未満／`demands` が型にも値にも無い（`'demands' in stage` が false）
-  - 抽選（`drawStages` など既存の関数）が各層から1本ずつ選び、同じ層の2本を同じ遠征に出さない
+  - 全ステージの `waves` が `startTick` の昇順
+  - 抽選の「各層1本・8通り」は既存の `stage-draw.test.ts` が守っている（新しく書かない。`STAGES` で緑を確かめる）
+  - **`STAGES` の並びは各層で暫定の a→b と同じ添字**（隘路・涸れ沢／石切場・鴉の谷／城下・灰の丘）。シードとステージの対応を保つ（シード 1 → 涸れ沢・2 → 城下・4 と 748559145 → 隘路）。`stage-pool.test` で `drawStages` のこの対応を表明する
 - [ ] **Step 2: 赤を確かめる** — `npx jest src/features/ashen-rampart/domain/expedition src/features/ashen-rampart/domain/combat/enemies.test.ts`
 - [ ] **Step 3: 実装する**。台本は設計書 §5 の表をそのまま（間隔を書いていないものは群れ 1・雑兵 8・俊足 6）。`stage-pool.ts` 冒頭の「暫定」のコメントを本番の説明に直す
 - [ ] **Step 4: 緑を確かめる**（Step 2 と同じ）。`npm run typecheck` の赤は Task 4・5 で直すものが残ってよい（どこが赤かを報告に書く）。`domain/` の中に型エラーが残らないこと
@@ -88,11 +90,11 @@
 
 ### Task 3: 3レーンの印とレーン名（presentation）
 
-**Files:** Modify: `presentation/BoardGrid.tsx`・`RunSummary.tsx`・`wave-preview.ts`（とテスト）・予告を出す呼び出し元（`grep -rn "nextWavePreview" src`）
+**Files:** Modify: `presentation/BoardGrid.tsx`・`RunSummary.tsx`・`wave-preview.ts`・`StartOverlay.tsx`（とテスト）・予告を出す呼び出し元（`ExpeditionView:61`・`RunStatusBar:49`・`useAshenRampartGame:351`）
 
 **Interfaces:** `nextWavePreview(state: Pick<CombatState, 'waves' | 'tick'>, laneNames: readonly string[]): string`。`RunSummary` はレーン名を map から受け取る（props に `laneNames` を足す）。`LaneMark` の `$shape` は `'circle' | 'square' | 'triangle'`（三角は `clip-path: polygon(50% 0, 100% 100%, 0 100%)`）
 
-- [ ] **Step 1: 失敗するテストを書く**: 城下の盤面でレーン0・1・2の道のマスの印が丸・四角・三角（`BoardGrid`）／隘路で予告が「次: 西 …」、城下の中のレーンの敵で「中」（`wave-preview`）／`RunSummary` が `laneNames` の名前で出す／`LANE_LABELS` と `laneIndex % 2` がソースに無い
+- [ ] **Step 1: 失敗するテストを書く**: 城下の盤面でレーン0・1・2の道のマスの印が丸・四角・三角（`LaneMark` に `data-shape` を足して見る）／`nextWavePreview` が隘路で「西 雑兵…」、城下の中のレーンの敵で「中 …」（「次:」は `WavePreviewLine` が付けるので、「次: 西」は `RunStatusBar` か `StageView` の描画で確かめる）／`RunSummary` が `laneNames` で全レーンを列挙する（`RunSummary.tsx:101` の「北 … / 南 …」の決め打ちも直す）／`LANE_LABELS` と `laneIndex % 2` がソースに無い／開始説明が「射程を持つ敵は、経路の脇に置いた守り手も射程内なら壊します」（設計書 §7.1）
 - [ ] **Step 2: 赤を確かめる**
 - [ ] **Step 3: 実装する**
 - [ ] **Step 4: 緑を確かめる**（`BoardGrid`・`RunSummary`・`wave-preview`・`StageView`・`RunStatusBar` のテスト）
@@ -100,12 +102,24 @@
 
 ---
 
+### Task 3b: 構築画面と遠征の帯の予告（設計書 §7.1）
+
+**Files:** Create: `presentation/stage-preview.ts`・`stage-preview.test.ts`。Modify: `DeckBuilder.tsx`（足元の帯の予約した欄）・`ExpeditionView.tsx`（獲得の3択の画面）とテスト
+
+**Interfaces:** `tierPreviewOf(tier: StageTier): string` — 「層1: 隘路 または 涸れ沢（雑兵・俊足・重装・群れ）」のように、その層の2本の名前と、2本の台本に出る敵の種類（`ENEMY_IDS` の順・重複なし）。`stagePreviewOf(stage: StageDefinition): string` — 「次: 石切場（雑兵・群れ・盾衛・俊足）」
+
+- [ ] **Step 1: 失敗するテストを書く**: 2つの関数の文字列（`STAGES` の台本から計算した敵の種類と一致。宣言を書かない）／構築画面の足元の帯に層1 の予告が出る（`DeckBuilder`）／獲得の3択の画面に次のステージの予告が出る（`ExpeditionView`）
+- [ ] **Step 2〜4**: 赤 → 実装 → 緑（対象ファイル）。足元の帯・遠征の帯の高さが変わらない（予約した欄に収める。収まらなければ短い形「層1: 隘路／涸れ沢」に切り替え、止めて報告）
+- [ ] **Step 5: コミット** — `feat(ashen-rampart): 構築画面と獲得の画面に、台本から作った次のステージの予告を出す`
+
+---
+
 ### Task 4: 暫定ステージに依存するテストとシミュレーションを移す
 
 **Files:**
 - Create: `application/simulation/fixtures/provisional-stages.ts`（`PROVISIONAL_STAGES` の台本と `PLAINS_MAP` を `demands` なしで写す。「段階3 で製品から消した暫定ステージ。CI に常駐するテストの場面を保つためだけに残す」とコメント）
-- Modify: `application/simulation/expedition-simulation.ts`・`counterfactual.ts`（`AcquireStrategy` から `nextDemands` を外す。`demandAwareAcquire`・`worstDemandAcquire` など軸を使う獲得戦略を消す）、CI に常駐するシミュレーションのテスト（`expedition-simulation.test`・`expedition-replay.test`・`counterfactual.test`・`counterfactual-confound.test`・`expedition-gate.test`）の既定の獲得戦略を `randomAcquireOf(seededRng)` に
-- Modify: 暫定ステージの id を名指ししている単体テスト（ファイルの地図の前の grep の結果: `record-abandoned-expeditions.test`・`run-simulation-collecting.test`・`acquisition.test`・`expedition-state.test`・`AshenRampartGame.test`・`StageEnemyList.test`・`StageView.test`・`useAshenRampartGame.test`・`useAshenRampartGame.threat.test`・`useExpedition.test`）を新しいステージに移す。場面が新しいステージで作れないもの（例: 射程持ちのいる涸れ沢・城下の6種）は、新しいステージで同じ性質を持つものを選ぶ（城下は今も6種に近いので `castle-town` で6種が出るかを確かめ、出なければ止めて報告）
+- Modify: `application/simulation/expedition-simulation.ts`・`counterfactual.ts`（`AcquireStrategy` から `nextDemands` を外す。`demandAwareAcquire`・`worstDemandAcquire` など軸を使う獲得戦略を消す。`counterfactual.ts` の `record` から `nextDemands` を消す。**反実仮想の既定の獲得戦略は「最後の提示から、実ランで取った札以外の先頭」**（`counterfactual.ts:194` の `worstDemandAcquire` を置き換える）。`counterfactual.test.ts` の軸の戦略の describe（17〜88 行付近）は消す）、CI に常駐するシミュレーションのテスト（`expedition-simulation.test`・`expedition-replay.test`・`counterfactual.test`・`counterfactual-confound.test`・`expedition-gate.test`）の既定の獲得戦略を `randomAcquireOf(createSeededRandom(seed))` に。**獲得戦略は実行のたびに新しく作る**（乱数の状態を共有すると、同じ `args` で2回回して `toEqual` を取る決定性のテストが壊れる）。`expedition-gate.test.ts` の demandAware の腕（82 行・85〜112 行付近）は消すか、random と noAcquire の比較に書き換える
+- Modify: 暫定ステージの id を名指ししている単体テスト、および **`PLAINS_MAP` と遠征（シード）を組み合わせて平原の座標を暗黙に使うテスト**（例 `AshenRampartGame.test.tsx:326` の `laneOf(PLAINS_MAP,0)[3]`。`grep -rn "PLAINS_MAP" src` で遠征を開くテストを洗う）（`record-abandoned-expeditions.test`・`AshenRampartGame.test`・`StageEnemyList.test`・`StageView.test`・`useAshenRampartGame.test`・`useAshenRampartGame.threat.test`・`useExpedition.test`）を新しいステージに移す。場面が新しいステージで作れないもの（例: 射程持ちのいる涸れ沢・城下の6種）は、新しいステージで同じ性質を持つものを選ぶ（城下は今も6種に近いので `castle-town` で6種が出るかを確かめ、出なければ止めて報告）
 - Modify: `demands` に依存する manual の記録（`axis-demand-gate`・`axis-effect-gate`・`axis-knockout-sanity`・`arm-exclusion-pilot`・`expedition-gate-redo`・`stage-demand-audit.retracted`）は冒頭に「段階3（2026-12-06）で `demands` を消したので走らない。過去の測定の記録として残す」と書き、`describe.skip` にする（型エラーにならないよう、消した関数の import は外し、本体は残せる範囲で残す）
 
 - [ ] **Step 1**: `counterfactual-confound.test.ts` など固定シードの場面に依存するテストは、`fixtures/provisional-stages.ts` を `jest.mock` で差し込んで今の場面を保つ。差し込んでも赤なら止めて報告
