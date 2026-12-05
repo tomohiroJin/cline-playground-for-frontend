@@ -17,6 +17,11 @@ export interface StageMap {
   height: number;
   /** 敵の進軍路。各レーンは入口→砦の順に並んだ隣接セル列。終端（砦）は全レーンで共通 */
   lanes: CellPos[][];
+  /**
+   * レーンの名前（`lanes` と同じ順・同じ数）。予告やランの記録でレーンを呼ぶ名前
+   * （反復7 段階3・親設計書 §5.4）。presentation で決め打ちしないためにマップが持つ
+   */
+  laneNames: string[];
   /** 高台: 火力ボーナスを得るセル（経路外） */
   highGround?: CellPos[];
   /** 滞留セル: 敵の移動が遅くなる経路セル */
@@ -105,6 +110,8 @@ export const PLAINS_MAP: StageMap = {
   width: PLAINS_WIDTH,
   height: PLAINS_HEIGHT,
   lanes: [PLAINS_LANE_NORTH, PLAINS_LANE_SOUTH],
+  // 反復7 段階3 でレーン名だけ足した（座標は凍結のまま）
+  laneNames: ['北', '南'],
   // 高台は中央列。両レーンに届く希少枠として奪い合いになる
   highGround: [{ x: 2, y: 3 }, { x: 6, y: 3 }],
   // 滞留は南レーンのみ。レーンの非対称性の中身
