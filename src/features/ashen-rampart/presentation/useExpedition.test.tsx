@@ -35,7 +35,7 @@ const createRecordingLog = (
       records.push(event);
     },
     exportAll: () => ({
-      version: 7,
+      version: 8,
       events: [...preloaded, ...records].map((event) => ({ ...event, at: 0 })),
     }),
   };
@@ -93,20 +93,47 @@ describe('useExpedition', () => {
     ]);
   });
 
-  it('3択から選ぶと card_acquired に選ばなかった札も残り、次のステージが始まる', () => {
+  it('3択から選ぶと card_upgraded に強化した基の id と3択が残り、card_acquired は記録されず、次のステージが始まる', () => {
     const { log, hook } = setup();
     act(() => hook.result.current.settleStage(WIN));
     const offered = [...hook.result.current.expedition.offer];
 
     act(() => hook.result.current.acquire(offered[1]!));
 
-    expect(kinds(log, 'card_acquired')).toEqual([
+    expect(kinds(log, 'card_upgraded')).toEqual([
       expect.objectContaining({ offerIndex: 0, cardId: offered[1], offered }),
     ]);
+    // cardId は基の id（+ の付いた id ではない）
+    expect(offered[1]!.endsWith('+')).toBe(false);
+    expect(log.records.some((e) => (e.kind as string) === 'card_acquired')).toBe(false);
     expect(hook.result.current.expedition.stageIndex).toBe(1);
-    expect(hook.result.current.expedition.deckCards).toHaveLength(13);
+    // 強化は置き換えなので12枚のまま。選んだ名前の札が + になる
+    expect(hook.result.current.expedition.deckCards).toHaveLength(12);
+    expect(hook.result.current.expedition.deckCards).toContain(`${offered[1]}+`);
+    expect(hook.result.current.expedition.deckCards).not.toContain(offered[1]);
     expect(hook.result.current.stageCombat).toBeDefined();
     expect(kinds(log, 'stage_started')[1]).toMatchObject({ stageIndex: 1, tier: 2, life: 12 });
+  });
+
+  it('強化した後に遠征を作り直すと（再挑戦の key 替え）、手札と山札に + が無い', () => {
+    // 再挑戦は AshenRampartGame が ExpeditionView を key で作り直し、構築時の
+    // cards から useExpedition を初期化し直す経路。強化は遠征ごとに戻る
+    const cards = swiftCards();
+    const first = renderHook(() => useExpedition({ cards, seed: SEED, playLog: createRecordingLog() }));
+    act(() => first.result.current.settleStage(WIN));
+    const chosen = first.result.current.expedition.offer[0]!;
+    act(() => first.result.current.acquire(chosen));
+    const upgradedDeck = first.result.current.stageCombat!.deck;
+    // 前提: 1回目の遠征では強化が手札＋山札に写っている
+    expect([...upgradedDeck.hand, ...upgradedDeck.drawPile]).toContain(`${chosen}+`);
+    first.unmount();
+
+    const retried = renderHook(() =>
+      useExpedition({ cards, seed: SEED + 1, playLog: createRecordingLog() })
+    );
+    const { hand, drawPile } = retried.result.current.stageCombat!.deck;
+    expect([...hand, ...drawPile].some((id) => id.endsWith('+'))).toBe(false);
+    expect(retried.result.current.expedition.deckCards).toEqual(PRESET_DECKS.swift!.cards);
   });
 
   it('settleStage を1つの act 内で2回呼んでも例外にならず、決着は1回分だけ進む（PR #211 Fix B）', () => {
@@ -123,7 +150,7 @@ describe('useExpedition', () => {
     expect(kinds(log, 'card_offered')).toHaveLength(1);
   });
 
-  it('acquire を1つの act 内で2回呼んでも例外にならず、card_acquired は1回だけ記録される（PR #211 Fix A）', () => {
+  it('acquire を1つの act 内で2回呼んでも例外にならず、card_upgraded は1回だけ記録される（PR #211 Fix A）', () => {
     // 二重クリック等で acquire が再描画前に2回呼ばれても、2回目は
     // 'offer' 以外のフェーズに対して chooseAcquisition を呼ばないことを確かめる
     const { log, hook } = setup();
@@ -135,8 +162,10 @@ describe('useExpedition', () => {
       hook.result.current.acquire(offered[0]!);
     });
 
-    expect(kinds(log, 'card_acquired')).toHaveLength(1);
-    expect(hook.result.current.expedition.deckCards).toHaveLength(13);
+    expect(kinds(log, 'card_upgraded')).toHaveLength(1);
+    // 強化は置き換えなので、2回呼んでも12枚のまま（2回目は無害）
+    expect(hook.result.current.expedition.deckCards).toHaveLength(12);
+    expect(hook.result.current.expedition.acquired).toEqual([offered[0]]);
   });
 
   it('層1 で敗れると遠征が終わり、層3 未到達として expedition_ended が1回記録される', () => {

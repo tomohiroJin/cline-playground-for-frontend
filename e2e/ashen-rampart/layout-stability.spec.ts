@@ -5,10 +5,14 @@
  * 一時表示（拒否理由・能力表示・溢れ・ライフが減った理由・予告）を操作と時間経過で
  * 起こしながら、盤面と手札の上端を何度も測り、変化が 0px であることを確かめる。
  *
- * 位置は文書座標（top + scrollY）で測る。Playwright のクリックは要素を画面内へ
+ * 盤面は文書座標（top + scrollY）で測る。Playwright のクリックは要素を画面内へ
  * スクロールさせるので、画面座標のままだとスクロールを「動いた」と誤読する。
+ * 手札の帯は、縦1列では画面座標で測る（下の measure のコメント）。
+ *
+ * 寸法は 1280×720 と 360×740（反復7 画面の寸法・設計書 §3.4 の測り方。1280×800 は外した）。
  */
 import { test, expect, type Page } from '@playwright/test';
+import { clickEnemyOnBoard } from './layout-helpers';
 
 /** localStorage のキー（expedition-flow.spec.ts と同じ） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
@@ -26,9 +30,13 @@ const OBSERVE_INTERVAL_MS = 1_000;
 const SETTLE_MS = 300;
 /** 弩砲を置く経路外のセル（北レーンから距離2。弩砲の射程2.4 で北レーンを撃てる） */
 const PLACE_CELL_TEST_ID = 'cell-4-0';
+/** 横並びになる最小の幅（layout-constants.ts の SIDE_BY_SIDE_MIN_WIDTH_PX。E2E は製品の TS を解かないので写す） */
+const SIDE_BY_SIDE_MIN_WIDTH_PX = 1024;
+/** 盤面に雑兵が現れるまでの待ち（実時間。開始の秒読み 90 tick ＝ 9秒を含む） */
+const ENEMY_APPEAR_TIMEOUT_MS = 30_000;
 
 const VIEWPORTS = [
-  { name: '1280x800', width: 1280, height: 800 },
+  { name: '1280x720', width: 1280, height: 720 },
   { name: '360x740', width: 360, height: 740 },
 ] as const;
 
@@ -46,7 +54,7 @@ interface Sample {
 const startExpedition = async (page: Page): Promise<void> => {
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
-    localStorage.removeItem('ashen-rampart:play-log-v7');
+    localStorage.removeItem('ashen-rampart:play-log-v8');
     localStorage.removeItem('ashen-rampart:briefing-seen-v1');
   }, NOTICE_STORAGE_KEY);
   await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
@@ -66,19 +74,26 @@ const startExpedition = async (page: Page): Promise<void> => {
  * 添付JSONの両方で「実際に一時表示が出た」ことを検証できるようにする。
  */
 const measure = async (page: Page, label: string): Promise<Sample> => {
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate((sideBySideMinWidth) => {
     const topOf = (el: Element | null): number =>
       el ? el.getBoundingClientRect().top + window.scrollY : Number.NaN;
+    // 縦1列の手札は sticky なので文書座標はスクロールで変わる。画面座標で測る（設計書 §3.4）。
+    // 横並びは文書がスクロールしないので、どちらで測っても同じ
+    const handTopOf = (el: Element | null): number => {
+      if (!el) return Number.NaN;
+      const top = el.getBoundingClientRect().top;
+      return window.innerWidth >= sideBySideMinWidth ? top + window.scrollY : top;
+    };
     const textOf = (el: Element | null): string => el?.textContent ?? '';
     return {
       board: topOf(document.querySelector('[data-testid="board-wrapper"]')),
-      hand: topOf(document.querySelector('[role="group"][aria-label="手札"]')),
+      hand: handTopOf(document.querySelector('[data-testid="hand-band"]')),
       rejectionLine: textOf(document.querySelector('[data-testid="rejection-line"]')),
       handNotice: textOf(document.querySelector('[data-testid="hand-notice-slot"]')),
       lifeLossReason: textOf(document.querySelector('[data-testid="life-loss-reason-slot"]')),
       dangerSlot: textOf(document.querySelector('[data-testid="danger-slot"]')),
     };
-  });
+  }, SIDE_BY_SIDE_MIN_WIDTH_PX);
   return { label, ...result };
 };
 
@@ -97,7 +112,7 @@ for (const viewport of VIEWPORTS) {
     await startExpedition(page);
     const samples: Sample[] = [await measure(page, '開始直後')];
 
-    // 札を選ぶ（置けるセルの縁取りと、射程の斜線が出る）
+    // 札を選ぶ（置けないセルの網目が出る。射程の斜線は Task 4c で消した）
     await page.getByRole('button', { name: /弩砲 コスト2/ }).click();
     samples.push(await measure(page, '札を選択'));
 
@@ -119,9 +134,13 @@ for (const viewport of VIEWPORTS) {
     await expect(page.getByTestId('inspect-panel')).toBeVisible();
     samples.push(await measure(page, '能力表示'));
 
-    // 凡例から敵の能力表示を開く（設置物の能力表示と交互に開いても枠の高さが
-    // 変わらないことを測る。盾衛は層1 から凡例に出るため、この敵で確かめる）
-    await page.getByRole('button', { name: '盾衛 の能力を見る' }).click();
+    // 盤面の敵から敵の能力表示を開く（設置物の能力表示と交互に開いても枠の高さが
+    // 変わらないことを測る）。凡例はボタンでなくなりステージに出る敵だけになったので、
+    // 層1 の最初の波に必ず出る雑兵を盤面で押す（設計書 §3.3・§7.1）。実時間で進むので、現れるのを待つ
+    await expect(page.getByTestId('board-wrapper').getByRole('img', { name: /雑兵/ }).first()).toBeVisible({
+      timeout: ENEMY_APPEAR_TIMEOUT_MS,
+    });
+    await clickEnemyOnBoard(page, '雑兵');
     await expect(page.getByTestId('enemy-inspect-panel')).toBeVisible();
     samples.push(await measure(page, '敵の能力表示'));
 

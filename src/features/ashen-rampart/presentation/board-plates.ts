@@ -13,16 +13,6 @@ import { getCardDefinition } from '../domain/cards/card-pool';
 import { getUnitVisual, type UnitVisual } from './unit-visual';
 
 /**
- * PlacedReactor と PlacedEmber は cardId を持たない（combat-state.ts）ため、
- * 「炉カードは1種・燠カードは1種」というカードプールの前提に依存する。
- * これは run-summary.ts が撃破の帰属で抱えているのと同じ制約であり、
- * 2種類目を追加した瞬間に静かに誤表示する。そのときはドメインに cardId を
- * 持たせる変更とセットで直すこと。
- */
-const REACTOR_CARD_ID = 'reactor';
-const EMBER_CARD_ID = 'ember-blast';
-
-/**
  * 攻撃塔の実効値（反復7 段階2・設計書 §4.3 #3。持ち越し3回目）
  *
  * 盤面は MAX_CELL_MARKS を使い切っているので、盤面外（BoardInfoSlot の能力表示）に出す。
@@ -92,6 +82,14 @@ const plateOf = (
 };
 
 /**
+ * 乗せたマスに重ねる札の影の台座（画面の寸法の設計書 §3.5.2）
+ *
+ * まだ置いていない札なので状態バーは持たない（statusMax: 0）。見た目は置いた後の台座と同じ。
+ */
+export const ghostPlateOf = (cardId: string, pos: CellPos): PlateModel =>
+  plateOf(cardId, pos, { now: 0, max: 0, suffix: '' });
+
+/**
  * この tick に撃った守り手の index を集める
  *
  * cooldownLeft からの逆算はしない。stepTick は発射時に
@@ -159,9 +157,9 @@ export const buildPlates = (state: CombatState, map?: StageMap): PlateModel[] =>
   });
 
   state.reactors.forEach((reactor) => {
-    const interval = getCardDefinition(REACTOR_CARD_ID).reactor?.intervalTicks ?? 0;
+    const interval = getCardDefinition(reactor.cardId).reactor?.intervalTicks ?? 0;
     plates.push(
-      plateOf(REACTOR_CARD_ID, reactor.pos, {
+      plateOf(reactor.cardId, reactor.pos, {
         now: interval - reactor.ticksToMana,
         max: interval,
         suffix: 'のマナ生成',
@@ -170,10 +168,10 @@ export const buildPlates = (state: CombatState, map?: StageMap): PlateModel[] =>
   });
 
   state.embers.forEach((ember) => {
-    const cooldown = getCardDefinition(EMBER_CARD_ID).ember?.cooldownTicks ?? 0;
+    const cooldown = getCardDefinition(ember.cardId).ember?.cooldownTicks ?? 0;
     plates.push(
       plateOf(
-        EMBER_CARD_ID,
+        ember.cardId,
         ember.pos,
         {
           now: cooldown - ember.cooldownLeft,

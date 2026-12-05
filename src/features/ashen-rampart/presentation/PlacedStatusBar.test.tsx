@@ -8,7 +8,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { PlacedStatusBar } from './PlacedStatusBar';
-import { appliedLengthOf } from './applied-css';
+import { appliedLengthOf, appliedValueOf } from './applied-css';
+import { COLORS } from './theme';
 import { buildPlates } from './board-plates';
 import type { CombatState, PlacedUnit, PlacedTrap, PlacedReactor, PlacedEmber } from '../domain/combat/combat-state';
 import { createCombatState } from '../domain/combat/combat-state';
@@ -100,5 +101,15 @@ describe('PlacedStatusBar', () => {
     )[0];
     const { container } = render(<PlacedStatusBar plate={plate} columns={9} rows={7} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('守り手の HP バーには暗い縁（outline 1px・COLORS.dominant）が付く（草原の上で読めるように）', () => {
+    // outline は高さに数えられないので、バーの位置と大きさは変わらない
+    const plate = buildPlates(
+      stateWith({ units: [{ cardId: 'arrow-tower', pos: { x: 1, y: 1 }, hp: 5, maxHp: 8, cooldownLeft: 0 }] })
+    )[0];
+    render(<PlacedStatusBar plate={plate} columns={9} rows={7} />);
+    expect(appliedValueOf(screen.getByRole('progressbar'), 'outline')).toBe(`1px solid ${COLORS.dominant}`);
+    expect(appliedValueOf(screen.getByRole('progressbar'), 'height')).toBe('3px');
   });
 });

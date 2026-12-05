@@ -7,10 +7,15 @@ import { StageView, SETTLE_TO_OFFER_LABEL, SETTLE_TO_SUMMARY_LABEL } from './Sta
 import { PLAINS_MAP } from '../domain/board/stage-map';
 import { PRESET_DECKS, getCardDefinition } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
-import type { CombatState } from '../domain/combat/combat-state';
+import type { ActiveEnemy, CombatState } from '../domain/combat/combat-state';
 import { startExpedition, startStage } from '../application/use-cases/start-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { TICK_INTERVAL_MS } from './useAshenRampartGame';
+import { createCombatState } from '../domain/combat/combat-state';
+import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
+import { enemyReachCells } from '../domain/combat/enemy-reach';
+import { offPathCells, type CellPos } from '../domain/board/stage-map';
+import { appliedValueOf } from './applied-css';
 
 const expedition = startExpedition([...PRESET_DECKS.swift!.cards], 42, createSeededRandom);
 const initial = startStage(expedition, createSeededRandom);
@@ -33,8 +38,21 @@ const renderStage = (initialState: CombatState, isFinalStage: boolean) => {
   return onSettled;
 };
 
+/** 勝って決着した状態。ゲームループは outcome !== 'playing' では回らないので、開いた時点で決着パネルが出る */
+const wonState: CombatState = { ...initial, outcome: 'won' };
+
 /** 1 tick 進めれば決着するよう、ライフ0・進行中の状態を作る（stepTick が敗北を確定させる） */
 const aboutToLose = (): CombatState => ({ ...initial, life: 0 });
+
+/**
+ * jsdom は window.scrollTo を実装しておらず、StageView のマウント時の先頭戻しで
+ * 「Not implemented」を出す。setupTests.ts は全テストに効くので触らず、ここで止める
+ */
+let scrollToSpy: jest.SpyInstance;
+beforeEach(() => {
+  scrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+});
+afterEach(() => scrollToSpy.mockRestore());
 
 describe('StageView', () => {
   beforeEach(() => {
@@ -89,9 +107,8 @@ describe('StageView', () => {
   });
 
   it('最終ステージでなければ、勝って決着した状態で開くと「獲得へ進む」が出て、押すと残ライフつきで onSettled が呼ばれる（Minor 1）', () => {
-    // outcome を最初から 'won' にしておく。ゲームループは outcome !== 'playing' では
+    // outcome を最初から 'won' にしておく（wonState）。ゲームループは outcome !== 'playing' では
     // 回らない（useAshenRampartGame.ts）ため、tick を進めずとも決着パネルが即座に出る
-    const wonState: CombatState = { ...initial, outcome: 'won' };
     const onSettled = renderStage(wonState, false);
 
     expect(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL })).toBeInTheDocument();
@@ -100,11 +117,66 @@ describe('StageView', () => {
   });
 
   it('最終ステージで勝って決着した状態で開くと「遠征の結果へ」が出る（Minor 1）', () => {
-    const wonState: CombatState = { ...initial, outcome: 'won' };
     renderStage(wonState, true);
 
     expect(screen.getByRole('button', { name: SETTLE_TO_SUMMARY_LABEL })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SETTLE_TO_OFFER_LABEL })).not.toBeInTheDocument();
+  });
+});
+
+describe('戦闘画面の骨組み（画面の寸法の設計書 §3.2）', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('上の帯・盤面の側・情報の列・手札の帯の順に並ぶ', () => {
+    renderStage(initial, false);
+    const screenEl = screen.getByTestId('ashen-rampart-layout');
+    const order = Array.from(screenEl.querySelectorAll('[data-testid]'))
+      .map((el) => el.getAttribute('data-testid'))
+      .filter((id) => ['battle-top-band', 'board-side', 'info-column', 'hand-band'].includes(id ?? ''));
+    expect(order).toEqual(['battle-top-band', 'board-side', 'info-column', 'hand-band']);
+  });
+
+  it('遠征の帯は上の帯の中に描かれる', () => {
+    renderStage(initial, false);
+    expect(within(screen.getByTestId('battle-top-band')).getByText('帯のテスト')).toBeInTheDocument();
+  });
+
+  it('情報の列は DOM で 予告 → 敵 → 続き → 理由 → 拒否理由 の順', () => {
+    renderStage(initial, false);
+    const column = screen.getByTestId('info-column');
+    const ids = Array.from(column.children).map((el) => el.getAttribute('data-testid'));
+    expect(ids).toEqual(['info-preview', 'info-enemies', 'info-more-below', 'life-loss-reason-slot', 'board-info-slot']);
+  });
+
+  it('このステージの敵の一覧は敵の欄の中にある', () => {
+    renderStage(initial, false);
+    expect(
+      within(screen.getByTestId('info-enemies')).getByRole('list', { name: 'このステージの敵' })
+    ).toBeInTheDocument();
+  });
+
+  it('決着の表示は盤面の枠の子として描かれる', () => {
+    renderStage(wonState, false);
+    const wrapper = screen.getByTestId('board-wrapper');
+    expect(within(wrapper).getByRole('button', { name: /獲得へ進む|遠征の結果へ/ })).toBeInTheDocument();
+  });
+
+  it('マウント時に文書の先頭へ戻す（デッキ構成のスクロール位置を持ち越さない）', () => {
+    const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    renderStage(initial, false);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
+  it('低い画面の案内を2種類とも持つ（出し分けは CSS。E2E で測る）', () => {
+    renderStage(initial, false);
+    const hint = screen.getByTestId('low-screen-hint');
+    expect(hint).toHaveTextContent('画面を縦にすると盤面と手札を同時に見られます');
+    expect(hint).toHaveTextContent('ウィンドウの高さを 500px 以上にすると盤面と手札を同時に見られます');
   });
 });
 
@@ -115,21 +187,33 @@ describe('敵の能力表示の結線（反復7 段階2・§4.3 #4）', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('凡例の「盾衛 の能力を見る」を押すと、盤面の下の枠に盾衛の能力表示が出て、もう一度押すと閉じる', () => {
-    renderStage(initial, false);
-    const button = screen.getByRole('button', { name: '盾衛 の能力を見る' });
+  it('札を選ばずに盾衛のいるセルをタップすると、盤面の下の枠に盾衛の能力表示が出て、もう一度タップすると閉じる', () => {
+    // 凡例のボタンは無くした（画面の寸法の設計書 §3.3）。敵の能力表示の入口は盤面の敵セルだけ。
+    // 北レーンは y=2 を x=0→8 へ進む。progress 2.2 はセル (2,2)（enemy-at-cell.test.ts）
+    const warden: ActiveEnemy = {
+      id: 1, enemyId: 'warden', hp: 45, maxHp: 45, progress: 2.2, spawnTick: 0,
+      laneIndex: 0, alive: true, leaked: false, groundedUntilTick: 0,
+    };
+    renderStage({ ...initial, enemies: [warden] }, false);
+    const cell = screen.getByTestId('cell-2-2');
 
-    fireEvent.click(button);
+    fireEvent.click(cell);
 
     const slot = screen.getByTestId('board-info-slot');
     expect(slot).toHaveTextContent('敵 盾衛');
     expect(slot).toHaveTextContent('装甲4');
-    expect(button).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.click(button);
+    fireEvent.click(cell);
 
     expect(screen.queryByTestId('enemy-inspect-panel')).not.toBeInTheDocument();
-    expect(button).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('このステージの敵の一覧が出て、凡例のボタンは無い', () => {
+    renderStage(initial, false);
+
+    expect(screen.getByRole('list', { name: 'このステージの敵' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: '敵の凡例' })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /の能力を見る/ })).toHaveLength(0);
   });
 
   it('札を選んだまま再点火できる燠火をタップしても、能力表示に「クリックで再点火」は出ない（isDuringCardSelection の配線）', () => {
@@ -140,7 +224,7 @@ describe('敵の能力表示の結線（反復7 段階2・§4.3 #4）', () => {
     const emberPos = { x: 1, y: 1 };
     const stateWithEmber: CombatState = {
       ...initial,
-      embers: [{ pos: emberPos, cooldownLeft: 0 }],
+      embers: [{ cardId: 'ember-blast', pos: emberPos, cooldownLeft: 0 }],
     };
     renderStage(stateWithEmber, false);
 
@@ -167,5 +251,189 @@ describe('敵の能力表示の結線（反復7 段階2・§4.3 #4）', () => {
     const slot = screen.getByTestId('board-info-slot');
     expect(within(slot).getByTestId('inspect-panel')).toBeInTheDocument();
     expect(within(slot).queryByText('クリックで再点火')).not.toBeInTheDocument();
+  });
+});
+
+describe('置けないセルの結線（画面の寸法の設計書 §3.5）', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('魔力炉の配置待ちの間は、描画で「ここに置ける」が0個になり、砦以外のセルすべてに網目が付く', () => {
+    // visiblePlaceableCells / blockedCells の配線（StageView.tsx）が game.placeableCells に戻る・
+    // 渡し忘れると、このテストは赤になる
+    const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+    const state = createCombatState(
+      { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
+      castleTown.waves
+    );
+    renderStage(state, false);
+    const selectReactor = () => fireEvent.click(screen.getAllByRole('button', { name: /コスト/ })[0]!);
+    const blockedCount = () => document.querySelectorAll('[data-blocked="true"]').length;
+    const openCells = () => screen.queryAllByRole('button', { name: /ここに置ける/ });
+
+    // 配置待ちになる前: 置けるセルも網目もある（空虚にしない）
+    selectReactor();
+    expect(openCells().length).toBeGreaterThan(0);
+    expect(blockedCount()).toBeGreaterThan(0);
+
+    fireEvent.click(openCells()[0]!);
+    act(() => {
+      jest.advanceTimersByTime(TICK_INTERVAL_MS);
+    });
+    selectReactor();
+
+    expect(openCells()).toHaveLength(0);
+    expect(blockedCount()).toBe(PLAINS_MAP.width * PLAINS_MAP.height - 1);
+  });
+});
+
+describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  /** 涸れ沢（暫定）。射程持ちの敵がいて、射程の届く経路外がある */
+  const dryRavine = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t1-b')!;
+  const reach = (): CellPos[] => enemyReachCells(PLAINS_MAP, dryRavine.waves);
+  const ravineState = (hand: string[], placed: Partial<Pick<CombatState, 'units' | 'reactors'>> = {}): CombatState => ({
+    ...createCombatState({ drawPile: ['ballista', 'ballista'], hand, graveyard: [] }, dryRavine.waves),
+    ...placed,
+  });
+  const ballistaAt = (pos: CellPos) => {
+    const hp = getCardDefinition('ballista').tower!.hp;
+    return { cardId: 'ballista', pos, hp, maxHp: hp, cooldownLeft: 0 };
+  };
+  /** 手札の index 番目の札のボタン（手札の並び順） */
+  const cardButton = (index: number) => screen.getAllByRole('button', { name: /コスト/ })[index]!;
+  const cellAt = (pos: CellPos) => screen.getByTestId(`cell-${pos.x}-${pos.y}`);
+  const ghosts = () => screen.queryAllByTestId('placement-ghost');
+  const hints = () => screen.queryAllByTestId('placement-reach-hint');
+  const outsideReach = (): CellPos => {
+    const outside = offPathCells(PLAINS_MAP).find((cell) => !reach().some((r) => r.x === cell.x && r.y === cell.y));
+    if (!outside) throw new Error('前提が壊れています: 射程外の経路外がありません');
+    return outside;
+  };
+  const fort: CellPos = { x: 8, y: 3 };
+
+  it('前提: 涸れ沢には射程の届く経路外がある', () => {
+    expect(reach().length).toBeGreaterThan(0);
+  });
+
+  it('弩砲を選んで射程内の経路外に乗せると影と知らせ、射程外の経路外では影だけ、砦ではどちらも無い', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    fireEvent.click(cardButton(0));
+
+    fireEvent.pointerEnter(cellAt(reach()[0]!));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(1);
+    fireEvent.pointerLeave(cellAt(reach()[0]!));
+
+    fireEvent.pointerEnter(cellAt(outsideReach()));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(0);
+    fireEvent.pointerLeave(cellAt(outsideReach()));
+
+    fireEvent.pointerEnter(cellAt(fort));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('弩砲を選んで道のマスに乗せても、白い点線の枠と札の絵が出る（道に置けることを伝える）', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    fireEvent.click(cardButton(0));
+    const road = cellAt({ x: 1, y: 2 });
+    expect(road).toHaveAttribute('data-path', 'true');
+
+    fireEvent.pointerEnter(road);
+    expect(ghosts()).toHaveLength(1);
+    expect(screen.getAllByTestId('placement-frame')).toHaveLength(1);
+    expect(screen.getByTestId('placement-art').querySelector('svg[data-art="ballista"]')).not.toBeNull();
+  });
+
+  it('魔力炉を選んで射程内の経路外に乗せると、影は出るが知らせは出ない（知らせは守り手だけ）', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    fireEvent.click(cardButton(1));
+
+    fireEvent.pointerEnter(cellAt(reach()[0]!));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('選択を外すと乗せても影は出ない。選び直して一時停止しても影は出ない', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    const target = cellAt(outsideReach());
+
+    fireEvent.click(cardButton(0));
+    fireEvent.pointerEnter(target);
+    // 空虚にしないため、選択中は影が出ていることを先に表明する
+    expect(ghosts()).toHaveLength(1);
+    fireEvent.pointerLeave(target);
+
+    fireEvent.click(cardButton(0));
+    fireEvent.pointerEnter(target);
+    expect(ghosts()).toHaveLength(0);
+    fireEvent.pointerLeave(target);
+
+    fireEvent.click(cardButton(0));
+    fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+    fireEvent.pointerEnter(target);
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('弩砲を選んでも盤面のどのセルにも斜線が無く、盤面の下の枠は導線のまま', () => {
+    renderStage(ravineState(['ballista', 'reactor']), false);
+    fireEvent.click(cardButton(0));
+
+    // 空虚にしないため、射程のセルが「敵の射程内」と読まれている（選択が効いている）ことを先に表明する
+    expect(cellAt(reach()[0]!)).toHaveAttribute('data-threatened', 'true');
+    const cells = Array.from(document.querySelectorAll('[data-testid^="cell-"]'));
+    expect(cells.length).toBe(PLAINS_MAP.width * PLAINS_MAP.height);
+    cells.forEach((cell) => {
+      expect(appliedValueOf(cell, 'background') ?? '').not.toContain('repeating-linear-gradient');
+    });
+    expect(screen.getByTestId('inspect-hint')).toBeInTheDocument();
+    expect(screen.queryByTestId('stripe-legend')).not.toBeInTheDocument();
+  });
+
+  it('射程内の経路外に置いた弩砲を、札を選ばずにタップすると能力表示に「敵の射程内」が出る。選んで外した後も、もう一度タップすれば出る', () => {
+    const target = reach()[0]!;
+    renderStage(ravineState(['ballista', 'reactor'], { units: [ballistaAt(target)] }), false);
+    const slot = () => screen.getByTestId('board-info-slot');
+
+    fireEvent.click(screen.getByTestId(`cell-${target.x}-${target.y}`));
+    expect(within(slot()).getByTestId('inspect-panel')).toBeInTheDocument();
+    expect(within(slot()).getByText('敵の射程内')).toBeInTheDocument();
+
+    // 弩砲を選んで外すと能力表示は閉じる（selectCard）ので、そのセルをもう一度タップする
+    fireEvent.click(cardButton(0));
+    fireEvent.click(cardButton(0));
+    expect(screen.queryByTestId('inspect-panel')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(`cell-${target.x}-${target.y}`));
+    expect(within(slot()).getByTestId('inspect-panel')).toBeInTheDocument();
+    expect(within(slot()).getByText('敵の射程内')).toBeInTheDocument();
+  });
+
+  it('射程外の経路外に置いた弩砲・射程内のセルに置いた魔力炉をタップすると、能力表示は開くが「敵の射程内」は出ない', () => {
+    const inside = reach()[0]!;
+    const outside = offPathCells(PLAINS_MAP).find((cell) => !reach().some((r) => r.x === cell.x && r.y === cell.y));
+    expect(outside).toBeDefined();
+    renderStage(
+      ravineState(['ballista'], { units: [ballistaAt(outside!)], reactors: [{ cardId: 'reactor', pos: inside, ticksToMana: 10 }] }),
+      false
+    );
+    const slot = () => screen.getByTestId('board-info-slot');
+
+    fireEvent.click(screen.getByTestId(`cell-${outside!.x}-${outside!.y}`));
+    expect(within(slot()).getByTestId('inspect-panel')).toHaveTextContent('弩砲');
+    expect(within(slot()).queryByText('敵の射程内')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(`cell-${inside.x}-${inside.y}`));
+    expect(within(slot()).getByTestId('inspect-panel')).toHaveTextContent('魔力炉');
+    expect(within(slot()).queryByText('敵の射程内')).not.toBeInTheDocument();
   });
 });

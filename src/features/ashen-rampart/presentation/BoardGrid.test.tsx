@@ -5,14 +5,15 @@
  * （S1 の教訓: aria-label だけを見るテストは描画の潰れを検出できなかった）。
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { BoardGrid, MAX_CELL_MARKS } from './BoardGrid';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { BoardGrid, MAX_CELL_MARKS, REACH_HINT_TEXT } from './BoardGrid';
+import { getUnitVisual, roleLabelOf } from './unit-visual';
 import { PLAINS_MAP, allPathCells, laneOf } from '../domain/board/stage-map';
 import { createCombatState } from '../domain/combat/combat-state';
 import { PLAINS_WAVES } from '../domain/combat/waves';
 import { createDeck } from '../domain/cards/deck';
-import { appliedValueOf } from './applied-css';
-import { BOARD_COLORS, PLACEABLE_HALO_PX } from './board-colors';
+import { appliedCssOf, appliedLengthOf, appliedValueOf } from './applied-css';
+import { BLOCKED_HATCH_ANGLE_DEG, BLOCKED_SHADE_COLOR, BOARD_COLORS } from './board-colors';
 import { COLORS } from './theme';
 
 const emptyState = createCombatState({ drawPile: [], hand: [], graveyard: [] }, PLAINS_WAVES);
@@ -37,7 +38,7 @@ describe('BoardGrid', () => {
       />
     );
     expect(screen.getByRole('button', { name: /0,2 経路/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /1,1 設置可/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /1,1 経路外/ })).toBeInTheDocument();
   });
 
   it('高台と滞留が示される', () => {
@@ -50,7 +51,7 @@ describe('BoardGrid', () => {
         onCellClick={jest.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: /2,3 設置可 高台/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /2,3 経路外 高台/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /4,5 経路 滞留/ })).toBeInTheDocument();
   });
 
@@ -64,8 +65,8 @@ describe('BoardGrid', () => {
         onCellClick={jest.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: /1,1 設置可 ここに置ける/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /2,1 設置可 ここに置ける/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /1,1 経路外 ここに置ける/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /2,1 経路外 ここに置ける/ })).toBeNull();
   });
 
   it('セルをクリックすると座標が渡る', () => {
@@ -79,7 +80,7 @@ describe('BoardGrid', () => {
         onCellClick={onCellClick}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /1,1 設置可 ここに置ける/ }));
+    fireEvent.click(screen.getByRole('button', { name: /1,1 経路外 ここに置ける/ }));
     expect(onCellClick).toHaveBeenCalledWith({ x: 1, y: 1 });
   });
 
@@ -97,7 +98,7 @@ describe('BoardGrid', () => {
         onCellClick={jest.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: /1,1 設置可 攻撃塔 弓兵/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /1,1 経路外 攻撃塔 弓兵/ })).toBeInTheDocument();
   });
 
   it('設置済みのセルではレーン印と進行方向の矢印を隠す（情報量の上限）', () => {
@@ -120,10 +121,9 @@ describe('BoardGrid', () => {
       units: [{ cardId: 'arrow-tower', pos: { x: 1, y: 2 }, hp: 8, maxHp: 8, cooldownLeft: 0 }],
     };
     render(<BoardGrid {...defaultProps} state={withUnit} />);
-    // 1マスあたりの印を、設計の数え方（形 + 文字 + バー = 3）と同じ粒度で数える。
-    // 台座は形（data-mark="shape"）と文字（data-mark="glyph"）の2ノードなので、
-    // 通過値はちょうど 3 になり緩みが無い（最終レビュー指摘I-4）。
-    // レーン印と矢印の抑制が外れると 3 + 2 = 5 になり、この検証が落ちる。
+    // 1マスあたりの印を数える。台座は札の絵（data-mark="art"）1つ、
+    // 状態バーが1つで、ちょうど 2（見た目の作り直しで形と文字が絵1つになった）。
+    // MAX_CELL_MARKS は 3 のまま。レーン印と矢印の抑制が外れると 2 + 2 = 4 で上限を超える。
     screen.getAllByTestId(/^unit-plate-/).forEach((plate) => {
       const pos = plate.getAttribute('data-testid')!.replace('unit-plate-', '');
       const [x, y] = pos.split('-');
@@ -132,8 +132,8 @@ describe('BoardGrid', () => {
         plate.querySelectorAll('[data-mark]').length +
         (screen.queryByTestId(`unit-status-${pos}`) ? 1 : 0) +
         cell.querySelectorAll('[data-mark]').length;
-      // 上限ちょうどを使い切っていることも確認する（数え漏らしで緩く通らないように）
-      expect(markCount).toBe(MAX_CELL_MARKS);
+      // 数え漏らしで緩く通らないよう、ちょうどの値も確認する
+      expect(markCount).toBe(2);
       expect(markCount).toBeLessThanOrEqual(MAX_CELL_MARKS);
     });
   });
@@ -191,7 +191,7 @@ describe('BoardGrid', () => {
     expect(container.querySelectorAll('[data-effect="shot"]')).toHaveLength(1);
   });
 
-  it('経路外のマスはすべて設置可と読める（設置スロットの制約は反復3で廃止）', () => {
+  it('経路外のマスはすべて経路外と読める（設置スロットの制約は反復3で廃止）', () => {
     render(
       <BoardGrid
         map={PLAINS_MAP}
@@ -202,8 +202,8 @@ describe('BoardGrid', () => {
       />
     );
     // (0,0) はかつて設置スロットの制約（経路から距離1.5以内）で「城壁の外」だったが、
-    // buildSlots 廃止により経路外は一律「設置可」になった
-    expect(screen.getByLabelText(/^0,0 設置可/)).toBeInTheDocument();
+    // buildSlots 廃止により経路外は一律「経路外」になった
+    expect(screen.getByLabelText(/^0,0 経路外/)).toBeInTheDocument();
   });
 });
 
@@ -242,23 +242,38 @@ describe('2レーンの盤面', () => {
 });
 
 describe('道と置ける場所の見分け（反復7 段階2・設計書 §4.0 b）', () => {
-  it('経路セルは経路の色と縁、経路外セルは経路外の色で描かれる（実際に効いている CSS を読む）', () => {
+  it('地面の SVG（board-terrain）が盤面の最初の子に敷かれる', () => {
     render(<BoardGrid {...defaultProps} />);
-    const pathCell = screen.getByTestId('cell-0-2');
-    const slotCell = screen.getByTestId('cell-1-1');
+    const terrain = screen.getByTestId('board-terrain');
 
-    expect(appliedValueOf(pathCell, 'background')).toBe(BOARD_COLORS.path);
-    expect(appliedValueOf(pathCell, 'border')).toBe(`1px solid ${BOARD_COLORS.pathEdge}`);
-    expect(appliedValueOf(slotCell, 'background')).toBe(BOARD_COLORS.slot);
+    expect(terrain.parentElement?.firstElementChild).toBe(terrain);
+    expect(terrain.parentElement).toBe(screen.getByTestId('cell-0-0').parentElement);
   });
 
-  it('置けるセルは琥珀の縁取りの内側に暗い縁を持つ', () => {
-    render(<BoardGrid {...defaultProps} placeableCells={[{ x: 0, y: 2 }]} />);
-    const cell = screen.getByTestId('cell-0-2');
+  it('経路のセルも経路外のセルも背景は透明（下の地面の SVG を見せる。実際に効いている CSS を読む）', () => {
+    render(<BoardGrid {...defaultProps} />);
 
-    expect(appliedValueOf(cell, 'box-shadow')).toBe(
-      `inset 0 0 0 ${PLACEABLE_HALO_PX}px ${BOARD_COLORS.placeableHalo}`
-    );
+    expect(appliedValueOf(screen.getByTestId('cell-0-2'), 'background')).toBe('transparent');
+    expect(appliedValueOf(screen.getByTestId('cell-1-1'), 'background')).toBe('transparent');
+  });
+
+  it('セルの枠線は経路でも経路外でも薄い黒の 1px', () => {
+    render(<BoardGrid {...defaultProps} />);
+
+    expect(appliedValueOf(screen.getByTestId('cell-0-2'), 'border')).toBe('1px solid rgba(0,0,0,0.18)');
+    expect(appliedValueOf(screen.getByTestId('cell-1-1'), 'border')).toBe('1px solid rgba(0,0,0,0.18)');
+  });
+
+  it('レーン印と進行方向の矢印は暗い色（dominant）で描く（明るい道の上で読める）', () => {
+    render(<BoardGrid {...defaultProps} />);
+    const pathCell = screen.getByTestId('cell-0-2');
+    const lane = pathCell.querySelector('[data-mark="lane"]');
+    const arrow = pathCell.querySelector('[data-mark="arrow"]');
+
+    expect(lane).not.toBeNull();
+    expect(arrow).not.toBeNull();
+    expect(appliedValueOf(lane as HTMLElement, 'background')).toBe(COLORS.dominant);
+    expect(appliedValueOf(arrow as HTMLElement, 'color')).toBe(COLORS.dominant);
   });
 
   it('敵マーカーは背景色で縁取られる（明るい経路の上でも輪郭が溶けない）', () => {
@@ -274,27 +289,256 @@ describe('道と置ける場所の見分け（反復7 段階2・設計書 §4.0 
   });
 });
 
-describe('敵の射程の色調（反復7 段階2・設計書 §4.3 #5）', () => {
-  it('射程内の経路外セルは斜線を持ち、読み上げにも「敵の射程内」が入る', () => {
+describe('敵の射程の色調（反復7 段階2・設計書 §4.3 #5 → 画面の寸法 §3.5.2）', () => {
+  it('射程内の経路外セルは斜線を描かず（透明で地面のまま）、読み上げには「敵の射程内」が残る', () => {
     render(
-      <BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} threatenedCells={[{ x: 1, y: 1 }]} />
+      <BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} reachHintCells={[{ x: 1, y: 1 }]} />
     );
     const cell = screen.getByTestId('cell-1-1');
 
     expect(cell).toHaveAttribute('data-threatened', 'true');
-    expect(cell).toHaveAccessibleName(/1,1 設置可 ここに置ける 敵の射程内/);
-    expect(appliedValueOf(cell, 'background')).toContain(BOARD_COLORS.rangeStripe);
+    expect(cell).toHaveAccessibleName(/1,1 経路外 ここに置ける 敵の射程内/);
+    const background = (appliedValueOf(cell, 'background') ?? '').trim().toLowerCase();
+    expect(background).toBe('transparent');
+    expect(background).not.toContain('repeating-linear-gradient');
   });
 
-  it('射程外のセルと経路セルには斜線を付けない', () => {
-    // cell-0-2 は経路セル（PLAINS_MAP の北レーン起点）。threatenedCells に含めても、
+  it('射程外のセルと経路セルは「敵の射程内」と読まれない', () => {
+    // cell-0-2 は経路セル（PLAINS_MAP の北レーン起点）。reachHintCells に含めても、
     // 経路は「置いて塞ぐ場所」なので射程の警告の対象外にする（BoardGrid.tsx の !isPath 節）
-    render(<BoardGrid {...defaultProps} threatenedCells={[{ x: 0, y: 2 }]} />);
+    render(<BoardGrid {...defaultProps} reachHintCells={[{ x: 0, y: 2 }]} />);
 
     expect(screen.getByTestId('cell-1-1')).toHaveAttribute('data-threatened', 'false');
     const pathCell = screen.getByTestId('cell-0-2');
-    expect(appliedValueOf(pathCell, 'background')).toBe(BOARD_COLORS.path);
+    expect(appliedValueOf(pathCell, 'background')).toBe('transparent');
     expect(pathCell).toHaveAttribute('data-threatened', 'false');
     expect(pathCell).not.toHaveAccessibleName(/敵の射程内/);
+  });
+});
+
+describe('乗せたマスの影と射程の知らせ（§3.5.2）', () => {
+  const fort = { x: 8, y: 3 };
+  const ghostProps = {
+    ...defaultProps,
+    placeableCells: [{ x: 0, y: 0 }, { x: 0, y: 1 }],
+    reachHintCells: [{ x: 0, y: 1 }],
+    blockedCells: [fort],
+  };
+  const ghosts = () => screen.queryAllByTestId('placement-ghost');
+  const hints = () => screen.queryAllByTestId('placement-reach-hint');
+
+  it('置けるマスにマウスを乗せると札の影が1つ出て、離すと消える', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(1);
+    expect(ghosts()[0]).toHaveAttribute('data-x', '0');
+    expect(ghosts()[0]).toHaveAttribute('data-y', '0');
+
+    fireEvent.pointerLeave(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('キーボードで焦点を当てても影が出て、焦点が外れると消える', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.focus(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(1);
+
+    fireEvent.blur(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('網目のマス（砦）と置けるセルに無いマスでは、影も知らせも出ない', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-8-3'));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+
+    fireEvent.pointerEnter(screen.getByTestId('cell-5-1'));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('札を選んでいなければ（placingCardId が無い）どのマスでも影は出ない', () => {
+    render(<BoardGrid {...ghostProps} />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(0);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('射程内の置けるマスでは影と「射程内：置けるが削られる」の知らせが出る。射程外では知らせは出ない', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(1);
+    expect(hints()[0]).toHaveTextContent(REACH_HINT_TEXT);
+    expect(REACH_HINT_TEXT).toBe('射程内：置けるが削られる');
+
+    fireEvent.pointerLeave(screen.getByTestId('cell-0-1'));
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+    expect(ghosts()).toHaveLength(1);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('射程内でも置けないマスでは、影も知らせも出ない（知らせの条件は影の条件を含む）', () => {
+    render(
+      <BoardGrid
+        {...ghostProps}
+        placingCardId="ballista"
+        reachHintCells={[{ x: 0, y: 1 }, { x: 1, y: 1 }]}
+        blockedCells={[fort, { x: 1, y: 1 }]}
+      />
+    );
+    fireEvent.pointerEnter(screen.getByTestId('cell-1-1'));
+    expect(ghosts()).toHaveLength(0);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it('知らせは一番上の行では下に、それ以外では上に出る（data-side）', () => {
+    const { unmount } = render(
+      <BoardGrid
+        {...ghostProps}
+        placingCardId="ballista"
+        placeableCells={[{ x: 3, y: 0 }]}
+        reachHintCells={[{ x: 3, y: 0 }]}
+      />
+    );
+    fireEvent.pointerEnter(screen.getByTestId('cell-3-0'));
+    expect(hints()[0]).toHaveAttribute('data-side', 'below');
+    unmount();
+
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+    expect(hints()[0]).toHaveAttribute('data-side', 'above');
+  });
+
+  it.each([
+    [0, 'start'],
+    [8, 'end'],
+    [4, 'center'],
+  ])('知らせの横の揃え: x=%i は %s（盤面の外にはみ出さない）', (x, align) => {
+    const pos = { x, y: 1 };
+    render(
+      <BoardGrid {...ghostProps} placingCardId="ballista" placeableCells={[pos]} reachHintCells={[pos]} />
+    );
+    fireEvent.pointerEnter(screen.getByTestId(`cell-${x}-1`));
+    expect(hints()[0]).toHaveAttribute('data-align', align);
+  });
+
+  it('乗せた表示の層は押せない。知らせも押せない（実際に効いている CSS を読む）', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+    expect(appliedValueOf(ghosts()[0]!, 'pointer-events')).toBe('none');
+    expect(appliedValueOf(hints()[0]!, 'pointer-events')).toBe('none');
+  });
+
+  describe('白い点線の枠と札の絵（見た目の作り直しの計画 Task 6）', () => {
+    it('置けるマスに乗せると、白い点線の枠（placement-frame）が1つ出る', () => {
+      render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+      const frames = within(ghosts()[0]!).getAllByTestId('placement-frame');
+      expect(frames).toHaveLength(1);
+      const border = appliedValueOf(frames[0]!, 'border') ?? '';
+      expect(border).toContain('dashed');
+      expect(border).toContain('3px');
+      expect(border).toContain('rgba(255, 255, 255, 0.9)');
+    });
+
+    it('枠は乗せたマスの位置（マスの内側 4%）に置かれる', () => {
+      render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-0-1'));
+      const frame = screen.getByTestId('placement-frame');
+      const left = appliedLengthOf(frame, 'left');
+      const top = appliedLengthOf(frame, 'top');
+      const width = appliedLengthOf(frame, 'width');
+      const height = appliedLengthOf(frame, 'height');
+      const cellW = 100 / PLAINS_MAP.width;
+      const cellH = 100 / PLAINS_MAP.height;
+      expect(left).toBeCloseTo(cellW * 0.04, 3);
+      expect(top).toBeCloseTo(cellH * (1 + 0.04), 3);
+      expect(width).toBeCloseTo(cellW * 0.92, 3);
+      expect(height).toBeCloseTo(cellH * 0.92, 3);
+    });
+
+    it('札の絵の層は不透明度 0.75 で、影の層全体を 0.5 で薄めない（枠は薄めない）', () => {
+      render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+      const ghost = ghosts()[0]!;
+      expect(appliedValueOf(ghost, 'opacity')).toBeUndefined();
+      const art = within(ghost).getByTestId('placement-art');
+      expect(appliedValueOf(art, 'opacity')).toBe('0.75');
+      expect(art.querySelector('svg[data-art="ballista"]')).not.toBeNull();
+      // 枠は絵の層の外にある（絵の不透明度を受けない）
+      expect(art.contains(screen.getByTestId('placement-frame'))).toBe(false);
+    });
+
+    it('乗せた表示では台座の popIn を止める', () => {
+      render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+      // `&& *` は `.c.c *{…}` として注入されるため appliedCssOf では拾えない。注入された CSS を直接読む
+      const css = Array.from(document.querySelectorAll('style'))
+        .map((el) => el.textContent ?? '')
+        .join('');
+      const classes = ghosts()[0]!.className.split(' ').filter(Boolean);
+      expect(classes.some((c) => css.includes(`.${c}.${c} *{animation:none;}`))).toBe(true);
+    });
+  });
+
+  it('影は選んでいる札の台座の見た目で描かれる', () => {
+    render(<BoardGrid {...ghostProps} placingCardId="ballista" />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-0'));
+    const visual = getUnitVisual('ballista');
+    const ghost = ghosts()[0]!;
+    expect(ghost).toHaveAttribute('aria-hidden', 'true');
+    const plate = ghost.querySelector('[data-testid="unit-plate-0-0"]');
+    expect(plate).not.toBeNull();
+    expect(plate).toHaveAttribute('aria-label', `${roleLabelOf(visual.role)} ${visual.name}`);
+    expect(plate!.querySelector('svg[data-art="ballista"]')).not.toBeNull();
+  });
+});
+
+describe('置けないセルの網目（画面の寸法の設計書 §3.5）', () => {
+  const blocked = [{ x: 8, y: 3 }, { x: 0, y: 0 }];
+
+  it('網目は blockedCells のセルにだけ付く', () => {
+    render(<BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} blockedCells={blocked} />);
+    const marked = document.querySelectorAll('[data-blocked="true"]');
+    expect(Array.from(marked).map((el) => el.getAttribute('data-testid')).sort()).toEqual(['cell-0-0', 'cell-8-3']);
+  });
+
+  it('網目のセルは「置けない」と読み上げられ、経路外のセルは「設置可」と読まれない', () => {
+    render(<BoardGrid {...defaultProps} blockedCells={blocked} />);
+    expect(screen.getByTestId('cell-8-3')).toHaveAccessibleName(/置けない/);
+    expect(screen.getByTestId('cell-1-1')).toHaveAccessibleName(/経路外/);
+    expect(screen.getByTestId('cell-1-1')).not.toHaveAccessibleName(/設置可/);
+  });
+
+  it('置けるセルに琥珀の縁取りと黒い縁が無い', () => {
+    render(<BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} blockedCells={blocked} />);
+    const placeable = screen.getByTestId('cell-1-1');
+    expect(appliedValueOf(placeable, 'outline') ?? 'none').toBe('none');
+    expect(appliedValueOf(placeable, 'box-shadow') ?? 'none').toBe('none');
+  });
+
+  it('置けないセルは灰色の斜線と覆いを描く（本人の選択 2026-12-04。点の網目ではない）', () => {
+    render(<BoardGrid {...defaultProps} blockedCells={blocked} />);
+    const mesh = screen.getByTestId('cell-8-3').querySelector('[data-mark="blocked"]');
+    expect(mesh).not.toBeNull();
+    const css = appliedCssOf(mesh!);
+    expect(css).toContain(BOARD_COLORS.meshDot);
+    expect(css).toContain(`repeating-linear-gradient(${BLOCKED_HATCH_ANGLE_DEG}deg`);
+    expect(css).not.toContain('radial-gradient');
+    expect(css).toContain(BLOCKED_SHADE_COLOR);
+  });
+
+  it('置けるセルには網目の印が無い', () => {
+    render(<BoardGrid {...defaultProps} placeableCells={[{ x: 1, y: 1 }]} blockedCells={blocked} />);
+    expect(screen.getByTestId('cell-1-1').querySelector('[data-mark="blocked"]')).toBeNull();
+  });
+
+  it('blockedCells を渡さなければ網目は0個', () => {
+    render(<BoardGrid {...defaultProps} />);
+    expect(document.querySelectorAll('[data-blocked="true"]')).toHaveLength(0);
   });
 });

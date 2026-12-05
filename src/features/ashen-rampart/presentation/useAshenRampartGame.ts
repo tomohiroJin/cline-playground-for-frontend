@@ -13,6 +13,8 @@ import type { CombatState } from '../domain/combat/combat-state';
 import { stepTick, placeableCells as computePlaceableCells, type PlayerAction } from '../domain/combat/step-tick';
 import { enemyReachCells } from '../domain/combat/enemy-reach';
 import { buildPlates, plateKeyOf, type PlateModel } from './board-plates';
+import { placementMaskOf } from './placement-mask';
+import { isPlateInEnemyReach } from './enemy-reach-chip';
 import { nextWavePreview } from './wave-preview';
 import { decideBattleAnnouncement } from './battle-announcement';
 import { advanceEffects, type Effect } from './combat-effects';
@@ -429,10 +431,32 @@ export const useAshenRampartGame = ({
     return computePlaceableCells(state, card, map);
   })();
 
+  // 配置の要る札を選んでいる間（反復7 画面の寸法 §3.5）。射程の知らせ・影・網目の条件をここに揃える
+  // getCardDefinition は未知の id で例外を投げる（card-pool.ts）ので、手札に無い添字は先に外す
+  const selectedCardId = selectedIndex === null || isPaused ? undefined : state.deck.hand[selectedIndex];
+  const selectedCard = selectedCardId === undefined ? undefined : getCardDefinition(selectedCardId);
+  const isPlacing = selectedCard !== undefined && placementKindOf(selectedCard) !== 'none';
+  // 魔力炉の配置待ちは domain の placeableCells が見ない（step-tick.ts の canPlaceAt）。
+  // placeableCells は較正のシミュレーションも使うので、見せ方だけをここで変える
+  const isWaiting = isPlacing && selectedCard.type === 'reactor' && state.placeCooldown > 0;
+  const mask = placementMaskOf({
+    map,
+    placeable: placeableCells,
+    occupied: buildPlates(state, map).map((plate) => plate.pos),
+    isPlacing,
+    isWaiting,
+  });
+
   // 敵の射程が届く経路外セル（反復7 段階2・§4.3 #5）。台本と地図だけから静的に求まるので
-  // ステージの間は一度だけ計算する。置けるセルがある間（カード選択中）だけ盤面に出す
+  // ステージの間は一度だけ計算する
   const reachCells = useMemo(() => enemyReachCells(map, state.waves), [map, state.waves]);
-  const threatenedCells: readonly CellPos[] = placeableCells.length > 0 ? reachCells : [];
+  // 射程のセル（読み上げの「敵の射程内」と乗せたマスの知らせ）は守り手を選んでいる間だけ返す
+  // （画面の寸法の設計書 §3.5.1 決まったこと1・§3.5.2。射程攻撃を受けるのは守り手だけ）。
+  // 置けるセルの有無には結び付けない（配置待ちの間に守り手を選んでも返す）。網目の条件 isPlacing は変えない
+  const isGuardPlacing = isPlacing && placementKindOf(selectedCard) === 'unit';
+  const threatenedCells: readonly CellPos[] = isGuardPlacing ? reachCells : [];
+  // 乗せたマスの影に使う札（§3.5.2）。魔力炉の配置待ちでも id は返す（影は見せる置けるセルが空なので出ない）
+  const placingCardId = isPlacing ? selectedCardId : undefined;
 
   const selectCard = useCallback(
     (handIndex: number) => {
@@ -572,7 +596,12 @@ export const useAshenRampartGame = ({
     [isPaused, inspectedEnemyId, runId, selectedIndex, state.tick]
   );
 
-  /** 凡例から敵の能力表示を開閉する（UI の入口。札の選択は保つ） */
+  /**
+   * 凡例から敵の能力表示を開閉する（札の選択は保つ）
+   *
+   * 画面の寸法（設計書 §3.3）で凡例を押せない一覧に置き換え、UI からは呼ばれなくなった。
+   * ログの source: 'legend' の型の互換（設計書 §6.1）とテストのために残す。
+   */
   const inspectEnemy = useCallback(
     (enemyId: string) => toggleEnemyInspect(enemyId, 'legend'),
     [toggleEnemyInspect]
@@ -583,7 +612,7 @@ export const useAshenRampartGame = ({
    *
    * カード選択中（反復7 段階2・設計書 §4.3 #4 で変更）:
    *   設置物のあるセル → 能力表示（選択は保つ。配置も再点火もしない）
-   *   それ以外のセル → 配置（敵がいても配置。経路に壁を置く操作を奪わない。敵は凡例から開く）
+   *   それ以外のセル → 配置（敵がいても配置。経路に壁を置く操作を奪わない。敵は選択を外してから開く）
    *   占有セルには canPlaceAt がもともと置かせないので、能力表示に回しても失う操作は無い。
    *   段階1 までは選択中のタップがすべて配置に抜け、能力表示が一度も開かれなかった（§3.8）。
    * 選択なし（設計書 §5.2 の優先順位に敵を足した）:
@@ -686,6 +715,9 @@ export const useAshenRampartGame = ({
     inspectedKey === null
       ? undefined
       : buildPlates(state, map).find((plate) => plate.key === inspectedKey);
+  // 開いている設置物が「敵の射程内」か（§3.5.1）。選択に結び付いた threatenedCells ではなく
+  // reachCells から判定する（threatenedCells だと選択を外したときにチップが消える）
+  const inspectedPlateInReach = inspectedPlate !== undefined && isPlateInEnemyReach(inspectedPlate, reachCells);
 
   return {
     state,
@@ -694,7 +726,10 @@ export const useAshenRampartGame = ({
     levyOptions: state.levyOptions,
     selectedIndex,
     placeableCells,
+    visiblePlaceableCells: mask.visiblePlaceable,
+    blockedCells: mask.blocked,
     threatenedCells,
+    placingCardId,
     isPaused,
     overflowNotice,
     effects,
@@ -713,6 +748,7 @@ export const useAshenRampartGame = ({
     exportLogJson,
     summary: summarize(tally, cards),
     inspectedPlate,
+    inspectedPlateInReach,
     inspectedEnemyId: inspectedEnemyId ?? undefined,
     inspectEnemy,
   };

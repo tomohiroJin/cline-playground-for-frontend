@@ -47,8 +47,11 @@ export const knockoutDeck = (cards: readonly string[], axis: DemandAxis): string
  * | mass-answer | 火砲台×2 |
  * | heavy-hit | 火砲台×2 |
  *
- * **業火を入れない。** 再点火が `getCardDefinition('ember-blast')` を ID 直書きで
- * 引くため、変種を置いても2回目以降は基礎の半径2・8ダメージに戻る（§8.2.15(a)2）。
+ * **業火を入れない。** 当時は再点火が `getCardDefinition('ember-blast')` を ID 直書きで
+ * 引き、変種を置いても2回目以降は基礎の半径2・8ダメージに戻った（§8.2.15(a)2）。
+ * 反復7 の強化で `PlacedEmber` が `cardId` を持ち、再点火も設置した札の定義を
+ * 引くようになった（欠陥自体は解消済み）。それでも本デッキへは加えていない
+ * （監査デッキの構成の見直しは強化の範囲外）。
  * **徹甲弩を入れない。** 反復7 段階2 で `applyPiercingDamage` が `canTowerHit` を
  * 通すようになり、`hitsFlying → false` で対空が正しく消えるようになった
  * （§8.2.15(a)5 の欠陥自体は解消済み）。それでも本デッキへは加えていない

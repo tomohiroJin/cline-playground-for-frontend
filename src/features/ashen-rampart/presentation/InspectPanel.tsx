@@ -13,27 +13,24 @@ import { HIGH_GROUND_DAMAGE_MULT } from '../domain/combat/step-tick';
 import { roleLabelOf } from './unit-visual';
 import { toSeconds, TICKS_PER_SECOND } from './card-text';
 import { getEnemySpec, type EnemySpec } from '../domain/combat/enemies';
-import { abilityTextsOf } from './EnemyLegend';
+import { abilityTextsOf } from './enemy-text';
 import { COLORS } from './theme';
-import { INSPECT_ROW_HEIGHT_PX } from './layout-constants';
 
 /**
- * 能力表示の1行（反復7 段階2・設計書 §4.0 a）
+ * 能力表示（反復7 画面の寸法・設計書 §3.2）
  *
- * 高さを固定し、チップは折り返さず横へ流す（狭い画面では横にスクロールして読む）。
- * 折り返すと、開くたびに枠の高さが変わって手札が動く。
+ * 情報の列の中で折り返す。高さは外側の枠（BoardInfoSlot）が予約するので、
+ * 開いても閉じても列の中の他の欄は動かない（段階2 は1行に固定して横へ流していた）。
  */
 const Panel = styled.div`
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  align-content: flex-start;
   gap: 6px;
-  height: ${INSPECT_ROW_HEIGHT_PX}px;
+  row-gap: 2px;
   box-sizing: border-box;
-  padding: 0 8px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
+  padding: 4px 8px;
   color: ${COLORS.secondary};
   border: 1px solid ${COLORS.grid};
   border-radius: 4px;
@@ -135,13 +132,20 @@ interface Props {
    * 省略時は false
    */
   isDuringCardSelection?: boolean;
+  /**
+   * 置いた守り手が敵の射程の届くセルにあるか（画面の寸法の設計書 §3.5.1 の A の一部）。
+   * 札の選択と無関係に出す（射程の知らせは選択中に乗せたマスにしか出ないので、置いた後の手がかりはこれだけ。§3.5.2）。省略時は出さない
+   */
+  isInEnemyReach?: boolean;
 }
 
-export const InspectPanel: React.FC<Props> = ({ plate, isDuringCardSelection = false }) => (
+export const InspectPanel: React.FC<Props> = ({ plate, isDuringCardSelection = false, isInEnemyReach = false }) => (
   <Panel data-testid="inspect-panel" role="status">
     <strong>
       {roleLabelOf(plate.visual.role)} {plate.visual.name}
     </strong>
+    {/* 名前の直後に置く（折り返した後も最初の行に出て、枠からはみ出しても切れにくい） */}
+    {isInEnemyReach && <Chip data-testid="enemy-reach-chip">敵の射程内</Chip>}
     {chipsOf(plate, isDuringCardSelection).map((chip) => (
       <Chip key={chip}>{chip}</Chip>
     ))}
@@ -155,8 +159,8 @@ const SPEED_DISPLAY_DECIMALS = 1;
  * 敵の種類の能力チップ（反復7 段階2・設計書 §4.3 #4・判定項目9(b)）
  *
  * 個体の今の HP ではなく種類の値を出す（HP はマーカーのバーが示す）。
- * 装甲・回復は凡例と同じ abilityTextsOf で作り、凡例と表記をずらさない。
- * 「射程 」（空白つき）で始めない（EnemyLegend.test.tsx が凡例の「射程 」の数を数えている）。
+ * 装甲・回復はこのステージの敵の一覧と同じ abilityTextsOf で作り、一覧と表記をずらさない。
+ * 「射程 」（空白つき）で始めない（StageEnemyList.test.tsx が一覧の「射程 」の数を数えている）。
  */
 export const enemyChipsOf = (spec: EnemySpec): string[] => [
   `HP${spec.hp}`,
@@ -170,8 +174,8 @@ export const enemyChipsOf = (spec: EnemySpec): string[] => [
 /**
  * 敵の能力表示（反復7 段階2）
  *
- * 設置物の能力表示と同じ Panel（高さ INSPECT_ROW_HEIGHT_PX・折り返さない）を使い、
- * BoardInfoSlot の同じ1行に出す。枠の高さは変わらない。
+ * 設置物の能力表示と同じ Panel（情報の列の中で折り返す）を使い、
+ * BoardInfoSlot の同じ枠に出す。枠の高さは変わらない。
  */
 export const EnemyInspectPanel: React.FC<{ enemyId: string }> = ({ enemyId }) => {
   const spec = getEnemySpec(enemyId);

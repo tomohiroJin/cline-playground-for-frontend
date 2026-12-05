@@ -17,6 +17,7 @@ import {
   getCardDefinition,
 } from '../domain/cards/card-pool';
 import { HEADER_CLEARANCE } from './layout-constants';
+import { appliedValueOf } from './applied-css';
 
 describe('DeckBuilder', () => {
   it('画面上端にフローティングホームボタンぶんの余白がある', () => {
@@ -176,10 +177,10 @@ describe('DeckBuilder', () => {
     expect(screen.getByText('前回のシード: 777')).toBeInTheDocument();
   });
 
-  it('構築で選べる13種すべてのカードに形アイコンが出る', () => {
+  it('構築で選べる13種すべてのカードに札の絵が出る', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     BUILDABLE_CARD_IDS.forEach((id) => {
-      expect(screen.getByTestId(`card-glyph-${id}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`card-art-${id}`)).toBeInTheDocument();
     });
   });
 
@@ -211,5 +212,28 @@ describe('DeckBuilder', () => {
         expect(within(cardRow).getAllByText(badge).length).toBeGreaterThan(0);
       });
     });
+  });
+});
+
+describe('デッキ全体の残り（画面の寸法の設計書 §4.2）', () => {
+  it('札を足す・減らすたびに「あと N 枚」が変わる', () => {
+    render(<DeckBuilder onStart={jest.fn()} />);
+    const remaining = screen.getByTestId('deck-remaining');
+    expect(remaining).toHaveTextContent('あと12枚');
+    expect(remaining).toHaveAttribute('aria-live', 'polite');
+    fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚増やす' }));
+    expect(remaining).toHaveTextContent('あと11枚');
+    fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚減らす' }));
+    expect(remaining).toHaveTextContent('あと12枚');
+  });
+
+  it('足元に段階3 の予告の欄を 40px 予約する', () => {
+    render(<DeckBuilder onStart={jest.fn()} />);
+    expect(appliedValueOf(screen.getByTestId('deck-preview-slot'), 'height')).toBe('40px');
+  });
+
+  it('画面の最低の高さを 70vh に固定しない（他の画面と揃える）', () => {
+    render(<DeckBuilder onStart={jest.fn()} />);
+    expect(appliedValueOf(screen.getByTestId('ashen-rampart-deckbuilder-layout'), 'min-height')).toBeUndefined();
   });
 });

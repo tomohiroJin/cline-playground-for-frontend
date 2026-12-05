@@ -1,40 +1,36 @@
 /**
  * 灰燼の城壁 - 敵の視覚表現マッピング（純粋）
  *
- * 敵種を「形 × サイズ × 色」の3重符号で区別する。色のみに依存すると
- * 色覚特性やコントラストで判別できなくなるため、グレースケールでも
- * 形とサイズだけで見分けられることを要件とする（S1 の教訓）。
+ * 敵種の名前・主な色・サイズを引く。見分けは敵ごとの絵（art/enemy-art.tsx）が担い、
+ * 色のみには依存しない（S1 の教訓）。color は絵の主な色と同じ値で、
+ * 凡例・能力表示との対応を保つために残す。
  */
 import { getEnemySpec } from '../domain/combat/enemies';
 import { COLORS } from './theme';
 
-export type EnemyShape = 'circle' | 'diamond' | 'hexagon' | 'triangle' | 'square';
-
 export interface EnemyVisual {
   name: string;
-  shape: EnemyShape;
   color: string;
   /** 盤面幅に対するマーカー幅の割合（%） */
   sizePct: number;
-  ringColor?: string;
 }
 
 const VISUALS: Readonly<Record<string, Omit<EnemyVisual, 'name'>>> = {
-  // 雑兵: 基準となる中サイズの円。全52体中29体・全4ウェーブに登場する最頻出の敵のため、
+  // 雑兵: 基準となる中サイズ。全52体中29体・全4ウェーブに登場する最頻出の敵のため、
   // 危険色 #8b2635 と色相の近い赤系は使わない（青灰にして「赤=本当の危険」を守る、指摘7）
-  grunt: { shape: 'circle', color: '#8a95a5', sizePct: 5.5 },
-  // 俊足: 小さく鋭い菱形。速さを形で示す
-  runner: { shape: 'diamond', color: '#f0a830', sizePct: 4.5 },
-  // 群れ: 最小の四角。数で押すことをサイズで示す
-  swarm: { shape: 'square', color: '#7f8c8d', sizePct: 3.5 },
-  // 重装: 大きな六角形＋装甲リング。硬さを面積とリングで示す
-  brute: { shape: 'hexagon', color: '#9b59b6', sizePct: 7.5, ringColor: '#d7bde2' },
-  // 鴉: 上向き三角。飛行を「地に着かない形」で示す
-  raven: { shape: 'triangle', color: '#5dade2', sizePct: 5, ringColor: '#aed6f1' },
-  // 盾衛: 中サイズの四角＋明るい鋼のリング。装甲を「縁の厚み」で示す（群れの小さな四角とはサイズで分ける）
-  warden: { shape: 'square', color: '#4f7f8f', sizePct: 6.5, ringColor: '#c8d6dc' },
-  // 癒し手: 象牙色の菱形＋回復の緑のリング。回復の線（COLORS.heal）と同じ緑で役割を結ぶ
-  mender: { shape: 'diamond', color: '#f5f0e1', sizePct: 5.5, ringColor: COLORS.heal },
+  grunt: { color: '#8a95a5', sizePct: 5.5 },
+  // 俊足: 小さめ。速さは前傾の走りの絵で示す
+  runner: { color: '#f0a830', sizePct: 4.5 },
+  // 群れ: 最小。数で押すことをサイズで示す
+  swarm: { color: '#7f8c8d', sizePct: 3.5 },
+  // 重装: 最大。硬さを面積と鎧の絵で示す
+  brute: { color: '#9b59b6', sizePct: 7.5 },
+  // 鴉: 飛行は浮かせた絵と足もとの影で示す（EnemyMarker）
+  raven: { color: '#5dade2', sizePct: 5 },
+  // 盾衛: 中サイズ。装甲を大盾の絵で示す
+  warden: { color: '#4f7f8f', sizePct: 6.5 },
+  // 癒し手: 象牙色。回復は杖の絵で示す
+  mender: { color: '#f5f0e1', sizePct: 5.5 },
 };
 
 export const getEnemyVisual = (enemyId: string): EnemyVisual => {
@@ -67,13 +63,4 @@ const BAR_MAX_PCT = 8;
 export const getHpBarWidthPct = (maxHp: number): number => {
   const ratio = Math.max(0, Math.min(1, maxHp / MAX_ENEMY_HP));
   return BAR_MIN_PCT + (BAR_MAX_PCT - BAR_MIN_PCT) * ratio;
-};
-
-/** CSS clip-path の値。円は border-radius で描くため clip-path を使わない */
-export const getShapeClipPath = (shape: EnemyShape): string | undefined => {
-  if (shape === 'diamond') return 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)';
-  if (shape === 'hexagon')
-    return 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)';
-  if (shape === 'triangle') return 'polygon(50% 0%, 100% 100%, 0% 100%)';
-  return undefined;
 };

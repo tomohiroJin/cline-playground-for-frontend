@@ -275,7 +275,7 @@ const applyReactivate = (
 ): void => {
   const ember = draft.embers[action.emberIndex];
   if (!ember || ember.cooldownLeft > 0) return;
-  const spec = getCardDefinition('ember-blast').ember;
+  const spec = getCardDefinition(ember.cardId).ember;
   if (!spec) return;
   draft.embers[action.emberIndex] = { ...ember, cooldownLeft: spec.cooldownTicks };
   draft.freshEmberIndices.add(action.emberIndex);
@@ -301,9 +301,9 @@ const applyCardEffect = (
   } else if (card.type === 'trap' && pos && card.trap) {
     draft.traps.push({ cardId, pos, usesLeft: card.trap.uses, hitEnemyIds: [] });
   } else if (card.type === 'reactor' && pos && card.reactor) {
-    draft.reactors.push({ pos, ticksToMana: card.reactor.intervalTicks });
+    draft.reactors.push({ cardId, pos, ticksToMana: card.reactor.intervalTicks });
   } else if (card.type === 'ember' && pos && card.ember) {
-    draft.embers.push({ pos, cooldownLeft: card.ember.cooldownTicks });
+    draft.embers.push({ cardId, pos, cooldownLeft: card.ember.cooldownTicks });
     draft.freshEmberIndices.add(draft.embers.length - 1);
     draft.blasts.push({
       pos,
@@ -464,9 +464,10 @@ const runReactors = (
   const next = reactors.map((r) => {
     const remaining = r.ticksToMana - 1;
     if (remaining > 0) return { ...r, ticksToMana: remaining };
-    nextMana += getCardDefinition('reactor').reactor?.manaPerTick ?? 1;
+    const spec = getCardDefinition(r.cardId).reactor;
+    nextMana += spec?.manaPerTick ?? 1;
     events.push({ kind: 'mana', amount: 1 });
-    return { ...r, ticksToMana: getCardDefinition('reactor').reactor?.intervalTicks ?? remaining };
+    return { ...r, ticksToMana: spec?.intervalTicks ?? remaining };
   });
   return { reactors: next, mana: nextMana };
 };

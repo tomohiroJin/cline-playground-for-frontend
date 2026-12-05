@@ -55,7 +55,7 @@ const SEED = 42;
 
 /** 獲得の3択から先頭のカードを選ぶ */
 const chooseFirstOffer = (): void => {
-  fireEvent.click(screen.getAllByRole('button', { name: / を加える$/ })[0]!);
+  fireEvent.click(screen.getAllByRole('button', { name: /を強化$/ })[0]!);
 };
 
 /** 遠征の結果画面で振り返りを記録する（記録するまで到達層・勝敗は伏せられている） */
@@ -81,7 +81,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
     expect(mockStageViewMounts).toBe(1);
 
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
-    expect(screen.getAllByRole('button', { name: / を加える$/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /を強化$/ }).length).toBeGreaterThan(0);
 
     chooseFirstOffer();
 
@@ -119,7 +119,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
 
     expect(screen.getByText(EXPEDITION_ENDED_HEADING)).toBeInTheDocument();
     expect(screen.queryByText('遠征は層1 で潰えた')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: / を加える$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /を強化$/ })).not.toBeInTheDocument();
 
     submitExpeditionNote();
     expect(screen.getByText('遠征は層1 で潰えた')).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
     );
   });
 
-  it('獲得の画面に辞退の手段が出ない（ボタンは「…を加える」だけ）', () => {
+  it('獲得の画面に辞退の手段が出ない（ボタンは「…を強化」だけ）', () => {
     render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRetry={jest.fn()} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
@@ -144,7 +144,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
     const buttons = screen.getAllByRole('button');
     expect(buttons.length).toBeGreaterThan(0);
     buttons.forEach((button) => {
-      expect(button).toHaveAccessibleName(/ を加える$/);
+      expect(button).toHaveAccessibleName(/を強化$/);
     });
   });
 });

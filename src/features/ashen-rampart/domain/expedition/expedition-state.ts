@@ -2,7 +2,7 @@
  * 灰燼の城壁 - 遠征の状態（反復6・設計書 §4.1 / §4.3）
  *
  * ローグライト。3ステージ連続。ライフは持ち越し、負けたら遠征終了で
- * 獲得したカードも失う。盤面の設置物はステージごとにリセットされる
+ * 強化した札も失う（強化は遠征ごとに戻る）。盤面の設置物はステージごとにリセットされる
  * （`CombatState` をステージごとに作り直すため、ここでは何もしない）。
  *
  * **`CombatState` は遠征を知らない。** 参照は一方向である（設計書 §4.2）。
@@ -35,17 +35,17 @@ export interface ExpeditionState {
   /**
    * 構築時の12枚。**遠征を通じて変わらない。**
    *
-   * シャッフルは常にこの配列に対して行い、獲得した札は山札の固定位置へ
-   * 挿入する（設計書 §8.2）。獲得を含めた配列をシャッフルすると、
-   * **枚数が変わるだけでシャッフルが全面的に変わり、獲得する腕と
-   * しない腕を比較できなくなる**——G1 が反転した初版の欠陥そのものである。
+   * シャッフルは常にこの配列に対して行い、その後で強化した名前の札を
+   * `+` の id に写す（`startStage`）。並びは強化しない腕と同じになり、
+   * 強化する腕としない腕を比較できる（設計書 §8.2 の G1）。
    */
   initialDeckCards: readonly string[];
-  /** initialDeckCards ＋ acquired。表示と検証に使う */
+  /** initialDeckCards を強化で置き換えたもの（12枚のまま）。表示と検証に使う */
   deckCards: readonly string[];
   life: number;
   /** 獲得の3択。空なら提示なし */
   offer: readonly string[];
+  /** 強化した札の**基の id** の並び（強化した順） */
   acquired: readonly string[];
   phase: ExpeditionPhase;
   outcome: ExpeditionOutcome;
@@ -128,7 +128,7 @@ export const declineOffer = (exp: ExpeditionState): ExpeditionState => {
   return { ...exp, offer: [], phase: 'stage' };
 };
 
-/** 3択から1枚を選ぶ */
+/** 3択から1つを選んで強化する（名前は反復6 の「獲得」のまま） */
 export const chooseAcquisition = (exp: ExpeditionState, cardId: string): ExpeditionState => {
   if (exp.phase !== 'offer') {
     throw new Error('獲得の提示中ではありません');

@@ -4,8 +4,9 @@
  * 状態バーは常に1本で、意味は役割が決める（設計書 §5.1）。
  * 守り手=残HP、罠=残り回数、燠=再点火の進捗、炉=マナ生成の進捗。
  */
-import { buildPlates } from './board-plates';
-import { CARD_IDS, getCardDefinition } from '../domain/cards/card-pool';
+import { buildPlates, ghostPlateOf } from './board-plates';
+import { getUnitVisual } from './unit-visual';
+import { getCardDefinition } from '../domain/cards/card-pool';
 import type { CombatState, PlacedUnit, PlacedTrap, PlacedReactor, PlacedEmber } from '../domain/combat/combat-state';
 import { createCombatState } from '../domain/combat/combat-state';
 import type { DeckState } from '../domain/cards/deck';
@@ -50,7 +51,7 @@ describe('buildPlates', () => {
     expect(plates[0].statusNow).toBe(4);
     expect(plates[0].statusMax).toBe(8);
     expect(plates[0].statusLabel).toBe('弓兵 の耐久');
-    expect(plates[0].visual.glyph).toBe('弓');
+    expect(plates[0].cardId).toBe('arrow-tower');
   });
 
   it('罠のバーは残り発動回数を表す', () => {
@@ -66,11 +67,11 @@ describe('buildPlates', () => {
 
   it('燠火のバーは再点火までの進捗を表す（残りではなく経過）', () => {
     const plates = buildPlates(
-      stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: 0 }] })
+      stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: 0 }] })
     );
     // cooldownLeft 0 = 再点火可能 = 満タン
     expect(plates[0].statusNow).toBe(plates[0].statusMax);
-    expect(plates[0].visual.glyph).toBe('燠');
+    expect(plates[0].visual.role).toBe('ember');
   });
 
   it('燠火のバーは途中の値でも「経過」を表す（満タンの不動点だけで通らない）', () => {
@@ -78,7 +79,7 @@ describe('buildPlates', () => {
     // `now: cooldown` に変えても両方のアサーションが成立してしまう
     // （board-plates.ts 唯一の算術が無防備。最終レビュー指摘H-2）。
     const cooldownLeft = 7;
-    const plates = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft }] }));
+    const plates = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft }] }));
     const cooldown = getCardDefinition('ember-blast').ember!.cooldownTicks;
     expect(plates[0].statusMax).toBe(cooldown);
     expect(plates[0].statusNow).toBe(cooldown - cooldownLeft);
@@ -90,12 +91,12 @@ describe('buildPlates', () => {
     // useAshenRampartGame.ts の interactCell がタップで再点火する条件と
     // 一字一句同じ（`ember.cooldownLeft === 0`）。ここがずれると、
     // 「今操作できる」という合図が嘘をつくことになる。
-    const plates = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }));
+    const plates = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }));
     expect(plates[0].isReady).toBe(true);
   });
 
   it('再点火待ちの燠火（cooldownLeft > 0）は isReady にならない', () => {
-    const plates = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: 5 }] }));
+    const plates = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: 5 }] }));
     expect(plates[0].isReady).toBe(false);
   });
 
@@ -104,14 +105,14 @@ describe('buildPlates', () => {
     // プレイヤーの操作を待つ合図ではない。isReady を「バーが満タンか」で
     // 汎用的に判定すると、炉まで光ってしまい燠の合図がノイズに埋もれる
     // （このテストはその実装を捕まえるためにある）。
-    const plates = buildPlates(stateWith({ reactors: [{ pos: { x: 4, y: 4 }, ticksToMana: 0 }] }));
+    const plates = buildPlates(stateWith({ reactors: [{ cardId: 'reactor', pos: { x: 4, y: 4 }, ticksToMana: 0 }] }));
     expect(plates[0].statusNow).toBe(plates[0].statusMax);
     expect(plates[0].isReady).toBe(false);
   });
 
   it('魔力炉のバーは次のマナ生成までの進捗を表す', () => {
     const plates = buildPlates(
-      stateWith({ reactors: [{ pos: { x: 4, y: 4 }, ticksToMana: 0 }] })
+      stateWith({ reactors: [{ cardId: 'reactor', pos: { x: 4, y: 4 }, ticksToMana: 0 }] })
     );
     expect(plates[0].statusNow).toBe(plates[0].statusMax);
     expect(plates[0].statusLabel).toBe('魔力炉 のマナ生成');
@@ -119,22 +120,31 @@ describe('buildPlates', () => {
 
   it('魔力炉のバーは途中の値でも「経過」を表す（満タンの不動点だけで通らない）', () => {
     const ticksToMana = 9;
-    const plates = buildPlates(stateWith({ reactors: [{ pos: { x: 4, y: 4 }, ticksToMana }] }));
+    const plates = buildPlates(stateWith({ reactors: [{ cardId: 'reactor', pos: { x: 4, y: 4 }, ticksToMana }] }));
     const interval = getCardDefinition('reactor').reactor!.intervalTicks;
     expect(plates[0].statusMax).toBe(interval);
     expect(plates[0].statusNow).toBe(interval - ticksToMana);
     expect(plates[0].statusNow).not.toBe(ticksToMana);
   });
 
-  it('炉と燠は「カードプールに各1種」を前提に台座を作る（2種類目が入ったら気づく）', () => {
-    // PlacedReactor / PlacedEmber は cardId を持たない（combat-state.ts）ため、
-    // board-plates.ts は炉カード1種・燠カード1種という前提の上でだけ正しい。
-    // 2種類目が増えると静かに誤表示するので、その前提をここで固定する
-    // （最終レビュー指摘I-3。破れたらドメインに cardId を持たせる変更とセットで直す）。
-    expect(CARD_IDS.filter((id) => getCardDefinition(id).type === 'reactor')).toEqual(['reactor']);
-    expect(CARD_IDS.filter((id) => getCardDefinition(id).type === 'ember')).toEqual([
-      'ember-blast',
-    ]);
+  it('強化した魔力炉の台座は reactor+ の id を持ち、バーの最大値は 36', () => {
+    const plates = buildPlates(
+      stateWith({ reactors: [{ cardId: 'reactor+', pos: { x: 4, y: 4 }, ticksToMana: 10 }] })
+    );
+    expect(plates[0].cardId).toBe('reactor+');
+    expect(plates[0].statusMax).toBe(36);
+    expect(plates[0].statusNow).toBe(36 - 10);
+    expect(plates[0].statusLabel).toBe('魔力炉+ のマナ生成');
+  });
+
+  it('強化した燠火の台座は ember-blast+ の id を持ち、バーの最大値は 240', () => {
+    const plates = buildPlates(
+      stateWith({ embers: [{ cardId: 'ember-blast+', pos: { x: 3, y: 3 }, cooldownLeft: 40 }] })
+    );
+    expect(plates[0].cardId).toBe('ember-blast+');
+    expect(plates[0].statusMax).toBe(240);
+    expect(plates[0].statusNow).toBe(240 - 40);
+    expect(plates[0].statusLabel).toBe('業火+ の再点火');
   });
 
   it('この tick に撃った攻撃塔は isFiring になる', () => {
@@ -173,11 +183,11 @@ describe('buildPlates', () => {
       stateWith({
         units: [{ cardId: 'ballista', pos: { x: 0, y: 0 }, hp: 12, maxHp: 12, cooldownLeft: 0 }],
         traps: [{ cardId: 'snare-net', pos: { x: 1, y: 0 }, usesLeft: 3, hitEnemyIds: [] }],
-        reactors: [{ pos: { x: 2, y: 0 }, ticksToMana: 5 }],
-        embers: [{ pos: { x: 3, y: 0 }, cooldownLeft: 10 }],
+        reactors: [{ cardId: 'reactor', pos: { x: 2, y: 0 }, ticksToMana: 5 }],
+        embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 0 }, cooldownLeft: 10 }],
       })
     );
-    expect(plates.map((p) => p.visual.glyph).sort()).toEqual(['弩', '燠', '炉', '網'].sort());
+    expect(plates.map((p) => p.visual.role).sort()).toEqual(['attacker', 'ember', 'reactor', 'trap'].sort());
   });
 });
 
@@ -213,5 +223,18 @@ describe('実効値（反復7 段階2・設計書 §4.3 #3）', () => {
 
   it('盤面を渡さなければ実効値は載らない（既存の呼び出しの互換）', () => {
     expect(buildPlates(stateWith({ units: [unit('arrow-tower', 2, 1)] }))[0]?.effective).toBeUndefined();
+  });
+});
+
+describe('ghostPlateOf（乗せたマスの影の台座・画面の寸法 §3.5.2）', () => {
+  it('状態バーを持たず、座標の key と札の見た目を持つ', () => {
+    const plate = ghostPlateOf('ballista', { x: 2, y: 3 });
+    expect(plate.statusMax).toBe(0);
+    expect(plate.key).toBe('2,3');
+    expect(plate.pos).toEqual({ x: 2, y: 3 });
+    expect(plate.cardId).toBe('ballista');
+    expect(plate.visual).toEqual(getUnitVisual('ballista'));
+    expect(plate.isFiring).toBe(false);
+    expect(plate.isReady).toBe(false);
   });
 });

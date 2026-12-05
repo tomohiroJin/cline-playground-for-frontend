@@ -1,7 +1,7 @@
 /**
- * 灰燼の城壁 - 盤面の下の拒否理由と能力表示（反復7 段階2・設計書 §4.0 a）
+ * 灰燼の城壁 - 拒否理由と能力表示（反復7 段階2・設計書 §4.0 a。画面の寸法 §3.2 で情報の列の下端へ）
  *
- * 段階1 までは拒否理由と能力表示が出入りするたびに、その下の凡例と手札が上下した。
+ * 段階1 までは拒否理由と能力表示が出入りするたびに、その下の凡例（いまはこのステージの敵の一覧）と手札が上下した。
  * ここは空でも同じ高さを占める枠にし、能力表示が閉じているときは
  * 能力表示の導線を出す（段階1 の試遊で能力表示は一度も開かれなかった。§3.8）。
  */
@@ -10,12 +10,7 @@ import styled from 'styled-components';
 import type { PlateModel } from './board-plates';
 import { InspectPanel, EnemyInspectPanel } from './InspectPanel';
 import { COLORS } from './theme';
-import {
-  BOARD_INFO_GAP_PX,
-  BOARD_INFO_LINE_PX,
-  BOARD_INFO_SLOT_HEIGHT_PX,
-  INSPECT_ROW_HEIGHT_PX,
-} from './layout-constants';
+import { BOARD_INFO_GAP_PX, BOARD_INFO_LINE_PX, INSPECT_WRAP_SLOT_PX } from './layout-constants';
 
 /**
  * 拒否理由の色トーン（StageView から移設）
@@ -28,17 +23,18 @@ export const REJECTION_NOTICE_TONE = 'opportunity' as const;
 /**
  * 能力表示が閉じているときの導線（反復7 段階2・§4.3 #4）
  *
- * 置いた札は札の選択中でも開ける。敵は盤面のセル（選択していないとき）と凡例から開ける。
- * 27字。360px の枠（左右の余白を除いて約29字）に収まる長さにした。
+ * 置いた札は札の選択中でも開ける。敵は盤面のセル（選択していないとき）から開ける。
+ * 凡例はこのステージの敵の一覧に置き換えて押せなくなったので、導線から外した（画面の寸法の設計書 §3.3）。
+ * 24字。360px の枠（左右の余白を除いて約29字）に収まる長さにした。
  */
-export const INSPECT_HINT_TEXT = '札・敵・凡例をタップで能力表示（置いた札は選択中も可）';
+export const INSPECT_HINT_TEXT = '札・敵をタップで能力表示（置いた札は選択中も可）';
 
 const Slot = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${BOARD_INFO_GAP_PX}px;
-  height: ${BOARD_INFO_SLOT_HEIGHT_PX}px;
-  margin-top: 4px;
+  height: ${INSPECT_WRAP_SLOT_PX}px;
+  flex-shrink: 0;
   overflow: hidden;
 `;
 
@@ -53,16 +49,14 @@ const RejectionLine = styled.p`
   text-overflow: ellipsis;
 `;
 
+/** 導線の文。情報の列（320px〜）では折り返しを許す（画面の寸法の設計書 §3.2） */
 const Hint = styled.p`
   margin: 0;
-  height: ${INSPECT_ROW_HEIGHT_PX}px;
-  line-height: ${INSPECT_ROW_HEIGHT_PX}px;
-  padding: 0 8px;
+  padding: 4px 8px;
   font-size: 11px;
+  line-height: 1.5;
   opacity: 0.7;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 `;
 
 interface Props {
@@ -76,19 +70,28 @@ interface Props {
   isDuringCardSelection?: boolean;
   /** 能力表示を開いている敵の種類（反復7 段階2）。設置物と同時には開かない（フックが排他にする） */
   inspectedEnemyId?: string;
+  /** 開いている設置物が「敵の射程内」か（§3.5.1。InspectPanel へそのまま渡す） */
+  inspectedPlateInReach?: boolean;
 }
 
 /**
- * 能力表示の行。設置物・敵・導線のどれか1つだけを、同じ高さ（INSPECT_ROW_HEIGHT_PX）の1行に出す。
- * 両方渡っても設置物を出す（フックの排他が崩れても行を2つにして枠を溢れさせない）
+ * 能力表示の欄。設置物・敵・導線のどれか1つだけを、同じ枠（INSPECT_WRAP_SLOT_PX）に出す。
+ * 両方渡っても設置物を出す（フックの排他が崩れても表示を2つにして枠を溢れさせない）
  */
 const inspectRowOf = ({
   inspectedPlate,
   inspectedEnemyId,
   isDuringCardSelection,
+  inspectedPlateInReach,
 }: Props): React.ReactNode => {
   if (inspectedPlate) {
-    return <InspectPanel plate={inspectedPlate} isDuringCardSelection={isDuringCardSelection} />;
+    return (
+      <InspectPanel
+        plate={inspectedPlate}
+        isDuringCardSelection={isDuringCardSelection}
+        isInEnemyReach={inspectedPlateInReach}
+      />
+    );
   }
   if (inspectedEnemyId) return <EnemyInspectPanel enemyId={inspectedEnemyId} />;
   return <Hint data-testid="inspect-hint">{INSPECT_HINT_TEXT}</Hint>;

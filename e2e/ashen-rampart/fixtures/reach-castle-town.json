@@ -1,0 +1,220 @@
+{
+  "deck": {
+    "魔力炉": 3,
+    "石壁": 3,
+    "弩砲": 3,
+    "篝火": 1,
+    "鍛冶場": 1,
+    "火砲台": 1
+  },
+  "seed": "2",
+  "stages": [
+    {
+      "actions": [
+        {
+          "tick": 0,
+          "cardName": "鍛冶場",
+          "cell": {
+            "x": 3,
+            "y": 3
+          }
+        },
+        {
+          "tick": 40,
+          "cardName": "石壁",
+          "cell": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        {
+          "tick": 80,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "tick": 140,
+          "cardName": "石壁",
+          "cell": {
+            "x": 1,
+            "y": 2
+          }
+        },
+        {
+          "tick": 200,
+          "cardName": "石壁",
+          "cell": {
+            "x": 2,
+            "y": 2
+          }
+        },
+        {
+          "tick": 201,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        {
+          "tick": 261,
+          "cardName": "篝火",
+          "cell": {
+            "x": 1,
+            "y": 3
+          }
+        },
+        {
+          "tick": 280,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 2,
+            "y": 0
+          }
+        },
+        {
+          "tick": 321,
+          "cardName": "弩砲",
+          "cell": {
+            "x": 2,
+            "y": 3
+          }
+        },
+        {
+          "tick": 380,
+          "cardName": "弩砲",
+          "cell": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        {
+          "tick": 400,
+          "cardName": "弩砲",
+          "cell": {
+            "x": 3,
+            "y": 2
+          }
+        }
+      ],
+      "upgradeCardName": "弩砲"
+    },
+    {
+      "actions": [
+        {
+          "tick": 0,
+          "cardName": "弩砲+",
+          "cell": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        {
+          "tick": 120,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "tick": 180,
+          "cardName": "石壁",
+          "cell": {
+            "x": 1,
+            "y": 2
+          }
+        },
+        {
+          "tick": 181,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        {
+          "tick": 240,
+          "cardName": "鍛冶場",
+          "cell": {
+            "x": 2,
+            "y": 2
+          }
+        },
+        {
+          "tick": 241,
+          "cardName": "石壁",
+          "cell": {
+            "x": 3,
+            "y": 2
+          }
+        },
+        {
+          "tick": 300,
+          "cardName": "石壁",
+          "cell": {
+            "x": 1,
+            "y": 4
+          }
+        },
+        {
+          "tick": 360,
+          "cardName": "篝火",
+          "cell": {
+            "x": 4,
+            "y": 2
+          }
+        },
+        {
+          "tick": 361,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 2,
+            "y": 0
+          }
+        },
+        {
+          "tick": 420,
+          "cardName": "弩砲+",
+          "cell": {
+            "x": 5,
+            "y": 2
+          }
+        },
+        {
+          "tick": 421,
+          "cardName": "弩砲+",
+          "cell": {
+            "x": 6,
+            "y": 2
+          }
+        },
+        {
+          "tick": 481,
+          "cardName": "火砲台",
+          "cell": {
+            "x": 0,
+            "y": 4
+          }
+        }
+      ],
+      "upgradeCardName": "火砲台"
+    }
+  ],
+  "inspectCell": {
+    "x": 2,
+    "y": 3
+  },
+  "upgradedBallistaTick": 280,
+  "upgradedCannonInHandTick": 0,
+  "stageIds": [
+    "prov-t1-a",
+    "prov-t2-b",
+    "prov-t3-a"
+  ],
+  "tier1Strategy": "support-trio",
+  "isInspectCellInReach": true
+}

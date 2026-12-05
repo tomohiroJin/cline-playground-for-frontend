@@ -8,10 +8,11 @@ import React, { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useAshenRampartGame, TICK_INTERVAL_MS } from './useAshenRampartGame';
 import type { CellPos } from '../domain/board/stage-map';
-import { PLAINS_MAP } from '../domain/board/stage-map';
+import { PLAINS_MAP, fortressCell } from '../domain/board/stage-map';
 import { getCardDefinition, PRESET_DECKS } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
-import { COUNTDOWN_TICKS } from '../domain/combat/combat-state';
+import { COUNTDOWN_TICKS, createCombatState } from '../domain/combat/combat-state';
+import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
 import { enemyPosition } from '../domain/combat/enemy-position';
 import type { PlayLogEventBody, PlayLogPort } from '../application/ports/play-log-port';
 
@@ -192,6 +193,77 @@ describe('useAshenRampartGame', () => {
     expect(result.current.placeableCells.length).toBe(
       EXPECTED_MAX_BY_KIND[kind as 'unit' | 'reactor' | 'path']
     );
+  });
+
+  describe('置けないセル（画面の寸法の設計書 §3.5）', () => {
+    it('配置の要る札を選ぶと、置けないセルが返り、置けるセルとは重ならない', () => {
+      const { result } = renderHook(() => useAshenRampartGame({ cards: swiftCards(), seed: 1 }));
+      const index = result.current.state.deck.hand.findIndex((id) => placementKindOf(getCardDefinition(id)) !== 'none');
+      act(() => result.current.selectCard(index));
+      const open = new Set(result.current.visiblePlaceableCells.map((c) => `${c.x},${c.y}`));
+      expect(result.current.blockedCells.length).toBeGreaterThan(0);
+      expect(result.current.blockedCells.some((c) => open.has(`${c.x},${c.y}`))).toBe(false);
+    });
+
+    it('札を選んでいないときは置けないセルが0個', () => {
+      const { result } = renderHook(() => useAshenRampartGame({ cards: swiftCards(), seed: 1 }));
+      expect(result.current.blockedCells).toEqual([]);
+    });
+
+    it('魔力炉の配置待ちの間は置けるセルを見せない。射程のセルは魔力炉の選択中は配置待ちの前も後も返さない', () => {
+      // 手札に魔力炉2枚を直接入れた状態から始める（魔力炉は同名3枚までなので、
+      // 12枚の魔力炉のデッキは validateDeck で落ちる。計画の検証 C4）。
+      // 城下（prov-t3-a）の台本には射程持ちの敵がいるので、守り手を選べば射程のセルは空にならない。
+      // 射程のセルは守り手を選んでいる間だけ（画面の寸法の設計書 §3.5.1 決まったこと1）
+      const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+      const initialState = createCombatState(
+        { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
+        castleTown.waves
+      );
+      const { result } = renderHook(() =>
+        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: PLAINS_MAP, initialState })
+      );
+      const reactorIndex = () => result.current.state.deck.hand.findIndex((id) => id === 'reactor');
+      act(() => result.current.selectCard(reactorIndex()));
+      expect(result.current.threatenedCells).toEqual([]);
+      const first = result.current.visiblePlaceableCells[0];
+      expect(first).toBeDefined();
+      act(() => result.current.clickCell(first!));
+      act(() => {
+        jest.advanceTimersByTime(TICK_INTERVAL_MS);
+      });
+      expect(result.current.state.placeCooldown).toBeGreaterThan(0);
+      act(() => result.current.selectCard(reactorIndex()));
+      expect(result.current.visiblePlaceableCells).toEqual([]);
+      expect(result.current.blockedCells).toHaveLength(PLAINS_MAP.width * PLAINS_MAP.height - 1);
+      expect(result.current.threatenedCells).toEqual([]);
+      // 空虚にしないため、配置待ちのまま弩砲（守り手）を選ぶと射程のセルが返ることを表明する
+      act(() => result.current.selectCard(result.current.state.deck.hand.indexOf('ballista')));
+      expect(result.current.state.placeCooldown).toBeGreaterThan(0);
+      expect(result.current.threatenedCells.length).toBeGreaterThan(0);
+    });
+
+    it('魔力炉の配置待ちの間でも、魔力炉以外（弩砲）を選ぶと置けるセルが見え、網目は設置物のあるセルを除いたものだけ', () => {
+      const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+      const initialState = createCombatState(
+        { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
+        castleTown.waves
+      );
+      const { result } = renderHook(() =>
+        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: PLAINS_MAP, initialState })
+      );
+      const indexOf = (id: string) => result.current.state.deck.hand.findIndex((c) => c === id);
+      act(() => result.current.selectCard(indexOf('reactor')));
+      act(() => result.current.clickCell(result.current.visiblePlaceableCells[0]!));
+      act(() => {
+        jest.advanceTimersByTime(TICK_INTERVAL_MS);
+      });
+      expect(result.current.state.placeCooldown).toBeGreaterThan(0);
+      act(() => result.current.selectCard(indexOf('ballista')));
+      expect(result.current.visiblePlaceableCells.length).toBeGreaterThan(0);
+      // 網目は砦だけ（設置物のある魔力炉のセルは、台座が埋まりを示すので網目に含めない）
+      expect(result.current.blockedCells).toEqual([fortressCell(PLAINS_MAP)]);
+    });
   });
 
   it('選択せずにセルを押しても何も起きない', () => {

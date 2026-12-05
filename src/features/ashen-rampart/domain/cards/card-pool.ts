@@ -30,6 +30,7 @@
 import type { CardAvailability, CardDefinition } from './card-definition';
 import { BLOCK_HP_THRESHOLD, HEAVY_HIT_DAMAGE_THRESHOLD } from './axis-of-card';
 import { deriveKnockouts, KNOCKOUT_ID_PREFIX, type KnockoutDerivation } from './knockout-cards';
+import { isUpgradedId, upgradeCard } from './card-upgrade';
 
 /** デッキの枚数（反復6 で 20 → 12。設計書 §4.6） */
 export const DECK_SIZE = 12;
@@ -225,6 +226,22 @@ export const KNOCKOUT_DERIVATION_FAILURES: KnockoutDerivation['failures'] =
   KNOCKOUT_DERIVATION.failures;
 
 /**
+ * 強化した札（反復7・強化の設計書 §5）
+ *
+ * `retired`（徴発）を除く基の札から、規則で機械的に作る（`card-upgrade.ts`）。
+ * **ノックアウト変種と同じく `CARD_IDS` には入らない。** したがって構築
+ * （`BUILDABLE_CARD_IDS`）・獲得の一覧（`ACQUIRABLE_CARD_IDS`）・`validateDeck`
+ * （`CARD_IDS.includes` で未知として弾く）からは到達できない。
+ * デッキに入るのは遠征中の強化（基の id を `+` の id に置き換える）だけである。
+ */
+const UPGRADED_CARDS: readonly CardDefinition[] = CARDS.filter(
+  (c) => (c.availability ?? 'buildable') !== 'retired'
+).map(upgradeCard);
+
+/** 強化した札の id 一覧（`CARD_IDS` とは素である） */
+export const UPGRADED_CARD_IDS: readonly string[] = UPGRADED_CARDS.map((c) => c.id);
+
+/**
  * 合流順は「基礎札が後ろ＝勝つ」向きにする
  *
  * `Map` は後勝ちなので、変種を後ろに置くと ID が衝突した瞬間に
@@ -233,7 +250,7 @@ export const KNOCKOUT_DERIVATION_FAILURES: KnockoutDerivation['failures'] =
  * 本番が壊れない向きにしてある。
  */
 const CARD_MAP: ReadonlyMap<string, CardDefinition> = new Map(
-  [...KNOCKOUT_CARDS, ...CARDS].map((c) => [c.id, c])
+  [...KNOCKOUT_CARDS, ...UPGRADED_CARDS, ...CARDS].map((c) => [c.id, c])
 );
 
 export const CARD_IDS: readonly string[] = CARDS.map((c) => c.id);
@@ -241,6 +258,11 @@ export const CARD_IDS: readonly string[] = CARDS.map((c) => c.id);
 // 契約: 変種の ID は基礎札と衝突しない（衝突すると CARD_MAP が本番の札を失う）
 if (CARD_IDS.some((id) => id.startsWith(KNOCKOUT_ID_PREFIX))) {
   throw new Error('基礎札の ID がノックアウトの接頭辞と衝突しています');
+}
+
+// 契約: 基礎札の ID は強化の接尾辞で終わらない（終わると強化した札と衝突しうる）
+if (CARD_IDS.some(isUpgradedId)) {
+  throw new Error('基礎札の ID が強化の接尾辞と衝突しています');
 }
 
 /** 監査が使う変種の ID 一覧（`CARD_IDS` とは素である） */

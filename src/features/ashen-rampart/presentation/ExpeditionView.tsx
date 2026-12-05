@@ -40,7 +40,10 @@ const BEFORE_START_TICK = -1;
  * 一瞬見えていた（layout-constants.ts 参照）。
  */
 const OfferLayout = styled.div`
-  min-height: 70vh;
+  /* 表示領域の枠に入れる（反復7 画面の寸法・設計書 §5）。収まらない中身は枠の中でスクロールする */
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow-y: auto;
   padding-top: ${HEADER_CLEARANCE};
   background: ${COLORS.dominant};
   color: ${COLORS.secondary};
@@ -69,14 +72,17 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRetry, onRebuil
     return (
       <>
         {briefing}
-        <ExpeditionSummary
-          expedition={expedition}
-          onNote={game.noteExpedition}
-          exportLogJson={game.exportLogJson}
-          onRetry={onRetry}
-          onRebuild={onRebuild}
-          onShowBriefing={() => setIsBriefingShown(true)}
-        />
+        {/* 説明を重ねている間は、下の結果画面を操作・読み上げの対象から外す（設計書 §5） */}
+        <div inert={isBriefingShown}>
+          <ExpeditionSummary
+            expedition={expedition}
+            onNote={game.noteExpedition}
+            exportLogJson={game.exportLogJson}
+            onRetry={onRetry}
+            onRebuild={onRebuild}
+            onShowBriefing={() => setIsBriefingShown(true)}
+          />
+        </div>
       </>
     );
   }

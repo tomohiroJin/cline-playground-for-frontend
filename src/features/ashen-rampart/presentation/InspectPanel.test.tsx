@@ -17,7 +17,6 @@ import { buildPlates } from './board-plates';
 import { toSeconds } from './card-text';
 import { getEnemySpec } from '../domain/combat/enemies';
 import { appliedValueOf } from './applied-css';
-import { INSPECT_ROW_HEIGHT_PX } from './layout-constants';
 import type {
   CombatState,
   PlacedUnit,
@@ -90,11 +89,13 @@ describe('InspectPanel', () => {
     });
   });
 
-  it('横スクロールバーが出ても縦スクロールバーは出さない', () => {
+  it('情報の列の中で折り返すので、横にも縦にもスクロールさせない（はみ出しは外側の枠が切る）', () => {
     render(<InspectPanel plate={plateFor('ballista')} />);
     const panel = screen.getByTestId('inspect-panel');
 
-    expect(appliedValueOf(panel, 'overflow-y')).toBe('hidden');
+    expect(appliedValueOf(panel, 'flex-wrap')).toBe('wrap');
+    expect(appliedValueOf(panel, 'overflow-x')).toBeUndefined();
+    expect(appliedValueOf(panel, 'overflow-y')).toBeUndefined();
   });
 
   describe('支援塔', () => {
@@ -165,7 +166,7 @@ describe('InspectPanel', () => {
   describe('魔力炉', () => {
     it('生成量と間隔を出す', () => {
       const reactor = getCardDefinition('reactor').reactor!;
-      const plate = buildPlates(stateWith({ reactors: [{ pos: { x: 2, y: 2 }, ticksToMana: 5 }] }))[0];
+      const plate = buildPlates(stateWith({ reactors: [{ cardId: 'reactor', pos: { x: 2, y: 2 }, ticksToMana: 5 }] }))[0];
       render(<InspectPanel plate={plate} />);
       expect(screen.getByText(`マナ+${reactor.manaPerTick}`)).toBeInTheDocument();
       expect(
@@ -178,7 +179,7 @@ describe('InspectPanel', () => {
     it('ダメージ・半径・クールダウンを出す（設計書 §5.2）', () => {
       const ember = getCardDefinition('ember-blast').ember!;
       const plate = buildPlates(
-        stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: ember.cooldownTicks }] })
+        stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: ember.cooldownTicks }] })
       )[0];
       render(<InspectPanel plate={plate} />);
       expect(screen.getByText(`ダメージ${ember.damage}`)).toBeInTheDocument();
@@ -193,14 +194,14 @@ describe('InspectPanel', () => {
       // 再点火可能な燠火はタップが再点火に横取りされる）。したがって
       // 「クリックで再点火」を固定で出すと、できない時にしか出ない嘘になる。
       const cooldownLeft = 20;
-      const plate = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft }] }))[0];
+      const plate = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft }] }))[0];
       render(<InspectPanel plate={plate} />);
       expect(screen.getByText(`再点火まで${toSeconds(cooldownLeft)}秒`)).toBeInTheDocument();
       expect(screen.queryByText('クリックで再点火')).not.toBeInTheDocument();
     });
 
     it('パネルを開いたままクールダウンが明けたら再点火できると出す', () => {
-      const plate = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }))[0];
+      const plate = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }))[0];
       render(<InspectPanel plate={plate} />);
       expect(screen.getByText('クリックで再点火')).toBeInTheDocument();
     });
@@ -208,7 +209,7 @@ describe('InspectPanel', () => {
     it('いま札を選んでいるときは、再点火可能でも「クリックで再点火」を出さない（反復7 段階2・§4.3 #4）', () => {
       // 選択中はタップが能力表示に回り再点火は起きない（interactCell の分岐）。
       // 「クリックで再点火」を出すと、選択中はタップしても再点火しないので嘘になる。
-      const plate = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }))[0];
+      const plate = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }))[0];
       render(<InspectPanel plate={plate} isDuringCardSelection />);
       expect(screen.queryByText('クリックで再点火')).not.toBeInTheDocument();
     });
@@ -285,14 +286,34 @@ describe('敵の能力表示（反復7 段階2・設計書 §4.3 #4）', () => {
     expect(chips.some((chip) => /^装甲|^回復/.test(chip))).toBe(false);
   });
 
-  it('パネルは「敵 名前」を見出しにし、設置物の能力表示と同じ1行の高さに固定する', () => {
+  it('パネルは「敵 名前」を見出しにし、設置物の能力表示と同じく情報の列の中で折り返す', () => {
     render(<EnemyInspectPanel enemyId="mender" />);
     const panel = screen.getByTestId('enemy-inspect-panel');
 
     expect(panel).toHaveAttribute('role', 'status');
     expect(panel).toHaveTextContent('敵 癒し手');
     expect(panel).toHaveTextContent('回復3（4秒ごと・周囲1.5）');
-    expect(appliedValueOf(panel, 'height')).toBe(`${INSPECT_ROW_HEIGHT_PX}px`);
-    expect(appliedValueOf(panel, 'flex-wrap')).toBe('nowrap');
+    expect(appliedValueOf(panel, 'flex-wrap')).toBe('wrap');
+    expect(appliedValueOf(panel, 'height')).toBeUndefined();
+  });
+});
+
+describe('「敵の射程内」のチップ（画面の寸法の設計書 §3.5.1 の A の一部）', () => {
+  it('isInEnemyReach を渡すとチップが出て、名前の strong の直後の兄弟である', () => {
+    render(<InspectPanel plate={plateFor('ballista')!} isInEnemyReach />);
+    const chip = screen.getByTestId('enemy-reach-chip');
+
+    expect(chip).toHaveTextContent('敵の射程内');
+    const name = screen.getByTestId('inspect-panel').querySelector('strong');
+    expect(name).not.toBeNull();
+    expect(name!.nextElementSibling).toBe(chip);
+  });
+
+  it('渡さなければ出ない', () => {
+    render(<InspectPanel plate={plateFor('ballista')!} />);
+
+    expect(screen.getByTestId('inspect-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('enemy-reach-chip')).not.toBeInTheDocument();
+    expect(screen.queryByText('敵の射程内')).not.toBeInTheDocument();
   });
 });

@@ -67,7 +67,7 @@ describe('カウントダウン中の振る舞い', () => {
   it('マナ生成は動く（魔力炉があれば増える）', () => {
     const state: CombatState = {
       ...createCombatState(emptyDeck, PLAINS_WAVES),
-      reactors: [{ pos: { x: 1, y: 2 }, ticksToMana: 60 }],
+      reactors: [{ cardId: 'reactor', pos: { x: 1, y: 2 }, ticksToMana: 60 }],
     };
     const after = advance(state, COUNTDOWN_TICKS);
     expect(after.mana).toBeGreaterThan(state.mana);

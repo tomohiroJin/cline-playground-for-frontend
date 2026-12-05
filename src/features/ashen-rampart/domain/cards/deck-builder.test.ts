@@ -173,13 +173,15 @@ describe('validateRuntimeDeck（反復6・遠征中のデッキ）', () => {
     expect(validateRuntimeDeck(base(DECK_SIZE)).isValid).toBe(true);
   });
 
-  it('獲得で増えた DECK_SIZE + 1 と RUNTIME_DECK_MAX も通る', () => {
-    expect(validateRuntimeDeck(base(DECK_SIZE + 1)).isValid).toBe(true);
-    expect(validateRuntimeDeck(base(RUNTIME_DECK_MAX)).isValid).toBe(true);
+  it('強化（+）を含む12枚は通る', () => {
+    const deck = base(DECK_SIZE).map((id) => (id === 'ballista' || id === 'reactor' ? `${id}+` : id));
+    expect(deck).toContain('ballista+');
+    expect(deck).toContain('reactor+');
+    expect(validateRuntimeDeck(deck)).toEqual({ isValid: true, errors: [] });
   });
 
-  it('RUNTIME_DECK_MAX を1枚超えたら弾く（境界）', () => {
-    expect(validateRuntimeDeck(base(RUNTIME_DECK_MAX + 1)).isValid).toBe(false);
+  it('強化は置き換えなので、DECK_SIZE を1枚超えたら弾く（境界）', () => {
+    expect(validateRuntimeDeck(base(DECK_SIZE + 1)).isValid).toBe(false);
   });
 
   it('DECK_SIZE を1枚下回ったら弾く（境界）', () => {
@@ -187,18 +189,45 @@ describe('validateRuntimeDeck（反復6・遠征中のデッキ）', () => {
   });
 
   it('同名上限は実行時も守る', () => {
-    const over = [...base(DECK_SIZE), 'arrow-tower'];
+    const over = [...base(DECK_SIZE - 1), 'arrow-tower'];
+    expect(over).toHaveLength(DECK_SIZE);
     expect(over.filter((c) => c === 'arrow-tower').length).toBeGreaterThan(
       maxCopiesOf('arrow-tower')
     );
     expect(validateRuntimeDeck(over).isValid).toBe(false);
   });
 
+  it('同名上限は強化した札と基の札を合わせて数える', () => {
+    const limit = maxCopiesOf('arrow-tower');
+    const deck = [...base(DECK_SIZE - 1).filter((c) => c !== 'arrow-tower')];
+    while (deck.length < DECK_SIZE - 1) deck.push('stone-wall');
+    const mixed = [
+      ...deck.slice(0, DECK_SIZE - limit - 1),
+      ...Array.from({ length: limit }, () => 'arrow-tower+'),
+      'arrow-tower',
+    ];
+    expect(mixed).toHaveLength(DECK_SIZE);
+    const result = validateRuntimeDeck(mixed);
+    expect(result.isValid).toBe(false);
+    // 未知の札としてではなく、同名上限の違反として弾く
+    expect(result.errors.some((e) => e.includes(`${limit}枚までです（現在${limit + 1}枚）`))).toBe(true);
+    expect(result.errors.some((e) => e.includes('未知'))).toBe(false);
+  });
+
   it('未知のカードは弾く', () => {
     expect(validateRuntimeDeck([...base(DECK_SIZE - 1), 'no-such-card']).isValid).toBe(false);
   });
 
-  it('RUNTIME_DECK_MAX は DECK_SIZE + 2（獲得2回ぶん）', () => {
-    expect(RUNTIME_DECK_MAX).toBe(DECK_SIZE + 2);
+  it('徴発（retired）の強化 levy+ は定義が無いので弾く', () => {
+    expect(validateRuntimeDeck([...base(DECK_SIZE - 1), 'levy+']).isValid).toBe(false);
+  });
+
+  it('構築時の validateDeck は + を未知として弾く（構築で選べない）', () => {
+    const deck = base(DECK_SIZE).map((id) => (id === 'ballista' ? 'ballista+' : id));
+    expect(validateDeck(deck).isValid).toBe(false);
+  });
+
+  it('RUNTIME_DECK_MAX は DECK_SIZE（強化は置き換えで枚数を増やさない）', () => {
+    expect(RUNTIME_DECK_MAX).toBe(DECK_SIZE);
   });
 });

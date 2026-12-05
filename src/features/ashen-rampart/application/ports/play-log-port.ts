@@ -1,5 +1,5 @@
 /**
- * 灰燼の城壁 - 行動ログポート（スキーマ v7）
+ * 灰燼の城壁 - 行動ログポート（スキーマ v8）
  *
  * 反復0の教訓により、記録する項目はすべて判定に使う。
  * 判定に使わない項目は記録しない（設計書 §11 ログスキーマ v2）。
@@ -140,13 +140,16 @@ export type PlayLogEventBody =
   /** 獲得の提示（反復7の判定項目1）。`offerIndex` は遠征内で0始まり */
   | { kind: 'card_offered'; expeditionId: string; offerIndex: number; offered: string[] }
   /**
-   * 獲得の選択（反復7）
+   * 獲得＝強化の選択（反復7・強化の設計書 §5・スキーマ v8）
    *
-   * 選ばなかった札を `offered` に残す。選択の情報量は「何を捨てたか」の側にあり、
-   * 主観（反復7の判定項目8）の回答を検算する材料になる。
+   * v7 の `card_acquired`（札を足す獲得）を置き換えた。`cardId` は強化した札の
+   * **基の id**（`ballista` であって `ballista+` ではない）、`offered` は3択の基の id。
+   * 選ばなかった札を `offered` に残す。選択の情報量は「何を捨てたか」の側にある。
+   * `offerIndex`（0＝層1 の後・1＝層2 の後）で、強化が効き始めるステージを特定する
+   * （判定項目2a）。
    */
   | {
-      kind: 'card_acquired';
+      kind: 'card_upgraded';
       expeditionId: string;
       offerIndex: number;
       cardId: string;
@@ -163,6 +166,7 @@ export type PlayLogEventBody =
       outcome: 'cleared' | 'failed';
       stagesCleared: number;
       reachedTier3: boolean;
+      /** 強化した札の**基の id** の並び（名前は v7 の「獲得」のまま。スキーマ v8） */
       acquired: string[];
       life: number;
     }

@@ -1,7 +1,7 @@
 /**
  * 灰燼の城壁 - 次ウェーブ予告の文字列組み立て（純粋関数）
  *
- * `RunStatusBar`（表示）と `useAshenRampartGame`（ログ記録）の両方が
+ * `WavePreviewLine`（表示・RunStatusBar.tsx）と `useAshenRampartGame`（ログ記録）の両方が
  * 同じ予告文字列を必要とするため、ここに切り出して重複を避ける。
  *
  * **レーンを出す。** 判定項目1が「2レーンへの配置数の配分」（設計書 §9.1）である以上、

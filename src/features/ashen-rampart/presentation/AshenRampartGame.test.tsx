@@ -77,7 +77,7 @@ const settleOrChoose = (): void => {
     fireEvent.click(settle);
     return;
   }
-  const offer = screen.queryAllByRole('button', { name: / を加える$/ })[0];
+  const offer = screen.queryAllByRole('button', { name: /を強化$/ })[0];
   if (offer) fireEvent.click(offer);
 };
 
@@ -171,6 +171,16 @@ const isHandButtonNameFor =
 // （下の「徴発を加えると開始ボタンが無効になり…」テストを参照）、徴発を
 // 手札に引くまで tick を進めてプレイする旧ヘルパーは使い道がなくなった。
 
+/**
+ * jsdom は window.scrollTo を実装しておらず、StageView のマウント時の先頭戻しで
+ * 「Not implemented」を出す。setupTests.ts は全テストに効くので触らず、ここで止める
+ */
+let scrollToSpy: jest.SpyInstance;
+beforeEach(() => {
+  scrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+});
+afterEach(() => scrollToSpy.mockRestore());
+
 describe('AshenRampartGame', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -230,7 +240,7 @@ describe('AshenRampartGame', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const copiedJson = writeText.mock.calls[0][0] as string;
     const parsed = JSON.parse(copiedJson) as PlayLogExport;
-    expect(parsed.version).toBe(7);
+    expect(parsed.version).toBe(8);
     expect(parsed.events.some((e) => e.kind === 'expedition_started')).toBe(true);
     await screen.findByText('判定用の記録をコピーしました');
   });
@@ -482,6 +492,19 @@ describe('AshenRampartGame', () => {
     // 記録済みの状態が残り、もう一度記録させない（expedition_note の重複を防ぐ）
     expect(screen.getByRole('button', { name: COPY_BUTTON_NAME })).toBeInTheDocument();
     expect(readExportedLog().events.filter((e) => e.kind === 'expedition_note')).toHaveLength(1);
+  });
+
+  it('結果画面から説明を開くと、下の結果画面は inert になり、閉じると外れる（設計書 §5）', () => {
+    render(<AshenRampartGame />);
+    startRunning();
+    advanceUntilExpeditionEnds();
+    submitExpeditionNote();
+    expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
+    expect(screen.getByTestId('ashen-rampart-start-overlay')).toBeInTheDocument();
+    expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '開始' }));
+    expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).toBeNull();
   });
 
   // ステージをまたいだ遷移（獲得後に新しい手札で始まるか・isFinalStage・StageView の

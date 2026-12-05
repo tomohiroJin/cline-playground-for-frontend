@@ -2,7 +2,7 @@
  * 灰燼の城壁 - 遠征の組み立て（反復7 段階1・設計書 §3.2）
  *
  * 遠征の状態遷移はドメインとユースケースが持っている（反復6）。ここは
- * それを React の状態に載せ、遠征単位のログ（スキーマ v6）を記録するだけにする。
+ * それを React の状態に載せ、遠征単位のログ（スキーマ v8）を記録するだけにする。
  *
  * **ログの記録は effect か、イベントハンドラの本体で行う。** 状態更新関数の中で
  * 記録すると StrictMode の二重呼び出しで2件になる（useAshenRampartGame と同じ方針）。
@@ -39,7 +39,7 @@ export interface UseExpeditionOptions {
 /**
  * 候補0枚の提示を自動で辞退する
  *
- * 全獲得札が同名上限に達すると `buildOffer` は空を返し、遠征は `'offer'` のまま
+ * デッキの札の名前がすべて強化済みになると `buildOffer` は空を返し、遠征は `'offer'` のまま
  * 進めなくなる。辞退ボタンは UI に出さない契約（`declineOffer` の docstring）なので、
  * ここで機械的に辞退する——選べる札が無いのだから、プレイヤーの選択ではない。
  */
@@ -165,9 +165,9 @@ export const useExpedition = ({ cards, seed, playLog }: UseExpeditionOptions) =>
       // 二重クリック等で acquire が再描画前に2回呼ばれると、閉じ込めた
       // expedition はどちらの呼び出しでも同じ提示回を指すため、記録だけを
       // 見るとログが2件になっていた
-      recordOnce(`card_acquired:${offerIndex}`, () =>
+      recordOnce(`card_upgraded:${offerIndex}`, () =>
         logRef.current.record({
-          kind: 'card_acquired',
+          kind: 'card_upgraded',
           expeditionId,
           offerIndex,
           cardId,

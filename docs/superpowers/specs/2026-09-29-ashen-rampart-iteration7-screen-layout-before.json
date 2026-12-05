@@ -1,0 +1,153 @@
+{
+  "build": "before（05dca9f4）",
+  "measuredAt": "2026-09-29T09:56:13.904Z",
+  "results": {
+    "1280x720": {
+      "expeditionBar": {
+        "top": 64,
+        "left": 0,
+        "width": 1280,
+        "height": 28,
+        "bottom": 92
+      },
+      "statusBar": {
+        "top": 92,
+        "left": 0,
+        "width": 1280,
+        "height": 133,
+        "bottom": 225
+      },
+      "board": {
+        "top": 237,
+        "left": 12,
+        "width": 1256,
+        "height": 560,
+        "bottom": 797
+      },
+      "boardInfo": {
+        "top": 801,
+        "left": 12,
+        "width": 1256,
+        "height": 60,
+        "bottom": 861
+      },
+      "legend": {
+        "top": 861,
+        "left": 12,
+        "width": 1256,
+        "height": 48,
+        "bottom": 909
+      },
+      "handCards": {
+        "top": 1077,
+        "left": 8,
+        "width": 1264,
+        "height": 50,
+        "bottom": 1127
+      },
+      "handBand": {
+        "top": 990,
+        "height": 145
+      },
+      "documentHeight": 1135
+    },
+    "1024x720": {
+      "expeditionBar": {
+        "top": 64,
+        "left": 0,
+        "width": 1024,
+        "height": 28,
+        "bottom": 92
+      },
+      "statusBar": {
+        "top": 92,
+        "left": 0,
+        "width": 1024,
+        "height": 133,
+        "bottom": 225
+      },
+      "board": {
+        "top": 237,
+        "left": 12,
+        "width": 1000,
+        "height": 560,
+        "bottom": 797
+      },
+      "boardInfo": {
+        "top": 801,
+        "left": 12,
+        "width": 1000,
+        "height": 60,
+        "bottom": 861
+      },
+      "legend": {
+        "top": 861,
+        "left": 12,
+        "width": 1000,
+        "height": 48,
+        "bottom": 909
+      },
+      "handCards": {
+        "top": 1077,
+        "left": 8,
+        "width": 1008,
+        "height": 50,
+        "bottom": 1127
+      },
+      "handBand": {
+        "top": 990,
+        "height": 145
+      },
+      "documentHeight": 1135
+    },
+    "1280x800": {
+      "expeditionBar": {
+        "top": 64,
+        "left": 0,
+        "width": 1280,
+        "height": 28,
+        "bottom": 92
+      },
+      "statusBar": {
+        "top": 92,
+        "left": 0,
+        "width": 1280,
+        "height": 133,
+        "bottom": 225
+      },
+      "board": {
+        "top": 237,
+        "left": 12,
+        "width": 1256,
+        "height": 560,
+        "bottom": 797
+      },
+      "boardInfo": {
+        "top": 801,
+        "left": 12,
+        "width": 1256,
+        "height": 60,
+        "bottom": 861
+      },
+      "legend": {
+        "top": 861,
+        "left": 12,
+        "width": 1256,
+        "height": 48,
+        "bottom": 909
+      },
+      "handCards": {
+        "top": 1077,
+        "left": 8,
+        "width": 1264,
+        "height": 50,
+        "bottom": 1127
+      },
+      "handBand": {
+        "top": 990,
+        "height": 145
+      },
+      "documentHeight": 1135
+    }
+  }
+}

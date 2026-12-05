@@ -67,7 +67,7 @@ describe('canPlaceAt', () => {
     const empty = stateWithHand([]);
     const reactorOccupied: CombatState = {
       ...empty,
-      reactors: [{ pos: { x: 1, y: 1 }, ticksToMana: 60 }],
+      reactors: [{ cardId: 'reactor', pos: { x: 1, y: 1 }, ticksToMana: 60 }],
     };
     // 既に魔力炉がある経路外セルには別の魔力炉を置けない
     expect(
@@ -162,7 +162,7 @@ describe('カード配置', () => {
     const manaPerTick = reactorSpec?.manaPerTick ?? 1;
     let state: CombatState = {
       ...stateWithHand([]),
-      reactors: [{ pos: { x: 1, y: 1 }, ticksToMana: intervalTicks }],
+      reactors: [{ cardId: 'reactor', pos: { x: 1, y: 1 }, ticksToMana: intervalTicks }],
     };
     const manaBefore = state.mana;
     for (let i = 0; i < intervalTicks; i++) {
@@ -292,7 +292,7 @@ describe('燠火の再点火', () => {
   it('クールダウン中は点火できない', () => {
     const state: CombatState = {
       ...stateWithHand([]),
-      embers: [{ pos: { x: 1, y: 2 }, cooldownLeft: 100 }],
+      embers: [{ cardId: 'ember-blast', pos: { x: 1, y: 2 }, cooldownLeft: 100 }],
     };
     const after = stepTick(state, [{ kind: 'reactivate', emberIndex: 0 }], PLAINS_MAP);
     expect(after.events).not.toContainEqual({ kind: 'ember', emberIndex: 0 });
@@ -303,7 +303,7 @@ describe('燠火の再点火', () => {
       { startTick: 0, entries: [{ enemyId: 'grunt', count: 1, spawnIntervalTicks: 0, laneIndex: 0 }] },
     ];
     let state = createCombatState({ drawPile: [], hand: [], graveyard: [] }, wave);
-    state = { ...stepTick(state, [], PLAINS_MAP), embers: [{ pos: { x: 1, y: 2 }, cooldownLeft: 0 }] };
+    state = { ...stepTick(state, [], PLAINS_MAP), embers: [{ cardId: 'ember-blast', pos: { x: 1, y: 2 }, cooldownLeft: 0 }] };
     const after = stepTick(state, [{ kind: 'reactivate', emberIndex: 0 }], PLAINS_MAP);
     expect(after.events).toContainEqual({ kind: 'ember', emberIndex: 0 });
     expect(after.mana).toBe(MANA_INITIAL);
@@ -314,7 +314,7 @@ describe('燠火の再点火', () => {
   it('再点火可能な状態はクールダウンが0で止まり消えない', () => {
     let state: CombatState = {
       ...stateWithHand([]),
-      embers: [{ pos: { x: 1, y: 2 }, cooldownLeft: 2 }],
+      embers: [{ cardId: 'ember-blast', pos: { x: 1, y: 2 }, cooldownLeft: 2 }],
     };
     for (let i = 0; i < 10; i++) state = stepTick(state, [], PLAINS_MAP);
     expect(state.embers[0]?.cooldownLeft).toBe(0);
@@ -423,5 +423,67 @@ describe('能動的な捨て札', () => {
     expect(next.events.filter((e) => e.kind === 'discarded')).toEqual([
       { kind: 'discarded', cardId: firstCardId, handIndex: 0 },
     ]);
+  });
+});
+
+describe('強化した魔力炉・業火は2回目以降も強化した定義を引く（反復7・強化）', () => {
+  /** 置いた tick を 0 として、マナが生まれた tick の並びを返す */
+  const manaTicksAfterPlacing = (reactorId: string, steps: number): number[] => {
+    let state = play(stateWithHand([reactorId]), 0, { x: 1, y: 1 });
+    const ticks: number[] = state.events.some((e) => e.kind === 'mana') ? [0] : [];
+    for (let i = 1; i < steps; i++) {
+      state = stepTick(state, [], PLAINS_MAP);
+      if (state.events.some((e) => e.kind === 'mana')) ticks.push(i);
+    }
+    return ticks;
+  };
+
+  it('置いた魔力炉は出した札の id を持つ', () => {
+    const after = play(stateWithHand(['reactor+']), 0, { x: 1, y: 1 });
+    expect(after.reactors[0]?.cardId).toBe('reactor+');
+  });
+
+  it('魔力炉+ は1回目も2回目も 36 tick ごとにマナを生む', () => {
+    const interval = getCardDefinition('reactor+').reactor?.intervalTicks ?? 0;
+    expect(interval).toBe(36);
+    const ticks = manaTicksAfterPlacing('reactor+', interval * 3);
+    expect(ticks).toEqual([interval - 1, interval * 2 - 1, interval * 3 - 1]);
+  });
+
+  it('基の魔力炉は 60 tick ごとのまま', () => {
+    const ticks = manaTicksAfterPlacing('reactor', 120);
+    expect(ticks).toEqual([59, 119]);
+  });
+
+  it('置いた燠火は出した札の id を持ち、最初のクールダウンは 240', () => {
+    const after = play(
+      { ...stateWithHand(['ember-blast+']), mana: 10 },
+      0,
+      laneOf(PLAINS_MAP, 0)[3]!
+    );
+    expect(after.embers[0]?.cardId).toBe('ember-blast+');
+    expect(after.embers[0]?.cooldownLeft).toBe(240);
+  });
+
+  it('業火+ の燠火の再点火は 12 ダメージ・クールダウン 240', () => {
+    const state: CombatState = {
+      ...stateWithHand([]),
+      embers: [{ cardId: 'ember-blast+', pos: { x: 1, y: 2 }, cooldownLeft: 0 }],
+      enemies: [{ ...dummyTarget, id: 1, hp: 100, maxHp: 100, progress: 1 }],
+    };
+    const after = stepTick(state, [{ kind: 'reactivate', emberIndex: 0 }], PLAINS_MAP);
+    expect(after.embers[0]?.cooldownLeft).toBe(240);
+    expect(after.enemies.find((e) => e.id === 1)?.hp).toBe(100 - 12);
+  });
+
+  it('基の業火の燠火の再点火は 8 ダメージ・クールダウン 300 のまま', () => {
+    const state: CombatState = {
+      ...stateWithHand([]),
+      embers: [{ cardId: 'ember-blast', pos: { x: 1, y: 2 }, cooldownLeft: 0 }],
+      enemies: [{ ...dummyTarget, id: 1, hp: 100, maxHp: 100, progress: 1 }],
+    };
+    const after = stepTick(state, [{ kind: 'reactivate', emberIndex: 0 }], PLAINS_MAP);
+    expect(after.embers[0]?.cooldownLeft).toBe(300);
+    expect(after.enemies.find((e) => e.id === 1)?.hp).toBe(100 - 8);
   });
 });

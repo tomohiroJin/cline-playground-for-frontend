@@ -20,6 +20,12 @@ describe('StartOverlay', () => {
     );
   });
 
+  it('開始説明は置けない場所の網目を説明し、琥珀色に触れない', () => {
+    render(<StartOverlay preview="北 雑兵2" onStart={jest.fn()} />);
+    expect(screen.getByText(/置けない場所は灰色の斜線で暗くなります/)).toBeInTheDocument();
+    expect(screen.queryByText(/琥珀色/)).toBeNull();
+  });
+
   it('目的が示される', () => {
     render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
     expect(screen.getByText(/砦を守/)).toBeInTheDocument();
@@ -31,6 +37,14 @@ describe('StartOverlay', () => {
     expect(screen.getByText(/燠火/)).toBeInTheDocument();
     expect(screen.getByText(/範囲と能力が表示/)).toBeInTheDocument();
     expect(screen.getByText(/スペース/)).toBeInTheDocument();
+  });
+
+  it('開始説明は凡例に触れず、敵もタップすると能力が表示されると伝える（画面の寸法の設計書 §3.3）', () => {
+    render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
+    expect(screen.queryByText(/凡例/)).toBeNull();
+    expect(
+      screen.getByText('盤面の設置物や敵をタップすると範囲と能力が表示されます（札を選んでいても可）')
+    ).toBeInTheDocument();
   });
 
   it('第1ウェーブの予告が示される', () => {
@@ -61,5 +75,11 @@ describe('StartOverlay', () => {
       // 「守り手」だけで探すと他の行にも当たりうる。この案内に固有の語で掴む
       expect(screen.getByText(/経路の脇/)).toBeInTheDocument();
     });
+  });
+  it('開始説明で、道に置くと敵を足止めできることを伝える（道に置けることが伝わらない失敗を避ける）', () => {
+    render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
+    expect(
+      screen.getByText('カードを選んで盤面に置きます。道に置くと敵を足止めできます。置けない場所は灰色の斜線で暗くなります')
+    ).toBeInTheDocument();
   });
 });

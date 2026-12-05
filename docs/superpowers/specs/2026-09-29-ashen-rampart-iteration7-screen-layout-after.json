@@ -1,0 +1,551 @@
+{
+  "measuredAt": "2026-12-04T14:11:56.757Z",
+  "results": {
+    "1280x720": {
+      "board": {
+        "top": 76,
+        "left": 134.921875,
+        "width": 626.140625,
+        "height": 486.984375,
+        "bottom": 562.984375
+      },
+      "hand": {
+        "top": 575,
+        "left": 0,
+        "width": 1280,
+        "height": 145,
+        "bottom": 720
+      },
+      "info-preview": {
+        "top": 72,
+        "left": 908,
+        "width": 360,
+        "height": 40,
+        "bottom": 112
+      },
+      "info-enemies": {
+        "top": 120,
+        "left": 908,
+        "width": 360,
+        "height": 267,
+        "bottom": 387
+      },
+      "life-loss-reason-slot": {
+        "top": 423,
+        "left": 908,
+        "width": 360,
+        "height": 32,
+        "bottom": 455
+      },
+      "board-info-slot": {
+        "top": 463,
+        "left": 908,
+        "width": 360,
+        "height": 104,
+        "bottom": 567
+      },
+      "topBand": {
+        "top": 0,
+        "left": 0,
+        "width": 1280,
+        "height": 64,
+        "bottom": 64
+      },
+      "boardSide": {
+        "top": 64,
+        "left": 0,
+        "width": 896,
+        "height": 511,
+        "bottom": 575
+      },
+      "infoColumn": {
+        "top": 64,
+        "left": 896,
+        "width": 384,
+        "height": 511,
+        "bottom": 575
+      },
+      "handCards": {
+        "top": 662,
+        "left": 8,
+        "width": 1264,
+        "height": 50,
+        "bottom": 712
+      },
+      "document": {
+        "scrollHeight": 720,
+        "scrollWidth": 1280,
+        "innerHeight": 720,
+        "innerWidth": 1280
+      }
+    },
+    "1024x720": {
+      "board": {
+        "top": 76,
+        "left": 38.921875,
+        "width": 626.140625,
+        "height": 486.984375,
+        "bottom": 562.984375
+      },
+      "hand": {
+        "top": 575,
+        "left": 0,
+        "width": 1024,
+        "height": 145,
+        "bottom": 720
+      },
+      "info-preview": {
+        "top": 72,
+        "left": 716,
+        "width": 296,
+        "height": 40,
+        "bottom": 112
+      },
+      "info-enemies": {
+        "top": 120,
+        "left": 716,
+        "width": 296,
+        "height": 267,
+        "bottom": 387
+      },
+      "life-loss-reason-slot": {
+        "top": 423,
+        "left": 716,
+        "width": 296,
+        "height": 32,
+        "bottom": 455
+      },
+      "board-info-slot": {
+        "top": 463,
+        "left": 716,
+        "width": 296,
+        "height": 104,
+        "bottom": 567
+      },
+      "topBand": {
+        "top": 0,
+        "left": 0,
+        "width": 1024,
+        "height": 64,
+        "bottom": 64
+      },
+      "boardSide": {
+        "top": 64,
+        "left": 0,
+        "width": 704,
+        "height": 511,
+        "bottom": 575
+      },
+      "infoColumn": {
+        "top": 64,
+        "left": 704,
+        "width": 320,
+        "height": 511,
+        "bottom": 575
+      },
+      "handCards": {
+        "top": 662,
+        "left": 8,
+        "width": 1008,
+        "height": 50,
+        "bottom": 712
+      },
+      "document": {
+        "scrollHeight": 720,
+        "scrollWidth": 1024,
+        "innerHeight": 720,
+        "innerWidth": 1024
+      }
+    },
+    "1366x630": {
+      "board": {
+        "top": 76,
+        "left": 222.890625,
+        "width": 510.421875,
+        "height": 396.984375,
+        "bottom": 472.984375
+      },
+      "hand": {
+        "top": 485,
+        "left": 0,
+        "width": 1366,
+        "height": 145,
+        "bottom": 630
+      },
+      "info-preview": {
+        "top": 72,
+        "left": 968.203125,
+        "width": 385.796875,
+        "height": 40,
+        "bottom": 112
+      },
+      "info-enemies": {
+        "top": 120,
+        "left": 968.203125,
+        "width": 385.796875,
+        "height": 177,
+        "bottom": 297
+      },
+      "life-loss-reason-slot": {
+        "top": 333,
+        "left": 968.203125,
+        "width": 385.796875,
+        "height": 32,
+        "bottom": 365
+      },
+      "board-info-slot": {
+        "top": 373,
+        "left": 968.203125,
+        "width": 385.796875,
+        "height": 104,
+        "bottom": 477
+      },
+      "topBand": {
+        "top": 0,
+        "left": 0,
+        "width": 1366,
+        "height": 64,
+        "bottom": 64
+      },
+      "boardSide": {
+        "top": 64,
+        "left": 0,
+        "width": 956.203125,
+        "height": 421,
+        "bottom": 485
+      },
+      "infoColumn": {
+        "top": 64,
+        "left": 956.203125,
+        "width": 409.796875,
+        "height": 421,
+        "bottom": 485
+      },
+      "handCards": {
+        "top": 572,
+        "left": 8,
+        "width": 1350,
+        "height": 50,
+        "bottom": 622
+      },
+      "document": {
+        "scrollHeight": 630,
+        "scrollWidth": 1366,
+        "innerHeight": 630,
+        "innerWidth": 1366
+      }
+    },
+    "1536x730": {
+      "board": {
+        "top": 76,
+        "left": 218.09375,
+        "width": 639,
+        "height": 497,
+        "bottom": 573
+      },
+      "hand": {
+        "top": 585,
+        "left": 0,
+        "width": 1536,
+        "height": 145,
+        "bottom": 730
+      },
+      "info-preview": {
+        "top": 72,
+        "left": 1087.203125,
+        "width": 436.796875,
+        "height": 40,
+        "bottom": 112
+      },
+      "info-enemies": {
+        "top": 120,
+        "left": 1087.203125,
+        "width": 436.796875,
+        "height": 277,
+        "bottom": 397
+      },
+      "life-loss-reason-slot": {
+        "top": 433,
+        "left": 1087.203125,
+        "width": 436.796875,
+        "height": 32,
+        "bottom": 465
+      },
+      "board-info-slot": {
+        "top": 473,
+        "left": 1087.203125,
+        "width": 436.796875,
+        "height": 104,
+        "bottom": 577
+      },
+      "topBand": {
+        "top": 0,
+        "left": 0,
+        "width": 1536,
+        "height": 64,
+        "bottom": 64
+      },
+      "boardSide": {
+        "top": 64,
+        "left": 0,
+        "width": 1075.203125,
+        "height": 521,
+        "bottom": 585
+      },
+      "infoColumn": {
+        "top": 64,
+        "left": 1075.203125,
+        "width": 460.796875,
+        "height": 521,
+        "bottom": 585
+      },
+      "handCards": {
+        "top": 672,
+        "left": 8,
+        "width": 1520,
+        "height": 50,
+        "bottom": 722
+      },
+      "document": {
+        "scrollHeight": 730,
+        "scrollWidth": 1536,
+        "innerHeight": 730,
+        "innerWidth": 1536
+      }
+    },
+    "1920x940": {
+      "board": {
+        "top": 76,
+        "left": 288,
+        "width": 864,
+        "height": 672,
+        "bottom": 748
+      },
+      "hand": {
+        "top": 795,
+        "left": 0,
+        "width": 1920,
+        "height": 145,
+        "bottom": 940
+      },
+      "info-preview": {
+        "top": 72,
+        "left": 1452,
+        "width": 456,
+        "height": 40,
+        "bottom": 112
+      },
+      "info-enemies": {
+        "top": 120,
+        "left": 1452,
+        "width": 456,
+        "height": 487,
+        "bottom": 607
+      },
+      "life-loss-reason-slot": {
+        "top": 643,
+        "left": 1452,
+        "width": 456,
+        "height": 32,
+        "bottom": 675
+      },
+      "board-info-slot": {
+        "top": 683,
+        "left": 1452,
+        "width": 456,
+        "height": 104,
+        "bottom": 787
+      },
+      "topBand": {
+        "top": 0,
+        "left": 0,
+        "width": 1920,
+        "height": 64,
+        "bottom": 64
+      },
+      "boardSide": {
+        "top": 64,
+        "left": 0,
+        "width": 1440,
+        "height": 731,
+        "bottom": 795
+      },
+      "infoColumn": {
+        "top": 64,
+        "left": 1440,
+        "width": 480,
+        "height": 731,
+        "bottom": 795
+      },
+      "handCards": {
+        "top": 882,
+        "left": 8,
+        "width": 1904,
+        "height": 50,
+        "bottom": 932
+      },
+      "document": {
+        "scrollHeight": 940,
+        "scrollWidth": 1920,
+        "innerHeight": 940,
+        "innerWidth": 1920
+      }
+    },
+    "1000x700": {
+      "board": {
+        "top": 100,
+        "left": 252.5,
+        "width": 495,
+        "height": 385,
+        "bottom": 485
+      },
+      "hand": {
+        "top": 497,
+        "left": 0,
+        "width": 1000,
+        "height": 203,
+        "bottom": 700
+      },
+      "info-preview": {
+        "top": 657,
+        "left": 12,
+        "width": 976,
+        "height": 40,
+        "bottom": 697
+      },
+      "info-enemies": {
+        "top": 705,
+        "left": 12,
+        "width": 976,
+        "height": 79,
+        "bottom": 784
+      },
+      "life-loss-reason-slot": {
+        "top": 617,
+        "left": 12,
+        "width": 976,
+        "height": 32,
+        "bottom": 649
+      },
+      "board-info-slot": {
+        "top": 505,
+        "left": 12,
+        "width": 976,
+        "height": 104,
+        "bottom": 609
+      },
+      "topBand": {
+        "top": 0,
+        "left": 0,
+        "width": 1000,
+        "height": 88,
+        "bottom": 88
+      },
+      "boardSide": {
+        "top": 88,
+        "left": 0,
+        "width": 1000,
+        "height": 409,
+        "bottom": 497
+      },
+      "infoColumn": {
+        "top": 497,
+        "left": 0,
+        "width": 1000,
+        "height": 323,
+        "bottom": 820
+      },
+      "handCards": {
+        "top": 584,
+        "left": 8,
+        "width": 984,
+        "height": 50,
+        "bottom": 634
+      },
+      "document": {
+        "scrollHeight": 1023,
+        "scrollWidth": 1000,
+        "innerHeight": 700,
+        "innerWidth": 1000
+      }
+    },
+    "360x740": {
+      "board": {
+        "top": 100,
+        "left": 12,
+        "width": 336,
+        "height": 261.328125,
+        "bottom": 361.328125
+      },
+      "hand": {
+        "top": 479,
+        "left": 0,
+        "width": 360,
+        "height": 261,
+        "bottom": 740
+      },
+      "info-preview": {
+        "top": 533.328125,
+        "left": 12,
+        "width": 336,
+        "height": 40,
+        "bottom": 573.328125
+      },
+      "info-enemies": {
+        "top": 581.328125,
+        "left": 12,
+        "width": 336,
+        "height": 109,
+        "bottom": 690.328125
+      },
+      "life-loss-reason-slot": {
+        "top": 493.328125,
+        "left": 12,
+        "width": 336,
+        "height": 32,
+        "bottom": 525.328125
+      },
+      "board-info-slot": {
+        "top": 381.328125,
+        "left": 12,
+        "width": 336,
+        "height": 104,
+        "bottom": 485.328125
+      },
+      "topBand": {
+        "top": 0,
+        "left": 0,
+        "width": 360,
+        "height": 88,
+        "bottom": 88
+      },
+      "boardSide": {
+        "top": 88,
+        "left": 0,
+        "width": 360,
+        "height": 285.328125,
+        "bottom": 373.328125
+      },
+      "infoColumn": {
+        "top": 373.328125,
+        "left": 0,
+        "width": 360,
+        "height": 353,
+        "bottom": 726.328125
+      },
+      "handCards": {
+        "top": 566,
+        "left": 8,
+        "width": 344,
+        "height": 108,
+        "bottom": 674
+      },
+      "document": {
+        "scrollHeight": 987,
+        "scrollWidth": 360,
+        "innerHeight": 740,
+        "innerWidth": 360
+      }
+    }
+  }
+}

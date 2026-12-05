@@ -52,4 +52,28 @@ describe('DeckCardRow', () => {
 
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
+  it('札の絵（card-art-{id}）を出し、古い形アイコンは出さない', () => {
+    const { container } = render(<DeckCardRow cardId={CARD_ID} count={1} onAdd={jest.fn()} onRemove={jest.fn()} />);
+
+    expect(screen.getByTestId(`card-art-${CARD_ID}`)).toBeInTheDocument();
+    // 役割を持つ飾り（aria-hidden・data-role）は札の絵だけ。古い形アイコンが残れば別の testid で数に出る
+    container.querySelectorAll('[aria-hidden="true"][data-role]').forEach((el) =>
+      expect(el.getAttribute('data-testid')).toMatch(/^card-art-/)
+    );
+  });
+});
+
+describe('入れた枚数 / 上限（画面の寸法の設計書 §4.2）', () => {
+  it('数字は「入れた枚数 / 上限」で、読み上げにも枚数と上限が入る', () => {
+    render(<DeckCardRow cardId="ballista" count={2} onAdd={jest.fn()} onRemove={jest.fn()} />);
+    const copies = screen.getByTestId('copies-ballista');
+    expect(copies).toHaveTextContent('2 / 3');
+    expect(copies).toHaveAccessibleName('弩砲 2枚 / 上限3枚');
+    expect(screen.queryByText('上限')).toBeNull();
+  });
+
+  it('上限に達すると「上限」と文字で添える（色だけに頼らない）', () => {
+    render(<DeckCardRow cardId="ballista" count={3} onAdd={jest.fn()} onRemove={jest.fn()} />);
+    expect(screen.getByText('上限')).toBeInTheDocument();
+  });
 });

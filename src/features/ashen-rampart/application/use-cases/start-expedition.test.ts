@@ -4,10 +4,10 @@ import { PRESET_DECKS, DECK_SIZE } from '../../domain/cards/card-pool';
 import { shuffle, INITIAL_HAND_SIZE } from '../../domain/cards/deck';
 import { COUNTDOWN_TICKS, LIFE_INITIAL } from '../../domain/combat/combat-state';
 import {
-  currentStage, completeStage, declineOffer, chooseAcquisition,
+  currentStage, completeStage, declineOffer, chooseAcquisition, presentOffer,
 } from '../../domain/expedition/expedition-state';
 import { derivedSeed } from '../../domain/shared/derived-seed';
-import { ACQUIRED_INSERT_OFFSET } from './start-expedition';
+import { upgradeBaseIdOf } from '../../domain/cards/card-upgrade';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
 import type { SeededRandomFactory } from '../ports/random-port';
 
@@ -80,70 +80,37 @@ describe('startStage', () => {
     expect(startStage(exp, randomFactory).deck.drawPile).toEqual(startStage(exp, randomFactory).deck.drawPile);
   });
 
-  it('獲得しても初期手札は変わらない（基底のシャッフルを共有する）', () => {
-    const base = startExpedition(preset, 42, randomFactory);
-    const withCard = { ...base, deckCards: [...base.deckCards, 'beacon'], acquired: ['beacon'] };
-    expect(startStage(withCard, randomFactory).deck.hand).toEqual(startStage(base, randomFactory).deck.hand);
-  });
-
-  it('獲得した札は山札に入り、末尾から ACQUIRED_INSERT_OFFSET の位置にある', () => {
-    const base = startExpedition(preset, 42, randomFactory);
-    const withCard = { ...base, deckCards: [...base.deckCards, 'beacon'], acquired: ['beacon'] };
-    const pile = startStage(withCard, randomFactory).deck.drawPile;
-    expect(pile).toContain('beacon');
-    expect(pile).toHaveLength(base.deckCards.length + 1 - INITIAL_HAND_SIZE);
-    expect(pile[pile.length - 1 - ACQUIRED_INSERT_OFFSET]).toBe('beacon');
-  });
-
-  it('獲得札を除いた山札の並びは、獲得していない場合と一致する', () => {
-    const base = startExpedition(preset, 42, randomFactory);
-    const withCard = { ...base, deckCards: [...base.deckCards, 'beacon'], acquired: ['beacon'] };
-    const withoutAcquired = startStage(withCard, randomFactory).deck.drawPile.filter((_, i, arr) =>
-      i !== arr.length - 1 - ACQUIRED_INSERT_OFFSET
+  /** 1ステージ目を勝ち、3択に ballista を載せて強化した遠征（実経路の chooseAcquisition を通す） */
+  const upgradedBallista = (seed: number) => {
+    const base = declineOffer(
+      completeStage(startExpedition(preset, seed, randomFactory), { won: true, lifeLeft: 9 })
     );
-    expect(withoutAcquired).toEqual(startStage(base, randomFactory).deck.drawPile);
+    const offered = completeStage(startExpedition(preset, seed, randomFactory), { won: true, lifeLeft: 9 });
+    const upgraded = chooseAcquisition(presentOffer(offered, ['ballista']), 'ballista');
+    return { base, upgraded };
+  };
+  const sorted = (cards: readonly string[]): string[] => [...cards].sort();
+
+  it('強化した遠征の次のステージで、手札＋山札は exp.deckCards と多重集合で一致し12枚', () => {
+    const { upgraded } = upgradedBallista(42);
+    const { hand, drawPile } = startStage(upgraded, randomFactory).deck;
+    const all = [...hand, ...drawPile];
+    expect(all).toHaveLength(DECK_SIZE);
+    expect(sorted(all)).toEqual(sorted(upgraded.deckCards));
+    expect(all).not.toContain('ballista');
+    expect(all.filter((id) => id === 'ballista+')).toHaveLength(
+      preset.filter((id) => id === 'ballista').length
+    );
   });
 
-  it('獲得札は設計値どおり「末尾から3枚目」に入る（定数を経由せず直接検査する）', () => {
-    // レビュー指摘 M1: 上の「末尾から ACQUIRED_INSERT_OFFSET の位置にある」テストは
-    // 実装から ACQUIRED_INSERT_OFFSET を import して期待値を組み立てているため、
-    // 定数自体を書き換える変異（例: 0 にする）を検出できない。
-    //
-    // 実際に `> pile.length / 2` という「後半に入る」検査も試したが、
-    // OFFSET を 0 にすると獲得札は山札の**最後尾**（末尾から0枚目）に挿さり、
-    // 最後尾は当然「後半」の範囲内にも入るため、この検査もすり抜けた
-    // （0 と 3 のどちらでも `indexOf > length/2` は真になる。実測で確認済み）。
-    // 後半かどうかではなく、設計値 3 そのものを定数を介さず埋め込んで検査する。
-    const DESIGNED_OFFSET = 3;
-    const base = startExpedition(preset, 42, randomFactory);
-    const withCard = { ...base, deckCards: [...base.deckCards, 'beacon'], acquired: ['beacon'] };
-    const pile = startStage(withCard, randomFactory).deck.drawPile;
-    expect(pile[pile.length - 1 - DESIGNED_OFFSET]).toBe('beacon');
-  });
-
-  it('複数獲得でも両方が山札に入り、位置が決定的である', () => {
-    // acquired が1枚だけだと insertAcquired の `i` の項（2枚目以降のずらし）と
-    // `Math.max(0, ...)` の下限 clamp が一度も通らない（レビュー指摘 M2）。
-    // Task 15 の完全再生テストは獲得2回を回すため、ここで先に検査しておく。
-    //
-    // レビュー指摘 I4: 上のコメントは「ここで先に検査しておく」と言いつつ、
-    // 実際の assertion は `toContain` 2本と決定性だけで、`- i` の項や
-    // clamp を経由しない変異（例: `- i` を落とす）でも緑のままだった。
-    // 挿入位置そのものを直接検査する（`ACQUIRED_INSERT_OFFSET` = 3・
-    // 実測で確認済み: 1枚目は末尾から3枚目、2枚目はさらに1つ手前に入る）。
-    const base = startExpedition(preset, 42, randomFactory);
-    const withCards = {
-      ...base,
-      deckCards: [...base.deckCards, 'beacon', 'forge'],
-      acquired: ['beacon', 'forge'],
-    };
-    const pileA = startStage(withCards, randomFactory).deck.drawPile;
-    const pileB = startStage(withCards, randomFactory).deck.drawPile;
-    expect(pileA).toContain('beacon');
-    expect(pileA).toContain('forge');
-    expect(pileA).toEqual(pileB);
-    expect(pileA[pileA.length - 1 - ACQUIRED_INSERT_OFFSET]).toBe('beacon');
-    expect(pileA[pileA.length - 2 - ACQUIRED_INSERT_OFFSET]).toBe('forge');
+  it('同じシードで強化しない遠征と比べ、札の並びは「+ を外せば同じ」', () => {
+    const { base, upgraded } = upgradedBallista(42);
+    const a = startStage(upgraded, randomFactory).deck;
+    const b = startStage(base, randomFactory).deck;
+    expect(a.hand.map(upgradeBaseIdOf)).toEqual(b.hand);
+    expect(a.drawPile.map(upgradeBaseIdOf)).toEqual(b.drawPile);
+    // 前提: 強化が実際に写っている（写っていなければ上の比較は自明に通る）
+    expect([...a.hand, ...a.drawPile]).toContain('ballista+');
   });
 
   it('ステージが違えばシャッフルも違う', () => {
@@ -185,12 +152,12 @@ describe('startStage', () => {
     });
 
     it('ground truth と一致する（獲得ありのステージ2・基底12枚のみで計算した ground truth）', () => {
-      // 上のテストは獲得が無いステージでしか検査していない。
-      // `exp.deckCards`（獲得を含む13枚）を誤ってシャッフルする変異は、
-      // 獲得が無いステージでは deckCards === initialDeckCards になるため
-      // 検出できない。獲得後のステージで、ground truth 側は必ず
-      // `exp.initialDeckCards`（基底12枚固定）から計算し、実装の出力と
-      // 照合することで、この変異を確実に検出する。
+      // 上のテストは強化が無いステージでしか検査していない。強化後のステージで、
+      // ground truth 側は必ず `exp.initialDeckCards`（基底12枚固定）から計算し、
+      // `+` を外した実装の出力と照合する。
+      // 反復7 で獲得を強化（置き換え）にしたため枚数は変わらず、`exp.deckCards` を
+      // シャッフルしても並びは同じになる（シャッフルは枚数だけに依存する）。
+      // ここで守っているのは「強化を写しても並びが基底のシャッフルと一致する」こと。
       const seed = 42;
       let exp = startExpedition(preset, seed, randomFactory);
       exp = advanceStage(exp, { won: true, lifeLeft: 9 }, randomFactory);
@@ -199,23 +166,20 @@ describe('startStage', () => {
         throw new Error('テストの前提が崩れている: 3択が空であってはならない');
       }
       exp = chooseAcquisition(exp, offeredCard);
-      expect(exp.deckCards.length).toBe(preset.length + 1); // 前提: 獲得済みで13枚
+      expect(exp.deckCards).toContain(`${offeredCard}+`); // 前提: 強化済み
 
       const combat = startStage(exp, randomFactory);
       const groundTruthRandom = createSeededRandom(derivedSeed(seed, 'shuffle', exp.stageIndex));
       const groundTruthShuffled = shuffle(exp.initialDeckCards, () => groundTruthRandom.random());
 
-      expect(combat.deck.hand).toEqual(groundTruthShuffled.slice(0, INITIAL_HAND_SIZE));
+      expect(combat.deck.hand.map(upgradeBaseIdOf)).toEqual(groundTruthShuffled.slice(0, INITIAL_HAND_SIZE));
+      expect(combat.deck.drawPile.map(upgradeBaseIdOf)).toEqual(groundTruthShuffled.slice(INITIAL_HAND_SIZE));
     });
 
-    it('獲得した札だけが違う2つの遠征でも、同じステージの初期手札は同一である', () => {
-      // シード99など一部のシードでは、シャッフル後に獲得札が並びのどこへ
-      // 落ちるかという偶然の位置関係により、`exp.deckCards`（獲得を含む配列）を
-      // 誤ってシャッフルする変異でも手札3枚がたまたま一致してしまい、
-      // この検査だけでは変異を検出できないことを実測で確認した
-      // （上の ground truth テストは初期手札を独立に計算するためこの偶然に
-      // 左右されず、その変異を確実に検出する）。ここでは実測で変異を
-      // 確実に検出できると確認済みのシード5を使う。
+    it('強化した札だけが違う2つの遠征でも、同じステージの初期手札は + を外せば同一である', () => {
+      // 反復6 では獲得で枚数が変わるため、シード99などで偶然の一致が起きうる
+      // ことを実測してシード5を選んだ。反復7 で獲得を強化（置き換え）にしてからは
+      // 枚数が変わらないので、シードの選び方に意味は無い（シード5 はそのまま残す）。
       const seed = 5;
       const won = { won: true, lifeLeft: 9 };
 
@@ -240,8 +204,8 @@ describe('startStage', () => {
 
       // P1 本体: 基底のシャッフルは獲得内容に依存しないので、
       // 次ステージの初期手札は腕A・腕Bで同一のはずである。
-      const handA = startStage(expA, randomFactory).deck.hand;
-      const handB = startStage(expB, randomFactory).deck.hand;
+      const handA = startStage(expA, randomFactory).deck.hand.map(upgradeBaseIdOf);
+      const handB = startStage(expB, randomFactory).deck.hand.map(upgradeBaseIdOf);
       expect(handA).toEqual(handB);
     });
   });
