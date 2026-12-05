@@ -75,7 +75,9 @@ jobs:
   e2e:
     name: E2E Test
     needs: [build]
-    runs-on: ubuntu-latest
+    # ubuntu-latest が 26.04 になり、いまの Playwright が chromium に対応していない
+    # （"Playwright does not support chromium on ubuntu26.04-x64"）。Playwright を上げるまで 24.04 に固定する
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
