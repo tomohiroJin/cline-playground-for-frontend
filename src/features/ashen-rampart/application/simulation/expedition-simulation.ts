@@ -15,7 +15,7 @@
 import type { RandomFn } from '../../domain/shared/random';
 import type { SeededRandomFactory } from '../ports/random-port';
 import { getCardDefinition } from '../../domain/cards/card-pool';
-import { simulateRun, type Strategy } from '../../domain/combat/run-simulation';
+import { simulateRunCollecting, type Strategy } from '../../domain/combat/run-simulation';
 import { startExpedition, startStage } from '../use-cases/start-expedition';
 import { advanceStage } from '../use-cases/advance-stage';
 import {
@@ -57,6 +57,13 @@ export interface StageOutcome {
   ticks: number;
   lifeLeft: number;
   cardsPlayed: number;
+  /**
+   * 漏れ（敵が砦に着いた）で失ったライフ（leak のイベントの数×1。step-tick の resolveLeaks）
+   *
+   * `lifeLeft` はステージ開始時のライフ（前のステージの残り）と手札のあふれの減りを含むので、
+   * 腕どうしで守りの強さを比べるには漏れだけを数える（獲得を強化に作り直した計画 Task 6 Step 1）
+   */
+  leakLifeLost: number;
 }
 
 export interface ExpeditionSimulationResult {
@@ -109,7 +116,8 @@ export const simulateExpedition = ({
     if (!stage) break;
     if (stage.tier === 3) reachedTier3 = true;
 
-    const run = simulateRun(startStage(exp, randomFactory), strategy, stage.map);
+    // 漏れを数えるためにイベント列ごと受け取る（simulateRun も内部でこれに委譲している）
+    const run = simulateRunCollecting(startStage(exp, randomFactory), strategy, stage.map);
     const won = run.outcome === 'won';
     stageOutcomes.push({
       stageId: stage.id,
@@ -117,6 +125,7 @@ export const simulateExpedition = ({
       ticks: run.ticks,
       lifeLeft: run.lifeLeft,
       cardsPlayed: run.cardsPlayed,
+      leakLifeLost: run.eventLog.filter((event) => event.kind === 'leak').length,
     });
 
     exp = advanceStage(exp, { won, lifeLeft: run.lifeLeft }, randomFactory);

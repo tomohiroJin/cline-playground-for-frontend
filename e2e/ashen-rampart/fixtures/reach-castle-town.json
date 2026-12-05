@@ -100,13 +100,13 @@
           }
         }
       ],
-      "offerCardName": "弓兵"
+      "upgradeCardName": "弩砲"
     },
     {
       "actions": [
         {
           "tick": 0,
-          "cardName": "弩砲",
+          "cardName": "弩砲+",
           "cell": {
             "x": 0,
             "y": 2
@@ -124,7 +124,7 @@
           "tick": 180,
           "cardName": "石壁",
           "cell": {
-            "x": 5,
+            "x": 1,
             "y": 2
           }
         },
@@ -140,7 +140,7 @@
           "tick": 240,
           "cardName": "鍛冶場",
           "cell": {
-            "x": 0,
+            "x": 2,
             "y": 2
           }
         },
@@ -148,7 +148,7 @@
           "tick": 241,
           "cardName": "石壁",
           "cell": {
-            "x": 6,
+            "x": 3,
             "y": 2
           }
         },
@@ -156,28 +156,20 @@
           "tick": 300,
           "cardName": "石壁",
           "cell": {
-            "x": 2,
+            "x": 1,
             "y": 4
           }
         },
         {
-          "tick": 301,
-          "cardName": "弓兵",
+          "tick": 360,
+          "cardName": "篝火",
           "cell": {
-            "x": 0,
-            "y": 4
+            "x": 4,
+            "y": 2
           }
         },
         {
           "tick": 361,
-          "cardName": "篝火",
-          "cell": {
-            "x": 0,
-            "y": 4
-          }
-        },
-        {
-          "tick": 400,
           "cardName": "魔力炉",
           "cell": {
             "x": 2,
@@ -185,23 +177,23 @@
           }
         },
         {
+          "tick": 420,
+          "cardName": "弩砲+",
+          "cell": {
+            "x": 5,
+            "y": 2
+          }
+        },
+        {
           "tick": 421,
-          "cardName": "弩砲",
+          "cardName": "弩砲+",
           "cell": {
-            "x": 1,
-            "y": 4
+            "x": 6,
+            "y": 2
           }
         },
         {
-          "tick": 480,
-          "cardName": "弩砲",
-          "cell": {
-            "x": 1,
-            "y": 4
-          }
-        },
-        {
-          "tick": 540,
+          "tick": 481,
           "cardName": "火砲台",
           "cell": {
             "x": 0,
@@ -209,13 +201,15 @@
           }
         }
       ],
-      "offerCardName": "火砲台"
+      "upgradeCardName": "火砲台"
     }
   ],
   "inspectCell": {
     "x": 2,
     "y": 3
   },
+  "upgradedBallistaTick": 280,
+  "upgradedCannonInHandTick": 0,
   "stageIds": [
     "prov-t1-a",
     "prov-t2-b",

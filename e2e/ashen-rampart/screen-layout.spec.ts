@@ -19,7 +19,9 @@ import {
   expectClickable,
   expectEachFullyVisible,
   expectFullyVisible,
+  handCardButton,
   NOTICE_STORAGE_KEY,
+  reachCastleTownOf,
   startExpedition,
   WIDEST_HAND_SEED,
   writeArtifact,
@@ -267,26 +269,6 @@ const sixCardHand = fixtureOf('six-card-hand.json');
 /** 簡略化した側で最も広い6枚（業火・棘罠を含む）。1280×720 は簡略化した側（1719px 以下） */
 const sixCardHandCompact = fixtureOf('six-card-hand-compact.json');
 
-interface ReachCastleTownFixture {
-  deck: Record<string, number>;
-  seed: string;
-  stages: Array<{
-    actions: Array<{ tick: number; cardName: string; cell: { x: number; y: number } }>;
-    offerCardName: string;
-  }>;
-  /** 支援（篝火・鍛冶場）と高台つきの弩砲のセル */
-  inspectCell?: { x: number; y: number };
-}
-
-/**
- * 城下の台本は e2e-fixtures.manual.test.ts の「城下」を走らせて書く。読み込みをテストの中に置くのは、
- * 台本がまだ無いときに、この spec の他のテストまで読み込みで落とさないため
- */
-const reachCastleTownOf = (): ReachCastleTownFixture =>
-  JSON.parse(
-    fs.readFileSync(path.join(__dirname, 'fixtures', 'reach-castle-town.json'), 'utf8')
-  ) as ReachCastleTownFixture;
-
 /** 6枚になるまで時計を進める（魔力炉が上限を超えて入る tick の次の tick） */
 const advanceToSixCards = async (page: Page, hand: SixCardHandFixture): Promise<void> => {
   await advanceTicks(page, hand.ticksToSixCards + 1);
@@ -319,11 +301,8 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
         // 押した操作は次の tick で反映される（useAshenRampartGame の pendingRef）。台本の tick も同じ約束
         await advanceTicks(page, action.tick - tick);
         tick = action.tick;
-        await page
-          .getByRole('group', { name: '手札' })
-          .getByRole('button', { name: new RegExp(`${action.cardName} コスト`) })
-          .first()
-          .click();
+        // 台本の名前は「弩砲+」のように + を含みうるので、エスケープする補助で引く
+        await handCardButton(page, action.cardName).first().click();
         await page.getByTestId(`cell-${action.cell.x}-${action.cell.y}`).click();
         const inspectCell = reachCastleTown.inspectCell;
         if (index === 0 && inspectCell && action.cell.x === inspectCell.x && action.cell.y === inspectCell.y) {
@@ -352,7 +331,7 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
       await toOffer.click();
       const offers = page.getByRole('button', { name: /を強化$/ });
       await expectEachFullyVisible(page, offers);
-      await page.getByRole('button', { name: `${stage.offerCardName}を強化` }).click();
+      await page.getByRole('button', { name: `${stage.upgradeCardName}を強化` }).click();
     }
     // シードが城下を引かなかったときに、6種の検査が別のステージで通らないようにする
     const progress = page.getByRole('status', { name: '遠征の進み具合' });

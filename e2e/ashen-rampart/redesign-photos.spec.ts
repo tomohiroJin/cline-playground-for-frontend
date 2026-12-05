@@ -6,7 +6,7 @@
  * 涸れ沢（シード 1 の層1・PLAINS_MAP）: (0,6) は射程外の草原、(1,2) は北の道。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
+import { escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
 
@@ -82,7 +82,7 @@ const hoverAndShoot = async (page: Page, cellTestId: string, file: string): Prom
 };
 
 const cardButton = (page: Page, name: string): Locator =>
-  page.getByRole('group', { name: '手札' }).getByRole('button', { name: new RegExp(`${name} コスト`) }).first();
+  page.getByRole('group', { name: '手札' }).getByRole('button', { name: new RegExp(`${escapeRegExp(name)} コスト`) }).first();
 
 test('1280×720: 札なし・草原に乗せた弩砲・道に乗せた弩砲', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });

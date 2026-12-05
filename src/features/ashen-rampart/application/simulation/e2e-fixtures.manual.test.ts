@@ -11,6 +11,11 @@
  * Task 12 Step 1 では、層3 で城下（prov-t3-a）を引くシードと、層1・2 を勝ち進める
  * 配置の台本（tick・札の名前・セル）を探し、reach-castle-town.json に書く。
  *
+ * 獲得を強化に作り直した計画（2026-12-05）Task 6 Step 3 で、城下の台本を強化の規則で作り直した。
+ * 各層の後に**強化する札の名前**を記録し、層1 の後は必ず弩砲を強化する（upgrade.spec.ts が
+ * 層2 の手札と盤面に「弩砲+」が出ることを確かめる）。層2 の後は火砲台を強化する
+ * （名前の最も長い「火砲台+」で手札の札の高さを測るため）。台本の札の名前には「+」が付きうる。
+ *
  * CI には常駐させない。実行するには:
  *   ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "6枚"
  *   ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "城下"
@@ -31,9 +36,9 @@ import {
   chooseAcquisition, currentStage, type ExpeditionState,
 } from '../../domain/expedition/expedition-state';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
+import { upgradedIdOf } from '../../domain/cards/card-upgrade';
 import { advanceStage } from '../use-cases/advance-stage';
 import { startExpedition, startStage } from '../use-cases/start-expedition';
-import { demandAwareAcquire } from './expedition-simulation';
 
 const describeIfEnabled = process.env.ASHEN_RAMPART_E2E_FIXTURES === '1' ? describe : describe.skip;
 
@@ -124,6 +129,15 @@ const SCRIPTED_STAGE_COUNT = 2;
 const BALLISTA_ID = 'ballista';
 const BEACON_ID = 'beacon';
 const FORGE_ID = 'forge';
+const CANNON_TOWER_ID = 'cannon-tower';
+/**
+ * 各層の後に強化する札（基の id）。添字 = 層 - 1
+ *
+ * 層1 の後の弩砲は計画の決まり（E2E が「弩砲+」を確かめる）。層2 の後の火砲台は、
+ * 手札で名前が最も長くなる「火砲台+」で札の高さを測るため（upgrade.spec.ts）。
+ * 3択に無いシードは使わない（断ると E2E が押すボタンが無いので、必ず強化する）
+ */
+const UPGRADE_PLAN: readonly string[] = [BALLISTA_ID, CANNON_TOWER_ID];
 
 /** 台本の1手。tick はステージの開始からの相対。E2E はこの tick まで時計を進めてから札とセルを押す */
 interface ScriptAction {
@@ -134,8 +148,8 @@ interface ScriptAction {
 
 interface StageScript {
   actions: ScriptAction[];
-  /** 勝った後の獲得3択で選ぶ札の名前（E2E は「<名前> を加える」を押す） */
-  offerCardName: string;
+  /** 勝った後の獲得3択で強化する札の**基の**名前（E2E は「<名前>を強化」を押す） */
+  upgradeCardName: string;
 }
 
 const samePos = (a: CellPos, b: CellPos): boolean => a.x === b.x && a.y === b.y;
@@ -208,6 +222,24 @@ interface ReplayResult {
 }
 
 /**
+ * 台本のうち、その tick（ステージの開始から）の手を、ブラウザと同じ形で操作にする
+ *
+ * ブラウザは手札の中で名前が一致する最初の札を押す（同じ札なら何枚目でも同じ）ので、
+ * ここも手札の添字ではなく名前で引く。
+ */
+const plannedActionsAt = (
+  state: CombatState,
+  relative: number,
+  actions: readonly ScriptAction[]
+): PlayerAction[] =>
+  actions
+    .filter((action) => action.tick === relative)
+    .flatMap((action) => {
+      const handIndex = state.deck.hand.findIndex((cardId) => nameOf(cardId) === action.cardName);
+      return handIndex < 0 ? [] : [{ kind: 'play-card' as const, handIndex, pos: action.cell }];
+    });
+
+/**
  * 台本をブラウザと同じ形で再生する
  *
  * ブラウザは手札の中で名前が一致する最初の札を押す（同じ札なら何枚目でも同じ）ので、
@@ -220,14 +252,7 @@ const replayScript = (initial: CombatState, actions: readonly ScriptAction[], ma
   const lastTick = actions.length > 0 ? actions[actions.length - 1]!.tick : undefined;
   while (state.outcome === 'playing' && state.tick < SIMULATION_MAX_TICKS) {
     const relative = state.tick - initial.tick;
-    const hand = state.deck.hand;
-    const planned: PlayerAction[] = actions
-      .filter((action) => action.tick === relative)
-      .flatMap((action) => {
-        const handIndex = hand.findIndex((cardId) => nameOf(cardId) === action.cardName);
-        return handIndex < 0 ? [] : [{ kind: 'play-card' as const, handIndex, pos: action.cell }];
-      });
-    state = stepTick(state, planned, map);
+    state = stepTick(state, plannedActionsAt(state, relative, actions), map);
     played += state.events.filter((event) => event.kind === 'played').length;
     if (relative === lastTick) afterLastAction = state;
   }
@@ -253,6 +278,14 @@ interface CastleTownHit {
   seed: number;
   stages: StageScript[];
   inspectCell: CellPos;
+  /**
+   * 層2 の開始からの tick で、盤面に弩砲+ があり、手札にも弩砲+ がある時点（この tick と次の tick の
+   * 両方で成り立ち、この tick に台本の手は無い）。E2E はこの tick より前の手をすべて置き、
+   * この tick ＋1 まで時計を進めて確かめ・撮影する
+   */
+  upgradedBallistaTick: number;
+  /** 層3 を何もせずに進めたとき、手札に火砲台+ が来る tick（層3 の開始から） */
+  upgradedCannonInHandTick: number;
   /** 能力表示に「敵の射程内」のチップが加わるか（計画 Task 12 Step 1 の (Task 4b)） */
   isInspectCellInReach: boolean;
   tier1Strategy: 'greedy' | 'support-trio';
@@ -260,10 +293,54 @@ interface CastleTownHit {
 }
 
 /**
+ * 台本を再生し、盤面と手札の両方に弩砲+ がある時点（ステージの開始からの tick）T を返す
+ *
+ * replayScript と同じく、手は名前で引く。T は「その tick の手を反映した後の状態」で数える。
+ * E2E は「T より前の手をすべて置き、T まで進め、さらに1 tick 進める」（six-card-hand の
+ * ticksToSixCards + 1 と同じく、ブラウザと台本の tick が1つずれても同じ画面になるための余裕）。
+ * そのため、T と T+1 の両方で条件が成り立ち、T に台本の手が無い最初の T を選ぶ。
+ */
+const upgradedBallistaTickOf = (
+  initial: CombatState,
+  actions: readonly ScriptAction[],
+  map: StageMap
+): number | undefined => {
+  const upgraded = upgradedIdOf(BALLISTA_ID);
+  const holds = (state: CombatState): boolean =>
+    state.outcome === 'playing' &&
+    state.units.some((unit) => unit.cardId === upgraded) &&
+    state.deck.hand.includes(upgraded);
+  let state = initial;
+  let previousHeld: number | undefined;
+  while (state.outcome === 'playing' && state.tick < SIMULATION_MAX_TICKS) {
+    state = stepTick(state, plannedActionsAt(state, state.tick - initial.tick, actions), map);
+    const relative = state.tick - initial.tick;
+    if (!holds(state)) {
+      previousHeld = undefined;
+      continue;
+    }
+    if (previousHeld !== undefined) return previousHeld;
+    if (!actions.some((action) => action.tick === relative)) previousHeld = relative;
+  }
+  return undefined;
+};
+
+/** 何もせずに進めて、手札にその札が来る tick（ステージの開始から）。先に決着したら undefined */
+const idleTicksUntilInHand = (initial: CombatState, cardId: string, map: StageMap): number | undefined => {
+  let state = initial;
+  while (state.outcome === 'playing' && state.tick < SIMULATION_MAX_TICKS) {
+    if (state.deck.hand.includes(cardId)) return state.tick - initial.tick;
+    state = stepTick(state, [], map);
+  }
+  return undefined;
+};
+
+/**
  * そのシードで、層3 が城下になり、層1・2 を台本で勝ち進められるかを調べる
  *
- * 層1 は tier1Strategy で、層2 は素直な戦略で戦う。獲得は次の層の要求軸に合う札を選ぶ
- * （expedition-simulation の demandAwareAcquire。断ると E2E が押すボタンが無いので必ず選ぶ）。
+ * 層1 は tier1Strategy で、層2 は素直な戦略で戦う。各層の後は UPGRADE_PLAN の札を強化する
+ * （3択に無ければそのシードは使わない）。層2 の台本では弩砲+ を盤面と手札の両方に持つ時点が、
+ * 層3 では何もせずに火砲台+ が手札に来る時点が要る（upgrade.spec.ts・upgrade-photos.spec.ts）。
  */
 const castleTownHitOf = (
   cards: readonly string[],
@@ -274,6 +351,7 @@ const castleTownHitOf = (
   if (exp.stages[2]?.id !== CASTLE_TOWN_STAGE_ID) return undefined;
   const stages: StageScript[] = [];
   let inspect: { cell: CellPos; isInReach: boolean } | undefined;
+  let upgradedBallistaTick: number | undefined;
   for (let index = 0; index < SCRIPTED_STAGE_COUNT; index += 1) {
     const stage = currentStage(exp);
     if (stage === undefined) return undefined;
@@ -287,20 +365,34 @@ const castleTownHitOf = (
       if (cell === undefined) return undefined;
       const isInReach = enemyReachCells(stage.map, stage.waves).some((pos) => samePos(pos, cell));
       inspect = { cell, isInReach };
+    } else {
+      upgradedBallistaTick = upgradedBallistaTickOf(initial, actions, stage.map);
+      if (upgradedBallistaTick === undefined) return undefined;
     }
     exp = advanceStage(exp, { won: true, lifeLeft: replay.final.life }, createSeededRandom);
     if (exp.phase !== 'offer') return undefined;
-    const picked = demandAwareAcquire(exp.offer, currentStage(exp)?.demands ?? [], exp.deckCards);
-    if (picked === undefined) return undefined;
-    exp = chooseAcquisition(exp, picked);
-    stages.push({ actions, offerCardName: nameOf(picked) });
+    const upgrade = UPGRADE_PLAN[index];
+    if (upgrade === undefined || !exp.offer.includes(upgrade)) return undefined;
+    exp = chooseAcquisition(exp, upgrade);
+    stages.push({ actions, upgradeCardName: nameOf(upgrade) });
   }
-  if (currentStage(exp)?.id !== CASTLE_TOWN_STAGE_ID || inspect === undefined) return undefined;
+  const tier3 = currentStage(exp);
+  if (tier3?.id !== CASTLE_TOWN_STAGE_ID || inspect === undefined || upgradedBallistaTick === undefined) {
+    return undefined;
+  }
+  const upgradedCannonInHandTick = idleTicksUntilInHand(
+    startStage(exp, createSeededRandom),
+    upgradedIdOf(CANNON_TOWER_ID),
+    tier3.map
+  );
+  if (upgradedCannonInHandTick === undefined) return undefined;
   return {
     seed,
     stages,
     inspectCell: inspect.cell,
     isInspectCellInReach: inspect.isInReach,
+    upgradedBallistaTick,
+    upgradedCannonInHandTick,
     tier1Strategy: tier1.name,
     stageIds: exp.stages.map((stage) => stage.id),
   };
@@ -353,7 +445,7 @@ describeIfEnabled('E2E の固定値（画面の寸法の計画 Task 7 Step 6）'
     SEARCH_TIMEOUT_MS
   );
   it(
-    '城下（層3 の prov-t3-a）へ層1・2 を勝ち進める台本と、支援と高台つきの弩砲のセルを探す',
+    '城下（層3 の prov-t3-a）へ層1・2 を勝ち進め、層1 の後に弩砲・層2 の後に火砲台を強化する台本と、支援と高台つきの弩砲のセルを探す',
     () => {
       // 篝火・鍛冶場を含める（能力表示の最長を測るため。計画 Task 12 Step 1 の1）
       const deck = { 魔力炉: 3, 石壁: 3, 弩砲: 3, 篝火: 1, 鍛冶場: 1, 火砲台: 1 };
@@ -374,6 +466,8 @@ describeIfEnabled('E2E の固定値（画面の寸法の計画 Task 7 Step 6）'
         seed: String(hit!.seed),
         stages: hit!.stages,
         inspectCell: hit!.inspectCell,
+        upgradedBallistaTick: hit!.upgradedBallistaTick,
+        upgradedCannonInHandTick: hit!.upgradedCannonInHandTick,
         // 確かめ用（E2E は読まない）
         stageIds: hit!.stageIds,
         tier1Strategy: hit!.tier1Strategy,

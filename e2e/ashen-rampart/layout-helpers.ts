@@ -44,9 +44,22 @@ export const advanceTicks = async (page: Page, ticks: number): Promise<void> => 
   await settle(page);
 };
 
+/**
+ * 正規表現の特殊文字をエスケープする
+ *
+ * 強化した札の名前は「弩砲+」のように「+」を含む（獲得を強化に作り直した計画 Task 6 Step 3）。
+ * 名前をそのまま new RegExp に入れると「+」が量指定子になり、「弩砲+ コスト」が
+ * 「弩砲 コスト」（強化していない弩砲）に一致してしまう
+ */
+export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** 手札の中で、その名前の札のボタン（名前は「弩砲+」のように + を含んでよい） */
+export const handCardButton = (page: Page, cardName: string): Locator =>
+  page.getByRole('group', { name: '手札' }).getByRole('button', { name: new RegExp(`${escapeRegExp(cardName)} コスト`) });
+
 /** 手札にその名前の札が来るまで、1秒ずつ時計を進める（最大 maxSeconds 秒） */
 export const waitForCardInHand = async (page: Page, cardName: string, maxSeconds: number): Promise<boolean> => {
-  const card = page.getByRole('group', { name: '手札' }).getByRole('button', { name: new RegExp(`${cardName} コスト`) });
+  const card = handCardButton(page, cardName);
   for (let second = 0; second <= maxSeconds; second += 1) {
     if ((await card.count()) > 0) return true;
     await advanceTicks(page, 10);
@@ -59,7 +72,7 @@ export const waitForCardInHand = async (page: Page, cardName: string, maxSeconds
  * セルの子ではなく盤面の直下にある。中心を押すと下のセルに当たる）
  */
 export const clickEnemyOnBoard = async (page: Page, enemyName: string): Promise<void> => {
-  const marker = page.getByTestId('board-wrapper').getByRole('img', { name: new RegExp(enemyName) }).first();
+  const marker = page.getByTestId('board-wrapper').getByRole('img', { name: new RegExp(escapeRegExp(enemyName)) }).first();
   const box = await marker.boundingBox();
   if (!box) throw new Error(`盤面に${enemyName}がいない`);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -101,7 +114,7 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
   }
   const presetName = options.deck ? undefined : (options.preset ?? '速攻型');
   if (presetName) {
-    const presetButton = page.getByRole('button', { name: new RegExp(`${presetName} を読み込む`) });
+    const presetButton = page.getByRole('button', { name: new RegExp(`${escapeRegExp(presetName)} を読み込む`) });
     await expect(presetButton).toBeVisible({ timeout: 30_000 });
     await presetButton.click();
   }
@@ -253,4 +266,75 @@ export const writeArtifact = (name: string, data: unknown): void => {
 export const screenshotPath = (name: string): string | undefined => {
   const dir = process.env.ASHEN_LAYOUT_OUT;
   return dir ? path.join(dir, name) : undefined;
+};
+
+// ---------------------------------------------------------------------------
+// 城下の台本（fixtures/reach-castle-town.json。e2e-fixtures.manual.test.ts の「城下」が書く）
+// ---------------------------------------------------------------------------
+
+/** 台本の1手。tick はステージの開始からの相対 */
+export interface ScriptAction {
+  tick: number;
+  /** 手札の札の名前（強化した札は「弩砲+」） */
+  cardName: string;
+  cell: { x: number; y: number };
+}
+
+export interface ReachCastleTownFixture {
+  deck: Record<string, number>;
+  seed: string;
+  stages: Array<{
+    actions: ScriptAction[];
+    /** 勝った後の3択で強化する札の基の名前（ボタンは「<名前>を強化」） */
+    upgradeCardName: string;
+  }>;
+  /** 支援（篝火・鍛冶場）と高台つきの弩砲のセル */
+  inspectCell?: { x: number; y: number };
+  /**
+   * 層2 の開始からの tick で、盤面と手札の両方に弩砲+ がある時点。この tick と次の tick の両方で成り立ち、
+   * この tick に台本の手は無い。E2E は upgradedBallistaTick + 1 まで進めて見る（ブラウザと台本の
+   * tick が1つずれても同じ画面になるための余裕。six-card-hand の ticksToSixCards + 1 と同じ）
+   */
+  upgradedBallistaTick: number;
+  /** 層3 を何もせずに進めたとき、手札に火砲台+ が来る tick（層3 の開始から） */
+  upgradedCannonInHandTick: number;
+}
+
+/**
+ * 城下の台本を読む。読み込みをテストの中で呼ぶのは、台本がまだ無いときに
+ * spec の他のテストまで読み込みで落とさないため
+ */
+export const reachCastleTownOf = (): ReachCastleTownFixture =>
+  JSON.parse(
+    fs.readFileSync(path.join(__dirname, 'fixtures', 'reach-castle-town.json'), 'utf8')
+  ) as ReachCastleTownFixture;
+
+/**
+ * 台本の手のうち tick が untilTick より前のものを置き、untilTick まで時計を進める（installClock のときだけ使う）
+ *
+ * 時計は止まっているので、操作の間に tick は進まない。押した操作は次の tick で反映される
+ * （useAshenRampartGame の pendingRef）。台本の tick も同じ約束で記録している。
+ * untilTick を省くと、最後の手を置いたところで止める（その手はまだ反映されていない）。
+ */
+export const playScript = async (
+  page: Page,
+  actions: readonly ScriptAction[],
+  untilTick?: number
+): Promise<void> => {
+  let tick = 0;
+  for (const action of actions) {
+    if (untilTick !== undefined && action.tick >= untilTick) break;
+    await advanceTicks(page, action.tick - tick);
+    tick = action.tick;
+    await handCardButton(page, action.cardName).first().click();
+    await page.getByTestId(`cell-${action.cell.x}-${action.cell.y}`).click();
+  }
+  if (untilTick !== undefined) await advanceTicks(page, untilTick - tick);
+};
+
+/** 決着の後「獲得へ進む」が出るまで時計を進めて押す（最大 2,000 tick） */
+export const proceedToOffer = async (page: Page): Promise<void> => {
+  const toOffer = page.getByRole('button', { name: '獲得へ進む' });
+  for (let i = 0; i < 200 && (await toOffer.count()) === 0; i += 1) await advanceTicks(page, 10);
+  await toOffer.click();
 };

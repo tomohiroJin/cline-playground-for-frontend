@@ -6,7 +6,7 @@
  * ASHEN_LAYOUT_BEFORE=1 のときだけ動く。出力は ASHEN_LAYOUT_OUT のディレクトリへ書く。
  */
 import { test, expect, type Page } from '@playwright/test';
-import { advanceTicks, boxOf, screenshotPath, startExpedition, waitForCardInHand, WIDEST_HAND_SEED, writeArtifact } from './layout-helpers';
+import { advanceTicks, boxOf, escapeRegExp, screenshotPath, startExpedition, waitForCardInHand, WIDEST_HAND_SEED, writeArtifact } from './layout-helpers';
 
 test.skip(!process.env.ASHEN_LAYOUT_BEFORE, '変更前のビルドでだけ走らせる');
 
@@ -71,7 +71,7 @@ test('変更前の盤面を札3種と魔力炉の配置待ちで撮る', async (
   // 開始手札は3枚（INITIAL_HAND_SIZE）なので、目的の札が来るまで時計を進める
   const select = async (cardName: string): Promise<boolean> => {
     if (!(await waitForCardInHand(page, cardName, 60))) return false;
-    await hand.getByRole('button', { name: new RegExp(`${cardName} コスト`) }).first().click();
+    await hand.getByRole('button', { name: new RegExp(`${escapeRegExp(cardName)} コスト`) }).first().click();
     return true;
   };
   for (const [cardName, file] of [

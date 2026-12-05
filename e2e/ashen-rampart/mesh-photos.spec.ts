@@ -6,7 +6,7 @@
  * 群れがいる盤面を別々に撮る（無配置では雑兵は tick 約200 で砦に届き、群れは tick 350 から。同時にはいない）。
  */
 import { test, expect } from '@playwright/test';
-import { advanceTicks, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
+import { advanceTicks, escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
 
@@ -28,7 +28,7 @@ test('A 灰色の敵（雑兵・群れ）が経路にいる魔力炉', async ({ 
   };
   const toggle = async (cardName: string): Promise<boolean> => {
     if (!(await waitForCardInHand(page, cardName, 30))) return false;
-    await hand.getByRole('button', { name: new RegExp(`${cardName} コスト`) }).first().click();
+    await hand.getByRole('button', { name: new RegExp(`${escapeRegExp(cardName)} コスト`) }).first().click();
     return true;
   };
   // 雑兵が経路にいる時点（北レーン・tick 60〜180）
@@ -67,7 +67,7 @@ test('B 札2種（弩砲・棘罠）の網目', async ({ page }) => {
   };
   const toggle = async (cardName: string): Promise<boolean> => {
     if (!(await waitForCardInHand(page, cardName, 30))) return false;
-    await hand.getByRole('button', { name: new RegExp(`${cardName} コスト`) }).first().click();
+    await hand.getByRole('button', { name: new RegExp(`${escapeRegExp(cardName)} コスト`) }).first().click();
     return true;
   };
   // 手札が満杯で溢れやすい札を待つ時に、手札を空ける処理を含む
@@ -76,7 +76,7 @@ test('B 札2種（弩砲・棘罠）の網目', async ({ page }) => {
 
     while (iterations < timeoutSec) {
       // 待つ札が手札にあるか確認
-      const cardButton = hand.getByRole('button', { name: new RegExp(`${cardName} コスト`) });
+      const cardButton = hand.getByRole('button', { name: new RegExp(`${escapeRegExp(cardName)} コスト`) });
       if (await cardButton.isVisible().catch(() => false)) {
         return true;
       }
