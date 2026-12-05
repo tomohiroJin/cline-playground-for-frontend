@@ -253,7 +253,7 @@ describe('AshenRampartGame', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const copiedJson = writeText.mock.calls[0][0] as string;
     const parsed = JSON.parse(copiedJson) as PlayLogExport;
-    expect(parsed.version).toBe(8);
+    expect(parsed.version).toBe(9);
     expect(parsed.events.some((e) => e.kind === 'expedition_started')).toBe(true);
     await screen.findByText('判定用の記録をコピーしました');
   });
