@@ -55,7 +55,7 @@ const plateFor = (cardId: string, events: CombatState['events'] = []) =>
 
 /** 燠火の台座モデルを cooldownLeft から作る（再点火の合図テスト用） */
 const emberPlateFor = (cooldownLeft: number): PlateModel =>
-  buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft }] }))[0];
+  buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft }] }))[0];
 
 /** この tick に0番の守り手が撃ったことにするイベント */
 const shotEvent: CombatState['events'] = [

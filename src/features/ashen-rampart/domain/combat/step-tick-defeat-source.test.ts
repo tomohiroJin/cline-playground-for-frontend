@@ -66,7 +66,7 @@ describe('撃破源の帰属', () => {
     const state = withDyingEnemy(
       {
         ...baseState(),
-        embers: [{ pos: { x: 1, y: 2 }, cooldownLeft: 0 }],
+        embers: [{ cardId: 'ember-blast', pos: { x: 1, y: 2 }, cooldownLeft: 0 }],
       },
       1
     );

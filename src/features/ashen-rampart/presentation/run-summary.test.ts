@@ -79,6 +79,23 @@ describe('accumulateTick', () => {
     expect(tally.defeatsByUnit['spike-trap']).toBe(1);
   });
 
+  it('燠火の撃破は設置物が持つ札の id（強化した業火なら ember-blast+）に帰属する', () => {
+    const state = base({
+      tick: 5,
+      events: [
+        { kind: 'defeat', enemyId: 1, source: { kind: 'ember', index: 1 } },
+        { kind: 'defeat', enemyId: 2, source: { kind: 'ember', index: 0 } },
+      ],
+      embers: [
+        { cardId: 'ember-blast', pos: { x: 1, y: 2 }, cooldownLeft: 0 },
+        { cardId: 'ember-blast+', pos: { x: 2, y: 2 }, cooldownLeft: 0 },
+      ],
+    });
+    const tally = accumulateTick(emptyTally(), state, PLAINS_MAP);
+    expect(tally.defeatsByUnit['ember-blast+']).toBe(1);
+    expect(tally.defeatsByUnit['ember-blast']).toBe(1);
+  });
+
   it('支援守り手の貢献を2つの単位で数える', () => {
     const state = base({
       tick: 5,

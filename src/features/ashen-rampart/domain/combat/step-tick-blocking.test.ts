@@ -301,9 +301,9 @@ describe('敵の射程攻撃（反復5）', () => {
       // units: [] のままだと標的選択のループが候補を持たず、射程ロジックが
       // 壊れていても「数が減らない」が成立してしまう（Task 4 丸ごと revert しても緑）
       units: [{ cardId: 'stone-wall', pos: beside, hp: 60, maxHp: 60, cooldownLeft: 0 }],
-      reactors: [{ pos: beside, ticksToMana: 60 }],
+      reactors: [{ cardId: 'reactor', pos: beside, ticksToMana: 60 }],
       traps: [{ cardId: 'spike-trap', pos: beside, usesLeft: 3, hitEnemyIds: [] }],
-      embers: [{ pos: beside, cooldownLeft: 300 }],
+      embers: [{ cardId: 'ember-blast', pos: beside, cooldownLeft: 300 }],
       enemies: [bruteAt(3)],
     };
     const next = stepTick(state, [], PLAINS_MAP);

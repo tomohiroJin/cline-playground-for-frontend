@@ -30,6 +30,13 @@ export interface PlacedTrap {
 
 /** 設置済みの魔力炉 */
 export interface PlacedReactor {
+  /**
+   * 出した札の id（`reactor` か強化した `reactor+`）
+   *
+   * 2回目以降のマナの間隔をここから引く。基の札の定義を定数で引くと、
+   * 強化した魔力炉が1回目だけ速く、2回目から基の間隔に戻ってしまう。
+   */
+  cardId: string;
   pos: CellPos;
   /** 次にマナを生むまでの残り tick */
   ticksToMana: number;
@@ -37,6 +44,8 @@ export interface PlacedReactor {
 
 /** 設置済みの燠火 */
 export interface PlacedEmber {
+  /** 出した札の id（`ember-blast` か強化した `ember-blast+`）。再点火の数値をここから引く */
+  cardId: string;
   pos: CellPos;
   /** 再点火までの残り tick。0 なら点火できる */
   cooldownLeft: number;

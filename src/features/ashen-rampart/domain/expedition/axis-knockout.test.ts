@@ -79,9 +79,10 @@ describe('AUDIT_FULL_DECK（B0-P5・設計書 §8.2.15(e)）', () => {
     });
   });
 
-  it('業火を含まない（再点火が基礎カードを読むため軸を消せない）', () => {
-    // step-tick.ts の applyReactivate は getCardDefinition('ember-blast') を
-    // ID 直書きで引き、PlacedEmber は cardId を持たない（設計書 §8.2.15(a)2）
+  it('業火を含まない（当時は再点火が基礎カードを読むため軸を消せなかった）', () => {
+    // 当時の applyReactivate は getCardDefinition('ember-blast') を ID 直書きで引いた
+    // （設計書 §8.2.15(a)2）。反復7 の強化で PlacedEmber が cardId を持ち、欠陥は
+    // 解消済み。監査デッキの構成は変えていない
     expect(AUDIT_FULL_DECK).not.toContain('ember-blast');
   });
 

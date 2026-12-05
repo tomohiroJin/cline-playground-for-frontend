@@ -224,7 +224,7 @@ describe('敵の能力表示の結線（反復7 段階2・§4.3 #4）', () => {
     const emberPos = { x: 1, y: 1 };
     const stateWithEmber: CombatState = {
       ...initial,
-      embers: [{ pos: emberPos, cooldownLeft: 0 }],
+      embers: [{ cardId: 'ember-blast', pos: emberPos, cooldownLeft: 0 }],
     };
     renderStage(stateWithEmber, false);
 
@@ -423,7 +423,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
     const outside = offPathCells(PLAINS_MAP).find((cell) => !reach().some((r) => r.x === cell.x && r.y === cell.y));
     expect(outside).toBeDefined();
     renderStage(
-      ravineState(['ballista'], { units: [ballistaAt(outside!)], reactors: [{ pos: inside, ticksToMana: 10 }] }),
+      ravineState(['ballista'], { units: [ballistaAt(outside!)], reactors: [{ cardId: 'reactor', pos: inside, ticksToMana: 10 }] }),
       false
     );
     const slot = () => screen.getByTestId('board-info-slot');

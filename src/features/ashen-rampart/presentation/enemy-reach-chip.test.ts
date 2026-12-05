@@ -38,14 +38,14 @@ describe('isPlateInEnemyReach', () => {
   });
 
   it('魔力炉は同じ座標でも false（射程攻撃を受けない）', () => {
-    const reactor = onlyPlate({ reactors: [{ pos: inside, ticksToMana: 10 }] });
+    const reactor = onlyPlate({ reactors: [{ cardId: 'reactor', pos: inside, ticksToMana: 10 }] });
     expect(reactor.cardId).toBe('reactor');
     expect(isPlateInEnemyReach(reactor, reachCells)).toBe(false);
   });
 
   it('罠・燠火は同じ座標でも false', () => {
     const trap = onlyPlate({ traps: [{ cardId: 'spike-trap', pos: inside, usesLeft: 1, hitEnemyIds: [] }] });
-    const ember = onlyPlate({ embers: [{ pos: inside, cooldownLeft: 0 }] });
+    const ember = onlyPlate({ embers: [{ cardId: 'ember-blast', pos: inside, cooldownLeft: 0 }] });
     expect(trap.cardId).toBe('spike-trap');
     expect(ember.cardId).toBe('ember-blast');
     expect(isPlateInEnemyReach(trap, reachCells)).toBe(false);

@@ -220,9 +220,10 @@ const toEffect = (
     return { kind: 'trap', id, at, untilTick: tick + lifetimeOf('trap', reducedMotion) };
   }
   if (event.kind === 'ember') {
-    const at = state.embers[event.emberIndex]?.pos;
-    if (!at) return undefined;
-    const radius = getCardDefinition('ember-blast').ember?.radius ?? 1;
+    const ember = state.embers[event.emberIndex];
+    if (!ember) return undefined;
+    const at = ember.pos;
+    const radius = getCardDefinition(ember.cardId).ember?.radius ?? 1;
     return { kind: 'ember', id, at, radius, untilTick: tick + lifetimeOf('ember', reducedMotion) };
   }
   if (event.kind === 'leak') {

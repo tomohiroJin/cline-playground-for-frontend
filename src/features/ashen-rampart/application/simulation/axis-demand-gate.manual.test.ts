@@ -122,6 +122,9 @@ const unmeasurableReason = (
   cards: readonly string[],
   map: StageMap
 ): string => {
+  // **反復7 の強化で前提が解消した（`PlacedEmber` が `cardId` を持ち、再点火も
+  // 設置した札の定義を引く）。** 規則は過去の測定と比べられるよう残してある。
+  // 以下は当時の理由。
   // **最終レビュー M6・先頭に置く。** 再点火（`applyReactivate`）は
   // `getCardDefinition('ember-blast')` を ID 直書きで引くため、業火が入った
   // デッキでは変種を差し込んでも2回目以降は基礎の半径2・8ダメージへ戻る

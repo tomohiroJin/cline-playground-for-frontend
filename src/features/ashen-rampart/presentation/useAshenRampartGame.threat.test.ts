@@ -124,7 +124,7 @@ describe('inspectedPlateInReach（画面の寸法の設計書 §3.5.1 の A の�
 
   it('inspectedPlateInReach: 射程内のセルに置いた魔力炉を開くと false', () => {
     const target = reachOf()[0]!;
-    const { result } = renderRavine(ravineState(['ballista'], { reactors: [{ pos: target, ticksToMana: 10 }] }));
+    const { result } = renderRavine(ravineState(['ballista'], { reactors: [{ cardId: 'reactor', pos: target, ticksToMana: 10 }] }));
     act(() => result.current.interactCell(target));
     expect(result.current.inspectedPlate?.cardId).toBe('reactor');
     expect(result.current.inspectedPlateInReach).toBe(false);

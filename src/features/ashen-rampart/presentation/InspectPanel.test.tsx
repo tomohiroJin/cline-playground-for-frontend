@@ -166,7 +166,7 @@ describe('InspectPanel', () => {
   describe('魔力炉', () => {
     it('生成量と間隔を出す', () => {
       const reactor = getCardDefinition('reactor').reactor!;
-      const plate = buildPlates(stateWith({ reactors: [{ pos: { x: 2, y: 2 }, ticksToMana: 5 }] }))[0];
+      const plate = buildPlates(stateWith({ reactors: [{ cardId: 'reactor', pos: { x: 2, y: 2 }, ticksToMana: 5 }] }))[0];
       render(<InspectPanel plate={plate} />);
       expect(screen.getByText(`マナ+${reactor.manaPerTick}`)).toBeInTheDocument();
       expect(
@@ -179,7 +179,7 @@ describe('InspectPanel', () => {
     it('ダメージ・半径・クールダウンを出す（設計書 §5.2）', () => {
       const ember = getCardDefinition('ember-blast').ember!;
       const plate = buildPlates(
-        stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: ember.cooldownTicks }] })
+        stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: ember.cooldownTicks }] })
       )[0];
       render(<InspectPanel plate={plate} />);
       expect(screen.getByText(`ダメージ${ember.damage}`)).toBeInTheDocument();
@@ -194,14 +194,14 @@ describe('InspectPanel', () => {
       // 再点火可能な燠火はタップが再点火に横取りされる）。したがって
       // 「クリックで再点火」を固定で出すと、できない時にしか出ない嘘になる。
       const cooldownLeft = 20;
-      const plate = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft }] }))[0];
+      const plate = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft }] }))[0];
       render(<InspectPanel plate={plate} />);
       expect(screen.getByText(`再点火まで${toSeconds(cooldownLeft)}秒`)).toBeInTheDocument();
       expect(screen.queryByText('クリックで再点火')).not.toBeInTheDocument();
     });
 
     it('パネルを開いたままクールダウンが明けたら再点火できると出す', () => {
-      const plate = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }))[0];
+      const plate = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }))[0];
       render(<InspectPanel plate={plate} />);
       expect(screen.getByText('クリックで再点火')).toBeInTheDocument();
     });
@@ -209,7 +209,7 @@ describe('InspectPanel', () => {
     it('いま札を選んでいるときは、再点火可能でも「クリックで再点火」を出さない（反復7 段階2・§4.3 #4）', () => {
       // 選択中はタップが能力表示に回り再点火は起きない（interactCell の分岐）。
       // 「クリックで再点火」を出すと、選択中はタップしても再点火しないので嘘になる。
-      const plate = buildPlates(stateWith({ embers: [{ pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }))[0];
+      const plate = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }))[0];
       render(<InspectPanel plate={plate} isDuringCardSelection />);
       expect(screen.queryByText('クリックで再点火')).not.toBeInTheDocument();
     });
