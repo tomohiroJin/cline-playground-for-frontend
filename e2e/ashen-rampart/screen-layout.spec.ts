@@ -350,9 +350,9 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
       for (let i = 0; i < 200 && (await toOffer.count()) === 0; i += 1) await advanceTicks(page, 10);
       await expectFullyVisible(page, toOffer);
       await toOffer.click();
-      const offers = page.getByRole('button', { name: /を加える$/ });
+      const offers = page.getByRole('button', { name: /を強化$/ });
       await expectEachFullyVisible(page, offers);
-      await page.getByRole('button', { name: `${stage.offerCardName} を加える` }).click();
+      await page.getByRole('button', { name: `${stage.offerCardName}を強化` }).click();
     }
     // シードが城下を引かなかったときに、6種の検査が別のステージで通らないようにする
     const progress = page.getByRole('status', { name: '遠征の進み具合' });

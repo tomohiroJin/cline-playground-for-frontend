@@ -8,6 +8,7 @@
  */
 import React from 'react';
 import { CARD_IDS } from '../../domain/cards/card-pool';
+import { upgradeBaseIdOf } from '../../domain/cards/card-upgrade';
 
 /** viewBox 0 0 100 100 の中に置く <g> を返す。<svg> は含まない */
 export type ArtRenderer = () => React.ReactElement;
@@ -227,9 +228,14 @@ export const MISSING_CARD_ART_IDS: readonly string[] = CARD_IDS.filter(
   (id) => CARD_ART[id] === undefined
 );
 
-/** 札の絵を引く。未定義の id は例外（getUnitVisual と同じ方針） */
+/**
+ * 札の絵を引く。未定義の id は例外（getUnitVisual と同じ方針）
+ *
+ * 強化した札（`<基の id>+`）は基の札の絵を返す。強化済みの印（金の縁と星）は
+ * 呼び出し側（CardArt・UnitPlate）が UpgradeMark を重ねて示す。
+ */
 export const cardArtOf = (cardId: string): ArtRenderer => {
-  const art = CARD_ART[cardId];
+  const art = CARD_ART[upgradeBaseIdOf(cardId)];
   if (art === undefined) throw new Error(`絵が未定義のカードIDです: ${cardId}`);
   return art;
 };

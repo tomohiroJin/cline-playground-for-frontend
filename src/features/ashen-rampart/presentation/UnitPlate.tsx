@@ -11,6 +11,9 @@
  * 以前の「形（clip-path）＋漢字1字」は札の絵1つに置き換えた。絵は clip-path で
  * 切らず、Plate いっぱいに描く。
  *
+ * 強化した札（`<基の id>+`）は絵の上に金の縁と星（UpgradeMark）を重ねる。
+ * 台座は position: absolute なので、印はそのまま台座の箱に重なる。
+ *
  * **再点火可能な燠火（isReady）は絵の周りに好機色の光を足す。** 状態バーが
  * 100%になるだけでは合図として弱く、手札もマナも尽きた終盤に唯一操作できる
  * 燠火の押し逃しがランを失わせる（実プレイ判定で判明した回帰）。光は輪郭の
@@ -22,6 +25,8 @@ import type { PlateModel } from './board-plates';
 import { roleLabelOf } from './unit-visual';
 import { ArtIcon } from './art/ArtIcon';
 import { cardArtOf } from './art/card-art';
+import { UpgradeMark } from './art/UpgradeMark';
+import { isUpgradedId } from '../domain/cards/card-upgrade';
 import { COLORS } from './theme';
 
 /** 配置された瞬間だけ小さく現れる。置けたことのフィードバック */
@@ -131,8 +136,10 @@ export const UnitPlate: React.FC<Props> = ({ plate, columns, rows }) => {
       $firing={plate.isFiring}
       $ready={plate.isReady}
       data-ready={plate.isReady ? 'true' : undefined}
+      data-upgraded={isUpgradedId(plate.cardId) ? 'true' : undefined}
     >
       <ArtIcon art={cardArtOf(plate.cardId)} artId={plate.cardId} data-mark="art" />
+      {isUpgradedId(plate.cardId) && <UpgradeMark />}
     </Plate>
   );
 };

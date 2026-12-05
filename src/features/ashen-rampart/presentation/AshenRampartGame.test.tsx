@@ -77,7 +77,7 @@ const settleOrChoose = (): void => {
     fireEvent.click(settle);
     return;
   }
-  const offer = screen.queryAllByRole('button', { name: / を加える$/ })[0];
+  const offer = screen.queryAllByRole('button', { name: /を強化$/ })[0];
   if (offer) fireEvent.click(offer);
 };
 

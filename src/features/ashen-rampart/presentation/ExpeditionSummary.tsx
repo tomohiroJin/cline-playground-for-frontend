@@ -2,7 +2,7 @@
  * 灰燼の城壁 - 遠征の結果画面（反復7 段階1・設計書 §3.2）
  *
  * **振り返りを記録するまで結果を伏せる。** 反復5 Task 12 の「勝敗理由を記録してから
- * 集計」を遠征単位へ移したもの。結果（獲得した札・到達した層）を先に見せると、
+ * 集計」を遠征単位へ移したもの。結果（強化した札・到達した層）を先に見せると、
  * 振り返り（反復7の判定項目8・9(a) の材料）が結果に引きずられる。
  *
  * 敵対的検証（PR #211 Fix C）: 見出しに `expeditionHeadline` を直接出すと、
@@ -45,7 +45,7 @@ const Layout = styled.section`
   background: ${COLORS.dominant};
 `;
 
-/** 長い中身（記録のフォーム・獲得した札・コピーの結果）だけが枠の中でスクロールする */
+/** 長い中身（記録のフォーム・強化した札・コピーの結果）だけが枠の中でスクロールする */
 const Body = styled.div`
   display: flex;
   flex-direction: column;
@@ -159,7 +159,7 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
         {isUnlocked && (
           <>
             <Feedback>記録しました</Feedback>
-            <p>獲得した札: {acquiredText(expedition)}</p>
+            <p>強化した札: {acquiredText(expedition)}</p>
             {copyStatus === 'copied' && <Feedback>判定用の記録をコピーしました</Feedback>}
             {copyStatus === 'failed' && <Feedback>コピーに失敗しました。コンソールに出力しています</Feedback>}
           </>

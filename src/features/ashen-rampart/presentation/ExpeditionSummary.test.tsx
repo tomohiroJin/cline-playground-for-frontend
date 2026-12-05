@@ -16,7 +16,7 @@ const start = () => startExpedition([...PRESET_DECKS.swift!.cards], 42, createSe
 const winAndAcquire = (exp: ExpeditionState): ExpeditionState =>
   chooseAcquisition(presentOffer(completeStage(exp, WIN), ['arrow-tower']), 'arrow-tower');
 
-/** 層2 で敗れた遠征（獲得1枚） */
+/** 層2 で敗れた遠征（強化1回） */
 const failedAtTier2 = (): ExpeditionState =>
   completeStage(winAndAcquire(start()), { won: false, lifeLeft: 0 });
 
@@ -54,7 +54,7 @@ describe('ExpeditionSummary', () => {
     expect(screen.getByText(EXPEDITION_ENDED_HEADING)).toBeInTheDocument();
     expect(screen.queryByText(/潰えた/)).not.toBeInTheDocument();
     expect(screen.queryByText(/踏破/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/獲得した札/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/強化した札/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: COPY_LOG_LABEL })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '同じデッキで別のシードに挑む' })).not.toBeInTheDocument();
 
@@ -64,12 +64,12 @@ describe('ExpeditionSummary', () => {
     expect(screen.getByText('遠征は層2 で潰えた')).toBeInTheDocument();
   });
 
-  it('記録すると onNote に渡り、結果（獲得した札）と各ボタンが開く', () => {
+  it('記録すると onNote に渡り、結果（強化した札）と各ボタンが開く', () => {
     const handlers = renderSummary(failedAtTier2());
     submitNote('層2 の鴉で崩れた');
 
     expect(handlers.onNote).toHaveBeenCalledWith('層2 の鴉で崩れた');
-    expect(screen.getByText(/獲得した札/)).toHaveTextContent(getCardDefinition('arrow-tower').name);
+    expect(screen.getByText(/強化した札/)).toHaveTextContent(getCardDefinition('arrow-tower').name);
     ['同じデッキで別のシードに挑む', 'デッキを組み直す', '説明をもう一度見る', COPY_LOG_LABEL].forEach((name) =>
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     );

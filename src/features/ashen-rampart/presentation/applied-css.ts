@@ -69,12 +69,19 @@ const splitByReducedMotion = (): { outside: string; reduced: string } => {
   }
 };
 
+/**
+ * 要素のクラス名の一覧
+ *
+ * SVG の要素では `className` が文字列ではなく `SVGAnimatedString` なので、
+ * `class` 属性から読む（強化した札の印 UpgradeMark は styled の svg）。
+ */
+const classNamesOf = (element: Element): string[] =>
+  (element.getAttribute('class') ?? '').split(' ').filter(Boolean);
+
 /** 要素のクラスに対応する宣言（メディアクエリの外）を連結して返す */
 export const appliedCssOf = (element: Element): string => {
   const { outside } = splitByReducedMotion();
-  return element.className
-    .split(' ')
-    .filter(Boolean)
+  return classNamesOf(element)
     .flatMap((className) => blocksOf(outside, className))
     .join('');
 };
@@ -82,9 +89,7 @@ export const appliedCssOf = (element: Element): string => {
 /** 要素のクラスに対応する宣言のうち、動きを減らす指定の内側だけを返す */
 export const appliedCssUnderReducedMotionOf = (element: Element): string => {
   const { reduced } = splitByReducedMotion();
-  return element.className
-    .split(' ')
-    .filter(Boolean)
+  return classNamesOf(element)
     .flatMap((className) => blocksOf(reduced, className))
     .join('');
 };

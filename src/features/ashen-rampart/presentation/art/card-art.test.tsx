@@ -25,6 +25,13 @@ describe('札の絵', () => {
 
   it('未知の id は例外', () => expect(() => cardArtOf('nope')).toThrow());
 
+  it('強化した札（+ の id）は基の札と同じ絵を返す', () => {
+    expect(cardArtOf('ballista+')).toBe(cardArtOf('ballista'));
+    expect(cardArtOf('stone-wall+')).toBe(cardArtOf('stone-wall'));
+  });
+
+  it('未知の札に + を付けても例外', () => expect(() => cardArtOf('nope+')).toThrow());
+
   it('14種の絵は描いた結果がすべて互いに違う', () =>
     expect(
       new Set(CARD_IDS.map((id) => render(<svg>{cardArtOf(id)()}</svg>).container.innerHTML)).size

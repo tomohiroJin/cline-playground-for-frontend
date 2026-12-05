@@ -62,6 +62,26 @@ describe('CardArt', () => {
     expect(el).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('強化した札には金の縁と星（upgrade-mark）を重ね、data-upgraded="true" を付ける', () => {
+    render(<CardArt cardId="ballista+" />);
+    const el = screen.getByTestId('card-art-ballista+');
+    expect(el).toHaveAttribute('data-upgraded', 'true');
+    expect(el.querySelector('[data-testid="upgrade-mark"]')).not.toBeNull();
+    // 絵は基の札の絵
+    expect(el.querySelector('svg[data-art]')?.innerHTML).toBe(
+      render(<CardArt cardId="ballista" />).container.querySelector('svg[data-art]')?.innerHTML
+    );
+    // 重ねる印が絵の箱の中に収まるよう、枠が位置の基準になる
+    expect(appliedValueOf(el, 'position')).toBe('relative');
+  });
+
+  it('強化していない札には印も data-upgraded も無い', () => {
+    render(<CardArt cardId="ballista" />);
+    const el = screen.getByTestId('card-art-ballista');
+    expect(el).not.toHaveAttribute('data-upgraded');
+    expect(el.querySelector('[data-testid="upgrade-mark"]')).toBeNull();
+  });
+
   it('全14種で、盤面の台座（UnitPlate）と手札の絵（CardArt）が同じ絵を描く', () => {
     CARD_IDS.forEach((id) => {
       const { unmount: unmountPlate } = render(

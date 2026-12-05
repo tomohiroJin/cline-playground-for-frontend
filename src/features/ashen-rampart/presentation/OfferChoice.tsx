@@ -1,5 +1,10 @@
 /**
- * 灰燼の城壁 - 獲得の3択（反復7 段階1・設計書 §3.2）
+ * 灰燼の城壁 - 獲得の3択（反復7 段階1・設計書 §3.2。強化の設計書 §5 で「強化」に）
+ *
+ * 3択は「持っている札のどれを強化するか」。`offer` は基の札の id で、選ぶと
+ * デッキの同じ名前の札すべてが強化した札（`<基の id>+`）に置き換わる。
+ * ボタンの中には強化後の絵（金の縁と星）と「強化前 → 強化後」の数値の行を出す。
+ * **説明文は出さない**（基の説明は強化前の数値のままなので、行と食い違う）。
  *
  * **辞退ボタンは出さない。** `declineOffer` は較正で「獲得しない腕」を回すための
  * 遷移で、UI には出さない契約になっている（expedition-state.ts）。
@@ -8,8 +13,9 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import { getCardDefinition } from '../domain/cards/card-pool';
-import { cardStatsOf } from './card-text';
+import { upgradedIdOf } from '../domain/cards/card-upgrade';
 import { CardArt } from './CardArt';
+import { upgradeDiffOf } from './upgrade-diff';
 import { COLORS } from './theme';
 
 const Panel = styled.section`
@@ -43,7 +49,14 @@ const Choice = styled.button`
   }
 `;
 
-export const offerButtonLabel = (cardId: string): string => `${getCardDefinition(cardId).name} を加える`;
+const DiffList = styled.ul`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`;
+
+/** ボタンの名前（読み上げ・E2E が引く名前）。例「弩砲を強化」 */
+export const offerButtonLabel = (cardId: string): string => `${getCardDefinition(cardId).name}を強化`;
 
 export const OfferChoice: React.FC<{ offer: readonly string[]; onChoose: (cardId: string) => void }> = ({
   offer,
@@ -56,10 +69,11 @@ export const OfferChoice: React.FC<{ offer: readonly string[]; onChoose: (cardId
 
   return (
     <Panel aria-labelledby="ashen-rampart-offer-heading">
-      <h2 id="ashen-rampart-offer-heading">札を1枚選んでデッキに加える</h2>
+      <h2 id="ashen-rampart-offer-heading">強化する札を1つ選ぶ（同じ名前の札すべてが強くなる）</h2>
       <Choices>
         {offer.map((cardId) => {
-          const card = getCardDefinition(cardId);
+          const upgradedId = upgradedIdOf(cardId);
+          const upgraded = getCardDefinition(upgradedId);
           return (
             <Choice
               key={cardId}
@@ -72,10 +86,15 @@ export const OfferChoice: React.FC<{ offer: readonly string[]; onChoose: (cardId
               }}
             >
               <span>
-                <CardArt cardId={cardId} /> <strong>{card.name}</strong> コスト{card.cost}
+                <CardArt cardId={upgradedId} /> <strong>{upgraded.name}</strong> コスト{upgraded.cost}
               </span>
-              <span>{card.description}</span>
-              <span>{cardStatsOf(cardId).join(' ／ ')}</span>
+              <DiffList>
+                {upgradeDiffOf(cardId).map((row) => (
+                  <li key={row.label}>
+                    {row.label} {row.before} → {row.after}
+                  </li>
+                ))}
+              </DiffList>
             </Choice>
           );
         })}

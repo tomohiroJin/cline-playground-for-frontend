@@ -93,6 +93,22 @@ describe('UnitPlate', () => {
     expect(el.textContent ?? '').not.toMatch(/[\u4e00-\u9fff]/);
   });
 
+  it('強化した札の台座には金の縁と星（upgrade-mark）が重なり、data-upgraded="true"・名前は「弩砲+」', () => {
+    render(<UnitPlate plate={plateFor('ballista+')} columns={9} rows={7} />);
+    const plate = screen.getByTestId('unit-plate-2-3');
+    expect(plate).toHaveAttribute('data-upgraded', 'true');
+    expect(plate.querySelector('[data-testid="upgrade-mark"]')).not.toBeNull();
+    expect(plate.querySelector('svg[data-art="ballista+"]')).not.toBeNull();
+    expect(screen.getByLabelText('攻撃塔 弩砲+')).toBeInTheDocument();
+  });
+
+  it('強化していない札の台座には印も data-upgraded も無い', () => {
+    render(<UnitPlate plate={plateFor('ballista')} columns={9} rows={7} />);
+    const plate = screen.getByTestId('unit-plate-2-3');
+    expect(plate).not.toHaveAttribute('data-upgraded');
+    expect(plate.querySelector('[data-testid="upgrade-mark"]')).toBeNull();
+  });
+
   it('台座には影（drop-shadow）が付き、clip-path は掛からない（絵を切らない）', () => {
     render(<UnitPlate plate={plateFor('spike-trap')} columns={9} rows={7} />);
     const plate = screen.getByTestId('unit-plate-2-3');
