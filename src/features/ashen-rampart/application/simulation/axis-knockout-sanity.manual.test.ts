@@ -5,6 +5,10 @@
  * 壊れても誰も気づかない。撤回された §8.2.14 は、比較集合が主張より狭かったために
  * 「壊れているのに緑」になっていた（実測: 登録した5項目の不一致 0/20 に対し、
  * 罠状態の不一致は最大 15/20）。
+ *
+ * **段階3（2026-12-06）で暫定ステージを製品から消した。** この検査は要求軸（`demands`）を
+ * 読まないので skip にせず、暫定ステージをテスト用の固定データ `fixtures/provisional-stages.ts`
+ * から読む（陰性対照の「飛行が1体もいないステージ」は暫定ステージの台本で決めた場面のため）。
  */
 import { createDeck, shuffle } from '../../domain/cards/deck';
 import { baseIdOf } from '../../domain/cards/knockout-cards';
@@ -12,7 +16,7 @@ import { createCombatState } from '../../domain/combat/combat-state';
 import { getEnemySpec } from '../../domain/combat/enemies';
 import { greedyStrategy, simulateRunCollecting } from '../../domain/combat/run-simulation';
 import { AUDIT_FULL_DECK, knockoutDeck } from '../../domain/expedition/axis-knockout';
-import { PROVISIONAL_STAGES } from '../../domain/expedition/stage-pool';
+import { PROVISIONAL_STAGES } from './fixtures/provisional-stages';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
 import type { StageDefinition } from '../../domain/expedition/stage-definition';
 

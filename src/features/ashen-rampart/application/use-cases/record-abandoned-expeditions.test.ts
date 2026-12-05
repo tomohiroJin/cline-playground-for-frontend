@@ -16,12 +16,12 @@ const started = (expeditionId: string): PlayLogEvent =>
     expeditionId,
     iteration: 7,
     seed: 1,
-    stageIds: ['prov-t1-a', 'prov-t2-a', 'prov-t3-a'],
+    stageIds: ['narrows', 'quarry', 'castle-town'],
     initialDeckCards: [],
   });
 
 const stageStarted = (expeditionId: string, stageIndex: number): PlayLogEvent =>
-  at({ kind: 'stage_started', expeditionId, stageIndex, stageId: 'prov-t1-a', tier: 1, life: 12, deckCards: [] });
+  at({ kind: 'stage_started', expeditionId, stageIndex, stageId: 'narrows', tier: 1, life: 12, deckCards: [] });
 
 const ended = (expeditionId: string): PlayLogEvent =>
   at({

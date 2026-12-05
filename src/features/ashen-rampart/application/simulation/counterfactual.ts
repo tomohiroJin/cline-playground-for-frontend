@@ -9,8 +9,6 @@
  * **最後の1回だけ**差し替えて再生する。最後に限るのは、それ以降に提示が
  * 無いため下流が乖離しないからである（§8.2.4(g)-3）。
  */
-import { getCardDefinition } from '../../domain/cards/card-pool';
-import { axesOf, type DemandAxis } from '../../domain/expedition/stage-definition';
 import type { Strategy } from '../../domain/combat/run-simulation';
 import type { SeededRandomFactory } from '../ports/random-port';
 import {
@@ -19,66 +17,16 @@ import {
   type ExpeditionSimulationResult,
 } from './expedition-simulation';
 
-const satisfiedCount = (cardId: string, demands: readonly DemandAxis[]): number =>
-  axesOf(cardId).filter((axis) => demands.includes(axis)).length;
-
-type SortDirection = 'ascending' | 'descending';
-
 /**
- * 提示の中から軸スコア→コストの順に並べ替えて1枚選ぶ共通ロジック（G1 反復6 やり直し・設計書 §8.2.11）。
+ * 既定の反実仮想の獲得: 最後の提示から、実ランで取った札以外の先頭
  *
- * `worstDemandAcquire` / `axisWorstAcquire` / `costWorstAcquire` の3戦略は
- * 「軸スコアの向き」と「同点時のコストの向き」の組み合わせが違うだけで、
- * 選定ロジック自体は同一である。3回書くと将来の修正が3か所に散るので、
- * 向きだけをパラメータにして共通化する。
+ * 反復7 段階3 で、要求軸を使う腕（`worstDemandAcquire` / `axisWorstAcquire` /
+ * `costWorstAcquire`）を消した。獲得が強化（札の置き換え）になり、ステージも要求軸を
+ * 宣言しなくなったので「軸の悪い札」が意味を失った（設計書 2026-12-06 §7.1）。
+ * 差し替え先は「実ランと違う札」であれば足り、提示の順（決定的）の先頭を取る。
  */
-const acquireBySortOrder = (
-  offer: readonly string[],
-  demands: readonly DemandAxis[],
-  axisOrder: SortDirection,
-  costOrder: SortDirection
-): string | undefined => {
-  if (offer.length === 0) return undefined;
-  const axisSign = axisOrder === 'descending' ? -1 : 1;
-  const costSign = costOrder === 'descending' ? -1 : 1;
-  return [...offer].sort((a, b) => {
-    const axisDiff = axisSign * (satisfiedCount(a, demands) - satisfiedCount(b, demands));
-    return axisDiff !== 0
-      ? axisDiff
-      : costSign * (getCardDefinition(a).cost - getCardDefinition(b).cost);
-  })[0];
-};
-
-/**
- * 提示の中で、要求軸を満たす数が最も少ない札を選ぶ（同数ならコストが高いほう）
- *
- * 軸適合・コストの**両方**を基準の腕（`demandAwareAcquire`）から反転させた腕。
- * 単独では「軸が悪いから」なのか「コストが高いから」なのかを分離できない
- * （§8.2.11 反対解釈1）。分離には `axisWorstAcquire` / `costWorstAcquire` を使う。
- */
-export const worstDemandAcquire: AcquireStrategy = (offer, nextDemands) =>
-  acquireBySortOrder(offer, nextDemands, 'ascending', 'descending');
-
-/**
- * 軸スコアだけを基準の腕（`demandAwareAcquire`）から反転させた腕（軸昇順・同点ならコスト昇順＝最安）。
- *
- * `demandAwareAcquire` と比べたとき、コストの同点処理は**両方とも「昇順＝最安」で揃っている**。
- * したがって `demandAwareAcquire` 対 `axisWorstAcquire` の差は**軸適合の効果だけ**を表す
- * （§8.2.11 反対解釈1 の分離）。
- */
-export const axisWorstAcquire: AcquireStrategy = (offer, nextDemands) =>
-  acquireBySortOrder(offer, nextDemands, 'ascending', 'ascending');
-
-/**
- * コストの同点処理だけを基準の腕（`demandAwareAcquire`）から反転させた腕（軸降順＝基準と同じ・同点ならコスト降順＝最高）。
- *
- * 軸スコアの向きは `demandAwareAcquire` と**同じ**（降順＝良い軸を優先）。
- * したがって `demandAwareAcquire` 対 `costWorstAcquire` の差は、軸スコアに差が付かず
- * 同点処理まで下りた提示に限って現れる**コストの効果だけ**を表す
- * （§8.2.11 反対解釈1 の分離）。
- */
-export const costWorstAcquire: AcquireStrategy = (offer, nextDemands) =>
-  acquireBySortOrder(offer, nextDemands, 'descending', 'descending');
+const firstOtherThan = (offer: readonly string[], taken: string | undefined): string | undefined =>
+  offer.find((id) => id !== taken);
 
 export interface CounterfactualInput {
   initialDeck: readonly string[];
@@ -86,7 +34,7 @@ export interface CounterfactualInput {
   strategy: Strategy;
   acquire: AcquireStrategy;
   randomFactory: SeededRandomFactory;
-  /** 最後の提示で差し替える先の戦略。省略時は `worstDemandAcquire`（既存の挙動） */
+  /** 最後の提示で差し替える先の戦略。省略時は「実ランで取った札以外の先頭」 */
   counterfactualAcquire?: AcquireStrategy;
 }
 
@@ -128,22 +76,19 @@ const scriptedAcquire = (script: readonly (string | undefined)[]): AcquireStrate
 interface Recording {
   result: ExpeditionSimulationResult;
   offers: string[][];
-  demands: DemandAxis[][];
   choices: (string | undefined)[];
 }
 
 const record = (input: CounterfactualInput): Recording => {
   const offers: string[][] = [];
-  const demands: DemandAxis[][] = [];
   const choices: (string | undefined)[] = [];
-  const wrapped: AcquireStrategy = (offer, nextDemands, deck) => {
+  const wrapped: AcquireStrategy = (offer, deck) => {
     offers.push([...offer]);
-    demands.push([...nextDemands]);
-    const chosen = input.acquire(offer, nextDemands, deck);
+    const chosen = input.acquire(offer, deck);
     choices.push(chosen);
     return chosen;
   };
-  return { result: simulateExpedition({ ...input, acquire: wrapped }), offers, demands, choices };
+  return { result: simulateExpedition({ ...input, acquire: wrapped }), offers, choices };
 };
 
 /** 記録した選択列の一部を差し替えて再生し、提示回数が増えていないかも返す */
@@ -153,9 +98,9 @@ const replay = (
 ): { result: ExpeditionSimulationResult; offerCount: number } => {
   let offerCount = 0;
   const scripted = scriptedAcquire(script);
-  const counting: AcquireStrategy = (offer, nextDemands, deck) => {
+  const counting: AcquireStrategy = (offer, deck) => {
     offerCount++;
-    return scripted(offer, nextDemands, deck);
+    return scripted(offer, deck);
   };
   return {
     result: simulateExpedition({ ...input, acquire: counting }),
@@ -164,7 +109,7 @@ const replay = (
 };
 
 export const runCounterfactual = (input: CounterfactualInput): CounterfactualPair => {
-  const { result: actual, offers, demands, choices } = record(input);
+  const { result: actual, offers, choices } = record(input);
 
   const lastIndex = choices.reduce(
     (found, choice, index) => (choice === undefined ? found : index),
@@ -191,8 +136,9 @@ export const runCounterfactual = (input: CounterfactualInput): CounterfactualPai
   ablatedScript[lastIndex] = undefined;
   const ablated = replay(input, ablatedScript);
 
-  const counterfactualAcquire = input.counterfactualAcquire ?? worstDemandAcquire;
-  const counterfactualPick = counterfactualAcquire(lastOffer, demands[lastIndex] ?? [], []);
+  const counterfactualPick = input.counterfactualAcquire
+    ? input.counterfactualAcquire(lastOffer, [])
+    : firstOtherThan(lastOffer, lastTaken);
   const swappedTo = counterfactualPick === lastTaken ? undefined : counterfactualPick;
   const swapped = swappedTo === undefined
     ? undefined

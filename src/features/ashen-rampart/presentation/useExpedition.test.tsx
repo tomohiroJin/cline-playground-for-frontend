@@ -238,14 +238,14 @@ describe('途中でやめた遠征（反復7 段階2・設計書 §4.0 c）', ()
     expeditionId,
     iteration: 7,
     seed: 1,
-    stageIds: ['prov-t1-a', 'prov-t2-a', 'prov-t3-a'],
+    stageIds: ['narrows', 'quarry', 'castle-town'],
     initialDeckCards: swiftCards(),
   });
   const stageStartedEvent = (expeditionId: string, stageIndex: number): PlayLogEventBody => ({
     kind: 'stage_started',
     expeditionId,
     stageIndex,
-    stageId: 'prov-t1-a',
+    stageId: 'narrows',
     tier: 1,
     life: 12,
     deckCards: swiftCards(),

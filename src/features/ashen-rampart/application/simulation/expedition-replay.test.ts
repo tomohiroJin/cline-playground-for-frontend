@@ -9,18 +9,27 @@ import { greedyStrategy, simulateRun } from '../../domain/combat/run-simulation'
 import { PRESET_DECKS } from '../../domain/cards/card-pool';
 import { startExpedition, startStage } from '../use-cases/start-expedition';
 import { currentStage } from '../../domain/expedition/expedition-state';
-import { simulateExpedition, demandAwareAcquire } from './expedition-simulation';
+import { simulateExpedition, randomAcquireOf, type AcquireStrategy } from './expedition-simulation';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
 import type { SeededRandomFactory } from '../ports/random-port';
 
 const preset = PRESET_DECKS.swift.cards;
 const randomFactory: SeededRandomFactory = createSeededRandom;
 
+/**
+ * シード固定の無作為の獲得（反復7 段階3 で demandAwareAcquire から置き換えた）。
+ * 乱数の状態を共有しないよう、実行のたびに新しく作る
+ */
+const seededRandomAcquire = (seed: number): AcquireStrategy => {
+  const rng = createSeededRandom(seed);
+  return randomAcquireOf(() => rng.random());
+};
+
 describe('遠征の完全再生', () => {
   it('同じシード・同じ戦略なら、決着tick・勝敗・残ライフまで完全に一致する', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const args = { initialDeck: preset, seed, strategy: greedyStrategy, acquire: demandAwareAcquire, randomFactory };
-      expect(simulateExpedition(args)).toEqual(simulateExpedition(args));
+      const argsOf = () => ({ initialDeck: preset, seed, strategy: greedyStrategy, acquire: seededRandomAcquire(seed), randomFactory });
+      expect(simulateExpedition(argsOf())).toEqual(simulateExpedition(argsOf()));
     }
   });
 
@@ -28,7 +37,7 @@ describe('遠征の完全再生', () => {
   it('獲得の選択を記録しておけば、その選択列から遠征を再生できる', () => {
     const seed = 7;
     // 1回目: 戦略に選ばせ、選択列を記録する
-    const original = simulateExpedition({ initialDeck: preset, seed, strategy: greedyStrategy, acquire: demandAwareAcquire, randomFactory });
+    const original = simulateExpedition({ initialDeck: preset, seed, strategy: greedyStrategy, acquire: seededRandomAcquire(seed), randomFactory });
 
     // 2回目: 記録した選択列をそのまま再生する（戦略ではなく記録から選ぶ）
     let index = 0;
@@ -64,12 +73,12 @@ describe('遠征の完全再生', () => {
     let differing = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const base = { initialDeck: preset, seed, strategy: greedyStrategy, randomFactory };
-      const withDemand = simulateExpedition({ ...base, acquire: demandAwareAcquire });
+      const withRandom = simulateExpedition({ ...base, acquire: seededRandomAcquire(seed) });
       const withNone = simulateExpedition({ ...base, acquire: () => undefined });
       if (
-        withDemand.outcome !== withNone.outcome ||
-        withDemand.stagesCleared !== withNone.stagesCleared ||
-        withDemand.lifeLeft !== withNone.lifeLeft
+        withRandom.outcome !== withNone.outcome ||
+        withRandom.stagesCleared !== withNone.stagesCleared ||
+        withRandom.lifeLeft !== withNone.lifeLeft
       ) {
         differing++;
       }

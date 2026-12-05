@@ -25,11 +25,19 @@
  * 差し替え、「強化を抜くと勝つ」場面を作る。シードは差し替え後の実測で選び直した
  * （heavy・シード 1〜120 で前提を満たしたのは 27 シード。元の5シードのうち 34・39 は含まれる）。
  * 守るものは同じく測定道具の規則（`noExtraOffers` 節）であり、強化の数値ではない。
+ *
+ * **反復7 段階3 で暫定ステージを製品から消した（2026-12-06）。** 前提の場面は暫定ステージ
+ * （すべて `PLAINS_MAP`）の台本に依存するので、`stage-pool` をテスト用の固定データ
+ * `fixtures/provisional-stages.ts`（段階3 直前の暫定ステージの写し）から作る版に差し替える。
+ * 獲得戦略は `demandAwareAcquire`（段階3 で消した）から、シード固定の無作為の獲得に替えた。
+ * 獲得戦略を替えると強化する札が変わるので、シードは替えた後の実測で選び直した
+ * （heavy・シード 1〜120 で前提を満たしたのは 27 シード。元の5シードのうち 5・7・39 は含まれ、
+ * 6・34 は外れた。2026-12-06）。
  */
 import { PRESET_DECKS } from '../../domain/cards/card-pool';
 import { greedyStrategy } from '../../domain/combat/run-simulation';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
-import { demandAwareAcquire } from './expedition-simulation';
+import { randomAcquireOf, type AcquireStrategy } from './expedition-simulation';
 import { runCounterfactual } from './counterfactual';
 import type { StageDefinition, StageTier } from '../../domain/expedition/stage-definition';
 import type { WaveDefinition } from '../../domain/combat/waves';
@@ -50,6 +58,10 @@ jest.mock('../../domain/expedition/stage-pool', () => {
   const actual = jest.requireActual(
     '../../domain/expedition/stage-pool'
   ) as typeof import('../../domain/expedition/stage-pool');
+  // 段階3 で製品から消した暫定ステージ（テスト用の固定データ）
+  const provisional = jest.requireActual(
+    './fixtures/provisional-stages'
+  ) as typeof import('./fixtures/provisional-stages');
 
   const newEnemyIdsInFactory: readonly string[] = ['warden', 'mender'];
   const stripNewEnemies = (waves: readonly WaveDefinition[]): WaveDefinition[] =>
@@ -58,16 +70,16 @@ jest.mock('../../domain/expedition/stage-pool', () => {
       entries: wave.entries.filter((entry) => !newEnemyIdsInFactory.includes(entry.enemyId)),
     }));
 
-  // ID・層・地図・demands・他の出現は一切変えない。波の中身（新敵の出現）だけを取り除く
-  const strippedStages: StageDefinition[] = actual.PROVISIONAL_STAGES.map((stage) => ({
+  // ID・層・地図・他の出現は一切変えない。波の中身（新敵の出現）だけを取り除く
+  const strippedStages: StageDefinition[] = provisional.PROVISIONAL_STAGES.map((stage) => ({
     ...stage,
     waves: stripNewEnemies(stage.waves),
   }));
 
   return {
     ...actual,
-    PROVISIONAL_STAGES: strippedStages,
-    // 実物の stagesOfTier は実物の PROVISIONAL_STAGES を参照するため、
+    STAGES: strippedStages,
+    // 実物の stagesOfTier は実物の STAGES を参照するため、
     // 差し替えた配列を見る版に上書きしないと差し替えが効かない（drawStages はこちらを import する）
     stagesOfTier: (tier: StageTier): readonly StageDefinition[] =>
       strippedStages.filter((s) => s.tier === tier),
@@ -107,11 +119,16 @@ jest.mock('../../domain/cards/card-upgrade', () => {
 import { stagesOfTier } from '../../domain/expedition/stage-pool';
 import { getCardDefinition } from '../../domain/cards/card-pool';
 
+/** シード固定の無作為の獲得。乱数の状態を共有しないよう、実行のたびに新しく作る */
+const seededRandomAcquire = (seed: number): AcquireStrategy => {
+  const rng = createSeededRandom(seed);
+  return randomAcquireOf(() => rng.random());
+};
+
 const swift = PRESET_DECKS.swift?.cards ?? [];
 const base = {
   initialDeck: swift,
   strategy: greedyStrategy,
-  acquire: demandAwareAcquire,
   randomFactory: createSeededRandom,
 };
 
@@ -127,11 +144,12 @@ describe('runCounterfactual（台本を新敵の入らない版に固定した�
     // 一度も通らない。**プリセットを変えるとこのテストは何も検査しなくなる。**
     const heavy = PRESET_DECKS.heavy?.cards ?? [];
     // 強化を「働かなくなる」版に差し替えた上で、実測で要因が `!noExtraOffers` だと
-    // 確認したシード（2026-12-05。反復6 の [20, 21, 34, 39, 54] から選び直した）
-    const confoundedSeeds = [5, 6, 7, 34, 39];
+    // 確認したシード（2026-12-05 に [5, 6, 7, 34, 39] を選び、段階3 で獲得戦略を無作為に
+    // 替えたので 2026-12-06 に選び直した。6・34 は前提を外れたので 2・4 に替えた）
+    const confoundedSeeds = [2, 4, 5, 7, 39];
     confoundedSeeds.forEach((seed) => {
       const pair = runCounterfactual({
-        ...base, initialDeck: heavy, seed,
+        ...base, initialDeck: heavy, seed, acquire: seededRandomAcquire(seed),
       });
       expect(pair.lastTaken).toBeDefined();
       // **発火要因を要因B（!noExtraOffers）に固定する。**
@@ -169,6 +187,13 @@ describe('台本の差し替えが効いていることの検査（このファ�
   const enemiesOf = (stage: StageDefinition): Set<string> =>
     new Set(stage.waves.flatMap((wave) => wave.entries.map((entry) => entry.enemyId)));
 
+  it('mock 越しの stagesOfTier は暫定ステージ（テスト用の固定データ）を返す（段階3）', () => {
+    // 本番の STAGES（隘路など）に戻ると、前提の場面（PLAINS_MAP の台本）が消える
+    expect(([1, 2, 3] as const).flatMap((tier) => stagesOfTier(tier).map((s) => s.id))).toEqual([
+      'prov-t1-a', 'prov-t1-b', 'prov-t2-a', 'prov-t2-b', 'prov-t3-a', 'prov-t3-b',
+    ]);
+  });
+
   it('mock 越しの stagesOfTier には新敵が1つも無く、差し替え前（requireActual）の層2 には少なくとも1つある', () => {
     // これが無いと、将来 mock が効かなくなっても（例: import のパスが変わる）
     // テストが別の理由で緑のまま残りうる
@@ -178,11 +203,12 @@ describe('台本の差し替えが効いていることの検査（このファ�
       });
     });
 
-    const actualStagePool = jest.requireActual(
-      '../../domain/expedition/stage-pool'
-    ) as typeof import('../../domain/expedition/stage-pool');
-    const actualTier2HasNewEnemy = actualStagePool
-      .stagesOfTier(2)
+    // 差し替えの元（テスト用の固定データの暫定ステージ）の層2 には新敵がいる
+    const provisional = jest.requireActual(
+      './fixtures/provisional-stages'
+    ) as typeof import('./fixtures/provisional-stages');
+    const actualTier2HasNewEnemy = provisional
+      .provisionalStagesOfTier(2)
       .some((stage) => NEW_ENEMY_IDS.some((id) => enemiesOf(stage).has(id)));
     expect(actualTier2HasNewEnemy).toBe(true);
   });

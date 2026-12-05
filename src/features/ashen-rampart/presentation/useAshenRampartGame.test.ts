@@ -12,7 +12,7 @@ import { PLAINS_MAP, fortressCell } from '../domain/board/stage-map';
 import { getCardDefinition, PRESET_DECKS } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
 import { COUNTDOWN_TICKS, createCombatState } from '../domain/combat/combat-state';
-import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
+import { STAGES } from '../domain/expedition/stage-pool';
 import { enemyPosition } from '../domain/combat/enemy-position';
 import type { PlayLogEventBody, PlayLogPort } from '../application/ports/play-log-port';
 
@@ -213,15 +213,16 @@ describe('useAshenRampartGame', () => {
     it('魔力炉の配置待ちの間は置けるセルを見せない。射程のセルは魔力炉の選択中は配置待ちの前も後も返さない', () => {
       // 手札に魔力炉2枚を直接入れた状態から始める（魔力炉は同名3枚までなので、
       // 12枚の魔力炉のデッキは validateDeck で落ちる。計画の検証 C4）。
-      // 城下（prov-t3-a）の台本には射程持ちの敵がいるので、守り手を選べば射程のセルは空にならない。
+      // 城下（castle-town）の台本には射程持ちの敵がいるので、守り手を選べば射程のセルは空にならない。
+      // 段階3 で暫定の城下（PLAINS_MAP）から本番の城下（3レーンのマップ）に移した。
       // 射程のセルは守り手を選んでいる間だけ（画面の寸法の設計書 §3.5.1 決まったこと1）
-      const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+      const castleTown = STAGES.find((stage) => stage.id === 'castle-town')!;
       const initialState = createCombatState(
         { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
         castleTown.waves
       );
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: PLAINS_MAP, initialState })
+        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: castleTown.map, initialState })
       );
       const reactorIndex = () => result.current.state.deck.hand.findIndex((id) => id === 'reactor');
       act(() => result.current.selectCard(reactorIndex()));
@@ -235,7 +236,7 @@ describe('useAshenRampartGame', () => {
       expect(result.current.state.placeCooldown).toBeGreaterThan(0);
       act(() => result.current.selectCard(reactorIndex()));
       expect(result.current.visiblePlaceableCells).toEqual([]);
-      expect(result.current.blockedCells).toHaveLength(PLAINS_MAP.width * PLAINS_MAP.height - 1);
+      expect(result.current.blockedCells).toHaveLength(castleTown.map.width * castleTown.map.height - 1);
       expect(result.current.threatenedCells).toEqual([]);
       // 空虚にしないため、配置待ちのまま弩砲（守り手）を選ぶと射程のセルが返ることを表明する
       act(() => result.current.selectCard(result.current.state.deck.hand.indexOf('ballista')));
@@ -244,13 +245,13 @@ describe('useAshenRampartGame', () => {
     });
 
     it('魔力炉の配置待ちの間でも、魔力炉以外（弩砲）を選ぶと置けるセルが見え、網目は設置物のあるセルを除いたものだけ', () => {
-      const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+      const castleTown = STAGES.find((stage) => stage.id === 'castle-town')!;
       const initialState = createCombatState(
         { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
         castleTown.waves
       );
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: PLAINS_MAP, initialState })
+        useAshenRampartGame({ cards: swiftCards(), seed: 1, map: castleTown.map, initialState })
       );
       const indexOf = (id: string) => result.current.state.deck.hand.findIndex((c) => c === id);
       act(() => result.current.selectCard(indexOf('reactor')));
@@ -262,7 +263,7 @@ describe('useAshenRampartGame', () => {
       act(() => result.current.selectCard(indexOf('ballista')));
       expect(result.current.visiblePlaceableCells.length).toBeGreaterThan(0);
       // 網目は砦だけ（設置物のある魔力炉のセルは、台座が埋まりを示すので網目に含めない）
-      expect(result.current.blockedCells).toEqual([fortressCell(PLAINS_MAP)]);
+      expect(result.current.blockedCells).toEqual([fortressCell(castleTown.map)]);
     });
   });
 

@@ -22,12 +22,15 @@ import {
   chooseAcquisition, declineOffer, currentStage,
   type ExpeditionOutcome, type ExpeditionState,
 } from '../../domain/expedition/expedition-state';
-import { axesOf, type DemandAxis } from '../../domain/expedition/stage-definition';
 
-/** 3択から1枚を選ぶ。`undefined` は「取らない」 */
+/**
+ * 3択から1枚を選ぶ。`undefined` は「取らない」
+ *
+ * 反復7 段階3 で、次のステージの要求軸（`nextDemands`）の引数を外した。
+ * ステージが要求軸を宣言しなくなった（`demands` を消した。設計書 2026-12-06 §7.1）。
+ */
 export type AcquireStrategy = (
   offer: readonly string[],
-  nextDemands: readonly DemandAxis[],
   deck: readonly string[]
 ) => string | undefined;
 
@@ -42,14 +45,6 @@ export const randomAcquireOf =
   (rng: RandomFn): AcquireStrategy =>
   (offer) =>
     offer[Math.min(offer.length - 1, Math.floor(rng() * offer.length))];
-
-/** 次のステージの要求軸を最も多く満たす札を選ぶ。同点なら安いほう */
-export const demandAwareAcquire: AcquireStrategy = (offer, nextDemands) => {
-  if (offer.length === 0) return undefined;
-  const score = (id: string): number =>
-    axesOf(id).filter((axis) => nextDemands.includes(axis)).length;
-  return [...offer].sort((a, b) => score(b) - score(a) || costOf(a) - costOf(b))[0];
-};
 
 export interface StageOutcome {
   stageId: string;
@@ -131,8 +126,7 @@ export const simulateExpedition = ({
     exp = advanceStage(exp, { won, lifeLeft: run.lifeLeft }, randomFactory);
     if (exp.phase !== 'offer') continue;
 
-    const nextDemands = currentStage(exp)?.demands ?? [];
-    const picked = acquire(exp.offer, nextDemands, exp.deckCards);
+    const picked = acquire(exp.offer, exp.deckCards);
     exp = picked === undefined ? declineOffer(exp) : chooseAcquisition(exp, picked);
   }
 

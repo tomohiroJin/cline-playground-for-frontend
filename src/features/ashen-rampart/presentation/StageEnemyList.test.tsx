@@ -1,30 +1,31 @@
 /**
  * このステージの敵の一覧のテスト（反復7 画面の寸法・設計書 §3.3）
  *
- * 凡例（EnemyLegend）のうちボタン以外の表明は、城下（prov-t3-a。6種）を描画してここへ移した。
+ * 凡例（EnemyLegend）のうちボタン以外の表明は、城下（6種）を描画してここへ移した。
+ * 段階3（2026-12-06）で暫定ステージから本番の城下（castle-town）・隘路（narrows）に移した。
  */
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { StageEnemyList, stageEnemyIdsOf, RANGE_NOTE, ARMOR_NOTE, HEAL_NOTE } from './StageEnemyList';
-import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
+import { STAGES } from '../domain/expedition/stage-pool';
 import { ENEMY_IDS, getEnemySpec } from '../domain/combat/enemies';
 import { appliedValueOf } from './applied-css';
 
 const stage = (id: string) => {
-  const found = PROVISIONAL_STAGES.find((s) => s.id === id);
+  const found = STAGES.find((s) => s.id === id);
   if (!found) throw new Error(`ステージ ${id} が無い`);
   return found;
 };
 
 describe('このステージの敵（画面の寸法の設計書 §3.3）', () => {
   it('台本に出る種類だけを ENEMY_IDS の順で重複なく返す', () => {
-    const ids = stageEnemyIdsOf(stage('prov-t3-a').waves);
+    const ids = stageEnemyIdsOf(stage('castle-town').waves);
     expect(ids).toHaveLength(6);
     expect(ids).toEqual(ENEMY_IDS.filter((id) => ids.includes(id)));
   });
 
   it('出ない種類は一覧に出ない', () => {
-    const waves = stage('prov-t1-a').waves;
+    const waves = stage('narrows').waves;
     render(<StageEnemyList waves={waves} />);
     const list = screen.getByRole('list', { name: 'このステージの敵' });
     const shown = stageEnemyIdsOf(waves).map((id) => getEnemySpec(id).name);
@@ -36,27 +37,27 @@ describe('このステージの敵（画面の寸法の設計書 §3.3）', () =
   });
 
   it('項目はボタンでない（押さなくても全部読める）', () => {
-    render(<StageEnemyList waves={stage('prov-t3-a').waves} />);
+    render(<StageEnemyList waves={stage('castle-town').waves} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('注記は該当する能力の敵がいるときだけ出る', () => {
-    const { rerender } = render(<StageEnemyList waves={stage('prov-t3-a').waves} />);
+    const { rerender } = render(<StageEnemyList waves={stage('castle-town').waves} />);
     expect(screen.getByText(ARMOR_NOTE)).toBeInTheDocument();
     expect(screen.getByText(HEAL_NOTE)).toBeInTheDocument();
-    rerender(<StageEnemyList waves={stage('prov-t1-a').waves} />);
-    const t1 = stageEnemyIdsOf(stage('prov-t1-a').waves).map(getEnemySpec);
+    rerender(<StageEnemyList waves={stage('narrows').waves} />);
+    const t1 = stageEnemyIdsOf(stage('narrows').waves).map(getEnemySpec);
     expect(screen.queryByText(ARMOR_NOTE) !== null).toBe(t1.some((s) => Boolean(s.armor)));
     expect(screen.queryByText(HEAL_NOTE) !== null).toBe(t1.some((s) => Boolean(s.heal)));
     expect(screen.queryByText(RANGE_NOTE) !== null).toBe(t1.some((s) => s.attackRange > 0));
-    // 層1 の隘路は雑兵と俊足だけ。「出ない」側を空虚にしないため、装甲・回復の注記が無いことを明示する
+    // 層1 の隘路は雑兵・重装・俊足だけ。「出ない」側を空虚にしないため、装甲・回復の注記が無いことを明示する
     expect(screen.queryByText(ARMOR_NOTE) !== null).toBe(false);
     expect(screen.queryByText(HEAL_NOTE) !== null).toBe(false);
   });
 });
 
 describe('一覧の行の表記（凡例から移した表明・城下）', () => {
-  const t3 = () => stage('prov-t3-a').waves;
+  const t3 = () => stage('castle-town').waves;
   const t3Ids = () => stageEnemyIdsOf(t3());
 
   it('各行にその敵の絵があり、clip-path の色見本は無い（盤面と同じ絵で結ぶ）', () => {
