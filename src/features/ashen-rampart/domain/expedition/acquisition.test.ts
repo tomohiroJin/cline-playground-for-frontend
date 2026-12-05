@@ -2,7 +2,7 @@ import { OFFER_SIZE, buildOffer, applyAcquisition } from './acquisition';
 import { PRESET_DECKS, CARD_IDS } from '../cards/card-pool';
 import { upgradedIdOf, isUpgradedId, upgradeBaseIdOf } from '../cards/card-upgrade';
 import { createExpedition, completeStage, presentOffer, chooseAcquisition } from './expedition-state';
-import { PROVISIONAL_STAGES } from './stage-pool';
+import { STAGES } from './stage-pool';
 
 const rngOf = (values: readonly number[]): (() => number) => {
   let i = 0;
@@ -95,7 +95,7 @@ describe('buildOffer（強化の3択）', () => {
   });
 
   it.each(presets)('%s: 1回目に強化した札は2回目の3択に出ない（chooseAcquisition を通す）', (_, deck) => {
-    const stages = [PROVISIONAL_STAGES[0]!, PROVISIONAL_STAGES[2]!, PROVISIONAL_STAGES[4]!];
+    const stages = [STAGES[0]!, STAGES[2]!, STAGES[4]!];
     rngVariants(30).forEach((rng) => {
       let exp = completeStage(createExpedition(1, deck, stages), { won: true, lifeLeft: 9 });
       exp = presentOffer(exp, buildOffer(exp.deckCards, rng));

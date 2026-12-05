@@ -1,10 +1,10 @@
 import {
   createExpedition, currentStage, completeStage, presentOffer, chooseAcquisition, declineOffer,
 } from './expedition-state';
-import { PROVISIONAL_STAGES } from './stage-pool';
+import { STAGES } from './stage-pool';
 import { LIFE_INITIAL, STAGE_CLEAR_HEAL } from '../combat/combat-state';
 
-const stages = [PROVISIONAL_STAGES[0]!, PROVISIONAL_STAGES[2]!, PROVISIONAL_STAGES[4]!];
+const stages = [STAGES[0]!, STAGES[2]!, STAGES[4]!];
 const deck12 = [
   'reactor','reactor','reactor','stone-wall','stone-wall','arrow-tower',
   'arrow-tower','ballista','ballista','cannon-tower','spike-trap','piercer',
