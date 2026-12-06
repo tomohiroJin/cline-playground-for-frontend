@@ -1,0 +1,640 @@
+{
+  "deck": {
+    "魔力炉": 3,
+    "石壁": 3,
+    "弩砲": 3,
+    "火砲台": 3
+  },
+  "routes": {
+    "quarry": {
+      "seed": "3",
+      "stages": [
+        {
+          "actions": [
+            {
+              "tick": 0,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 3,
+                "y": 0
+              }
+            },
+            {
+              "tick": 80,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "tick": 140,
+              "cardName": "石壁",
+              "cell": {
+                "x": 3,
+                "y": 1
+              }
+            },
+            {
+              "tick": 141,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 1,
+                "y": 0
+              }
+            },
+            {
+              "tick": 200,
+              "cardName": "石壁",
+              "cell": {
+                "x": 3,
+                "y": 2
+              }
+            },
+            {
+              "tick": 202,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 2,
+                "y": 0
+              }
+            },
+            {
+              "tick": 260,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 3,
+                "y": 0
+              }
+            },
+            {
+              "tick": 280,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 4,
+                "y": 2
+              }
+            },
+            {
+              "tick": 320,
+              "cardName": "石壁",
+              "cell": {
+                "x": 5,
+                "y": 4
+              }
+            },
+            {
+              "tick": 380,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 3,
+                "y": 4
+              }
+            },
+            {
+              "tick": 440,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 5,
+                "y": 2
+              }
+            }
+          ],
+          "upgradeCardName": "火砲台"
+        }
+      ],
+      "stageIds": [
+        "dry-creek",
+        "quarry",
+        "castle-town"
+      ]
+    },
+    "raven-valley": {
+      "seed": "1",
+      "stages": [
+        {
+          "actions": [
+            {
+              "tick": 0,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "tick": 40,
+              "cardName": "石壁",
+              "cell": {
+                "x": 3,
+                "y": 0
+              }
+            },
+            {
+              "tick": 120,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 3,
+                "y": 1
+              }
+            },
+            {
+              "tick": 121,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 1,
+                "y": 0
+              }
+            },
+            {
+              "tick": 182,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 2,
+                "y": 0
+              }
+            },
+            {
+              "tick": 200,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 3,
+                "y": 2
+              }
+            },
+            {
+              "tick": 240,
+              "cardName": "石壁",
+              "cell": {
+                "x": 4,
+                "y": 2
+              }
+            },
+            {
+              "tick": 280,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 5,
+                "y": 2
+              }
+            },
+            {
+              "tick": 302,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 3,
+                "y": 4
+              }
+            },
+            {
+              "tick": 360,
+              "cardName": "石壁",
+              "cell": {
+                "x": 6,
+                "y": 2
+              }
+            },
+            {
+              "tick": 362,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 7,
+                "y": 2
+              }
+            },
+            {
+              "tick": 422,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 8,
+                "y": 2
+              }
+            }
+          ],
+          "upgradeCardName": "石壁"
+        }
+      ],
+      "stageIds": [
+        "dry-creek",
+        "raven-valley",
+        "ash-hill"
+      ]
+    },
+    "castle-town": {
+      "seed": "2",
+      "stages": [
+        {
+          "actions": [
+            {
+              "tick": 40,
+              "cardName": "石壁",
+              "cell": {
+                "x": 0,
+                "y": 3
+              }
+            },
+            {
+              "tick": 80,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "tick": 120,
+              "cardName": "石壁",
+              "cell": {
+                "x": 1,
+                "y": 3
+              }
+            },
+            {
+              "tick": 160,
+              "cardName": "石壁",
+              "cell": {
+                "x": 2,
+                "y": 3
+              }
+            },
+            {
+              "tick": 200,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 1,
+                "y": 0
+              }
+            },
+            {
+              "tick": 260,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 0,
+                "y": 3
+              }
+            },
+            {
+              "tick": 280,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 2,
+                "y": 0
+              }
+            },
+            {
+              "tick": 320,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 0,
+                "y": 3
+              }
+            },
+            {
+              "tick": 380,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 0,
+                "y": 3
+              }
+            },
+            {
+              "tick": 440,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 0,
+                "y": 3
+              }
+            },
+            {
+              "tick": 500,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 3,
+                "y": 3
+              }
+            }
+          ],
+          "upgradeCardName": "石壁"
+        },
+        {
+          "actions": [
+            {
+              "tick": 0,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 0,
+                "y": 1
+              }
+            },
+            {
+              "tick": 120,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "tick": 180,
+              "cardName": "石壁+",
+              "cell": {
+                "x": 4,
+                "y": 3
+              }
+            },
+            {
+              "tick": 181,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 1,
+                "y": 0
+              }
+            },
+            {
+              "tick": 240,
+              "cardName": "石壁+",
+              "cell": {
+                "x": 5,
+                "y": 3
+              }
+            },
+            {
+              "tick": 241,
+              "cardName": "石壁+",
+              "cell": {
+                "x": 6,
+                "y": 3
+              }
+            },
+            {
+              "tick": 301,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 0,
+                "y": 1
+              }
+            },
+            {
+              "tick": 360,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 2,
+                "y": 0
+              }
+            },
+            {
+              "tick": 361,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 1,
+                "y": 1
+              }
+            },
+            {
+              "tick": 421,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 7,
+                "y": 3
+              }
+            },
+            {
+              "tick": 481,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 4,
+                "y": 3
+              }
+            },
+            {
+              "tick": 541,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 4,
+                "y": 4
+              }
+            }
+          ],
+          "upgradeCardName": "魔力炉"
+        }
+      ],
+      "stageIds": [
+        "narrows",
+        "raven-valley",
+        "castle-town"
+      ]
+    },
+    "ash-hill": {
+      "seed": "1",
+      "stages": [
+        {
+          "actions": [
+            {
+              "tick": 0,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "tick": 40,
+              "cardName": "石壁",
+              "cell": {
+                "x": 3,
+                "y": 0
+              }
+            },
+            {
+              "tick": 120,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 3,
+                "y": 1
+              }
+            },
+            {
+              "tick": 121,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 1,
+                "y": 0
+              }
+            },
+            {
+              "tick": 182,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 2,
+                "y": 0
+              }
+            },
+            {
+              "tick": 200,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 3,
+                "y": 2
+              }
+            },
+            {
+              "tick": 240,
+              "cardName": "石壁",
+              "cell": {
+                "x": 4,
+                "y": 2
+              }
+            },
+            {
+              "tick": 280,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 5,
+                "y": 2
+              }
+            },
+            {
+              "tick": 302,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 3,
+                "y": 4
+              }
+            },
+            {
+              "tick": 360,
+              "cardName": "石壁",
+              "cell": {
+                "x": 6,
+                "y": 2
+              }
+            },
+            {
+              "tick": 362,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 7,
+                "y": 2
+              }
+            },
+            {
+              "tick": 422,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 8,
+                "y": 2
+              }
+            }
+          ],
+          "upgradeCardName": "石壁"
+        },
+        {
+          "actions": [
+            {
+              "tick": 0,
+              "cardName": "石壁+",
+              "cell": {
+                "x": 0,
+                "y": 1
+              }
+            },
+            {
+              "tick": 1,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "tick": 62,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 1,
+                "y": 0
+              }
+            },
+            {
+              "tick": 120,
+              "cardName": "石壁+",
+              "cell": {
+                "x": 1,
+                "y": 1
+              }
+            },
+            {
+              "tick": 122,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 2,
+                "y": 1
+              }
+            },
+            {
+              "tick": 123,
+              "cardName": "魔力炉",
+              "cell": {
+                "x": 2,
+                "y": 0
+              }
+            },
+            {
+              "tick": 182,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 3,
+                "y": 1
+              }
+            },
+            {
+              "tick": 200,
+              "cardName": "石壁+",
+              "cell": {
+                "x": 4,
+                "y": 1
+              }
+            },
+            {
+              "tick": 243,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 4,
+                "y": 2
+              }
+            },
+            {
+              "tick": 302,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 0,
+                "y": 1
+              }
+            },
+            {
+              "tick": 361,
+              "cardName": "弩砲",
+              "cell": {
+                "x": 0,
+                "y": 1
+              }
+            },
+            {
+              "tick": 421,
+              "cardName": "火砲台",
+              "cell": {
+                "x": 0,
+                "y": 1
+              }
+            }
+          ],
+          "upgradeCardName": "弩砲"
+        }
+      ],
+      "stageIds": [
+        "dry-creek",
+        "raven-valley",
+        "ash-hill"
+      ]
+    }
+  }
+}

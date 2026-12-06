@@ -4,6 +4,8 @@
  * 「情報が存在する」ではなく「レンダリングされ操作できる」ことを確認する
  * （S1 の教訓: aria-label だけを見るテストは描画の潰れを検出できなかった）。
  */
+import * as fs from 'fs';
+import * as path from 'path';
 import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { BoardGrid, MAX_CELL_MARKS, REACH_HINT_TEXT } from './BoardGrid';
@@ -11,6 +13,7 @@ import { getUnitVisual, roleLabelOf } from './unit-visual';
 import { PLAINS_MAP, allPathCells, laneOf } from '../domain/board/stage-map';
 import { createCombatState } from '../domain/combat/combat-state';
 import { PLAINS_WAVES } from '../domain/combat/waves';
+import { CASTLE_TOWN_MAP } from '../domain/board/stage-maps';
 import { createDeck } from '../domain/cards/deck';
 import { appliedCssOf, appliedLengthOf, appliedValueOf } from './applied-css';
 import { BLOCKED_HATCH_ANGLE_DEG, BLOCKED_SHADE_COLOR, BOARD_COLORS } from './board-colors';
@@ -238,6 +241,31 @@ describe('2レーンの盤面', () => {
     expect(bar).toHaveAttribute('role', 'progressbar');
     expect(bar).toHaveAttribute('aria-valuenow', '30');
     expect(bar).toHaveAttribute('aria-valuemax', '60');
+  });
+});
+
+describe('3レーンの印（段階3・設計書 §7 / §7.1）', () => {
+  it('城下ではレーン0・1・2の道のマスの印が丸・四角・三角になる', () => {
+    render(<BoardGrid {...defaultProps} map={CASTLE_TOWN_MAP} />);
+    const expected = ['circle', 'square', 'triangle'];
+    expected.forEach((shape, laneIndex) => {
+      const cell = laneOf(CASTLE_TOWN_MAP, laneIndex)[1]!;
+      const mark = screen.getByTestId(`cell-${cell.x}-${cell.y}`).querySelector('[data-mark="lane"]');
+      expect(mark).not.toBeNull();
+      expect(mark).toHaveAttribute('data-shape', shape);
+    });
+  });
+
+  it('三角は clip-path で切り抜く', () => {
+    render(<BoardGrid {...defaultProps} map={CASTLE_TOWN_MAP} />);
+    const cell = laneOf(CASTLE_TOWN_MAP, 2)[1]!;
+    const mark = screen.getByTestId(`cell-${cell.x}-${cell.y}`).querySelector('[data-mark="lane"]');
+    expect(appliedValueOf(mark as HTMLElement, 'clip-path')).toBe('polygon(50% 0, 100% 100%, 0 100%)');
+  });
+
+  it('レーンの偶奇で印を決める式（laneIndex % 2）がソースに残っていない', () => {
+    const source = fs.readFileSync(path.join(__dirname, 'BoardGrid.tsx'), 'utf-8');
+    expect(source).not.toMatch(/laneIndex % 2/);
   });
 });
 

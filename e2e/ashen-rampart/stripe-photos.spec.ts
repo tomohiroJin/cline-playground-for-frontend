@@ -8,7 +8,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { advanceTicks, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
-test.skip(true, 'Task 4c で説明の行（参照する testid stripe-legend）を消した。Task 4b の画像の作り方の記録として残す');
+test.skip(true, 'Task 4c で説明の行（参照する testid stripe-legend）を消した。段階3 でステージも変わった（撮り直さない）。Task 4b の画像の作り方の記録として残す');
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
 
 /** 層1 が涸れ沢（射程持ちがいて斜線が出る）になるシード。mesh-photos.spec.ts と同じ */

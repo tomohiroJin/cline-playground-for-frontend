@@ -186,3 +186,10 @@ describe('2レーンの平原', () => {
     });
   });
 });
+
+describe('PLAINS_MAP のレーン名（反復7 段階3）', () => {
+  it('凍結した座標はそのままで、レーン名だけ北・南を持つ', () => {
+    expect(PLAINS_MAP.laneNames).toEqual(['北', '南']);
+    expect(PLAINS_MAP.lanes).toHaveLength(2);
+  });
+});

@@ -18,6 +18,7 @@ import {
 } from '../domain/cards/card-pool';
 import { HEADER_CLEARANCE } from './layout-constants';
 import { appliedValueOf } from './applied-css';
+import { tierPreviewOf } from './stage-preview';
 
 describe('DeckBuilder', () => {
   it('画面上端にフローティングホームボタンぶんの余白がある', () => {
@@ -230,6 +231,16 @@ describe('デッキ全体の残り（画面の寸法の設計書 §4.2）', () =
   it('足元に段階3 の予告の欄を 40px 予約する', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     expect(appliedValueOf(screen.getByTestId('deck-preview-slot'), 'height')).toBe('40px');
+  });
+
+  it('足元の予告の欄に、層1 の2本の名前と敵の種類を出す（ステージは抽選前なので層で予告する。設計書 §7.1）', () => {
+    render(<DeckBuilder onStart={jest.fn()} />);
+    const slot = screen.getByTestId('deck-preview-slot');
+    expect(slot).toHaveTextContent(tierPreviewOf(1));
+    // 欄の高さ（2行 40px）は変えず、はみ出す行は隠す
+    expect(appliedValueOf(slot, 'height')).toBe('40px');
+    expect(appliedValueOf(slot, 'overflow')).toBe('hidden');
+    expect(slot).not.toHaveAttribute('aria-hidden');
   });
 
   it('画面の最低の高さを 70vh に固定しない（他の画面と揃える）', () => {

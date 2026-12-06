@@ -8,6 +8,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import { nextWavePreview } from './wave-preview';
+import { stagePreviewOf } from './stage-preview';
 import { useExpedition } from './useExpedition';
 import { StageView } from './StageView';
 import { ExpeditionBar } from './ExpeditionBar';
@@ -55,10 +56,13 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRetry, onRebuil
   const { expedition } = game;
   const stage = currentStage(expedition);
 
-  const firstWaves = expedition.stages[0]?.waves ?? [];
+  const firstStage = expedition.stages[0];
   const briefing = isBriefingShown ? (
     <StartOverlay
-      preview={nextWavePreview({ waves: firstWaves, tick: BEFORE_START_TICK })}
+      preview={nextWavePreview(
+        { waves: firstStage?.waves ?? [], tick: BEFORE_START_TICK },
+        firstStage?.map.laneNames ?? []
+      )}
       onStart={() => {
         markBriefingSeen();
         setIsBriefingShown(false);
@@ -90,7 +94,8 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRetry, onRebuil
   if (expedition.phase === 'offer') {
     return (
       <OfferLayout data-testid="ashen-rampart-offer-layout" data-header-clearance={HEADER_CLEARANCE}>
-        <ExpeditionBar expedition={expedition} />
+        {/* 獲得の画面では stageIndex が既に次のステージを指している（ExpeditionBar の docstring） */}
+        <ExpeditionBar expedition={expedition} preview={stage ? stagePreviewOf(stage) : undefined} />
         <OfferChoice offer={expedition.offer} onChoose={game.acquire} />
       </OfferLayout>
     );

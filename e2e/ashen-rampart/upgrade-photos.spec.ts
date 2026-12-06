@@ -19,6 +19,7 @@ import {
   startExpedition,
 } from './layout-helpers';
 
+test.skip(true, '段階3 でステージが変わった（撮り直さない）。2026-12-05 の強化の撮影の記録として残す');
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
 
 test.use({ viewport: { width: 1280, height: 720 } });

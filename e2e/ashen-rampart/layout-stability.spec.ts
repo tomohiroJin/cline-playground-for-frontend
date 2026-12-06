@@ -28,8 +28,13 @@ const OBSERVE_SECONDS = 30;
 const OBSERVE_INTERVAL_MS = 1_000;
 /** 操作が次の tick に反映されるのを待つ時間（1 tick = 100ms） */
 const SETTLE_MS = 300;
-/** 弩砲を置く経路外のセル（北レーンから距離2。弩砲の射程2.4 で北レーンを撃てる） */
-const PLACE_CELL_TEST_ID = 'cell-4-0';
+/**
+ * 弩砲を置く経路外のセル（このシードの層1 は隘路。西のレーン y=3 から距離2 で、弩砲の射程2.4 で撃てる）
+ *
+ * 段階3 で暫定ステージ（平原の北レーン）から隘路に変わったので (4,0) から (4,1) に移した（(4,0) は距離3 で届かない）。
+ * 雑兵3体の HP 60 を弩砲1基では射程を抜ける前に倒しきれないので、漏れ（ライフが減った理由）は観測の間に起きる
+ */
+const PLACE_CELL_TEST_ID = 'cell-4-1';
 /** 横並びになる最小の幅（layout-constants.ts の SIDE_BY_SIDE_MIN_WIDTH_PX。E2E は製品の TS を解かないので写す） */
 const SIDE_BY_SIDE_MIN_WIDTH_PX = 1024;
 /** 盤面に雑兵が現れるまでの待ち（実時間。開始の秒読み 90 tick ＝ 9秒を含む） */
@@ -54,7 +59,7 @@ interface Sample {
 const startExpedition = async (page: Page): Promise<void> => {
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
-    localStorage.removeItem('ashen-rampart:play-log-v8');
+    localStorage.removeItem('ashen-rampart:play-log-v9');
     localStorage.removeItem('ashen-rampart:briefing-seen-v1');
   }, NOTICE_STORAGE_KEY);
   await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
@@ -123,7 +128,7 @@ for (const viewport of VIEWPORTS) {
     await expect(page.getByTestId('rejection-line')).not.toBeEmpty();
     samples.push(await measure(page, '拒否理由'));
 
-    // 経路外の (4,0) に置き、そのセルをタップして能力表示を開く。
+    // 経路外の (4,1) に置き、そのセルをタップして能力表示を開く。
     // 左上の角のセルは、スクロール後に固定表示のホームボタン（左上 40px）の下に入りうるので避ける
     await page.getByRole('button', { name: /弩砲 コスト2/ }).click();
     await expect(page.getByTestId(PLACE_CELL_TEST_ID)).toHaveAttribute('aria-label', /ここに置ける/);

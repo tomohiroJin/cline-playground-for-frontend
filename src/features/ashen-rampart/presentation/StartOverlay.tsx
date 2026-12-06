@@ -61,7 +61,7 @@ export const StartOverlay: React.FC<Props> = ({ preview, onStart }) => (
       <li>スペースキーで一時停止できます。盤面と手札は見られますが、置くことはできません</li>
       <li>手札は{HAND_LIMIT}枚まで。いっぱいのまま引くと札があふれ、ライフを1失います</li>
       <li>いらない札は札の横の「×」で捨てられます（マナは戻りません）</li>
-      <li>北から来る敵は、経路の脇に置いた守り手も射程内なら壊します</li>
+      <li>射程を持つ敵は、経路の脇に置いた守り手も射程内なら壊します</li>
     </List>
     <p>最初の波: {preview}</p>
     <StartButton type="button" onClick={onStart}>

@@ -27,8 +27,11 @@ import { EXPEDITION_ENDED_HEADING } from './ExpeditionSummary';
 import { PLAY_LOG_STORAGE_KEY } from '../infrastructure/play-log/local-storage-play-log';
 import type { PlayLogExport } from '../application/ports/play-log-port';
 import { TICK_INTERVAL_MS } from './useAshenRampartGame';
-import { PLAINS_MAP, laneOf } from '../domain/board/stage-map';
-import { DECK_SIZE } from '../domain/cards/card-pool';
+import { laneOf } from '../domain/board/stage-map';
+import { DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
+import { startExpedition } from '../application/use-cases/start-expedition';
+import { currentStage } from '../domain/expedition/expedition-state';
+import { createSeededRandom } from '../infrastructure/random/seeded-random';
 
 /** 判定用ログのコピー操作ボタン名。文言が長いため定数に切り出す（反復4で文言変更） */
 const COPY_BUTTON_NAME = '判定用の記録をコピー（3遠征分まとまっています）';
@@ -84,8 +87,9 @@ const settleOrChoose = (): void => {
 /**
  * 何も配置せずに遠征の結果画面まで進める
  *
- * 暫定ステージの層1 は総HP が小さく、無配置でも勝つことがある（反復6 §8.2.16 の
- * prov-t1-a）。勝敗のどちらに転んでも結果画面へ着くよう、決着と獲得を都度処理する。
+ * 層1 は総HP が小さく、無配置でも勝つことがある（反復6 §8.2.16 の暫定の隘路。
+ * 段階3 で本番6ステージに置き換えた後も同じ扱い）。勝敗のどちらに転んでも結果画面へ着くよう、
+ * 決着と獲得を都度処理する。
  */
 const advanceUntilExpeditionEnds = (): void => {
   for (let step = 0; step < MAX_ADVANCE_STEPS; step += 1) {
@@ -143,6 +147,15 @@ const startRunningWithStoneWallDeck = buildCustomDeck;
  * 射程を持つ弓兵を使う。
  */
 const startRunningWithArrowTowerDeck = buildCustomDeck;
+
+/**
+ * カスタムデッキのシードで遠征が最初に引くステージのマップ
+ *
+ * 段階3 で暫定ステージ（すべて PLAINS_MAP）を本番6ステージに置き換えたので、
+ * 盤面の座標は引いたステージのマップから取る。抽選はシードだけで決まる（デッキに依らない）
+ */
+const customDeckStageMap = () =>
+  currentStage(startExpedition(PRESET_DECKS.swift!.cards, Number(CUSTOM_DECK_SEED), createSeededRandom))!.map;
 
 /** 遠征の結果画面で振り返りを記録する（結果・コピー・再挑戦は記録後にだけ開く） */
 const submitExpeditionNote = (text = 'テスト用の記録'): void => {
@@ -240,7 +253,7 @@ describe('AshenRampartGame', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const copiedJson = writeText.mock.calls[0][0] as string;
     const parsed = JSON.parse(copiedJson) as PlayLogExport;
-    expect(parsed.version).toBe(8);
+    expect(parsed.version).toBe(9);
     expect(parsed.events.some((e) => e.kind === 'expedition_started')).toBe(true);
     await screen.findByText('判定用の記録をコピーしました');
   });
@@ -323,7 +336,7 @@ describe('AshenRampartGame', () => {
     // aria-label は Task 7 で「[役割 ]カード名 コスト…」（例: 「壁 石壁 コスト1」）になったため
     // カード名を主語にした isHandButtonNameFor で探す
     fireEvent.click(screen.getByRole('button', { name: isHandButtonNameFor('石壁') }));
-    const pathCell = laneOf(PLAINS_MAP, 0)[3]!;
+    const pathCell = laneOf(customDeckStageMap(), 0)[3]!;
     fireEvent.click(screen.getByTestId(`cell-${pathCell.x}-${pathCell.y}`));
     // 配置操作は pendingRef に積まれるだけで、次 tick の stepTick で確定する
     // （捨札と同じ非同期反映。「置ける」に見えて実際は置かれない欠陥を防ぐ）
@@ -346,7 +359,7 @@ describe('AshenRampartGame', () => {
     startRunningWithArrowTowerDeck();
 
     fireEvent.click(screen.getByRole('button', { name: isHandButtonNameFor('弓兵') }));
-    const pathCell = laneOf(PLAINS_MAP, 0)[3]!;
+    const pathCell = laneOf(customDeckStageMap(), 0)[3]!;
     const cellTestId = `cell-${pathCell.x}-${pathCell.y}`;
     fireEvent.click(screen.getByTestId(cellTestId));
     act(() => {
@@ -547,8 +560,13 @@ describe('AshenRampartGame', () => {
     expect(reactorCard).not.toBeNull();
 
     fireEvent.click(reactorCard!);
-    // 経路セル（魔力炉は経路外にしか置けない。§7.5）をクリックする。(0,2) は北レーンの入口
-    fireEvent.click(screen.getByLabelText(/^0,2 経路/));
+    // 経路セル（魔力炉は経路外にしか置けない。§7.5）をクリックする。北レーンの入口
+    // （段階3 でシード 1 の層1 は本番の涸れ沢になった。入口の座標はそのマップから取る）
+    const seed1Map = currentStage(startExpedition(PRESET_DECKS.swift!.cards, 1, createSeededRandom))!.map;
+    const entrance = laneOf(seed1Map, 0)[0]!;
+    const entranceCell = screen.getByTestId(`cell-${entrance.x}-${entrance.y}`);
+    expect(entranceCell).toHaveAttribute('data-path', 'true');
+    fireEvent.click(entranceCell);
     act(() => {
       jest.advanceTimersByTime(TICK_INTERVAL_MS);
     });

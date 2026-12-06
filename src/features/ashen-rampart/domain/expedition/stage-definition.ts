@@ -5,6 +5,9 @@
  * 段階0 の実測で、易しく作った層では経路外のみ戦略が 20/20 勝ってしまい、
  * 宣言した要求軸がどれも成立していなかった（設計書 §2.5(e)）。
  * **易しい層は「何を置いても勝てる」＝支配戦略の成立する場所になる。**
+ *
+ * 反復7 段階3 で、ステージが要求軸を宣言する `demands` を消した（親設計書 §5.5）。
+ * 難度は台本とマップから計算する（stage-difficulty.ts）。軸は札の性格として残す。
  */
 import type { StageMap } from '../board/stage-map';
 import type { WaveDefinition } from '../combat/waves';
@@ -31,8 +34,6 @@ export interface StageDefinition {
   tier: StageTier;
   map: StageMap;
   waves: readonly WaveDefinition[];
-  /** 層1 は1本、層2 は2本、層3 は3本 */
-  demands: readonly DemandAxis[];
 }
 
 /**

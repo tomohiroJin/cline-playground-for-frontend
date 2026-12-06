@@ -306,7 +306,7 @@ export const StageView: React.FC<StageViewProps> = ({
         </BoardWrapper>
       </BoardSide>
       <InfoColumn data-testid="info-column">
-        <WavePreviewLine state={game.state} />
+        <WavePreviewLine state={game.state} laneNames={game.map.laneNames} />
         {/* 敵の欄だけ列の中でスクロールし、隠れた中身があれば「続きがあります」を出す（設計書 §3.2） */}
         <MoreBelowScroll scrollTestId="info-enemies" hintTestId="info-more-below">
           <StageEnemyList waves={game.state.waves} />

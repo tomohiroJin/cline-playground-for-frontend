@@ -13,7 +13,7 @@ import { placementKindOf } from '../domain/cards/card-definition';
 import type { CellPos } from '../domain/board/stage-map';
 import { offPathCells } from '../domain/board/stage-map';
 import { createCombatState, type CombatState, type PlacedUnit } from '../domain/combat/combat-state';
-import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
+import { STAGES } from '../domain/expedition/stage-pool';
 import type { PlayLogPort } from '../application/ports/play-log-port';
 
 const silentLog: PlayLogPort = { record: () => undefined, exportAll: () => ({ version: 8, events: [] }) };
@@ -52,9 +52,13 @@ describe('threatenedCells', () => {
   });
 });
 
-/** 涸れ沢（暫定）。射程持ちの敵がいて射程のセルがある */
-const dryRavine = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t1-b')!;
-const reachOf = (): CellPos[] => enemyReachCells(PLAINS_MAP, dryRavine.waves);
+/**
+ * 涸れ沢。射程持ちの敵（北の雑兵）がいて射程のセルがある
+ * （段階3 で暫定の涸れ沢（PLAINS_MAP）から本番の涸れ沢（DRY_CREEK_MAP）に移した）
+ */
+const dryRavine = STAGES.find((stage) => stage.id === 'dry-creek')!;
+const ravineMap = dryRavine.map;
+const reachOf = (): CellPos[] => enemyReachCells(ravineMap, dryRavine.waves);
 const sameCell = (a: CellPos, b: CellPos): boolean => a.x === b.x && a.y === b.y;
 
 /** 置いた守り手（PlacedUnit）を作る。HP はカード定義の値 */
@@ -71,7 +75,7 @@ const ravineState = (hand: string[], placed: Partial<Pick<CombatState, 'units' |
 
 const renderRavine = (initialState: CombatState) =>
   renderHook(() =>
-    useAshenRampartGame({ cards: [...PRESET_DECKS.swift!.cards], seed: 1, playLog: silentLog, map: PLAINS_MAP, initialState })
+    useAshenRampartGame({ cards: [...PRESET_DECKS.swift!.cards], seed: 1, playLog: silentLog, map: ravineMap, initialState })
   );
 
 describe('射程のセルを返す札（画面の寸法の設計書 §3.5.1 決まったこと1・§3.5.2）', () => {
@@ -114,7 +118,7 @@ describe('inspectedPlateInReach（画面の寸法の設計書 §3.5.1 の A の�
 
   it('inspectedPlateInReach: 射程外の経路外に置いた守り手を開くと false', () => {
     const reach = reachOf();
-    const outside = offPathCells(PLAINS_MAP).find((cell) => !reach.some((r) => sameCell(r, cell)));
+    const outside = offPathCells(ravineMap).find((cell) => !reach.some((r) => sameCell(r, cell)));
     expect(outside).toBeDefined();
     const { result } = renderRavine(ravineState(['ballista'], { units: [placedUnit('ballista', outside!)] }));
     act(() => result.current.interactCell(outside!));

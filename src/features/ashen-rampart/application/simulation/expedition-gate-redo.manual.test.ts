@@ -1,6 +1,10 @@
 /**
  * `G1''`（ゲートやり直し・3回目）の測定（設計書 §8.2.10）
  *
+ * **段階3（2026-12-06）で `demands` を消したので走らない。過去の測定の記録として残す。**
+ * 暫定ステージは `fixtures/provisional-stages.ts`（テスト用の固定データ）から読み、
+ * 消した要求軸の宣言・獲得戦略は下の置き物で型だけ通す（`describe.skip` なので実行されない）。
+ *
  * **これは測定であって合否判定ではない。閾値の assert を置かない。**
  * 数値は §8.2.10(f) が指す §8.2.6(k) の判定票へ人が転記し、(h) の演算で判定する。
  *
@@ -16,15 +20,21 @@
  * その提示より後に提示は無いので、下流の乖離が原理的に起きない。
  * `isClean` はこの母集団の絞り込みには使わない（`P5` の検査にのみ使う）。
  *
- * CI には常駐させない（約6分かかる）。実行するには:
+ * CI には常駐させない（約6分かかる）。段階3 より前の実行方法（今は describe.skip なので走らない）:
  *   ASHEN_RAMPART_G1=1 npx jest expedition-gate-redo --silent=false
  */
 import { PRESET_DECKS } from '../../domain/cards/card-pool';
 import { greedyStrategy } from '../../domain/combat/run-simulation';
 import { mcnemarExactP } from '../../domain/shared/mcnemar';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
-import { demandAwareAcquire, type ExpeditionSimulationResult } from './expedition-simulation';
+import type { AcquireStrategy, ExpeditionSimulationResult } from './expedition-simulation';
 import { runCounterfactual, type CounterfactualPair } from './counterfactual';
+
+/** 段階3 で消した獲得戦略の置き物（要求軸を読めないので、呼ばれたら投げる。`describe.skip` なので呼ばれない） */
+const retiredAcquire = (name: string): AcquireStrategy => () => {
+  throw new Error(`${name} は段階3（2026-12-06）で消した`);
+};
+const demandAwareAcquire = retiredAcquire('demandAwareAcquire');
 
 /**
  * シード帯 251〜620（§8.2.10(d)。プリセットごとに370試行、計740）。
@@ -37,7 +47,6 @@ import { runCounterfactual, type CounterfactualPair } from './counterfactual';
  */
 const SEED_START = 251;
 const SEED_END = Number(process.env.ASHEN_RAMPART_G1_SEED_END ?? 620);
-const isEnabled = process.env.ASHEN_RAMPART_G1 === '1';
 
 /** 提示が2回起きた遠征のみを母集団とする添字（§8.2.10(a)）。ステージ1・2 の両方に勝った遠征でのみ成立する */
 const POPULATION_LAST_OFFER_INDEX = 1;
@@ -147,7 +156,7 @@ const tabulateExclusionDirection = (excluded: readonly CounterfactualPair[]): Ex
   return direction;
 };
 
-(isEnabled ? describe : describe.skip)("G1'' の測定", () => {
+describe.skip("G1'' の測定", () => {
   jest.setTimeout(900000);
 
   it('主要対比 G1b（最後の提示で最良の札 対 最も合わない札）と探索的 G1a', () => {

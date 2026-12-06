@@ -47,6 +47,14 @@ describe('StartOverlay', () => {
     ).toBeInTheDocument();
   });
 
+  it('射程を持つ敵の説明は方角に触れない（隘路の西・城下の中と南にも射程持ちが出る。設計書 §7.1）', () => {
+    render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
+    expect(
+      screen.getByText('射程を持つ敵は、経路の脇に置いた守り手も射程内なら壊します')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/北から来る敵/)).toBeNull();
+  });
+
   it('第1ウェーブの予告が示される', () => {
     render(<StartOverlay preview="雑兵8 俊足5" onStart={jest.fn()} />);
     expect(screen.getByText(/雑兵8 俊足5/)).toBeInTheDocument();

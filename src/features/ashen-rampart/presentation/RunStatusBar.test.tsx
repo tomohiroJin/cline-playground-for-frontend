@@ -15,6 +15,8 @@ import {
 } from './RunStatusBar';
 import { createCombatState } from '../domain/combat/combat-state';
 import { PLAINS_WAVES } from '../domain/combat/waves';
+import { PLAINS_MAP } from '../domain/board/stage-map';
+import { STAGES } from '../domain/expedition/stage-pool';
 import { appliedValueOf } from './applied-css';
 
 const state = createCombatState({ drawPile: [], hand: [], graveyard: [] }, PLAINS_WAVES);
@@ -24,12 +26,20 @@ describe('WavePreviewLine', () => {
     // 再較正後（2レーン化。反復5 時点の PLAINS_WAVES は 総HP 808・総体数 49）でも、
     // tick:100 時点の次ウェーブ（startTick:260＋カウントダウン90＝350）は
     // 北=雑兵2・南=俊足2 が正しい現物値。レーンが分かる形（北/南）で出ることを確認する
-    render(<WavePreviewLine state={{ ...state, tick: 100 }} />);
+    render(<WavePreviewLine state={{ ...state, tick: 100 }} laneNames={PLAINS_MAP.laneNames} />);
     expect(screen.getByText(/次: 北 雑兵2 \/ 南 俊足2/)).toBeInTheDocument();
   });
 
+  it('レーン名はマップから引く: 1レーンの隘路では「次: 西 …」と出る（段階3・設計書 §7）', () => {
+    const narrows = STAGES.find((s) => s.id === 'narrows');
+    if (!narrows) throw new Error('隘路が見つからない');
+    const narrowsState = createCombatState({ drawPile: [], hand: [], graveyard: [] }, narrows.waves);
+    render(<WavePreviewLine state={narrowsState} laneNames={narrows.map.laneNames} />);
+    expect(screen.getByTestId('info-preview')).toHaveTextContent(/^次: 西 /);
+  });
+
   it('2行ぶんの高さを予約し、はみ出す行は隠す（反復7 段階2・設計書 §4.0 a）', () => {
-    render(<WavePreviewLine state={state} />);
+    render(<WavePreviewLine state={state} laneNames={PLAINS_MAP.laneNames} />);
     const line = screen.getByTestId('info-preview');
     expect(appliedValueOf(line, 'height')).toBe(`${STATUS_PREVIEW_ROW_PX}px`);
     expect(appliedValueOf(line, 'overflow')).toBe('hidden');

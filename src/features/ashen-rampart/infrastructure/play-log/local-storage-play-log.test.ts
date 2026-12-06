@@ -25,7 +25,7 @@ describe('LocalStoragePlayLog', () => {
     const log = new LocalStoragePlayLog();
     log.record(runStarted);
     const exported = log.exportAll();
-    expect(exported.version).toBe(8);
+    expect(exported.version).toBe(9);
     expect(exported.events).toHaveLength(1);
     expect(exported.events[0]).toMatchObject(runStarted);
     expect(typeof exported.events[0].at).toBe('number');
@@ -47,7 +47,7 @@ describe('LocalStoragePlayLog', () => {
   it('破損データが保存されている場合は空ログにフォールバックする', () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
     localStorage.setItem(PLAY_LOG_STORAGE_KEY, 'broken-json');
-    expect(new LocalStoragePlayLog().exportAll()).toEqual({ version: 8, events: [] });
+    expect(new LocalStoragePlayLog().exportAll()).toEqual({ version: 9, events: [] });
     expect(consoleSpy).toHaveBeenCalled();
   });
 
@@ -56,7 +56,7 @@ describe('LocalStoragePlayLog', () => {
       PLAY_LOG_STORAGE_KEY,
       JSON.stringify({ version: '1', events: [runStarted] })
     );
-    expect(new LocalStoragePlayLog().exportAll()).toEqual({ version: 8, events: [] });
+    expect(new LocalStoragePlayLog().exportAll()).toEqual({ version: 9, events: [] });
   });
 
   it('書き込みに失敗してもエラーを投げない', () => {
@@ -67,32 +67,32 @@ describe('LocalStoragePlayLog', () => {
     expect(() => new LocalStoragePlayLog().record(runStarted)).not.toThrow();
   });
 
-  it('スキーマは v8 で、キーも v8 になる（反復7・獲得を強化に作り直した）', () => {
+  it('スキーマは v9 で、キーも v9 になる（反復7 段階3・暫定ステージを本番6ステージに置き換えた）', () => {
     const log = new LocalStoragePlayLog();
     log.record({ kind: 'run_note', runId: 'r1', text: 'テスト' });
-    expect(PLAY_LOG_STORAGE_KEY).toBe('ashen-rampart:play-log-v8');
-    expect(log.exportAll().version).toBe(8);
+    expect(PLAY_LOG_STORAGE_KEY).toBe('ashen-rampart:play-log-v9');
+    expect(log.exportAll().version).toBe(9);
   });
 
-  it('v4 のキーに残っていた旧データは読みに行かず、v8 は空から始まって壊れない', () => {
-    // v4 時代のキー名を直書きする（PLAY_LOG_STORAGE_KEY は既に v8 を指すため、
+  it('v4 のキーに残っていた旧データは読みに行かず、v9 は空から始まって壊れない', () => {
+    // v4 時代のキー名を直書きする（PLAY_LOG_STORAGE_KEY は既に v9 を指すため、
     // 旧データを再現するには文字列で直接書く必要がある）
     localStorage.setItem('ashen-rampart:play-log-v4', JSON.stringify({ version: 4, events: [runStarted] }));
     const log = new LocalStoragePlayLog();
-    // v8 キーには何もないため、v4 の内容とは無関係に空ログから始まる
-    expect(log.exportAll()).toEqual({ version: 8, events: [] });
+    // v9 キーには何もないため、v4 の内容とは無関係に空ログから始まる
+    expect(log.exportAll()).toEqual({ version: 9, events: [] });
     log.record(runStarted);
     expect(log.exportAll().events).toHaveLength(1);
     // v4 のキーは触れられず、そのまま残っている（移行処理は無いため）
     expect(localStorage.getItem('ashen-rampart:play-log-v4')).not.toBeNull();
   });
 
-  describe('スキーマ v8（反復7・獲得を強化に作り直した）', () => {
-    it('保存キーとスキーマ版が両方 v8 になっている', () => {
+  describe('スキーマ v9（反復7 段階3・暫定ステージを本番6ステージに置き換えた）', () => {
+    it('保存キーとスキーマ版が両方 v9 になっている', () => {
       const log = new LocalStoragePlayLog();
       log.record({ kind: 'run_note', runId: 'r1', text: 'x' });
-      expect(localStorage.getItem('ashen-rampart:play-log-v8')).not.toBeNull();
-      expect(log.exportAll().version).toBe(8);
+      expect(localStorage.getItem('ashen-rampart:play-log-v9')).not.toBeNull();
+      expect(log.exportAll().version).toBe(9);
     });
 
     it('旧スキーマ（v4）のキーは読まない', () => {
@@ -109,6 +109,9 @@ describe('LocalStoragePlayLog', () => {
       // 獲得を札の追加として記録した card_acquired のログ。強化の card_upgraded と混ざると
       // 判定項目2a の集計が「強化した札」と「足した札」を区別できなくなる
       ['v7', 7],
+      // 暫定ステージ（prov-t*。すべて平原）を遊んだログ。判定項目3 の再演ペアはステージの id で
+      // 組むので、本番6ステージのログと混ぜない（段階3 の設計書 §7.1）
+      ['v8', 8],
     ])('古いキー（%s）は読まず、消しもしない', (suffix, version) => {
       const oldKey = `ashen-rampart:play-log-${suffix}`;
       localStorage.setItem(
@@ -116,7 +119,7 @@ describe('LocalStoragePlayLog', () => {
         JSON.stringify({ version, events: [{ kind: 'run_note', runId: 'old', text: 'x', at: 0 }] })
       );
       const log = new LocalStoragePlayLog();
-      expect(log.exportAll()).toEqual({ version: 8, events: [] });
+      expect(log.exportAll()).toEqual({ version: 9, events: [] });
       log.record({ kind: 'run_note', runId: 'r1', text: 'y' });
       expect(localStorage.getItem(oldKey)).not.toBeNull();
     });

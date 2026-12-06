@@ -196,8 +196,10 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await expectBattleVisible(page);
 
     await page.getByRole('button', { name: /弩砲 コスト2/ }).click(); // 選択を外す
-    // 層1 の最初の波は雑兵（北）。tick 60〜180 は経路の上にいる（tick 約200 で砦に届く）
-    await advanceTicks(page, 100);
+    // 層1（このシードは隘路）の最初の波は雑兵3（西・間隔10）。秒読みの 90 tick の後に出て、
+    // 無配置なら tick 130 で3体とも道の上にいる（9マスの道を約80 tick で進み、砦の前に留まって打つ。
+    // 段階3 で暫定ステージから変わったので測り直した。2026-12-06）
+    await advanceTicks(page, 130);
     await clickEnemyOnBoard(page, '雑兵');
     await expect(page.getByTestId('enemy-inspect-panel')).toBeVisible();
     snapshots.push(await snapshotOf(page));
@@ -233,7 +235,7 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
 
   test('戦闘・決着と遠征の結果: 無配置の敗北で到達し、決着のボタン・記録の操作が画面の中', async ({ page }) => {
     await startExpedition(page, { installClock: true });
-    // 無配置の敗北まで 1,300 tick で足りる（2026-09-29 に確認）
+    // 無配置の敗北まで 1,300 tick で足りる（2026-09-29 に確認。段階3 の層1 は隘路 380・涸れ沢 360 tick で負ける。2026-12-06）
     await advanceTicks(page, 1_300);
     const settle = page.getByRole('button', { name: '遠征の結果へ' });
     await expectFullyVisible(page, settle);
@@ -355,7 +357,7 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
  * 「計測: 層1 の敵の欄があふれる、横並びの最も高い高さ」の結果（enemy-column.json）を見て書く。
  * 未計測の null のままだと、あふれる寸法のテストは赤になる（黙って通さない）
  */
-const OVERFLOW_HEIGHT: number | null = 540; // 2026-12-04 実測（…-enemy-column.json）: 550px であふれず 540px であふれる（中身 94px・枠 87px）
+const OVERFLOW_HEIGHT: number | null = 570; // 2026-12-06 段階3 で測り直した（…-enemy-column.json）: 層1 が隘路（3種）になり、580px であふれず 570px であふれる（中身 126px・枠 117px）。段階3 の前は 540px
 
 /** layout-constants.ts の HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX（E2E は製品の TS を解かないので写す） */
 const HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX = 1719;

@@ -10,6 +10,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
+test.skip(true, '段階3 でステージが変わった（撮り直さない）。シード 1 の涸れ沢は PLAINS_MAP ではなくなり、下のセルの前提が成り立たない。過去の撮影の記録として残す');
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
 
 const DRY_CREEK_SEED = '1';

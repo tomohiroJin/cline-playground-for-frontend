@@ -1,6 +1,10 @@
 /**
  * `G2a`（コスト交絡の分離・軸だけの効果）の測定（設計書 §8.2.12）
  *
+ * **段階3（2026-12-06）で `demands` を消したので走らない。過去の測定の記録として残す。**
+ * 暫定ステージは `fixtures/provisional-stages.ts`（テスト用の固定データ）から読み、
+ * 消した要求軸の宣言・獲得戦略は下の置き物で型だけ通す（`describe.skip` なので実行されない）。
+ *
  * **これは測定であって合否判定ではない。閾値の assert を置かない。**
  * 数値は §8.2.12(h) の演算で人が判定する。
  *
@@ -31,15 +35,22 @@
  * 入るからである。したがって「向きを測って0対0でした」とは書かず、
  * 「定義上ゼロである」と明記したうえで除外数だけを報告する。
  *
- * CI には常駐させない。実行するには:
+ * CI には常駐させない。段階3 より前の実行方法（今は describe.skip なので走らない）:
  *   ASHEN_RAMPART_G2=1 npx jest axis-effect-gate --silent=false
  */
 import { PRESET_DECKS } from '../../domain/cards/card-pool';
 import { greedyStrategy } from '../../domain/combat/run-simulation';
 import { mcnemarExactP } from '../../domain/shared/mcnemar';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
-import { demandAwareAcquire, type ExpeditionSimulationResult } from './expedition-simulation';
-import { axisWorstAcquire, runCounterfactual, type CounterfactualPair } from './counterfactual';
+import type { AcquireStrategy, ExpeditionSimulationResult } from './expedition-simulation';
+import { runCounterfactual, type CounterfactualPair } from './counterfactual';
+
+/** 段階3 で消した獲得戦略の置き物（要求軸を読めないので、呼ばれたら投げる。`describe.skip` なので呼ばれない） */
+const retiredAcquire = (name: string): AcquireStrategy => () => {
+  throw new Error(`${name} は段階3（2026-12-06）で消した`);
+};
+const demandAwareAcquire = retiredAcquire('demandAwareAcquire');
+const axisWorstAcquire = retiredAcquire('axisWorstAcquire');
 
 /**
  * シード帯 821〜1250（§8.2.12(f)。プリセットごとに430試行、計860）。
@@ -52,7 +63,6 @@ import { axisWorstAcquire, runCounterfactual, type CounterfactualPair } from './
  */
 const SEED_START = 821;
 const SEED_END = Number(process.env.ASHEN_RAMPART_G2_SEED_END ?? 1250);
-const isEnabled = process.env.ASHEN_RAMPART_G2 === '1';
 
 /** 提示が2回起きた遠征のみを母集団とする添字（§8.2.10(a)・§8.2.12(g)で流用） */
 const POPULATION_LAST_OFFER_INDEX = 1;
@@ -119,7 +129,7 @@ const describeTable = (label: string, pairs: readonly CounterfactualPair[]): str
   ].join('\n');
 };
 
-(isEnabled ? describe : describe.skip)("G2a の測定（軸だけの効果）", () => {
+describe.skip("G2a の測定（軸だけの効果）", () => {
   jest.setTimeout(1200000);
 
   it('主要対比 G2a（最後の提示で軸に合う札 対 軸だけ合わない札。コスト同点処理は両腕とも最安）', () => {

@@ -4,7 +4,8 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StageView, SETTLE_TO_OFFER_LABEL, SETTLE_TO_SUMMARY_LABEL } from './StageView';
-import { PLAINS_MAP } from '../domain/board/stage-map';
+import { PLAINS_MAP, laneOf, type StageMap } from '../domain/board/stage-map';
+import { currentStage } from '../domain/expedition/expedition-state';
 import { PRESET_DECKS, getCardDefinition } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
 import type { ActiveEnemy, CombatState } from '../domain/combat/combat-state';
@@ -12,21 +13,24 @@ import { startExpedition, startStage } from '../application/use-cases/start-expe
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { TICK_INTERVAL_MS } from './useAshenRampartGame';
 import { createCombatState } from '../domain/combat/combat-state';
-import { PROVISIONAL_STAGES } from '../domain/expedition/stage-pool';
+import { STAGES } from '../domain/expedition/stage-pool';
 import { enemyReachCells } from '../domain/combat/enemy-reach';
 import { offPathCells, type CellPos } from '../domain/board/stage-map';
 import { appliedValueOf } from './applied-css';
 
 const expedition = startExpedition([...PRESET_DECKS.swift!.cards], 42, createSeededRandom);
 const initial = startStage(expedition, createSeededRandom);
+/** シード 42 で引いた層1 のステージのマップ（段階3 まではどのステージも PLAINS_MAP だった） */
+const expeditionMap = currentStage(expedition)!.map;
 
-const renderStage = (initialState: CombatState, isFinalStage: boolean) => {
+/** 盤面の既定は遠征が引いたステージのマップ。台本を別のステージから取るテストは、そのステージのマップを渡す（段階3） */
+const renderStage = (initialState: CombatState, isFinalStage: boolean, map: StageMap = expeditionMap) => {
   const onSettled = jest.fn();
   render(
     <StageView
       cards={expedition.deckCards}
       seed={42}
-      map={PLAINS_MAP}
+      map={map}
       initialState={initialState}
       expeditionId="exp-test"
       stageIndex={0}
@@ -189,12 +193,13 @@ describe('敵の能力表示の結線（反復7 段階2・§4.3 #4）', () => {
 
   it('札を選ばずに盾衛のいるセルをタップすると、盤面の下の枠に盾衛の能力表示が出て、もう一度タップすると閉じる', () => {
     // 凡例のボタンは無くした（画面の寸法の設計書 §3.3）。敵の能力表示の入口は盤面の敵セルだけ。
-    // 北レーンは y=2 を x=0→8 へ進む。progress 2.2 はセル (2,2)（enemy-at-cell.test.ts）
+    // 平原（PLAINS_MAP）の北レーンは y=2 を x=0→8 へ進む。progress 2.2 はセル (2,2)（enemy-at-cell.test.ts）。
+    // 段階3 で遠征の引くステージが平原でなくなったので、盤面を平原に固定する
     const warden: ActiveEnemy = {
       id: 1, enemyId: 'warden', hp: 45, maxHp: 45, progress: 2.2, spawnTick: 0,
       laneIndex: 0, alive: true, leaked: false, groundedUntilTick: 0,
     };
-    renderStage({ ...initial, enemies: [warden] }, false);
+    renderStage({ ...initial, enemies: [warden] }, false, PLAINS_MAP);
     const cell = screen.getByTestId('cell-2-2');
 
     fireEvent.click(cell);
@@ -264,12 +269,13 @@ describe('置けないセルの結線（画面の寸法の設計書 §3.5）', (
   it('魔力炉の配置待ちの間は、描画で「ここに置ける」が0個になり、砦以外のセルすべてに網目が付く', () => {
     // visiblePlaceableCells / blockedCells の配線（StageView.tsx）が game.placeableCells に戻る・
     // 渡し忘れると、このテストは赤になる
-    const castleTown = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t3-a')!;
+    // 段階3 で暫定の城下（PLAINS_MAP）から本番の城下（3レーン）に移した
+    const castleTown = STAGES.find((stage) => stage.id === 'castle-town')!;
     const state = createCombatState(
       { drawPile: ['ballista', 'ballista'], hand: ['reactor', 'reactor', 'ballista'], graveyard: [] },
       castleTown.waves
     );
-    renderStage(state, false);
+    renderStage(state, false, castleTown.map);
     const selectReactor = () => fireEvent.click(screen.getAllByRole('button', { name: /コスト/ })[0]!);
     const blockedCount = () => document.querySelectorAll('[data-blocked="true"]').length;
     const openCells = () => screen.queryAllByRole('button', { name: /ここに置ける/ });
@@ -286,7 +292,7 @@ describe('置けないセルの結線（画面の寸法の設計書 §3.5）', (
     selectReactor();
 
     expect(openCells()).toHaveLength(0);
-    expect(blockedCount()).toBe(PLAINS_MAP.width * PLAINS_MAP.height - 1);
+    expect(blockedCount()).toBe(castleTown.map.width * castleTown.map.height - 1);
   });
 });
 
@@ -297,9 +303,13 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
   });
   afterEach(() => jest.useRealTimers());
 
-  /** 涸れ沢（暫定）。射程持ちの敵がいて、射程の届く経路外がある */
-  const dryRavine = PROVISIONAL_STAGES.find((stage) => stage.id === 'prov-t1-b')!;
-  const reach = (): CellPos[] => enemyReachCells(PLAINS_MAP, dryRavine.waves);
+  /**
+   * 涸れ沢。射程持ちの敵（北の雑兵）がいて、射程の届く経路外がある
+   * （段階3 で暫定の涸れ沢（PLAINS_MAP）から本番の涸れ沢（DRY_CREEK_MAP）に移した）
+   */
+  const dryRavine = STAGES.find((stage) => stage.id === 'dry-creek')!;
+  const ravineMap = dryRavine.map;
+  const reach = (): CellPos[] => enemyReachCells(ravineMap, dryRavine.waves);
   const ravineState = (hand: string[], placed: Partial<Pick<CombatState, 'units' | 'reactors'>> = {}): CombatState => ({
     ...createCombatState({ drawPile: ['ballista', 'ballista'], hand, graveyard: [] }, dryRavine.waves),
     ...placed,
@@ -314,7 +324,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
   const ghosts = () => screen.queryAllByTestId('placement-ghost');
   const hints = () => screen.queryAllByTestId('placement-reach-hint');
   const outsideReach = (): CellPos => {
-    const outside = offPathCells(PLAINS_MAP).find((cell) => !reach().some((r) => r.x === cell.x && r.y === cell.y));
+    const outside = offPathCells(ravineMap).find((cell) => !reach().some((r) => r.x === cell.x && r.y === cell.y));
     if (!outside) throw new Error('前提が壊れています: 射程外の経路外がありません');
     return outside;
   };
@@ -325,7 +335,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
   });
 
   it('弩砲を選んで射程内の経路外に乗せると影と知らせ、射程外の経路外では影だけ、砦ではどちらも無い', () => {
-    renderStage(ravineState(['ballista', 'reactor']), false);
+    renderStage(ravineState(['ballista', 'reactor']), false, ravineMap);
     fireEvent.click(cardButton(0));
 
     fireEvent.pointerEnter(cellAt(reach()[0]!));
@@ -344,9 +354,9 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
   });
 
   it('弩砲を選んで道のマスに乗せても、白い点線の枠と札の絵が出る（道に置けることを伝える）', () => {
-    renderStage(ravineState(['ballista', 'reactor']), false);
+    renderStage(ravineState(['ballista', 'reactor']), false, ravineMap);
     fireEvent.click(cardButton(0));
-    const road = cellAt({ x: 1, y: 2 });
+    const road = cellAt(laneOf(ravineMap, 0)[1]!);
     expect(road).toHaveAttribute('data-path', 'true');
 
     fireEvent.pointerEnter(road);
@@ -356,7 +366,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
   });
 
   it('魔力炉を選んで射程内の経路外に乗せると、影は出るが知らせは出ない（知らせは守り手だけ）', () => {
-    renderStage(ravineState(['ballista', 'reactor']), false);
+    renderStage(ravineState(['ballista', 'reactor']), false, ravineMap);
     fireEvent.click(cardButton(1));
 
     fireEvent.pointerEnter(cellAt(reach()[0]!));
@@ -365,7 +375,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
   });
 
   it('選択を外すと乗せても影は出ない。選び直して一時停止しても影は出ない', () => {
-    renderStage(ravineState(['ballista', 'reactor']), false);
+    renderStage(ravineState(['ballista', 'reactor']), false, ravineMap);
     const target = cellAt(outsideReach());
 
     fireEvent.click(cardButton(0));
@@ -386,13 +396,13 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
   });
 
   it('弩砲を選んでも盤面のどのセルにも斜線が無く、盤面の下の枠は導線のまま', () => {
-    renderStage(ravineState(['ballista', 'reactor']), false);
+    renderStage(ravineState(['ballista', 'reactor']), false, ravineMap);
     fireEvent.click(cardButton(0));
 
     // 空虚にしないため、射程のセルが「敵の射程内」と読まれている（選択が効いている）ことを先に表明する
     expect(cellAt(reach()[0]!)).toHaveAttribute('data-threatened', 'true');
     const cells = Array.from(document.querySelectorAll('[data-testid^="cell-"]'));
-    expect(cells.length).toBe(PLAINS_MAP.width * PLAINS_MAP.height);
+    expect(cells.length).toBe(ravineMap.width * ravineMap.height);
     cells.forEach((cell) => {
       expect(appliedValueOf(cell, 'background') ?? '').not.toContain('repeating-linear-gradient');
     });
@@ -402,7 +412,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
 
   it('射程内の経路外に置いた弩砲を、札を選ばずにタップすると能力表示に「敵の射程内」が出る。選んで外した後も、もう一度タップすれば出る', () => {
     const target = reach()[0]!;
-    renderStage(ravineState(['ballista', 'reactor'], { units: [ballistaAt(target)] }), false);
+    renderStage(ravineState(['ballista', 'reactor'], { units: [ballistaAt(target)] }), false, ravineMap);
     const slot = () => screen.getByTestId('board-info-slot');
 
     fireEvent.click(screen.getByTestId(`cell-${target.x}-${target.y}`));
@@ -420,11 +430,12 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
 
   it('射程外の経路外に置いた弩砲・射程内のセルに置いた魔力炉をタップすると、能力表示は開くが「敵の射程内」は出ない', () => {
     const inside = reach()[0]!;
-    const outside = offPathCells(PLAINS_MAP).find((cell) => !reach().some((r) => r.x === cell.x && r.y === cell.y));
+    const outside = offPathCells(ravineMap).find((cell) => !reach().some((r) => r.x === cell.x && r.y === cell.y));
     expect(outside).toBeDefined();
     renderStage(
       ravineState(['ballista'], { units: [ballistaAt(outside!)], reactors: [{ cardId: 'reactor', pos: inside, ticksToMana: 10 }] }),
-      false
+      false,
+      ravineMap
     );
     const slot = () => screen.getByTestId('board-info-slot');
 

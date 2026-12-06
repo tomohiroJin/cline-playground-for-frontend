@@ -1,10 +1,14 @@
 /**
  * `G3` — 要求軸の監査（設計書 §8.2.15）
  *
+ * **段階3（2026-12-06）で `demands` を消したので走らない。過去の測定の記録として残す。**
+ * 暫定ステージは `fixtures/provisional-stages.ts`（テスト用の固定データ）から読み、
+ * 消した要求軸の宣言・獲得戦略は下の置き物で型だけ通す（`describe.skip` なので実行されない）。
+ *
  * **これは測定であって合否判定ではない。閾値の assert を置かない。**
  * 数値は判定票 §8.2.16 へ人が転記する。
  *
- * CI には常駐させない。実行するには:
+ * CI には常駐させない。段階3 より前の実行方法（今は describe.skip なので走らない）:
  *   ASHEN_RAMPART_G3=1 npx jest axis-demand-gate
  *
  * **主要対比は5本**（`anti-air` が prov-t2-b / prov-t3-a、
@@ -20,7 +24,7 @@ import { HIGH_GROUND_DAMAGE_MULT } from '../../domain/combat/step-tick';
 import { holmAdjust } from '../../domain/shared/holm';
 import { mcnemarExactP } from '../../domain/shared/mcnemar';
 import { AUDIT_FULL_DECK, knockoutDeck } from '../../domain/expedition/axis-knockout';
-import { PROVISIONAL_STAGES } from '../../domain/expedition/stage-pool';
+import { PROVISIONAL_STAGES } from './fixtures/provisional-stages';
 import { DEMAND_AXES, axesOf, type DemandAxis } from '../../domain/expedition/stage-definition';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
 import type { StageMap } from '../../domain/board/stage-map';
@@ -35,7 +39,19 @@ import type { StageDefinition } from '../../domain/expedition/stage-definition';
 const SEED_FROM = 1251;
 const N = 100;
 
-const isEnabled = process.env.ASHEN_RAMPART_G3 === '1';
+
+/**
+ * 段階3 で消した暫定ステージの要求軸の宣言（記録。2af30b03 の親の `PROVISIONAL_STAGES.demands`）
+ */
+const RETIRED_DEMANDS: Readonly<Record<string, readonly DemandAxis[]>> = {
+  'prov-t1-a': ['block'],
+  'prov-t1-b': ['mass-answer'],
+  'prov-t2-a': ['block', 'mass-answer'],
+  'prov-t2-b': ['block', 'anti-air'],
+  'prov-t3-a': ['block', 'anti-air', 'heavy-hit'],
+  'prov-t3-b': ['block', 'mass-answer', 'heavy-hit'],
+};
+const declaredDemandsOf = (stage: StageDefinition): readonly DemandAxis[] => RETIRED_DEMANDS[stage.id] ?? [];
 
 /** 1シードぶんの勝敗 */
 const winsBySeed = (stage: StageDefinition, cards: readonly string[]): boolean[] =>
@@ -162,7 +178,7 @@ const measure = (stage: StageDefinition, cards: readonly string[]): Cell[] => {
     return {
       stageId: stage.id,
       axis,
-      declared: stage.demands.includes(axis),
+      declared: declaredDemandsOf(stage).includes(axis),
       baseWins,
       koWins: ko.filter(Boolean).length,
       b,
@@ -199,7 +215,7 @@ const render = (cells: readonly Cell[], holmByCell: ReadonlyMap<Cell, number>): 
     })
     .join('\n');
 
-(isEnabled ? describe : describe.skip)('G3 要求軸の監査', () => {
+describe.skip('G3 要求軸の監査', () => {
   jest.setTimeout(1800000);
 
   it('主要デッキ（全軸充足12枚）', () => {

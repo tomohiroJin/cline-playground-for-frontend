@@ -1,6 +1,10 @@
 /**
  * G1 反復6 やり直し・軸とコストを分離する腕の除外率パイロット（設計書 §8.2.11 反対解釈1）
  *
+ * **段階3（2026-12-06）で `demands` を消したので走らない。過去の測定の記録として残す。**
+ * 暫定ステージは `fixtures/provisional-stages.ts`（テスト用の固定データ）から読み、
+ * 消した要求軸の宣言・獲得戦略は下の置き物で型だけ通す（`describe.skip` なので実行されない）。
+ *
  * **これは標本サイズを決めるための下調べであり、勝敗の判定ではない。**
  * `pair.actual.outcome` / `pair.actual.stagesCleared` など、遠征の勝敗を表す
  * フィールドには**一切アクセスしない**。理由は次のとおり:
@@ -29,17 +33,23 @@
  *
  * **閾値の assert は置かない。**
  *
- * CI には常駐させない。実行するには:
+ * CI には常駐させない。段階3 より前の実行方法（今は describe.skip なので走らない）:
  *   ASHEN_RAMPART_PILOT=1 npx jest arm-exclusion-pilot --silent=false
  */
 import { PRESET_DECKS } from '../../domain/cards/card-pool';
 import { greedyStrategy } from '../../domain/combat/run-simulation';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
-import { demandAwareAcquire } from './expedition-simulation';
-import {
-  runCounterfactual, axisWorstAcquire, costWorstAcquire, worstDemandAcquire,
-  type CounterfactualPair,
-} from './counterfactual';
+import type { AcquireStrategy } from './expedition-simulation';
+import { runCounterfactual, type CounterfactualPair } from './counterfactual';
+
+/** 段階3 で消した獲得戦略の置き物（要求軸を読めないので、呼ばれたら投げる。`describe.skip` なので呼ばれない） */
+const retiredAcquire = (name: string): AcquireStrategy => () => {
+  throw new Error(`${name} は段階3（2026-12-06）で消した`);
+};
+const demandAwareAcquire = retiredAcquire('demandAwareAcquire');
+const axisWorstAcquire = retiredAcquire('axisWorstAcquire');
+const costWorstAcquire = retiredAcquire('costWorstAcquire');
+const worstDemandAcquire = retiredAcquire('worstDemandAcquire');
 
 /**
  * シード帯 621〜820（既存の測定が使った 1〜620 と重ならない帯）。
@@ -49,7 +59,6 @@ import {
  */
 const SEED_START = 621;
 const SEED_END = Number(process.env.ASHEN_RAMPART_PILOT_SEED_END ?? 820);
-const isEnabled = process.env.ASHEN_RAMPART_PILOT === '1';
 
 /** 提示が2回起きた遠征のみを母集団とする添字（§8.2.10(a) に倣う） */
 const POPULATION_LAST_OFFER_INDEX = 1;
@@ -70,7 +79,7 @@ const formatRate = ({ population, excluded }: ExclusionCount): string => {
   return `${excluded} / ${population}（${rate.toFixed(1)}%）`;
 };
 
-(isEnabled ? describe : describe.skip)('軸とコストを分離する腕の除外率パイロット', () => {
+describe.skip('軸とコストを分離する腕の除外率パイロット', () => {
   jest.setTimeout(900000);
 
   it('母集団に入った数と、A対B・A対C・（参考）A対worstDemandAcquire の除外率', () => {

@@ -26,7 +26,7 @@
 import { greedyStrategy } from '../../domain/combat/run-simulation';
 import { PRESET_DECKS } from '../../domain/cards/card-pool';
 import {
-  simulateExpedition, noAcquire, cheapestAcquire, demandAwareAcquire, randomAcquireOf,
+  simulateExpedition, noAcquire, cheapestAcquire, randomAcquireOf,
   type AcquireStrategy,
 } from './expedition-simulation';
 import { createSeededRandom } from '../../infrastructure/random/seeded-random';
@@ -59,7 +59,7 @@ const measure = (label: string, acquire: AcquireStrategy) => {
 };
 
 (isLegacyEnabled ? describe : describe.skip)('G1: 獲得の測定可能性ゲート', () => {
-  it('4つの腕を測って表に出す', () => {
+  it('3つの腕を測って表に出す（段階3 で demandAware の腕を消した）', () => {
     let seedCounter = 0;
     const rng = () => {
       seedCounter = (seedCounter * 1103515245 + 12345) % 2147483648;
@@ -69,7 +69,7 @@ const measure = (label: string, acquire: AcquireStrategy) => {
       measure('noAcquire', noAcquire),
       measure('randomAcquire', randomAcquireOf(rng)),
       measure('cheapestAcquire', cheapestAcquire),
-      measure('demandAwareAcquire', demandAwareAcquire),
+      // demandAwareAcquire の腕は段階3（2026-12-06）で demands ごと消した
     ];
     console.table(arms);
 
@@ -79,10 +79,11 @@ const measure = (label: string, acquire: AcquireStrategy) => {
       expect(arm.total).toBe(SEEDS * Object.keys(PRESET_DECKS).length);
     });
     expect(arms[0]?.acquiredTotal).toBe(0); // noAcquire は1枚も取らない
-    expect(arms[3]?.acquiredTotal).toBeGreaterThan(0); // demandAware は取る
+    expect(arms[2]?.acquiredTotal).toBeGreaterThan(0); // cheapest は取る
   });
 
-  it('demandAware と random が実際に違う札を選んでいる（差が生まれる余地があるか）', () => {
+  // 段階3（2026-12-06）で demandAwareAcquire を消したので、比べる相手を cheapestAcquire に替えた
+  it('cheapest と random が実際に違う札を選んでいる（差が生まれる余地があるか）', () => {
     // **反復5 の教訓の直接の適用。** deployThenIdleStrategy は
     // 20シード中11シードで両戦略のランが完全に一致していた。
     // 「2つの戦略が実際に違う行動を取る余地があるか」を先に実測する。
@@ -96,7 +97,7 @@ const measure = (label: string, acquire: AcquireStrategy) => {
     let comparable = 0;
     seeds.forEach((seed) => {
       const base = { initialDeck: PRESET_DECKS.swift.cards, seed, strategy: greedyStrategy, randomFactory };
-      const a = simulateExpedition({ ...base, acquire: demandAwareAcquire });
+      const a = simulateExpedition({ ...base, acquire: cheapestAcquire });
       const b = simulateExpedition({ ...base, acquire: randomArm });
       if (a.acquired.length === 0 && b.acquired.length === 0) return;
       comparable++;

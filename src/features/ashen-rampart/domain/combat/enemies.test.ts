@@ -6,13 +6,6 @@
  */
 import { ENEMY_IDS, getEnemySpec } from './enemies';
 import { PLAINS_WAVES, type WaveDefinition } from './waves';
-import { PROVISIONAL_STAGES } from '../expedition/stage-pool';
-
-/** 凍結台本と、暫定ステージの台本すべて（反復7 段階2 で新敵が暫定ステージに出る） */
-const ALL_SCRIPTS: readonly (readonly WaveDefinition[])[] = [
-  PLAINS_WAVES,
-  ...PROVISIONAL_STAGES.map((stage) => stage.waves),
-];
 
 const lanesOf = (
   enemyId: string,
@@ -32,10 +25,12 @@ describe('射程を持つ敵（反復5・反復7 段階2）', () => {
     expect(withRange.sort()).toEqual(['brute', 'grunt', 'warden']);
   });
 
-  it('射程を持つ敵は、凍結台本でも暫定ステージでも北レーン（0）以外に出ない', () => {
-    // 南レーンは群れと鴉の道。ここに射程を配ると上限3 でも盤面が溶ける（反復5 §4.3）
+  it('射程を持つ敵は、凍結台本では北レーン（0）以外に出ない', () => {
+    // 凍結台本（PLAINS_MAP）の南レーンは群れと鴉の道。ここに射程を配ると上限3 でも盤面が溶ける（反復5 §4.3）。
+    // 反復7 段階3 の本番6ステージは中・南にも射程持ちを出す（城下の中の盾衛・南の重装など。
+    // 設計書 §7）ので、この検査は凍結台本だけに範囲を絞った
     ENEMY_IDS.filter((id) => getEnemySpec(id).attackRange > 0).forEach((id) => {
-      expect([...lanesOf(id, ALL_SCRIPTS)].filter((lane) => lane !== 0)).toEqual([]);
+      expect([...lanesOf(id)].filter((lane) => lane !== 0)).toEqual([]);
     });
   });
 
