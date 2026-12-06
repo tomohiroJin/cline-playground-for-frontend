@@ -89,9 +89,9 @@ describe('本番6ステージの難度の土台（設計書 §6 の表）', () =
   const EXPECTED: Record<string, { totalHp: number; timePressure: number; lanes: number }> = {
     narrows: { totalHp: 244, timePressure: 100, lanes: 1 },
     'dry-creek': { totalHp: 192, timePressure: 88, lanes: 2 },
-    quarry: { totalHp: 479, timePressure: 244, lanes: 2 },
-    'raven-valley': { totalHp: 426, timePressure: 250, lanes: 2 },
-    'castle-town': { totalHp: 559, timePressure: 371, lanes: 3 },
+    quarry: { totalHp: 466, timePressure: 260, lanes: 2 },
+    'raven-valley': { totalHp: 408, timePressure: 232, lanes: 2 },
+    'castle-town': { totalHp: 530, timePressure: 342, lanes: 3 },
     'ash-hill': { totalHp: 605, timePressure: 318, lanes: 2 },
   };
 
