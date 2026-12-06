@@ -89,10 +89,10 @@ describe('本番6ステージの難度の土台（設計書 §6 の表）', () =
   const EXPECTED: Record<string, { totalHp: number; timePressure: number; lanes: number }> = {
     narrows: { totalHp: 244, timePressure: 100, lanes: 1 },
     'dry-creek': { totalHp: 192, timePressure: 88, lanes: 2 },
-    quarry: { totalHp: 379, timePressure: 194, lanes: 2 },
-    'raven-valley': { totalHp: 352, timePressure: 192, lanes: 2 },
-    'castle-town': { totalHp: 546, timePressure: 342, lanes: 3 },
-    'ash-hill': { totalHp: 623, timePressure: 357, lanes: 2 },
+    quarry: { totalHp: 469, timePressure: 239, lanes: 2 },
+    'raven-valley': { totalHp: 408, timePressure: 232, lanes: 2 },
+    'castle-town': { totalHp: 470, timePressure: 282, lanes: 3 },
+    'ash-hill': { totalHp: 608, timePressure: 297, lanes: 2 },
   };
 
   it.each(STAGES.map((s) => [s.id, s] as const))('%s の総HP・時間圧・レーン数が表と一致する', (id, stage) => {
