@@ -10,7 +10,7 @@
  */
 import type { StageMap } from '../board/stage-map';
 import type { ActiveEnemy, TickEvent } from './combat-state';
-import { getEnemySpec, type EnemyHealSpec } from './enemies';
+import { abilitiesOf, type EnemyAbilityOverrides, type EnemyHealSpec } from './enemies';
 import { enemyPosition } from './enemy-position';
 
 export interface HealContext {
@@ -19,6 +19,8 @@ export interface HealContext {
   map: StageMap;
   tick: number;
   events: TickEvent[];
+  /** 敵の能力の差し替え（反復7 段階4・`C3` の反実仮想）。省略は製品の定義 */
+  abilityOverrides?: EnemyAbilityOverrides;
 }
 
 interface HealAttempt {
@@ -43,7 +45,7 @@ const healOne = (ctx: HealContext, { healer, target, heal }: HealAttempt): void 
 /** 回復の tick にいる癒し手が、周囲の傷ついた敵を回復する */
 export const applyEnemyHeals = (ctx: HealContext): void => {
   ctx.moved.forEach((healer) => {
-    const heal = getEnemySpec(healer.enemyId).heal;
+    const heal = abilitiesOf(healer.enemyId, ctx.abilityOverrides).heal;
     if (!heal || !healer.alive) return;
     if (ctx.tick % heal.intervalTicks !== 0) return;
     ctx.moved.forEach((target) => healOne(ctx, { healer, target, heal }));

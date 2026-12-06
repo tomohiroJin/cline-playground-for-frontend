@@ -11,7 +11,7 @@
  * 生死の確定はしない（resolveDamage が全経路の後にまとめて行う）。
  */
 import type { ActiveEnemy, DefeatSource, TickEvent } from './combat-state';
-import { getEnemySpec } from './enemies';
+import { abilitiesOf, type EnemyAbilityOverrides } from './enemies';
 import { isEnemyFlying } from './enemy-status';
 
 /** 敵ごとの「最後に削った者」。hpById と対で applyDamage だけが書く */
@@ -22,6 +22,13 @@ export interface DamageDraft {
   hpById: Map<number, number>;
   sourceById: SourceById;
   events: TickEvent[];
+  /**
+   * 敵の能力の差し替え（反復7 段階4・`C3` の反実仮想）。省略は製品の定義
+   *
+   * 1 tick 分の下書きに載せるのは、全経路が `hitOn(…, draft.abilityOverrides)` で
+   * 同じ差し替えを読むようにするため（経路ごとに渡すと1つだけ渡し忘れる）。
+   */
+  abilityOverrides?: EnemyAbilityOverrides;
 }
 
 /** 1ヒット。armor は hitOn が敵定義から埋める */
@@ -33,15 +40,21 @@ export interface DamageHit {
   armor: number;
 }
 
-/** 敵の装甲（省略は0） */
-export const armorOf = (enemy: ActiveEnemy): number => getEnemySpec(enemy.enemyId).armor ?? 0;
+/** 敵の装甲（省略は0）。差し替えがあればそれを読む（反復7 段階4） */
+export const armorOf = (enemy: ActiveEnemy, overrides?: EnemyAbilityOverrides): number =>
+  abilitiesOf(enemy.enemyId, overrides).armor ?? 0;
 
 /** その敵への命中を作る。装甲を呼び出し側に渡させない（渡し忘れの経路を作らない） */
-export const hitOn = (enemy: ActiveEnemy, raw: number, source: DefeatSource): DamageHit => ({
+export const hitOn = (
+  enemy: ActiveEnemy,
+  raw: number,
+  source: DefeatSource,
+  overrides?: EnemyAbilityOverrides
+): DamageHit => ({
   enemy,
   raw,
   source,
-  armor: armorOf(enemy),
+  armor: armorOf(enemy, overrides),
 });
 
 /**
