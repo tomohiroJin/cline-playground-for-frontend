@@ -1,0 +1,1752 @@
+{
+  "version": 9,
+  "events": [
+    {
+      "kind": "run_started",
+      "runId": "run-mxc3onpf-aujga1",
+      "iteration": 7,
+      "seed": 1511174686,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "arrow-tower",
+        "arrow-tower",
+        "ballista",
+        "ballista",
+        "cannon-tower",
+        "spike-trap",
+        "piercer"
+      ],
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "stageIndex": 0,
+      "at": 1796577210682
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3onpf-aujga1",
+      "tick": 0,
+      "content": "西 雑兵3",
+      "at": 1796577210682
+    },
+    {
+      "kind": "expedition_started",
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "iteration": 7,
+      "seed": 1511174686,
+      "stageIds": [
+        "narrows",
+        "raven-valley",
+        "ash-hill"
+      ],
+      "initialDeckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "arrow-tower",
+        "arrow-tower",
+        "ballista",
+        "ballista",
+        "cannon-tower",
+        "spike-trap",
+        "piercer"
+      ],
+      "at": 1796577210682
+    },
+    {
+      "kind": "stage_started",
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "stageIndex": 0,
+      "stageId": "narrows",
+      "tier": 1,
+      "life": 12,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "arrow-tower",
+        "arrow-tower",
+        "ballista",
+        "ballista",
+        "cannon-tower",
+        "spike-trap",
+        "piercer"
+      ],
+      "at": 1796577210682
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "ballista",
+      "tick": 40,
+      "at": 1796577214689
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "ballista",
+      "tick": 46,
+      "mana": 0,
+      "x": 6,
+      "y": 2,
+      "at": 1796577215298
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "piercer",
+      "tick": 80,
+      "at": 1796577218689
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3onpf-aujga1",
+      "tick": 90,
+      "content": "西 雑兵2 重装1",
+      "at": 1796577219689
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "spike-trap",
+      "tick": 120,
+      "at": 1796577222693
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "reactor",
+      "tick": 160,
+      "at": 1796577226694
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "reactor",
+      "tick": 184,
+      "mana": 0,
+      "x": 8,
+      "y": 6,
+      "at": 1796577229090
+    },
+    {
+      "kind": "card_discarded_overflow",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "arrow-tower",
+      "tick": 200,
+      "origin": "draw",
+      "at": 1796577230691
+    },
+    {
+      "kind": "card_discarded_overflow",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "stone-wall",
+      "tick": 240,
+      "origin": "draw",
+      "at": 1796577234695
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "spike-trap",
+      "tick": 277,
+      "mana": 0,
+      "x": 6,
+      "y": 3,
+      "at": 1796577238394
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "reactor",
+      "tick": 280,
+      "at": 1796577238692
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3onpf-aujga1",
+      "tick": 290,
+      "content": "西 雑兵3 俊足2",
+      "at": 1796577239690
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "reactor",
+      "tick": 309,
+      "mana": 1,
+      "x": 7,
+      "y": 6,
+      "at": 1796577241598
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "stone-wall",
+      "tick": 320,
+      "at": 1796577242700
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "arrow-tower",
+      "tick": 341,
+      "mana": 0,
+      "x": 6,
+      "y": 4,
+      "at": 1796577244800
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "reactor",
+      "tick": 360,
+      "at": 1796577246695
+    },
+    {
+      "kind": "draw_pile_exhausted",
+      "runId": "run-mxc3onpf-aujga1",
+      "tick": 360,
+      "hand": [
+        "cannon-tower",
+        "ballista",
+        "piercer",
+        "stone-wall",
+        "reactor"
+      ],
+      "mana": 0,
+      "at": 1796577246695
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "reactor",
+      "tick": 385,
+      "mana": 2,
+      "x": 6,
+      "y": 6,
+      "at": 1796577249196
+    },
+    {
+      "kind": "unit_lost",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "ballista",
+      "tick": 390,
+      "x": 6,
+      "y": 2,
+      "at": 1796577249691
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "stone-wall",
+      "tick": 406,
+      "mana": 1,
+      "x": 7,
+      "y": 3,
+      "at": 1796577251295
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "ballista",
+      "tick": 451,
+      "mana": 2,
+      "x": 6,
+      "y": 2,
+      "at": 1796577255791
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3onpf-aujga1",
+      "tick": 470,
+      "content": "これが最後の波",
+      "at": 1796577257689
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3onpf-aujga1",
+      "cardId": "cannon-tower",
+      "tick": 505,
+      "mana": 2,
+      "x": 7,
+      "y": 2,
+      "at": 1796577261192
+    },
+    {
+      "kind": "run_ended",
+      "runId": "run-mxc3onpf-aujga1",
+      "outcome": "won",
+      "tick": 546,
+      "handRemaining": [
+        "piercer"
+      ],
+      "at": 1796577265298
+    },
+    {
+      "kind": "run_tally",
+      "runId": "run-mxc3onpf-aujga1",
+      "iteration": 7,
+      "unusedCardIds": [
+        "piercer"
+      ],
+      "manualDiscards": 0,
+      "inspectOpens": 0,
+      "rejectedTarget": 0,
+      "laneAllocation": [
+        1
+      ],
+      "placedOnPath": 1,
+      "placedOffPath": 4,
+      "unitsLost": {
+        "ballista": 1
+      },
+      "ravenDefeatAverage": 0,
+      "ravenDefeatCount": 0,
+      "costHistogram": [
+        3,
+        3,
+        2,
+        1,
+        0,
+        0
+      ],
+      "overflowCount": 2,
+      "lifeLostToOverflow": 2,
+      "lifeLostToLeak": 0,
+      "lastPlayTick": 505,
+      "endTick": 546,
+      "drawPileExhaustedTick": 360,
+      "manaIncomeTotal": 13,
+      "lastPlayMana": 2,
+      "at": 1796577265298
+    },
+    {
+      "kind": "card_offered",
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "offerIndex": 0,
+      "offered": [
+        "ballista",
+        "cannon-tower",
+        "spike-trap"
+      ],
+      "at": 1796577267552
+    },
+    {
+      "kind": "card_upgraded",
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "offerIndex": 0,
+      "cardId": "ballista",
+      "offered": [
+        "ballista",
+        "cannon-tower",
+        "spike-trap"
+      ],
+      "at": 1796577271677
+    },
+    {
+      "kind": "run_started",
+      "runId": "run-mxc3pyt9-u1173k",
+      "iteration": 7,
+      "seed": 1511174686,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "arrow-tower",
+        "arrow-tower",
+        "ballista+",
+        "ballista+",
+        "cannon-tower",
+        "spike-trap",
+        "piercer"
+      ],
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "stageIndex": 1,
+      "at": 1796577271698
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 0,
+      "content": "北 雑兵3",
+      "at": 1796577271699
+    },
+    {
+      "kind": "stage_started",
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "stageIndex": 1,
+      "stageId": "raven-valley",
+      "tier": 2,
+      "life": 12,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "arrow-tower",
+        "arrow-tower",
+        "ballista+",
+        "ballista+",
+        "cannon-tower",
+        "spike-trap",
+        "piercer"
+      ],
+      "at": 1796577271699
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "ballista+",
+      "tick": 40,
+      "at": 1796577275706
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "arrow-tower",
+      "tick": 64,
+      "mana": 1,
+      "x": 5,
+      "y": 4,
+      "at": 1796577278126
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "stone-wall",
+      "tick": 80,
+      "at": 1796577279706
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 90,
+      "content": "北 鴉5 / 南 俊足5",
+      "at": 1796577280706
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "stone-wall",
+      "tick": 101,
+      "mana": 0,
+      "x": 4,
+      "y": 3,
+      "at": 1796577281828
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "arrow-tower",
+      "tick": 120,
+      "at": 1796577283720
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "spike-trap",
+      "tick": 160,
+      "at": 1796577287709
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "reactor",
+      "tick": 200,
+      "at": 1796577291708
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "reactor",
+      "tick": 222,
+      "mana": 0,
+      "x": 8,
+      "y": 6,
+      "at": 1796577293906
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "reactor",
+      "tick": 240,
+      "at": 1796577295722
+    },
+    {
+      "kind": "card_discarded_manual",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "reactor",
+      "tick": 249,
+      "handIndex": 5,
+      "at": 1796577296619
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 270,
+      "content": "北 雑兵7 / 南 鴉8 癒し手2",
+      "at": 1796577298713
+    },
+    {
+      "kind": "card_discarded_overflow",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "stone-wall",
+      "tick": 280,
+      "origin": "draw",
+      "at": 1796577299720
+    },
+    {
+      "kind": "unit_lost",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "stone-wall",
+      "tick": 280,
+      "x": 4,
+      "y": 3,
+      "at": 1796577299720
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "arrow-tower",
+      "tick": 296,
+      "mana": 0,
+      "x": 6,
+      "y": 4,
+      "at": 1796577301325
+    },
+    {
+      "kind": "unit_lost",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "arrow-tower",
+      "tick": 300,
+      "x": 5,
+      "y": 4,
+      "at": 1796577301730
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "reactor",
+      "tick": 320,
+      "at": 1796577303723
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 335,
+      "at": 1796577305209
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 341,
+      "at": 1796577305828
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 342,
+      "at": 1796577305922
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 342,
+      "at": 1796577305922
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "reactor",
+      "tick": 347,
+      "mana": 1,
+      "x": 7,
+      "y": 6,
+      "at": 1796577306423
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 347,
+      "at": 1796577306423
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 352,
+      "at": 1796577306918
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 353,
+      "at": 1796577307009
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 359,
+      "at": 1796577307609
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "ballista+",
+      "tick": 360,
+      "at": 1796577307715
+    },
+    {
+      "kind": "draw_pile_exhausted",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 360,
+      "hand": [
+        "piercer",
+        "cannon-tower",
+        "ballista+",
+        "spike-trap",
+        "ballista+"
+      ],
+      "mana": 1,
+      "at": 1796577307715
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 370,
+      "at": 1796577308713
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3pyt9-u1173k",
+      "cardId": "spike-trap",
+      "tick": 383,
+      "mana": 0,
+      "x": 4,
+      "y": 3,
+      "at": 1796577310019
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 388,
+      "at": 1796577310510
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3pyt9-u1173k",
+      "tick": 406,
+      "at": 1796577312313
+    },
+    {
+      "kind": "run_ended",
+      "runId": "run-mxc3pyt9-u1173k",
+      "outcome": "lost",
+      "tick": 406,
+      "handRemaining": [
+        "piercer",
+        "cannon-tower",
+        "ballista+",
+        "ballista+"
+      ],
+      "at": 1796577312313
+    },
+    {
+      "kind": "run_tally",
+      "runId": "run-mxc3pyt9-u1173k",
+      "iteration": 7,
+      "unusedCardIds": [
+        "ballista+",
+        "cannon-tower",
+        "piercer"
+      ],
+      "manualDiscards": 1,
+      "inspectOpens": 0,
+      "rejectedTarget": 0,
+      "laneAllocation": [
+        1
+      ],
+      "placedOnPath": 1,
+      "placedOffPath": 2,
+      "unitsLost": {
+        "stone-wall": 1,
+        "arrow-tower": 1
+      },
+      "ravenDefeatAverage": 0,
+      "ravenDefeatCount": 0,
+      "costHistogram": [
+        2,
+        4,
+        0,
+        0,
+        0,
+        0
+      ],
+      "overflowCount": 1,
+      "lifeLostToOverflow": 1,
+      "lifeLostToLeak": 11,
+      "lastPlayTick": 383,
+      "endTick": 406,
+      "drawPileExhaustedTick": 360,
+      "manaIncomeTotal": 6,
+      "lastPlayMana": 0,
+      "at": 1796577312313
+    },
+    {
+      "kind": "expedition_ended",
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "outcome": "failed",
+      "stagesCleared": 1,
+      "reachedTier3": false,
+      "acquired": [
+        "ballista"
+      ],
+      "life": 0,
+      "at": 1796577315712
+    },
+    {
+      "kind": "expedition_note",
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "text": "カード運が悪いと何もできないのは仕方ない\nですが、選ぶのがちょっと難しい\nUI には考慮が必要かもしれません",
+      "at": 1796577367040
+    },
+    {
+      "kind": "run_started",
+      "runId": "run-mxc3s9ci-p8007n",
+      "iteration": 7,
+      "seed": 1132905511,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "piercer",
+        "piercer",
+        "snare-net",
+        "cannon-tower",
+        "catapult",
+        "ballista",
+        "beacon"
+      ],
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "stageIndex": 0,
+      "at": 1796577378668
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3s9ci-p8007n",
+      "tick": 0,
+      "content": "北 雑兵2",
+      "at": 1796577378669
+    },
+    {
+      "kind": "expedition_started",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "iteration": 7,
+      "seed": 1132905511,
+      "stageIds": [
+        "dry-creek",
+        "raven-valley",
+        "castle-town"
+      ],
+      "initialDeckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "piercer",
+        "piercer",
+        "snare-net",
+        "cannon-tower",
+        "catapult",
+        "ballista",
+        "beacon"
+      ],
+      "at": 1796577378669
+    },
+    {
+      "kind": "stage_started",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "stageIndex": 0,
+      "stageId": "dry-creek",
+      "tier": 1,
+      "life": 12,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "piercer",
+        "piercer",
+        "snare-net",
+        "cannon-tower",
+        "catapult",
+        "ballista",
+        "beacon"
+      ],
+      "at": 1796577378669
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "reactor",
+      "tick": 26,
+      "mana": 2,
+      "x": 8,
+      "y": 6,
+      "at": 1796577381293
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "stone-wall",
+      "tick": 40,
+      "at": 1796577382684
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "piercer",
+      "tick": 80,
+      "at": 1796577386679
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3s9ci-p8007n",
+      "tick": 90,
+      "content": "南 群れ8",
+      "at": 1796577387683
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "reactor",
+      "tick": 100,
+      "mana": 3,
+      "x": 7,
+      "y": 6,
+      "at": 1796577388700
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "stone-wall",
+      "tick": 120,
+      "at": 1796577390696
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "stone-wall",
+      "tick": 141,
+      "mana": 2,
+      "x": 7,
+      "y": 2,
+      "at": 1796577392798
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "catapult",
+      "tick": 160,
+      "at": 1796577394689
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "stone-wall",
+      "tick": 168,
+      "mana": 3,
+      "x": 7,
+      "y": 4,
+      "at": 1796577395512
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "reactor",
+      "tick": 200,
+      "at": 1796577398679
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "piercer",
+      "tick": 230,
+      "mana": 1,
+      "x": 6,
+      "y": 3,
+      "at": 1796577401705
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "ballista",
+      "tick": 240,
+      "at": 1796577402687
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "reactor",
+      "tick": 271,
+      "mana": 2,
+      "x": 6,
+      "y": 6,
+      "at": 1796577405778
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "snare-net",
+      "tick": 280,
+      "at": 1796577406686
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3s9ci-p8007n",
+      "tick": 290,
+      "content": "北 群れ8 / 南 俊足2",
+      "at": 1796577407689
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "ballista",
+      "tick": 309,
+      "mana": 1,
+      "x": 6,
+      "y": 5,
+      "at": 1796577409613
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "cannon-tower",
+      "tick": 320,
+      "at": 1796577410706
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "beacon",
+      "tick": 360,
+      "at": 1796577414687
+    },
+    {
+      "kind": "draw_pile_exhausted",
+      "runId": "run-mxc3s9ci-p8007n",
+      "tick": 360,
+      "hand": [
+        "piercer",
+        "catapult",
+        "snare-net",
+        "cannon-tower",
+        "beacon"
+      ],
+      "mana": 4,
+      "at": 1796577414687
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "snare-net",
+      "tick": 389,
+      "mana": 3,
+      "x": 5,
+      "y": 4,
+      "at": 1796577417598
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "beacon",
+      "tick": 426,
+      "mana": 3,
+      "x": 6,
+      "y": 4,
+      "at": 1796577421317
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3s9ci-p8007n",
+      "tick": 450,
+      "content": "これが最後の波",
+      "at": 1796577423687
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3s9ci-p8007n",
+      "cardId": "cannon-tower",
+      "tick": 474,
+      "mana": 3,
+      "x": 4,
+      "y": 3,
+      "at": 1796577426106
+    },
+    {
+      "kind": "run_ended",
+      "runId": "run-mxc3s9ci-p8007n",
+      "outcome": "won",
+      "tick": 492,
+      "handRemaining": [
+        "piercer",
+        "catapult"
+      ],
+      "at": 1796577427881
+    },
+    {
+      "kind": "run_tally",
+      "runId": "run-mxc3s9ci-p8007n",
+      "iteration": 7,
+      "unusedCardIds": [
+        "catapult"
+      ],
+      "manualDiscards": 0,
+      "inspectOpens": 0,
+      "rejectedTarget": 0,
+      "laneAllocation": [
+        1,
+        2
+      ],
+      "placedOnPath": 3,
+      "placedOffPath": 3,
+      "unitsLost": {},
+      "ravenDefeatAverage": 0,
+      "ravenDefeatCount": 0,
+      "costHistogram": [
+        3,
+        2,
+        3,
+        1,
+        1,
+        0
+      ],
+      "overflowCount": 0,
+      "lifeLostToOverflow": 0,
+      "lifeLostToLeak": 0,
+      "lastPlayTick": 474,
+      "endTick": 492,
+      "drawPileExhaustedTick": 360,
+      "manaIncomeTotal": 18,
+      "lastPlayMana": 3,
+      "at": 1796577427881
+    },
+    {
+      "kind": "card_offered",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "offerIndex": 0,
+      "offered": [
+        "catapult",
+        "cannon-tower",
+        "stone-wall"
+      ],
+      "at": 1796577433287
+    },
+    {
+      "kind": "card_upgraded",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "offerIndex": 0,
+      "cardId": "cannon-tower",
+      "offered": [
+        "catapult",
+        "cannon-tower",
+        "stone-wall"
+      ],
+      "at": 1796577445817
+    },
+    {
+      "kind": "run_started",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "iteration": 7,
+      "seed": 1132905511,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "piercer",
+        "piercer",
+        "snare-net",
+        "cannon-tower+",
+        "catapult",
+        "ballista",
+        "beacon"
+      ],
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "stageIndex": 1,
+      "at": 1796577445837
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "tick": 0,
+      "content": "北 雑兵3",
+      "at": 1796577445837
+    },
+    {
+      "kind": "stage_started",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "stageIndex": 1,
+      "stageId": "raven-valley",
+      "tier": 2,
+      "life": 12,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall",
+        "stone-wall",
+        "piercer",
+        "piercer",
+        "snare-net",
+        "cannon-tower+",
+        "catapult",
+        "ballista",
+        "beacon"
+      ],
+      "at": 1796577445837
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "reactor",
+      "tick": 40,
+      "at": 1796577449850
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "reactor",
+      "tick": 46,
+      "mana": 2,
+      "x": 8,
+      "y": 6,
+      "at": 1796577450450
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "reactor",
+      "tick": 80,
+      "at": 1796577453843
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "tick": 90,
+      "content": "北 鴉5 / 南 俊足5",
+      "at": 1796577454845
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "ballista",
+      "tick": 97,
+      "mana": 0,
+      "x": 5,
+      "y": 4,
+      "at": 1796577455546
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "piercer",
+      "tick": 120,
+      "at": 1796577457846
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "reactor",
+      "tick": 123,
+      "mana": 1,
+      "x": 7,
+      "y": 6,
+      "at": 1796577458149
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "snare-net",
+      "tick": 160,
+      "at": 1796577461843
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "beacon",
+      "tick": 200,
+      "at": 1796577465848
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "tick": 220,
+      "at": 1796577467845
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "snare-net",
+      "tick": 227,
+      "mana": 2,
+      "x": 4,
+      "y": 3,
+      "at": 1796577468563
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "stone-wall",
+      "tick": 240,
+      "at": 1796577469846
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "beacon",
+      "tick": 270,
+      "mana": 1,
+      "x": 5,
+      "y": 3,
+      "at": 1796577472861
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "tick": 270,
+      "content": "北 雑兵7 / 南 鴉8 癒し手2",
+      "at": 1796577472861
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "stone-wall",
+      "tick": 280,
+      "at": 1796577473845
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "reactor",
+      "tick": 296,
+      "mana": 2,
+      "x": 6,
+      "y": 6,
+      "at": 1796577475451
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "stone-wall",
+      "tick": 319,
+      "mana": 2,
+      "x": 4,
+      "y": 4,
+      "at": 1796577477783
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "piercer",
+      "tick": 320,
+      "at": 1796577477847
+    },
+    {
+      "kind": "unit_lost",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "beacon",
+      "tick": 336,
+      "x": 5,
+      "y": 3,
+      "at": 1796577479446
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "stone-wall",
+      "tick": 346,
+      "mana": 2,
+      "x": 4,
+      "y": 2,
+      "at": 1796577480467
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "cannon-tower+",
+      "tick": 360,
+      "at": 1796577481848
+    },
+    {
+      "kind": "draw_pile_exhausted",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "tick": 360,
+      "hand": [
+        "catapult",
+        "piercer",
+        "piercer",
+        "cannon-tower+"
+      ],
+      "mana": 3,
+      "at": 1796577481848
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "tick": 374,
+      "at": 1796577483245
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "tick": 374,
+      "at": 1796577483246
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "piercer",
+      "tick": 387,
+      "mana": 0,
+      "x": 5,
+      "y": 2,
+      "at": 1796577484572
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "cannon-tower+",
+      "tick": 449,
+      "mana": 0,
+      "x": 5,
+      "y": 5,
+      "at": 1796577490765
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "tick": 450,
+      "content": "これが最後の波",
+      "at": 1796577490844
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "cardId": "piercer",
+      "tick": 554,
+      "mana": 2,
+      "x": 5,
+      "y": 1,
+      "at": 1796577501268
+    },
+    {
+      "kind": "run_ended",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "outcome": "won",
+      "tick": 616,
+      "handRemaining": [
+        "catapult"
+      ],
+      "at": 1796577507447
+    },
+    {
+      "kind": "run_tally",
+      "runId": "run-mxc3tp6h-b5m35i",
+      "iteration": 7,
+      "unusedCardIds": [
+        "catapult"
+      ],
+      "manualDiscards": 0,
+      "inspectOpens": 0,
+      "rejectedTarget": 0,
+      "laneAllocation": [
+        2,
+        1
+      ],
+      "placedOnPath": 3,
+      "placedOffPath": 4,
+      "unitsLost": {
+        "beacon": 1
+      },
+      "ravenDefeatAverage": 0.609381818181818,
+      "ravenDefeatCount": 11,
+      "costHistogram": [
+        3,
+        2,
+        3,
+        1,
+        2,
+        0
+      ],
+      "overflowCount": 0,
+      "lifeLostToOverflow": 0,
+      "lifeLostToLeak": 3,
+      "lastPlayTick": 554,
+      "endTick": 616,
+      "drawPileExhaustedTick": 360,
+      "manaIncomeTotal": 24,
+      "lastPlayMana": 2,
+      "at": 1796577507447
+    },
+    {
+      "kind": "card_offered",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "offerIndex": 1,
+      "offered": [
+        "catapult",
+        "beacon",
+        "stone-wall"
+      ],
+      "at": 1796577508547
+    },
+    {
+      "kind": "card_upgraded",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "offerIndex": 1,
+      "cardId": "stone-wall",
+      "offered": [
+        "catapult",
+        "beacon",
+        "stone-wall"
+      ],
+      "at": 1796577514888
+    },
+    {
+      "kind": "run_started",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "iteration": 7,
+      "seed": 1132905511,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall+",
+        "stone-wall+",
+        "piercer",
+        "piercer",
+        "snare-net",
+        "cannon-tower+",
+        "catapult",
+        "ballista",
+        "beacon"
+      ],
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "stageIndex": 2,
+      "at": 1796577514926
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 0,
+      "content": "中 雑兵3",
+      "at": 1796577514926
+    },
+    {
+      "kind": "stage_started",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "stageIndex": 2,
+      "stageId": "castle-town",
+      "tier": 3,
+      "life": 12,
+      "deckCards": [
+        "reactor",
+        "reactor",
+        "reactor",
+        "stone-wall+",
+        "stone-wall+",
+        "piercer",
+        "piercer",
+        "snare-net",
+        "cannon-tower+",
+        "catapult",
+        "ballista",
+        "beacon"
+      ],
+      "at": 1796577514926
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "reactor",
+      "tick": 40,
+      "at": 1796577518936
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "stone-wall+",
+      "tick": 45,
+      "mana": 1,
+      "x": 7,
+      "y": 3,
+      "at": 1796577519438
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "beacon",
+      "tick": 80,
+      "at": 1796577522936
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "reactor",
+      "tick": 88,
+      "mana": 1,
+      "x": 7,
+      "y": 4,
+      "at": 1796577523761
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 90,
+      "content": "北 群れ10 / 南 鴉3",
+      "at": 1796577523934
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "reactor",
+      "tick": 120,
+      "at": 1796577526938
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "reactor",
+      "tick": 160,
+      "at": 1796577530965
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "reactor",
+      "tick": 167,
+      "mana": 2,
+      "x": 7,
+      "y": 2,
+      "at": 1796577531659
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "cannon-tower+",
+      "tick": 200,
+      "at": 1796577534960
+    },
+    {
+      "kind": "card_discarded_overflow",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "ballista",
+      "tick": 240,
+      "origin": "draw",
+      "at": 1796577538963
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "cannon-tower+",
+      "tick": 247,
+      "mana": 1,
+      "x": 6,
+      "y": 4,
+      "at": 1796577539669
+    },
+    {
+      "kind": "wave_preview_shown",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 250,
+      "content": "北 鴉6 / 中 盾衛2 癒し手2 / 南 重装2",
+      "at": 1796577539935
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "catapult",
+      "tick": 280,
+      "at": 1796577542973
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "reactor",
+      "tick": 299,
+      "mana": 3,
+      "x": 6,
+      "y": 2,
+      "at": 1796577544867
+    },
+    {
+      "kind": "card_drawn",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "stone-wall+",
+      "tick": 320,
+      "at": 1796577546971
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 330,
+      "at": 1796577547970
+    },
+    {
+      "kind": "card_played",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "cardId": "snare-net",
+      "tick": 336,
+      "mana": 2,
+      "x": 8,
+      "y": 4,
+      "at": 1796577548563
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 343,
+      "at": 1796577549237
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 344,
+      "at": 1796577549341
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 345,
+      "at": 1796577549438
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 346,
+      "at": 1796577549534
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 347,
+      "at": 1796577549637
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 348,
+      "at": 1796577549737
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 348,
+      "at": 1796577549737
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 349,
+      "at": 1796577549837
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 350,
+      "at": 1796577549941
+    },
+    {
+      "kind": "enemy_leaked",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "tick": 351,
+      "at": 1796577550042
+    },
+    {
+      "kind": "run_ended",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "outcome": "lost",
+      "tick": 351,
+      "handRemaining": [
+        "piercer",
+        "beacon",
+        "catapult",
+        "stone-wall+"
+      ],
+      "at": 1796577550042
+    },
+    {
+      "kind": "run_tally",
+      "runId": "run-mxc3v6h5-ex8moz",
+      "iteration": 7,
+      "unusedCardIds": [
+        "piercer",
+        "catapult",
+        "ballista",
+        "beacon"
+      ],
+      "manualDiscards": 0,
+      "inspectOpens": 0,
+      "rejectedTarget": 0,
+      "laneAllocation": [
+        0,
+        1
+      ],
+      "placedOnPath": 1,
+      "placedOffPath": 1,
+      "unitsLost": {},
+      "ravenDefeatAverage": 0,
+      "ravenDefeatCount": 0,
+      "costHistogram": [
+        3,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "overflowCount": 1,
+      "lifeLostToOverflow": 1,
+      "lifeLostToLeak": 11,
+      "lastPlayTick": 336,
+      "endTick": 351,
+      "drawPileExhaustedTick": 0,
+      "manaIncomeTotal": 9,
+      "lastPlayMana": 2,
+      "at": 1796577550043
+    },
+    {
+      "kind": "expedition_ended",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "outcome": "failed",
+      "stagesCleared": 2,
+      "reachedTier3": true,
+      "acquired": [
+        "cannon-tower",
+        "stone-wall"
+      ],
+      "life": 0,
+      "at": 1796577551624
+    },
+    {
+      "kind": "expedition_note",
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "text": "ステージ構成的に敵のスピードとマナのスピードでバランスが取れていないと思った",
+      "at": 1796577575469
+    }
+  ]
+}
