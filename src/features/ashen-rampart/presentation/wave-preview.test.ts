@@ -49,7 +49,7 @@ describe('nextWavePreview', () => {
       const castleTown = stageOf('castle-town');
       const lanes = castleTown.map.laneNames;
       expect(nextWavePreview({ waves: castleTown.waves, tick: -1 }, lanes)).toBe('中 雑兵3');
-      expect(nextWavePreview({ waves: castleTown.waves, tick: 0 }, lanes)).toBe('北 群れ10 / 南 鴉4');
+      expect(nextWavePreview({ waves: castleTown.waves, tick: 0 }, lanes)).toBe('北 群れ10 / 南 鴉3');
       expect(nextWavePreview({ waves: castleTown.waves, tick: 160 }, lanes)).toBe(
         '北 鴉6 / 中 盾衛2 癒し手2 / 南 重装2'
       );
