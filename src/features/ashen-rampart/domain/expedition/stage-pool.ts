@@ -53,8 +53,8 @@ const dryCreekWaves: WaveDefinition[] = [
 /** 層2 石切場: 0=北・1=南。群れの裏に盾衛 */
 const quarryWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 3, 0)] },
-  { startTick: 180, entries: [spawn('swarm', 7, 1), spawn('warden', 2, 0, 20)] },
-  { startTick: 360, entries: [spawn('swarm', 7, 0), spawn('warden', 4, 1, 20), spawn('runner', 2, 1)] },
+  { startTick: 180, entries: [spawn('swarm', 5, 1), spawn('warden', 3, 0, 20)] },
+  { startTick: 360, entries: [spawn('swarm', 5, 0), spawn('warden', 4, 1, 20), spawn('runner', 2, 1)] },
 ];
 
 /**
@@ -65,7 +65,7 @@ const quarryWaves: WaveDefinition[] = [
 const ravenValleyWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 3, 0)] },
   { startTick: 180, entries: [spawn('runner', 3, 1), spawn('raven', 5, 0, 18)] },
-  { startTick: 360, entries: [spawn('raven', 6, 1, 18), spawn('mender', 2, 1, 40), spawn('grunt', 5, 0)] },
+  { startTick: 360, entries: [spawn('raven', 6, 1, 18), spawn('mender', 3, 1, 40), spawn('grunt', 5, 0)] },
 ];
 
 /** 層3 城下: 0=北・1=中・2=南。3レーンを同時に見る */
@@ -75,9 +75,9 @@ const castleTownWaves: WaveDefinition[] = [
   {
     startTick: 340,
     entries: [
-      spawn('warden', 2, 1, 20),
+      spawn('warden', 3, 1, 20),
       spawn('mender', 2, 1, 40),
-      spawn('raven', 6, 0, 18),
+      spawn('raven', 5, 0, 18),
       spawn('brute', 2, 2, 15),
     ],
   },
