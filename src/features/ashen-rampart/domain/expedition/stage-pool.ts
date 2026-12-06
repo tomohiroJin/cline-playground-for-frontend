@@ -53,8 +53,8 @@ const dryCreekWaves: WaveDefinition[] = [
 /** 層2 石切場: 0=北・1=南。群れの裏に盾衛 */
 const quarryWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 3, 0)] },
-  { startTick: 180, entries: [spawn('swarm', 10, 1), spawn('warden', 2, 0, 20)] },
-  { startTick: 360, entries: [spawn('swarm', 10, 0), spawn('warden', 3, 1, 20), spawn('runner', 2, 1)] },
+  { startTick: 180, entries: [spawn('swarm', 7, 1), spawn('warden', 2, 0, 20)] },
+  { startTick: 360, entries: [spawn('swarm', 7, 0), spawn('warden', 4, 1, 20), spawn('runner', 2, 1)] },
 ];
 
 /**
@@ -78,7 +78,7 @@ const castleTownWaves: WaveDefinition[] = [
       spawn('warden', 2, 1, 20),
       spawn('mender', 2, 1, 40),
       spawn('raven', 6, 0, 18),
-      spawn('brute', 1, 2, 15),
+      spawn('brute', 2, 2, 15),
     ],
   },
 ];
@@ -86,13 +86,13 @@ const castleTownWaves: WaveDefinition[] = [
 /** 層3 灰の丘: 0=北・1=南。長い蛇行に重い敵 */
 const ashHillWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 4, 0)] },
-  { startTick: 180, entries: [spawn('swarm', 12, 1), spawn('warden', 3, 0, 20)] },
+  { startTick: 180, entries: [spawn('swarm', 9, 1), spawn('warden', 3, 0, 20)] },
   {
     startTick: 380,
     entries: [
-      spawn('swarm', 12, 0),
+      spawn('swarm', 9, 0),
       spawn('brute', 2, 1, 15),
-      spawn('warden', 1, 1),
+      spawn('warden', 2, 1, 20),
       spawn('mender', 2, 0, 40),
     ],
   },
