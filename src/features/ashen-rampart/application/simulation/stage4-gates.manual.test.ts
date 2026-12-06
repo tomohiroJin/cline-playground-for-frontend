@@ -13,9 +13,10 @@
  *   npx jest stage4-gates --silent=false
  * コミットのハッシュは `ASHEN_RAMPART_COMMIT` があればそれを、無ければ `git rev-parse HEAD` を使う。
  *
- * **事前登録の文が2通りに読めるところは、Pass/Fail を出さずに材料だけ出す**（`pending` と理由を書く）:
- *   - `C4` の分子: 山札が尽きる前に勝ったランを「尽きた後の漏れが 0」に数えるか
- *   - 判定項目5 の「ステージ長」と、判定項目5・6 の分布の母集団・パーセンタイルの取り方
+ * **読みの分かれ目は事前登録 §5.0（コミット a2831108）の決めに従う**:
+ *   - `C4` の分子は山札が尽きる前に勝ったランも含める（`readingIncludeUnexhausted`）。もう一方の読みの値も残す
+ *   - 判定項目5・6 の 75 パーセンタイルは、製品の腕のステージ単位のラン（両デッキ・6ステージ・打ち切りを除く）の
+ *     nearest-rank で出す。Pass/Fail は実プレイの後に判定するので `pass: null` のまま値だけ出す
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -257,9 +258,7 @@ const runExpedition = (cards: readonly string[], seed: number): ExpeditionRow =>
 // ---------------------------------------------------------------- ゲート
 
 interface GateResult {
-  /** null は Pass/Fail を出していない（`pendingReason` を見る） */
-  pass: boolean | null;
-  pendingReason?: string;
+  pass: boolean;
   [key: string]: unknown;
 }
 
@@ -353,16 +352,14 @@ const gateC3 = (cells: readonly C3StageCell[]): GateResult => {
 /**
  * `C4`: 層3 の2本それぞれで「勝ち、かつ山札が尽きた後の漏れが 0」の割合（全ランが分母）が 50％以下
  *
- * **Pass/Fail を出さない。** 山札が尽きる前に勝ったランを分子に入れるか（尽きた後の漏れが
- * 「0 件」と読むか、「尽きていないので当てはまらない」と読むか）が、事前登録の文から決まらない。
- * 両方の読みの値を出す（`wonExhaustedNoLeakAfter` と `wonBeforeExhausted`）。
+ * 分子は**山札が尽きる前に勝ったランも含める**（事前登録 §5.0。尽きていなければ尽きた後の漏れは 0）。
+ * Pass/Fail はこの読み（`readingIncludeUnexhausted`）で出し、尽きる前の勝ちを除く読みの値も残す。
  */
 const gateC4 = (cells: readonly StageCell[]): GateResult => {
   const tier3 = cells.filter((c) => c.tier === 3);
   return {
-    pass: null,
-    pendingReason:
-      '山札が尽きる前に勝ったランを「尽きた後の漏れが 0」に数えるかが事前登録の文から決まらない（報告済み）',
+    pass: tier3.every((c) => (c.c4.wonExhaustedNoLeakAfter + c.c4.wonBeforeExhausted) * 100 <= C4_MAX_PERCENT * c.runs),
+    adoptedReading: 'readingIncludeUnexhausted（事前登録 §5.0）',
     thresholdMaxPercent: C4_MAX_PERCENT,
     stages: tier3.map((c) => {
       const excluding = c.c4.wonExhaustedNoLeakAfter;
@@ -373,10 +370,12 @@ const gateC4 = (cells: readonly StageCell[]): GateResult => {
         timeouts: c.timeouts,
         wonExhaustedNoLeakAfter: excluding,
         wonBeforeExhausted: c.c4.wonBeforeExhausted,
+        /** 採らなかった読み（参考） */
         readingExcludeUnexhausted: {
           percent: percentOf(excluding, c.runs),
           wouldPass: excluding * 100 <= C4_MAX_PERCENT * c.runs,
         },
+        /** 採った読み（事前登録 §5.0） */
         readingIncludeUnexhausted: {
           percent: percentOf(including, c.runs),
           wouldPass: including * 100 <= C4_MAX_PERCENT * c.runs,
@@ -395,6 +394,50 @@ const gateC5 = (cells: readonly StageCell[]): GateResult => {
     stages: tier3.map((c) => ({
       stageId: c.stageId, wins: c.wins, runs: c.runs, timeouts: c.timeouts, winPercent: c.winPercent,
     })),
+  };
+};
+
+// ---------------------------------------------------------------- 判定項目5・6（事前登録 §5・§5.0）
+
+/** 項目5・6 のパーセンタイル（§5） */
+const ITEM_PERCENTILE = 0.75;
+
+/** nearest-rank: 昇順に並べた `ceil(p × n)` 番目（1 始まり）。空なら null */
+const nearestRank = (values: readonly number[], p: number): { value: number | null; rank: number | null } => {
+  if (values.length === 0) return { value: null, rank: null };
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = Math.ceil(p * sorted.length);
+  return { value: sorted[rank - 1] ?? null, rank };
+};
+
+/**
+ * 項目5（無操作の尾）と項目6（最後の1手の残マナ ÷ 総マナ収入）の 75 パーセンタイル
+ *
+ * 母集団（§5.0）: 製品の腕のステージ単位のラン（両デッキ・6ステージ）。打ち切り（'playing'）は除く。
+ * 項目5 = (ticks − lastPlayTick) ÷ ticks（ステージ長＝決着 tick）。一度も出さなかったラン（lastPlayTick=0）は尾＝1 で含める。
+ * 項目6 = lastPlayMana ÷ manaIncomeTotal。manaIncomeTotal が 0 のランは除く。
+ */
+const judgmentItems5And6 = (rows: readonly StageRunRow[]) => {
+  const settled = rows.filter((r) => r.outcome !== 'playing');
+  const item5Values = settled.map((r) => (r.ticks - r.lastPlayTick) / r.ticks);
+  const item6Rows = settled.filter((r) => r.manaIncomeTotal !== 0);
+  const item6Values = item6Rows.map((r) => r.lastPlayMana / r.manaIncomeTotal);
+  const item5 = nearestRank(item5Values, ITEM_PERCENTILE);
+  const item6 = nearestRank(item6Values, ITEM_PERCENTILE);
+  return {
+    /** 実プレイの後に判定する（実プレイの値がこれを下回ることが予測） */
+    pass: null,
+    definition: '事前登録 §5・§5.0（nearest-rank・ceil(0.75 × n) 番目）',
+    population: {
+      runsAll: rows.length,
+      excludedTimeouts: rows.length - settled.length,
+      neverPlayedIncluded: countBy(settled, (r) => r.lastPlayTick === 0),
+      item5N: item5Values.length,
+      item6N: item6Values.length,
+      item6ExcludedZeroIncome: settled.length - item6Rows.length,
+    },
+    item5: { percentile75: item5.value, rank: item5.rank, mean: meanOf(item5Values) },
+    item6: { percentile75: item6.value, rank: item6.rank, mean: meanOf(item6Values) },
   };
 };
 
@@ -427,6 +470,8 @@ const serialize = (summary: Record<string, unknown>, rawRuns: Record<string, rea
     const perDeck: Record<string, unknown> = {};
     const gates: Record<string, Record<string, GateResult>> = {};
     const rawRuns: Record<string, readonly unknown[]> = {};
+    /** 判定項目5・6 の母集団（製品の腕のステージ単位のラン・両デッキ・6ステージ） */
+    const productStageRuns: StageRunRow[] = [];
 
     DECK_IDS.forEach((deckId) => {
       const cards = cardsOf(deckId);
@@ -437,6 +482,7 @@ const serialize = (summary: Record<string, unknown>, rawRuns: Record<string, rea
         const rows = seeds.map((seed) => runStage(stage, cards, seed));
         stageRows.set(stage.id, rows);
         rawRuns[`${deckId}/stage/${stage.id}/product`] = rows;
+        productStageRuns.push(...rows);
       });
       const stageCells = STAGES.map((stage) => summarizeStage(stage, stageRows.get(stage.id) ?? []));
 
@@ -516,14 +562,7 @@ const serialize = (summary: Record<string, unknown>, rawRuns: Record<string, rea
       c3StageIds: C3_STAGE_IDS,
       gates,
       perDeck,
-      judgmentItems5And6: {
-        pass: null,
-        pendingReason:
-          '項目5 の「ステージ長」の定義、分布の母集団（ステージ単位のランか遠征の中のステージか・打ち切りを含めるか）、' +
-          '75 パーセンタイルの取り方が事前登録の文から決まらない（報告済み）。材料は rawRuns の ' +
-          '`<deck>/stage/<stage>/product` の lastPlayTick・ticks・lastPlayMana・manaIncomeTotal にある',
-        percentile75: { item5: null, item6: null },
-      },
+      judgmentItems5And6: judgmentItems5And6(productStageRuns),
       rawRunsNote:
         'ステージ単位のランは exhaustedTick が null なら山札が尽きる前に決着。' +
         'outcome が playing は SIMULATION_MAX_TICKS での打ち切り（勝ちに数えない）',
