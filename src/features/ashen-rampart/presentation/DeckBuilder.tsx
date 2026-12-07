@@ -18,16 +18,19 @@
  * 1行分の表示は DeckCardRow へ、シード欄は SeedField へ分割した
  * （反復7 段階1・反復1 から持ち越した「行数」minor の5回目）。
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import styled from 'styled-components';
 import { BUILDABLE_CARD_IDS, DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { countByCard, costCurve, validateDeck } from '../domain/cards/deck-builder';
 import { DeckCardRow, Controls, StepButton } from './DeckCardRow';
 import { SeedField } from './SeedField';
 import { COLORS } from './theme';
-import { HEADER_CLEARANCE, MEDIA_LOW } from './layout-constants';
+import { HEADER_CLEARANCE } from './layout-constants';
 import { deckRemainingText } from './deck-count-text';
 import { tierPreviewOf } from './stage-preview';
+import { MORE_CARDS_BELOW_TEXT } from './deck-footer';
+import { DeckFooterBand, MoreBelowCue } from './DeckFooterBand';
+import { useContentHiddenBelow } from './use-content-hidden-below';
 
 const Layout = styled.div`
   display: flex;
@@ -43,23 +46,6 @@ const Cards = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 8px;
-`;
-
-const Footer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  position: sticky;
-  bottom: 0;
-  padding: 12px 0;
-  background: ${COLORS.dominant};
-  border-top: 1px solid ${COLORS.grid};
-
-  /* 低い画面では足元の帯を固定しない。予告の欄と残り枚数を足すと帯が高くなり、低い画面の大半を覆う（設計書 §4.1） */
-  @media ${MEDIA_LOW} {
-    position: static;
-  }
 `;
 
 /** 最初の層。構築画面の時点ではステージが抽選前なので、層1 の2本をまとめて予告する */
@@ -120,6 +106,9 @@ interface Props {
 export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }) => {
   const [cards, setCards] = useState<string[]>(() => (initialCards ? [...initialCards] : []));
   const [seedText, setSeedText] = useState('');
+  const cardListRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const isMoreBelow = useContentHiddenBelow(cardListRef, footerRef);
 
   const counts = countByCard(cards);
   const validation = validateDeck(cards);
@@ -148,7 +137,7 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
         ))}
       </Controls>
 
-      <Cards>
+      <Cards ref={cardListRef} data-testid="deck-card-list">
         {BUILDABLE_CARD_IDS.map((id) => (
           <DeckCardRow
             key={id}
@@ -160,7 +149,10 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
         ))}
       </Cards>
 
-      <Footer>
+      <DeckFooterBand ref={footerRef} data-testid="deck-footer">
+        <MoreBelowCue data-testid="deck-more-below" aria-hidden="true" $shown={isMoreBelow}>
+          {MORE_CARDS_BELOW_TEXT}
+        </MoreBelowCue>
         <PreviewSlot data-testid="deck-preview-slot">{tierPreviewOf(FIRST_TIER)}</PreviewSlot>
         <strong>
           {cards.length} / {DECK_SIZE}
@@ -182,7 +174,7 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
         <StartButton type="button" disabled={!validation.isValid} onClick={start}>
           この構成で始める
         </StartButton>
-      </Footer>
+      </DeckFooterBand>
 
       {validation.errors.length > 0 && (
         <Errors>

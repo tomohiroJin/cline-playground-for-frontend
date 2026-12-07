@@ -1,0 +1,2952 @@
+{
+  "source": {
+    "logs": [
+      "docs/superpowers/specs/2026-12-07-ashen-rampart-iteration7-playtest-log-1.json",
+      "docs/superpowers/specs/2026-12-07-ashen-rampart-iteration7-playtest-log-2.json"
+    ],
+    "confirm": "docs/superpowers/specs/2026-12-06-ashen-rampart-iteration7-stage4-confirm.json",
+    "definitions": [
+      "docs/superpowers/specs/2026-09-23-ashen-rampart-iteration7-design.md §2",
+      "docs/superpowers/specs/2026-09-04-ashen-rampart-iteration6-design.md §7.3（§7.3.3）",
+      "docs/superpowers/specs/2026-12-06-ashen-rampart-iteration7-stage4-design.md §5.0・§7 の末尾"
+    ],
+    "script": "src/features/ashen-rampart/application/simulation/iteration7-judgment.manual.test.ts"
+  },
+  "expeditionsCounted": 3,
+  "abandonedExcluded": 0,
+  "expeditions": [
+    {
+      "expedition": 1,
+      "expeditionId": "exp-mxc29uyj-4n6y5h",
+      "seed": 728875856,
+      "file": "2026-12-07-ashen-rampart-iteration7-playtest-log-1.json",
+      "deck": "custom",
+      "stageIds": [
+        "narrows",
+        "raven-valley",
+        "ash-hill"
+      ],
+      "played": [
+        {
+          "stageIndex": 0,
+          "stageId": "narrows",
+          "tier": 1,
+          "life": 12,
+          "outcome": "won",
+          "endTick": 558
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "raven-valley",
+          "tier": 2,
+          "life": 8,
+          "outcome": "won",
+          "endTick": 616
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "ash-hill",
+          "tier": 3,
+          "life": 10,
+          "outcome": "won",
+          "endTick": 792
+        }
+      ],
+      "upgrades": [
+        {
+          "offerIndex": 0,
+          "cardId": "reactor"
+        },
+        {
+          "offerIndex": 1,
+          "cardId": "arrow-tower"
+        }
+      ],
+      "ended": {
+        "outcome": "cleared",
+        "stagesCleared": 3,
+        "reachedTier3": true,
+        "life": 12
+      }
+    },
+    {
+      "expedition": 2,
+      "expeditionId": "exp-mxc3onpe-tbsleu",
+      "seed": 1511174686,
+      "file": "2026-12-07-ashen-rampart-iteration7-playtest-log-2.json",
+      "deck": "swift",
+      "stageIds": [
+        "narrows",
+        "raven-valley",
+        "ash-hill"
+      ],
+      "played": [
+        {
+          "stageIndex": 0,
+          "stageId": "narrows",
+          "tier": 1,
+          "life": 12,
+          "outcome": "won",
+          "endTick": 546
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "raven-valley",
+          "tier": 2,
+          "life": 12,
+          "outcome": "lost",
+          "endTick": 406
+        }
+      ],
+      "upgrades": [
+        {
+          "offerIndex": 0,
+          "cardId": "ballista"
+        }
+      ],
+      "ended": {
+        "outcome": "failed",
+        "stagesCleared": 1,
+        "reachedTier3": false,
+        "life": 0
+      }
+    },
+    {
+      "expedition": 3,
+      "expeditionId": "exp-mxc3s9ci-27h7xe",
+      "seed": 1132905511,
+      "file": "2026-12-07-ashen-rampart-iteration7-playtest-log-2.json",
+      "deck": "heavy",
+      "stageIds": [
+        "dry-creek",
+        "raven-valley",
+        "castle-town"
+      ],
+      "played": [
+        {
+          "stageIndex": 0,
+          "stageId": "dry-creek",
+          "tier": 1,
+          "life": 12,
+          "outcome": "won",
+          "endTick": 492
+        },
+        {
+          "stageIndex": 1,
+          "stageId": "raven-valley",
+          "tier": 2,
+          "life": 12,
+          "outcome": "won",
+          "endTick": 616
+        },
+        {
+          "stageIndex": 2,
+          "stageId": "castle-town",
+          "tier": 3,
+          "life": 12,
+          "outcome": "lost",
+          "endTick": 351
+        }
+      ],
+      "upgrades": [
+        {
+          "offerIndex": 0,
+          "cardId": "cannon-tower"
+        },
+        {
+          "offerIndex": 1,
+          "cardId": "stone-wall"
+        }
+      ],
+      "ended": {
+        "outcome": "failed",
+        "stagesCleared": 2,
+        "reachedTier3": true,
+        "life": 0
+      }
+    }
+  ],
+  "greedyReproductionAllMatched": true,
+  "item1": {
+    "status": "参考（判定に使わない。親 §2 の 2026-12-05 の注記）",
+    "offers": [
+      {
+        "expedition": 1,
+        "offerIndex": 0,
+        "offered": [
+          "beacon",
+          "ballista",
+          "reactor"
+        ]
+      },
+      {
+        "expedition": 1,
+        "offerIndex": 1,
+        "offered": [
+          "arrow-tower",
+          "ballista",
+          "stone-wall"
+        ]
+      },
+      {
+        "expedition": 2,
+        "offerIndex": 0,
+        "offered": [
+          "ballista",
+          "cannon-tower",
+          "spike-trap"
+        ]
+      },
+      {
+        "expedition": 3,
+        "offerIndex": 0,
+        "offered": [
+          "catapult",
+          "cannon-tower",
+          "stone-wall"
+        ]
+      },
+      {
+        "expedition": 3,
+        "offerIndex": 1,
+        "offered": [
+          "catapult",
+          "beacon",
+          "stone-wall"
+        ]
+      }
+    ],
+    "readings": {
+      "anyOfferIndexOrdered": 0,
+      "anyOfferIndexAsSet": 0,
+      "sameOfferIndexOrdered": 0,
+      "sameOfferIndexAsSet": 0
+    },
+    "readingsNote": "「完全一致」を並び順まで一致とみるか集合としての一致とみるか、同じ回目（offerIndex）どうしだけ比べるかで4通り。すべて出した"
+  },
+  "item2a": {
+    "definition": "強化した名前の札（+ 付き）の card_drawn が1回以上あったステージの数 ÷ 強化後のステージの数（敗北で早期終了したステージは分母から外す）",
+    "prediction": "0.9 以上",
+    "stages": [
+      {
+        "expedition": 1,
+        "expeditionId": "exp-mxc29uyj-4n6y5h",
+        "seed": 728875856,
+        "stageIndex": 1,
+        "stageId": "raven-valley",
+        "outcome": "won",
+        "endTick": 616,
+        "drawPileExhaustedTick": 360,
+        "endedBeforeDrawPileExhausted": false,
+        "upgradedCards": [
+          {
+            "upgradedCard": "reactor+",
+            "drawnCount": 2
+          }
+        ],
+        "anyUpgradedDrawn": true,
+        "upgradedPlayedWithoutDraw": []
+      },
+      {
+        "expedition": 1,
+        "expeditionId": "exp-mxc29uyj-4n6y5h",
+        "seed": 728875856,
+        "stageIndex": 2,
+        "stageId": "ash-hill",
+        "outcome": "won",
+        "endTick": 792,
+        "drawPileExhaustedTick": 360,
+        "endedBeforeDrawPileExhausted": false,
+        "upgradedCards": [
+          {
+            "upgradedCard": "reactor+",
+            "drawnCount": 1
+          },
+          {
+            "upgradedCard": "arrow-tower+",
+            "drawnCount": 2
+          }
+        ],
+        "anyUpgradedDrawn": true,
+        "upgradedPlayedWithoutDraw": [
+          "reactor+",
+          "reactor+"
+        ]
+      },
+      {
+        "expedition": 2,
+        "expeditionId": "exp-mxc3onpe-tbsleu",
+        "seed": 1511174686,
+        "stageIndex": 1,
+        "stageId": "raven-valley",
+        "outcome": "lost",
+        "endTick": 406,
+        "drawPileExhaustedTick": 360,
+        "endedBeforeDrawPileExhausted": false,
+        "upgradedCards": [
+          {
+            "upgradedCard": "ballista+",
+            "drawnCount": 2
+          }
+        ],
+        "anyUpgradedDrawn": true,
+        "upgradedPlayedWithoutDraw": []
+      },
+      {
+        "expedition": 3,
+        "expeditionId": "exp-mxc3s9ci-27h7xe",
+        "seed": 1132905511,
+        "stageIndex": 1,
+        "stageId": "raven-valley",
+        "outcome": "won",
+        "endTick": 616,
+        "drawPileExhaustedTick": 360,
+        "endedBeforeDrawPileExhausted": false,
+        "upgradedCards": [
+          {
+            "upgradedCard": "cannon-tower+",
+            "drawnCount": 1
+          }
+        ],
+        "anyUpgradedDrawn": true,
+        "upgradedPlayedWithoutDraw": []
+      },
+      {
+        "expedition": 3,
+        "expeditionId": "exp-mxc3s9ci-27h7xe",
+        "seed": 1132905511,
+        "stageIndex": 2,
+        "stageId": "castle-town",
+        "outcome": "lost",
+        "endTick": 351,
+        "drawPileExhaustedTick": null,
+        "endedBeforeDrawPileExhausted": true,
+        "upgradedCards": [
+          {
+            "upgradedCard": "cannon-tower+",
+            "drawnCount": 1
+          },
+          {
+            "upgradedCard": "stone-wall+",
+            "drawnCount": 1
+          }
+        ],
+        "anyUpgradedDrawn": true,
+        "upgradedPlayedWithoutDraw": []
+      }
+    ],
+    "readings": {
+      "excludeAllLostStages": {
+        "perStage": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1,
+          "asPredicted": true
+        },
+        "perStageAndUpgradedCard": {
+          "numerator": 4,
+          "denominator": 4,
+          "value": 1,
+          "asPredicted": true
+        }
+      },
+      "excludeLostStagesEndedBeforeDrawPileExhausted": {
+        "perStage": {
+          "numerator": 4,
+          "denominator": 4,
+          "value": 1,
+          "asPredicted": true
+        },
+        "perStageAndUpgradedCard": {
+          "numerator": 5,
+          "denominator": 5,
+          "value": 1,
+          "asPredicted": true
+        }
+      }
+    },
+    "readingsNote": "(1) 「敗北で早期終了したステージ」を負けたステージ全部とみるか、山札が尽きる前に負けたステージだけとみるか（反復6 §7.3 の理由は「山札を引き切る前に終わるため」）。(2) 強化した札が2種あるステージを1ステージとして数えるか（perStage）、ステージ×強化札ごとに数えるか（perStageAndUpgradedCard）。初期手札で来た強化札には card_drawn が無いので定義どおり数えない（upgradedPlayedWithoutDraw に参考として残す）"
+  },
+  "item3": {
+    "definition": "反復6 §7.3.3。配置セル集合＝card_played の (x,y)（重複除去・罠・魔力炉を含む）。J_greedy＝同じ stageId を、そのペアの実際の2つのデッキ（stage_started.deckCards）・その遠征の seed から startStage が作る並び・そのステージ開始時のライフで greedyStrategy に解かせた配置の Jaccard",
+    "prediction": "J_human < J_greedy が成立ペアの過半",
+    "pairList": [
+      {
+        "stageId": "narrows",
+        "tier": 1,
+        "expeditions": [
+          1,
+          2
+        ],
+        "a": {
+          "expedition": 1,
+          "expeditionId": "exp-mxc29uyj-4n6y5h",
+          "seed": 728875856,
+          "stageIndex": 0,
+          "life": 12,
+          "deckCards": [
+            "reactor",
+            "reactor",
+            "reactor",
+            "arrow-tower",
+            "arrow-tower",
+            "ballista",
+            "ballista",
+            "ballista",
+            "beacon",
+            "stone-wall",
+            "stone-wall",
+            "piercer"
+          ],
+          "humanOutcome": "won",
+          "humanEndTick": 558,
+          "humanCells": [
+            "5,3",
+            "5,4",
+            "6,4",
+            "7,0",
+            "7,4",
+            "8,0",
+            "8,4"
+          ],
+          "humanPlays": [
+            {
+              "cardId": "arrow-tower",
+              "tick": 79,
+              "mana": 1,
+              "x": 6,
+              "y": 4
+            },
+            {
+              "cardId": "reactor",
+              "tick": 120,
+              "mana": 1,
+              "x": 8,
+              "y": 0
+            },
+            {
+              "cardId": "ballista",
+              "tick": 214,
+              "mana": 0,
+              "x": 8,
+              "y": 4
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 294,
+              "mana": 0,
+              "x": 5,
+              "y": 3
+            },
+            {
+              "cardId": "reactor",
+              "tick": 336,
+              "mana": 1,
+              "x": 7,
+              "y": 0
+            },
+            {
+              "cardId": "beacon",
+              "tick": 394,
+              "mana": 0,
+              "x": 7,
+              "y": 4
+            },
+            {
+              "cardId": "arrow-tower",
+              "tick": 427,
+              "mana": 1,
+              "x": 5,
+              "y": 4
+            },
+            {
+              "cardId": "ballista",
+              "tick": 492,
+              "mana": 1,
+              "x": 6,
+              "y": 4
+            },
+            {
+              "cardId": "ballista",
+              "tick": 558,
+              "mana": 1,
+              "x": 8,
+              "y": 4
+            }
+          ],
+          "greedy": {
+            "outcome": "won",
+            "ticks": 533,
+            "cells": [
+              "0,0",
+              "0,3",
+              "1,0",
+              "1,3",
+              "2,0",
+              "2,3",
+              "3,3",
+              "4,3",
+              "5,3"
+            ],
+            "plays": [
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "cardId": "reactor",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "cardId": "ballista",
+                "x": 1,
+                "y": 3
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 2,
+                "y": 3
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "cardId": "reactor",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "cardId": "ballista",
+                "x": 3,
+                "y": 3
+              },
+              {
+                "cardId": "reactor",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "cardId": "arrow-tower",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "ballista",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "cardId": "beacon",
+                "x": 5,
+                "y": 3
+              },
+              {
+                "cardId": "piercer",
+                "x": 0,
+                "y": 3
+              }
+            ],
+            "reproduction": {
+              "stageIdsMatch": true,
+              "deckMultisetMatch": true,
+              "drawOrderMatchesLog": true,
+              "loggedDrawOrder": [
+                "reactor",
+                "ballista",
+                "beacon",
+                "stone-wall",
+                "stone-wall",
+                "piercer",
+                "reactor",
+                "reactor",
+                "arrow-tower"
+              ],
+              "reproducedDrawPilePrefix": [
+                "reactor",
+                "ballista",
+                "beacon",
+                "stone-wall",
+                "stone-wall",
+                "piercer",
+                "reactor",
+                "reactor",
+                "arrow-tower"
+              ],
+              "reproducedInitialHand": [
+                "arrow-tower",
+                "ballista",
+                "ballista"
+              ]
+            }
+          }
+        },
+        "b": {
+          "expedition": 2,
+          "expeditionId": "exp-mxc3onpe-tbsleu",
+          "seed": 1511174686,
+          "stageIndex": 0,
+          "life": 12,
+          "deckCards": [
+            "reactor",
+            "reactor",
+            "reactor",
+            "stone-wall",
+            "stone-wall",
+            "arrow-tower",
+            "arrow-tower",
+            "ballista",
+            "ballista",
+            "cannon-tower",
+            "spike-trap",
+            "piercer"
+          ],
+          "humanOutcome": "won",
+          "humanEndTick": 546,
+          "humanCells": [
+            "6,2",
+            "6,3",
+            "6,4",
+            "6,6",
+            "7,2",
+            "7,3",
+            "7,6",
+            "8,6"
+          ],
+          "humanPlays": [
+            {
+              "cardId": "ballista",
+              "tick": 46,
+              "mana": 0,
+              "x": 6,
+              "y": 2
+            },
+            {
+              "cardId": "reactor",
+              "tick": 184,
+              "mana": 0,
+              "x": 8,
+              "y": 6
+            },
+            {
+              "cardId": "spike-trap",
+              "tick": 277,
+              "mana": 0,
+              "x": 6,
+              "y": 3
+            },
+            {
+              "cardId": "reactor",
+              "tick": 309,
+              "mana": 1,
+              "x": 7,
+              "y": 6
+            },
+            {
+              "cardId": "arrow-tower",
+              "tick": 341,
+              "mana": 0,
+              "x": 6,
+              "y": 4
+            },
+            {
+              "cardId": "reactor",
+              "tick": 385,
+              "mana": 2,
+              "x": 6,
+              "y": 6
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 406,
+              "mana": 1,
+              "x": 7,
+              "y": 3
+            },
+            {
+              "cardId": "ballista",
+              "tick": 451,
+              "mana": 2,
+              "x": 6,
+              "y": 2
+            },
+            {
+              "cardId": "cannon-tower",
+              "tick": 505,
+              "mana": 2,
+              "x": 7,
+              "y": 2
+            }
+          ],
+          "greedy": {
+            "outcome": "won",
+            "ticks": 521,
+            "cells": [
+              "0,0",
+              "0,3",
+              "1,0",
+              "1,3",
+              "2,0",
+              "2,3",
+              "3,3"
+            ],
+            "plays": [
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "cardId": "spike-trap",
+                "x": 1,
+                "y": 3
+              },
+              {
+                "cardId": "reactor",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 2,
+                "y": 3
+              },
+              {
+                "cardId": "reactor",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 3,
+                "y": 3
+              },
+              {
+                "cardId": "reactor",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "cardId": "ballista",
+                "x": 0,
+                "y": 3
+              },
+              {
+                "cardId": "ballista",
+                "x": 2,
+                "y": 3
+              },
+              {
+                "cardId": "cannon-tower",
+                "x": 2,
+                "y": 3
+              }
+            ],
+            "reproduction": {
+              "stageIdsMatch": true,
+              "deckMultisetMatch": true,
+              "drawOrderMatchesLog": true,
+              "loggedDrawOrder": [
+                "ballista",
+                "piercer",
+                "spike-trap",
+                "reactor",
+                "arrow-tower",
+                "stone-wall",
+                "reactor",
+                "stone-wall",
+                "reactor"
+              ],
+              "reproducedDrawPilePrefix": [
+                "ballista",
+                "piercer",
+                "spike-trap",
+                "reactor",
+                "arrow-tower",
+                "stone-wall",
+                "reactor",
+                "stone-wall",
+                "reactor"
+              ],
+              "reproducedInitialHand": [
+                "arrow-tower",
+                "cannon-tower",
+                "ballista"
+              ]
+            }
+          }
+        },
+        "humanIntersection": [
+          "6,4"
+        ],
+        "humanUnion": [
+          "5,3",
+          "5,4",
+          "6,2",
+          "6,3",
+          "6,4",
+          "6,6",
+          "7,0",
+          "7,2",
+          "7,3",
+          "7,4",
+          "7,6",
+          "8,0",
+          "8,4",
+          "8,6"
+        ],
+        "greedyIntersection": [
+          "0,0",
+          "0,3",
+          "1,0",
+          "1,3",
+          "2,0",
+          "2,3",
+          "3,3"
+        ],
+        "greedyUnion": [
+          "0,0",
+          "0,3",
+          "1,0",
+          "1,3",
+          "2,0",
+          "2,3",
+          "3,3",
+          "4,3",
+          "5,3"
+        ],
+        "jHuman": 0.07142857142857142,
+        "jGreedy": 0.7777777777777778,
+        "humanBelowGreedy": true,
+        "includesLostStage": false
+      },
+      {
+        "stageId": "raven-valley",
+        "tier": 2,
+        "expeditions": [
+          1,
+          2
+        ],
+        "a": {
+          "expedition": 1,
+          "expeditionId": "exp-mxc29uyj-4n6y5h",
+          "seed": 728875856,
+          "stageIndex": 1,
+          "life": 8,
+          "deckCards": [
+            "reactor+",
+            "reactor+",
+            "reactor+",
+            "arrow-tower",
+            "arrow-tower",
+            "ballista",
+            "ballista",
+            "ballista",
+            "beacon",
+            "stone-wall",
+            "stone-wall",
+            "piercer"
+          ],
+          "humanOutcome": "won",
+          "humanEndTick": 616,
+          "humanCells": [
+            "4,2",
+            "4,3",
+            "5,1",
+            "5,2",
+            "5,4",
+            "5,5",
+            "6,2",
+            "6,4",
+            "7,4",
+            "7,6",
+            "8,6"
+          ],
+          "humanPlays": [
+            {
+              "cardId": "reactor+",
+              "tick": 49,
+              "mana": 2,
+              "x": 8,
+              "y": 6
+            },
+            {
+              "cardId": "ballista",
+              "tick": 143,
+              "mana": 2,
+              "x": 5,
+              "y": 4
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 187,
+              "mana": 2,
+              "x": 4,
+              "y": 3
+            },
+            {
+              "cardId": "arrow-tower",
+              "tick": 232,
+              "mana": 3,
+              "x": 5,
+              "y": 2
+            },
+            {
+              "cardId": "reactor+",
+              "tick": 270,
+              "mana": 4,
+              "x": 7,
+              "y": 6
+            },
+            {
+              "cardId": "beacon",
+              "tick": 303,
+              "mana": 3,
+              "x": 6,
+              "y": 4
+            },
+            {
+              "cardId": "ballista",
+              "tick": 349,
+              "mana": 4,
+              "x": 7,
+              "y": 4
+            },
+            {
+              "cardId": "arrow-tower",
+              "tick": 407,
+              "mana": 5,
+              "x": 5,
+              "y": 5
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 498,
+              "mana": 10,
+              "x": 4,
+              "y": 2
+            },
+            {
+              "cardId": "ballista",
+              "tick": 564,
+              "mana": 12,
+              "x": 6,
+              "y": 2
+            },
+            {
+              "cardId": "piercer",
+              "tick": 604,
+              "mana": 10,
+              "x": 5,
+              "y": 1
+            }
+          ],
+          "greedy": {
+            "outcome": "lost",
+            "ticks": 604,
+            "cells": [
+              "0,0",
+              "0,1",
+              "0,5",
+              "1,0",
+              "1,1",
+              "2,0",
+              "2,1",
+              "3,1",
+              "4,1",
+              "4,3"
+            ],
+            "plays": [
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "reactor+",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "cardId": "reactor+",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "cardId": "ballista",
+                "x": 2,
+                "y": 1
+              },
+              {
+                "cardId": "piercer",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "ballista",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "cardId": "reactor+",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "cardId": "beacon",
+                "x": 4,
+                "y": 1
+              },
+              {
+                "cardId": "arrow-tower",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "ballista",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 0,
+                "y": 5
+              }
+            ],
+            "reproduction": {
+              "stageIdsMatch": true,
+              "deckMultisetMatch": true,
+              "drawOrderMatchesLog": true,
+              "loggedDrawOrder": [
+                "reactor+",
+                "ballista",
+                "piercer",
+                "ballista",
+                "reactor+",
+                "beacon",
+                "arrow-tower",
+                "ballista",
+                "stone-wall"
+              ],
+              "reproducedDrawPilePrefix": [
+                "reactor+",
+                "ballista",
+                "piercer",
+                "ballista",
+                "reactor+",
+                "beacon",
+                "arrow-tower",
+                "ballista",
+                "stone-wall"
+              ],
+              "reproducedInitialHand": [
+                "arrow-tower",
+                "reactor+",
+                "stone-wall"
+              ]
+            }
+          }
+        },
+        "b": {
+          "expedition": 2,
+          "expeditionId": "exp-mxc3onpe-tbsleu",
+          "seed": 1511174686,
+          "stageIndex": 1,
+          "life": 12,
+          "deckCards": [
+            "reactor",
+            "reactor",
+            "reactor",
+            "stone-wall",
+            "stone-wall",
+            "arrow-tower",
+            "arrow-tower",
+            "ballista+",
+            "ballista+",
+            "cannon-tower",
+            "spike-trap",
+            "piercer"
+          ],
+          "humanOutcome": "lost",
+          "humanEndTick": 406,
+          "humanCells": [
+            "4,3",
+            "5,4",
+            "6,4",
+            "7,6",
+            "8,6"
+          ],
+          "humanPlays": [
+            {
+              "cardId": "arrow-tower",
+              "tick": 64,
+              "mana": 1,
+              "x": 5,
+              "y": 4
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 101,
+              "mana": 0,
+              "x": 4,
+              "y": 3
+            },
+            {
+              "cardId": "reactor",
+              "tick": 222,
+              "mana": 0,
+              "x": 8,
+              "y": 6
+            },
+            {
+              "cardId": "arrow-tower",
+              "tick": 296,
+              "mana": 0,
+              "x": 6,
+              "y": 4
+            },
+            {
+              "cardId": "reactor",
+              "tick": 347,
+              "mana": 1,
+              "x": 7,
+              "y": 6
+            },
+            {
+              "cardId": "spike-trap",
+              "tick": 383,
+              "mana": 0,
+              "x": 4,
+              "y": 3
+            }
+          ],
+          "greedy": {
+            "outcome": "won",
+            "ticks": 639,
+            "cells": [
+              "0,0",
+              "0,1",
+              "1,0",
+              "1,1",
+              "2,0",
+              "4,3",
+              "5,3",
+              "6,3"
+            ],
+            "plays": [
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "cardId": "reactor",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "reactor",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "cardId": "spike-trap",
+                "x": 5,
+                "y": 3
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 6,
+                "y": 3
+              },
+              {
+                "cardId": "reactor",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "cardId": "ballista+",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "ballista+",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "cannon-tower",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "piercer",
+                "x": 6,
+                "y": 3
+              }
+            ],
+            "reproduction": {
+              "stageIdsMatch": true,
+              "deckMultisetMatch": true,
+              "drawOrderMatchesLog": true,
+              "loggedDrawOrder": [
+                "ballista+",
+                "stone-wall",
+                "arrow-tower",
+                "spike-trap",
+                "reactor",
+                "reactor",
+                "stone-wall",
+                "reactor",
+                "ballista+"
+              ],
+              "reproducedDrawPilePrefix": [
+                "ballista+",
+                "stone-wall",
+                "arrow-tower",
+                "spike-trap",
+                "reactor",
+                "reactor",
+                "stone-wall",
+                "reactor",
+                "ballista+"
+              ],
+              "reproducedInitialHand": [
+                "piercer",
+                "cannon-tower",
+                "arrow-tower"
+              ]
+            }
+          }
+        },
+        "humanIntersection": [
+          "4,3",
+          "5,4",
+          "6,4",
+          "7,6",
+          "8,6"
+        ],
+        "humanUnion": [
+          "4,2",
+          "4,3",
+          "5,1",
+          "5,2",
+          "5,4",
+          "5,5",
+          "6,2",
+          "6,4",
+          "7,4",
+          "7,6",
+          "8,6"
+        ],
+        "greedyIntersection": [
+          "0,0",
+          "0,1",
+          "1,0",
+          "1,1",
+          "2,0",
+          "4,3"
+        ],
+        "greedyUnion": [
+          "0,0",
+          "0,1",
+          "0,5",
+          "1,0",
+          "1,1",
+          "2,0",
+          "2,1",
+          "3,1",
+          "4,1",
+          "4,3",
+          "5,3",
+          "6,3"
+        ],
+        "jHuman": 0.45454545454545453,
+        "jGreedy": 0.5,
+        "humanBelowGreedy": true,
+        "includesLostStage": true
+      },
+      {
+        "stageId": "raven-valley",
+        "tier": 2,
+        "expeditions": [
+          1,
+          3
+        ],
+        "a": {
+          "expedition": 1,
+          "expeditionId": "exp-mxc29uyj-4n6y5h",
+          "seed": 728875856,
+          "stageIndex": 1,
+          "life": 8,
+          "deckCards": [
+            "reactor+",
+            "reactor+",
+            "reactor+",
+            "arrow-tower",
+            "arrow-tower",
+            "ballista",
+            "ballista",
+            "ballista",
+            "beacon",
+            "stone-wall",
+            "stone-wall",
+            "piercer"
+          ],
+          "humanOutcome": "won",
+          "humanEndTick": 616,
+          "humanCells": [
+            "4,2",
+            "4,3",
+            "5,1",
+            "5,2",
+            "5,4",
+            "5,5",
+            "6,2",
+            "6,4",
+            "7,4",
+            "7,6",
+            "8,6"
+          ],
+          "humanPlays": [
+            {
+              "cardId": "reactor+",
+              "tick": 49,
+              "mana": 2,
+              "x": 8,
+              "y": 6
+            },
+            {
+              "cardId": "ballista",
+              "tick": 143,
+              "mana": 2,
+              "x": 5,
+              "y": 4
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 187,
+              "mana": 2,
+              "x": 4,
+              "y": 3
+            },
+            {
+              "cardId": "arrow-tower",
+              "tick": 232,
+              "mana": 3,
+              "x": 5,
+              "y": 2
+            },
+            {
+              "cardId": "reactor+",
+              "tick": 270,
+              "mana": 4,
+              "x": 7,
+              "y": 6
+            },
+            {
+              "cardId": "beacon",
+              "tick": 303,
+              "mana": 3,
+              "x": 6,
+              "y": 4
+            },
+            {
+              "cardId": "ballista",
+              "tick": 349,
+              "mana": 4,
+              "x": 7,
+              "y": 4
+            },
+            {
+              "cardId": "arrow-tower",
+              "tick": 407,
+              "mana": 5,
+              "x": 5,
+              "y": 5
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 498,
+              "mana": 10,
+              "x": 4,
+              "y": 2
+            },
+            {
+              "cardId": "ballista",
+              "tick": 564,
+              "mana": 12,
+              "x": 6,
+              "y": 2
+            },
+            {
+              "cardId": "piercer",
+              "tick": 604,
+              "mana": 10,
+              "x": 5,
+              "y": 1
+            }
+          ],
+          "greedy": {
+            "outcome": "lost",
+            "ticks": 604,
+            "cells": [
+              "0,0",
+              "0,1",
+              "0,5",
+              "1,0",
+              "1,1",
+              "2,0",
+              "2,1",
+              "3,1",
+              "4,1",
+              "4,3"
+            ],
+            "plays": [
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "reactor+",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "cardId": "reactor+",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "cardId": "ballista",
+                "x": 2,
+                "y": 1
+              },
+              {
+                "cardId": "piercer",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "ballista",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "cardId": "reactor+",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "cardId": "beacon",
+                "x": 4,
+                "y": 1
+              },
+              {
+                "cardId": "arrow-tower",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "ballista",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 0,
+                "y": 5
+              }
+            ],
+            "reproduction": {
+              "stageIdsMatch": true,
+              "deckMultisetMatch": true,
+              "drawOrderMatchesLog": true,
+              "loggedDrawOrder": [
+                "reactor+",
+                "ballista",
+                "piercer",
+                "ballista",
+                "reactor+",
+                "beacon",
+                "arrow-tower",
+                "ballista",
+                "stone-wall"
+              ],
+              "reproducedDrawPilePrefix": [
+                "reactor+",
+                "ballista",
+                "piercer",
+                "ballista",
+                "reactor+",
+                "beacon",
+                "arrow-tower",
+                "ballista",
+                "stone-wall"
+              ],
+              "reproducedInitialHand": [
+                "arrow-tower",
+                "reactor+",
+                "stone-wall"
+              ]
+            }
+          }
+        },
+        "b": {
+          "expedition": 3,
+          "expeditionId": "exp-mxc3s9ci-27h7xe",
+          "seed": 1132905511,
+          "stageIndex": 1,
+          "life": 12,
+          "deckCards": [
+            "reactor",
+            "reactor",
+            "reactor",
+            "stone-wall",
+            "stone-wall",
+            "piercer",
+            "piercer",
+            "snare-net",
+            "cannon-tower+",
+            "catapult",
+            "ballista",
+            "beacon"
+          ],
+          "humanOutcome": "won",
+          "humanEndTick": 616,
+          "humanCells": [
+            "4,2",
+            "4,3",
+            "4,4",
+            "5,1",
+            "5,2",
+            "5,3",
+            "5,4",
+            "5,5",
+            "6,6",
+            "7,6",
+            "8,6"
+          ],
+          "humanPlays": [
+            {
+              "cardId": "reactor",
+              "tick": 46,
+              "mana": 2,
+              "x": 8,
+              "y": 6
+            },
+            {
+              "cardId": "ballista",
+              "tick": 97,
+              "mana": 0,
+              "x": 5,
+              "y": 4
+            },
+            {
+              "cardId": "reactor",
+              "tick": 123,
+              "mana": 1,
+              "x": 7,
+              "y": 6
+            },
+            {
+              "cardId": "snare-net",
+              "tick": 227,
+              "mana": 2,
+              "x": 4,
+              "y": 3
+            },
+            {
+              "cardId": "beacon",
+              "tick": 270,
+              "mana": 1,
+              "x": 5,
+              "y": 3
+            },
+            {
+              "cardId": "reactor",
+              "tick": 296,
+              "mana": 2,
+              "x": 6,
+              "y": 6
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 319,
+              "mana": 2,
+              "x": 4,
+              "y": 4
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 346,
+              "mana": 2,
+              "x": 4,
+              "y": 2
+            },
+            {
+              "cardId": "piercer",
+              "tick": 387,
+              "mana": 0,
+              "x": 5,
+              "y": 2
+            },
+            {
+              "cardId": "cannon-tower+",
+              "tick": 449,
+              "mana": 0,
+              "x": 5,
+              "y": 5
+            },
+            {
+              "cardId": "piercer",
+              "tick": 554,
+              "mana": 2,
+              "x": 5,
+              "y": 1
+            }
+          ],
+          "greedy": {
+            "outcome": "won",
+            "ticks": 741,
+            "cells": [
+              "0,0",
+              "0,1",
+              "1,0",
+              "1,1",
+              "2,0",
+              "2,1",
+              "3,1",
+              "4,2",
+              "4,3",
+              "5,3",
+              "6,3"
+            ],
+            "plays": [
+              {
+                "cardId": "reactor",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "cardId": "ballista",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "reactor",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "cardId": "reactor",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "cardId": "snare-net",
+                "x": 4,
+                "y": 2
+              },
+              {
+                "cardId": "piercer",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "cardId": "beacon",
+                "x": 2,
+                "y": 1
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "cannon-tower+",
+                "x": 5,
+                "y": 3
+              },
+              {
+                "cardId": "piercer",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "cardId": "catapult",
+                "x": 6,
+                "y": 3
+              }
+            ],
+            "reproduction": {
+              "stageIdsMatch": true,
+              "deckMultisetMatch": true,
+              "drawOrderMatchesLog": true,
+              "loggedDrawOrder": [
+                "reactor",
+                "reactor",
+                "piercer",
+                "snare-net",
+                "beacon",
+                "stone-wall",
+                "stone-wall",
+                "piercer",
+                "cannon-tower+"
+              ],
+              "reproducedDrawPilePrefix": [
+                "reactor",
+                "reactor",
+                "piercer",
+                "snare-net",
+                "beacon",
+                "stone-wall",
+                "stone-wall",
+                "piercer",
+                "cannon-tower+"
+              ],
+              "reproducedInitialHand": [
+                "catapult",
+                "reactor",
+                "ballista"
+              ]
+            }
+          }
+        },
+        "humanIntersection": [
+          "4,2",
+          "4,3",
+          "5,1",
+          "5,2",
+          "5,4",
+          "5,5",
+          "7,6",
+          "8,6"
+        ],
+        "humanUnion": [
+          "4,2",
+          "4,3",
+          "4,4",
+          "5,1",
+          "5,2",
+          "5,3",
+          "5,4",
+          "5,5",
+          "6,2",
+          "6,4",
+          "6,6",
+          "7,4",
+          "7,6",
+          "8,6"
+        ],
+        "greedyIntersection": [
+          "0,0",
+          "0,1",
+          "1,0",
+          "1,1",
+          "2,0",
+          "2,1",
+          "3,1",
+          "4,3"
+        ],
+        "greedyUnion": [
+          "0,0",
+          "0,1",
+          "0,5",
+          "1,0",
+          "1,1",
+          "2,0",
+          "2,1",
+          "3,1",
+          "4,1",
+          "4,2",
+          "4,3",
+          "5,3",
+          "6,3"
+        ],
+        "jHuman": 0.5714285714285714,
+        "jGreedy": 0.6153846153846154,
+        "humanBelowGreedy": true,
+        "includesLostStage": false
+      },
+      {
+        "stageId": "raven-valley",
+        "tier": 2,
+        "expeditions": [
+          2,
+          3
+        ],
+        "a": {
+          "expedition": 2,
+          "expeditionId": "exp-mxc3onpe-tbsleu",
+          "seed": 1511174686,
+          "stageIndex": 1,
+          "life": 12,
+          "deckCards": [
+            "reactor",
+            "reactor",
+            "reactor",
+            "stone-wall",
+            "stone-wall",
+            "arrow-tower",
+            "arrow-tower",
+            "ballista+",
+            "ballista+",
+            "cannon-tower",
+            "spike-trap",
+            "piercer"
+          ],
+          "humanOutcome": "lost",
+          "humanEndTick": 406,
+          "humanCells": [
+            "4,3",
+            "5,4",
+            "6,4",
+            "7,6",
+            "8,6"
+          ],
+          "humanPlays": [
+            {
+              "cardId": "arrow-tower",
+              "tick": 64,
+              "mana": 1,
+              "x": 5,
+              "y": 4
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 101,
+              "mana": 0,
+              "x": 4,
+              "y": 3
+            },
+            {
+              "cardId": "reactor",
+              "tick": 222,
+              "mana": 0,
+              "x": 8,
+              "y": 6
+            },
+            {
+              "cardId": "arrow-tower",
+              "tick": 296,
+              "mana": 0,
+              "x": 6,
+              "y": 4
+            },
+            {
+              "cardId": "reactor",
+              "tick": 347,
+              "mana": 1,
+              "x": 7,
+              "y": 6
+            },
+            {
+              "cardId": "spike-trap",
+              "tick": 383,
+              "mana": 0,
+              "x": 4,
+              "y": 3
+            }
+          ],
+          "greedy": {
+            "outcome": "won",
+            "ticks": 639,
+            "cells": [
+              "0,0",
+              "0,1",
+              "1,0",
+              "1,1",
+              "2,0",
+              "4,3",
+              "5,3",
+              "6,3"
+            ],
+            "plays": [
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "cardId": "reactor",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "cardId": "arrow-tower",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "reactor",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "cardId": "spike-trap",
+                "x": 5,
+                "y": 3
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 6,
+                "y": 3
+              },
+              {
+                "cardId": "reactor",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "cardId": "ballista+",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "ballista+",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "cannon-tower",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "piercer",
+                "x": 6,
+                "y": 3
+              }
+            ],
+            "reproduction": {
+              "stageIdsMatch": true,
+              "deckMultisetMatch": true,
+              "drawOrderMatchesLog": true,
+              "loggedDrawOrder": [
+                "ballista+",
+                "stone-wall",
+                "arrow-tower",
+                "spike-trap",
+                "reactor",
+                "reactor",
+                "stone-wall",
+                "reactor",
+                "ballista+"
+              ],
+              "reproducedDrawPilePrefix": [
+                "ballista+",
+                "stone-wall",
+                "arrow-tower",
+                "spike-trap",
+                "reactor",
+                "reactor",
+                "stone-wall",
+                "reactor",
+                "ballista+"
+              ],
+              "reproducedInitialHand": [
+                "piercer",
+                "cannon-tower",
+                "arrow-tower"
+              ]
+            }
+          }
+        },
+        "b": {
+          "expedition": 3,
+          "expeditionId": "exp-mxc3s9ci-27h7xe",
+          "seed": 1132905511,
+          "stageIndex": 1,
+          "life": 12,
+          "deckCards": [
+            "reactor",
+            "reactor",
+            "reactor",
+            "stone-wall",
+            "stone-wall",
+            "piercer",
+            "piercer",
+            "snare-net",
+            "cannon-tower+",
+            "catapult",
+            "ballista",
+            "beacon"
+          ],
+          "humanOutcome": "won",
+          "humanEndTick": 616,
+          "humanCells": [
+            "4,2",
+            "4,3",
+            "4,4",
+            "5,1",
+            "5,2",
+            "5,3",
+            "5,4",
+            "5,5",
+            "6,6",
+            "7,6",
+            "8,6"
+          ],
+          "humanPlays": [
+            {
+              "cardId": "reactor",
+              "tick": 46,
+              "mana": 2,
+              "x": 8,
+              "y": 6
+            },
+            {
+              "cardId": "ballista",
+              "tick": 97,
+              "mana": 0,
+              "x": 5,
+              "y": 4
+            },
+            {
+              "cardId": "reactor",
+              "tick": 123,
+              "mana": 1,
+              "x": 7,
+              "y": 6
+            },
+            {
+              "cardId": "snare-net",
+              "tick": 227,
+              "mana": 2,
+              "x": 4,
+              "y": 3
+            },
+            {
+              "cardId": "beacon",
+              "tick": 270,
+              "mana": 1,
+              "x": 5,
+              "y": 3
+            },
+            {
+              "cardId": "reactor",
+              "tick": 296,
+              "mana": 2,
+              "x": 6,
+              "y": 6
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 319,
+              "mana": 2,
+              "x": 4,
+              "y": 4
+            },
+            {
+              "cardId": "stone-wall",
+              "tick": 346,
+              "mana": 2,
+              "x": 4,
+              "y": 2
+            },
+            {
+              "cardId": "piercer",
+              "tick": 387,
+              "mana": 0,
+              "x": 5,
+              "y": 2
+            },
+            {
+              "cardId": "cannon-tower+",
+              "tick": 449,
+              "mana": 0,
+              "x": 5,
+              "y": 5
+            },
+            {
+              "cardId": "piercer",
+              "tick": 554,
+              "mana": 2,
+              "x": 5,
+              "y": 1
+            }
+          ],
+          "greedy": {
+            "outcome": "won",
+            "ticks": 741,
+            "cells": [
+              "0,0",
+              "0,1",
+              "1,0",
+              "1,1",
+              "2,0",
+              "2,1",
+              "3,1",
+              "4,2",
+              "4,3",
+              "5,3",
+              "6,3"
+            ],
+            "plays": [
+              {
+                "cardId": "reactor",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "cardId": "ballista",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "reactor",
+                "x": 1,
+                "y": 0
+              },
+              {
+                "cardId": "reactor",
+                "x": 2,
+                "y": 0
+              },
+              {
+                "cardId": "snare-net",
+                "x": 4,
+                "y": 2
+              },
+              {
+                "cardId": "piercer",
+                "x": 0,
+                "y": 1
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 1,
+                "y": 1
+              },
+              {
+                "cardId": "beacon",
+                "x": 2,
+                "y": 1
+              },
+              {
+                "cardId": "stone-wall",
+                "x": 4,
+                "y": 3
+              },
+              {
+                "cardId": "cannon-tower+",
+                "x": 5,
+                "y": 3
+              },
+              {
+                "cardId": "piercer",
+                "x": 3,
+                "y": 1
+              },
+              {
+                "cardId": "catapult",
+                "x": 6,
+                "y": 3
+              }
+            ],
+            "reproduction": {
+              "stageIdsMatch": true,
+              "deckMultisetMatch": true,
+              "drawOrderMatchesLog": true,
+              "loggedDrawOrder": [
+                "reactor",
+                "reactor",
+                "piercer",
+                "snare-net",
+                "beacon",
+                "stone-wall",
+                "stone-wall",
+                "piercer",
+                "cannon-tower+"
+              ],
+              "reproducedDrawPilePrefix": [
+                "reactor",
+                "reactor",
+                "piercer",
+                "snare-net",
+                "beacon",
+                "stone-wall",
+                "stone-wall",
+                "piercer",
+                "cannon-tower+"
+              ],
+              "reproducedInitialHand": [
+                "catapult",
+                "reactor",
+                "ballista"
+              ]
+            }
+          }
+        },
+        "humanIntersection": [
+          "4,3",
+          "5,4",
+          "7,6",
+          "8,6"
+        ],
+        "humanUnion": [
+          "4,2",
+          "4,3",
+          "4,4",
+          "5,1",
+          "5,2",
+          "5,3",
+          "5,4",
+          "5,5",
+          "6,4",
+          "6,6",
+          "7,6",
+          "8,6"
+        ],
+        "greedyIntersection": [
+          "0,0",
+          "0,1",
+          "1,0",
+          "1,1",
+          "2,0",
+          "4,3",
+          "5,3",
+          "6,3"
+        ],
+        "greedyUnion": [
+          "0,0",
+          "0,1",
+          "1,0",
+          "1,1",
+          "2,0",
+          "2,1",
+          "3,1",
+          "4,2",
+          "4,3",
+          "5,3",
+          "6,3"
+        ],
+        "jHuman": 0.3333333333333333,
+        "jGreedy": 0.7272727272727273,
+        "humanBelowGreedy": true,
+        "includesLostStage": true
+      }
+    ],
+    "readings": {
+      "allPairsIncludingLostStages": {
+        "pairs": 4,
+        "humanBelowGreedy": 4,
+        "asPredicted": true
+      },
+      "excludePairsWithLostStage": {
+        "pairs": 2,
+        "humanBelowGreedy": 2,
+        "asPredicted": true
+      }
+    },
+    "readingsNote": "項目3 の定義には敗北ステージを外す規則が無い（項目2a・4 にはある）。定義どおりの全ペアと、敗北したステージを含むペアを外した読みの両方を出した。同じ stageId が3遠征に出たら3組（2遠征ずつの全組み合わせ）を数える。3組は遠征を共有するので独立ではない"
+  },
+  "item4": {
+    "definition": "各ステージ決着時の lifeLostByLeak（run_tally.lifeLostToLeak＝漏れの件数。溢れ由来を除く）。敗北ステージは除外。層1 < 層2 < 層3 が3層到達遠征の過半",
+    "prediction": "層1 < 層2 < 層3 が、3層到達遠征の過半",
+    "expeditions": [
+      {
+        "expedition": 1,
+        "expeditionId": "exp-mxc29uyj-4n6y5h",
+        "seed": 728875856,
+        "reachedTier3": true,
+        "allThreeTiersWon": true,
+        "byTier": [
+          {
+            "tier": 1,
+            "stageId": "narrows",
+            "outcome": "won",
+            "lifeLostToLeak": 5,
+            "enemyLeakedEvents": 5
+          },
+          {
+            "tier": 2,
+            "stageId": "raven-valley",
+            "outcome": "won",
+            "lifeLostToLeak": 1,
+            "enemyLeakedEvents": 1
+          },
+          {
+            "tier": 3,
+            "stageId": "ash-hill",
+            "outcome": "won",
+            "lifeLostToLeak": 0,
+            "enemyLeakedEvents": 0
+          }
+        ],
+        "strictlyIncreasing": false
+      },
+      {
+        "expedition": 2,
+        "expeditionId": "exp-mxc3onpe-tbsleu",
+        "seed": 1511174686,
+        "reachedTier3": false,
+        "allThreeTiersWon": false,
+        "byTier": [
+          {
+            "tier": 1,
+            "stageId": "narrows",
+            "outcome": "won",
+            "lifeLostToLeak": 0,
+            "enemyLeakedEvents": 0
+          },
+          {
+            "tier": 2,
+            "stageId": "raven-valley",
+            "outcome": "lost",
+            "lifeLostToLeak": 11,
+            "enemyLeakedEvents": 11
+          },
+          {
+            "tier": 3,
+            "stageId": null,
+            "outcome": null,
+            "lifeLostToLeak": null,
+            "enemyLeakedEvents": null
+          }
+        ],
+        "strictlyIncreasing": null
+      },
+      {
+        "expedition": 3,
+        "expeditionId": "exp-mxc3s9ci-27h7xe",
+        "seed": 1132905511,
+        "reachedTier3": true,
+        "allThreeTiersWon": false,
+        "byTier": [
+          {
+            "tier": 1,
+            "stageId": "dry-creek",
+            "outcome": "won",
+            "lifeLostToLeak": 0,
+            "enemyLeakedEvents": 0
+          },
+          {
+            "tier": 2,
+            "stageId": "raven-valley",
+            "outcome": "won",
+            "lifeLostToLeak": 3,
+            "enemyLeakedEvents": 3
+          },
+          {
+            "tier": 3,
+            "stageId": "castle-town",
+            "outcome": "lost",
+            "lifeLostToLeak": 11,
+            "enemyLeakedEvents": 11
+          }
+        ],
+        "strictlyIncreasing": null
+      }
+    ],
+    "readings": {
+      "denominatorAllThreeTiersWon": {
+        "numerator": 0,
+        "denominator": 1,
+        "asPredicted": false
+      },
+      "denominatorReachedTier3": {
+        "numerator": 0,
+        "denominator": 2,
+        "asPredicted": false
+      }
+    },
+    "readingsNote": "「3層到達遠征」を、層3 に到達した遠征（層3 で負けたら比較できず不成立として数える）とみるか、敗北ステージを除いたうえで3層とも値がある遠征とみるか"
+  },
+  "items5And6": {
+    "definition": "項目5＝(endTick − lastPlayTick) ÷ endTick、項目6＝最後の1手の残マナ（lastPlayMana）÷ 総マナ収入（manaIncomeTotal）。各遠征で遊んだステージ（負けたステージを含む）の値の中央値を出し、3遠征のうち2以上で閾値を下回れば予測どおり（stage4 設計書 §7）",
+    "thresholds": {
+      "item5": 0.32,
+      "item6": 0.038
+    },
+    "prediction": "3遠征のうち2遠征以上で、遠征ごとの中央値が閾値を下回る",
+    "expeditions": [
+      {
+        "expedition": 1,
+        "expeditionId": "exp-mxc29uyj-4n6y5h",
+        "seed": 728875856,
+        "deck": "custom",
+        "initialDeckCards": [
+          "reactor",
+          "reactor",
+          "reactor",
+          "arrow-tower",
+          "arrow-tower",
+          "ballista",
+          "ballista",
+          "ballista",
+          "beacon",
+          "stone-wall",
+          "stone-wall",
+          "piercer"
+        ],
+        "item5": {
+          "stages": [
+            {
+              "stageId": "narrows",
+              "tier": 1,
+              "outcome": "won",
+              "numerator": 0,
+              "denominator": 558,
+              "value": 0
+            },
+            {
+              "stageId": "raven-valley",
+              "tier": 2,
+              "outcome": "won",
+              "numerator": 12,
+              "denominator": 616,
+              "value": 0.01948051948051948
+            },
+            {
+              "stageId": "ash-hill",
+              "tier": 3,
+              "outcome": "won",
+              "numerator": 196,
+              "denominator": 792,
+              "value": 0.2474747474747475
+            }
+          ],
+          "median": {
+            "average": 0.01948051948051948,
+            "lower": 0.01948051948051948,
+            "upper": 0.01948051948051948
+          },
+          "belowThreshold": {
+            "average": true,
+            "lower": true,
+            "upper": true
+          }
+        },
+        "item6": {
+          "stages": [
+            {
+              "stageId": "narrows",
+              "tier": 1,
+              "outcome": "won",
+              "numerator": 1,
+              "denominator": 12,
+              "value": 0.08333333333333333
+            },
+            {
+              "stageId": "raven-valley",
+              "tier": 2,
+              "outcome": "won",
+              "numerator": 10,
+              "denominator": 26,
+              "value": 0.38461538461538464
+            },
+            {
+              "stageId": "ash-hill",
+              "tier": 3,
+              "outcome": "won",
+              "numerator": 9,
+              "denominator": 40,
+              "value": 0.225
+            }
+          ],
+          "excludedZeroIncome": 0,
+          "median": {
+            "average": 0.225,
+            "lower": 0.225,
+            "upper": 0.225
+          },
+          "belowThreshold": {
+            "average": false,
+            "lower": false,
+            "upper": false
+          }
+        },
+        "greedyReference": [
+          {
+            "deckId": "swift",
+            "stageId": "narrows",
+            "runs": 100,
+            "item5": {
+              "median": 0.16962524654832348,
+              "mean": 0.19271205395038848,
+              "percentile75": 0.2859960552268245
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.02629062374301152,
+              "percentile75": 0.047619047619047616
+            }
+          },
+          {
+            "deckId": "swift",
+            "stageId": "raven-valley",
+            "runs": 100,
+            "item5": {
+              "median": 0.343725699844479,
+              "mean": 0.33140265914752176,
+              "percentile75": 0.4182058047493404
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.018206806022300025,
+              "percentile75": 0.034482758620689655
+            }
+          },
+          {
+            "deckId": "swift",
+            "stageId": "ash-hill",
+            "runs": 100,
+            "item5": {
+              "median": 0.4375,
+              "mean": 0.40388630441096746,
+              "percentile75": 0.48
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.017311624891749956,
+              "percentile75": 0.03125
+            }
+          },
+          {
+            "deckId": "heavy",
+            "stageId": "narrows",
+            "runs": 100,
+            "item5": {
+              "median": 0.05128205128205128,
+              "mean": 0.0720514757507057,
+              "percentile75": 0.1301775147928994
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.023874302828458836,
+              "percentile75": 0.047619047619047616
+            }
+          },
+          {
+            "deckId": "heavy",
+            "stageId": "raven-valley",
+            "runs": 100,
+            "item5": {
+              "median": 0.11037878364012757,
+              "mean": 0.10653926271682415,
+              "percentile75": 0.1312
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.0186318733816098,
+              "percentile75": 0.03571428571428571
+            }
+          },
+          {
+            "deckId": "heavy",
+            "stageId": "ash-hill",
+            "runs": 100,
+            "item5": {
+              "median": 0.128454182340208,
+              "mean": 0.1484612841056956,
+              "percentile75": 0.2222222222222222
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.018153783226687606,
+              "percentile75": 0.03225806451612903
+            }
+          }
+        ]
+      },
+      {
+        "expedition": 2,
+        "expeditionId": "exp-mxc3onpe-tbsleu",
+        "seed": 1511174686,
+        "deck": "swift",
+        "initialDeckCards": [
+          "reactor",
+          "reactor",
+          "reactor",
+          "stone-wall",
+          "stone-wall",
+          "arrow-tower",
+          "arrow-tower",
+          "ballista",
+          "ballista",
+          "cannon-tower",
+          "spike-trap",
+          "piercer"
+        ],
+        "item5": {
+          "stages": [
+            {
+              "stageId": "narrows",
+              "tier": 1,
+              "outcome": "won",
+              "numerator": 41,
+              "denominator": 546,
+              "value": 0.07509157509157509
+            },
+            {
+              "stageId": "raven-valley",
+              "tier": 2,
+              "outcome": "lost",
+              "numerator": 23,
+              "denominator": 406,
+              "value": 0.05665024630541872
+            }
+          ],
+          "median": {
+            "average": 0.0658709106984969,
+            "lower": 0.05665024630541872,
+            "upper": 0.07509157509157509
+          },
+          "belowThreshold": {
+            "average": true,
+            "lower": true,
+            "upper": true
+          }
+        },
+        "item6": {
+          "stages": [
+            {
+              "stageId": "narrows",
+              "tier": 1,
+              "outcome": "won",
+              "numerator": 2,
+              "denominator": 13,
+              "value": 0.15384615384615385
+            },
+            {
+              "stageId": "raven-valley",
+              "tier": 2,
+              "outcome": "lost",
+              "numerator": 0,
+              "denominator": 6,
+              "value": 0
+            }
+          ],
+          "excludedZeroIncome": 0,
+          "median": {
+            "average": 0.07692307692307693,
+            "lower": 0,
+            "upper": 0.15384615384615385
+          },
+          "belowThreshold": {
+            "average": false,
+            "lower": true,
+            "upper": false
+          }
+        },
+        "greedyReference": [
+          {
+            "deckId": "swift",
+            "stageId": "narrows",
+            "runs": 100,
+            "item5": {
+              "median": 0.16962524654832348,
+              "mean": 0.19271205395038848,
+              "percentile75": 0.2859960552268245
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.02629062374301152,
+              "percentile75": 0.047619047619047616
+            }
+          },
+          {
+            "deckId": "swift",
+            "stageId": "raven-valley",
+            "runs": 100,
+            "item5": {
+              "median": 0.343725699844479,
+              "mean": 0.33140265914752176,
+              "percentile75": 0.4182058047493404
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.018206806022300025,
+              "percentile75": 0.034482758620689655
+            }
+          }
+        ]
+      },
+      {
+        "expedition": 3,
+        "expeditionId": "exp-mxc3s9ci-27h7xe",
+        "seed": 1132905511,
+        "deck": "heavy",
+        "initialDeckCards": [
+          "reactor",
+          "reactor",
+          "reactor",
+          "stone-wall",
+          "stone-wall",
+          "piercer",
+          "piercer",
+          "snare-net",
+          "cannon-tower",
+          "catapult",
+          "ballista",
+          "beacon"
+        ],
+        "item5": {
+          "stages": [
+            {
+              "stageId": "dry-creek",
+              "tier": 1,
+              "outcome": "won",
+              "numerator": 18,
+              "denominator": 492,
+              "value": 0.036585365853658534
+            },
+            {
+              "stageId": "raven-valley",
+              "tier": 2,
+              "outcome": "won",
+              "numerator": 62,
+              "denominator": 616,
+              "value": 0.10064935064935066
+            },
+            {
+              "stageId": "castle-town",
+              "tier": 3,
+              "outcome": "lost",
+              "numerator": 15,
+              "denominator": 351,
+              "value": 0.042735042735042736
+            }
+          ],
+          "median": {
+            "average": 0.042735042735042736,
+            "lower": 0.042735042735042736,
+            "upper": 0.042735042735042736
+          },
+          "belowThreshold": {
+            "average": true,
+            "lower": true,
+            "upper": true
+          }
+        },
+        "item6": {
+          "stages": [
+            {
+              "stageId": "dry-creek",
+              "tier": 1,
+              "outcome": "won",
+              "numerator": 3,
+              "denominator": 18,
+              "value": 0.16666666666666666
+            },
+            {
+              "stageId": "raven-valley",
+              "tier": 2,
+              "outcome": "won",
+              "numerator": 2,
+              "denominator": 24,
+              "value": 0.08333333333333333
+            },
+            {
+              "stageId": "castle-town",
+              "tier": 3,
+              "outcome": "lost",
+              "numerator": 2,
+              "denominator": 9,
+              "value": 0.2222222222222222
+            }
+          ],
+          "excludedZeroIncome": 0,
+          "median": {
+            "average": 0.16666666666666666,
+            "lower": 0.16666666666666666,
+            "upper": 0.16666666666666666
+          },
+          "belowThreshold": {
+            "average": false,
+            "lower": false,
+            "upper": false
+          }
+        },
+        "greedyReference": [
+          {
+            "deckId": "heavy",
+            "stageId": "dry-creek",
+            "runs": 100,
+            "item5": {
+              "median": 0.0944382265072133,
+              "mean": 0.08307917638847125,
+              "percentile75": 0.12326043737574553
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.02356416705966443,
+              "percentile75": 0.05
+            }
+          },
+          {
+            "deckId": "heavy",
+            "stageId": "raven-valley",
+            "runs": 100,
+            "item5": {
+              "median": 0.11037878364012757,
+              "mean": 0.10653926271682415,
+              "percentile75": 0.1312
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.0186318733816098,
+              "percentile75": 0.03571428571428571
+            }
+          },
+          {
+            "deckId": "heavy",
+            "stageId": "castle-town",
+            "runs": 100,
+            "item5": {
+              "median": 0.09877906976744186,
+              "mean": 0.1079017503987803,
+              "percentile75": 0.14126984126984127
+            },
+            "item6": {
+              "median": 0,
+              "mean": 0.016827552187739535,
+              "percentile75": 0.03571428571428571
+            }
+          }
+        ]
+      }
+    ],
+    "readings": {
+      "item5": {
+        "medianAverageOfMiddleTwo": {
+          "expeditionsBelow": 3,
+          "of": 3,
+          "asPredicted": true
+        },
+        "medianLower": {
+          "expeditionsBelow": 3,
+          "of": 3,
+          "asPredicted": true
+        },
+        "medianUpper": {
+          "expeditionsBelow": 3,
+          "of": 3,
+          "asPredicted": true
+        }
+      },
+      "item6": {
+        "medianAverageOfMiddleTwo": {
+          "expeditionsBelow": 0,
+          "of": 3,
+          "asPredicted": false
+        },
+        "medianLower": {
+          "expeditionsBelow": 1,
+          "of": 3,
+          "asPredicted": false
+        },
+        "medianUpper": {
+          "expeditionsBelow": 0,
+          "of": 3,
+          "asPredicted": false
+        }
+      }
+    },
+    "readingsNote": "遊んだステージが偶数（2本）の遠征では中央値が「中央2つの平均」「下側」「上側（nearest-rank の ceil(0.5n) は下側）」で分かれる。3通りを出した。素直な打ち手の参考値は確認帯 1651〜1750 の製品の腕・ライフ12・強化なしのステージ単位のラン（同じプリセット。カスタムなら両プリセット）"
+  },
+  "item7": {
+    "prediction": "2/3 以上",
+    "expeditions": [
+      {
+        "expedition": 1,
+        "expeditionId": "exp-mxc29uyj-4n6y5h",
+        "seed": 728875856,
+        "reachedTier3FromExpeditionEnded": true,
+        "reachedTier3FromStageStarted": true
+      },
+      {
+        "expedition": 2,
+        "expeditionId": "exp-mxc3onpe-tbsleu",
+        "seed": 1511174686,
+        "reachedTier3FromExpeditionEnded": false,
+        "reachedTier3FromStageStarted": false
+      },
+      {
+        "expedition": 3,
+        "expeditionId": "exp-mxc3s9ci-27h7xe",
+        "seed": 1132905511,
+        "reachedTier3FromExpeditionEnded": true,
+        "reachedTier3FromStageStarted": true
+      }
+    ],
+    "numerator": 2,
+    "denominator": 3,
+    "value": 0.6666666666666666,
+    "asPredicted": true
+  },
+  "item8": "主観。ここには入れない（stage4 設計書 §9 に原文）",
+  "item9": {
+    "status": "失効（2026-09-29）。判定に使わない参考。(a) は主観の記録なのでここでは扱わない",
+    "expeditions": [
+      {
+        "expedition": 1,
+        "expeditionId": "exp-mxc29uyj-4n6y5h",
+        "seed": 728875856,
+        "enemyInspected": 0,
+        "enemyInspectedLegend": 0,
+        "enemyInspectedCell": 0,
+        "inspectOpened": 0
+      },
+      {
+        "expedition": 2,
+        "expeditionId": "exp-mxc3onpe-tbsleu",
+        "seed": 1511174686,
+        "enemyInspected": 0,
+        "enemyInspectedLegend": 0,
+        "enemyInspectedCell": 0,
+        "inspectOpened": 0
+      },
+      {
+        "expedition": 3,
+        "expeditionId": "exp-mxc3s9ci-27h7xe",
+        "seed": 1132905511,
+        "enemyInspected": 0,
+        "enemyInspectedLegend": 0,
+        "enemyInspectedCell": 0,
+        "inspectOpened": 0
+      }
+    ]
+  }
+}

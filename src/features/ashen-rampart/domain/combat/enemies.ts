@@ -96,3 +96,36 @@ export const getEnemySpec = (id: string): EnemySpec => {
   }
   return spec;
 };
+
+/**
+ * 敵の能力（装甲・回復）。較正の反実仮想で差し替えられるのはこの2つだけ
+ *
+ * 反復7 段階4（設計書 2026-12-06 §3 `C3`・§5.1 の2）。`C3` は「盾衛から装甲を、
+ * 癒し手から回復を取り除いた敵」と比べる。HP・速さ・攻撃・射程・飛行は比べる相手でも
+ * 元と同じなので、差し替えの型にそもそも載せない（載せると、`getEnemySpec` を直接読む
+ * 移動・出現・ブロックの経路が差し替えを無視し、静かに半分だけ効く口になる）。
+ */
+export interface EnemyAbilities {
+  armor?: number;
+  heal?: EnemyHealSpec;
+}
+
+/**
+ * 敵の id → 差し替える能力
+ *
+ * 載っている敵は能力をこの値で**置き換える**（省略した能力は「持たない」）。
+ * 載っていない敵は製品の定義のまま。製品の表（`ENEMIES`）は書き換えない。
+ * 敵の id は変えないので、名前・見た目・`ENEMY_IDS` は製品のまま。
+ */
+export type EnemyAbilityOverrides = ReadonlyMap<string, EnemyAbilities>;
+
+/** その敵の能力（差し替えがあればそれを、なければ製品の定義を返す） */
+export const abilitiesOf = (
+  enemyId: string,
+  overrides: EnemyAbilityOverrides | undefined
+): EnemyAbilities => {
+  const override = overrides?.get(enemyId);
+  if (override) return { armor: override.armor, heal: override.heal };
+  const spec = getEnemySpec(enemyId);
+  return { armor: spec.armor, heal: spec.heal };
+};

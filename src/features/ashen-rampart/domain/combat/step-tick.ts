@@ -18,7 +18,7 @@ import { drawOne, discardFromHand, peekTop, takeFromPeek } from '../cards/deck';
 import type { DeckState } from '../cards/deck';
 import { getCardDefinition } from '../cards/card-pool';
 import { placementKindOf, type CardDefinition } from '../cards/card-definition';
-import { getEnemySpec } from './enemies';
+import { getEnemySpec, type EnemyAbilityOverrides } from './enemies';
 import { isEnemyFlying } from './enemy-status';
 import { isBlocked, attackersFor } from './blocking';
 import type { BlockContext } from './blocking';
@@ -632,7 +632,7 @@ const applyTraps = (
       const pos = enemyPosition(ctx.map, enemy);
       if (Math.hypot(pos.x - trap.pos.x, pos.y - trap.pos.y) > TRAP_TRIGGER_DISTANCE) return;
       // 落網（damage 0）は applyDamage が何もしない（raw <= 0 は無操作）
-      applyDamage(draft, hitOn(enemy, spec.damage, { kind: 'trap', index: trapIndex }));
+      applyDamage(draft, hitOn(enemy, spec.damage, { kind: 'trap', index: trapIndex }, draft.abilityOverrides));
       if (spec.groundedTicks !== undefined) {
         ctx.statusById.set(enemy.id, { groundedUntilTick: ctx.tick + spec.groundedTicks - 1 });
       }
@@ -689,7 +689,7 @@ const applyUnitShots = (
         ctx
       );
     } else {
-      applyDamage(draft, hitOn(target, damage, source));
+      applyDamage(draft, hitOn(target, damage, source, draft.abilityOverrides));
       if (spec.splashRadius > 0) {
         applySplashDamage({ target, spec, unitIndex, stateForDamage }, moved, draft, ctx);
       }
@@ -748,7 +748,7 @@ const applySplashDamage = (
     const pos = enemyPosition(ctx.map, other);
     if (Math.hypot(pos.x - center.x, pos.y - center.y) > splash.spec.splashRadius) return;
     const damage = effectiveDamage(splash.stateForDamage, splash.unitIndex, ctx.map, other);
-    applyDamage(draft, hitOn(other, damage, { kind: 'unit', index: splash.unitIndex }));
+    applyDamage(draft, hitOn(other, damage, { kind: 'unit', index: splash.unitIndex }, draft.abilityOverrides));
   });
 };
 
@@ -793,7 +793,7 @@ const applyPiercingDamage = (
     if (!canTowerHit(shot, enemy, ctx.tick)) return;
     const pos = enemyPosition(ctx.map, enemy);
     if (distanceToSegment(pos, shot.from, end) > PIERCING_WIDTH) return;
-    applyDamage(draft, hitOn(enemy, shot.damage, shot.source));
+    applyDamage(draft, hitOn(enemy, shot.damage, shot.source, draft.abilityOverrides));
   });
 };
 
@@ -815,7 +815,7 @@ const applyBlasts = (
       if (!enemy.alive || isEnemyFlying(enemy, ctx.tick)) return;
       const pos = enemyPosition(ctx.map, enemy);
       if (Math.hypot(pos.x - blast.pos.x, pos.y - blast.pos.y) > blast.radius) return;
-      applyDamage(draft, hitOn(enemy, blast.damage, { kind: 'ember', index: blast.emberIndex }));
+      applyDamage(draft, hitOn(enemy, blast.damage, { kind: 'ember', index: blast.emberIndex }, draft.abilityOverrides));
     });
   });
 };
@@ -874,10 +874,24 @@ const resolveLeaks = (
   return { settled, life: nextLife };
 };
 
+/**
+ * `stepTick` の任意の設定（反復7 段階4・設計書 2026-12-06 §5.1 の2）
+ *
+ * 製品（presentation）は渡さない。較正の反実仮想（`C3`）だけが使う口である。
+ * 敵の能力を差し替える方法として、製品の敵の表を書き換える関数（グローバルな状態）を
+ * domain に置かず、引数で渡す: stepTick の純粋性（同じ入力→同じ出力）を保ち、
+ * 差し替えたランと製品のランを同じプロセスで並べて回せるようにするため。
+ */
+export interface StepTickOptions {
+  /** 敵の能力（装甲・回復）の差し替え。省略は製品の定義 */
+  enemyAbilities?: EnemyAbilityOverrides;
+}
+
 export const stepTick = (
   state: CombatState,
   actions: readonly PlayerAction[],
-  map: StageMap
+  map: StageMap,
+  options: StepTickOptions = {}
 ): CombatState => {
   if (state.outcome !== 'playing') return state;
 
@@ -920,8 +934,9 @@ export const stepTick = (
   moved.forEach((e) => hpById.set(e.id, e.hp));
   // 敵の回復は種まきの直後・罠より前（反復7 段階2・設計書 §4.2 (2)）。
   // 削られる前の HP に足すので、tick 内の蘇生経路が構造的に無い
-  applyEnemyHeals({ moved, hpById, map, tick, events });
-  const draft: DamageDraft = { hpById, sourceById: new Map(), events };
+  const abilityOverrides = options.enemyAbilities;
+  applyEnemyHeals({ moved, hpById, map, tick, events, abilityOverrides });
+  const draft: DamageDraft = { hpById, sourceById: new Map(), events, abilityOverrides };
   const statusById = new Map<number, EnemyStatusDraft>();
   const traps = applyTraps(afterActions.traps, moved, draft, { statusById, tick, map });
   const units = applyUnitShots({ state, units: survivingUnits, moved }, draft, { map, tick });

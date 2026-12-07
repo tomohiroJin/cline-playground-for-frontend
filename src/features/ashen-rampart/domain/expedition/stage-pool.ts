@@ -53,8 +53,8 @@ const dryCreekWaves: WaveDefinition[] = [
 /** 層2 石切場: 0=北・1=南。群れの裏に盾衛 */
 const quarryWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 3, 0)] },
-  { startTick: 180, entries: [spawn('swarm', 10, 1), spawn('warden', 1, 0)] },
-  { startTick: 360, entries: [spawn('swarm', 10, 0), spawn('warden', 2, 1, 20), spawn('runner', 2, 1)] },
+  { startTick: 180, entries: [spawn('swarm', 5, 1), spawn('warden', 3, 0, 20)] },
+  { startTick: 360, entries: [spawn('swarm', 5, 0), spawn('warden', 5, 1, 20), spawn('runner', 2, 1)] },
 ];
 
 /**
@@ -64,14 +64,14 @@ const quarryWaves: WaveDefinition[] = [
  */
 const ravenValleyWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 3, 0)] },
-  { startTick: 180, entries: [spawn('runner', 3, 1), spawn('raven', 4, 0, 18)] },
-  { startTick: 360, entries: [spawn('raven', 6, 1, 18), spawn('mender', 2, 1, 40), spawn('grunt', 3, 0)] },
+  { startTick: 180, entries: [spawn('runner', 5, 1), spawn('raven', 5, 0, 18)] },
+  { startTick: 360, entries: [spawn('raven', 8, 1, 18), spawn('mender', 2, 1, 40), spawn('grunt', 7, 0)] },
 ];
 
 /** 層3 城下: 0=北・1=中・2=南。3レーンを同時に見る */
 const castleTownWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 3, 1)] },
-  { startTick: 160, entries: [spawn('swarm', 10, 0), spawn('raven', 4, 2, 18)] },
+  { startTick: 160, entries: [spawn('swarm', 10, 0), spawn('raven', 3, 2, 18)] },
   {
     startTick: 340,
     entries: [
@@ -86,13 +86,13 @@ const castleTownWaves: WaveDefinition[] = [
 /** 層3 灰の丘: 0=北・1=南。長い蛇行に重い敵 */
 const ashHillWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 4, 0)] },
-  { startTick: 180, entries: [spawn('swarm', 12, 1), spawn('warden', 2, 0, 20)] },
+  { startTick: 180, entries: [spawn('swarm', 9, 1), spawn('warden', 2, 0, 20)] },
   {
     startTick: 380,
     entries: [
-      spawn('swarm', 12, 0),
-      spawn('brute', 3, 1, 15),
-      spawn('warden', 1, 1),
+      spawn('swarm', 9, 0),
+      spawn('brute', 2, 1, 15),
+      spawn('warden', 2, 1, 20),
       spawn('mender', 2, 0, 40),
     ],
   },

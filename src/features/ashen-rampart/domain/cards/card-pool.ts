@@ -380,12 +380,14 @@ export const PRESET_DECKS: Readonly<Record<string, PresetDeck>> = {
   heavy: {
     id: 'heavy',
     name: '重厚型',
-    description: '石壁で足を止め、徹甲弩と投石機で火力を通す。飛行は落網で落として叩く。',
+    description: '石壁で足を止め、徹甲弩と投石機で火力を通す。群れは火砲台、飛行は落網で落として叩く。',
     cards: [
       ...repeat('reactor', 3),
       ...repeat('stone-wall', 2),
       ...repeat('piercer', 2),
-      ...repeat('snare-net', 2),
+      // 反復7 段階4（2026-12-06・本人の選択）: 落網2枚の1枚を火砲台に。群れをまとめて倒す札が無く、層2 で速攻型より約23pt低かった
+      'snare-net',
+      'cannon-tower',
       'catapult',
       'ballista',
       'beacon',

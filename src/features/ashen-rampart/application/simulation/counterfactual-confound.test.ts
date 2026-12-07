@@ -142,7 +142,18 @@ describe('runCounterfactual（台本を新敵の入らない版に固定した�
     //
     // swift プリセットでは 40/40 でステージ1・2 を必勝するため、この経路は
     // 一度も通らない。**プリセットを変えるとこのテストは何も検査しなくなる。**
-    const heavy = PRESET_DECKS.heavy?.cards ?? [];
+    // 段階4（2026-12-06）で製品の重厚型の落網1枚を火砲台に替えた。この場面は替える前の
+    // 重厚型（落網2枚）で選んだシードに依存するので、替える前のデッキをここに固定する
+    // （このテストが守るのは道具の noExtraOffers 節で、製品のプリセットではない）
+    const heavy = [
+      ...Array<string>(3).fill('reactor'),
+      ...Array<string>(2).fill('stone-wall'),
+      ...Array<string>(2).fill('piercer'),
+      ...Array<string>(2).fill('snare-net'),
+      'catapult',
+      'ballista',
+      'beacon',
+    ];
     // 強化を「働かなくなる」版に差し替えた上で、実測で要因が `!noExtraOffers` だと
     // 確認したシード（2026-12-05 に [5, 6, 7, 34, 39] を選び、段階3 で獲得戦略を無作為に
     // 替えたので 2026-12-06 に選び直した。6・34 は前提を外れたので 2・4 に替えた）
