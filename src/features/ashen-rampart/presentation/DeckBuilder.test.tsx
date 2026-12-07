@@ -6,7 +6,7 @@
  * 「UI が検証結果を正しく反映するか」を見る。
  */
 import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { DeckBuilder } from './DeckBuilder';
 import { cardBadgesOf } from './card-text';
 import { getUnitVisual, roleLabelOf } from './unit-visual';
@@ -19,6 +19,7 @@ import {
 import { HEADER_CLEARANCE } from './layout-constants';
 import { appliedValueOf } from './applied-css';
 import { tierPreviewOf } from './stage-preview';
+import { DECK_FOOTER_COLORS, MORE_CARDS_BELOW_TEXT } from './deck-footer';
 
 describe('DeckBuilder', () => {
   it('画面上端にフローティングホームボタンぶんの余白がある', () => {
@@ -246,5 +247,70 @@ describe('デッキ全体の残り（画面の寸法の設計書 §4.2）', () =
   it('画面の最低の高さを 70vh に固定しない（他の画面と揃える）', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     expect(appliedValueOf(screen.getByTestId('ashen-rampart-deckbuilder-layout'), 'min-height')).toBeUndefined();
+  });
+});
+
+describe('DeckBuilder の足元の帯（札の一覧と区切り、下に札が残っていれば知らせる）', () => {
+  /** data-testid ごとの画面上の上端・下端（jsdom はレイアウトを計算しないので差し替える） */
+  const mockRects = (rects: Record<string, { top: number; bottom: number }>) =>
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const rect = rects[this.dataset.testid ?? ''] ?? { top: 0, bottom: 0 };
+      return { ...rect, left: 0, right: 0, width: 0, height: rect.bottom - rect.top, x: 0, y: rect.top, toJSON: () => ({}) };
+    });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('帯の地は不透明で札の一覧と別の色、上端に線と影がある', () => {
+    render(<DeckBuilder onStart={jest.fn()} />);
+    const footer = screen.getByTestId('deck-footer');
+    expect(appliedValueOf(footer, 'background')).toBe(DECK_FOOTER_COLORS.background);
+    expect(appliedValueOf(footer, 'border-top')).toBe(`1px solid ${DECK_FOOTER_COLORS.line}`);
+    expect(appliedValueOf(footer, 'box-shadow')).toBeDefined();
+    // 下に貼り付いたままであること（低い画面の static と併存）は E2E で測る（appliedValueOf は media query の中の値も拾う）
+  });
+
+  it('手がかりは押せない飾りとして置き、読み上げからは外す', () => {
+    render(<DeckBuilder onStart={jest.fn()} />);
+    const cue = screen.getByTestId('deck-more-below');
+    expect(cue).toHaveTextContent(MORE_CARDS_BELOW_TEXT);
+    expect(cue).toHaveAttribute('aria-hidden', 'true');
+    // 下の札の −/＋ を押す邪魔をしない
+    expect(appliedValueOf(cue, 'pointer-events')).toBe('none');
+  });
+
+  it('一覧の下端が帯の上端より下に隠れていれば手がかりを出す', () => {
+    mockRects({ 'deck-card-list': { top: 160, bottom: 1040 }, 'deck-footer': { top: 536, bottom: 657 } });
+    render(<DeckBuilder onStart={jest.fn()} />);
+    expect(appliedValueOf(screen.getByTestId('deck-more-below'), 'visibility')).toBe('visible');
+  });
+
+  it('一番下までスクロールして一覧の下端が帯より上に来たら手がかりを消す', () => {
+    const rects = { 'deck-card-list': { top: 160, bottom: 1040 }, 'deck-footer': { top: 536, bottom: 657 } };
+    mockRects(rects);
+    render(<DeckBuilder onStart={jest.fn()} />);
+    rects['deck-card-list'] = { top: -340, bottom: 524 };
+    act(() => {
+      fireEvent.scroll(window);
+    });
+    expect(appliedValueOf(screen.getByTestId('deck-more-below'), 'visibility')).toBe('hidden');
+  });
+
+  it('全部収まっていれば手がかりを出さない', () => {
+    mockRects({ 'deck-card-list': { top: 160, bottom: 600 }, 'deck-footer': { top: 612, bottom: 733 } });
+    render(<DeckBuilder onStart={jest.fn()} />);
+    expect(appliedValueOf(screen.getByTestId('deck-more-below'), 'visibility')).toBe('hidden');
+  });
+
+  it('窓の大きさが変わったら判定し直す', () => {
+    const rects = { 'deck-card-list': { top: 160, bottom: 600 }, 'deck-footer': { top: 612, bottom: 733 } };
+    mockRects(rects);
+    render(<DeckBuilder onStart={jest.fn()} />);
+    rects['deck-footer'] = { top: 400, bottom: 521 };
+    act(() => {
+      fireEvent(window, new Event('resize'));
+    });
+    expect(appliedValueOf(screen.getByTestId('deck-more-below'), 'visibility')).toBe('visible');
   });
 });
