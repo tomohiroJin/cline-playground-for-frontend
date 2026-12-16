@@ -91,11 +91,11 @@ describe('DeckBuilder', () => {
     expect(add).toBeDisabled();
   });
 
-  it('魔力炉も同名上限に達すると増やすボタンが無効になる（反復6 で例外を外した）', () => {
+  it('魔力炉は同名上限（8枚）に達すると増やすボタンが無効になる（反復8 で魔力炉だけ8枚）', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     const addReactor = screen.getByRole('button', { name: '魔力炉 を1枚増やす' });
-    fireEvent.click(addReactor);
-    fireEvent.click(addReactor);
+    for (let i = 0; i < 7; i++) fireEvent.click(addReactor);
+    expect(addReactor).toBeEnabled();
     fireEvent.click(addReactor);
     expect(addReactor).toBeDisabled();
   });
@@ -110,7 +110,7 @@ describe('DeckBuilder', () => {
     expect(screen.getByText(`0 / ${DECK_SIZE}`)).toBeInTheDocument();
   });
 
-  it('プリセットを読み込むと12枚になり開始できる', () => {
+  it('プリセットを読み込むと DECK_SIZE 枚になり開始できる', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
     expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('DeckBuilder', () => {
     expect(seed).toBeUndefined();
   });
 
-  it('12枚に足りないと理由が表示される', () => {
+  it('DECK_SIZE 枚に足りないと理由が表示される', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '弓兵 を1枚増やす' }));
     // security/detect-non-literal-regexp を避けるため、動的な RegExp ではなく
@@ -221,12 +221,12 @@ describe('デッキ全体の残り（画面の寸法の設計書 §4.2）', () =
   it('札を足す・減らすたびに「あと N 枚」が変わる', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     const remaining = screen.getByTestId('deck-remaining');
-    expect(remaining).toHaveTextContent('あと12枚');
+    expect(remaining).toHaveTextContent('あと20枚');
     expect(remaining).toHaveAttribute('aria-live', 'polite');
     fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚増やす' }));
-    expect(remaining).toHaveTextContent('あと11枚');
+    expect(remaining).toHaveTextContent('あと19枚');
     fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚減らす' }));
-    expect(remaining).toHaveTextContent('あと12枚');
+    expect(remaining).toHaveTextContent('あと20枚');
   });
 
   it('足元に段階3 の予告の欄を 40px 予約する', () => {

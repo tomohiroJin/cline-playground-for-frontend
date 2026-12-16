@@ -2,8 +2,8 @@
  * カードプールのテスト
  *
  * 設計書の数値がそのままデータになっていること、プリセットデッキが
- * デッキ規則（DECK_SIZE=12・同名上限はカードごとに MAX_COPIES。反復6 で
- * 魔力炉の例外を外したため、現在は例外を持つカードは無い）を満たすことを検証する。
+ * デッキ規則（DECK_SIZE=20・同名上限はカードごとに MAX_COPIES。反復8 で
+ * 魔力炉だけ8枚まで）を満たすことを検証する。
  */
 import {
   getCardDefinition,
@@ -181,15 +181,30 @@ describe('カードの軸（設計書 §7）', () => {
     expect(getCardDefinition('stone-wall').maxCopies ?? 3).toBe(3);
   });
 
-  it('同名上限に例外を持つカードは無い', () => {
+  it('同名上限の例外は魔力炉（8枚）だけ（反復8 設計書 §4.1）', () => {
     const unlimited = CARD_IDS.filter((id) => (getCardDefinition(id).maxCopies ?? 3) > 3);
-    expect(unlimited).toEqual([]);
+    expect(unlimited).toEqual(['reactor']);
+  });
+
+  it('デッキは20枚、魔力炉だけ同名8枚まで（反復8 設計書 §4.1）', () => {
+    expect(DECK_SIZE).toBe(20);
+    expect(maxCopiesOf('reactor')).toBe(8);
+    expect(maxCopiesOf('arrow-tower')).toBe(3);
   });
 });
 
 describe('プリセットデッキ', () => {
-  it('2種類ある', () => {
-    expect(Object.keys(PRESET_DECKS)).toEqual(['swift', 'heavy']);
+  it('3種類ある', () => {
+    expect(Object.keys(PRESET_DECKS)).toEqual(['swift', 'heavy', 'balanced']);
+  });
+
+  it('魔力炉の枚数は 速攻型 < 中間型 < どっかり型、重い札は速攻型に入らない', () => {
+    const count = (id: string, card: string) =>
+      PRESET_DECKS[id]!.cards.filter((c) => c === card).length;
+    expect(count('swift', 'reactor')).toBeLessThan(count('balanced', 'reactor'));
+    expect(count('balanced', 'reactor')).toBeLessThan(count('heavy', 'reactor'));
+    expect(PRESET_DECKS.swift!.cards.some((c) => getCardDefinition(c).cost >= 6)).toBe(false);
+    expect(PRESET_DECKS.heavy!.name).toBe('どっかり型');
   });
 
   it.each(Object.entries(PRESET_DECKS))('%s は DECK_SIZE 枚ちょうど', (_id, deck) => {

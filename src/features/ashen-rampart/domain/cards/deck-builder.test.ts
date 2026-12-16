@@ -11,10 +11,12 @@ const repeat = (id: string, n: number): string[] => Array.from({ length: n }, ()
 
 /** DECK_SIZE 枚ちょうど・同名3枚以内の妥当なデッキ */
 const validCards = [
-  ...repeat('reactor', 3),
+  ...repeat('reactor', 5),
   ...repeat('arrow-tower', 3),
   ...repeat('ballista', 3),
   ...repeat('cannon-tower', 3),
+  ...repeat('stone-wall', 3),
+  ...repeat('spike-trap', 3),
 ];
 
 describe('validateDeck', () => {
@@ -39,9 +41,11 @@ describe('validateDeck', () => {
   it('同名が上限を超えると不正で、カード名がエラーに出る', () => {
     const tooMany = [
       ...repeat('arrow-tower', MAX_COPIES + 1),
-      ...repeat('reactor', 3),
+      ...repeat('reactor', 5),
       ...repeat('ballista', 3),
-      ...repeat('cannon-tower', 2),
+      ...repeat('cannon-tower', 3),
+      ...repeat('stone-wall', 3),
+      ...repeat('spike-trap', 2),
     ];
     expect(tooMany).toHaveLength(DECK_SIZE);
     const result = validateDeck(tooMany);
@@ -93,29 +97,34 @@ describe('costCurve', () => {
 });
 
 describe('カード別の同名上限', () => {
-  // 反復6 で魔力炉の同名上限の例外を外した（card-pool.test.ts の
-  // 「同名上限に例外を持つカードは無い」も参照）。以下の2本はそれぞれの
-  // 向きを個別に検査する: 魔力炉自身が上限を超えると不正になること、
-  // 魔力炉以外は従来どおり上限に縛られること。
-  it('魔力炉も MAX_COPIES を超えると不正になる（反復6 で例外を外した）', () => {
-    const cards = [
-      ...repeat('reactor', MAX_COPIES + 1),
+  // 反復8 で魔力炉だけ上限を8にした（設計書 §4.1）。以下は3つの向きを個別に検査する:
+  // 魔力炉は8枚まで通り、9枚で不正になること、魔力炉以外は従来どおり3枚までであること。
+  it('魔力炉9枚は上限超過、8枚は通る', () => {
+    const rest = [
       ...repeat('arrow-tower', 3),
       ...repeat('cannon-tower', 3),
-      ...repeat('spike-trap', 2),
+      ...repeat('spike-trap', 3),
+      ...repeat('stone-wall', 3),
     ];
-    expect(cards).toHaveLength(DECK_SIZE);
-    const result = validateDeck(cards);
-    expect(result.isValid).toBe(false);
-    expect(result.errors.some((e) => e.includes('魔力炉'))).toBe(true);
+    const over = [...repeat('reactor', 9), ...rest.slice(0, 11)];
+    expect(over).toHaveLength(DECK_SIZE);
+    const overResult = validateDeck(over);
+    expect(overResult.isValid).toBe(false);
+    expect(overResult.errors.some((e) => e.includes('魔力炉'))).toBe(true);
+
+    const ok = [...repeat('reactor', 8), ...rest];
+    expect(ok).toHaveLength(DECK_SIZE);
+    expect(validateDeck(ok).isValid).toBe(true);
   });
 
   it('魔力炉以外は従来どおり3枚までに制限される', () => {
     const cards = [
       ...repeat('arrow-tower', 4),
-      ...repeat('reactor', 3),
+      ...repeat('reactor', 5),
       ...repeat('cannon-tower', 3),
-      ...repeat('spike-trap', 2),
+      ...repeat('spike-trap', 3),
+      ...repeat('stone-wall', 3),
+      ...repeat('ballista', 2),
     ];
     expect(cards).toHaveLength(DECK_SIZE);
     const result = validateDeck(cards);
@@ -123,8 +132,8 @@ describe('カード別の同名上限', () => {
     expect(result.errors.some((e) => e.includes('弓兵'))).toBe(true);
   });
 
-  it('maxCopiesOf はどのカードも MAX_COPIES を返す（反復6 で魔力炉の例外を外した）', () => {
-    expect(maxCopiesOf('reactor')).toBe(MAX_COPIES);
+  it('maxCopiesOf は魔力炉だけ8、他は MAX_COPIES を返す（反復8）', () => {
+    expect(maxCopiesOf('reactor')).toBe(8);
     expect(maxCopiesOf('arrow-tower')).toBe(MAX_COPIES);
   });
 });
@@ -133,10 +142,12 @@ describe('入手経路の検査（反復6・設計書 §5.5）', () => {
   it('retired なカード（徴発）が混ざると不正で、理由がエラーに出る', () => {
     const cards = [
       'levy',
-      ...repeat('reactor', 3),
+      ...repeat('reactor', 5),
       ...repeat('arrow-tower', 3),
       ...repeat('ballista', 3),
-      ...repeat('cannon-tower', 2),
+      ...repeat('cannon-tower', 3),
+      ...repeat('stone-wall', 3),
+      ...repeat('spike-trap', 2),
     ];
     expect(cards).toHaveLength(DECK_SIZE);
     const result = validateDeck(cards);
@@ -173,7 +184,7 @@ describe('validateRuntimeDeck（反復6・遠征中のデッキ）', () => {
     expect(validateRuntimeDeck(base(DECK_SIZE)).isValid).toBe(true);
   });
 
-  it('強化（+）を含む12枚は通る', () => {
+  it('強化（+）を含む DECK_SIZE 枚は通る', () => {
     const deck = base(DECK_SIZE).map((id) => (id === 'ballista' || id === 'reactor' ? `${id}+` : id));
     expect(deck).toContain('ballista+');
     expect(deck).toContain('reactor+');

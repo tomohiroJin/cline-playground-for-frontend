@@ -13,6 +13,7 @@ import { getCardDefinition, PRESET_DECKS } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
 import { COUNTDOWN_TICKS, createCombatState } from '../domain/combat/combat-state';
 import { STAGES } from '../domain/expedition/stage-pool';
+import { PLAINS_WAVES } from '../domain/combat/waves';
 import { enemyPosition } from '../domain/combat/enemy-position';
 import type { PlayLogEventBody, PlayLogPort } from '../application/ports/play-log-port';
 
@@ -41,21 +42,29 @@ const emberDeckCards = (): string[] => [
   'reactor',
   'reactor',
   'reactor',
+  'reactor',
   'arrow-tower',
   'arrow-tower',
   'arrow-tower',
   'stone-wall',
   'stone-wall',
   'stone-wall',
-  'ballista',
   'cannon-tower',
+  'cannon-tower',
+  'cannon-tower',
+  'ballista',
+  'ballista',
+  'ballista',
+  'spike-trap',
+  'spike-trap',
+  'spike-trap',
 ];
 
 /**
  * 燠火を2基置くための専用デッキ（反復6 最終レビュー指摘 I2 の再発防止用）
  *
  * emberIndex が定数0に固定されていないことを検査するには、2基目
- * （emberIndex: 1）を再点火する経路が要る。シード160 はこのデッキの
+ * （emberIndex: 1）を再点火する経路が要る。シード71 はこのデッキの
  * 初期手札が ['reactor', 'ember-blast', 'ember-blast'] になり、
  * 魔力炉と業火2枚をドローを待たずに揃えられるため採用した
  * （業火はコスト2で初期マナ2枚では1基しか置けず、2基目は魔力炉が
@@ -65,6 +74,7 @@ const auraDeckCards = (): string[] => [
   'reactor',
   'reactor',
   'reactor',
+  'reactor',
   'arrow-tower',
   'arrow-tower',
   'arrow-tower',
@@ -74,6 +84,13 @@ const auraDeckCards = (): string[] => [
   'stone-wall',
   'stone-wall',
   'stone-wall',
+  'ballista',
+  'ballista',
+  'ballista',
+  'cannon-tower',
+  'cannon-tower',
+  'cannon-tower',
+  'spike-trap',
 ];
 
 const twoEmberDeckCards = (): string[] => [
@@ -82,13 +99,21 @@ const twoEmberDeckCards = (): string[] => [
   'reactor',
   'reactor',
   'reactor',
+  'reactor',
   'arrow-tower',
   'arrow-tower',
+  'arrow-tower',
   'stone-wall',
   'stone-wall',
   'stone-wall',
-  'ballista',
   'cannon-tower',
+  'cannon-tower',
+  'cannon-tower',
+  'ballista',
+  'ballista',
+  'ballista',
+  'spike-trap',
+  'spike-trap',
 ];
 
 describe('useAshenRampartGame', () => {
@@ -400,9 +425,9 @@ describe('useAshenRampartGame', () => {
     // 「業火を初期手札に含むシード」を探し直すのは較正に引きずられて脆いため、
     // この検証専用の合法デッキ（業火1枚）を直に渡す。
     // 反復6 で12枚デッキに縮めた際、旧シード3 は初期手札に業火を含まなくなったため
-    // シード59 に差し替えた（この並びの初期手札は ['ballista','stone-wall','ember-blast']）
+    // 反復8 で20枚デッキに戻した際、シード57 に差し替えた（この並びの初期手札は ['ballista','stone-wall','ember-blast']）
     const { result } = renderHook(() =>
-      useAshenRampartGame({ cards: emberDeckCards(), seed: 59, playLog: log })
+      useAshenRampartGame({ cards: emberDeckCards(), seed: 57, playLog: log })
     );
     const emberHandIndex = result.current.state.deck.hand.findIndex((id) => id === 'ember-blast');
     expect(emberHandIndex).toBeGreaterThanOrEqual(0);
@@ -443,18 +468,18 @@ describe('useAshenRampartGame', () => {
 
   describe('反復4: 能力表示（射程リングと能力チップ）', () => {
     /**
-     * emberDeckCards・シード59 の初期手札は ['ballista','stone-wall','ember-blast']
+     * emberDeckCards・シード57 の初期手札は ['ballista','stone-wall','ember-blast']
      * になる（上のテストと同じ組み合わせ）。守り手を1つ置ければよいだけなので、
      * 初期手札に確実に含まれる 'ballista' を使う。
      *
      * 反復6 で12枚デッキに縮めた際、旧シード3 では初期手札に 'ballista' も
-     * 'ember-blast' も含まれなくなったため、両方を含むシード59 に差し替えた。
+     * 'ember-blast' も含まれなくなったため、両方を含むシード59 に差し替え、反復8 の20枚化でさらにシード57 へ差し替えた。
      * 座標 (1,1) は経路外・砦(8,3)でもないため、守り手カードなら
      * 常に置ける（domain/combat/step-tick.ts の canPlaceAt を確認済み）。
      */
     const placeTowerAt1_1 = (log: PlayLogPort & { events: PlayLogEventBody[] }) => {
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: emberDeckCards(), seed: 59, playLog: log })
+        useAshenRampartGame({ cards: emberDeckCards(), seed: 57, playLog: log })
       );
       const towerHandIndex = result.current.state.deck.hand.findIndex((id) => id === 'ballista');
       expect(towerHandIndex).toBeGreaterThanOrEqual(0);
@@ -480,7 +505,7 @@ describe('useAshenRampartGame', () => {
      * （= round(4 × 1.25)）になることを検査する。map を外すと towerEffectiveOf
      * が呼ばれず effective が undefined になるため、この値は取れない。
      *
-     * auraDeckCards・シード2 の初期手札は ['arrow-tower','beacon','reactor']
+     * auraDeckCards・シード9 の初期手札は ['reactor','arrow-tower','beacon']
      * になる（3種を1枚ずつ含む唯一の組み合わせを探索して採用）。初期マナは2
      * だが弓兵(1)+篝火(2)の合計は3必要なので、魔力炉を先に置いて最初のマナ
      * （60 tick 目）を待ってから篝火を置く。
@@ -488,7 +513,7 @@ describe('useAshenRampartGame', () => {
     it('弓兵に篝火が隣接すると、能力表示の実効ダメージが素の値より上がる（修正ラウンド1）', () => {
       const log = createMockPlayLog();
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: auraDeckCards(), seed: 2, playLog: log })
+        useAshenRampartGame({ cards: auraDeckCards(), seed: 9, playLog: log })
       );
 
       const reactorIndex = result.current.state.deck.hand.findIndex((id) => id === 'reactor');
@@ -593,7 +618,7 @@ describe('useAshenRampartGame', () => {
     it('カード選択中に再点火可能な燠火をタップしても再点火せず、能力表示が開く', () => {
       const log = createMockPlayLog();
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: emberDeckCards(), seed: 59, playLog: log })
+        useAshenRampartGame({ cards: emberDeckCards(), seed: 57, playLog: log })
       );
       const emberHandIndex = result.current.state.deck.hand.findIndex((id) => id === 'ember-blast');
       act(() => result.current.selectCard(emberHandIndex));
@@ -621,7 +646,7 @@ describe('useAshenRampartGame', () => {
     it('再点火可能な燠火は能力表示より再点火が優先される。クールダウン中は能力表示が開く（優先順位3・4）', () => {
       const log = createMockPlayLog();
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: emberDeckCards(), seed: 59, playLog: log })
+        useAshenRampartGame({ cards: emberDeckCards(), seed: 57, playLog: log })
       );
       const emberHandIndex = result.current.state.deck.hand.findIndex((id) => id === 'ember-blast');
       expect(emberHandIndex).toBeGreaterThanOrEqual(0);
@@ -1238,9 +1263,9 @@ describe('useAshenRampartGame', () => {
         // `startRunWithDeck` は `validateDeck` でデッキがちょうど DECK_SIZE 枚である
         // ことを強制する（実際に5枚のデッキで試したところ
         // 「デッキが構築規則を満たしていません」で即エラーになることを確認済み）。
-        // 反復6 で DECK_SIZE=12 になったため drawPile は必ず 9 枚
-        // （12 − INITIAL_HAND_SIZE）残り、DRAW_INTERVAL_TICKS=40 のため
-        // 尽きるまで最短でも 360 tick かかる。
+        // 反復8 で DECK_SIZE=20 になったため drawPile は必ず 17 枚
+        // （20 − INITIAL_HAND_SIZE）残り、DRAW_INTERVAL_TICKS=40 のため
+        // 尽きるまで最短でも 680 tick かかる。
         // このテストの無防備な swift デッキ（守り手をほぼ置かない）は
         // tick 440 前後で決着する（実測。魔力炉を1枚置くだけでは前線が
         // 保たない）ため、drawPile が尽きる前に必ず決着してしまい、
@@ -1526,7 +1551,7 @@ describe('useAshenRampartGame', () => {
     it('燠火の再点火が emberIndex 付きで記録される', () => {
       const log = createMockPlayLog();
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: emberDeckCards(), seed: 59, playLog: log })
+        useAshenRampartGame({ cards: emberDeckCards(), seed: 57, playLog: log })
       );
       const emberHandIndex = result.current.state.deck.hand.findIndex(
         (id) => id === 'ember-blast'
@@ -1570,7 +1595,7 @@ describe('useAshenRampartGame', () => {
     it('2基目の燠火（emberIndex 1）の再点火も、その添字のまま記録される（emberIndex が定数0に固定されていないことの検査）', () => {
       const log = createMockPlayLog();
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: twoEmberDeckCards(), seed: 160, playLog: log })
+        useAshenRampartGame({ cards: twoEmberDeckCards(), seed: 71, playLog: log })
       );
 
       // 魔力炉を置く（コスト0。以後マナを生む）
@@ -1678,13 +1703,20 @@ describe('useAshenRampartGame', () => {
     });
 
     it('山札が尽きた瞬間が手札とマナ付きで1度だけ記録される', () => {
-      // swift・seed1 は12枚デッキ（初期手札3枚・山札9枚）で、ドロー間隔は40 tick。
-      // 決着（約700 tick）より十分手前で山札が尽きる。
+      // 20枚デッキの山札は 17 × 40 = 680 tick まで尽きないが、無防備な swift は
+      // それより前（約440 tick）に決着してしまい、尽きる瞬間に到達できない
+      // （反復8 で12枚から戻った）。この検査の主題は「尽きた瞬間を1度だけ記録する」ことで
+      // あってデッキ枚数ではないので、12枚時代と同じ山札9枚の状態を直に渡す。
+      const swiftTwelve = swiftCards().slice(0, 12);
+      const initialState = createCombatState(
+        { hand: swiftTwelve.slice(0, 3), drawPile: swiftTwelve.slice(3), graveyard: [] },
+        PLAINS_WAVES
+      );
       const MAX_DRAW_PILE_ADVANCE_TICKS = 500;
       const DRAW_PILE_ADVANCE_STEP_TICKS = 10;
       const log = createMockPlayLog();
       const { result } = renderHook(() =>
-        useAshenRampartGame({ cards: swiftCards(), seed: 1, playLog: log })
+        useAshenRampartGame({ cards: swiftCards(), seed: 1, playLog: log, initialState })
       );
       for (
         let advanced = 0;

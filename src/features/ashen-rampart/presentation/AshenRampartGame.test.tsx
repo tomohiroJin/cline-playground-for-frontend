@@ -105,22 +105,24 @@ const advanceUntilExpeditionEnds = (): void => {
 };
 
 /**
- * 「魔力炉」3枚＋「石壁」3枚＋「弓兵」3枚＋「弩砲」3枚のカスタムデッキで盤面まで進める
+ * 「魔力炉」5枚＋「石壁」「弓兵」「弩砲」「火砲台」「棘罠」各3枚の20枚カスタムデッキで盤面まで進める
  *
  * 既存プリセット（速攻型・重厚型）はどちらも石壁を含まないため、経路セルへの
  * 守り手配置や射程リングの表示を検証するにはデッキ構築画面でカードを直接組む
- * 必要がある。反復6 で魔力炉の同名上限の例外が外れたため（もう17枚は積めない）、
- * 4種を3枚ずつの DECK_SIZE 枚に組み直した。この枚数構成・並び順・シード3の
+ * 必要がある。反復8 でデッキが20枚に戻ったため、魔力炉5枚＋5種を3枚ずつの
+ * DECK_SIZE 枚に組み直した。この枚数構成・並び順・シード2の
  * 組み合わせでは、シャッフル結果として石壁と弓兵の両方が初期手札3枚のうちに
  * 入ることを事前に確認済み（遠征のステージ1、`startStage` の派生シードで検証）。
  * ドローを待つ必要がない。
  */
-const CUSTOM_DECK_SEED = '3';
+const CUSTOM_DECK_SEED = '2';
 
 const buildCustomDeck = (): void => {
   fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '石壁 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '石壁 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '石壁 を1枚増やす' }));
@@ -130,6 +132,12 @@ const buildCustomDeck = (): void => {
   fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '火砲台 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '火砲台 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '火砲台 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
   fireEvent.change(screen.getByLabelText('シード（空欄なら毎回ランダム）'), {
     target: { value: CUSTOM_DECK_SEED },
   });
@@ -265,7 +273,7 @@ describe('AshenRampartGame', () => {
     submitExpeditionNote();
 
     fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
-    fireEvent.click(screen.getByRole('button', { name: /重厚型 を読み込む/ }));
+    fireEvent.click(screen.getByRole('button', { name: /どっかり型 を読み込む/ }));
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
 
     expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
