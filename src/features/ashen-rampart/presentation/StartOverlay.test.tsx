@@ -26,6 +26,13 @@ describe('StartOverlay', () => {
     expect(screen.queryByText(/琥珀色/)).toBeNull();
   });
 
+  it('マナが城から一定間隔で入ることを説明する（反復8の基本収入）', () => {
+    render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
+    expect(
+      screen.getByText('マナは城から6秒ごとに1ずつ入ります。魔力炉を置くとさらに増えます')
+    ).toBeInTheDocument();
+  });
+
   it('目的が示される', () => {
     render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
     expect(screen.getByText(/砦を守/)).toBeInTheDocument();

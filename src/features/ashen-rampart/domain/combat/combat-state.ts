@@ -201,6 +201,11 @@ export const STAGE_CLEAR_HEAL = 3;
  */
 export const OVERFLOW_LIFE_COST = 1;
 export const MANA_INITIAL = 2;
+/**
+ * 反復8。城は60tick ごとにマナを1生む。魔力炉はその上乗せ。
+ * 基本収入が無いと魔力炉の少ない速攻の構築が安い札すら払えず成立しなかった（較正の探索）。
+ */
+export const BASE_MANA_INTERVAL_TICKS = 60;
 export const DRAW_INTERVAL_TICKS = 40;
 export const PLACE_COOLDOWN_TICKS = 60;
 

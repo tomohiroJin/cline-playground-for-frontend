@@ -22,7 +22,7 @@ import { getEnemySpec, type EnemyAbilityOverrides } from './enemies';
 import { isEnemyFlying } from './enemy-status';
 import { isBlocked, attackersFor } from './blocking';
 import type { BlockContext } from './blocking';
-import { DRAW_INTERVAL_TICKS, PLACE_COOLDOWN_TICKS, OVERFLOW_LIFE_COST } from './combat-state';
+import { DRAW_INTERVAL_TICKS, PLACE_COOLDOWN_TICKS, OVERFLOW_LIFE_COST, BASE_MANA_INTERVAL_TICKS } from './combat-state';
 import type {
   CombatState,
   ActiveEnemy,
@@ -902,7 +902,11 @@ export const stepTick = (
   const { events } = afterActions;
 
   // --- マナ生成 ---
-  const { reactors, mana } = runReactors(afterActions.reactors, afterActions.mana, events);
+  const { reactors, mana: manaAfterReactors } = runReactors(afterActions.reactors, afterActions.mana, events);
+  // 城の基本収入（反復8）。魔力炉の産出とは別に、一定間隔でマナを1生む
+  const baseIncome = tick > 0 && tick % BASE_MANA_INTERVAL_TICKS === 0;
+  if (baseIncome) events.push({ kind: 'mana', amount: 1 });
+  const mana = manaAfterReactors + (baseIncome ? 1 : 0);
 
   // --- 燠火のクールダウン消化 ---
   const embers = decayEmbers(afterActions.embers, afterActions.freshEmberIndices);

@@ -9,6 +9,8 @@ import styled from 'styled-components';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE } from './layout-constants';
 import { HAND_LIMIT } from '../domain/cards/deck';
+import { BASE_MANA_INTERVAL_TICKS } from '../domain/combat/combat-state';
+import { toSeconds } from './card-text';
 
 const Panel = styled.div`
   display: flex;
@@ -61,6 +63,7 @@ export const StartOverlay: React.FC<Props> = ({ preview, onStart }) => (
       <li>スペースキーで一時停止できます。盤面と手札は見られますが、置くことはできません</li>
       <li>手札は{HAND_LIMIT}枚まで。いっぱいのまま引くと札があふれ、ライフを1失います</li>
       <li>いらない札は札の横の「×」で捨てられます（マナは戻りません）</li>
+      <li>マナは城から{toSeconds(BASE_MANA_INTERVAL_TICKS)}秒ごとに1ずつ入ります。魔力炉を置くとさらに増えます</li>
       <li>射程を持つ敵は、経路の脇に置いた守り手も射程内なら壊します</li>
     </List>
     <p>最初の波: {preview}</p>

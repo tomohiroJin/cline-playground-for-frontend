@@ -4,7 +4,7 @@
  * 「排他的な選択」（配置クールダウン）と「代償」（マナ・スロット消費）は
  * 仮説の必要条件そのものであり、ここが緩むと配分が発生しない（設計書 §4.1）。
  */
-import { createCombatState, PLACE_COOLDOWN_TICKS, MANA_INITIAL, COUNTDOWN_TICKS } from './combat-state';
+import { createCombatState, PLACE_COOLDOWN_TICKS, MANA_INITIAL, COUNTDOWN_TICKS, BASE_MANA_INTERVAL_TICKS } from './combat-state';
 import type { CombatState, PlacedUnit, ActiveEnemy } from './combat-state';
 import { stepTick, canPlaceAt, effectiveDamage } from './step-tick';
 import type { WaveDefinition } from './waves';
@@ -168,7 +168,9 @@ describe('カード配置', () => {
     for (let i = 0; i < intervalTicks; i++) {
       state = stepTick(state, [], PLAINS_MAP);
     }
-    expect(state.mana).toBe(manaBefore + manaPerTick);
+    // 反復8: 60 tick の間に城の基本収入が1回（60 tick 目）入るので、魔力炉の産出に1を足す
+    const baseIncome = Math.floor(intervalTicks / BASE_MANA_INTERVAL_TICKS);
+    expect(state.mana).toBe(manaBefore + manaPerTick + baseIncome);
   });
 
   it('置けない場所を指定すると拒否される（砦セルは両レーンの合流点のため唯一の例外）', () => {
@@ -433,7 +435,11 @@ describe('強化した魔力炉・業火は2回目以降も強化した定義を
     const ticks: number[] = state.events.some((e) => e.kind === 'mana') ? [0] : [];
     for (let i = 1; i < steps; i++) {
       state = stepTick(state, [], PLAINS_MAP);
-      if (state.events.some((e) => e.kind === 'mana')) ticks.push(i);
+      // 反復8: 城の基本収入（BASE_MANA_INTERVAL_TICKS ごとに mana イベントを1件）は魔力炉の産出ではないので
+    // 数えから引く。同じ tick に魔力炉が産出していれば、1件余るので残る
+    const manaEvents = state.events.filter((e) => e.kind === 'mana').length;
+    const baseIncome = state.tick % BASE_MANA_INTERVAL_TICKS === 0 ? 1 : 0;
+    if (manaEvents - baseIncome > 0) ticks.push(i);
     }
     return ticks;
   };

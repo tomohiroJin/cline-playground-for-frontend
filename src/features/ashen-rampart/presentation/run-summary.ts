@@ -81,7 +81,7 @@ export interface RunTally {
    * 上振れしていた。
    */
   manualDiscards: number;
-  /** 反復7の判定項目6: マナ収入の合計（初期マナ＋魔力炉の産出） */
+  /** 反復7の判定項目6: マナ収入の合計（初期マナ＋城の基本収入＋魔力炉の産出） */
   manaIncomeTotal: number;
   /**
    * 反復7の判定項目6: 最後に札を出した tick が終わった時点でのマナ

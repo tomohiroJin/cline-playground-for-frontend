@@ -53,7 +53,7 @@ export interface CalibrationTally {
   leakTicks: number[];
   /** 最後に札を出した tick。0 は一度も出していない（run-summary の `lastPlayTick` と同じ定義） */
   lastPlayTick: number;
-  /** マナ収入の合計（初期マナ＋魔力炉の産出。run-summary の `manaIncomeTotal` と同じ定義） */
+  /** マナ収入の合計（初期マナ＋城の基本収入＋魔力炉の産出。run-summary の `manaIncomeTotal` と同じ定義） */
   manaIncomeTotal: number;
   /** 最後に札を出した tick が終わった時点のマナ（run-summary の `lastPlayMana` と同じ定義） */
   lastPlayMana: number;
