@@ -4,8 +4,8 @@
  * 本番の6ステージ。各層2本で、遠征は各層から1本ずつ抽選する（stage-draw.ts）。
  * マップは domain/board/stage-maps.ts、台本はここに置く。
  *
- * - 難度の土台のうち総HP・レーン数は層ごとに単調に増える（stage-difficulty.test.ts）。
- *   時間圧は単調性から外した（反復8）。各層は rush（序盤から速い）と late（後半に重い）を
+ * - 難度の土台のうちレーン数は層ごとに単調に増える（stage-difficulty.test.ts）。
+ *   総HP と時間圧は単調性から外した（反復8。層の順序は較正ゲート K3 で確かめる）。各層は rush（序盤から速い）と late（後半に重い）を
  *   1本ずつ持ち、型は前半割合・最後の波割合で裏付ける（設計書 §4.3）
  * - 台本の数値は暫定（反復8 の較正で動かしてよい）
  * - 各層の並び（a→b）は反復6 の暫定ステージと同じ添字にしてある。
@@ -41,7 +41,7 @@ const spawn = (enemyId: string, count: number, laneIndex: number, spawnIntervalT
 const narrowsWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 2, 0)] },
   { startTick: 220, entries: [spawn('grunt', 3, 0)] },
-  { startTick: 400, entries: [spawn('brute', 2, 0), spawn('grunt', 3, 0)] },
+  { startTick: 400, entries: [spawn('brute', 4, 0), spawn('grunt', 6, 0)] },
 ];
 
 /** 層1 涸れ沢（rush）: 0=北・1=南。序盤から群れと俊足が来て、最後は軽い */
@@ -56,22 +56,22 @@ const dryCreekWaves: WaveDefinition[] = [
 const quarryWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 3, 0)] },
   { startTick: 200, entries: [spawn('swarm', 6, 1), spawn('grunt', 2, 0)] },
-  { startTick: 380, entries: [spawn('warden', 4, 0), spawn('brute', 2, 1), spawn('grunt', 4, 1)] },
+  { startTick: 380, entries: [spawn('warden', 8, 0), spawn('brute', 4, 1), spawn('grunt', 8, 1)] },
 ];
 
 /** 層2 鴉の谷（rush）: 0=北・1=南（(4,3)〜(8,3) を共有）。序盤から鴉と癒し手が来る */
 const ravenValleyWaves: WaveDefinition[] = [
-  { startTick: 0, entries: [spawn('runner', 5, 0), spawn('raven', 4, 1)] },
-  { startTick: 80, entries: [spawn('swarm', 12, 1), spawn('raven', 4, 0)] },
-  { startTick: 160, entries: [spawn('grunt', 5, 0), spawn('runner', 4, 1), spawn('mender', 2, 1)] },
+  { startTick: 0, entries: [spawn('runner', 4, 0), spawn('raven', 3, 1)] },
+  { startTick: 80, entries: [spawn('swarm', 8, 1), spawn('raven', 3, 0)] },
+  { startTick: 160, entries: [spawn('grunt', 4, 0), spawn('runner', 3, 1), spawn('mender', 1, 1)] },
   { startTick: 380, entries: [spawn('raven', 4, 0), spawn('grunt', 2, 1)] },
 ];
 
 /** 層3 城下（rush）: 0=北・1=中・2=南。3レーンを序盤から同時に見る */
 const castleTownWaves: WaveDefinition[] = [
-  { startTick: 0, entries: [spawn('runner', 4, 0), spawn('swarm', 10, 2)] },
-  { startTick: 60, entries: [spawn('grunt', 4, 1), spawn('raven', 4, 0)] },
-  { startTick: 140, entries: [spawn('swarm', 12, 2), spawn('runner', 4, 1), spawn('mender', 2, 1)] },
+  { startTick: 0, entries: [spawn('runner', 2, 0), spawn('swarm', 6, 2)] },
+  { startTick: 60, entries: [spawn('grunt', 2, 1), spawn('raven', 2, 0)] },
+  { startTick: 140, entries: [spawn('swarm', 7, 2), spawn('runner', 2, 1), spawn('mender', 1, 1)] },
   { startTick: 360, entries: [spawn('brute', 2, 1), spawn('raven', 3, 0), spawn('warden', 2, 1)] },
 ];
 
@@ -81,7 +81,7 @@ const ashHillWaves: WaveDefinition[] = [
   { startTick: 200, entries: [spawn('swarm', 8, 1), spawn('grunt', 2, 0)] },
   {
     startTick: 380,
-    entries: [spawn('brute', 3, 0), spawn('warden', 3, 1), spawn('mender', 2, 1), spawn('grunt', 4, 0)],
+    entries: [spawn('brute', 6, 0), spawn('warden', 6, 1), spawn('mender', 4, 1), spawn('grunt', 8, 0)],
   },
 ];
 

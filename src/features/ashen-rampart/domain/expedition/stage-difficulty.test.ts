@@ -94,12 +94,12 @@ describe('laneCountOf', () => {
 
 describe('本番6ステージの難度の土台（反復8 の台本。時間圧は実装後の計算値を固定）', () => {
   const EXPECTED: Record<string, { totalHp: number; timePressure: number; lanes: number }> = {
-    narrows: { totalHp: 280, timePressure: 180, lanes: 1 },
+    narrows: { totalHp: 460, timePressure: 360, lanes: 1 },
     'dry-creek': { totalHp: 260, timePressure: 184, lanes: 2 },
-    quarry: { totalHp: 528, timePressure: 380, lanes: 2 },
-    'raven-valley': { totalHp: 572, timePressure: 304, lanes: 2 },
-    'castle-town': { totalHp: 710, timePressure: 324, lanes: 3 },
-    'ash-hill': { totalHp: 595, timePressure: 431, lanes: 2 },
+    quarry: { totalHp: 908, timePressure: 760, lanes: 2 },
+    'raven-valley': { totalHp: 446, timePressure: 226, lanes: 2 },
+    'castle-town': { totalHp: 500, timePressure: 258, lanes: 3 },
+    'ash-hill': { totalHp: 1026, timePressure: 862, lanes: 2 },
   };
 
   it.each(STAGES.map((s) => [s.id, s] as const))('%s の総HP・時間圧・レーン数が表と一致する', (id, stage) => {
@@ -112,10 +112,10 @@ describe('本番6ステージの難度の土台（反復8 の台本。時間圧�
 });
 
 describe('難度の土台は層ごとに単調に増える（親設計書 §5.1）', () => {
-  // 時間圧は外した（反復8 設計書 §4.3）。rush（序盤から速い）と late（後半に重い）を
+  // 時間圧は外した（反復8 設計書 §4.3）。総HP の行も外した（反復8: 序盤から速い面は少ない総HP でも
+  // 難しく、総HP は難しさの物差しにならない。層の順序は較正ゲート K3（勝率）で確かめる）。rush（序盤から速い）と late（後半に重い）を
   // 層の中で1本ずつ置くため、時間圧は層をまたいで単調に増えなくなる
   const MEASURES: ReadonlyArray<readonly [string, (stage: StageDefinition) => number]> = [
-    ['総HP', (s) => totalEnemyHp(s.waves)],
     ['レーン数', (s) => laneCountOf(s.map)],
   ];
   const valuesOf = (tier: StageTier, measure: (stage: StageDefinition) => number): number[] =>
