@@ -1,4 +1,11 @@
-import { TIME_PRESSURE_WINDOW_TICKS, laneCountOf, timePressureOf } from './stage-difficulty';
+import {
+  EARLY_WINDOW_TICKS,
+  TIME_PRESSURE_WINDOW_TICKS,
+  earlyHpShareOf,
+  lastWaveHpShareOf,
+  laneCountOf,
+  timePressureOf,
+} from './stage-difficulty';
 import { STAGES, stagesOfTier } from './stage-pool';
 import { totalEnemyHp, type WaveDefinition } from '../combat/waves';
 import { PLAINS_MAP } from '../board/stage-map';
@@ -85,14 +92,14 @@ describe('laneCountOf', () => {
   });
 });
 
-describe('本番6ステージの難度の土台（設計書 §6 の表）', () => {
+describe('本番6ステージの難度の土台（反復8 の台本。時間圧は実装後の計算値を固定）', () => {
   const EXPECTED: Record<string, { totalHp: number; timePressure: number; lanes: number }> = {
-    narrows: { totalHp: 244, timePressure: 100, lanes: 1 },
-    'dry-creek': { totalHp: 192, timePressure: 88, lanes: 2 },
-    quarry: { totalHp: 524, timePressure: 289, lanes: 2 },
-    'raven-valley': { totalHp: 504, timePressure: 272, lanes: 2 },
-    'castle-town': { totalHp: 530, timePressure: 342, lanes: 3 },
-    'ash-hill': { totalHp: 560, timePressure: 318, lanes: 2 },
+    narrows: { totalHp: 280, timePressure: 180, lanes: 1 },
+    'dry-creek': { totalHp: 260, timePressure: 184, lanes: 2 },
+    quarry: { totalHp: 528, timePressure: 380, lanes: 2 },
+    'raven-valley': { totalHp: 572, timePressure: 304, lanes: 2 },
+    'castle-town': { totalHp: 710, timePressure: 324, lanes: 3 },
+    'ash-hill': { totalHp: 595, timePressure: 431, lanes: 2 },
   };
 
   it.each(STAGES.map((s) => [s.id, s] as const))('%s の総HP・時間圧・レーン数が表と一致する', (id, stage) => {
@@ -105,9 +112,10 @@ describe('本番6ステージの難度の土台（設計書 §6 の表）', () =
 });
 
 describe('難度の土台は層ごとに単調に増える（親設計書 §5.1）', () => {
+  // 時間圧は外した（反復8 設計書 §4.3）。rush（序盤から速い）と late（後半に重い）を
+  // 層の中で1本ずつ置くため、時間圧は層をまたいで単調に増えなくなる
   const MEASURES: ReadonlyArray<readonly [string, (stage: StageDefinition) => number]> = [
     ['総HP', (s) => totalEnemyHp(s.waves)],
-    ['時間圧', (s) => timePressureOf(s.waves)],
     ['レーン数', (s) => laneCountOf(s.map)],
   ];
   const valuesOf = (tier: StageTier, measure: (stage: StageDefinition) => number): number[] =>
@@ -122,4 +130,47 @@ describe('難度の土台は層ごとに単調に増える（親設計書 §5.1�
       expect(Math.min(...current)).toBeGreaterThanOrEqual(Math.max(...previous));
     });
   });
+});
+
+describe('earlyHpShareOf / lastWaveHpShareOf', () => {
+  // grunt(20)×2 を 0、brute(60)×1 を 300 → 総HP 100
+  const waves: WaveDefinition[] = [
+    { startTick: 0, entries: [{ enemyId: 'grunt', count: 2, spawnIntervalTicks: 8, laneIndex: 0 }] },
+    { startTick: 300, entries: [{ enemyId: 'brute', count: 1, spawnIntervalTicks: 1, laneIndex: 0 }] },
+  ];
+  it('前半の窓は 200 tick', () => {
+    expect(EARLY_WINDOW_TICKS).toBe(200);
+  });
+  it('前半割合: startTick < 200 の波の HP ÷ 総HP', () => {
+    expect(earlyHpShareOf(waves)).toBeCloseTo(0.4);
+  });
+  it('startTick がちょうど 200 の波は前半に含めない', () => {
+    const edge: WaveDefinition[] = [
+      { startTick: 199, entries: [{ enemyId: 'grunt', count: 1, spawnIntervalTicks: 1, laneIndex: 0 }] },
+      { startTick: 200, entries: [{ enemyId: 'grunt', count: 1, spawnIntervalTicks: 1, laneIndex: 0 }] },
+    ];
+    expect(earlyHpShareOf(edge)).toBeCloseTo(0.5);
+  });
+  it('最後の波割合: 最後の波の HP ÷ 総HP', () => {
+    expect(lastWaveHpShareOf(waves)).toBeCloseTo(0.6);
+  });
+  it('空なら 0', () => {
+    expect(earlyHpShareOf([])).toBe(0);
+    expect(lastWaveHpShareOf([])).toBe(0);
+  });
+});
+
+describe('ステージの型の裏付け（反復8 設計書 §4.3）', () => {
+  it.each([1, 2, 3] as const)('層%i は rush 1本・late 1本', (tier) => {
+    expect(stagesOfTier(tier).map((s) => s.tempo).sort()).toEqual(['late', 'rush']);
+  });
+  it.each([1, 2, 3] as const)(
+    '層%i: rush の前半割合 > late の前半割合、late の最後の波割合 > rush の最後の波割合',
+    (tier) => {
+      const rush = stagesOfTier(tier).find((s) => s.tempo === 'rush')!;
+      const late = stagesOfTier(tier).find((s) => s.tempo === 'late')!;
+      expect(earlyHpShareOf(rush.waves)).toBeGreaterThan(earlyHpShareOf(late.waves));
+      expect(lastWaveHpShareOf(late.waves)).toBeGreaterThan(lastWaveHpShareOf(rush.waves));
+    }
+  );
 });

@@ -41,17 +41,17 @@ describe('nextWavePreview', () => {
   describe('レーン名はマップの laneNames から引く（段階3・設計書 §7）', () => {
     it('1レーンの隘路では「西」を出す', () => {
       const narrows = stageOf('narrows');
-      expect(nextWavePreview({ waves: narrows.waves, tick: -1 }, narrows.map.laneNames)).toBe('西 雑兵3');
-      expect(nextWavePreview({ waves: narrows.waves, tick: 0 }, narrows.map.laneNames)).toBe('西 雑兵2 重装1');
+      expect(nextWavePreview({ waves: narrows.waves, tick: -1 }, narrows.map.laneNames)).toBe('西 雑兵2');
+      expect(nextWavePreview({ waves: narrows.waves, tick: 0 }, narrows.map.laneNames)).toBe('西 雑兵3');
     });
 
-    it('3レーンの城下では中のレーンの敵を「中」で出す', () => {
+    it('3レーンの城下では中のレーンの敵を「中」・南のレーンの敵を「南」で出す', () => {
       const castleTown = stageOf('castle-town');
       const lanes = castleTown.map.laneNames;
-      expect(nextWavePreview({ waves: castleTown.waves, tick: -1 }, lanes)).toBe('中 雑兵3');
-      expect(nextWavePreview({ waves: castleTown.waves, tick: 0 }, lanes)).toBe('北 群れ10 / 南 鴉3');
-      expect(nextWavePreview({ waves: castleTown.waves, tick: 160 }, lanes)).toBe(
-        '北 鴉6 / 中 盾衛2 癒し手2 / 南 重装2'
+      expect(nextWavePreview({ waves: castleTown.waves, tick: -1 }, lanes)).toBe('北 俊足4 / 南 群れ10');
+      expect(nextWavePreview({ waves: castleTown.waves, tick: 0 }, lanes)).toBe('北 鴉4 / 中 雑兵4');
+      expect(nextWavePreview({ waves: castleTown.waves, tick: 140 }, lanes)).toBe(
+        '北 鴉3 / 中 重装2 盾衛2'
       );
     });
 

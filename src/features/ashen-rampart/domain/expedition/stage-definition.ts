@@ -28,10 +28,24 @@ export type StageTier = 1 | 2 | 3;
 export type { DemandAxis };
 export { DEMAND_AXES, BLOCK_HP_THRESHOLD, HEAVY_HIT_DAMAGE_THRESHOLD } from '../cards/axis-of-card';
 
+/**
+ * ステージの型（反復8 設計書 §4.3）
+ * - rush: 序盤から速い（前半に HP が集中し、最後の波は軽い）
+ * - late: 後半に重い（最後の波に HP が集中する）
+ */
+export type StageTempo = 'rush' | 'late';
+
+/** 画面に出す型の文言 */
+export const STAGE_TEMPO_LABEL: Readonly<Record<StageTempo, string>> = {
+  rush: '序盤から速い',
+  late: '後半に重い',
+};
+
 export interface StageDefinition {
   id: string;
   name: string;
   tier: StageTier;
+  tempo: StageTempo;
   map: StageMap;
   waves: readonly WaveDefinition[];
 }
