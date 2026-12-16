@@ -160,7 +160,10 @@ describe('runCounterfactual（台本を新敵の入らない版に固定した�
     // 強化を「働かなくなる」版に差し替えた上で、実測で要因が `!noExtraOffers` だと
     // 確認したシード（2026-12-05 に [5, 6, 7, 34, 39] を選び、段階3 で獲得戦略を無作為に
     // 替えたので 2026-12-06 に選び直した。6・34 は前提を外れたので 2・4 に替えた）
-    const confoundedSeeds = [2, 4, 5, 12, 18];
+    // 反復8（2026-12-17）: 城の基本収入（BASE_MANA_INTERVAL_TICKS）で経済が変わり前提が崩れたため、
+    // デッキは同じまま、同じ条件（実ランがステージ2 までに敗北・提示が1回・再生で提示が増える）を
+    // 満たすシードを 1〜60 から探し直した（該当: 12, 20, 28, 35, 38, 41, 44, 50, 60）
+    const confoundedSeeds = [12, 20, 28, 35, 38];
     confoundedSeeds.forEach((seed) => {
       const pair = runCounterfactual({
         ...base, initialDeck: heavy, seed, acquire: seededRandomAcquire(seed),
