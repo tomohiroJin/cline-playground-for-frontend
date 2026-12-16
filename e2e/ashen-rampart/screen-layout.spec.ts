@@ -196,9 +196,9 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await expectBattleVisible(page);
 
     await page.getByRole('button', { name: /弩砲 コスト2/ }).click(); // 選択を外す
-    // 層1（このシードは隘路）の最初の波は雑兵3（西・間隔10）。秒読みの 90 tick の後に出て、
-    // 無配置なら tick 130 で3体とも道の上にいる（9マスの道を約80 tick で進み、砦の前に留まって打つ。
-    // 段階3 で暫定ステージから変わったので測り直した。2026-12-06）
+    // 層1（このシードは隘路）の最初の波は雑兵2（西）。秒読みの 90 tick の後に出て、
+    // 無配置なら tick 130 で道の上にいる（9マスの道を約80 tick で進む。反復8 で台本が変わった。
+    // 雑兵が盤面にいることはコントローラが E2E で確かめる）
     await advanceTicks(page, 130);
     await clickEnemyOnBoard(page, '雑兵');
     await expect(page.getByTestId('enemy-inspect-panel')).toBeVisible();

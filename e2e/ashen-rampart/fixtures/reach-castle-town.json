@@ -1,66 +1,20 @@
 {
   "deck": {
-    "魔力炉": 3,
+    "魔力炉": 5,
     "石壁": 3,
     "弩砲": 3,
     "篝火": 1,
     "鍛冶場": 1,
-    "火砲台": 1
+    "火砲台": 3,
+    "弓兵": 3,
+    "棘罠": 1
   },
-  "seed": "2",
+  "seed": "24",
   "stages": [
     {
       "actions": [
         {
           "tick": 0,
-          "cardName": "鍛冶場",
-          "cell": {
-            "x": 3,
-            "y": 2
-          }
-        },
-        {
-          "tick": 40,
-          "cardName": "石壁",
-          "cell": {
-            "x": 0,
-            "y": 3
-          }
-        },
-        {
-          "tick": 80,
-          "cardName": "魔力炉",
-          "cell": {
-            "x": 0,
-            "y": 0
-          }
-        },
-        {
-          "tick": 140,
-          "cardName": "石壁",
-          "cell": {
-            "x": 1,
-            "y": 3
-          }
-        },
-        {
-          "tick": 200,
-          "cardName": "石壁",
-          "cell": {
-            "x": 2,
-            "y": 3
-          }
-        },
-        {
-          "tick": 201,
-          "cardName": "魔力炉",
-          "cell": {
-            "x": 1,
-            "y": 0
-          }
-        },
-        {
-          "tick": 261,
           "cardName": "篝火",
           "cell": {
             "x": 1,
@@ -68,7 +22,63 @@
           }
         },
         {
-          "tick": 280,
+          "tick": 1,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "tick": 60,
+          "cardName": "弓兵",
+          "cell": {
+            "x": 0,
+            "y": 3
+          }
+        },
+        {
+          "tick": 61,
+          "cardName": "棘罠",
+          "cell": {
+            "x": 1,
+            "y": 3
+          }
+        },
+        {
+          "tick": 80,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        {
+          "tick": 120,
+          "cardName": "弓兵",
+          "cell": {
+            "x": 0,
+            "y": 3
+          }
+        },
+        {
+          "tick": 180,
+          "cardName": "火砲台",
+          "cell": {
+            "x": 2,
+            "y": 3
+          }
+        },
+        {
+          "tick": 200,
+          "cardName": "石壁",
+          "cell": {
+            "x": 3,
+            "y": 3
+          }
+        },
+        {
+          "tick": 240,
           "cardName": "魔力炉",
           "cell": {
             "x": 2,
@@ -76,7 +86,15 @@
           }
         },
         {
-          "tick": 321,
+          "tick": 280,
+          "cardName": "石壁",
+          "cell": {
+            "x": 4,
+            "y": 3
+          }
+        },
+        {
+          "tick": 320,
           "cardName": "弩砲",
           "cell": {
             "x": 2,
@@ -84,8 +102,8 @@
           }
         },
         {
-          "tick": 380,
-          "cardName": "弩砲",
+          "tick": 360,
+          "cardName": "弓兵",
           "cell": {
             "x": 0,
             "y": 3
@@ -93,18 +111,50 @@
         },
         {
           "tick": 400,
-          "cardName": "弩砲",
+          "cardName": "石壁",
           "cell": {
-            "x": 1,
+            "x": 5,
             "y": 3
           }
         },
         {
-          "tick": 460,
+          "tick": 440,
           "cardName": "火砲台",
           "cell": {
-            "x": 3,
+            "x": 6,
             "y": 3
+          }
+        },
+        {
+          "tick": 480,
+          "cardName": "弩砲",
+          "cell": {
+            "x": 7,
+            "y": 3
+          }
+        },
+        {
+          "tick": 520,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 3,
+            "y": 0
+          }
+        },
+        {
+          "tick": 560,
+          "cardName": "鍛冶場",
+          "cell": {
+            "x": 3,
+            "y": 2
+          }
+        },
+        {
+          "tick": 600,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 4,
+            "y": 0
           }
         }
       ],
@@ -114,30 +164,62 @@
       "actions": [
         {
           "tick": 0,
-          "cardName": "弩砲+",
+          "cardName": "篝火",
           "cell": {
             "x": 0,
             "y": 1
           }
         },
         {
-          "tick": 120,
-          "cardName": "魔力炉",
+          "tick": 60,
+          "cardName": "弓兵",
           "cell": {
-            "x": 0,
-            "y": 0
+            "x": 1,
+            "y": 1
+          }
+        },
+        {
+          "tick": 120,
+          "cardName": "棘罠",
+          "cell": {
+            "x": 2,
+            "y": 1
           }
         },
         {
           "tick": 180,
           "cardName": "石壁",
           "cell": {
-            "x": 1,
-            "y": 1
+            "x": 2,
+            "y": 5
           }
         },
         {
-          "tick": 181,
+          "tick": 200,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "tick": 240,
+          "cardName": "弓兵",
+          "cell": {
+            "x": 4,
+            "y": 3
+          }
+        },
+        {
+          "tick": 260,
+          "cardName": "石壁",
+          "cell": {
+            "x": 3,
+            "y": 5
+          }
+        },
+        {
+          "tick": 280,
           "cardName": "魔力炉",
           "cell": {
             "x": 1,
@@ -145,39 +227,15 @@
           }
         },
         {
-          "tick": 240,
-          "cardName": "鍛冶場",
-          "cell": {
-            "x": 2,
-            "y": 1
-          }
-        },
-        {
-          "tick": 241,
-          "cardName": "石壁",
-          "cell": {
-            "x": 3,
-            "y": 1
-          }
-        },
-        {
-          "tick": 300,
-          "cardName": "石壁",
-          "cell": {
-            "x": 4,
-            "y": 3
-          }
-        },
-        {
-          "tick": 360,
-          "cardName": "篝火",
+          "tick": 320,
+          "cardName": "弩砲+",
           "cell": {
             "x": 5,
             "y": 3
           }
         },
         {
-          "tick": 361,
+          "tick": 341,
           "cardName": "魔力炉",
           "cell": {
             "x": 2,
@@ -185,27 +243,75 @@
           }
         },
         {
-          "tick": 420,
-          "cardName": "弩砲+",
-          "cell": {
-            "x": 4,
-            "y": 3
-          }
-        },
-        {
-          "tick": 421,
-          "cardName": "弩砲+",
+          "tick": 380,
+          "cardName": "火砲台",
           "cell": {
             "x": 6,
             "y": 3
           }
         },
         {
-          "tick": 481,
-          "cardName": "火砲台",
+          "tick": 401,
+          "cardName": "弩砲+",
+          "cell": {
+            "x": 7,
+            "y": 3
+          }
+        },
+        {
+          "tick": 402,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 3,
+            "y": 0
+          }
+        },
+        {
+          "tick": 440,
+          "cardName": "弓兵",
+          "cell": {
+            "x": 4,
+            "y": 4
+          }
+        },
+        {
+          "tick": 480,
+          "cardName": "石壁",
+          "cell": {
+            "x": 4,
+            "y": 5
+          }
+        },
+        {
+          "tick": 520,
+          "cardName": "鍛冶場",
           "cell": {
             "x": 0,
-            "y": 1
+            "y": 5
+          }
+        },
+        {
+          "tick": 560,
+          "cardName": "弩砲+",
+          "cell": {
+            "x": 1,
+            "y": 5
+          }
+        },
+        {
+          "tick": 600,
+          "cardName": "魔力炉",
+          "cell": {
+            "x": 4,
+            "y": 0
+          }
+        },
+        {
+          "tick": 640,
+          "cardName": "火砲台",
+          "cell": {
+            "x": 2,
+            "y": 5
           }
         }
       ],
@@ -216,7 +322,7 @@
     "x": 2,
     "y": 2
   },
-  "upgradedBallistaTick": 280,
+  "upgradedBallistaTick": 400,
   "upgradedCannonInHandTick": 0,
   "stageIds": [
     "narrows",

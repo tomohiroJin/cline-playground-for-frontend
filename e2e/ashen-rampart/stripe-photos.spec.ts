@@ -6,7 +6,7 @@
  * 「薄く」の (b) は製品に入れず、撮るときだけ定数を書き換えたビルドで ASHEN_STRIPE_VARIANT=b として撮る。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { advanceTicks, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
+import { advanceTicks, DECK_20_GENERIC, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
 test.skip(true, 'Task 4c で説明の行（参照する testid stripe-legend）を消した。段階3 でステージも変わった（撮り直さない）。Task 4b の画像の作り方の記録として残す');
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
@@ -38,7 +38,7 @@ const ballista = (page: Page): Locator =>
 
 test('弩砲を選んだ盤面と説明の行、射程内に置いた弩砲の能力表示を撮る', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await startExpedition(page, { deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 }, seed: DRY_CREEK_SEED, installClock: true });
+  await startExpedition(page, { deck: DECK_20_GENERIC, seed: DRY_CREEK_SEED, installClock: true });
   expect(await waitForCardInHand(page, '弩砲', 30)).toBe(true);
 
   await ballista(page).click();

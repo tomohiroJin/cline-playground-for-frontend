@@ -23,7 +23,7 @@ const openDeckWithRushPreset = async (page: Page): Promise<void> => {
   await preset.click();
 };
 
-/** 札の一覧の最後の札（13種の最後） */
+/** 札の一覧の最後の札（構築で選べる16種の最後） */
 const lastCardOf = (page: Page) => page.getByTestId('deck-card-list').getByRole('group').last();
 
 /** 画面の入りの演出（暗転からのフェード）の途中を撮らないよう、アニメーションを終わらせて撮る */
@@ -64,7 +64,7 @@ test.describe('1366×657（帯が札の一覧の下の段を覆う高さ）', ()
     const lastBox = await last.boundingBox();
     const footerAfter = await footer.boundingBox();
     expect(lastBox && footerAfter && lastBox.y + lastBox.height <= footerAfter.y).toBe(true);
-    // 押せる（＋で1枚足すと 13 枚になり、− で戻せる）
+    // 押せる（＋で1枚足すと 21 枚（速攻型は20枚）になり、− で戻せる）
     await expectClickable(add);
     await add.click();
     await expectClickable(remove);

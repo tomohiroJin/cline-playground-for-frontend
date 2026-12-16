@@ -15,7 +15,25 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 export const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
-export const WIDEST_HAND_SEED = '748559145';
+/**
+ * 手札の幅が最悪になるシード。速攻型（反復8 の20枚版）でこのシードの開始手札が
+ * 弩砲・徹甲弩・火砲台の塔3枚になり、層1 が隘路になる（2026-12-17 に jest で探した最小の候補。
+ * 層1 を無配置で進めた敗北は tick 400、弩砲を (4,1) に置いても tick 160 にライフが減る）。
+ * 反復7 の値 748559145 は12枚デッキ・旧台本の値で使えない
+ */
+export const WIDEST_HAND_SEED = '732';
+/**
+ * シード欄のラベル（presentation/SeedField.tsx の SEED_LABEL と同じ文言。e2e は src を import しないので写す）。
+ * 反復8 で欄はマウント時に新しいシードが入った状態で始まる（空欄ではない）
+ */
+export const SEED_LABEL = 'シード（変えると戦うステージが変わる）';
+/**
+ * 20枚の汎用デッキ（反復8。DECK_SIZE=20・魔力炉は8枚まで・同名3枚まで）。
+ * 弩砲・棘罠・石壁・弓兵・火砲台を持つ。撮影系の spec が12枚で組んでいたものの置き換え
+ */
+export const DECK_20_GENERIC: Record<string, number> = {
+  弩砲: 3, 魔力炉: 5, 棘罠: 3, 石壁: 3, 弓兵: 3, 火砲台: 3,
+};
 const CLOCK_START = new Date('2026-01-01T00:00:00Z');
 /** 止める時刻はページの今の時刻からの差にする（固定の時刻だと goto が長引いたとき「過去へは進めない」で落ちる） */
 const CLOCK_PAUSE_AFTER_MS = 1_000;
@@ -124,7 +142,7 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
     }
   }
   if (options.seed !== undefined) {
-    await page.getByLabel('シード（空欄なら毎回ランダム）').fill(options.seed);
+    await page.getByLabel(SEED_LABEL).fill(options.seed);
   }
   if (options.scrollDeckToBottom) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
