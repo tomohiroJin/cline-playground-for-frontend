@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - `DECK_SIZE = 20`。魔力炉 `reactor` の同名上限 `maxCopies: 8`。ほかの札は `MAX_COPIES = 3` のまま
-- 手札上限 5・ドロー間隔 40 tick・配置の間合い 60 tick・初期マナ 2 は変えない
+- 手札上限 5・ドロー間隔 40 tick・配置の間合い 60 tick（**魔力炉だけに掛かる**。`step-tick.ts:356-358`）・初期マナ 2 は変えない
 - 新しい `CardType`・能力を足さない。重い札は `type: 'tower'` の数値だけで作る
 - 6ステージの id・名前・マップ・層の中の並び順（`STAGES` の順）は変えない。`waves` だけ書き直す
 - 型の表示文言: `rush` →「序盤から速い」、`late` →「後半に重い」
@@ -21,6 +21,8 @@
 - `any` 禁止、コメントは日本語、テストは対象と同じディレクトリに `*.test.ts(x)`
 - **重いテストはサブエージェントが回さない。** `npm test` / `npm run ci` / `npx jest src/features/ashen-rampart`（全体）/ `domain/combat` 全体 / `ASHEN_RAMPART_*` 付きの測定 / E2E はコントローラが回す。サブエージェントはタスクに名指しした単一ファイルのテストだけを回す。詰まったら待ちループに入らず `BLOCKED` で報告する
 - コミットは Conventional Commits・日本語。トレーラーは実際に作業したモデルの名義
+- **型を変えたタスクは `npm run typecheck` を回す**（軽い。サブエージェントが回してよい）。jest（SWC）は型を見ない
+- 計画の検証（2026-12-17・確信度60以上 16件）を反映済み。既存テストの不変条件を変えるときは、変える理由をテストのコメントに書く
 
 ## Review Focus
 
@@ -46,7 +48,10 @@
 - Modify: `src/features/ashen-rampart/domain/cards/card-pool.ts`（`CARDS` の末尾、`levy` の前）
 - Modify: `src/features/ashen-rampart/presentation/art/card-art.tsx`（`CARD_ART` に3件）
 - Modify: `src/features/ashen-rampart/presentation/card-text.ts`（`WEAKNESS` に3件）
-- Test: `src/features/ashen-rampart/domain/cards/card-pool.test.ts`
+- Test: `src/features/ashen-rampart/domain/cards/card-pool.test.ts`・`presentation/CardArt.test.tsx`
+
+**既存の不変条件で更新するもの（検証で判明）:** `card-pool.test.ts:28,332,368` と `CardArt.test.tsx:85` の「14種」→「17種」／`:120`「飛行に当たる塔は弩砲と徹甲弩だけ」→ 攻城弩・城塞を足す／`:125`「範囲は火砲台と投石機だけ」→ 大筒を足す。
+**守る不変条件:** `:150-159`「HPと攻撃力の逆相関（最も硬い札は攻撃しない）」は設計の不変条件として**守る**。城塞の HP を 50（石壁 60 未満）にしたのはこのため。初期値で逆相関の検査が落ちたら数値を勝手に変えず `BLOCKED` で報告する
 
 **Interfaces:**
 - Produces: 札 id `siege-bow`・`great-cannon`・`citadel`（`BUILDABLE_CARD_IDS` に入る）。強化版 `siege-bow+` 等は既存の自動生成で出る
@@ -56,8 +61,8 @@
 | id | name | cost | hp | range | damage | cooldownTicks | splashRadius | hitsFlying | description |
 |---|---|---|---|---|---|---|---|---|---|
 | `siege-bow` | 攻城弩 | 6 | 20 | 3.2 | 36 | 20 | 0 | true | 遠くの一体を重い矢で射抜く。飛行も撃てる。 |
-| `great-cannon` | 大筒 | 7 | 24 | 2.4 | 20 | 18 | 1.6 | false | 広く焼き払う。飛行には当たらない。 |
-| `citadel` | 城塞 | 8 | 120 | 2.0 | 8 | 4 | 0 | true | 硬く、絶え間なく撃つ。置けば一帯を支える。 |
+| `great-cannon` | 大筒 | 7 | 24 | 2.4 | 28 | 18 | 1.6 | false | 広く焼き払う。飛行には当たらない。 |
+| `citadel` | 城塞 | 8 | 50 | 2.0 | 8 | 4 | 0 | true | 硬く、絶え間なく撃つ。置けば一帯を支える。 |
 
 - [ ] **Step 1: 失敗するテストを書く**（`card-pool.test.ts`）
 
@@ -97,7 +102,7 @@ describe('重い札（反復8 設計書 §4.2）', () => {
 - Modify: `src/features/ashen-rampart/domain/cards/card-pool.ts`（`DECK_SIZE`、`reactor` に `maxCopies: 8`、`PRESET_DECKS`、関連コメント）
 - Modify: `src/features/ashen-rampart/domain/cards/card-definition.ts:107` 付近の `maxCopies` のコメント（「未使用」の記述を直す）
 - Modify: `src/features/ashen-rampart/domain/combat/run-simulation.ts:362-365` のコメント（20枚に戻った旨）
-- Modify: 「参照箇所」に挙げたテスト9ファイルの12枚前提の fixture
+- Modify: 12枚・360 tick 前提のテスト。少なくとも: `deck-builder.test` / `card-pool.test`（`:185-186` 同名上限に例外なし → 魔力炉だけ8、`:192` の `['swift','heavy']` → balanced を足す）/ `DeckBuilder.test` / `start-run.test` / `start-expedition.test` / `axis-knockout.test` / `AshenRampartGame.test` / `useAshenRampartGame.test` / `application/simulation/stage-calibration.test.ts:138,259-260` / `domain/expedition/acquisition.test.ts:120` / `domain/expedition/expedition-state.test.ts:113` / `presentation/deck-count-text.test.ts` / `presentation/useExpedition.test.tsx` / `domain/combat/plains-fixture.test.ts`。**Step 4 の最初に `grep -rln "12枚\|toHaveLength(12)\|DECK_SIZE\|360" src/features/ashen-rampart --include=*.test.ts --include=*.test.tsx` で一覧を作り直し、`balance.test.ts` 以外をすべて確かめる**
 - Test: `src/features/ashen-rampart/domain/cards/card-pool.test.ts`・`deck-builder.test.ts`
 
 **Interfaces:**
@@ -135,8 +140,8 @@ it('魔力炉9枚は上限超過、8枚は通る', () => { /* reactor×9 + 他11
 
 - [ ] **Step 2: 落ちるのを見る** — `npx jest src/features/ashen-rampart/domain/cards/card-pool.test.ts src/features/ashen-rampart/domain/cards/deck-builder.test.ts` → FAIL
 - [ ] **Step 3: 実装する**（定数・`maxCopies`・プリセット・コメント）
-- [ ] **Step 4: 12枚前提のテストを直す。** 「参照箇所」の9ファイルを1つずつ `npx jest <そのファイル>` で回して直す。直し方は「プリセットを使う」か「20枚の fixture を組む」のどちらか。**テストの意図（何を検査しているか）を変えない。** 期待値が枚数に依存して変わったもの（例: 山札の残り枚数）は、新しい値を計算して書き、コミットメッセージに列挙する
-- [ ] **Step 5: 通るのを見る** — Step 2 のファイルと、Step 4 で触った各ファイルが単独で PASS。**全体はコントローラが回す**（ここで `npm test` を回さない）
+- [ ] **Step 4: 12枚前提のテストを直す。** Files の一覧と grep の結果の各ファイルを1つずつ `npx jest <そのファイル>` で回して直す。直し方は「プリセットを使う」か「20枚の fixture を組む」のどちらか。**テストの意図（何を検査しているか）を変えない。** 期待値が枚数に依存して変わったもの（例: 山札の残り枚数）は、新しい値を計算して書き、コミットメッセージに列挙する
+- [ ] **Step 5: 通るのを見る** — Step 2 のファイルと、Step 4 で触った各ファイルが単独で PASS。`npm run typecheck` が PASS。**全体はコントローラが回す**（ここで `npm test` を回さない）
 - [ ] **Step 6: コミット** — `feat(ashen-rampart): デッキを20枚・魔力炉の上限を8にし、プリセットを3種にする`
 
 ---
@@ -147,7 +152,9 @@ it('魔力炉9枚は上限超過、8枚は通る', () => { /* reactor×9 + 他11
 - Modify: `src/features/ashen-rampart/domain/expedition/stage-definition.ts`（`StageTempo` 型・`tempo` フィールド・表示文言）
 - Modify: `src/features/ashen-rampart/domain/expedition/stage-pool.ts`（6ステージの `waves` と `tempo`）
 - Modify: `src/features/ashen-rampart/domain/expedition/stage-difficulty.ts`（`earlyHpShareOf`・`lastWaveHpShareOf`）
+- Modify: `src/features/ashen-rampart/application/simulation/fixtures/provisional-stages.ts:91-97`（`tempo` を足す。暫定ステージは `late` で揃え、理由をコメントに書く）
 - Test: `src/features/ashen-rampart/domain/expedition/stage-difficulty.test.ts`・`stage-pool.test.ts`
+- Test（台本に連動して期待値が変わるもの。新しい台本で値を計算し直す）: `presentation/stage-preview.test.ts:19-32`・`presentation/wave-preview.test.ts:43-55`・`presentation/StageEnemyList.test.tsx`・`application/simulation/stage-calibration.test.ts:123-161`・`application/simulation/expedition-gate.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -155,15 +162,15 @@ it('魔力炉9枚は上限超過、8枚は通る', () => { /* reactor×9 + 他11
   - `export const STAGE_TEMPO_LABEL: Readonly<Record<StageTempo, string>> = { rush: '序盤から速い', late: '後半に重い' }`（`stage-definition.ts`）
   - `export const EARLY_WINDOW_TICKS = 200`、`earlyHpShareOf(waves): number`（`startTick < 200` の波の HP ÷ 総HP）、`lastWaveHpShareOf(waves): number`（最後の波の HP ÷ 総HP）（`stage-difficulty.ts`。総HP 0 なら 0）
 
-台本の初期値（較正 Task 8 で動かしてよい）。`spawn(enemyId, count, laneIndex)`、間隔は既定値:
+台本の初期値（較正 Task 8 で動かしてよい）。**`stage-pool.test.ts` の「層2 のどちらにも新敵が1種以上」「層3 のどちらにも盾衛と癒し手の両方」を満たすように組んである（動かすときも守る）。** レーン数はマップのまま（narrows 1・dry-creek 2・quarry 2・raven-valley 2・castle-town 3・ash-hill 2）。`spawn(enemyId, count, laneIndex)`、間隔は既定値:
 
 | ステージ | tempo | waves（startTick: 中身） | 総HP | 前半割合 | 最後の波割合 |
 |---|---|---|---|---|---|
 | narrows | late | 0: grunt2 L0 / 220: grunt3 L0 / 400: brute2 L0, grunt3 L0 | 280 | 0.14 | 0.64 |
 | dry-creek | rush | 0: runner4 L0, swarm6 L1 / 80: grunt2 L0, swarm6 L1 / 160: runner3 L1 / 380: grunt2 L0 | 260 | 0.85 | 0.15 |
 | quarry | late | 0: grunt3 L0 / 200: swarm6 L1, grunt2 L0 / 380: warden4 L0, brute2 L1, grunt4 L1 | 528 | 0.11 | 0.72 |
-| raven-valley | rush | 0: runner5 L0, raven4 L1 / 80: swarm12 L1, raven4 L0 / 160: grunt5 L0, runner4 L1 / 380: raven4 L0, grunt2 L1 | 536 | 0.81 | 0.19 |
-| castle-town | rush | 0: runner4 L0, swarm10 L2 / 60: grunt4 L1, raven4 L0 / 140: swarm12 L2, runner4 L1, mender2 L1 / 360: brute2 L1, raven3 L0 | 620 | 0.73 | 0.27 |
+| raven-valley | rush | 0: runner5 L0, raven4 L1 / 80: swarm12 L1, raven4 L0 / 160: grunt5 L0, runner4 L1, mender2 L1 / 380: raven4 L0, grunt2 L1 | 572 | 0.82 | 0.18 |
+| castle-town | rush | 0: runner4 L0, swarm10 L2 / 60: grunt4 L1, raven4 L0 / 140: swarm12 L2, runner4 L1, mender2 L1 / 360: brute2 L1, raven3 L0, warden2 L1 | 710 | 0.64 | 0.36 |
 | ash-hill | late | 0: grunt3 L0 / 200: swarm8 L1, grunt2 L0 / 380: brute3 L0, warden3 L1, mender2 L1, grunt4 L0 | 595 | 0.10 | 0.72 |
 
 - [ ] **Step 1: 失敗するテストを書く**
@@ -188,7 +195,7 @@ describe('ステージの型の裏付け（反復8 設計書 §4.3）', () => {
 
 - [ ] **Step 2: 落ちるのを見る** — `npx jest src/features/ashen-rampart/domain/expedition/stage-difficulty.test.ts` → FAIL
 - [ ] **Step 3: 実装する。** `stage-pool.ts` の冒頭コメントの「時間圧は層ごとに単調に増える」を反復8 の説明に直す
-- [ ] **Step 4: 通るのを見る** — `npx jest src/features/ashen-rampart/domain/expedition` → PASS（`stage-pool.test`・`stage-draw.test`・`expedition-gate.test` を含む。重ければファイルごとに回す）
+- [ ] **Step 4: 通るのを見る** — `npx jest src/features/ashen-rampart/domain/expedition` と、Files の「連動するテスト」各ファイル → PASS（重ければファイルごとに回す）。`npm run typecheck` → PASS
 - [ ] **Step 5: コミット** — `feat(ashen-rampart): ステージに型（序盤から速い／後半に重い）を持たせ、台本を書き直す`
 
 ---
@@ -205,7 +212,7 @@ describe('ステージの型の裏付け（反復8 設計書 §4.3）', () => {
 
 振る舞い（上から順に最初に当たったもの。燠火の点火は `greedyStrategy` と同じく毎 tick 先に積む）:
 1. 手札に魔力炉があり `placeCooldown === 0` で置き場所があれば、魔力炉を置く
-2. **危険**（いずれかの敵で `goalFor(map, enemy) - enemy.progress <= DANGER_DISTANCE_CELLS`）なら `greedyStrategy` と同じ行動
+2. **危険**（**生きている**敵（`enemy.alive`）のいずれかで `goalFor(map, enemy) - enemy.progress <= DANGER_DISTANCE_CELLS`。倒した敵・漏れた敵は `alive:false` のまま `state.enemies` に残る — `step-tick.ts:540,852`）なら、**払えて置き場所のある攻撃札（`tower` で `damage > 0`、`trap` で `damage > 0`、`ember`）のうちコストが最も低いもの**を出す（同コストは手札の先頭側）。攻撃札が出せなければ `greedyStrategy` と同じ行動（設計書 §6.1-3）
 3. 手札にコスト `>= HEAVY_CARD_MIN_COST` の札があり、そのどれかがマナで払えて置き場所があれば、その札（コストが最も高いもの）を置く
 4. 手札にコスト `>= HEAVY_CARD_MIN_COST` の札があり、払えないなら**何も出さない**。ただし手札が上限（`HAND_LIMIT`）なら、重い札でも魔力炉でもない札のうちコストが最も低いものを捨てる
 5. それ以外は `greedyStrategy` と同じ行動
@@ -214,7 +221,8 @@ describe('ステージの型の裏付け（反復8 設計書 §4.3）', () => {
   - `'魔力炉が手札にあり間合いが空いていれば最優先で置く'`（手札 [arrow-tower, reactor]、マナ 5 → 行動は reactor の play-card）
   - `'重い札を払えず危険でないときは何も出さない'`（手札 [arrow-tower, siege-bow]、マナ 3、敵は遠い → play-card を含まない）
   - `'重い札を払えるならそれを置く'`（手札 [arrow-tower, siege-bow]、マナ 6 → siege-bow の play-card）
-  - `'危険なら安い札を出す'`（手札 [arrow-tower, siege-bow]、マナ 3、敵の残り距離 2 → arrow-tower の play-card）
+  - `'危険なら払える最も安い攻撃札を出す'`（手札 [stone-wall, ballista, arrow-tower]、マナ 3、生きた敵の残り距離 2 → arrow-tower の play-card。greedy なら先頭の stone-wall になるので区別できる）
+  - `'倒した敵・漏れた敵は危険に数えない'`（手札 [arrow-tower, siege-bow]、マナ 3、`alive:false` の敵を残り距離 0 に置く → play-card を含まない）
   - `'重い札を待っていて手札が上限なら、最も安い普通の札を捨てる'`（手札 [siege-bow, reactor, arrow-tower, ballista, stone-wall]、マナ 0、魔力炉の間合い中 → discard の handIndex は arrow-tower か stone-wall のうち先の方。コスト1同士は手札の先頭側）
   - `'重い札が無ければ greedyStrategy と同じ'`（同じ状態で両者の行動が一致）
 - [ ] **Step 2: 落ちるのを見る** — `npx jest src/features/ashen-rampart/domain/combat/ramp-strategy.test.ts` → FAIL
@@ -232,7 +240,11 @@ describe('ステージの型の裏付け（反復8 設計書 §4.3）', () => {
 - Create: `src/features/ashen-rampart/application/simulation/iteration8-gates.manual.test.ts`（測定。環境変数ゲート）
 - Modify: `src/features/ashen-rampart/application/simulation/stage4-gates.manual.test.ts` の冒頭コメントに「反復7 の記録。反復8 の台本・デッキでは閾値の意味が変わる」と1行足す（コードは変えない）
 
+- Create: `src/features/ashen-rampart/application/use-cases/preview-expedition.ts`（＋ `preview-expedition.test.ts`）— K5 で遠征の型の組み合わせを知るため、**Task 6 から前倒し**（検証の指摘。`simulateExpedition` は負けた時点で止まり、抽選された3ステージを返さない）
+- Modify: `src/features/ashen-rampart/application/use-cases/start-expedition.ts:44-45`（`previewExpeditionStages` を使い、導出を1か所にする）
+
 **Interfaces:**
+- Produces（ほかのタスクも使う）: `export const previewExpeditionStages = (seed: number, randomFactory: SeededRandomFactory): readonly StageDefinition[]`
 - Consumes: `rampStrategy`・`greedyStrategy`（Task 4）、`PRESET_DECKS`（Task 2）、`STAGES`・`tempo`（Task 3）、`runStageForCalibration`・`simulateExpedition`・`noAcquire`
 - Produces（`iteration8-gates.ts`）:
 
@@ -257,6 +269,7 @@ export const evaluateIteration8Gates = (stageCells: readonly StageCell[], expedi
 - K4: 層3 の2ステージで、専門の勝率が 30% 以上 80% 以下
 - K5: `rushCount >= 2` の遠征をまとめて `swift-greedy` の踏破率 ≥ max(`balanced-greedy`, `balanced-ramp`)、`rushCount <= 1` の遠征をまとめて `heavy-ramp` の踏破率 ≥ max(`balanced-*`)
 
+- [ ] **Step 0: `previewExpeditionStages` を TDD で作る。** テスト `'同じシードなら startExpedition のステージと一致する'`（シード 1〜50。`startExpedition` を書き換える**前**に赤→緑にし、その後で `startExpedition` をこの関数に寄せる。寄せた後は同語反復になるので、寄せる前に一度通したことをコミットで残す）、`'デッキが違っても同じシードなら同じステージ'`。コミット `feat(ashen-rampart): シードから遠征の3ステージを先に引く関数を足す`
 - [ ] **Step 1: 失敗するテストを書く**（`iteration8-gates.test.ts`）— 各ゲートについて、ちょうど境界（15pt ちょうどで Pass・14.5pt で Fail、K2 の 5pt ちょうどで Pass、K4 の 30%・80% ちょうどで Pass）と、明らかな Fail を手書きの `StageCell` / `ExpeditionCell` で表明する。`details` に Fail したステージ id が入ることも表明する
 - [ ] **Step 2: 落ちるのを見る** — `npx jest src/features/ashen-rampart/application/simulation/iteration8-gates.test.ts` → FAIL
 - [ ] **Step 3: `evaluateIteration8Gates` を実装する**
@@ -264,7 +277,9 @@ export const evaluateIteration8Gates = (stageCells: readonly StageCell[], expedi
 - [ ] **Step 5: 測定スクリプトを書く**（`iteration8-gates.manual.test.ts`。構造は `stage4-gates.manual.test.ts` に倣う）
   - 環境変数: `ASHEN_RAMPART_ITER8_GATES=1`（無ければ skip）、`ASHEN_RAMPART_ITER8_STAGE_SEEDS=1-200`、`ASHEN_RAMPART_ITER8_EXPEDITION_SEEDS=1-400`、`ASHEN_RAMPART_ITER8_OUT=<path>`
   - 4つの組 × 6ステージ × ステージのシード、4つの組 × 遠征のシード（獲得なし `noAcquire`）を回す
-  - 書き出す JSON: `{ commit, stageSeeds, expeditionSeeds, cards: <重い札3種の数値>, presets: <3種の中身>, stageCells, expeditionCells, report }`。**全セルを書き出す**（載せなかったセルを作らない）
+  - 遠征の `rushCount` は `previewExpeditionStages(seed, createSeededRandom)` の `tempo` から数える
+  - 書き出す JSON: `{ commit, stageSeeds, expeditionSeeds, cards: <重い札3種の数値>, presets: <3種の中身>, stageCells, expeditionCells, report, afterHeavy }`。**全セルを書き出す**（載せなかったセルを作らない）
+  - `afterHeavy`（反目標3「重い札を置いた後に判断が消える」の観察。ゲートではない）: `heavy-ramp` と `balanced-ramp` の各ステージ×各シードについて、最初にコスト6以上の札を出した tick・最後に札を出した tick・決着の tick。重い札を一度も出さなかったランは `null`
   - テストの表明は「JSON を書き出したこと」だけ。Pass/Fail で落とさない
   - **このステップでは測定を回さない**（コントローラが回す）。`ASHEN_RAMPART_ITER8_GATES` 無しで `npx jest iteration8-gates.manual` が skip になることだけ確かめる
 - [ ] **Step 6: コミット** — `test(ashen-rampart): 反復8 の較正ゲート K1〜K5 の評価と測定を足す`
@@ -274,20 +289,21 @@ export const evaluateIteration8Gates = (stageCells: readonly StageCell[], expedi
 ### Task 6: 組む前に来方を見せる（構築画面・シード・再挑戦・戦闘の上帯）
 
 **Files:**
-- Create: `src/features/ashen-rampart/application/use-cases/preview-expedition.ts`
-- Create: `src/features/ashen-rampart/application/use-cases/preview-expedition.test.ts`
+- Create: `src/features/ashen-rampart/presentation/seed-text.ts`（＋ `seed-text.test.ts`）
 - Create: `src/features/ashen-rampart/presentation/RoutePreview.tsx`（＋ `RoutePreview.test.tsx`）
 - Modify: `src/features/ashen-rampart/presentation/DeckBuilder.tsx`（`RoutePreview` を置く・シード欄の初期値）
 - Modify: `src/features/ashen-rampart/presentation/SeedField.tsx`（ラベル）
 - Modify: `src/features/ashen-rampart/presentation/AshenRampartGame.tsx`（`onRetry` を構築画面へ）
-- Modify: `src/features/ashen-rampart/presentation/BattleTopBand.tsx`（いまのステージの型）
+- Modify: `src/features/ashen-rampart/presentation/ExpeditionBar.tsx:45`（いまのステージの型。**`BattleTopBand` ではない**。上の帯の高さ 28px を保つ）
+- 既存テストで書き換えるもの（検証で判明）: ラベル直書き `AshenRampartGame.test.tsx:54,133,395,437`・`DeckBuilder.test.tsx:135,177` → `SEED_LABEL` 定数を参照する形へ／「欄は空」の表明 `DeckBuilder.test.tsx:178`・`AshenRampartGame.test.tsx:437`・`SeedField.test.tsx:14` → 「数字が入っている」へ／「再挑戦は直接遠征に入る」`AshenRampartGame.test.tsx:426-427` → 構築画面へ戻るへ／帯の高さ 40px `DeckBuilder.test.tsx:234` → 新しい予約高さへ
+- 構築画面の既存の予告帯 `PreviewSlot`（`DeckBuilder.tsx:156`、`tierPreviewOf(1)`「層1: 隘路 または 涸れ沢」）は**`RoutePreview` に置き換える**（「または」と決まった3本が同じ画面に並ぶ矛盾を消す）。`stage-preview.ts:7` の「抽選前」前提のコメントを直す。`tierPreviewOf` がほかで使われていなければ消す
 - Test: 上記それぞれの既存テスト
 
 **Interfaces:**
-- Consumes: `drawStages`・`derivedSeed`（`start-expedition.ts` と同じ導出）、`STAGE_TEMPO_LABEL`（Task 3）、`createSeed`
+- Consumes: `previewExpeditionStages`（Task 5）、`STAGE_TEMPO_LABEL`（Task 3）、`createSeed`
 - Produces:
-  - `export const previewExpeditionStages = (seed: number, randomFactory: SeededRandomFactory): readonly StageDefinition[]`（`start-expedition.ts` の `drawStages` 呼び出しをこの関数に寄せ、`startExpedition` もこれを使う。**導出を1か所にする**）
-  - `RoutePreview: React.FC<{ stages: readonly StageDefinition[] | undefined }>`
+  - `export const parseSeedText = (text: string): number | undefined`（`seed-text.ts`。`/^\d+$/` に合う文字列だけを数にする。`"1e3"`・`"12abc"`・`""`・`" 12"` は undefined）。**プレビューと `onStart` の両方がこれを使う**（`Number.parseInt` の寛容な解釈でプレビューと開始がずれる経路を塞ぐ）
+  - `RoutePreview: React.FC<{ stages: readonly StageDefinition[] | undefined }>`（高さを予約し、案内文と3行で高さが変わらない）
 
 文言（固定）:
 - 見出し: `この遠征で戦うステージ`
@@ -297,11 +313,12 @@ export const evaluateIteration8Gates = (stageCells: readonly StageCell[], expedi
 - 戦闘の上帯: いまのステージ名の横に `（序盤から速い）` / `（後半に重い）`
 
 - [ ] **Step 1: 失敗するテストを書く**
-  - `preview-expedition.test.ts`: `'同じシードなら startExpedition のステージと一致する'`（シード 1〜50 で `previewExpeditionStages(seed, createSeededRandom).map(s => s.id)` と `startExpedition(PRESET_DECKS.swift.cards, seed, createSeededRandom).stages.map(s => s.id)` が一致）、`'デッキが違っても同じシードなら同じステージ'`
+  - `seed-text.test.ts`: `'12' → 12`、`'0' → 0`、`'1e3'`・`'12abc'`・`''`・`' 12'`・`'-3'` → undefined
+  - `DeckBuilder.test.tsx`: `'表示している3ステージと、始めたときの onStart のシードから引いた3ステージが一致する'`（欄に `'12abc'` を入れたときはプレビューが案内文で、開始ボタンは欄のシードを使わない＝既存どおり新しいシード）
   - `RoutePreview.test.tsx`: 見出しと3行の文言、`stages` が `undefined` のときの案内文
   - `DeckBuilder.test.tsx`: `'開いた時点でシード欄に数字が入っていて、3ステージが出る'`、`'シード欄を空にすると案内文になり、数字を入れ直すと3ステージに戻る'`、`'開くたびに別のシードが入る'`（2回マウントして欄の値が異なる。`createSeed` はカウンタを混ぜるので連続でも異なる）、`'始めるボタンは欄のシードで遠征を始める'`（`onStart` の第2引数が欄の値）
   - `AshenRampartGame.test.tsx`: `'「同じデッキで別のシードに挑む」で構築画面に戻り、デッキは引き継がれ、シード欄には前回と違うシードが入っている'`
-  - `BattleTopBand.test.tsx`: 型の文言が出る
+  - `ExpeditionBar.test.tsx`: 型の文言が出る
 - [ ] **Step 2: 落ちるのを見る** — 上の各テストファイルを個別に `npx jest <file>` → FAIL
 - [ ] **Step 3: 実装する。** `DeckBuilder` の `seedText` の初期値を `String(createSeed())` にする（`useState` の初期化関数で。マウントごとに新しい値）。`SeedField` の冒頭コメントに「反復8: 空欄ではなく新しいシードを入れて始める。古いシードが残る事故は、毎回新しい値を入れることで防ぐ」と足す。「前回のシードを使う」ボタンは残す。`onRetry` は `setPhase('building')` にする（`onRebuild` と同じ遷移。ボタンの文言は変えない）。プレビューは既存の画面の寸法の検査（`deck-footer`）を壊さない位置に置く（見出しの直下、1行ずつ）
 - [ ] **Step 4: 通るのを見る** — 上の各ファイルが PASS
@@ -312,10 +329,11 @@ export const evaluateIteration8Gates = (stageCells: readonly StageCell[], expedi
 ### Task 7: プレイログ v10
 
 **Files:**
-- Modify: `src/features/ashen-rampart/application/ports/play-log-port.ts`（`expedition_started.stageTempos: StageTempo[]`）
+- Modify: `src/features/ashen-rampart/application/ports/play-log-port.ts`（`expedition_started.stageTempos: StageTempo[]`、`:11` の `CURRENT_ITERATION = 7` → 8。`local-storage-play-log.test.ts:127-128` も直す）
+- Modify: E2E の初期化で `play-log-v9` を消している箇所 → v10（`expedition-flow.spec.ts:29`・`layout-stability.spec.ts:62`・`layout-helpers.ts:104`）
 - Modify: `src/features/ashen-rampart/infrastructure/play-log/local-storage-play-log.ts`（`PLAY_LOG_STORAGE_KEY = 'ashen-rampart:play-log-v10'`、`SCHEMA_VERSION = 10`、版の履歴コメントに1行）
 - Modify: `src/features/ashen-rampart/presentation/useExpedition.ts:88-90`（`stageTempos` を積む）
-- Test: `local-storage-play-log.test.ts`・`useExpedition.test.ts`（あれば。無ければ `ExpeditionView.test.tsx`）
+- Test: `local-storage-play-log.test.ts`・`presentation/useExpedition.test.tsx`
 
 - [ ] **Step 1: 失敗するテストを書く** — キーと版が v10、`expedition_started` に `stageTempos` が `stageIds` と同じ長さ・同じ順で入る
 - [ ] **Step 2: 落ちるのを見る** — 個別に `npx jest <file>` → FAIL
@@ -345,9 +363,10 @@ export const evaluateIteration8Gates = (stageCells: readonly StageCell[], expedi
 - Modify: `e2e/ashen-rampart/expedition-flow.spec.ts:18`・`layout-stability.spec.ts:22`（シード固定値）
 - Modify: `e2e/ashen-rampart/deck-footer.spec.ts`（16種の最後の札）
 - Create: `e2e/ashen-rampart/route-preview.spec.ts`
+- Modify: `application/simulation/e2e-fixtures.manual.test.ts`（12枚デッキを名前で組んでいる箇所を20枚へ）→ **Task 8 の後に** `e2e/ashen-rampart/fixtures/` の4つ（`reach-castle-town.json`・`stage3-routes.json`・`six-card-hand*.json`）を作り直す（旧台本・12枚の tick・札・セルの台本で、`screen-layout`・`upgrade`・`stage3-photos` などが使う）
 
 - [ ] **Step 1: `route-preview.spec.ts` を書く** — 1280×720 と 360×740 で、構築画面を開いた時点で見出し「この遠征で戦うステージ」と3行が**ビューポートの中**（`top + height <= innerHeight`）にある。シード欄を書き換えると3行が変わる。始めた遠征の最初のステージ名が、プレビューの層1 の名前と一致する
-- [ ] **Step 2: 既存 E2E を直す**（20枚の組み立て・シード固定値の測り直し・16種）
+- [ ] **Step 2: 既存 E2E を直す**（20枚の組み立て・シード固定値の測り直し・16種・fixture の作り直し・シード欄のラベルは `SEED_LABEL` と同じ新しい文言）。上帯（`ExpeditionBar`）が 360px 幅で 28px を保つことを確かめる
 - [ ] **Step 3: コントローラが回す** — `npm run build` → `CI=1 PLAYWRIGHT_BROWSERS_PATH=<scratchpad>/pw npx playwright test e2e/ashen-rampart --retries=0` が全部 PASS
 - [ ] **Step 4: 撮影** — 構築画面（1280×720・360×740）と、重い札を置いた戦闘画面を1枚ずつ撮り、`docs/superpowers/specs/2026-12-17-ashen-rampart-iteration8-*.png` に保全する。**コントローラが目で確かめてから**本人に渡す
 - [ ] **Step 5: コミット** — `test(ashen-rampart): E2E を20枚デッキと来方の表示に合わせる`
