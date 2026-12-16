@@ -182,14 +182,44 @@ const evaluateK5 = (cells: readonly ExpeditionCell[]): GateResult => {
   );
 };
 
+const EXPECTED_STAGE_COUNT = 6;
+const EXPECTED_TIER3_STAGE_COUNT = 2;
+
+/**
+ * 入力の形を確かめる。欠けた入力を黙って Pass させない（ゲートは判定の道具なので）
+ *
+ * ステージは 6 本・各 4 組・層3 は 2 本。ステージのセルの重複は `cellOf` が、
+ * 組の欠けは各ゲートの `cellOf` が例外にする。ここでは「ステージごと欠けた」ケースを塞ぐ。
+ */
+const assertInputShape = (stageCells: readonly StageCell[], expeditionCells: readonly ExpeditionCell[]): void => {
+  const stages = stagesOf(stageCells);
+  if (stages.length !== EXPECTED_STAGE_COUNT) {
+    throw new Error(`ステージが ${stages.length} 本（${EXPECTED_STAGE_COUNT} 本のはず）: ${stages.map((s) => s.stageId).join(',')}`);
+  }
+  const tier3 = stages.filter((s) => s.tier === 3);
+  if (tier3.length !== EXPECTED_TIER3_STAGE_COUNT) {
+    throw new Error(`層3 のステージが ${tier3.length} 本（${EXPECTED_TIER3_STAGE_COUNT} 本のはず）`);
+  }
+  stages.forEach((stage) => ALL_ARMS.forEach((arm) => cellOf(stageCells, stage.stageId, arm)));
+  const seen = new Set<string>();
+  expeditionCells.forEach((c) => {
+    const key = `${c.rushCount}|${c.arm}`;
+    if (seen.has(key)) throw new Error(`遠征のセルが重複: rushCount=${c.rushCount} / ${c.arm}`);
+    seen.add(key);
+  });
+};
+
 /** K1〜K5 をまとめて評価する */
 export const evaluateIteration8Gates = (
   stageCells: readonly StageCell[],
   expeditionCells: readonly ExpeditionCell[]
-): Iteration8GateReport => ({
-  k1: evaluateK1(stageCells),
-  k2: evaluateK2(stageCells),
-  k3: evaluateK3(stageCells),
-  k4: evaluateK4(stageCells),
-  k5: evaluateK5(expeditionCells),
-});
+): Iteration8GateReport => {
+  assertInputShape(stageCells, expeditionCells);
+  return {
+    k1: evaluateK1(stageCells),
+    k2: evaluateK2(stageCells),
+    k3: evaluateK3(stageCells),
+    k4: evaluateK4(stageCells),
+    k5: evaluateK5(expeditionCells),
+  };
+};

@@ -71,13 +71,19 @@ describe('K1: 専門 − 相手 ≥ 15pt', () => {
     expect(fails[0]).toContain('t2-rush');
   });
 
+  it('相手の組が専門を 20pt 上回ると Fail（差を絶対値で取らない）', () => {
+    const r = evaluateIteration8Gates(stageCells({ 't2-rush|heavy-ramp': 160 }), expeditionCells());
+    expect(r.k1.pass).toBe(false);
+    expect(failLines(r.k1.details)[0]).toContain('t2-rush');
+  });
+
   it('late のステージは heavy-ramp が専門（swift が近いと Fail）', () => {
     const r = evaluateIteration8Gates(stageCells({ 't1-late|swift-greedy': 150 }), expeditionCells());
     expect(r.k1.pass).toBe(false);
     expect(failLines(r.k1.details)[0]).toContain('t1-late');
   });
 
-  it('ラン数が違うセルでも整数の交差積で比べる（150/1000 = 15% と 0/…）', () => {
+  it('ラン数が違うセルでも整数の交差積で比べる（swift 300/1000 = 30% と heavy 60/200 = 30% は差 0pt）', () => {
     const cells = stageCells().map((c) =>
       c.stageId === 't3-rush' && c.arm === 'swift-greedy' ? { ...c, wins: 300, runs: 1000 } : c
     );
@@ -88,17 +94,23 @@ describe('K1: 専門 − 相手 ≥ 15pt', () => {
 });
 
 describe('K2: 中間型 − 専門 ≤ 5pt', () => {
-  it('5pt ちょうど超過で Pass（専門 120、中間型 130）', () => {
+  it('中間型が専門をちょうど 5pt 上回る（専門 120、中間型 130）と Pass', () => {
     const r = evaluateIteration8Gates(stageCells({ 't2-rush|balanced-greedy': 130 }), expeditionCells());
     expect(r.k2.pass).toBe(true);
   });
 
-  it('5.5pt 超過で Fail し、Fail したステージ id が details に入る', () => {
+  it('balanced-ramp が 5.5pt 上回ると Fail し、Fail したステージ id が details に入る', () => {
     const r = evaluateIteration8Gates(stageCells({ 't2-rush|balanced-ramp': 131 }), expeditionCells());
     expect(r.k2.pass).toBe(false);
     const fails = failLines(r.k2.details);
     expect(fails).toHaveLength(1);
     expect(fails[0]).toContain('t2-rush');
+  });
+
+  it('balanced-greedy が 5.5pt 上回っても Fail する（両方の中間型を見る）', () => {
+    const r = evaluateIteration8Gates(stageCells({ 't2-rush|balanced-greedy': 131 }), expeditionCells());
+    expect(r.k2.pass).toBe(false);
+    expect(failLines(r.k2.details)[0]).toContain('t2-rush');
   });
 
   it('中間型が専門より低いのは Pass（片側の条件）', () => {
@@ -118,6 +130,27 @@ describe('K3: 層の平均勝率が 層1 ≥ 層2 ≥ 層3', () => {
       expeditionCells()
     );
     expect(r.k3.pass).toBe(true);
+  });
+
+  it('層2 と層3 が等しい（≥ の境界）は Pass', () => {
+    // swift: 層2 = 120 + 80 = 200、層3 = t3-rush を 140 にして 140 + 60 = 200
+    const r = evaluateIteration8Gates(stageCells({ 't3-rush|swift-greedy': 140 }), expeditionCells());
+    expect(r.k3.pass).toBe(true);
+  });
+
+  it('層の中でラン数が違うと、勝ちの和÷ランの和 と 勝率の平均 で結果が分かれる', () => {
+    // swift の層1: 100/100（100%）と 0/900（0%）。勝率の平均は 50%（層2 の 50% 以上）だが、
+    // 勝ちの和÷ランの和は 100/1000 = 10% で層2 の 50% を下回る → Fail が正しい
+    const cells = stageCells().map((c) => {
+      if (c.arm !== 'swift-greedy') return c;
+      if (c.stageId === 't1-rush') return { ...c, wins: 100, runs: 100 };
+      if (c.stageId === 't1-late') return { ...c, wins: 0, runs: 900 };
+      return c;
+    });
+    const r = evaluateIteration8Gates(cells, expeditionCells());
+    expect(r.k3.pass).toBe(false);
+    expect(failLines(r.k3.details)).toHaveLength(1);
+    expect(failLines(r.k3.details)[0]).toContain('swift-greedy');
   });
 
   it('層2 が層1 を上回ると、その組だけ Fail する', () => {
@@ -207,7 +240,32 @@ describe('K5: 遠征の型ごとの踏破率', () => {
   });
 });
 
-describe('欠陥のある入力', () => {
+describe('欠陥のある入力（黙って Pass させない）', () => {
+  it('ステージが5つしかないと例外（1ステージ丸ごと欠け）', () => {
+    const cells = stageCells().filter((c) => c.stageId !== 't1-late');
+    expect(() => evaluateIteration8Gates(cells, expeditionCells())).toThrow('6');
+  });
+
+  it('ステージが7つあっても例外', () => {
+    const extra = stageCells().filter((c) => c.stageId === 't1-late').map((c) => ({ ...c, stageId: 't1-extra' }));
+    expect(() => evaluateIteration8Gates([...stageCells(), ...extra], expeditionCells())).toThrow('6');
+  });
+
+  it('層3 のステージが2つでないと例外', () => {
+    const cells = stageCells().map((c) => (c.stageId === 't3-late' ? { ...c, tier: 2 as StageTier } : c));
+    expect(() => evaluateIteration8Gates(cells, expeditionCells())).toThrow('層3');
+  });
+
+  it('ステージのセルの重複は例外', () => {
+    const dup = stageCells().filter((c) => c.stageId === 't1-rush' && c.arm === 'swift-greedy');
+    expect(() => evaluateIteration8Gates([...stageCells(), ...dup], expeditionCells())).toThrow('t1-rush');
+  });
+
+  it('遠征のセルの重複は例外', () => {
+    const dup = expeditionCells().filter((c) => c.rushCount === 2 && c.arm === 'swift-greedy');
+    expect(() => evaluateIteration8Gates(stageCells(), [...expeditionCells(), ...dup])).toThrow('遠征');
+  });
+
   it('ステージのセルが欠けていると例外', () => {
     const cells = stageCells().filter((c) => !(c.stageId === 't1-rush' && c.arm === 'heavy-ramp'));
     expect(() => evaluateIteration8Gates(cells, expeditionCells())).toThrow('t1-rush');
