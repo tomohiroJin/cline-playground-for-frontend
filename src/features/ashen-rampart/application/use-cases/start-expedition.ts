@@ -15,7 +15,7 @@ import { shuffle, INITIAL_HAND_SIZE, type DeckState } from '../../domain/cards/d
 import { validateDeck, validateRuntimeDeck } from '../../domain/cards/deck-builder';
 import { upgradedIdOf } from '../../domain/cards/card-upgrade';
 import { createCombatState, type CombatState } from '../../domain/combat/combat-state';
-import { drawStages } from '../../domain/expedition/stage-draw';
+import { previewExpeditionStages } from './preview-expedition';
 import {
   createExpedition, currentStage, type ExpeditionState,
 } from '../../domain/expedition/expedition-state';
@@ -41,8 +41,7 @@ export const startExpedition = (
   if (!validation.isValid) {
     throw new Error(`デッキが構築規則を満たしていません: ${validation.errors.join(' / ')}`);
   }
-  const drawRandom = randomFactory(derivedSeed(seed, 'stage-draw'));
-  return createExpedition(seed, initialDeck, drawStages(() => drawRandom.random()));
+  return createExpedition(seed, initialDeck, previewExpeditionStages(seed, randomFactory));
 };
 
 /**
