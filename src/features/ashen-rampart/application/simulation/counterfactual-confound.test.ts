@@ -145,19 +145,22 @@ describe('runCounterfactual（台本を新敵の入らない版に固定した�
     // 段階4（2026-12-06）で製品の重厚型の落網1枚を火砲台に替えた。この場面は替える前の
     // 重厚型（落網2枚）で選んだシードに依存するので、替える前のデッキをここに固定する
     // （このテストが守るのは道具の noExtraOffers 節で、製品のプリセットではない）
+    // 反復8 でデッキが20枚に戻ったため、同じ性格（落網2枚以上・弱い）の20枚に組み直し、
+    // 下の条件（実ランがステージ2 までに敗北し、提示が1回で、再生で提示が増える）を
+    // 満たすシードを 1〜40 から探し直した（B 案: 魔力炉5・石壁2・徹甲弩3・落網3・投石機2・弩砲2・篝火3）
     const heavy = [
-      ...Array<string>(3).fill('reactor'),
+      ...Array<string>(5).fill('reactor'),
       ...Array<string>(2).fill('stone-wall'),
-      ...Array<string>(2).fill('piercer'),
-      ...Array<string>(2).fill('snare-net'),
-      'catapult',
-      'ballista',
-      'beacon',
+      ...Array<string>(3).fill('piercer'),
+      ...Array<string>(3).fill('snare-net'),
+      ...Array<string>(2).fill('catapult'),
+      ...Array<string>(2).fill('ballista'),
+      ...Array<string>(3).fill('beacon'),
     ];
     // 強化を「働かなくなる」版に差し替えた上で、実測で要因が `!noExtraOffers` だと
     // 確認したシード（2026-12-05 に [5, 6, 7, 34, 39] を選び、段階3 で獲得戦略を無作為に
     // 替えたので 2026-12-06 に選び直した。6・34 は前提を外れたので 2・4 に替えた）
-    const confoundedSeeds = [2, 4, 5, 7, 39];
+    const confoundedSeeds = [2, 4, 5, 12, 18];
     confoundedSeeds.forEach((seed) => {
       const pair = runCounterfactual({
         ...base, initialDeck: heavy, seed, acquire: seededRandomAcquire(seed),
