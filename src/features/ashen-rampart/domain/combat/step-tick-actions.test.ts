@@ -436,10 +436,10 @@ describe('強化した魔力炉・業火は2回目以降も強化した定義を
     for (let i = 1; i < steps; i++) {
       state = stepTick(state, [], PLAINS_MAP);
       // 反復8: 城の基本収入（BASE_MANA_INTERVAL_TICKS ごとに mana イベントを1件）は魔力炉の産出ではないので
-    // 数えから引く。同じ tick に魔力炉が産出していれば、1件余るので残る
-    const manaEvents = state.events.filter((e) => e.kind === 'mana').length;
-    const baseIncome = state.tick % BASE_MANA_INTERVAL_TICKS === 0 ? 1 : 0;
-    if (manaEvents - baseIncome > 0) ticks.push(i);
+      // 数えから引く。同じ tick に魔力炉が産出していれば、1件余るので残る
+      const manaEvents = state.events.filter((e) => e.kind === 'mana').length;
+      const baseIncome = state.tick % BASE_MANA_INTERVAL_TICKS === 0 ? 1 : 0;
+      if (manaEvents - baseIncome > 0) ticks.push(i);
     }
     return ticks;
   };

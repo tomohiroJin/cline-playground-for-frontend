@@ -48,8 +48,8 @@ describe('nextWavePreview', () => {
     it('3レーンの城下では中のレーンの敵を「中」・南のレーンの敵を「南」で出す', () => {
       const castleTown = stageOf('castle-town');
       const lanes = castleTown.map.laneNames;
-      expect(nextWavePreview({ waves: castleTown.waves, tick: -1 }, lanes)).toBe('北 俊足2 / 南 群れ6');
-      expect(nextWavePreview({ waves: castleTown.waves, tick: 0 }, lanes)).toBe('北 鴉2 / 中 雑兵2');
+      expect(nextWavePreview({ waves: castleTown.waves, tick: -1 }, lanes)).toBe('北 俊足3 / 南 群れ7');
+      expect(nextWavePreview({ waves: castleTown.waves, tick: 0 }, lanes)).toBe('北 鴉3 / 中 雑兵3');
       expect(nextWavePreview({ waves: castleTown.waves, tick: 140 }, lanes)).toBe(
         '北 鴉3 / 中 重装2 盾衛2'
       );

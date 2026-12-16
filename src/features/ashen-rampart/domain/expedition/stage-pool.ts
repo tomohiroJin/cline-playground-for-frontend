@@ -37,7 +37,7 @@ const spawn = (enemyId: string, count: number, laneIndex: number, spawnIntervalT
   spawnIntervalTicks: spawnIntervalTicks ?? DEFAULT_INTERVAL[enemyId] ?? 1,
 });
 
-/** 層1 隘路（late）: 1レーン（0=西）。最後の波の重装2 で「止める」を教える */
+/** 層1 隘路（late）: 1レーン（0=西）。最後の波の重装4 で「止める」を教える */
 const narrowsWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 2, 0)] },
   { startTick: 220, entries: [spawn('grunt', 3, 0)] },
@@ -56,22 +56,22 @@ const dryCreekWaves: WaveDefinition[] = [
 const quarryWaves: WaveDefinition[] = [
   { startTick: 0, entries: [spawn('grunt', 3, 0)] },
   { startTick: 200, entries: [spawn('swarm', 6, 1), spawn('grunt', 2, 0)] },
-  { startTick: 380, entries: [spawn('warden', 8, 0), spawn('brute', 4, 1), spawn('grunt', 8, 1)] },
+  { startTick: 380, entries: [spawn('warden', 6, 0), spawn('brute', 3, 1), spawn('grunt', 6, 1)] },
 ];
 
 /** 層2 鴉の谷（rush）: 0=北・1=南（(4,3)〜(8,3) を共有）。序盤から鴉と癒し手が来る */
 const ravenValleyWaves: WaveDefinition[] = [
-  { startTick: 0, entries: [spawn('runner', 4, 0), spawn('raven', 3, 1)] },
-  { startTick: 80, entries: [spawn('swarm', 8, 1), spawn('raven', 3, 0)] },
-  { startTick: 160, entries: [spawn('grunt', 4, 0), spawn('runner', 3, 1), spawn('mender', 1, 1)] },
+  { startTick: 0, entries: [spawn('runner', 3, 0), spawn('raven', 2, 1)] },
+  { startTick: 80, entries: [spawn('swarm', 7, 1), spawn('raven', 2, 0)] },
+  { startTick: 160, entries: [spawn('grunt', 3, 0), spawn('runner', 2, 1), spawn('mender', 1, 1)] },
   { startTick: 380, entries: [spawn('raven', 4, 0), spawn('grunt', 2, 1)] },
 ];
 
 /** 層3 城下（rush）: 0=北・1=中・2=南。3レーンを序盤から同時に見る */
 const castleTownWaves: WaveDefinition[] = [
-  { startTick: 0, entries: [spawn('runner', 2, 0), spawn('swarm', 6, 2)] },
-  { startTick: 60, entries: [spawn('grunt', 2, 1), spawn('raven', 2, 0)] },
-  { startTick: 140, entries: [spawn('swarm', 7, 2), spawn('runner', 2, 1), spawn('mender', 1, 1)] },
+  { startTick: 0, entries: [spawn('runner', 3, 0), spawn('swarm', 7, 2)] },
+  { startTick: 60, entries: [spawn('grunt', 3, 1), spawn('raven', 3, 0)] },
+  { startTick: 140, entries: [spawn('swarm', 8, 2), spawn('runner', 3, 1), spawn('mender', 1, 1)] },
   { startTick: 360, entries: [spawn('brute', 2, 1), spawn('raven', 3, 0), spawn('warden', 2, 1)] },
 ];
 
@@ -81,7 +81,7 @@ const ashHillWaves: WaveDefinition[] = [
   { startTick: 200, entries: [spawn('swarm', 8, 1), spawn('grunt', 2, 0)] },
   {
     startTick: 380,
-    entries: [spawn('brute', 6, 0), spawn('warden', 6, 1), spawn('mender', 4, 1), spawn('grunt', 8, 0)],
+    entries: [spawn('brute', 9, 0), spawn('warden', 9, 1), spawn('mender', 6, 1), spawn('grunt', 12, 0)],
   },
 ];
 
