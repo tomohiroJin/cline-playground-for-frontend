@@ -22,7 +22,7 @@ const TEST_ROWS = 7;
  * cardId から UnitPlate 用の PlateModel を手で組む
  *
  * buildPlates は CombatState から作るため、盤面に残らない呪文（mud-time）・
- * 徴発（levy）を含む14種すべてを経由させられない。絵の一致だけを見たいので、
+ * 徴発（levy）を含む17種すべてを経由させられない。絵の一致だけを見たいので、
  * 状態バーなど絵に関係しない値はダミーで埋める。
  */
 const plateFor = (cardId: string): PlateModel => ({
@@ -82,7 +82,7 @@ describe('CardArt', () => {
     expect(el.querySelector('[data-testid="upgrade-mark"]')).toBeNull();
   });
 
-  it('全14種で、盤面の台座（UnitPlate）と手札の絵（CardArt）が同じ絵を描く', () => {
+  it('全17種で、盤面の台座（UnitPlate）と手札の絵（CardArt）が同じ絵を描く', () => {
     CARD_IDS.forEach((id) => {
       const { unmount: unmountPlate } = render(
         <UnitPlate plate={plateFor(id)} columns={TEST_COLUMNS} rows={TEST_ROWS} />
