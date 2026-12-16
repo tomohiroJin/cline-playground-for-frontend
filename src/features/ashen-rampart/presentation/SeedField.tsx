@@ -5,12 +5,15 @@
  * 「同じデッキで別のシードに挑む」で実際に使ったシードではなく、しかも
  * そのまま始めると同一盤面になる（判定者が2度踏んだ事故）。
  * **欄は常に空で始め、前回のシードは明示操作でだけ入れる。**
+ *
+ * 反復8: 空欄ではなく新しいシードを入れて始める。古いシードが残る事故は、毎回新しい値を入れることで防ぐ。
+ * 欄の値からこの遠征で戦う3ステージが決まるので、画面に出す（RoutePreview）。
  */
 import React from 'react';
 import styled from 'styled-components';
 import { COLORS } from './theme';
 
-export const SEED_LABEL = 'シード（空欄なら毎回ランダム）';
+export const SEED_LABEL = 'シード（変えると戦うステージが変わる）';
 export const USE_LAST_SEED_LABEL = '前回のシードを使う';
 
 const Field = styled.div`

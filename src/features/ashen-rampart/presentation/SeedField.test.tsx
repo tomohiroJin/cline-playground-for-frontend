@@ -3,15 +3,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { SeedField, SEED_LABEL, USE_LAST_SEED_LABEL } from './SeedField';
 
 const Harness: React.FC<{ lastSeed?: number }> = ({ lastSeed }) => {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState('987');
   return <SeedField value={value} onChange={setValue} lastSeed={lastSeed} />;
 };
 
 describe('SeedField', () => {
-  it('前回のシードがあっても欄は空で始まり、前回の値を文字で添える（同一盤面の事故を防ぐ）', () => {
+  it('前回のシードがあっても欄には入らず、前回の値を文字で添える（欄の値は親が決める）', () => {
     render(<Harness lastSeed={321} />);
 
-    expect((screen.getByLabelText(SEED_LABEL) as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText(SEED_LABEL) as HTMLInputElement).value).toBe('987');
     expect(screen.getByText('前回のシード: 321')).toBeInTheDocument();
   });
 

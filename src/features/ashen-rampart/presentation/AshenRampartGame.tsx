@@ -38,7 +38,7 @@ export const AshenRampartGame: React.FC = () => {
   };
 
   if (phase === 'building') {
-    // デッキは引き継ぐ（12枚を毎回組み直させない）。シードは欄に入れず添えるだけ（SeedField）
+    // デッキは引き継ぐ（12枚を毎回組み直させない）。シード欄にはマウントごとに新しい値が入る（DeckBuilder）
     return <DeckBuilder onStart={handleBuilderStart} initialCards={cards} lastSeed={lastSeed} />;
   }
   return (
@@ -46,7 +46,7 @@ export const AshenRampartGame: React.FC = () => {
       key={attempt}
       cards={cards}
       seed={seed}
-      onRetry={() => beginExpedition(createSeed())}
+      onRetry={() => setPhase('building')}
       onRebuild={() => setPhase('building')}
     />
   );
