@@ -61,7 +61,7 @@
 | id | name | cost | hp | range | damage | cooldownTicks | splashRadius | hitsFlying | description |
 |---|---|---|---|---|---|---|---|---|---|
 | `siege-bow` | 攻城弩 | 6 | 20 | 3.2 | 36 | 20 | 0 | true | 遠くの一体を重い矢で射抜く。飛行も撃てる。 |
-| `great-cannon` | 大筒 | 7 | 24 | 2.4 | 28 | 18 | 1.6 | false | 広く焼き払う。飛行には当たらない。 |
+| `great-cannon` | 大筒 | 7 | 24 | 2.4 | 30（初版 28。28 ではノックアウト変種が導出できず Task 1 で変更） | 18 | 1.6 | false | 広く焼き払う。飛行には当たらない。 |
 | `citadel` | 城塞 | 8 | 50 | 2.0 | 8 | 4 | 0 | true | 硬く、絶え間なく撃つ。置けば一帯を支える。 |
 
 - [ ] **Step 1: 失敗するテストを書く**（`card-pool.test.ts`）
