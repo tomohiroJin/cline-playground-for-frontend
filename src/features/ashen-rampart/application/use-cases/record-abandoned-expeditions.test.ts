@@ -17,6 +17,7 @@ const started = (expeditionId: string): PlayLogEvent =>
     iteration: 7,
     seed: 1,
     stageIds: ['narrows', 'quarry', 'castle-town'],
+    stageTempos: [],
     initialDeckCards: [],
   });
 

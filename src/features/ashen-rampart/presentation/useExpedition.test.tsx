@@ -65,6 +65,7 @@ describe('useExpedition', () => {
     expect(kinds(log, 'expedition_started')[0]).toMatchObject({
       seed: SEED,
       stageIds: hook.result.current.expedition.stages.map((s) => s.id),
+      stageTempos: hook.result.current.expedition.stages.map((s) => s.tempo),
     });
     expect(kinds(log, 'stage_started')).toEqual([
       expect.objectContaining({ stageIndex: 0, tier: 1, life: 12 }),
@@ -239,6 +240,7 @@ describe('途中でやめた遠征（反復7 段階2・設計書 §4.0 c）', ()
     iteration: 7,
     seed: 1,
     stageIds: ['narrows', 'quarry', 'castle-town'],
+    stageTempos: ['rush', 'late', 'late'],
     initialDeckCards: swiftCards(),
   });
   const stageStartedEvent = (expeditionId: string, stageIndex: number): PlayLogEventBody => ({

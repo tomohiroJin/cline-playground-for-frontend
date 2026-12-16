@@ -87,6 +87,7 @@ export const useExpedition = ({ cards, seed, playLog }: UseExpeditionOptions) =>
         iteration: CURRENT_ITERATION,
         seed: expedition.seed,
         stageIds: expedition.stages.map((s) => s.id),
+        stageTempos: expedition.stages.map((s) => s.tempo),
         initialDeckCards: [...expedition.initialDeckCards],
       })
     );
