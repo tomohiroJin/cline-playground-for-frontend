@@ -67,7 +67,7 @@ export const plateKeyOf = (pos: CellPos): string => `${pos.x},${pos.y}`;
 const plateOf = (
   cardId: string,
   pos: CellPos,
-  status: { now: number; max: number; suffix: string; kind?: StatusKind },
+  status: { now: number; max: number; suffix: string; kind: StatusKind },
   flags: { isFiring?: boolean; isReady?: boolean; effective?: TowerEffective } = {}
 ): PlateModel => {
   const visual = getUnitVisual(cardId);
@@ -79,7 +79,7 @@ const plateOf = (
     statusNow: status.now,
     statusMax: status.max,
     statusLabel: `${visual.name} ${status.suffix}`,
-    statusKind: status.kind ?? 'progress',
+    statusKind: status.kind,
     isFiring: flags.isFiring ?? false,
     isReady: flags.isReady ?? false,
     ...(flags.effective ? { effective: flags.effective } : {}),
@@ -92,7 +92,7 @@ const plateOf = (
  * まだ置いていない札なので状態バーは持たない（statusMax: 0）。見た目は置いた後の台座と同じ。
  */
 export const ghostPlateOf = (cardId: string, pos: CellPos): PlateModel =>
-  plateOf(cardId, pos, { now: 0, max: 0, suffix: '' });
+  plateOf(cardId, pos, { now: 0, max: 0, suffix: '', kind: 'progress' });
 
 /**
  * この tick に撃った守り手の index を集める
@@ -168,6 +168,7 @@ export const buildPlates = (state: CombatState, map?: StageMap): PlateModel[] =>
         now: interval - reactor.ticksToMana,
         max: interval,
         suffix: 'のマナ生成',
+        kind: 'progress',
       })
     );
   });
@@ -182,6 +183,7 @@ export const buildPlates = (state: CombatState, map?: StageMap): PlateModel[] =>
           now: cooldown - ember.cooldownLeft,
           max: cooldown,
           suffix: 'の再点火',
+          kind: 'progress',
         },
         // useAshenRampartGame.ts の interactCell と同じ条件（cooldownLeft === 0）。
         // ここがずれると「今押せる」という合図が嘘をつく。

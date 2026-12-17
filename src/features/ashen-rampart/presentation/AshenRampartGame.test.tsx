@@ -33,8 +33,6 @@ import { previewExpeditionStages } from '../application/use-cases/preview-expedi
 import { STAGE_TEMPO_LABEL } from '../domain/expedition/stage-definition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 
-/** 判定用ログのコピー操作ボタン名。文言が長いため定数に切り出す（反復4で文言変更） */
-
 /**
  * 遠征のステージを固定したいテスト用に、画面に出ない入口 `?seed=` で描画する（設計書 §4.2）。
  * シード欄は画面から外したため、URL でだけ固定できる。

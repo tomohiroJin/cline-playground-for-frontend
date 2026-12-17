@@ -68,6 +68,13 @@ describe('BoardTerrain 砦の傷み', () => {
     expect(terrainShapesOfMock.mock.calls.length).toBe(first + 1);
   });
 
+  it('地図が替われば、傷みの段階が同じでも描き直す', () => {
+    const { rerender } = render(<BoardTerrain map={PLAINS_MAP} fortLife={12} />);
+    const first = terrainShapesOfMock.mock.calls.length;
+    rerender(<BoardTerrain map={{ ...PLAINS_MAP }} fortLife={12} />);
+    expect(terrainShapesOfMock.mock.calls.length).toBe(first + 1);
+  });
+
   it('BoardGrid は state の life から砦の傷みを渡す', () => {
     const state = { ...createCombatState({ drawPile: [], hand: [], graveyard: [] }, PLAINS_WAVES), life: 2 };
     const { container } = render(

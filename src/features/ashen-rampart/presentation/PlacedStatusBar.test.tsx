@@ -134,11 +134,11 @@ describe('PlacedStatusBar', () => {
       expect(levelOf(hp).level).toBe(expected);
     });
 
-    it('塗りの色が段階ごとに変わる', () => {
+    it('ok は回復の緑', () => {
       expect(appliedValueOf(levelOf(12).fill, 'background')).toBe(COLORS.heal);
     });
 
-    it('warn は好機色、danger は危険色', () => {
+    it('warn は好機色', () => {
       const warn = levelOf(5);
       expect(appliedValueOf(warn.fill, 'background')).toBe(COLORS.opportunity);
     });

@@ -314,14 +314,17 @@ describe('この遠征で戦う3ステージ', () => {
     expect(screen.getByTestId('route-preview')).not.toHaveTextContent('シード');
   });
 
-  it('開くたびに別の組になりうる（毎回自動で新しいシードを決める）', () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 8; i += 1) {
-      const r = render(<DeckBuilder onStart={jest.fn()} />);
-      seen.add(rowTexts().join('|'));
+  it('開くたびに新しいシードを決める（組は偶然一致しうるので、シードそのものを比べる）', () => {
+    const startWithPreset = (): number => {
+      const onStart = jest.fn();
+      const r = render(<DeckBuilder onStart={onStart} />);
+      fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
       r.unmount();
-    }
-    expect(seen.size).toBeGreaterThan(1);
+      const [, seed] = onStart.mock.calls[0] as [string[], number];
+      return seed;
+    };
+    expect(startWithPreset()).not.toBe(startWithPreset());
   });
 
   it('表示している3ステージと、始めたときの onStart のシードから引いた3ステージが一致する', () => {

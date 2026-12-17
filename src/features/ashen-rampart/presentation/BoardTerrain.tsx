@@ -12,7 +12,7 @@ import { BOARD_COLORS } from './board-colors';
 import { TERRAIN_CELL_UNIT as U, terrainShapesOf } from './board-terrain-shapes';
 import { LIFE_INITIAL } from '../domain/combat/combat-state';
 import { COLORS } from './theme';
-import { DANGER_LIFE } from './RunStatusBar';
+import { DANGER_LIFE } from './life-thresholds';
 
 /** 道の縁の幅（マスの幅いっぱい）と道の幅（縁を残してほぼ埋める） */
 const ROAD_EDGE_WIDTH = U;
@@ -151,6 +151,7 @@ const BoardTerrainBase: React.FC<{ map: StageMap; fortLife?: number }> = ({ map,
 export const BoardTerrain = React.memo(
   BoardTerrainBase,
   // 体力の数値でなく傷みの段階（3値）が同じなら描き直さない
-  (prev, next) => prev.map === next.map && fortStateOf(prev.fortLife ?? LIFE_INITIAL) === fortStateOf(next.fortLife ?? LIFE_INITIAL)
+  (prev, next) =>
+    prev.map === next.map && fortStateOf(prev.fortLife ?? LIFE_INITIAL) === fortStateOf(next.fortLife ?? LIFE_INITIAL)
 );
 BoardTerrain.displayName = 'BoardTerrain';
