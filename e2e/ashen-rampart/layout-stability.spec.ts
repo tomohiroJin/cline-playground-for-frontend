@@ -12,7 +12,7 @@
  * 寸法は 1280×720 と 360×740（反復7 画面の寸法・設計書 §3.4 の測り方。1280×800 は外した）。
  */
 import { test, expect, type Page } from '@playwright/test';
-import { clickEnemyOnBoard, SEED_LABEL, WIDEST_HAND_SEED } from './layout-helpers';
+import { ashenRampartPath, clickEnemyOnBoard, WIDEST_HAND_SEED } from './layout-helpers';
 
 /** localStorage のキー（expedition-flow.spec.ts と同じ） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
@@ -56,11 +56,10 @@ const startExpedition = async (page: Page): Promise<void> => {
     localStorage.removeItem('ashen-rampart:play-log-v10');
     localStorage.removeItem('ashen-rampart:briefing-seen-v2');
   }, NOTICE_STORAGE_KEY);
-  await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
+  await page.goto(ashenRampartPath(WIDEST_HAND_SEED), { waitUntil: 'domcontentloaded', timeout: 90_000 });
   await expect(page.getByRole('button', { name: /速攻型 を読み込む/ })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
-  await page.getByLabel(SEED_LABEL).fill(WIDEST_HAND_SEED);
-  await page.getByRole('button', { name: 'この構成で始める' }).click();
+    await page.getByRole('button', { name: 'この構成で始める' }).click();
   await page.getByRole('button', { name: '開始' }).click();
   await expect(page.getByTestId('board-wrapper')).toBeVisible();
 };

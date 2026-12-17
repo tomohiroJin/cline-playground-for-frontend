@@ -6,7 +6,7 @@
  * 360px の計測は反復4 から持ち越した実機確認（3回目）の前段である。
  */
 import { test, expect, type Page } from '@playwright/test';
-import { SEED_LABEL, WIDEST_HAND_SEED } from './layout-helpers';
+import { ashenRampartPath, WIDEST_HAND_SEED } from './layout-helpers';
 
 const MIN_WIDTH = 360;
 const MIN_HEIGHT = 740;
@@ -26,13 +26,9 @@ const startExpedition = async (page: Page, seedText?: string): Promise<void> => 
   }, NOTICE_STORAGE_KEY);
 
   // webpack 初回バンドルコンパイルを考慮した長めのタイムアウト（reload はしない）
-  await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
+  await page.goto(ashenRampartPath(seedText), { waitUntil: 'domcontentloaded', timeout: 90_000 });
   await expect(page.getByRole('button', { name: /速攻型 を読み込む/ })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
-  if (seedText !== undefined) {
-    // シードを指定して開始手札を固定する（未指定時は毎回ランダムのまま）
-    await page.getByLabel(SEED_LABEL).fill(seedText);
-  }
   await page.getByRole('button', { name: 'この構成で始める' }).click();
   await page.getByRole('button', { name: '開始' }).click();
 };

@@ -233,7 +233,7 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await expect(page.getByText(/徴発/)).toHaveCount(0);
   });
 
-  test('戦闘・決着と遠征の結果: 無配置の敗北で到達し、決着のボタン・記録の操作が画面の中', async ({ page }) => {
+  test('戦闘・決着と遠征の結果: 無配置の敗北で到達し、決着のボタン・結果の操作が画面の中', async ({ page }) => {
     await startExpedition(page, { installClock: true });
     // 無配置の敗北まで 1,300 tick で足りる（2026-09-29 に確認。段階3 の層1 は隘路 380・涸れ沢 360 tick で負ける。2026-12-06）
     await advanceTicks(page, 1_300);
@@ -241,10 +241,8 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await expectFullyVisible(page, settle);
     await expectClickable(settle);
     await settle.click();
-    await expectFullyVisible(page, page.getByLabel(/遠征の振り返りを記録する/));
-    await expectFullyVisible(page, page.getByRole('button', { name: '記録する' }));
-    await page.getByLabel(/遠征の振り返りを記録する/).fill('E2E');
-    await page.getByRole('button', { name: '記録する' }).click();
+    // 結果はすぐ出る（メモ欄・関門は無い）
+    await expect(page.getByRole('heading', { name: /遠征は層\d で潰えた|遠征を踏破した/ })).toBeVisible();
     for (const name of ['デッキを組み直す', '説明をもう一度見る']) {
       await expectFullyVisible(page, page.getByRole('button', { name }));
     }
