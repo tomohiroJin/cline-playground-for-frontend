@@ -81,6 +81,7 @@ describe('UnitPlate', () => {
       statusNow: 0,
       statusMax: 0,
       statusLabel: '',
+      statusKind: 'progress',
       isFiring: false,
       isReady: false,
     };

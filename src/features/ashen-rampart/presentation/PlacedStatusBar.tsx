@@ -24,7 +24,7 @@ const Track = styled.div<{ $left: number; $top: number; $widthCqw: number }>`
   left: ${({ $left }) => $left}%;
   top: ${({ $top }) => $top}%;
   width: ${({ $widthCqw }) => $widthCqw}cqw;
-  height: 3px;
+  height: 5px;
   transform: translate(-50%, -50%);
   background: ${COLORS.grid};
   /* 草原の上でも読めるよう暗い縁を付ける。outline は高さに数えないので位置は変わらない */
@@ -33,10 +33,26 @@ const Track = styled.div<{ $left: number; $top: number; $widthCqw: number }>`
   pointer-events: none;
 `;
 
-const Fill = styled.div<{ $ratio: number }>`
+/** 守り手の体力の段階。残りの割合で決める（>0.5 ok / >0.25 warn / それ以下 danger） */
+type HpLevel = 'ok' | 'warn' | 'danger';
+
+const hpLevelOf = (ratio: number): HpLevel => {
+  if (ratio > 0.5) return 'ok';
+  if (ratio > 0.25) return 'warn';
+  return 'danger';
+};
+
+/** 色は theme の既存トークンから。緑=回復と同じ、黄=好機色、赤=危険（暗背景で読める明るい赤） */
+const HP_LEVEL_COLORS: Record<HpLevel, string> = {
+  ok: HP_BAR_COLOR,
+  warn: COLORS.opportunity,
+  danger: COLORS.dangerText,
+};
+
+const Fill = styled.div<{ $ratio: number; $color: string }>`
   height: 100%;
   width: ${({ $ratio }) => Math.max(0, Math.min(1, $ratio)) * 100}%;
-  background: ${HP_BAR_COLOR};
+  background: ${({ $color }) => $color};
 `;
 
 interface Props {
@@ -50,6 +66,8 @@ export const PlacedStatusBar: React.FC<Props> = ({ plate, columns, rows }) => {
   if (plate.statusMax <= 0) return null;
   const { visual, pos } = plate;
   const cellCqw = 100 / columns;
+  const ratio = plate.statusNow / plate.statusMax;
+  const level = plate.statusKind === 'hp' ? hpLevelOf(ratio) : undefined;
   const widthCqw = ((visual.isWide ? WIDE_WIDTH_PCT : visual.sizePct) / 100) * cellCqw;
   return (
     <Track
@@ -59,12 +77,13 @@ export const PlacedStatusBar: React.FC<Props> = ({ plate, columns, rows }) => {
       aria-valuemin={0}
       aria-valuemax={plate.statusMax}
       aria-label={plate.statusLabel}
+      data-level={level}
       $left={((pos.x + 0.5) / columns) * 100}
       // 台座の下端へ寄せ、文字と重ねない
       $top={((pos.y + 0.82) / rows) * 100}
       $widthCqw={widthCqw}
     >
-      <Fill $ratio={plate.statusNow / plate.statusMax} />
+      <Fill $ratio={ratio} $color={level ? HP_LEVEL_COLORS[level] : HP_BAR_COLOR} />
     </Track>
   );
 };

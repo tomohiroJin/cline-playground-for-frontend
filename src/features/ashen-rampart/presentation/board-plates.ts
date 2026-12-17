@@ -31,6 +31,8 @@ export interface TowerEffective {
   isHighGround: boolean;
 }
 
+export type StatusKind = 'hp' | 'uses' | 'progress';
+
 export interface PlateModel {
   /** React の key。1マスに設置物は1つまでなので座標で一意 */
   key: string;
@@ -42,6 +44,8 @@ export interface PlateModel {
   statusMax: number;
   /** 状態バーの意味（aria-label に使う） */
   statusLabel: string;
+  /** 状態バーの種類。hp=守り手の残HP（残量で色分け）、uses=罠の残り回数、progress=炉・燠火の進捗 */
+  statusKind: StatusKind;
   /** この tick に撃ったか（台座を脈動させる）。`shot` イベントから引く */
   isFiring: boolean;
   /**
@@ -63,7 +67,7 @@ export const plateKeyOf = (pos: CellPos): string => `${pos.x},${pos.y}`;
 const plateOf = (
   cardId: string,
   pos: CellPos,
-  status: { now: number; max: number; suffix: string },
+  status: { now: number; max: number; suffix: string; kind?: StatusKind },
   flags: { isFiring?: boolean; isReady?: boolean; effective?: TowerEffective } = {}
 ): PlateModel => {
   const visual = getUnitVisual(cardId);
@@ -75,6 +79,7 @@ const plateOf = (
     statusNow: status.now,
     statusMax: status.max,
     statusLabel: `${visual.name} ${status.suffix}`,
+    statusKind: status.kind ?? 'progress',
     isFiring: flags.isFiring ?? false,
     isReady: flags.isReady ?? false,
     ...(flags.effective ? { effective: flags.effective } : {}),
@@ -140,7 +145,7 @@ export const buildPlates = (state: CombatState, map?: StageMap): PlateModel[] =>
       plateOf(
         unit.cardId,
         unit.pos,
-        { now: unit.hp, max: unit.maxHp, suffix: 'の耐久' },
+        { now: unit.hp, max: unit.maxHp, suffix: 'の耐久', kind: 'hp' },
         {
           isFiring: firingIndices.has(index),
           ...(map ? { effective: towerEffectiveOf(state, index, map) } : {}),
@@ -152,7 +157,7 @@ export const buildPlates = (state: CombatState, map?: StageMap): PlateModel[] =>
   state.traps.forEach((trap) => {
     const uses = getCardDefinition(trap.cardId).trap?.uses ?? 0;
     plates.push(
-      plateOf(trap.cardId, trap.pos, { now: trap.usesLeft, max: uses, suffix: 'の残り回数' })
+      plateOf(trap.cardId, trap.pos, { now: trap.usesLeft, max: uses, suffix: 'の残り回数', kind: 'uses' })
     );
   });
 
