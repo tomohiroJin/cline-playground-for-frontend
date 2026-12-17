@@ -22,7 +22,7 @@ const startExpedition = async (page: Page, seedText?: string): Promise<void> => 
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
     localStorage.removeItem('ashen-rampart:play-log-v10');
-    localStorage.removeItem('ashen-rampart:briefing-seen-v1');
+    localStorage.removeItem('ashen-rampart:briefing-seen-v2');
   }, NOTICE_STORAGE_KEY);
 
   // webpack 初回バンドルコンパイルを考慮した長めのタイムアウト（reload はしない）

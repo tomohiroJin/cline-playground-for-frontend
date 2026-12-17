@@ -118,6 +118,12 @@ describe('HandArea', () => {
     expect(screen.getByText('マナが1足りません')).toBeInTheDocument();
   });
 
+  it('城の基本収入の次の +1 までの秒数が見える文字で出る', () => {
+    const state = { ...stateWith(['arrow-tower']), tick: 25 };
+    render(<HandArea state={state} selectedIndex={null} onSelect={jest.fn()} onDiscard={jest.fn()} />);
+    expect(screen.getByTestId('base-income')).toHaveTextContent('城+1 4秒');
+  });
+
   it('現在のマナと墓地の枚数が表示される', () => {
     const state = {
       ...stateWith(['arrow-tower'], 4),

@@ -54,7 +54,7 @@ const startExpedition = async (page: Page): Promise<void> => {
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
     localStorage.removeItem('ashen-rampart:play-log-v10');
-    localStorage.removeItem('ashen-rampart:briefing-seen-v1');
+    localStorage.removeItem('ashen-rampart:briefing-seen-v2');
   }, NOTICE_STORAGE_KEY);
   await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
   await expect(page.getByRole('button', { name: /速攻型 を読み込む/ })).toBeVisible({ timeout: 30_000 });

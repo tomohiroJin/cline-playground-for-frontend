@@ -120,7 +120,7 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
     localStorage.removeItem('ashen-rampart:play-log-v10');
-    localStorage.removeItem('ashen-rampart:briefing-seen-v1');
+    localStorage.removeItem('ashen-rampart:briefing-seen-v2');
   }, NOTICE_STORAGE_KEY);
   // install だけでは時計は実時間で流れ続ける（計画の検証で実測）。描画を待ってから止め、runFor で進める。
   // goto の前に止めると画面が描画されない（検証2回目で実測）
