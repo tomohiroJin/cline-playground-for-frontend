@@ -263,7 +263,7 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Task 12: 城下（6種）・6枚の手札・獲得3択・能力表示の最長（設計書 §7.1）
+// Task 12: 城下（反復8 で7種）・6枚の手札・獲得3択・能力表示の最長（設計書 §7.1）
 // ---------------------------------------------------------------------------
 
 /** 簡略化しない側で最も広い6枚（徹甲弩を含む） */
@@ -291,7 +291,7 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
     });
   }
 
-  test('城下（6種）の開始直後と獲得3択: 画面の中、敵の欄の枠が画面の中', async ({ page }) => {
+  test('城下（7種）の開始直後と獲得3択: 画面の中、敵の欄の枠が画面の中', async ({ page }) => {
     // 層1・2 を台本で勝ち進めるので、1本で数分かかる
     test.setTimeout(10 * 60 * 1000);
     const reachCastleTown = reachCastleTownOf();
@@ -335,11 +335,11 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
       await expectEachFullyVisible(page, offers);
       await page.getByRole('button', { name: `${stage.upgradeCardName}を強化` }).click();
     }
-    // シードが城下を引かなかったときに、6種の検査が別のステージで通らないようにする
+    // シードが城下を引かなかったときに、7種の検査が別のステージで通らないようにする
     const progress = page.getByRole('status', { name: '遠征の進み具合' });
     await expect(progress).toContainText('層 3 / 3');
     await expect(progress).toContainText('城下');
-    await expect(page.getByRole('list', { name: 'このステージの敵' }).getByRole('listitem')).toHaveCount(6);
+    await expect(page.getByRole('list', { name: 'このステージの敵' }).getByRole('listitem')).toHaveCount(7); // 反復8 の台本で城下は7種（俊足・群れ・雑兵・鴉・癒し手・重装・盾衛）
     // 城下では敵の全行は求めない（敵の欄は枠の中でスクロールしてよい。設計書 §7.1）
     await expectBattleVisible(page);
     const hasOverflow = await enemiesOverflow(page);
@@ -357,7 +357,7 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
  * 「計測: 層1 の敵の欄があふれる、横並びの最も高い高さ」の結果（enemy-column.json）を見て書く。
  * 未計測の null のままだと、あふれる寸法のテストは赤になる（黙って通さない）
  */
-const OVERFLOW_HEIGHT: number | null = 570; // 2026-12-06 段階3 で測り直した（…-enemy-column.json）: 層1 が隘路（3種）になり、580px であふれず 570px であふれる（中身 126px・枠 117px）。段階3 の前は 540px
+const OVERFLOW_HEIGHT: number | null = 540; // 2026-12-17 反復8 で測り直した（…-enemy-column.json）: 層1 の隘路が2種（雑兵・重装）になり、550px であふれず 540px であふれる（中身 94px・枠 87px）。以前の記録: 2026-12-06 段階3 で測り直した（…-enemy-column.json）: 層1 が隘路（3種）になり、580px であふれず 570px であふれる（中身 126px・枠 117px）。段階3 の前は 540px
 
 /** layout-constants.ts の HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX（E2E は製品の TS を解かないので写す） */
 const HAND_COMPACT_SIDE_BY_SIDE_MAX_WIDTH_PX = 1719;
