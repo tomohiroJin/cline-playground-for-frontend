@@ -8,7 +8,7 @@
  * 涸れ沢（シード 1 の層1・PLAINS_MAP）の射程は y=1・y=3 の経路外、砦は (8,3)、射程外の経路外は y=0・y=6。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
+import { DECK_20_GENERIC, escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
 test.skip(true, '段階3 でステージが変わった（撮り直さない）。シード 1 の涸れ沢は PLAINS_MAP ではなくなり、下のセルの前提が成り立たない。過去の撮影の記録として残す');
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
@@ -88,7 +88,7 @@ const cardButton = (page: Page, name: string): Locator =>
 
 test('影と射程の知らせを、マウスなし・黒い経路外・射程内・砦・魔力炉で撮る', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await startExpedition(page, { deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 }, seed: DRY_CREEK_SEED, installClock: true });
+  await startExpedition(page, { deck: DECK_20_GENERIC, seed: DRY_CREEK_SEED, installClock: true });
   expect(await waitForCardInHand(page, '弩砲', 30)).toBe(true);
   expect(await waitForCardInHand(page, '魔力炉', 30)).toBe(true);
   const ghost = page.getByTestId('placement-ghost');

@@ -76,7 +76,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('勝つと獲得の3択が出て、選ぶとステージ番号1 の StageView が新しくマウントされる', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRetry={jest.fn()} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
     expect(screen.getByText('ステージ番号:0')).toBeInTheDocument();
     expect(screen.getByText('最終:false')).toBeInTheDocument();
     // banner（ExpeditionBar）がスタブ経由で描画されていることも確認する
@@ -94,7 +94,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('2回勝って獲得すると最終ステージ（最終:true）になり、そこで勝つと結果は伏せられ、記録すると「遠征を踏破した」が出る', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRetry={jest.fn()} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
     chooseFirstOffer();
@@ -116,7 +116,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('層1 で負けると獲得を経ずに結果は伏せられ、記録すると「遠征は層1 で潰えた」が出る', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRetry={jest.fn()} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '負けたことにする' }));
 
@@ -129,7 +129,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('獲得の画面にフローティングホームボタンぶんの上部余白がある（最終レビュー指摘 I1）', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRetry={jest.fn()} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
 
@@ -140,7 +140,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('獲得の画面に辞退の手段が出ない（ボタンは「…を強化」だけ）', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRetry={jest.fn()} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
 
@@ -154,7 +154,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   it('獲得の3択の画面の遠征の帯に、次のステージの名前と敵の種類の予告が出る（段階3・設計書 §7.1）', () => {
     // 同じシードで抽選したステージ2 を正とする（予告の文字列は stage-preview.test.ts で台本と突き合わせ済み）
     const nextStage = startExpedition(SWIFT_CARDS, SEED, createSeededRandom).stages[1]!;
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRetry={jest.fn()} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
     // 戦闘中の帯には予告を出さない（上の帯の高さ 28px を保つ）
     expect(screen.getByRole('status', { name: '遠征の進み具合' })).not.toHaveTextContent('次:');
 

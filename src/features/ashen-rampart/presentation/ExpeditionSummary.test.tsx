@@ -26,7 +26,6 @@ const renderSummary = (expedition: ExpeditionState) => {
   const handlers = {
     onNote: jest.fn(),
     exportLogJson: jest.fn(() => '{"version":6,"events":[]}'),
-    onRetry: jest.fn(),
     onRebuild: jest.fn(),
     onShowBriefing: jest.fn(),
   };
@@ -56,7 +55,7 @@ describe('ExpeditionSummary', () => {
     expect(screen.queryByText(/踏破/)).not.toBeInTheDocument();
     expect(screen.queryByText(/強化した札/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: COPY_LOG_LABEL })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '同じデッキで別のシードに挑む' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'デッキを組み直す' })).not.toBeInTheDocument();
 
     submitNote('層2 の鴉で崩れた');
 
@@ -70,7 +69,7 @@ describe('ExpeditionSummary', () => {
 
     expect(handlers.onNote).toHaveBeenCalledWith('層2 の鴉で崩れた');
     expect(screen.getByText(/強化した札/)).toHaveTextContent(getCardDefinition('arrow-tower').name);
-    ['同じデッキで別のシードに挑む', 'デッキを組み直す', '説明をもう一度見る', COPY_LOG_LABEL].forEach((name) =>
+    ['デッキを組み直す', '説明をもう一度見る', COPY_LOG_LABEL].forEach((name) =>
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     );
   });
@@ -98,11 +97,9 @@ describe('ExpeditionSummary', () => {
     const handlers = renderSummary(cleared());
     submitNote('踏破した');
 
-    fireEvent.click(screen.getByRole('button', { name: '同じデッキで別のシードに挑む' }));
     fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
     fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
 
-    expect(handlers.onRetry).toHaveBeenCalledTimes(1);
     expect(handlers.onRebuild).toHaveBeenCalledTimes(1);
     expect(handlers.onShowBriefing).toHaveBeenCalledTimes(1);
   });
@@ -126,7 +123,7 @@ describe('ExpeditionSummary', () => {
     const actions = screen.getByTestId('summary-actions');
     const body = screen.getByTestId('summary-body');
     expect(body.contains(actions)).toBe(false);
-    ['同じデッキで別のシードに挑む', 'デッキを組み直す', '説明をもう一度見る'].forEach((name) => {
+    ['デッキを組み直す', '説明をもう一度見る'].forEach((name) => {
       expect(within(actions).getByRole('button', { name })).toBeInTheDocument();
     });
     expect(body).toHaveAttribute('data-scroll-allowed', 'true');

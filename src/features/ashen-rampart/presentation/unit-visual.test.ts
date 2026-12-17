@@ -1,15 +1,15 @@
 /**
  * カードの視覚表現のテスト
  *
- * 札の見分けは札の絵（art/card-art.test.tsx で14種が互いに違うことを検査）が受け持つ。
+ * 札の見分けは札の絵（art/card-art.test.tsx で札が互いに違うことを検査）が受け持つ。
  * ここでは役割・大きさ（コスト）・ラベルの導出を見る。
  */
 import { getUnitVisual, roleLabelOf, roleOf, sizePctOf } from './unit-visual';
 import { CARD_IDS, getCardDefinition } from '../domain/cards/card-pool';
 
 describe('unit-visual の網羅', () => {
-  it('14種すべてに視覚表現が引ける', () => {
-    expect(CARD_IDS).toHaveLength(14);
+  it('17種すべてに視覚表現が引ける', () => {
+    expect(CARD_IDS).toHaveLength(17);
     CARD_IDS.forEach((id) => expect(() => getUnitVisual(id)).not.toThrow());
   });
 

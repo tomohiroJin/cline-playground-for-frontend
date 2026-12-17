@@ -8,6 +8,7 @@ import type { CellPos, StageMap } from '../board/stage-map';
 import { allPathCells, isPathCell, laneOf } from '../board/stage-map';
 import type { CombatState, TickEvent } from './combat-state';
 import { stepTick, placeableCells, type PlayerAction } from './step-tick';
+import { goalFor } from './enemy-position';
 import { getCardDefinition } from '../cards/card-pool';
 import { HAND_LIMIT } from '../cards/deck';
 import { placementKindOf, type CardDefinition } from '../cards/card-definition';
@@ -239,6 +240,24 @@ const refusedHandIndex = (
 };
 
 /**
+ * 毎 tick 先に積む行動（燠火の点火と徴発の選択）
+ *
+ * 徴発の候補を放置すると山札が減り続けて実質デッキが痩せるため、
+ * 常に先頭を選ぶ。候補を評価して選ぶ賢い戦略にはしない（下限を測る道具のため）。
+ * restrictedGreedy と rampStrategy が共有し、戦略間で扱いがずれないようにする。
+ */
+const housekeepingActions = (state: CombatState): PlayerAction[] => {
+  const actions: PlayerAction[] = [];
+  state.embers.forEach((ember, emberIndex) => {
+    if (ember.cooldownLeft === 0) actions.push({ kind: 'reactivate', emberIndex });
+  });
+  if (state.levyOptions.length > 0) {
+    actions.push({ kind: 'choose-levy', optionIndex: 0 });
+  }
+  return actions;
+};
+
+/**
  * 述語で絞った素直な戦略（greedyStrategy と対照条件の共通実装）
  *
  * 対照条件ごとに戦略を書き下ろすと、燠火の点火や徴発の扱いが少しずつ
@@ -249,15 +268,7 @@ const restrictedGreedy = (
   map: StageMap,
   allow: PlacementFilter
 ): PlayerAction[] => {
-  const actions: PlayerAction[] = [];
-  state.embers.forEach((ember, emberIndex) => {
-    if (ember.cooldownLeft === 0) actions.push({ kind: 'reactivate', emberIndex });
-  });
-  // 徴発の候補を放置すると山札が減り続けて実質デッキが痩せるため、
-  // 常に先頭を選ぶ。候補を評価して選ぶ賢い戦略にはしない（下限を測る道具のため）。
-  if (state.levyOptions.length > 0) {
-    actions.push({ kind: 'choose-levy', optionIndex: 0 });
-  }
+  const actions = housekeepingActions(state);
   const play = chooseCardAction(state, map, allow);
   if (play) {
     actions.push(play);
@@ -349,7 +360,8 @@ export const noPureGroundAttackStrategy: Strategy = (state, map) =>
  * 配備の「供給」を打ち切るまでの上限 tick
  *
  * 初期手札3枚を除いた山札17枚を、DRAW_INTERVAL_TICKS（40）ごとに1枚ずつ
- * 時間駆動で引くだけなら 40 × 17 = 680 tick で尽きる。定数から導出せず実数で
+ * 時間駆動で引くだけなら 40 × 17 = 680 tick で尽きる（反復8 でデッキが20枚に戻ったため、
+ * この式は 20 枚前提でそのまま成り立つ。反復6〜7 の12枚時代は 360 tick だった）。定数から導出せず実数で
  * 置くのは、この値が「供給の終わり」という判定上の意味を持つ tick であり、
  * 式の変更で静かに動いてほしくないため。
  *
@@ -412,3 +424,113 @@ export const DEPLOY_ONLY_UNTIL_TICK = 680;
  */
 export const deployThenIdleStrategy: Strategy = (state, map) =>
   state.tick >= DEPLOY_ONLY_UNTIL_TICK ? [] : greedyStrategy(state, map);
+
+/** 「重い札」とみなす最小コスト（設計書 §6.1。重い札3種は6・7・8） */
+export const HEAVY_CARD_MIN_COST = 6;
+
+/** 生きている敵がこのセル数以内まで砦に迫ったら「危険」とみなす */
+export const DANGER_DISTANCE_CELLS = 3;
+
+/** 敵を直接攻撃する札か（攻撃塔・ダメージのある罠・燠火） */
+const isAttackCard = (card: CardDefinition): boolean =>
+  card.type === 'ember' ||
+  (card.type === 'tower' && (card.tower?.damage ?? 0) > 0) ||
+  (card.type === 'trap' && (card.trap?.damage ?? 0) > 0);
+
+const isHeavyCard = (card: CardDefinition): boolean => card.cost >= HEAVY_CARD_MIN_COST;
+
+/** 生きている敵のいずれかが砦まで DANGER_DISTANCE_CELLS 以内か（倒した敵・漏れた敵は数えない） */
+const isInDanger = (state: CombatState, map: StageMap): boolean =>
+  state.enemies.some(
+    (enemy) => enemy.alive && goalFor(map, enemy) - enemy.progress <= DANGER_DISTANCE_CELLS
+  );
+
+/** 手札 handIndex の札を今出せるなら、その行動（マナ・クールダウン・置き場所を満たすとき） */
+const playActionAt = (
+  state: CombatState,
+  map: StageMap,
+  handIndex: number
+): PlayerAction | undefined => {
+  const cardId = state.deck.hand[handIndex];
+  if (cardId === undefined) return undefined;
+  const card = getCardDefinition(cardId);
+  if (card.cost > state.mana) return undefined;
+  if (card.type === 'reactor' && state.placeCooldown > 0) return undefined;
+  if (placementKindOf(card) === 'none') return { kind: 'play-card', handIndex };
+  const pos = choosePlacement(state, card, map);
+  return pos ? { kind: 'play-card', handIndex, pos } : undefined;
+};
+
+/**
+ * 手札のうち条件を満たし、今出せる札から cost を比べて1枚選ぶ（同コストは手札の先頭側）
+ */
+const pickPlayable = (
+  state: CombatState,
+  map: StageMap,
+  filter: (card: CardDefinition) => boolean,
+  prefer: 'cheapest' | 'priciest'
+): PlayerAction | undefined => {
+  let best: { action: PlayerAction; cost: number } | undefined;
+  state.deck.hand.forEach((cardId, handIndex) => {
+    const card = getCardDefinition(cardId);
+    if (!filter(card)) return;
+    const action = playActionAt(state, map, handIndex);
+    if (!action) return;
+    const better =
+      best === undefined ||
+      (prefer === 'cheapest' ? card.cost < best.cost : card.cost > best.cost);
+    if (better) best = { action, cost: card.cost };
+  });
+  return best?.action;
+};
+
+/**
+ * 貯める打ち手（較正用・設計書 §6.1）
+ *
+ * 魔力炉を先に置いてマナを育て、重い札（コスト6以上）が払えるまで他の札を出さずに待つ。
+ * ただし生きた敵が砦に迫った（危険）ときは、払える最も安い攻撃札で凌ぐ。
+ * 「貯める型のデッキが実際に重い札へたどり着けるか」を測る道具で、人間の上手さは模さない。
+ *
+ * 重い札を払えるが置き場所が無い場合も「待つ」側に倒す（置ける札が出るまで何も出さない）。
+ */
+export const rampStrategy: Strategy = (state, map) => {
+  const play = (action: PlayerAction | undefined): PlayerAction[] => [
+    ...housekeepingActions(state),
+    ...(action ? [action] : []),
+  ];
+
+  // 1. 魔力炉
+  const reactor = pickPlayable(state, map, (c) => c.type === 'reactor', 'cheapest');
+  if (reactor) return play(reactor);
+
+  // 2. 危険なら払える最も安い攻撃札。無ければ greedy と同じ
+  if (isInDanger(state, map)) {
+    const attack = pickPlayable(state, map, isAttackCard, 'cheapest');
+    return attack ? play(attack) : greedyStrategy(state, map);
+  }
+
+  // 3・4. 重い札があれば出す（最も高いもの）。出せないなら待つ
+  const hasHeavy = state.deck.hand.some((id) => isHeavyCard(getCardDefinition(id)));
+  if (hasHeavy) {
+    const heavy = pickPlayable(state, map, isHeavyCard, 'priciest');
+    if (heavy) return play(heavy);
+    const actions = housekeepingActions(state);
+    if (state.deck.hand.length >= HAND_LIMIT) {
+      let discardIndex: number | undefined;
+      let discardCost = Infinity;
+      state.deck.hand.forEach((cardId, handIndex) => {
+        const card = getCardDefinition(cardId);
+        if (isHeavyCard(card) || card.type === 'reactor') return;
+        if (card.cost < discardCost) {
+          discardCost = card.cost;
+          discardIndex = handIndex;
+        }
+      });
+      if (discardIndex !== undefined) actions.push({ kind: 'discard', handIndex: discardIndex });
+    }
+    return actions;
+  }
+
+  // 5. それ以外は greedy
+  return greedyStrategy(state, map);
+};

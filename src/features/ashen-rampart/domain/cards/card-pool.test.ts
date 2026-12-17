@@ -2,8 +2,8 @@
  * カードプールのテスト
  *
  * 設計書の数値がそのままデータになっていること、プリセットデッキが
- * デッキ規則（DECK_SIZE=12・同名上限はカードごとに MAX_COPIES。反復6 で
- * 魔力炉の例外を外したため、現在は例外を持つカードは無い）を満たすことを検証する。
+ * デッキ規則（DECK_SIZE=20・同名上限はカードごとに MAX_COPIES。反復8 で
+ * 魔力炉だけ8枚まで）を満たすことを検証する。
  */
 import {
   getCardDefinition,
@@ -24,8 +24,8 @@ import { KNOCKOUT_ID_PREFIX } from './knockout-cards';
 import { isUpgradedId, upgradedIdOf } from './card-upgrade';
 
 describe('カードプール', () => {
-  it('カードは14種ある', () => {
-    expect(CARD_IDS).toHaveLength(14);
+  it('カードは17種ある', () => {
+    expect(CARD_IDS).toHaveLength(17);
   });
 
   it('弓兵は地上のみで DPS 0.5 になる数値を持つ', () => {
@@ -115,17 +115,17 @@ describe('反復1で追加したカード', () => {
     expect(card.levy?.peekCount).toBe(3);
   });
 
-  it('飛行に当たる塔は弩砲と徹甲弩の2種になった（必須枠の解消）', () => {
+  it('飛行に当たる塔は弩砲・徹甲弩・攻城弩・城塞の4種になった（必須枠の解消）', () => {
     const flying = CARD_IDS.filter((id) => getCardDefinition(id).tower?.hitsFlying === true);
-    expect(flying.sort()).toEqual(['ballista', 'piercer']);
+    expect(flying.sort()).toEqual(['ballista', 'citadel', 'piercer', 'siege-bow']);
   });
 
-  it('範囲攻撃を持つ塔は火砲台と投石機の2種になった', () => {
+  it('範囲攻撃を持つ塔は火砲台・投石機・大筒の3種になった', () => {
     const splash = CARD_IDS.filter((id) => (getCardDefinition(id).tower?.splashRadius ?? 0) > 0);
-    expect(splash.sort()).toEqual(['catapult', 'cannon-tower'].sort());
+    expect(splash.sort()).toEqual(['catapult', 'cannon-tower', 'great-cannon'].sort());
   });
 
-  it('全14種が既知の配置先種別を持つ', () => {
+  it('全17種が既知の配置先種別を持つ', () => {
     CARD_IDS.forEach((id) => {
       expect(['unit', 'reactor', 'path', 'none']).toContain(placementKindOf(getCardDefinition(id)));
     });
@@ -181,15 +181,30 @@ describe('カードの軸（設計書 §7）', () => {
     expect(getCardDefinition('stone-wall').maxCopies ?? 3).toBe(3);
   });
 
-  it('同名上限に例外を持つカードは無い', () => {
+  it('同名上限の例外は魔力炉（8枚）だけ（反復8 設計書 §4.1）', () => {
     const unlimited = CARD_IDS.filter((id) => (getCardDefinition(id).maxCopies ?? 3) > 3);
-    expect(unlimited).toEqual([]);
+    expect(unlimited).toEqual(['reactor']);
+  });
+
+  it('デッキは20枚、魔力炉だけ同名8枚まで（反復8 設計書 §4.1）', () => {
+    expect(DECK_SIZE).toBe(20);
+    expect(maxCopiesOf('reactor')).toBe(8);
+    expect(maxCopiesOf('arrow-tower')).toBe(3);
   });
 });
 
 describe('プリセットデッキ', () => {
-  it('2種類ある', () => {
-    expect(Object.keys(PRESET_DECKS)).toEqual(['swift', 'heavy']);
+  it('3種類ある', () => {
+    expect(Object.keys(PRESET_DECKS)).toEqual(['swift', 'heavy', 'balanced']);
+  });
+
+  it('魔力炉の枚数は 速攻型 < 中間型 < どっかり型、重い札は速攻型に入らない', () => {
+    const count = (id: string, card: string) =>
+      PRESET_DECKS[id]!.cards.filter((c) => c === card).length;
+    expect(count('swift', 'reactor')).toBeLessThan(count('balanced', 'reactor'));
+    expect(count('balanced', 'reactor')).toBeLessThan(count('heavy', 'reactor'));
+    expect(PRESET_DECKS.swift!.cards.some((c) => getCardDefinition(c).cost >= 6)).toBe(false);
+    expect(PRESET_DECKS.heavy!.name).toBe('どっかり型');
   });
 
   it.each(Object.entries(PRESET_DECKS))('%s は DECK_SIZE 枚ちょうど', (_id, deck) => {
@@ -328,8 +343,8 @@ describe('ノックアウト変種は監査からしか触れない（設計書 
     expect(getCardDefinition('snare-net').trap?.groundedTicks).toBe(120);
   });
 
-  it('CARD_IDS の枚数は変種を足しても14のまま', () => {
-    expect(CARD_IDS).toHaveLength(14);
+  it('CARD_IDS の枚数は変種を足しても17のまま', () => {
+    expect(CARD_IDS).toHaveLength(17);
   });
 });
 
@@ -364,8 +379,8 @@ describe('強化した札はプールに載るが、構築・獲得の一覧に�
     });
   });
 
-  it('CARD_IDS の枚数は強化した札を足しても14のまま', () => {
-    expect(CARD_IDS).toHaveLength(14);
+  it('CARD_IDS の枚数は強化した札を足しても17のまま', () => {
+    expect(CARD_IDS).toHaveLength(17);
   });
 
   it('基礎札の定義が強化した札に上書きされていない', () => {
@@ -379,5 +394,35 @@ describe('強化した札はプールに載るが、構築・獲得の一覧に�
     const result = validateDeck(deck);
     expect(result.isValid).toBe(false);
     expect(result.errors.some((e) => e.includes('ballista+'))).toBe(true);
+  });
+});
+
+describe('重い札（反復8 設計書 §4.2）', () => {
+  const towerOfCard = (id: string) => {
+    const tower = getCardDefinition(id).tower;
+    if (tower === undefined) throw new Error(`${id} は塔ではない`);
+    return tower;
+  };
+  it.each(['siege-bow', 'great-cannon', 'citadel'])('%s は構築で選べる塔で、コスト6以上', (id) => {
+    expect(BUILDABLE_CARD_IDS).toContain(id);
+    const card = getCardDefinition(id);
+    expect(card.type).toBe('tower');
+    expect(card.cost).toBeGreaterThanOrEqual(6);
+  });
+  it('1マナあたりの DPS は弓兵より低く、1枚あたりの DPS は弓兵の3倍以上（安い札との天秤）', () => {
+    const dps = (id: string) => {
+      const t = towerOfCard(id);
+      return t.damage / t.cooldownTicks;
+    };
+    const arrow = dps('arrow-tower') / getCardDefinition('arrow-tower').cost;
+    ['siege-bow', 'great-cannon', 'citadel'].forEach((id) => {
+      expect(dps(id) / getCardDefinition(id).cost).toBeLessThan(arrow);
+      expect(dps(id)).toBeGreaterThanOrEqual(dps('arrow-tower') * 3);
+    });
+  });
+  it('強化版が引ける', () => {
+    ['siege-bow+', 'great-cannon+', 'citadel+'].forEach((id) =>
+      expect(getCardDefinition(id).cost).toBeGreaterThanOrEqual(6)
+    );
   });
 });

@@ -12,16 +12,10 @@
  * 寸法は 1280×720 と 360×740（反復7 画面の寸法・設計書 §3.4 の測り方。1280×800 は外した）。
  */
 import { test, expect, type Page } from '@playwright/test';
-import { clickEnemyOnBoard } from './layout-helpers';
+import { clickEnemyOnBoard, SEED_LABEL, WIDEST_HAND_SEED } from './layout-helpers';
 
 /** localStorage のキー（expedition-flow.spec.ts と同じ） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
-
-/**
- * 最悪ケースのシード（expedition-flow.spec.ts と同じ）。速攻型の開始手札が
- * 弩砲・徹甲弩・火砲台の塔3枚になり、手札の幅を最も取る
- */
-const WIDEST_HAND_SEED = '748559145';
 
 /** 時間経過で起きる一時表示（予告の切り替え・手札の満杯・溢れ・漏れ）を拾う観測の長さ */
 const OBSERVE_SECONDS = 30;
@@ -32,7 +26,7 @@ const SETTLE_MS = 300;
  * 弩砲を置く経路外のセル（このシードの層1 は隘路。西のレーン y=3 から距離2 で、弩砲の射程2.4 で撃てる）
  *
  * 段階3 で暫定ステージ（平原の北レーン）から隘路に変わったので (4,0) から (4,1) に移した（(4,0) は距離3 で届かない）。
- * 雑兵3体の HP 60 を弩砲1基では射程を抜ける前に倒しきれないので、漏れ（ライフが減った理由）は観測の間に起きる
+ * 最初の波（雑兵2体）を弩砲1基では倒しきれず、漏れ（ライフが減った理由）は観測の間に起きる（反復8 の台本で jest で確かめた: 弩砲を置いても tick 160 にライフが減る）
  */
 const PLACE_CELL_TEST_ID = 'cell-4-1';
 /** 横並びになる最小の幅（layout-constants.ts の SIDE_BY_SIDE_MIN_WIDTH_PX。E2E は製品の TS を解かないので写す） */
@@ -59,13 +53,13 @@ interface Sample {
 const startExpedition = async (page: Page): Promise<void> => {
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
-    localStorage.removeItem('ashen-rampart:play-log-v9');
-    localStorage.removeItem('ashen-rampart:briefing-seen-v1');
+    localStorage.removeItem('ashen-rampart:play-log-v10');
+    localStorage.removeItem('ashen-rampart:briefing-seen-v2');
   }, NOTICE_STORAGE_KEY);
   await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
   await expect(page.getByRole('button', { name: /速攻型 を読み込む/ })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
-  await page.getByLabel('シード（空欄なら毎回ランダム）').fill(WIDEST_HAND_SEED);
+  await page.getByLabel(SEED_LABEL).fill(WIDEST_HAND_SEED);
   await page.getByRole('button', { name: 'この構成で始める' }).click();
   await page.getByRole('button', { name: '開始' }).click();
   await expect(page.getByTestId('board-wrapper')).toBeVisible();

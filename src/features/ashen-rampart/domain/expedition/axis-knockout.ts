@@ -38,14 +38,15 @@ export const knockoutDeck = (cards: readonly string[], axis: DemandAxis): string
   });
 
 /**
- * 監査の主要デッキ（全軸充足12枚・設計書 §8.2.15(e)）
+ * 監査の主要デッキ（全軸充足20枚・設計書 §8.2.15(e)）。反復8 でデッキが20枚に戻ったため、
+ * 12枚版に魔力炉+3・石壁+1・弩砲+1・火砲台+1・弓兵+1・棘罠+1 を足して作り直した
  *
  * | 軸 | 提供する札 |
  * |---|---|
- * | block | 石壁×2 |
- * | anti-air | 弩砲×2, 落網×1 |
- * | mass-answer | 火砲台×2 |
- * | heavy-hit | 火砲台×2 |
+ * | block | 石壁×3 |
+ * | anti-air | 弩砲×3, 落網×1 |
+ * | mass-answer | 火砲台×3 |
+ * | heavy-hit | 火砲台×3 |
  *
  * **業火を入れない。** 当時は再点火が `getCardDefinition('ember-blast')` を ID 直書きで
  * 引き、変種を置いても2回目以降は基礎の半径2・8ダメージに戻った（§8.2.15(a)2）。
@@ -57,19 +58,27 @@ export const knockoutDeck = (cards: readonly string[], axis: DemandAxis): string
  * （§8.2.15(a)5 の欠陥自体は解消済み）。それでも本デッキへは加えていない
  * （デッキ構成の見直しは反復7 段階2 のこのタスクの範囲外）。
  *
- * 軸を1つも持たない札は 魔力炉×3・棘罠×1・弓兵×1 の計5枚。処置が掛かるのは残り7枚である。
+ * 軸を1つも持たない札は 魔力炉×6・棘罠×2・弓兵×2 の計10枚。処置が掛かるのは残り10枚である。
  */
 export const AUDIT_FULL_DECK: readonly string[] = [
   'reactor',
   'reactor',
   'reactor',
+  'reactor',
+  'reactor',
+  'reactor',
+  'stone-wall',
   'stone-wall',
   'stone-wall',
   'ballista',
   'ballista',
+  'ballista',
+  'cannon-tower',
   'cannon-tower',
   'cannon-tower',
   'snare-net',
   'spike-trap',
+  'spike-trap',
+  'arrow-tower',
   'arrow-tower',
 ];

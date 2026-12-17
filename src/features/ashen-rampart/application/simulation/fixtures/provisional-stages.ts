@@ -88,13 +88,17 @@ const tier3Swarm: WaveDefinition[] = [
   },
 ];
 
+/**
+ * 暫定ステージの型は `late` で揃える。暫定ステージは反復6〜7 の較正・測定用の固定台本で、
+ * 型（rush/late）の区別は本番6ステージ（stage-pool.ts）だけが持つ
+ */
 export const PROVISIONAL_STAGES: readonly StageDefinition[] = [
-  { id: 'prov-t1-a', name: '隘路（暫定）', tier: 1, map: PLAINS_MAP, waves: tier1North },
-  { id: 'prov-t1-b', name: '涸れ沢（暫定）', tier: 1, map: PLAINS_MAP, waves: tier1Swarm },
-  { id: 'prov-t2-a', name: '石切場（暫定）', tier: 2, map: PLAINS_MAP, waves: tier2Swarm },
-  { id: 'prov-t2-b', name: '鴉の谷（暫定）', tier: 2, map: PLAINS_MAP, waves: tier2Raven },
-  { id: 'prov-t3-a', name: '城下（暫定）', tier: 3, map: PLAINS_MAP, waves: tier3Raven },
-  { id: 'prov-t3-b', name: '灰の丘（暫定）', tier: 3, map: PLAINS_MAP, waves: tier3Swarm },
+  { id: 'prov-t1-a', name: '隘路（暫定）', tier: 1, tempo: 'late', map: PLAINS_MAP, waves: tier1North },
+  { id: 'prov-t1-b', name: '涸れ沢（暫定）', tier: 1, tempo: 'late', map: PLAINS_MAP, waves: tier1Swarm },
+  { id: 'prov-t2-a', name: '石切場（暫定）', tier: 2, tempo: 'late', map: PLAINS_MAP, waves: tier2Swarm },
+  { id: 'prov-t2-b', name: '鴉の谷（暫定）', tier: 2, tempo: 'late', map: PLAINS_MAP, waves: tier2Raven },
+  { id: 'prov-t3-a', name: '城下（暫定）', tier: 3, tempo: 'late', map: PLAINS_MAP, waves: tier3Raven },
+  { id: 'prov-t3-b', name: '灰の丘（暫定）', tier: 3, tempo: 'late', map: PLAINS_MAP, waves: tier3Swarm },
 ];
 
 /** 暫定ステージから指定した層を選ぶ（`stage-pool` の `stagesOfTier` の差し替え用） */

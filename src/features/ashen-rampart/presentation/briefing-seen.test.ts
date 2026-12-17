@@ -11,6 +11,11 @@ describe('briefing-seen', () => {
     localStorage.clear();
   });
 
+  it('旧キー（v1）だけが立っている人は未読として扱う（反復8 の説明を1回見せる）', () => {
+    localStorage.setItem('ashen-rampart:briefing-seen-v1', '1');
+    expect(readBriefingSeen()).toBe(false);
+  });
+
   it('初期状態では未読（false）を返す', () => {
     expect(readBriefingSeen()).toBe(false);
   });

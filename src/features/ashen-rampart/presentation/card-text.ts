@@ -22,6 +22,9 @@ const WEAKNESS: Readonly<Record<string, string>> = {
   'stone-wall': '常に0ダメージ（敵を食い止めるだけの壁）',
   'ember-blast': '飛行に当たらない。半径2の外には届かない',
   'mud-time': 'ダメージを与えない。盤面に残らない',
+  'siege-bow': 'コストが重い。序盤には間に合わない',
+  'great-cannon': 'コストが重い。序盤には間に合わない。飛行に当たらない',
+  citadel: 'コストが重い。序盤には間に合わない',
   levy: '盤面に何も残らない。山札が尽きると効果がない',
 };
 

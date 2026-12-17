@@ -6,7 +6,7 @@
  * 涸れ沢（シード 1 の層1・PLAINS_MAP）: (0,6) は射程外の草原、(1,2) は北の道。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
+import { DECK_20_GENERIC, escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
 test.skip(true, '段階3 でステージが変わった（撮り直さない）。シード 1 の涸れ沢は PLAINS_MAP ではなくなり、下のセルの前提が成り立たない。過去の撮影の記録として残す');
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
@@ -15,7 +15,7 @@ const DRY_CREEK_SEED = '1';
 const GRASS_CELL = 'cell-0-6';
 const ROAD_CELL = 'cell-1-2';
 const CURSOR_ID = 'e2e-cursor-mark';
-const DECK = { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 };
+const DECK = DECK_20_GENERIC;
 
 interface Rect { left: number; top: number; right: number; bottom: number }
 
@@ -109,7 +109,7 @@ test('1280×720: 札なし・草原に乗せた弩砲・道に乗せた弩砲', 
 test('1280×720: 道にしか置けない罠（棘罠か落網）を選んだ盤面', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   // 罠だけのデッキにして、どちらかが開始の手札に入るようにする
-  await startExpedition(page, { deck: { 棘罠: 3, 落網: 3, 石壁: 3, 魔力炉: 3 }, seed: DRY_CREEK_SEED, installClock: true });
+  await startExpedition(page, { deck: { 棘罠: 3, 落網: 3, 石壁: 3, 魔力炉: 5, 弓兵: 3, 弩砲: 3 }, seed: DRY_CREEK_SEED, installClock: true });
   const hand = page.getByRole('group', { name: '手札' });
   const trap = hand.getByRole('button', { name: /(棘罠|落網) コスト/ }).first();
   await expect(trap).toBeVisible();

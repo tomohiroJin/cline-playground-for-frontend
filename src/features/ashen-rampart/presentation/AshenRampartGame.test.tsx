@@ -28,6 +28,7 @@ import { PLAY_LOG_STORAGE_KEY } from '../infrastructure/play-log/local-storage-p
 import type { PlayLogExport } from '../application/ports/play-log-port';
 import { TICK_INTERVAL_MS } from './useAshenRampartGame';
 import { laneOf } from '../domain/board/stage-map';
+import { SEED_LABEL } from './SeedField';
 import { DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { startExpedition } from '../application/use-cases/start-expedition';
 import { currentStage } from '../domain/expedition/expedition-state';
@@ -51,7 +52,7 @@ const readExportedLog = (): PlayLogExport => {
 const startRunning = (presetLabel: RegExp = /速攻型 を読み込む/, seedText?: string): void => {
   fireEvent.click(screen.getByRole('button', { name: presetLabel }));
   if (seedText !== undefined) {
-    fireEvent.change(screen.getByLabelText('シード（空欄なら毎回ランダム）'), {
+    fireEvent.change(screen.getByLabelText(SEED_LABEL), {
       target: { value: seedText },
     });
   }
@@ -105,22 +106,24 @@ const advanceUntilExpeditionEnds = (): void => {
 };
 
 /**
- * 「魔力炉」3枚＋「石壁」3枚＋「弓兵」3枚＋「弩砲」3枚のカスタムデッキで盤面まで進める
+ * 「魔力炉」5枚＋「石壁」「弓兵」「弩砲」「火砲台」「棘罠」各3枚の20枚カスタムデッキで盤面まで進める
  *
  * 既存プリセット（速攻型・重厚型）はどちらも石壁を含まないため、経路セルへの
  * 守り手配置や射程リングの表示を検証するにはデッキ構築画面でカードを直接組む
- * 必要がある。反復6 で魔力炉の同名上限の例外が外れたため（もう17枚は積めない）、
- * 4種を3枚ずつの DECK_SIZE 枚に組み直した。この枚数構成・並び順・シード3の
+ * 必要がある。反復8 でデッキが20枚に戻ったため、魔力炉5枚＋5種を3枚ずつの
+ * DECK_SIZE 枚に組み直した。この枚数構成・並び順・シード2の
  * 組み合わせでは、シャッフル結果として石壁と弓兵の両方が初期手札3枚のうちに
  * 入ることを事前に確認済み（遠征のステージ1、`startStage` の派生シードで検証）。
  * ドローを待つ必要がない。
  */
-const CUSTOM_DECK_SEED = '3';
+const CUSTOM_DECK_SEED = '2';
 
 const buildCustomDeck = (): void => {
   fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '魔力炉 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '石壁 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '石壁 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '石壁 を1枚増やす' }));
@@ -130,7 +133,13 @@ const buildCustomDeck = (): void => {
   fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '弩砲 を1枚増やす' }));
-  fireEvent.change(screen.getByLabelText('シード（空欄なら毎回ランダム）'), {
+  fireEvent.click(screen.getByRole('button', { name: '火砲台 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '火砲台 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '火砲台 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
+  fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
+  fireEvent.change(screen.getByLabelText(SEED_LABEL), {
     target: { value: CUSTOM_DECK_SEED },
   });
   fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
@@ -253,7 +262,7 @@ describe('AshenRampartGame', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const copiedJson = writeText.mock.calls[0][0] as string;
     const parsed = JSON.parse(copiedJson) as PlayLogExport;
-    expect(parsed.version).toBe(9);
+    expect(parsed.version).toBe(10);
     expect(parsed.events.some((e) => e.kind === 'expedition_started')).toBe(true);
     await screen.findByText('判定用の記録をコピーしました');
   });
@@ -265,28 +274,32 @@ describe('AshenRampartGame', () => {
     submitExpeditionNote();
 
     fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
-    fireEvent.click(screen.getByRole('button', { name: /重厚型 を読み込む/ }));
+    fireEvent.click(screen.getByRole('button', { name: /どっかり型 を読み込む/ }));
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
 
     expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
     expect(readExportedLog().events.filter((e) => e.kind === 'expedition_started')).toHaveLength(2);
   });
 
-  it('「同じデッキで別のシードに挑む」で構築画面を経ずに新しいシードの遠征が始まる', () => {
+  it('「デッキを組み直す」で構築画面に戻り、デッキは引き継がれ、シード欄には前回と違うシードが入っている', () => {
     render(<AshenRampartGame />);
     startRunning(/速攻型 を読み込む/, '11');
     advanceUntilExpeditionEnds();
     submitExpeditionNote();
 
-    fireEvent.click(screen.getByRole('button', { name: '同じデッキで別のシードに挑む' }));
+    fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
 
+    expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeEnabled();
+    expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
+    const seedText = (screen.getByLabelText(SEED_LABEL) as HTMLInputElement).value;
+    expect(seedText).toMatch(/^\d+$/);
+    expect(seedText).not.toBe('11');
+
+    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
     expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
     const started = readExportedLog().events.filter((e) => e.kind === 'expedition_started');
     expect(started).toHaveLength(2);
-    expect(started[1]).not.toMatchObject({ seed: 11 });
-    expect((screen.getByLabelText('シード') as HTMLInputElement).value).toBe(String(
-      (started[1] as { seed: number }).seed
-    ));
+    expect((started[1] as { seed: number }).seed).toBe(Number(seedText));
   });
 
   it('クリップボード API が使えない環境ではコンソールへ出力してエラーを漏らさない', async () => {
@@ -392,7 +405,7 @@ describe('AshenRampartGame', () => {
     it('構築 → 説明 → 盤面 の順に進み、開始直後はカウントダウンとシードが盤面に表示される（指摘A・指摘1）', () => {
       render(<AshenRampartGame />);
       fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
-      fireEvent.change(screen.getByLabelText('シード（空欄なら毎回ランダム）'), {
+      fireEvent.change(screen.getByLabelText(SEED_LABEL), {
         target: { value: '123' },
       });
       fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
@@ -421,12 +434,13 @@ describe('AshenRampartGame', () => {
       expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
     });
 
-    it('組み直しで構築画面に戻ると、デッキは引き継ぎ、シード欄は空で直前の遠征のシードが添えられる', () => {
+    it('組み直しで構築画面に戻ると、デッキは引き継ぎ、シード欄には新しいシードが入り、直前の遠征のシードが添えられる', () => {
       render(<AshenRampartGame />);
       startRunning(/速攻型 を読み込む/, '321');
       advanceUntilExpeditionEnds();
       submitExpeditionNote();
-      fireEvent.click(screen.getByRole('button', { name: '同じデッキで別のシードに挑む' }));
+      fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
+      fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
       const retriedSeed = (screen.getByLabelText('シード') as HTMLInputElement).value;
       advanceUntilExpeditionEnds();
       submitExpeditionNote();
@@ -434,7 +448,7 @@ describe('AshenRampartGame', () => {
       fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
 
       expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
-      expect((screen.getByLabelText('シード（空欄なら毎回ランダム）') as HTMLInputElement).value).toBe('');
+      expect((screen.getByLabelText(SEED_LABEL) as HTMLInputElement).value).toMatch(/^\d+$/);
       expect(screen.getByText(`前回のシード: ${retriedSeed}`)).toBeInTheDocument();
     });
 
@@ -484,7 +498,8 @@ describe('AshenRampartGame', () => {
     advanceUntilExpeditionEnds();
     submitExpeditionNote('1回目の記録');
 
-    fireEvent.click(screen.getByRole('button', { name: '同じデッキで別のシードに挑む' }));
+    fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
+    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
     advanceUntilExpeditionEnds();
 
     expect(screen.queryByRole('button', { name: COPY_BUTTON_NAME })).not.toBeInTheDocument();

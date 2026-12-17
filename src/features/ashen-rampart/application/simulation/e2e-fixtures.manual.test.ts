@@ -22,6 +22,9 @@
  * 層2 の手札と盤面に「弩砲+」が出ることを確かめる）。層2 の後は火砲台を強化する
  * （名前の最も長い「火砲台+」で手札の札の高さを測るため）。台本の札の名前には「+」が付きうる。
  *
+ * 反復8 Task 9: デッキを20枚（魔力炉は最大8枚・同名は3枚まで。構築で選べる札だけ）に組み直し、
+ * 城の基本収入と新しい台本（stage-pool.ts）の下で固定値を作り直した。
+ *
  * CI には常駐させない。実行するには:
  *   ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "6枚"
  *   ASHEN_RAMPART_E2E_FIXTURES=1 npx jest src/features/ashen-rampart/application/simulation/e2e-fixtures.manual.test.ts -t "城下"
@@ -440,7 +443,9 @@ const findCastleTownHit = (cards: readonly string[]): CastleTownHit | undefined 
 };
 
 /** 6ステージの撮影で、層2・3 の各ステージへ勝ち進める遠征のデッキ（素直な戦略で層1・2 を勝つ） */
-const ROUTE_DECK: Readonly<Record<string, number>> = { 魔力炉: 3, 石壁: 3, 弩砲: 3, 火砲台: 3 };
+const ROUTE_DECK: Readonly<Record<string, number>> = {
+  魔力炉: 5, 石壁: 3, 弩砲: 3, 火砲台: 3, 弓兵: 3, 棘罠: 3,
+};
 
 /** 層2・3 の撮影の対象（id と層）。層1 の2本はシード（1 → 涸れ沢・4 → 隘路）で直接引く */
 const ROUTE_TARGETS: ReadonlyArray<{ stageId: string; tier: number }> = [
@@ -500,11 +505,13 @@ describeIfEnabled('E2E の固定値（画面の寸法の計画 Task 7 Step 6）'
   it(
     '6枚の手札（簡略化しない側で最も広い徹甲弩を含む）のシードを探す',
     () => {
-      const deck = { 弩砲: 3, 徹甲弩: 3, 火砲台: 3, 魔力炉: 3 };
+      const deck = { 弩砲: 3, 徹甲弩: 3, 火砲台: 3, 魔力炉: 5, 石壁: 3, 弓兵: 3 };
       const cards = cardsOf(deck);
       expectValidDeck(cards);
 
-      const hit = findSixCardSeed(cards, () => true);
+      const piercer = idOfName('徹甲弩');
+
+      const hit = findSixCardSeed(cards, ({ hand }) => hand.includes(piercer));
 
       // 見つからなければ止めて報告する（計画の止まる分岐）
       expect(hit).toBeDefined();
@@ -517,7 +524,7 @@ describeIfEnabled('E2E の固定値（画面の寸法の計画 Task 7 Step 6）'
   it(
     '6枚 簡略化した側で最も広い業火と棘罠が両方ある手札のシードを探す',
     () => {
-      const deck = { 業火: 3, 棘罠: 3, 徹甲弩: 3, 魔力炉: 3 };
+      const deck = { 業火: 3, 棘罠: 3, 徹甲弩: 3, 魔力炉: 5, 石壁: 3, 弩砲: 3 };
       const cards = cardsOf(deck);
       expectValidDeck(cards);
       const inferno = idOfName('業火');
@@ -535,7 +542,7 @@ describeIfEnabled('E2E の固定値（画面の寸法の計画 Task 7 Step 6）'
     '城下（層3 の castle-town）へ層1・2 を勝ち進め、層1 の後に弩砲・層2 の後に火砲台を強化する台本と、支援と高台つきの弩砲のセルを探す',
     () => {
       // 篝火・鍛冶場を含める（能力表示の最長を測るため。計画 Task 12 Step 1 の1）
-      const deck = { 魔力炉: 3, 石壁: 3, 弩砲: 3, 篝火: 1, 鍛冶場: 1, 火砲台: 1 };
+      const deck = { 魔力炉: 5, 石壁: 3, 弩砲: 3, 篝火: 1, 鍛冶場: 1, 火砲台: 3, 弓兵: 3, 棘罠: 1 };
       const cards = cardsOf(deck);
       // 通らなければ止めて報告する（計画の止まる分岐）
       expectValidDeck(cards);

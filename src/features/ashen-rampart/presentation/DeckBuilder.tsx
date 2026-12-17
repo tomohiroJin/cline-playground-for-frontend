@@ -1,7 +1,7 @@
 /**
  * 灰燼の城壁 - デッキ構築（ブリーフィング）
  *
- * 構築で選べる13種（徴発は反復6で retired になり選べない）から12枚ちょうど、
+ * 構築で選べる16種（徴発は反復6で retired になり選べない）から DECK_SIZE 枚ちょうど、
  * 同名3枚まで。検証はドメインの validateDeck に委ね、
  * UI は結果を表示するだけにする（UI 側でだけ検証すると
  * 「テストは通るが UI で組めないデッキ」が生まれる）。
@@ -18,7 +18,7 @@
  * 1行分の表示は DeckCardRow へ、シード欄は SeedField へ分割した
  * （反復7 段階1・反復1 から持ち越した「行数」minor の5回目）。
  */
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { BUILDABLE_CARD_IDS, DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { countByCard, costCurve, validateDeck } from '../domain/cards/deck-builder';
@@ -27,10 +27,17 @@ import { SeedField } from './SeedField';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE } from './layout-constants';
 import { deckRemainingText } from './deck-count-text';
-import { tierPreviewOf } from './stage-preview';
+import { RoutePreview } from './RoutePreview';
+import { parseSeedText } from './seed-text';
+import { createSeed } from '../application/use-cases/start-run';
+import { previewExpeditionStages } from '../application/use-cases/preview-expedition';
+import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { MORE_CARDS_BELOW_TEXT } from './deck-footer';
 import { DeckFooterBand, MoreBelowCue } from './DeckFooterBand';
 import { useContentHiddenBelow } from './use-content-hidden-below';
+
+/** シードが読めないときに開始できない理由（見える文字で出す） */
+const SEED_INVALID_TEXT = 'シードを数字で入れてください';
 
 const Layout = styled.div`
   display: flex;
@@ -46,22 +53,6 @@ const Cards = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 8px;
-`;
-
-/** 最初の層。構築画面の時点ではステージが抽選前なので、層1 の2本をまとめて予告する */
-const FIRST_TIER = 1;
-
-/**
- * 段階3 の予告の欄（親 §5.3・設計書 §7.1）。高さは戦闘の予告と同じ2行 40px のまま
- * 変えず、はみ出す行は隠す（帯の高さが中身で動かない）
- */
-const PreviewSlot = styled.p`
-  flex-basis: 100%;
-  margin: 0;
-  height: 40px;
-  line-height: 20px;
-  font-size: 14px;
-  overflow: hidden;
 `;
 
 const StartButton = styled.button`
@@ -96,7 +87,7 @@ const CurveList = styled.ul`
 `;
 
 interface Props {
-  onStart: (cards: string[], seed?: number) => void;
+  onStart: (cards: string[], seed: number) => void;
   /** 直前に組んだデッキ（再挑戦時に空から組み直させない。指摘4） */
   initialCards?: readonly string[];
   /** 直前の遠征で実際に使ったシード。欄には入れず、明示操作でだけ入れる */
@@ -105,10 +96,17 @@ interface Props {
 
 export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }) => {
   const [cards, setCards] = useState<string[]>(() => (initialCards ? [...initialCards] : []));
-  const [seedText, setSeedText] = useState('');
+  const [seedText, setSeedText] = useState(() => String(createSeed()));
   const cardListRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const isMoreBelow = useContentHiddenBelow(cardListRef, footerRef);
+
+  // 表示する3ステージと onStart に渡すシードは同じ parseSeedText を通す（ずれを塞ぐ）
+  const parsedSeed = parseSeedText(seedText);
+  const stages = useMemo(
+    () => (parsedSeed === undefined ? undefined : previewExpeditionStages(parsedSeed, createSeededRandom)),
+    [parsedSeed]
+  );
 
   const counts = countByCard(cards);
   const validation = validateDeck(cards);
@@ -121,9 +119,12 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
       return index < 0 ? current : current.filter((_, i) => i !== index);
     });
 
+  // シードが読めないと予告（3ステージ）が出せない。予告を見ずに始めさせない（設計書 §4.4）
+  const isSeedValid = parsedSeed !== undefined;
+
   const start = () => {
-    const parsed = Number.parseInt(seedText, 10);
-    onStart(cards, Number.isNaN(parsed) ? undefined : parsed);
+    if (parsedSeed === undefined) return;
+    onStart(cards, parsedSeed);
   };
 
   return (
@@ -153,7 +154,7 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
         <MoreBelowCue data-testid="deck-more-below" aria-hidden="true" $shown={isMoreBelow}>
           {MORE_CARDS_BELOW_TEXT}
         </MoreBelowCue>
-        <PreviewSlot data-testid="deck-preview-slot">{tierPreviewOf(FIRST_TIER)}</PreviewSlot>
+        <RoutePreview stages={stages} />
         <strong>
           {cards.length} / {DECK_SIZE}
         </strong>
@@ -171,16 +172,17 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
             ))}
         </CurveList>
         <SeedField value={seedText} onChange={setSeedText} lastSeed={lastSeed} />
-        <StartButton type="button" disabled={!validation.isValid} onClick={start}>
+        <StartButton type="button" disabled={!validation.isValid || !isSeedValid} onClick={start}>
           この構成で始める
         </StartButton>
       </DeckFooterBand>
 
-      {validation.errors.length > 0 && (
+      {(validation.errors.length > 0 || !isSeedValid) && (
         <Errors>
           {validation.errors.map((message) => (
             <li key={message}>{message}</li>
           ))}
+          {!isSeedValid && <li>{SEED_INVALID_TEXT}</li>}
         </Errors>
       )}
     </Layout>

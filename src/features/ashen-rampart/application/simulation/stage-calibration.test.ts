@@ -135,15 +135,15 @@ describe('runStageForCalibration（ステージ単位の実行）', () => {
     expect(result.leaksTotal).toBe(reference.eventLog.filter((e) => e.kind === 'leak').length);
   });
 
-  it('今のデッキ（速攻型・重厚型）では、360 tick まで続いたランの山札は 360 で尽きる', () => {
+  it('今のデッキ（速攻型・重厚型）では、680 tick まで続いたランの山札は 680 で尽きる', () => {
     const results = DECKS.flatMap(([, cards]) =>
       SEEDS.map((seed) => runStageForCalibration(inputOf(stageOf('narrows'), cards, seed)))
     );
-    const lasted = results.filter((r) => r.ticks >= 360);
+    const lasted = results.filter((r) => r.ticks >= 680);
 
     expect(lasted.length).toBeGreaterThan(0);
-    lasted.forEach((r) => expect(r.exhaustedTick).toBe(360));
-    results.filter((r) => r.ticks < 360).forEach((r) => expect(r.exhaustedTick).toBeUndefined());
+    lasted.forEach((r) => expect(r.exhaustedTick).toBe(680));
+    results.filter((r) => r.ticks < 680).forEach((r) => expect(r.exhaustedTick).toBeUndefined());
   });
 
   it('尽きた後の漏れは、漏れの tick のうち尽きた tick より後（`>`）のものの件数に一致する', () => {
@@ -256,7 +256,7 @@ describe('装甲・回復を外した反実仮想（`C3` の比べる相手）�
 });
 
 describe('前提', () => {
-  it('プリセット2種はどちらも12枚（初期手札3枚・9回のドローが 40 tick ごとなので 360 に尽きる）', () => {
-    DECKS.forEach(([, cards]) => expect(cards).toHaveLength(12));
+  it('プリセット2種はどちらも20枚（初期手札3枚・17回のドローが 40 tick ごとなので 680 に尽きる）', () => {
+    DECKS.forEach(([, cards]) => expect(cards).toHaveLength(20));
   });
 });

@@ -6,7 +6,7 @@
  * 群れがいる盤面を別々に撮る（無配置では雑兵は tick 約200 で砦に届き、群れは tick 350 から。同時にはいない）。
  */
 import { test, expect } from '@playwright/test';
-import { advanceTicks, escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
+import { advanceTicks, DECK_20_GENERIC, escapeRegExp, screenshotPath, startExpedition, waitForCardInHand } from './layout-helpers';
 
 test.skip(true, '段階3 でステージが変わった（撮り直さない）。シード 1 の涸れ沢は PLAINS_MAP ではなくなり、下のセルの前提が成り立たない。過去の撮影の記録として残す');
 test.skip(!process.env.ASHEN_LAYOUT_OUT, '撮影の出力先が要る');
@@ -16,7 +16,7 @@ const DRY_CREEK_SEED = '1'; // startExpedition で確認済みのシード
 
 test('A 灰色の敵（雑兵・群れ）が経路にいる魔力炉', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await startExpedition(page, { deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 }, seed: DRY_CREEK_SEED, installClock: true });
+  await startExpedition(page, { deck: DECK_20_GENERIC, seed: DRY_CREEK_SEED, installClock: true });
   await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText('涸れ沢');
   const hand = page.getByRole('group', { name: '手札' });
   const board = page.getByTestId('board-wrapper');
@@ -55,7 +55,7 @@ test('A 灰色の敵（雑兵・群れ）が経路にいる魔力炉', async ({ 
 
 test('B 札2種（弩砲・棘罠）の網目', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await startExpedition(page, { deck: { 弩砲: 3, 魔力炉: 3, 棘罠: 3, 石壁: 3 }, seed: DRY_CREEK_SEED, installClock: true });
+  await startExpedition(page, { deck: DECK_20_GENERIC, seed: DRY_CREEK_SEED, installClock: true });
   await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText('涸れ沢');
   const hand = page.getByRole('group', { name: '手札' });
   const board = page.getByTestId('board-wrapper');

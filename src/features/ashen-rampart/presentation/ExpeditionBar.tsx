@@ -15,6 +15,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import { currentStage, type ExpeditionState } from '../domain/expedition/expedition-state';
+import { STAGE_TEMPO_LABEL } from '../domain/expedition/stage-definition';
 import { COLORS } from './theme';
 
 const TIER_COUNT = 3;
@@ -42,7 +43,10 @@ export const ExpeditionBar: React.FC<Props> = ({ expedition, preview }) => {
       <strong>
         層 {stage?.tier ?? TIER_COUNT} / {TIER_COUNT}
       </strong>
-      <span>{preview ?? stage?.name ?? ''}</span>
+      <span>
+        {preview ?? stage?.name ?? ''}
+        {preview === undefined && stage && `（${STAGE_TEMPO_LABEL[stage.tempo]}）`}
+      </span>
       <span>強化 {expedition.acquired.length}</span>
     </Bar>
   );

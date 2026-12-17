@@ -55,3 +55,25 @@ export const timePressureOf = (
 
 /** レーン数: 同時に見なければならない道の本数 */
 export const laneCountOf = (map: StageMap): number => map.lanes.length;
+
+/** 前半の窓（tick）。`startTick` がこれ未満の波を「前半」とする（反復8 設計書 §4.3） */
+export const EARLY_WINDOW_TICKS = 200;
+
+const waveHpOf = (wave: WaveDefinition): number =>
+  wave.entries.reduce((sum, entry) => sum + getEnemySpec(entry.enemyId).hp * entry.count, 0);
+
+const shareOf = (part: number, waves: readonly WaveDefinition[]): number => {
+  const total = waves.reduce((sum, wave) => sum + waveHpOf(wave), 0);
+  return total === 0 ? 0 : part / total;
+};
+
+/** 前半割合: `startTick < EARLY_WINDOW_TICKS` の波の HP ÷ 総HP（総HP 0 なら 0） */
+export const earlyHpShareOf = (waves: readonly WaveDefinition[]): number =>
+  shareOf(
+    waves.filter((w) => w.startTick < EARLY_WINDOW_TICKS).reduce((sum, w) => sum + waveHpOf(w), 0),
+    waves
+  );
+
+/** 最後の波割合: 最後の波の HP ÷ 総HP（総HP 0 なら 0） */
+export const lastWaveHpShareOf = (waves: readonly WaveDefinition[]): number =>
+  waves.length === 0 ? 0 : shareOf(waveHpOf(waves[waves.length - 1]), waves);

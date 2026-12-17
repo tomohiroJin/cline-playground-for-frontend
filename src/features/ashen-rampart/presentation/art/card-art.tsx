@@ -131,6 +131,31 @@ const StoneWall: ArtRenderer = () => (
   </g>
 );
 
+/** 攻城弩: 弩砲の絵に、金の太い帯を足した重い版 */
+const SiegeBow: ArtRenderer = () => (
+  <g>
+    <Ballista />
+    <rect x="10" y="88" width="80" height="10" rx="3" fill="#e8c34a" stroke={WOOD_EDGE} strokeWidth={LINE} />
+  </g>
+);
+
+/** 大筒: 火砲台の絵に、赤い太い帯を足した重い版 */
+const GreatCannon: ArtRenderer = () => (
+  <g>
+    <CannonTower />
+    <rect x="10" y="88" width="80" height="10" rx="3" fill="#c0392b" stroke={STONE_EDGE} strokeWidth={LINE} />
+  </g>
+);
+
+/** 城塞: 石壁の絵に、金の旗を立てた重い版 */
+const Citadel: ArtRenderer = () => (
+  <g>
+    <StoneWall />
+    <rect x="47" y="2" width="5" height="22" fill={STONE_EDGE} />
+    <polygon points="52,4 72,10 52,17" fill="#e8c34a" />
+  </g>
+);
+
 /** 魔力炉: 青い結晶 */
 const Reactor: ArtRenderer = () => (
   <g strokeLinejoin="round">
@@ -220,6 +245,9 @@ export const CARD_ART: Readonly<Record<string, ArtRenderer>> = {
   'snare-net': SnareNet,
   'ember-blast': EmberBlast,
   'mud-time': MudTime,
+  'siege-bow': SiegeBow,
+  'great-cannon': GreatCannon,
+  citadel: Citadel,
   levy: Levy,
 };
 

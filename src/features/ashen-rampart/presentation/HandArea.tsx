@@ -11,6 +11,7 @@ import { HAND_LIMIT } from '../domain/cards/deck';
 import type { CombatState } from '../domain/combat/combat-state';
 import { DRAW_INTERVAL_TICKS, PLACE_COOLDOWN_TICKS } from '../domain/combat/combat-state';
 import { COLORS } from './theme';
+import { baseIncomeText } from './base-income-text';
 import { CardArt } from './CardArt';
 import { CardBadge } from './CardBadge';
 import { cardBadgesOf, cardStatsOf, toSeconds } from './card-text';
@@ -269,6 +270,9 @@ export const HandArea: React.FC<Props> = ({
     <Bar data-testid="hand-band">
       <Row>
         <span>マナ {state.mana}</span>
+        <span data-testid="base-income" title="城の基本収入。一定時間ごとにマナが1増えます">
+          {baseIncomeText(state.tick)}
+        </span>
         <span>墓地 {state.deck.graveyard.length}</span>
         <Track>
           <Marker

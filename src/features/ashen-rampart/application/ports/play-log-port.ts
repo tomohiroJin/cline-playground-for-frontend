@@ -6,9 +6,10 @@
  */
 
 import type { OverflowOrigin } from '../../domain/combat/combat-state';
+import type { StageTempo } from '../../domain/expedition/stage-definition';
 
 /** 現在の反復番号。反復を進めるたびに必ず更新する */
-export const CURRENT_ITERATION = 7;
+export const CURRENT_ITERATION = 8;
 
 /** 敵の能力表示を開いた入口（反復7 段階2） */
 export type EnemyInspectSource = 'legend' | 'cell';
@@ -125,6 +126,8 @@ export type PlayLogEventBody =
       iteration: number;
       seed: number;
       stageIds: string[];
+      /** stageIds と同じ長さ・同じ順のステージの型（反復8） */
+      stageTempos: StageTempo[];
       initialDeckCards: string[];
     }
   /** ステージの開始（反復7の判定項目3・4）。`life` はそのステージ開始時の持ち越しライフ */
@@ -232,7 +235,7 @@ export type PlayLogEventBody =
       /** 山札が尽きた tick。0 なら尽きなかった（反復5） */
       drawPileExhaustedTick: number;
       /**
-       * 反復7の判定項目6: そのステージのマナ収入の合計（初期マナ＋魔力炉の産出）
+       * 反復7の判定項目6: そのステージのマナ収入の合計（初期マナ＋城の基本収入＋魔力炉の産出）
        *
        * 反復6 §7.2: 魔力炉が最大3枚に減りステージも短いので、残マナの絶対値は比べられない。
        * 「最後の1手の残マナ ÷ 総マナ収入」の分母。

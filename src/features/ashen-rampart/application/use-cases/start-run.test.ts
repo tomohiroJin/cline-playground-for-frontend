@@ -43,13 +43,11 @@ describe('startRun', () => {
     const swift = startRun('swift', new SeededRandom(1));
     const heavy = startRun('heavy', new SeededRandom(1));
     const all = (s: typeof swift) => [...s.deck.hand, ...s.deck.drawPile];
-    // 反復6 で12枚版に作り直した際、魔力炉は両プリセットとも3枚で揃った
-    // （マナの律速が魔力炉だけになったのは変わらないが、12枚では両者とも
-    // 25%が上限になる）。プリセットの性格差は魔力炉の枚数ではなく、
-    // 主戦力の構成（速攻型は徹甲弩1枚、重厚型は徹甲弩2枚）に表れる
-    const countPiercer = (cards: string[]) => cards.filter((c) => c === 'piercer').length;
-    expect(countPiercer(all(swift))).toBe(1);
-    expect(countPiercer(all(heavy))).toBe(2);
+    // 反復8 で20枚・3種に作り直した。プリセットの性格差は魔力炉の枚数
+    // （速攻型4・どっかり型8）に表れる。手札＋山札は20枚すべてなので枚数をそのまま数えられる
+    const countReactor = (cards: string[]) => cards.filter((c) => c === 'reactor').length;
+    expect(countReactor(all(swift))).toBe(4);
+    expect(countReactor(all(heavy))).toBe(8);
     expect([...all(swift)].sort()).not.toEqual([...all(heavy)].sort());
   });
 

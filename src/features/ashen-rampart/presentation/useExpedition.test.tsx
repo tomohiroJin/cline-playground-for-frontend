@@ -7,7 +7,7 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { resolveEmptyOffer, useExpedition } from './useExpedition';
-import { PRESET_DECKS } from '../domain/cards/card-pool';
+import { DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { presentOffer, completeStage } from '../domain/expedition/expedition-state';
 import { startExpedition } from '../application/use-cases/start-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
@@ -65,6 +65,7 @@ describe('useExpedition', () => {
     expect(kinds(log, 'expedition_started')[0]).toMatchObject({
       seed: SEED,
       stageIds: hook.result.current.expedition.stages.map((s) => s.id),
+      stageTempos: hook.result.current.expedition.stages.map((s) => s.tempo),
     });
     expect(kinds(log, 'stage_started')).toEqual([
       expect.objectContaining({ stageIndex: 0, tier: 1, life: 12 }),
@@ -107,8 +108,8 @@ describe('useExpedition', () => {
     expect(offered[1]!.endsWith('+')).toBe(false);
     expect(log.records.some((e) => (e.kind as string) === 'card_acquired')).toBe(false);
     expect(hook.result.current.expedition.stageIndex).toBe(1);
-    // 強化は置き換えなので12枚のまま。選んだ名前の札が + になる
-    expect(hook.result.current.expedition.deckCards).toHaveLength(12);
+    // 強化は置き換えなので DECK_SIZE 枚のまま。選んだ名前の札が + になる
+    expect(hook.result.current.expedition.deckCards).toHaveLength(DECK_SIZE);
     expect(hook.result.current.expedition.deckCards).toContain(`${offered[1]}+`);
     expect(hook.result.current.expedition.deckCards).not.toContain(offered[1]);
     expect(hook.result.current.stageCombat).toBeDefined();
@@ -164,7 +165,7 @@ describe('useExpedition', () => {
 
     expect(kinds(log, 'card_upgraded')).toHaveLength(1);
     // 強化は置き換えなので、2回呼んでも12枚のまま（2回目は無害）
-    expect(hook.result.current.expedition.deckCards).toHaveLength(12);
+    expect(hook.result.current.expedition.deckCards).toHaveLength(DECK_SIZE);
     expect(hook.result.current.expedition.acquired).toEqual([offered[0]]);
   });
 
@@ -239,6 +240,7 @@ describe('途中でやめた遠征（反復7 段階2・設計書 §4.0 c）', ()
     iteration: 7,
     seed: 1,
     stageIds: ['narrows', 'quarry', 'castle-town'],
+    stageTempos: ['rush', 'late', 'late'],
     initialDeckCards: swiftCards(),
   });
   const stageStartedEvent = (expeditionId: string, stageIndex: number): PlayLogEventBody => ({

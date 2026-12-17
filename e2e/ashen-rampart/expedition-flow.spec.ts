@@ -6,6 +6,7 @@
  * 360px の計測は反復4 から持ち越した実機確認（3回目）の前段である。
  */
 import { test, expect, type Page } from '@playwright/test';
+import { SEED_LABEL, WIDEST_HAND_SEED } from './layout-helpers';
 
 const MIN_WIDTH = 360;
 const MIN_HEIGHT = 740;
@@ -13,12 +14,6 @@ const MIN_HEIGHT = 740;
 /** localStorage のキー（GamePageWrapper の注意事項ダイアログ用。primal-path-helper.ts と同じ命名） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
 
-/**
- * 360px 計測用の固定シード。
- * 速攻型 でこのシードの開始手札は 弩砲・徹甲弩・火砲台 の塔3枚（数値とバッジを
- * 最も多く持つ組み合わせ）で、360px の幅の最悪ケースになる（2026-09-23 に実ブラウザで確認）。
- */
-const WIDEST_HAND_SEED = '748559145';
 
 const startExpedition = async (page: Page, seedText?: string): Promise<void> => {
   // ページ読み込み前に localStorage を設定する。注意事項ダイアログを既読にしつつ、
@@ -26,8 +21,8 @@ const startExpedition = async (page: Page, seedText?: string): Promise<void> => 
   // localStorage を丸ごと clear すると既読フラグも消えてダイアログが復活するので避ける。
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
-    localStorage.removeItem('ashen-rampart:play-log-v9');
-    localStorage.removeItem('ashen-rampart:briefing-seen-v1');
+    localStorage.removeItem('ashen-rampart:play-log-v10');
+    localStorage.removeItem('ashen-rampart:briefing-seen-v2');
   }, NOTICE_STORAGE_KEY);
 
   // webpack 初回バンドルコンパイルを考慮した長めのタイムアウト（reload はしない）
@@ -36,7 +31,7 @@ const startExpedition = async (page: Page, seedText?: string): Promise<void> => 
   await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
   if (seedText !== undefined) {
     // シードを指定して開始手札を固定する（未指定時は毎回ランダムのまま）
-    await page.getByLabel('シード（空欄なら毎回ランダム）').fill(seedText);
+    await page.getByLabel(SEED_LABEL).fill(seedText);
   }
   await page.getByRole('button', { name: 'この構成で始める' }).click();
   await page.getByRole('button', { name: '開始' }).click();

@@ -100,7 +100,6 @@ export interface ExpeditionSummaryProps {
   expedition: ExpeditionState;
   onNote: (text: string) => void;
   exportLogJson: () => string;
-  onRetry: () => void;
   onRebuild: () => void;
   onShowBriefing: () => void;
 }
@@ -114,7 +113,6 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
   expedition,
   onNote,
   exportLogJson,
-  onRetry,
   onRebuild,
   onShowBriefing,
 }) => {
@@ -170,9 +168,6 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
           <>
             <ActionButton type="button" onClick={handleCopy}>
               {COPY_LOG_LABEL}
-            </ActionButton>
-            <ActionButton type="button" onClick={onRetry}>
-              同じデッキで別のシードに挑む
             </ActionButton>
             <ActionButton type="button" onClick={onRebuild}>
               デッキを組み直す

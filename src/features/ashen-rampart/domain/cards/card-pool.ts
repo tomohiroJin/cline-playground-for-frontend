@@ -1,7 +1,7 @@
 /**
- * 灰燼の城壁 - カードプール（14種）とプリセットデッキ
+ * 灰燼の城壁 - カードプール（17種）とプリセットデッキ
  *
- * 数値は設計書 §7 の表（コスト帯0〜5・HPと攻撃力の逆相関）の値をそのまま持つ。
+ * 数値は設計書 §7 の表（コスト帯0〜8・HPと攻撃力の逆相関）の値をそのまま持つ。
  * 攻撃塔5種の DPS/マナ（基礎値）は
  * 弓兵 0.500 > 弩砲 0.375 > 徹甲弩 0.292 > 火砲台 0.222 > 投石機 0.120。
  * 弓兵が単体効率で最高だが飛行に当たらない。徹甲弩は単体効率こそ中位だが、
@@ -17,8 +17,8 @@
  * 「経路外のみは 4/20 未満」を3倍超で破っていた（`OFF_PATH_DOMINANT_DECK`。
  * 20枚時代の記録として同ファイルに凍結してある）。
  *
- * **反復6 で魔力炉の同名上限の例外を外した**（下記 `reactor` の定義を参照）。
- * ただし塔だけ12枚（魔力炉3＋攻撃塔3種×3）は依然として合法であり、
+ * **反復6 で魔力炉の同名上限の例外を外し、反復8 で魔力炉だけ8枚に戻した**（下記 `reactor` の定義を参照）。
+ * 反復6 時点では塔だけ12枚（魔力炉3＋攻撃塔3種×3）は依然として合法であり、
  * **支配デッキが解けたとは主張しない**（設計書 §4.5）。12枚デッキ空間の
  * 支配戦略は段階D で `expedition-balance.test.ts` が別に探索する。
  * 篝火・鍛冶場は攻撃せず（0ダメージ）、隣接する守り手を強化するだけのオーラ札。
@@ -32,8 +32,8 @@ import { BLOCK_HP_THRESHOLD, HEAVY_HIT_DAMAGE_THRESHOLD } from './axis-of-card';
 import { deriveKnockouts, KNOCKOUT_ID_PREFIX, type KnockoutDerivation } from './knockout-cards';
 import { isUpgradedId, upgradeCard } from './card-upgrade';
 
-/** デッキの枚数（反復6 で 20 → 12。設計書 §4.6） */
-export const DECK_SIZE = 12;
+/** デッキの枚数（反復6 で 20 → 12、反復8 で 20 に戻した。設計書 §4.1） */
+export const DECK_SIZE = 20;
 
 const CARDS: readonly CardDefinition[] = [
   {
@@ -45,11 +45,12 @@ const CARDS: readonly CardDefinition[] = [
     reactor: { intervalTicks: 60, manaPerTick: 1 },
     // 盤面では3〜4基で消費レート（3マナ/60tick）を飽和させるため、並べるほど強くはならない。
     //
-    // **反復6 で同名上限の例外を外した。** 20枚中3枚(15%)ではマナ基盤が
-    // 確立する前にランが進んでいたため上限を外していたが、12枚中3枚は25%で
-    // 確実に引ける。例外の理由が消えた。
-    // **支配デッキ対策ではない**（設計書 §4.5——魔力炉3＋攻撃塔3種×3 の
-    // 塔だけ12枚は依然として合法である。初版はここを論証の誤りで塞いだつもりでいた）
+    // **反復8 で同名上限を8にした（設計書 §4.1）。** デッキが20枚に戻り、
+    // 重い札（コスト6〜8）を狙う型は魔力炉を厚く積む必要がある。例外は魔力炉だけで、
+    // 他の札は3枚上限のまま。魔力炉を増やすほど出せる札が少なくなるので、
+    // 魔力炉の厚さそのものが「速攻とどっかり」の選び分けになる。
+    // **支配デッキ対策ではない**（設計書 §4.5）。
+    maxCopies: 8,
   },
   {
     id: 'arrow-tower',
@@ -174,6 +175,30 @@ const CARDS: readonly CardDefinition[] = [
       hitsFlying: true,
       piercing: true,
     },
+  },
+  {
+    id: 'siege-bow',
+    name: '攻城弩',
+    type: 'tower',
+    cost: 6,
+    description: '遠くの一体を重い矢で射抜く。飛行も撃てる。',
+    tower: { hp: 20, range: 3.2, damage: 36, cooldownTicks: 20, splashRadius: 0, hitsFlying: true },
+  },
+  {
+    id: 'great-cannon',
+    name: '大筒',
+    type: 'tower',
+    cost: 7,
+    description: '広く焼き払う。飛行には当たらない。',
+    tower: { hp: 24, range: 2.4, damage: 30, cooldownTicks: 18, splashRadius: 1.6, hitsFlying: false },
+  },
+  {
+    id: 'citadel',
+    name: '城塞',
+    type: 'tower',
+    cost: 8,
+    description: '硬く、絶え間なく撃つ。硬い城壁の上から、近くを速射で守る。',
+    tower: { hp: 50, range: 2.0, damage: 8, cooldownTicks: 4, splashRadius: 0, hitsFlying: true },
   },
   {
     id: 'levy',
@@ -359,38 +384,54 @@ const repeat = (id: string, count: number): string[] => Array.from({ length: cou
  * 較正の測定は下記の宣言順そのままで行った。「見やすさのために並べ替える」だけの
  * リファクタリングが較正を揺らすので、順序を変えたら balance.test.ts を必ず再実行すること。
  *
- * **⚠️ 反復6 で12枚版に作り直した。上の実測値は20枚時代のものである。**
- * 12枚版の較正は段階D で行う。それまでこの表の数値を根拠に使わないこと。
+ * **⚠️ 反復8 で20枚・3種に作り直した。上の実測値は古い版のものである。**
+ * 較正は反復8 で行い、打ち切った（結果は docs/superpowers/specs/2026-12-17-ashen-rampart-iteration8-tuning-log.md の
+ * 「較正の結論」）。速攻型が勝つ構成は見つからず、この表の数値は古い版のものとして根拠に使わないこと。
+ * 魔力炉の枚数が型の性格を決める（速攻4 < 中間6 < どっかり8）。
  */
 export const PRESET_DECKS: Readonly<Record<string, PresetDeck>> = {
   swift: {
     id: 'swift',
     name: '速攻型',
-    description: '石壁で受けつつ、安い弓兵と棘罠で手数を稼ぐ。群れは火砲台、対空は弩砲、仕上げに徹甲弩。',
+    description: '魔力炉は4枚。石壁で受けつつ、安い弓兵・棘罠・弩砲で手数を稼ぐ。重い札は入れない。',
     cards: [
-      ...repeat('reactor', 3),
-      ...repeat('stone-wall', 2),
-      ...repeat('arrow-tower', 2),
-      ...repeat('ballista', 2),
-      'cannon-tower',
-      'spike-trap',
+      ...repeat('reactor', 4),
+      ...repeat('stone-wall', 3),
+      ...repeat('arrow-tower', 3),
+      ...repeat('spike-trap', 3),
+      ...repeat('ballista', 3),
+      ...repeat('cannon-tower', 2),
+      'mud-time',
       'piercer',
     ],
   },
   heavy: {
     id: 'heavy',
-    name: '重厚型',
-    description: '石壁で足を止め、徹甲弩と投石機で火力を通す。群れは火砲台、飛行は落網で落として叩く。',
+    name: 'どっかり型',
+    description: '魔力炉を8枚積んでマナを貯め、攻城弩・大筒・城塞の重い札をどっかり置く。序盤は石壁で耐える。',
     cards: [
-      ...repeat('reactor', 3),
-      ...repeat('stone-wall', 2),
-      ...repeat('piercer', 2),
-      // 反復7 段階4（2026-12-06・本人の選択）: 落網2枚の1枚を火砲台に。群れをまとめて倒す札が無く、層2 で速攻型より約23pt低かった
-      'snare-net',
-      'cannon-tower',
-      'catapult',
-      'ballista',
-      'beacon',
+      ...repeat('reactor', 8),
+      ...repeat('stone-wall', 3),
+      ...repeat('arrow-tower', 2),
+      ...repeat('ballista', 2),
+      ...repeat('siege-bow', 2),
+      'great-cannon',
+      ...repeat('citadel', 2),
+    ],
+  },
+  balanced: {
+    id: 'balanced',
+    name: '中間型',
+    description: '魔力炉は6枚。弓兵・弩砲・火砲台で手数を保ちつつ、重い札を1枚ずつ混ぜる。',
+    cards: [
+      ...repeat('reactor', 6),
+      ...repeat('stone-wall', 3),
+      ...repeat('arrow-tower', 3),
+      ...repeat('ballista', 3),
+      ...repeat('cannon-tower', 2),
+      'siege-bow',
+      'great-cannon',
+      'citadel',
     ],
   },
 };

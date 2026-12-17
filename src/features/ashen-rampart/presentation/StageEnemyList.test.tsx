@@ -20,7 +20,7 @@ const stage = (id: string) => {
 describe('このステージの敵（画面の寸法の設計書 §3.3）', () => {
   it('台本に出る種類だけを ENEMY_IDS の順で重複なく返す', () => {
     const ids = stageEnemyIdsOf(stage('castle-town').waves);
-    expect(ids).toHaveLength(6);
+    expect(ids).toHaveLength(7);
     expect(ids).toEqual(ENEMY_IDS.filter((id) => ids.includes(id)));
   });
 
