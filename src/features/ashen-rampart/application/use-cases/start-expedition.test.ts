@@ -91,7 +91,7 @@ describe('startStage', () => {
   };
   const sorted = (cards: readonly string[]): string[] => [...cards].sort();
 
-  it('強化した遠征の次のステージで、手札＋山札は exp.deckCards と多重集合で一致し12枚', () => {
+  it('強化した遠征の次のステージで、手札＋山札は exp.deckCards と多重集合で一致し20枚', () => {
     const { upgraded } = upgradedBallista(42);
     const { hand, drawPile } = startStage(upgraded, randomFactory).deck;
     const all = [...hand, ...drawPile];
@@ -128,7 +128,7 @@ describe('startStage', () => {
     expect(() => startStage(ended, randomFactory)).toThrow('挑むステージがありません');
   });
 
-  // 設計書 §8.2.6(g) の P1: 「両腕の基底12枚のシャッフルが全ステージで同一」。
+  // 設計書 §8.2.6(g) の P1: 「両腕の基底20枚のシャッフルが全ステージで同一」。
   // 検査方法として ground truth（shuffle(initialDeckCards, derivedSeed(...)) を
   // 独立に計算して照合すること）が指定されている。上のテスト群はどれも
   // 「結果が一致する」という間接証拠しか出しておらず、この方法を
@@ -147,13 +147,13 @@ describe('startStage', () => {
 
       expect(combat.deck.hand).toEqual(groundTruthShuffled.slice(0, INITIAL_HAND_SIZE));
       // ステージ1（stageIndex 0）は獲得がまだ無いため、山札も
-      // 残り9枚（12 − INITIAL_HAND_SIZE）と完全一致するはずである。
+      // 残り17枚（20 − INITIAL_HAND_SIZE）と完全一致するはずである。
       expect(combat.deck.drawPile).toEqual(groundTruthShuffled.slice(INITIAL_HAND_SIZE));
     });
 
-    it('ground truth と一致する（獲得ありのステージ2・基底12枚のみで計算した ground truth）', () => {
+    it('ground truth と一致する（獲得ありのステージ2・基底20枚のみで計算した ground truth）', () => {
       // 上のテストは強化が無いステージでしか検査していない。強化後のステージで、
-      // ground truth 側は必ず `exp.initialDeckCards`（基底12枚固定）から計算し、
+      // ground truth 側は必ず `exp.initialDeckCards`（基底20枚固定）から計算し、
       // `+` を外した実装の出力と照合する。
       // 反復7 で獲得を強化（置き換え）にしたため枚数は変わらず、`exp.deckCards` を
       // シャッフルしても並びは同じになる（シャッフルは枚数だけに依存する）。

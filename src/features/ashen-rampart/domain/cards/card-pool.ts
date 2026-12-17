@@ -1,7 +1,7 @@
 /**
- * 灰燼の城壁 - カードプール（14種）とプリセットデッキ
+ * 灰燼の城壁 - カードプール（17種）とプリセットデッキ
  *
- * 数値は設計書 §7 の表（コスト帯0〜5・HPと攻撃力の逆相関）の値をそのまま持つ。
+ * 数値は設計書 §7 の表（コスト帯0〜8・HPと攻撃力の逆相関）の値をそのまま持つ。
  * 攻撃塔5種の DPS/マナ（基礎値）は
  * 弓兵 0.500 > 弩砲 0.375 > 徹甲弩 0.292 > 火砲台 0.222 > 投石機 0.120。
  * 弓兵が単体効率で最高だが飛行に当たらない。徹甲弩は単体効率こそ中位だが、
@@ -197,7 +197,7 @@ const CARDS: readonly CardDefinition[] = [
     name: '城塞',
     type: 'tower',
     cost: 8,
-    description: '硬く、絶え間なく撃つ。置けば一帯を支える。',
+    description: '硬く、絶え間なく撃つ。硬い城壁の上から、近くを速射で守る。',
     tower: { hp: 50, range: 2.0, damage: 8, cooldownTicks: 4, splashRadius: 0, hitsFlying: true },
   },
   {
@@ -385,7 +385,8 @@ const repeat = (id: string, count: number): string[] => Array.from({ length: cou
  * リファクタリングが較正を揺らすので、順序を変えたら balance.test.ts を必ず再実行すること。
  *
  * **⚠️ 反復8 で20枚・3種に作り直した。上の実測値は古い版のものである。**
- * 較正は反復8 の Task 8 で行う。それまでこの表の数値を根拠に使わないこと。
+ * 較正は反復8 で行い、打ち切った（結果は docs/superpowers/specs/2026-12-17-ashen-rampart-iteration8-tuning-log.md の
+ * 「較正の結論」）。速攻型が勝つ構成は見つからず、この表の数値は古い版のものとして根拠に使わないこと。
  * 魔力炉の枚数が型の性格を決める（速攻4 < 中間6 < どっかり8）。
  */
 export const PRESET_DECKS: Readonly<Record<string, PresetDeck>> = {

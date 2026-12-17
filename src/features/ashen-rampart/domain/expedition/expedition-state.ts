@@ -33,14 +33,14 @@ export interface ExpeditionState {
   /** これから挑む（または挑んでいる）ステージの添字 */
   stageIndex: number;
   /**
-   * 構築時の12枚。**遠征を通じて変わらない。**
+   * 構築時の20枚。**遠征を通じて変わらない。**
    *
    * シャッフルは常にこの配列に対して行い、その後で強化した名前の札を
    * `+` の id に写す（`startStage`）。並びは強化しない腕と同じになり、
    * 強化する腕としない腕を比較できる（設計書 §8.2 の G1）。
    */
   initialDeckCards: readonly string[];
-  /** initialDeckCards を強化で置き換えたもの（12枚のまま）。表示と検証に使う */
+  /** initialDeckCards を強化で置き換えたもの（20枚のまま）。表示と検証に使う */
   deckCards: readonly string[];
   life: number;
   /** 獲得の3択。空なら提示なし */
