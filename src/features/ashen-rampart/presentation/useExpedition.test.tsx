@@ -205,15 +205,6 @@ describe('useExpedition', () => {
       expect.objectContaining({ outcome: 'cleared', stagesCleared: 3, reachedTier3: true }),
     ]);
   });
-
-  it('振り返りは expedition_note として遠征識別子つきで記録される', () => {
-    const { log, hook } = setup();
-    act(() => hook.result.current.noteExpedition('層2 の鴉で崩れた'));
-
-    expect(kinds(log, 'expedition_note')).toEqual([
-      { kind: 'expedition_note', expeditionId: hook.result.current.expeditionId, text: '層2 の鴉で崩れた' },
-    ]);
-  });
 });
 
 describe('resolveEmptyOffer', () => {

@@ -185,14 +185,5 @@ export const useExpedition = ({ cards, seed, playLog }: UseExpeditionOptions) =>
     [expedition, expeditionId, recordOnce]
   );
 
-  const noteExpedition = useCallback(
-    (text: string) => {
-      logRef.current.record({ kind: 'expedition_note', expeditionId, text });
-    },
-    [expeditionId]
-  );
-
-  const exportLogJson = useCallback(() => JSON.stringify(logRef.current.exportAll(), null, 2), []);
-
-  return { expeditionId, expedition, stageCombat, settleStage, acquire, noteExpedition, exportLogJson };
+  return { expeditionId, expedition, stageCombat, settleStage, acquire };
 };

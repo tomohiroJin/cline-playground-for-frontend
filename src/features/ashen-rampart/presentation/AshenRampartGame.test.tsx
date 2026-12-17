@@ -1,7 +1,7 @@
 /**
  * 灰燼の城壁 - ゲーム画面の統合テスト
  *
- * フックの戻り値（noteRun / exportLogJson / restart 等）が実際に UI から
+ * フックの戻り値（restart 等）が実際に UI から
  * 到達できることを、ここでは実物のコンポーネントツリーを描画して検証する。
  * （`chooseLevy` は反復6 で徴発が構築規則違反になり到達不能になったため、
  * このファイルの対象から外れた。理由は下の「徴発を加えると開始ボタンが
@@ -9,8 +9,7 @@
  * 前バージョンで「事前登録した記録項目を実際には収集できなかった」失敗があったため、
  * 「値を返すだけで配線されていない」状態を作らないことがこのテストの目的。
  *
- * 反復7 段階1 で単発ランを遠征に置き換えた。決着画面（勝敗理由の記録・コピー・
- * 再挑戦）は遠征の結果画面（ExpeditionSummary）へ移ったため、決着に依存する
+ * 反復7 段階1 で単発ランを遠征に置き換えた。決着画面（再挑戦）は遠征の結果画面（ExpeditionSummary）へ移ったため、決着に依存する
  * テストは `advanceUntilExpeditionEnds` で遠征の終わりまで進めてから検証する。
  *
  * Task 14 で画面が「構築 → 説明 → ラン」の3段階に変わったため、決着画面へ
@@ -23,7 +22,6 @@
 import React from 'react';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { AshenRampartGame, HEADER_CLEARANCE } from './AshenRampartGame';
-import { EXPEDITION_ENDED_HEADING } from './ExpeditionSummary';
 import { PLAY_LOG_STORAGE_KEY } from '../infrastructure/play-log/local-storage-play-log';
 import type { PlayLogExport } from '../application/ports/play-log-port';
 import { TICK_INTERVAL_MS } from './useAshenRampartGame';
@@ -35,7 +33,6 @@ import { currentStage } from '../domain/expedition/expedition-state';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 
 /** 判定用ログのコピー操作ボタン名。文言が長いため定数に切り出す（反復4で文言変更） */
-const COPY_BUTTON_NAME = '判定用の記録をコピー（3遠征分まとまっています）';
 
 const readExportedLog = (): PlayLogExport => {
   const raw = localStorage.getItem(PLAY_LOG_STORAGE_KEY);
@@ -63,16 +60,7 @@ const startRunning = (presetLabel: RegExp = /速攻型 を読み込む/, seedTex
 const ADVANCE_STEP_TICKS = 50;
 /** 3ステージ × 1ステージ最長 1200 tick を 50 tick 刻みで進め、決着ボタンと獲得の操作ぶんを足した上限 */
 const MAX_ADVANCE_STEPS = 100;
-/**
- * 遠征が終わったことを示す見出し（PR #211 Fix C）
- *
- * 振り返りを記録する前は勝敗・到達層のどちらも読めない EXPEDITION_ENDED_HEADING
- * だけが出る。ここでは「遠征が終わったか」だけを判定したいので、記録前の
- * この見出しで判定すれば十分（結果そのもの `遠征を踏破した` 等は記録後にしか出ない）
- */
-const SUMMARY_HEADING = EXPEDITION_ENDED_HEADING;
-
-const isExpeditionOver = (): boolean => screen.queryByText(SUMMARY_HEADING) !== null;
+const isExpeditionOver = (): boolean => screen.queryByTestId('ashen-rampart-expedition-summary') !== null;
 
 /** 決着ボタンがあれば押し、獲得の3択が出ていれば先頭を選ぶ（何も配置しない進め方） */
 const settleOrChoose = (): void => {
@@ -166,11 +154,6 @@ const startRunningWithArrowTowerDeck = buildCustomDeck;
 const customDeckStageMap = () =>
   currentStage(startExpedition(PRESET_DECKS.swift!.cards, Number(CUSTOM_DECK_SEED), createSeededRandom))!.map;
 
-/** 遠征の結果画面で振り返りを記録する（結果・コピー・再挑戦は記録後にだけ開く） */
-const submitExpeditionNote = (text = 'テスト用の記録'): void => {
-  fireEvent.change(screen.getByLabelText(/遠征の振り返りを記録する/), { target: { value: text } });
-  fireEvent.click(screen.getByRole('button', { name: '記録する' }));
-};
 
 /**
  * 「カード名 コスト」の手札ボタンを判定するマッチャーを組み立てる
@@ -224,54 +207,10 @@ describe('AshenRampartGame', () => {
     );
   });
 
-  it('遠征の結果画面で振り返りを記録すると expedition_note が保存される', () => {
-    render(<AshenRampartGame />);
-    startRunning();
-    advanceUntilExpeditionEnds();
-
-    submitExpeditionNote('層1 で鴉に抜けられた');
-
-    const notes = readExportedLog().events.filter((e) => e.kind === 'expedition_note');
-    expect(notes).toEqual([expect.objectContaining({ text: '層1 で鴉に抜けられた' })]);
-  });
-
-  it('空欄のまま記録しても expedition_note は保存されない', () => {
-    render(<AshenRampartGame />);
-    startRunning();
-    advanceUntilExpeditionEnds();
-
-    submitExpeditionNote('   ');
-
-    expect(readExportedLog().events.filter((e) => e.kind === 'expedition_note')).toHaveLength(0);
-  });
-
-  it(`「${COPY_BUTTON_NAME}」でクリップボードに exportLogJson の内容が渡る`, async () => {
-    const writeText = jest.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-
-    render(<AshenRampartGame />);
-    startRunning();
-    advanceUntilExpeditionEnds();
-    submitExpeditionNote();
-
-    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON_NAME }));
-
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    const copiedJson = writeText.mock.calls[0][0] as string;
-    const parsed = JSON.parse(copiedJson) as PlayLogExport;
-    expect(parsed.version).toBe(10);
-    expect(parsed.events.some((e) => e.kind === 'expedition_started')).toBe(true);
-    await screen.findByText('判定用の記録をコピーしました');
-  });
-
   it('「デッキを組み直す」で構築画面に戻り、別のデッキで新しい遠征を始められる', () => {
     render(<AshenRampartGame />);
     startRunning();
     advanceUntilExpeditionEnds();
-    submitExpeditionNote();
 
     fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
     fireEvent.click(screen.getByRole('button', { name: /どっかり型 を読み込む/ }));
@@ -285,7 +224,6 @@ describe('AshenRampartGame', () => {
     render(<AshenRampartGame />);
     startRunning(/速攻型 を読み込む/, '11');
     advanceUntilExpeditionEnds();
-    submitExpeditionNote();
 
     fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
 
@@ -300,25 +238,6 @@ describe('AshenRampartGame', () => {
     const started = readExportedLog().events.filter((e) => e.kind === 'expedition_started');
     expect(started).toHaveLength(2);
     expect((started[1] as { seed: number }).seed).toBe(Number(seedText));
-  });
-
-  it('クリップボード API が使えない環境ではコンソールへ出力してエラーを漏らさない', async () => {
-    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation();
-
-    render(<AshenRampartGame />);
-    startRunning();
-    advanceUntilExpeditionEnds();
-    submitExpeditionNote();
-
-    fireEvent.click(screen.getByRole('button', { name: COPY_BUTTON_NAME }));
-
-    await screen.findByText('コピーに失敗しました。コンソールに出力しています');
-    expect(consoleErrorSpy).toHaveBeenCalled();
-    expect(consoleLogSpy).toHaveBeenCalled();
-    consoleErrorSpy.mockRestore();
-    consoleLogSpy.mockRestore();
   });
 
   it('捨札ボタンを押すと手札が1枚減る', async () => {
@@ -425,7 +344,6 @@ describe('AshenRampartGame', () => {
       render(<AshenRampartGame />);
       startRunning();
       advanceUntilExpeditionEnds();
-      submitExpeditionNote();
       fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
 
       fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
@@ -438,12 +356,10 @@ describe('AshenRampartGame', () => {
       render(<AshenRampartGame />);
       startRunning(/速攻型 を読み込む/, '321');
       advanceUntilExpeditionEnds();
-      submitExpeditionNote();
       fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
       fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
       const retriedSeed = (screen.getByLabelText('シード') as HTMLInputElement).value;
       advanceUntilExpeditionEnds();
-      submitExpeditionNote();
 
       fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
 
@@ -489,44 +405,23 @@ describe('AshenRampartGame', () => {
     });
   });
 
-  // 「勝敗の理由を記録するまで集計は表示されない（Task 12: 判定汚染防止のための表示順序）」は
-  // 反復7 段階1 で ExpeditionSummary.test.tsx の「振り返りを記録するまで結果とボタンは伏せる」へ移った。
-
-  it('別のシードに挑むと、振り返りの欄と結果の鍵は次の遠征へ持ち越されない', () => {
-    render(<AshenRampartGame />);
-    startRunning();
-    advanceUntilExpeditionEnds();
-    submitExpeditionNote('1回目の記録');
-
-    fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
-    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    advanceUntilExpeditionEnds();
-
-    expect(screen.queryByRole('button', { name: COPY_BUTTON_NAME })).not.toBeInTheDocument();
-    expect((screen.getByLabelText(/遠征の振り返りを記録する/) as HTMLTextAreaElement).value).toBe('');
-  });
-
   it('結果画面の「説明をもう一度見る」でブリーフィングが出て、閉じると結果画面へ戻る', () => {
     render(<AshenRampartGame />);
     startRunning();
     advanceUntilExpeditionEnds();
-    submitExpeditionNote();
 
     fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
     expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '開始' }));
 
     expect(screen.queryByRole('button', { name: '開始' })).not.toBeInTheDocument();
-    // 記録済みの状態が残り、もう一度記録させない（expedition_note の重複を防ぐ）
-    expect(screen.getByRole('button', { name: COPY_BUTTON_NAME })).toBeInTheDocument();
-    expect(readExportedLog().events.filter((e) => e.kind === 'expedition_note')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'デッキを組み直す' })).toBeInTheDocument();
   });
 
   it('結果画面から説明を開くと、下の結果画面は inert になり、閉じると外れる（設計書 §5）', () => {
     render(<AshenRampartGame />);
     startRunning();
     advanceUntilExpeditionEnds();
-    submitExpeditionNote();
     expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
     expect(screen.getByTestId('ashen-rampart-start-overlay')).toBeInTheDocument();
