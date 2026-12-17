@@ -3,7 +3,7 @@
  *
  * デッキ構築画面の見出しの直後（プリセットのボタンの前）に置くパネル。
  * 3ステージを横に並べたカードにし、型（速い／重い）をバッジで見せる。
- * 高さは固定で予約し、案内文のときも変えない（シード欄の入力で下の札の一覧がずれない）。
+ * 高さは固定で予約する（下の札の一覧がずれない）。
  * 600px 未満の幅では縦に積む（そのときも固定の高さ）。
  */
 import React from 'react';
@@ -11,8 +11,7 @@ import styled from 'styled-components';
 import { STAGE_TEMPO_LABEL, type StageDefinition, type StageTempo } from '../domain/expedition/stage-definition';
 import { COLORS } from './theme';
 
-export const ROUTE_PREVIEW_HEADING = 'この遠征で戦うステージ（シードで変わる）';
-export const ROUTE_PREVIEW_GUIDE = 'シードを数字で入れると、戦うステージが出ます';
+export const ROUTE_PREVIEW_HEADING = 'この遠征で戦うステージ';
 
 /**
  * 型のバッジの配色。rush は暖色、late は寒色（色だけに頼らず文字も出す）。
@@ -122,32 +121,19 @@ const Badge = styled.span<{ $tempo: StageTempo }>`
   color: ${(p) => TEMPO_BADGE_COLORS[p.$tempo].text};
 `;
 
-const Guide = styled.p`
-  margin: 0;
-  font-size: 14px;
-  line-height: ${WIDE_CARD_HEIGHT}px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`;
-
-export const RoutePreview: React.FC<{ stages: readonly StageDefinition[] | undefined }> = ({ stages }) => (
+export const RoutePreview: React.FC<{ stages: readonly StageDefinition[] }> = ({ stages }) => (
   <Panel data-testid="route-preview">
     <Heading>{ROUTE_PREVIEW_HEADING}</Heading>
-    {stages === undefined ? (
-      <Guide>{ROUTE_PREVIEW_GUIDE}</Guide>
-    ) : (
-      <Cards>
-        {stages.map((stage) => (
-          <Card key={stage.id} data-testid="route-preview-row" data-tempo={stage.tempo}>
-            <Tier>層{stage.tier}</Tier>{' '}
-            <Name>{stage.name}</Name>{' '}
-            <Badge data-testid="route-preview-badge" data-tempo={stage.tempo} $tempo={stage.tempo}>
-              {STAGE_TEMPO_LABEL[stage.tempo]}
-            </Badge>
-          </Card>
-        ))}
-      </Cards>
-    )}
+    <Cards>
+      {stages.map((stage) => (
+        <Card key={stage.id} data-testid="route-preview-row" data-tempo={stage.tempo}>
+          <Tier>層{stage.tier}</Tier>{' '}
+          <Name>{stage.name}</Name>{' '}
+          <Badge data-testid="route-preview-badge" data-tempo={stage.tempo} $tempo={stage.tempo}>
+            {STAGE_TEMPO_LABEL[stage.tempo]}
+          </Badge>
+        </Card>
+      ))}
+    </Cards>
   </Panel>
 );

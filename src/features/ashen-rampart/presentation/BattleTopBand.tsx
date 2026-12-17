@@ -17,7 +17,7 @@ const STACKED_ROW_PX = TOP_BAND_STACKED_PX / 2;
 
 const Band = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: ${STACKED_ROW_PX}px ${STACKED_ROW_PX}px;
   align-items: center;
   column-gap: 12px;
@@ -28,7 +28,7 @@ const Band = styled.div`
   color: ${COLORS.secondary};
   border-bottom: 1px solid ${COLORS.grid};
 
-  /* 縦1列: 1行目に遠征の帯、2行目にライフ・シード・一時停止 */
+  /* 縦1列: 1行目に遠征の帯、2行目にライフ・一時停止 */
   & > [data-slot='banner'] {
     grid-column: 1 / -1;
     grid-row: 1;
@@ -37,17 +37,13 @@ const Band = styled.div`
     grid-column: 1;
     grid-row: 2;
   }
-  & > [data-slot='seed'] {
-    grid-column: 2;
-    grid-row: 2;
-  }
   & > [data-slot='pause'] {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 2;
   }
 
   @media ${MEDIA_SIDE_BY_SIDE} {
-    grid-template-columns: minmax(0, 1fr) 14em auto auto;
+    grid-template-columns: minmax(0, 1fr) 14em auto;
     grid-template-rows: ${TOP_BAND_PX}px;
     height: ${TOP_BAND_PX}px;
 
@@ -60,11 +56,8 @@ const Band = styled.div`
     & > [data-slot='life'] {
       grid-column: 2;
     }
-    & > [data-slot='seed'] {
-      grid-column: 3;
-    }
     & > [data-slot='pause'] {
-      grid-column: 4;
+      grid-column: 3;
     }
   }
 `;
@@ -91,16 +84,6 @@ const PauseButton = styled.button`
   cursor: pointer;
 `;
 
-const SeedField = styled.input`
-  min-height: 32px;
-  width: 90px;
-  padding: 0 6px;
-  background: transparent;
-  color: ${COLORS.secondary};
-  border: 1px solid ${COLORS.secondary};
-  border-radius: 4px;
-`;
-
 interface Props {
   /** 遠征の帯（ExpeditionBar） */
   banner?: React.ReactNode;
@@ -115,8 +98,6 @@ interface Props {
   isLeaking: boolean;
   isPaused: boolean;
   onTogglePause: () => void;
-  /** 現在のランのシード。設計書 §4「常時表示・再現できることが分かる形で」に対応 */
-  runSeed: number;
 }
 
 export const BattleTopBand: React.FC<Props> = ({
@@ -126,7 +107,6 @@ export const BattleTopBand: React.FC<Props> = ({
   isLeaking,
   isPaused,
   onTogglePause,
-  runSeed,
 }) => {
   const danger = isDanger || isLeaking;
   return (
@@ -136,16 +116,6 @@ export const BattleTopBand: React.FC<Props> = ({
         砦 <Life $danger={danger} data-leaking={isLeaking}>残り {life}</Life>{' '}
         <span data-testid="danger-slot">{danger ? '危険' : ''}</span>
       </Cell>
-      <span data-slot="seed">
-        <label htmlFor="ashen-rampart-run-seed">シード</label>
-        <SeedField
-          id="ashen-rampart-run-seed"
-          type="text"
-          readOnly
-          value={String(runSeed)}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      </span>
       <PauseButton type="button" data-slot="pause" onClick={onTogglePause}>
         {isPaused ? '再開' : '一時停止'}
       </PauseButton>

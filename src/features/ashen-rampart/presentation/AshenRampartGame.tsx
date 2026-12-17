@@ -12,6 +12,7 @@ import React, { useState } from 'react';
 import { DeckBuilder } from './DeckBuilder';
 import { ExpeditionView } from './ExpeditionView';
 import { HEADER_CLEARANCE } from './layout-constants';
+import { readSeedFromUrl } from './url-seed';
 
 export { HEADER_CLEARANCE };
 
@@ -21,12 +22,12 @@ export const AshenRampartGame: React.FC = () => {
   const [phase, setPhase] = useState<Phase>('building');
   const [cards, setCards] = useState<string[]>([]);
   const [seed, setSeed] = useState<number>(0);
-  const [lastSeed, setLastSeed] = useState<number | undefined>(undefined);
+  // URL の ?seed=（画面に出ない入口）。使うのは最初の遠征だけで、組み直し後は自動で決める
+  const [urlSeed] = useState<number | undefined>(() => readSeedFromUrl(window.location.search));
   const [attempt, setAttempt] = useState(0);
 
   const beginExpedition = (nextSeed: number): void => {
     setSeed(nextSeed);
-    setLastSeed(nextSeed);
     setAttempt((current) => current + 1);
     setPhase('expedition');
   };
@@ -37,8 +38,14 @@ export const AshenRampartGame: React.FC = () => {
   };
 
   if (phase === 'building') {
-    // デッキは引き継ぐ（20枚を毎回組み直させない）。シード欄にはマウントごとに新しい値が入る（DeckBuilder）
-    return <DeckBuilder onStart={handleBuilderStart} initialCards={cards} lastSeed={lastSeed} />;
+    // デッキは引き継ぐ（20枚を毎回組み直させない）。シードはマウントごとに新しく決まる（DeckBuilder）
+    return (
+      <DeckBuilder
+        onStart={handleBuilderStart}
+        initialCards={cards}
+        initialSeed={attempt === 0 ? urlSeed : undefined}
+      />
+    );
   }
   return (
     <ExpeditionView

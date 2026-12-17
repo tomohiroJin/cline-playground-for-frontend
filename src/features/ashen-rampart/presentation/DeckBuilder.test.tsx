@@ -18,7 +18,6 @@ import {
 } from '../domain/cards/card-pool';
 import { HEADER_CLEARANCE } from './layout-constants';
 import { appliedValueOf } from './applied-css';
-import { SEED_LABEL } from './SeedField';
 import { STAGE_TEMPO_LABEL } from '../domain/expedition/stage-definition';
 import { previewExpeditionStages } from '../application/use-cases/preview-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
@@ -131,32 +130,20 @@ describe('DeckBuilder', () => {
     expect([...cards].sort()).toEqual([...PRESET_DECKS.swift!.cards].sort());
   });
 
-  it('シードを入力すると開始時に渡る', () => {
-    const onStart = jest.fn();
-    render(<DeckBuilder onStart={onStart} />);
-    fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
-    fireEvent.change(screen.getByLabelText(SEED_LABEL), {
-      target: { value: '4242' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    const [, seed] = onStart.mock.calls[0] as [string[], number | undefined];
-    expect(seed).toBe(4242);
+  it('シードの入力欄・「前回のシードを使う」・エラー文が画面に無く、開始ボタンは常に押せる', () => {
+    render(<DeckBuilder onStart={jest.fn()} initialCards={PRESET_DECKS.swift!.cards} />);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByText(/シード/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeEnabled();
   });
 
-  it.each([['空', ''], ['数字以外', 'abc'], ['数字に文字が混じる', '12abc']])(
-    'シード欄が%sのときは開始できず、理由が見える文字で出る（予告を見ずに始めさせない）',
-    (_label, value) => {
-      const onStart = jest.fn();
-      render(<DeckBuilder onStart={onStart} />);
-      fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
-      fireEvent.change(screen.getByLabelText(SEED_LABEL), { target: { value } });
-      const button = screen.getByRole('button', { name: 'この構成で始める' });
-      expect(button).toBeDisabled();
-      expect(screen.getByText('シードを数字で入れてください')).toBeInTheDocument();
-      fireEvent.click(button);
-      expect(onStart).not.toHaveBeenCalled();
-    }
-  );
+  it('initialSeed を渡すと、開始時にその値が渡る（URL の ?seed= の入口）', () => {
+    const onStart = jest.fn();
+    render(<DeckBuilder onStart={onStart} initialSeed={4242} />);
+    fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
+    expect(onStart.mock.calls[0]![1]).toBe(4242);
+  });
 
   it('DECK_SIZE 枚に足りないと理由が表示される', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
@@ -178,15 +165,6 @@ describe('DeckBuilder', () => {
     render(<DeckBuilder onStart={jest.fn()} initialCards={PRESET_DECKS.heavy!.cards} />);
     expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeEnabled();
-  });
-
-  it('lastSeed を渡しても欄には入らず、新しいシードが入り、前回のシードとして添えられる', () => {
-    render(<DeckBuilder onStart={jest.fn()} lastSeed={777} />);
-
-    const seedInput = screen.getByLabelText(SEED_LABEL) as HTMLInputElement;
-    expect(seedInput.value).toMatch(/^\d+$/);
-    expect(seedInput.value).not.toBe('777');
-    expect(screen.getByText('前回のシード: 777')).toBeInTheDocument();
   });
 
   it('構築で選べる16種すべてのカードに札の絵が出る', () => {
@@ -322,67 +300,46 @@ describe('DeckBuilder の足元の帯（札の一覧と区切り、下に札が�
   });
 });
 
-describe('この遠征で戦う3ステージ（反復8）', () => {
-  const input = () => screen.getByLabelText(SEED_LABEL) as HTMLInputElement;
+describe('この遠征で戦う3ステージ', () => {
   const rowTexts = () => screen.queryAllByTestId('route-preview-row').map((row) => row.textContent);
   const expectedRows = (seed: number) =>
     previewExpeditionStages(seed, createSeededRandom).map(
       (stage) => `層${stage.tier} ${stage.name} ${STAGE_TEMPO_LABEL[stage.tempo]}`
     );
 
-  it('開いた時点でシード欄に数字が入っていて、3ステージが出る', () => {
+  it('開いた時点で3ステージが出て、見出しに「シード」の語が無い', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
-    expect(input().value).toMatch(/^\d+$/);
-    expect(rowTexts()).toEqual(expectedRows(Number(input().value)));
-    expect(screen.getByTestId('route-preview')).toHaveTextContent('この遠征で戦うステージ（シードで変わる）');
+    expect(rowTexts()).toHaveLength(3);
+    expect(screen.getByTestId('route-preview')).toHaveTextContent('この遠征で戦うステージ');
+    expect(screen.getByTestId('route-preview')).not.toHaveTextContent('シード');
   });
 
-  it('シード欄を空にすると案内文になり、数字を入れ直すと3ステージに戻る', () => {
-    render(<DeckBuilder onStart={jest.fn()} />);
-    fireEvent.change(input(), { target: { value: '' } });
-    expect(rowTexts()).toEqual([]);
-    expect(screen.getByTestId('route-preview')).toHaveTextContent('シードを数字で入れると、戦うステージが出ます');
-    fireEvent.change(input(), { target: { value: '12' } });
-    expect(rowTexts()).toEqual(expectedRows(12));
-  });
-
-  it('開くたびに別のシードが入る', () => {
-    const first = render(<DeckBuilder onStart={jest.fn()} />);
-    const a = input().value;
-    first.unmount();
-    render(<DeckBuilder onStart={jest.fn()} />);
-    expect(input().value).not.toBe(a);
+  it('開くたびに別の組になりうる（毎回自動で新しいシードを決める）', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 8; i += 1) {
+      const r = render(<DeckBuilder onStart={jest.fn()} />);
+      seen.add(rowTexts().join('|'));
+      r.unmount();
+    }
+    expect(seen.size).toBeGreaterThan(1);
   });
 
   it('表示している3ステージと、始めたときの onStart のシードから引いた3ステージが一致する', () => {
     const onStart = jest.fn();
     render(<DeckBuilder onStart={onStart} />);
     fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
-    fireEvent.change(input(), { target: { value: '777' } });
     const shown = rowTexts();
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    const [, seed] = onStart.mock.calls[0] as [string[], number | undefined];
-    expect(seed).toBe(777);
-    expect(shown).toEqual(expectedRows(seed as number));
+    const [, seed] = onStart.mock.calls[0] as [string[], number];
+    expect(shown).toEqual(expectedRows(seed));
   });
 
-  it('数字でない入力（12abc）ではプレビューは案内文で、開始ボタンは押せず欄のシードで始まらない', () => {
+  it('initialSeed の予告と、始めたときのシードが一致する', () => {
     const onStart = jest.fn();
-    render(<DeckBuilder onStart={onStart} />);
+    render(<DeckBuilder onStart={onStart} initialSeed={777} />);
+    expect(rowTexts()).toEqual(expectedRows(777));
     fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
-    fireEvent.change(input(), { target: { value: '12abc' } });
-    expect(rowTexts()).toEqual([]);
-    expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    expect(onStart).not.toHaveBeenCalled();
-  });
-
-  it('始めるボタンは欄のシードで遠征を始める', () => {
-    const onStart = jest.fn();
-    render(<DeckBuilder onStart={onStart} />);
-    fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
-    const typed = input().value;
-    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    expect(onStart.mock.calls[0]![1]).toBe(Number(typed));
+    expect(onStart.mock.calls[0]![1]).toBe(777);
   });
 });

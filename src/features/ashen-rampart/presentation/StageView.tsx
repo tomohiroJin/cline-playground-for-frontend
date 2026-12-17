@@ -263,7 +263,6 @@ export const StageView: React.FC<StageViewProps> = ({
           isLeaking={game.effects.some((e) => e.kind === 'leak')}
           isPaused={game.isPaused}
           onTogglePause={game.togglePause}
-          runSeed={game.runSeed}
         />
       </TopArea>
       <BoardSide data-testid="board-side">

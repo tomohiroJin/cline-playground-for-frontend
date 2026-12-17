@@ -12,7 +12,8 @@ describe('RoutePreview', () => {
   it('見出しと、層・名前・型のバッジを持つ3枚のカードを出す', () => {
     render(<RoutePreview stages={stages} />);
     const root = screen.getByTestId('route-preview');
-    expect(root).toHaveTextContent('この遠征で戦うステージ（シードで変わる）');
+    expect(root).toHaveTextContent('この遠征で戦うステージ');
+    expect(root).not.toHaveTextContent('シード');
     const rows = screen.getAllByTestId('route-preview-row');
     expect(rows).toHaveLength(3);
     stages.forEach((stage, i) => {
@@ -47,20 +48,9 @@ describe('RoutePreview', () => {
     });
   });
 
-  it('stages が undefined なら案内文を出す', () => {
-    render(<RoutePreview stages={undefined} />);
-    expect(screen.getByTestId('route-preview')).toHaveTextContent('シードを数字で入れると、戦うステージが出ます');
-    expect(screen.queryAllByTestId('route-preview-row')).toHaveLength(0);
-  });
-
-  it('案内文でも3ステージでも、予約する高さは同じで固定', () => {
-    const { unmount } = render(<RoutePreview stages={stages} />);
-    const withStages = appliedValueOf(screen.getByTestId('route-preview'), 'height');
-    unmount();
-    render(<RoutePreview stages={undefined} />);
-    const guide = appliedValueOf(screen.getByTestId('route-preview'), 'height');
-    expect(withStages).toMatch(/^\d+px$/);
-    expect(guide).toBe(withStages);
+  it('予約する高さは固定で、はみ出しは隠す', () => {
+    render(<RoutePreview stages={stages} />);
+    expect(appliedValueOf(screen.getByTestId('route-preview'), 'height')).toMatch(/^\d+px$/);
     expect(appliedValueOf(screen.getByTestId('route-preview'), 'overflow')).toBe('hidden');
   });
 });

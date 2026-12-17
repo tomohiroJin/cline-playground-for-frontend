@@ -26,13 +26,25 @@ import { PLAY_LOG_STORAGE_KEY } from '../infrastructure/play-log/local-storage-p
 import type { PlayLogExport } from '../application/ports/play-log-port';
 import { TICK_INTERVAL_MS } from './useAshenRampartGame';
 import { laneOf } from '../domain/board/stage-map';
-import { SEED_LABEL } from './SeedField';
 import { DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { startExpedition } from '../application/use-cases/start-expedition';
 import { currentStage } from '../domain/expedition/expedition-state';
+import { previewExpeditionStages } from '../application/use-cases/preview-expedition';
+import { STAGE_TEMPO_LABEL } from '../domain/expedition/stage-definition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 
 /** 判定用ログのコピー操作ボタン名。文言が長いため定数に切り出す（反復4で文言変更） */
+
+/**
+ * 遠征のステージを固定したいテスト用に、画面に出ない入口 `?seed=` で描画する（設計書 §4.2）。
+ * シード欄は画面から外したため、URL でだけ固定できる。
+ */
+const renderGame = (seed?: string): void => {
+  window.history.replaceState({}, '', seed === undefined ? '/' : `/?seed=${seed}`);
+  render(<AshenRampartGame />);
+};
+
+afterEach(() => window.history.replaceState({}, '', '/'));
 
 const readExportedLog = (): PlayLogExport => {
   const raw = localStorage.getItem(PLAY_LOG_STORAGE_KEY);
@@ -46,13 +58,8 @@ const readExportedLog = (): PlayLogExport => {
  * 初回は必ずブリーフィング（StartOverlay）が挟まる（既読フラグは各テストの
  * beforeEach で localStorage.clear() しているため）。
  */
-const startRunning = (presetLabel: RegExp = /速攻型 を読み込む/, seedText?: string): void => {
+const startRunning = (presetLabel: RegExp = /速攻型 を読み込む/): void => {
   fireEvent.click(screen.getByRole('button', { name: presetLabel }));
-  if (seedText !== undefined) {
-    fireEvent.change(screen.getByLabelText(SEED_LABEL), {
-      target: { value: seedText },
-    });
-  }
   fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
   fireEvent.click(screen.getByRole('button', { name: '開始' }));
 };
@@ -127,9 +134,6 @@ const buildCustomDeck = (): void => {
   fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
   fireEvent.click(screen.getByRole('button', { name: '棘罠 を1枚増やす' }));
-  fireEvent.change(screen.getByLabelText(SEED_LABEL), {
-    target: { value: CUSTOM_DECK_SEED },
-  });
   fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
   fireEvent.click(screen.getByRole('button', { name: '開始' }));
 };
@@ -220,24 +224,31 @@ describe('AshenRampartGame', () => {
     expect(readExportedLog().events.filter((e) => e.kind === 'expedition_started')).toHaveLength(2);
   });
 
-  it('「デッキを組み直す」で構築画面に戻り、デッキは引き継がれ、シード欄には前回と違うシードが入っている', () => {
-    render(<AshenRampartGame />);
-    startRunning(/速攻型 を読み込む/, '11');
+  it('「デッキを組み直す」で構築画面に戻り、デッキは引き継がれ、新しいシードで遠征が始まる（予告と一致する）', () => {
+    renderGame('11');
+    startRunning();
     advanceUntilExpeditionEnds();
 
     fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
 
     expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeEnabled();
     expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
-    const seedText = (screen.getByLabelText(SEED_LABEL) as HTMLInputElement).value;
-    expect(seedText).toMatch(/^\d+$/);
-    expect(seedText).not.toBe('11');
+    // 画面にシードは出ない
+    expect(screen.queryByLabelText(/シード/)).not.toBeInTheDocument();
+    const previewed = screen.queryAllByTestId('route-preview-row').map((row) => row.textContent);
 
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
     expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
     const started = readExportedLog().events.filter((e) => e.kind === 'expedition_started');
     expect(started).toHaveLength(2);
-    expect((started[1] as { seed: number }).seed).toBe(Number(seedText));
+    const secondSeed = (started[1] as { seed: number }).seed;
+    // URL の値は最初の遠征だけ。組み直しでは自動で新しいシードになる
+    expect(secondSeed).not.toBe(11);
+    expect(previewed).toEqual(
+      previewExpeditionStages(secondSeed, createSeededRandom).map(
+        (stage) => `層${stage.tier} ${stage.name} ${STAGE_TEMPO_LABEL[stage.tempo]}`
+      )
+    );
   });
 
   it('捨札ボタンを押すと手札が1枚減る', async () => {
@@ -262,7 +273,7 @@ describe('AshenRampartGame', () => {
   });
 
   it('手札の守り手を選んで経路セルをクリックすると、そこに置かれる（結線の到達確認）', () => {
-    render(<AshenRampartGame />);
+    renderGame(CUSTOM_DECK_SEED);
     startRunningWithStoneWallDeck();
 
     // aria-label は Task 7 で「[役割 ]カード名 コスト…」（例: 「壁 石壁 コスト1」）になったため
@@ -287,7 +298,7 @@ describe('AshenRampartGame', () => {
     // あるいは BoardInfoSlot 内の `if (inspectedPlate) return <InspectPanel .../>` を消しても、
     // prop が optional なので型は通りテストも落ちなかった（最終レビュー指摘F）。
     // ここは実物のツリーを描いて、その2本の結線を同時に守る。
-    render(<AshenRampartGame />);
+    renderGame(CUSTOM_DECK_SEED);
     startRunningWithArrowTowerDeck();
 
     fireEvent.click(screen.getByRole('button', { name: isHandButtonNameFor('弓兵') }));
@@ -321,12 +332,9 @@ describe('AshenRampartGame', () => {
       expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeInTheDocument();
     });
 
-    it('構築 → 説明 → 盤面 の順に進み、開始直後はカウントダウンとシードが盤面に表示される（指摘A・指摘1）', () => {
-      render(<AshenRampartGame />);
+    it('構築 → 説明 → 盤面 の順に進み、開始直後はカウントダウンが盤面に表示され、シードは画面に出ない', () => {
+      renderGame('123');
       fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
-      fireEvent.change(screen.getByLabelText(SEED_LABEL), {
-        target: { value: '123' },
-      });
       fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
       expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: '開始' }));
@@ -336,8 +344,10 @@ describe('AshenRampartGame', () => {
       expect(screen.getByText('3')).toBeInTheDocument();
       expect(screen.getByText(/置けます/)).toBeInTheDocument();
 
-      // シード表示（RunStatusBar）の結線: 構築画面で入力した値がそのまま常時表示される
-      expect((screen.getByLabelText('シード') as HTMLInputElement).value).toBe('123');
+      // URL の ?seed= は遠征のシードになるが、画面には出さない
+      const started = readExportedLog().events.filter((e) => e.kind === 'expedition_started');
+      expect((started[0] as { seed: number }).seed).toBe(123);
+      expect(screen.queryByLabelText('シード')).not.toBeInTheDocument();
     });
 
     it('2回目以降はブリーフィング（説明画面）をスキップする', () => {
@@ -352,20 +362,10 @@ describe('AshenRampartGame', () => {
       expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
     });
 
-    it('組み直しで構築画面に戻ると、デッキは引き継ぎ、シード欄には新しいシードが入り、直前の遠征のシードが添えられる', () => {
-      render(<AshenRampartGame />);
-      startRunning(/速攻型 を読み込む/, '321');
-      advanceUntilExpeditionEnds();
-      fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
-      fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-      const retriedSeed = (screen.getByLabelText('シード') as HTMLInputElement).value;
-      advanceUntilExpeditionEnds();
-
-      fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
-
-      expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
-      expect((screen.getByLabelText(SEED_LABEL) as HTMLInputElement).value).toMatch(/^\d+$/);
-      expect(screen.getByText(`前回のシード: ${retriedSeed}`)).toBeInTheDocument();
+    it('?seed=abc のような不正な値でも画面は壊れず、自動のシードで始められる', () => {
+      renderGame('abc');
+      startRunning();
+      expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
     });
 
     // 反復6 で徴発（levy）は構築・獲得の両プールから retired にした
@@ -436,8 +436,8 @@ describe('AshenRampartGame', () => {
   // 済み）でも層1 を突破できず、ここではステージ1 止まりの決着しか作れない
   // （Fix Round 1 の探索結果）。
   it('遠征のステージ1 で stage_started と run_started が同じステージ番号で結び付く', () => {
-    render(<AshenRampartGame />);
-    startRunning(/速攻型 を読み込む/, '11');
+    renderGame('11');
+    startRunning();
     advanceUntilExpeditionEnds();
 
     const events = readExportedLog().events;
@@ -451,8 +451,8 @@ describe('AshenRampartGame', () => {
   });
 
   it('置けないセルをクリックすると理由が盤面直下に出る', async () => {
-    render(<AshenRampartGame />);
-    startRunning(/速攻型 を読み込む/, '1');
+    renderGame('1');
+    startRunning();
 
     // 速攻型・seed:1 の初期手札3枚はいずれもコスト2以上（マナ2では払えない）か
     // 即時発動の術で盤面クリックを伴わないため、コスト0の魔力炉が手札に来るまで進める
