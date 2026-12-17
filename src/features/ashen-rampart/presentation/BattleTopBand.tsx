@@ -9,6 +9,7 @@
  */
 import React from 'react';
 import styled from 'styled-components';
+import { LIFE_INITIAL } from '../domain/combat/combat-state';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE, MEDIA_SIDE_BY_SIDE, TOP_BAND_PX, TOP_BAND_STACKED_PX } from './layout-constants';
 
@@ -74,6 +75,25 @@ const Life = styled.span<{ $danger: boolean }>`
   font-weight: 700;
 `;
 
+/** 体力の横棒。文字の行に収め、帯の高さは増やさない */
+const LifeBar = styled.span`
+  display: inline-block;
+  width: 3.5em;
+  height: 6px;
+  margin: 0 0.4em;
+  vertical-align: middle;
+  background: ${COLORS.grid};
+  border-radius: 3px;
+  overflow: hidden;
+`;
+
+const LifeFill = styled.span<{ $danger: boolean; $ratio: number }>`
+  display: block;
+  height: 100%;
+  width: ${({ $ratio }) => $ratio * 100}%;
+  background: ${({ $danger }) => ($danger ? COLORS.dangerText : COLORS.secondary)};
+`;
+
 const PauseButton = styled.button`
   min-height: 44px;
   padding: 0 12px;
@@ -113,7 +133,16 @@ export const BattleTopBand: React.FC<Props> = ({
     <Band data-testid="battle-top-band">
       <Cell data-slot="banner">{banner}</Cell>
       <Cell data-slot="life">
-        砦 <Life $danger={danger} data-leaking={isLeaking}>残り {life}</Life>{' '}
+        砦 <Life $danger={danger} data-leaking={isLeaking}>{`${life} / ${LIFE_INITIAL}`}</Life>
+        <LifeBar
+          role="progressbar"
+          aria-label="砦の体力"
+          aria-valuenow={life}
+          aria-valuemin={0}
+          aria-valuemax={LIFE_INITIAL}
+        >
+          <LifeFill $danger={danger} $ratio={Math.max(0, Math.min(1, life / LIFE_INITIAL))} />
+        </LifeBar>{' '}
         <span data-testid="danger-slot">{danger ? '危険' : ''}</span>
       </Cell>
       <PauseButton type="button" data-slot="pause" onClick={onTogglePause}>

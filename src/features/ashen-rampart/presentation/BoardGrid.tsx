@@ -340,7 +340,7 @@ export const BoardGrid: React.FC<Props> = ({
 
   return (
     <Frame $columns={map.width} $rows={map.height}>
-      <BoardTerrain map={map} />
+      <BoardTerrain map={map} fortLife={state.life} />
       {cells.map((pos) => {
         const isPath = isPathCell(map, pos);
         const laneIndex = laneIndexByCell.get(plateKeyOf(pos));

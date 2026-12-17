@@ -24,13 +24,27 @@ const renderBand = (overrides: Partial<BandProps> = {}) => {
 describe('BattleTopBand', () => {
   it('ライフが数値で示される', () => {
     renderBand();
-    expect(screen.getByText('残り 12')).toBeInTheDocument();
+    expect(screen.getByText('12 / 12')).toBeInTheDocument();
   });
 
   it('危険のときは警告テキストが加わる（色だけに依存しない）', () => {
     renderBand({ life: 2, isDanger: true });
-    expect(screen.getByText('残り 2')).toBeInTheDocument();
+    expect(screen.getByText('2 / 12')).toBeInTheDocument();
     expect(screen.getByText('危険')).toBeInTheDocument();
+  });
+
+  it('体力の横棒が最大値つきで体力を示す', () => {
+    renderBand({ life: 7 });
+    const bar = screen.getByRole('progressbar', { name: '砦の体力' });
+    expect(bar).toHaveAttribute('aria-valuenow', '7');
+    expect(bar).toHaveAttribute('aria-valuemin', '0');
+    expect(bar).toHaveAttribute('aria-valuemax', '12');
+  });
+
+  it('危険のときも横棒が出て、危険の文字が加わる', () => {
+    renderBand({ life: 2, isDanger: true });
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+    expect(screen.getByTestId('danger-slot')).toHaveTextContent('危険');
   });
 
   it('一時停止ボタンで onTogglePause が呼ばれる', () => {
@@ -90,7 +104,7 @@ describe('BattleTopBand', () => {
     );
     const band = screen.getByTestId('battle-top-band');
     expect(within(band).getByRole('status', { name: '遠征の進み具合' })).toBeInTheDocument();
-    expect(within(band).getByText(/残り 2/)).toBeInTheDocument();
+    expect(within(band).getByText(/2 \/ 12/)).toBeInTheDocument();
     expect(within(band).getByTestId('danger-slot')).toHaveTextContent('危険');
     expect(within(band).getByRole('button', { name: '一時停止' })).toBeInTheDocument();
   });
