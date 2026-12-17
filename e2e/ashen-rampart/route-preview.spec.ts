@@ -3,18 +3,18 @@
  * E2E: 構築画面の「この遠征で戦うステージ」の予告（反復8・設計書 §4）
  *
  * シードから決まる3ステージを、デッキを組む前に見せる。確かめること:
- * 1. 構築画面を開いた時点で、見出しと3行がビューポートの中にある（1280×720・360×740。
- *    足元の帯に載るので、札の一覧のスクロールに関わらず見える）
- * 2. シード欄を書き換えると3行が変わる
+ * 1. 構築画面を開いた時点で、見出しと3枚のカードがビューポートの中にある（1280×720・360×740。
+ *    見出しの直後・プリセットのボタンの前に置くので、スクロールせずに見える。足元の帯の外）
+ * 2. シード欄を書き換えると3枚が変わる（案内文でも高さは同じ）
  * 3. 始めた遠征の最初のステージ名が、予告の層1 の名前と一致する。上の帯は 360px 幅でも
- *    広い画面と同じ高さを保つ（折り返さない）
+ *    広い画面と同じ高さを保つ（折り返さない）。カードの文字は「層N 名前 型」の順
  * 4. 遠征に敗れて「デッキを組み直す」を押すと構築画面に戻り（直接遠征に入らない）、
  *    予告が出て、シード欄は新しいシードで埋まっている
  */
 import { test, expect, type Page } from '@playwright/test';
 import { advanceTicks, expectFullyVisible, NOTICE_STORAGE_KEY, SEED_LABEL, startExpedition } from './layout-helpers';
 
-const HEADING = 'この遠征で戦うステージ';
+const HEADING = 'この遠征で戦うステージ（シードで変わる）';
 /** 敗北まで無配置で進める tick（screen-layout.spec.ts と同じ。測り直しはコントローラが E2E で確かめる） */
 const IDLE_DEFEAT_TICKS = 1_300;
 
@@ -34,7 +34,7 @@ const openBuilder = async (page: Page): Promise<void> => {
   await expect(page.getByTestId('route-preview')).toBeVisible({ timeout: 30_000 });
 };
 
-/** 予告の3行の文字列 */
+/** 予告の3枚のカードの文字列（「層N 名前 型」） */
 const rowsOf = async (page: Page): Promise<string[]> => page.getByTestId('route-preview-row').allTextContents();
 
 /** 要素の箱がビューポートの中にある（top + height <= innerHeight。左右も溢れない） */
@@ -53,24 +53,29 @@ for (const viewport of VIEWPORTS) {
   test.describe(viewport.name, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-    test('開いた時点で、見出しと3行がビューポートの中にある', async ({ page }) => {
+    test('開いた時点で、見出しと3枚がビューポートの中にあり、足元の帯の外でプリセットのボタンより上にある', async ({ page }) => {
       await openBuilder(page);
       const preview = page.getByTestId('route-preview');
       await expect(preview).toContainText(HEADING);
       await expect(page.getByTestId('route-preview-row')).toHaveCount(3);
       await expectInViewport(page, 'route-preview');
-      // 3行それぞれも中にある（予約した高さの中で切れていない）
+      // 足元の帯の外にあり、プリセットのボタンより上にある
+      await expect(page.getByTestId('deck-footer').getByTestId('route-preview')).toHaveCount(0);
+      const previewBox = await preview.boundingBox();
+      const presetBox = await page.getByRole('button', { name: /速攻型 を読み込む/ }).boundingBox();
+      expect(previewBox && presetBox && previewBox.y + previewBox.height <= presetBox.y).toBe(true);
+      // 3枚それぞれも中にある（予約した高さの中で切れていない）
       for (const row of await page.getByTestId('route-preview-row').all()) {
         await expectFullyVisible(page, row);
       }
     });
 
-    test('シード欄を書き換えると3行が変わる', async ({ page }) => {
+    test('シード欄を書き換えると3枚が変わる', async ({ page }) => {
       await openBuilder(page);
       const seedField = page.getByLabel(SEED_LABEL);
       // 欄は最初から数字で埋まっている（空欄ではない）
       await expect(seedField).toHaveValue(/^\d+$/);
-      // 5つのシードで予告を読み、3行が変わること（全部が同じ並びにならないこと）を確かめる
+      // 5つのシードで予告を読み、3枚が変わること（全部が同じ並びにならないこと）を確かめる
       const seen = new Set<string>();
       for (const seed of ['1', '2', '3', '4', '5']) {
         await seedField.fill(seed);
@@ -94,7 +99,7 @@ for (const viewport of VIEWPORTS) {
       await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
       await page.getByLabel(SEED_LABEL).fill('1');
       const tier1 = (await rowsOf(page))[0] ?? '';
-      const match = /^層1 (.+) — /.exec(tier1);
+      const match = /^層1 (.+) (?:序盤から速い|後半に重い)$/.exec(tier1);
       expect(match, `予告の層1 の行: ${tier1}`).not.toBeNull();
       const stageName = match![1]!;
       await page.getByRole('button', { name: 'この構成で始める' }).click();

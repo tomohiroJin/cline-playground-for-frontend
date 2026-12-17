@@ -239,10 +239,14 @@ describe('デッキ全体の残り（画面の寸法の設計書 §4.2）', () =
     expect(remaining).toHaveTextContent('あと20枚');
   });
 
-  it('足元に、見出し＋3行ぶんの高さ 80px を予約する', () => {
+  it('予告パネルは見出しの直後・プリセットのボタンより前にあり、足元の帯には入らない', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     const slot = screen.getByTestId('route-preview');
-    expect(appliedValueOf(slot, 'height')).toBe('80px');
+    const preset = screen.getByRole('button', { name: /速攻型 を読み込む/ });
+    const heading = screen.getByRole('heading', { name: 'デッキを組む' });
+    expect(heading.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(slot.compareDocumentPosition(preset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('deck-footer')).not.toContainElement(slot);
     expect(appliedValueOf(slot, 'overflow')).toBe('hidden');
     expect(slot).not.toHaveAttribute('aria-hidden');
   });
@@ -323,14 +327,14 @@ describe('この遠征で戦う3ステージ（反復8）', () => {
   const rowTexts = () => screen.queryAllByTestId('route-preview-row').map((row) => row.textContent);
   const expectedRows = (seed: number) =>
     previewExpeditionStages(seed, createSeededRandom).map(
-      (stage) => `層${stage.tier} ${stage.name} — ${STAGE_TEMPO_LABEL[stage.tempo]}`
+      (stage) => `層${stage.tier} ${stage.name} ${STAGE_TEMPO_LABEL[stage.tempo]}`
     );
 
   it('開いた時点でシード欄に数字が入っていて、3ステージが出る', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     expect(input().value).toMatch(/^\d+$/);
     expect(rowTexts()).toEqual(expectedRows(Number(input().value)));
-    expect(screen.getByTestId('route-preview')).toHaveTextContent('この遠征で戦うステージ');
+    expect(screen.getByTestId('route-preview')).toHaveTextContent('この遠征で戦うステージ（シードで変わる）');
   });
 
   it('シード欄を空にすると案内文になり、数字を入れ直すと3ステージに戻る', () => {
