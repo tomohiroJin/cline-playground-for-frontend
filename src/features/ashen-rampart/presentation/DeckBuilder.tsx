@@ -130,6 +130,7 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
   return (
     <Layout data-testid="ashen-rampart-deckbuilder-layout" data-header-clearance={HEADER_CLEARANCE}>
       <h2>デッキを組む</h2>
+      <RoutePreview stages={stages} />
       <Controls>
         {Object.values(PRESET_DECKS).map((preset) => (
           <StepButton key={preset.id} type="button" onClick={() => setCards([...preset.cards])}>
@@ -154,7 +155,6 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
         <MoreBelowCue data-testid="deck-more-below" aria-hidden="true" $shown={isMoreBelow}>
           {MORE_CARDS_BELOW_TEXT}
         </MoreBelowCue>
-        <RoutePreview stages={stages} />
         <strong>
           {cards.length} / {DECK_SIZE}
         </strong>
