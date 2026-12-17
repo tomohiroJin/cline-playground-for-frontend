@@ -107,7 +107,7 @@ describe('StageView', () => {
     });
 
     expect(screen.queryByLabelText(/勝敗の理由を記録する/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '同じデッキで別のシードに挑む' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'デッキを組み直す' })).not.toBeInTheDocument();
   });
 
   it('最終ステージでなければ、勝って決着した状態で開くと「獲得へ進む」が出て、押すと残ライフつきで onSettled が呼ばれる（Minor 1）', () => {

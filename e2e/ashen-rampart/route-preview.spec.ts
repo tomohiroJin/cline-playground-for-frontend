@@ -8,7 +8,7 @@
  * 2. シード欄を書き換えると3行が変わる
  * 3. 始めた遠征の最初のステージ名が、予告の層1 の名前と一致する。上の帯は 360px 幅でも
  *    広い画面と同じ高さを保つ（折り返さない）
- * 4. 遠征に敗れて「同じデッキで別のシードに挑む」を押すと構築画面に戻り（直接遠征に入らない）、
+ * 4. 遠征に敗れて「デッキを組み直す」を押すと構築画面に戻り（直接遠征に入らない）、
  *    予告が出て、シード欄は新しいシードで埋まっている
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -28,7 +28,7 @@ const openBuilder = async (page: Page): Promise<void> => {
   await page.addInitScript((key) => {
     localStorage.setItem(key, 'true');
     localStorage.removeItem('ashen-rampart:play-log-v10');
-    localStorage.removeItem('ashen-rampart:briefing-seen-v1');
+    localStorage.removeItem('ashen-rampart:briefing-seen-v2');
   }, NOTICE_STORAGE_KEY);
   await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
   await expect(page.getByTestId('route-preview')).toBeVisible({ timeout: 30_000 });
@@ -85,6 +85,8 @@ for (const viewport of VIEWPORTS) {
       await expect(page.getByTestId('route-preview-row')).toHaveCount(0);
       const after = await page.getByTestId('route-preview').boundingBox();
       expect(after?.height).toBe(before?.height);
+      // シードが読めないときは、予告を見ずに始められないよう開始ボタンが押せない
+      await expect(page.getByRole('button', { name: 'この構成で始める' })).toBeDisabled();
     });
 
     test('始めた遠征の最初のステージ名が予告の層1 と一致し、上の帯が折り返さない', async ({ page }) => {
@@ -107,13 +109,13 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-test('敗北後の「同じデッキで別のシードに挑む」は構築画面に戻り、予告と新しいシードが出る', async ({ page }) => {
+test('敗北後の「デッキを組み直す」は構築画面に戻り、予告と新しいシードが出る', async ({ page }) => {
   await startExpedition(page, { installClock: true });
   await advanceTicks(page, IDLE_DEFEAT_TICKS);
   await page.getByRole('button', { name: '遠征の結果へ' }).click();
   await page.getByLabel(/遠征の振り返りを記録する/).fill('E2E');
   await page.getByRole('button', { name: '記録する' }).click();
-  await page.getByRole('button', { name: '同じデッキで別のシードに挑む' }).click();
+  await page.getByRole('button', { name: 'デッキを組み直す' }).click();
   // 直接遠征に入らず、構築画面に戻る
   await expect(page.getByRole('heading', { name: 'デッキを組む' })).toBeVisible();
   await expect(page.getByRole('status', { name: '遠征の進み具合' })).toHaveCount(0);

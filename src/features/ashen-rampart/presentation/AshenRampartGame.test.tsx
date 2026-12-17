@@ -281,13 +281,13 @@ describe('AshenRampartGame', () => {
     expect(readExportedLog().events.filter((e) => e.kind === 'expedition_started')).toHaveLength(2);
   });
 
-  it('「同じデッキで別のシードに挑む」で構築画面に戻り、デッキは引き継がれ、シード欄には前回と違うシードが入っている', () => {
+  it('「デッキを組み直す」で構築画面に戻り、デッキは引き継がれ、シード欄には前回と違うシードが入っている', () => {
     render(<AshenRampartGame />);
     startRunning(/速攻型 を読み込む/, '11');
     advanceUntilExpeditionEnds();
     submitExpeditionNote();
 
-    fireEvent.click(screen.getByRole('button', { name: '同じデッキで別のシードに挑む' }));
+    fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
 
     expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeEnabled();
     expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
@@ -439,7 +439,7 @@ describe('AshenRampartGame', () => {
       startRunning(/速攻型 を読み込む/, '321');
       advanceUntilExpeditionEnds();
       submitExpeditionNote();
-      fireEvent.click(screen.getByRole('button', { name: '同じデッキで別のシードに挑む' }));
+      fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
       fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
       const retriedSeed = (screen.getByLabelText('シード') as HTMLInputElement).value;
       advanceUntilExpeditionEnds();
@@ -498,7 +498,7 @@ describe('AshenRampartGame', () => {
     advanceUntilExpeditionEnds();
     submitExpeditionNote('1回目の記録');
 
-    fireEvent.click(screen.getByRole('button', { name: '同じデッキで別のシードに挑む' }));
+    fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
     advanceUntilExpeditionEnds();
 

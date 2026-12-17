@@ -35,7 +35,7 @@ describe('DeckBuilder', () => {
     );
   });
 
-  it('構築で選べる13種すべてが名前とコスト付きで並ぶ', () => {
+  it('構築で選べる16種すべてが名前とコスト付きで並ぶ', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     BUILDABLE_CARD_IDS.forEach((id) => {
       const card = getCardDefinition(id);
@@ -44,7 +44,7 @@ describe('DeckBuilder', () => {
     });
   });
 
-  it('構築で選べる13種すべてでコストが「目に見える文字」として出る（読み上げラベルだけに残さない）', () => {
+  it('構築で選べる16種すべてでコストが「目に見える文字」として出る（読み上げラベルだけに残さない）', () => {
     // 行の aria-label には元からコストが入っているため、可視表示を消しても
     // 名前でのクエリは通ってしまう（最終レビュー指摘D の退行が見逃された理由）。
     // getByText は aria-label を見ないので、可視テキストの有無だけを問える。
@@ -143,15 +143,20 @@ describe('DeckBuilder', () => {
     expect(seed).toBe(4242);
   });
 
-  it('シード欄を空にして始めると undefined が渡る（毎回ランダム）', () => {
-    const onStart = jest.fn();
-    render(<DeckBuilder onStart={onStart} />);
-    fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
-    fireEvent.change(screen.getByLabelText(SEED_LABEL), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    const [, seed] = onStart.mock.calls[0] as [string[], number | undefined];
-    expect(seed).toBeUndefined();
-  });
+  it.each([['空', ''], ['数字以外', 'abc'], ['数字に文字が混じる', '12abc']])(
+    'シード欄が%sのときは開始できず、理由が見える文字で出る（予告を見ずに始めさせない）',
+    (_label, value) => {
+      const onStart = jest.fn();
+      render(<DeckBuilder onStart={onStart} />);
+      fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
+      fireEvent.change(screen.getByLabelText(SEED_LABEL), { target: { value } });
+      const button = screen.getByRole('button', { name: 'この構成で始める' });
+      expect(button).toBeDisabled();
+      expect(screen.getByText('シードを数字で入れてください')).toBeInTheDocument();
+      fireEvent.click(button);
+      expect(onStart).not.toHaveBeenCalled();
+    }
+  );
 
   it('DECK_SIZE 枚に足りないと理由が表示される', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
@@ -184,14 +189,14 @@ describe('DeckBuilder', () => {
     expect(screen.getByText('前回のシード: 777')).toBeInTheDocument();
   });
 
-  it('構築で選べる13種すべてのカードに札の絵が出る', () => {
+  it('構築で選べる16種すべてのカードに札の絵が出る', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     BUILDABLE_CARD_IDS.forEach((id) => {
       expect(screen.getByTestId(`card-art-${id}`)).toBeInTheDocument();
     });
   });
 
-  it('構築で選べる13種すべてのカードに役割名が出る', () => {
+  it('構築で選べる16種すべてのカードに役割名が出る', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     BUILDABLE_CARD_IDS.forEach((id) => {
       const card = getCardDefinition(id);
@@ -357,15 +362,15 @@ describe('この遠征で戦う3ステージ（反復8）', () => {
     expect(shown).toEqual(expectedRows(seed as number));
   });
 
-  it('数字でない入力（12abc）ではプレビューは案内文で、始めても欄のシードは使わない', () => {
+  it('数字でない入力（12abc）ではプレビューは案内文で、開始ボタンは押せず欄のシードで始まらない', () => {
     const onStart = jest.fn();
     render(<DeckBuilder onStart={onStart} />);
     fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
     fireEvent.change(input(), { target: { value: '12abc' } });
     expect(rowTexts()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    const [, seed] = onStart.mock.calls[0] as [string[], number | undefined];
-    expect(seed).toBeUndefined();
+    expect(onStart).not.toHaveBeenCalled();
   });
 
   it('始めるボタンは欄のシードで遠征を始める', () => {

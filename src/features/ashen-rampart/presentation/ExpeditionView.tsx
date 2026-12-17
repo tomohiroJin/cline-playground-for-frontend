@@ -23,7 +23,6 @@ import { HEADER_CLEARANCE } from './layout-constants';
 interface Props {
   cards: string[];
   seed: number;
-  onRetry: () => void;
   onRebuild: () => void;
 }
 
@@ -50,7 +49,7 @@ const OfferLayout = styled.div`
   color: ${COLORS.secondary};
 `;
 
-export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRetry, onRebuild }) => {
+export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
   const game = useExpedition({ cards, seed });
   const [isBriefingShown, setIsBriefingShown] = useState(() => !readBriefingSeen());
   const { expedition } = game;
@@ -82,7 +81,6 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRetry, onRebuil
             expedition={expedition}
             onNote={game.noteExpedition}
             exportLogJson={game.exportLogJson}
-            onRetry={onRetry}
             onRebuild={onRebuild}
             onShowBriefing={() => setIsBriefingShown(true)}
           />

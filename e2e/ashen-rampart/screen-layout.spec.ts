@@ -174,7 +174,7 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     // startExpedition の中では「開始」を押す前に測れないので、ここで開始説明まで進める
     await page.addInitScript((key) => {
       localStorage.setItem(key, 'true');
-      localStorage.removeItem('ashen-rampart:briefing-seen-v1');
+      localStorage.removeItem('ashen-rampart:briefing-seen-v2');
     }, NOTICE_STORAGE_KEY);
     await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
     await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
@@ -245,7 +245,7 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await expectFullyVisible(page, page.getByRole('button', { name: '記録する' }));
     await page.getByLabel(/遠征の振り返りを記録する/).fill('E2E');
     await page.getByRole('button', { name: '記録する' }).click();
-    for (const name of ['同じデッキで別のシードに挑む', 'デッキを組み直す', '説明をもう一度見る']) {
+    for (const name of ['デッキを組み直す', '説明をもう一度見る']) {
       await expectFullyVisible(page, page.getByRole('button', { name }));
     }
     await page.getByRole('button', { name: '説明をもう一度見る' }).click();
@@ -501,7 +501,7 @@ test.describe('低い画面', () => {
       const page = await context.newPage();
       await page.addInitScript((key) => {
         localStorage.setItem(key, 'true');
-        localStorage.removeItem('ashen-rampart:briefing-seen-v1');
+        localStorage.removeItem('ashen-rampart:briefing-seen-v2');
       }, NOTICE_STORAGE_KEY);
       await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
       await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();

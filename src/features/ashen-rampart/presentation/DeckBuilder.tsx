@@ -1,7 +1,7 @@
 /**
  * 灰燼の城壁 - デッキ構築（ブリーフィング）
  *
- * 構築で選べる13種（徴発は反復6で retired になり選べない）から12枚ちょうど、
+ * 構築で選べる16種（徴発は反復6で retired になり選べない）から DECK_SIZE 枚ちょうど、
  * 同名3枚まで。検証はドメインの validateDeck に委ね、
  * UI は結果を表示するだけにする（UI 側でだけ検証すると
  * 「テストは通るが UI で組めないデッキ」が生まれる）。
@@ -35,6 +35,9 @@ import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { MORE_CARDS_BELOW_TEXT } from './deck-footer';
 import { DeckFooterBand, MoreBelowCue } from './DeckFooterBand';
 import { useContentHiddenBelow } from './use-content-hidden-below';
+
+/** シードが読めないときに開始できない理由（見える文字で出す） */
+const SEED_INVALID_TEXT = 'シードを数字で入れてください';
 
 const Layout = styled.div`
   display: flex;
@@ -84,7 +87,7 @@ const CurveList = styled.ul`
 `;
 
 interface Props {
-  onStart: (cards: string[], seed?: number) => void;
+  onStart: (cards: string[], seed: number) => void;
   /** 直前に組んだデッキ（再挑戦時に空から組み直させない。指摘4） */
   initialCards?: readonly string[];
   /** 直前の遠征で実際に使ったシード。欄には入れず、明示操作でだけ入れる */
@@ -116,7 +119,11 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
       return index < 0 ? current : current.filter((_, i) => i !== index);
     });
 
+  // シードが読めないと予告（3ステージ）が出せない。予告を見ずに始めさせない（設計書 §4.4）
+  const isSeedValid = parsedSeed !== undefined;
+
   const start = () => {
+    if (parsedSeed === undefined) return;
     onStart(cards, parsedSeed);
   };
 
@@ -165,16 +172,17 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
             ))}
         </CurveList>
         <SeedField value={seedText} onChange={setSeedText} lastSeed={lastSeed} />
-        <StartButton type="button" disabled={!validation.isValid} onClick={start}>
+        <StartButton type="button" disabled={!validation.isValid || !isSeedValid} onClick={start}>
           この構成で始める
         </StartButton>
       </DeckFooterBand>
 
-      {validation.errors.length > 0 && (
+      {(validation.errors.length > 0 || !isSeedValid) && (
         <Errors>
           {validation.errors.map((message) => (
             <li key={message}>{message}</li>
           ))}
+          {!isSeedValid && <li>{SEED_INVALID_TEXT}</li>}
         </Errors>
       )}
     </Layout>
