@@ -59,7 +59,7 @@ const startExpedition = async (page: Page): Promise<void> => {
   await page.goto(ashenRampartPath(WIDEST_HAND_SEED), { waitUntil: 'domcontentloaded', timeout: 90_000 });
   await expect(page.getByRole('button', { name: /速攻型 を読み込む/ })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
-    await page.getByRole('button', { name: 'この構成で始める' }).click();
+  await page.getByRole('button', { name: 'この構成で始める' }).click();
   await page.getByRole('button', { name: '開始' }).click();
   await expect(page.getByTestId('board-wrapper')).toBeVisible();
 };

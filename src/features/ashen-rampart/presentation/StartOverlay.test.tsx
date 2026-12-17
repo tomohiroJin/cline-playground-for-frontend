@@ -74,6 +74,17 @@ describe('StartOverlay', () => {
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
+  describe('遊び終えた後に読み返すとき（isReview）', () => {
+    it('ボタンは「閉じる」で、最初の波の予告は出さない', () => {
+      const onStart = jest.fn();
+      render(<StartOverlay preview="雑兵8" onStart={onStart} isReview />);
+      expect(screen.queryByRole('button', { name: '開始' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/最初の波/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
+      expect(onStart).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('反復5 で追加した操作の案内', () => {
     it('手札を捨てられることが操作説明に書いてある', () => {
       render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);

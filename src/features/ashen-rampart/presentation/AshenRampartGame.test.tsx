@@ -409,10 +409,11 @@ describe('AshenRampartGame', () => {
     advanceUntilExpeditionEnds();
 
     fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
-    expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '開始' }));
-
+    // 遊び終えた後なので「開始」ではなく「閉じる」
     expect(screen.queryByRole('button', { name: '開始' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
+
+    expect(screen.queryByRole('button', { name: '閉じる' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'デッキを組み直す' })).toBeInTheDocument();
   });
 
@@ -424,7 +425,7 @@ describe('AshenRampartGame', () => {
     fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
     expect(screen.getByTestId('ashen-rampart-start-overlay')).toBeInTheDocument();
     expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '開始' }));
+    fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
     expect(screen.getByTestId('ashen-rampart-expedition-summary').closest('[inert]')).toBeNull();
   });
 

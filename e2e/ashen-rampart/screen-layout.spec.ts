@@ -247,7 +247,7 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
       await expectFullyVisible(page, page.getByRole('button', { name }));
     }
     await page.getByRole('button', { name: '説明をもう一度見る' }).click();
-    await expectFullyVisible(page, page.getByRole('button', { name: '開始' }));
+    await expectFullyVisible(page, page.getByRole('button', { name: '閉じる' }));
     // 1回の Tab では inert が無くても文書の外へ出るので、一巡以上押して一度も入らないことを見る
     const focusables = await page.evaluate(() => document.querySelectorAll('button, textarea, input, a[href]').length);
     for (let i = 0; i < focusables + 2; i += 1) {

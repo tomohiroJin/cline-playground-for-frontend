@@ -62,6 +62,7 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
         { waves: firstStage?.waves ?? [], tick: BEFORE_START_TICK },
         firstStage?.map.laneNames ?? []
       )}
+      isReview={expedition.phase === 'ended'}
       onStart={() => {
         markBriefingSeen();
         setIsBriefingShown(false);

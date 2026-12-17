@@ -722,6 +722,7 @@ export const useAshenRampartGame = ({
   return {
     state,
     map,
+    // 画面には出さない。テストがランのシードを確かめるために使う
     runSeed,
     levyOptions: state.levyOptions,
     selectedIndex,
