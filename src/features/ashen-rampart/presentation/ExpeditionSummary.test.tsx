@@ -1,6 +1,6 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { ExpeditionSummary, COPY_LOG_LABEL, EXPEDITION_ENDED_HEADING, expeditionHeadline } from './ExpeditionSummary';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { ExpeditionSummary, expeditionHeadline } from './ExpeditionSummary';
 import { PRESET_DECKS, getCardDefinition } from '../domain/cards/card-pool';
 import {
   chooseAcquisition,
@@ -24,18 +24,11 @@ const cleared = (): ExpeditionState => completeStage(winAndAcquire(winAndAcquire
 
 const renderSummary = (expedition: ExpeditionState) => {
   const handlers = {
-    onNote: jest.fn(),
-    exportLogJson: jest.fn(() => '{"version":6,"events":[]}'),
     onRebuild: jest.fn(),
     onShowBriefing: jest.fn(),
   };
   render(<ExpeditionSummary expedition={expedition} {...handlers} />);
   return handlers;
-};
-
-const submitNote = (text: string) => {
-  fireEvent.change(screen.getByLabelText(/遠征の振り返りを記録する/), { target: { value: text } });
-  fireEvent.click(screen.getByRole('button', { name: '記録する' }));
 };
 
 describe('expeditionHeadline', () => {
@@ -46,56 +39,33 @@ describe('expeditionHeadline', () => {
 });
 
 describe('ExpeditionSummary', () => {
-  it('振り返りを記録するまで結果とボタンは伏せる（記録が結果に引きずられないように）', () => {
+  it('描画した直後に勝敗の見出し・強化した札・操作ボタンが出る（敗北）', () => {
     renderSummary(failedAtTier2());
 
-    // 記録前は勝敗・到達層が一切わからない見出しだけを出す
-    expect(screen.getByText(EXPEDITION_ENDED_HEADING)).toBeInTheDocument();
-    expect(screen.queryByText(/潰えた/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/踏破/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/強化した札/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: COPY_LOG_LABEL })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'デッキを組み直す' })).not.toBeInTheDocument();
-
-    submitNote('層2 の鴉で崩れた');
-
-    // 記録後は結果（到達した層）が開く
-    expect(screen.getByText('遠征は層2 で潰えた')).toBeInTheDocument();
-  });
-
-  it('記録すると onNote に渡り、結果（強化した札）と各ボタンが開く', () => {
-    const handlers = renderSummary(failedAtTier2());
-    submitNote('層2 の鴉で崩れた');
-
-    expect(handlers.onNote).toHaveBeenCalledWith('層2 の鴉で崩れた');
+    expect(screen.getByRole('heading', { name: '遠征は層2 で潰えた' })).toBeInTheDocument();
     expect(screen.getByText(/強化した札/)).toHaveTextContent(getCardDefinition('arrow-tower').name);
-    ['デッキを組み直す', '説明をもう一度見る', COPY_LOG_LABEL].forEach((name) =>
+    ['デッキを組み直す', '説明をもう一度見る'].forEach((name) =>
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     );
   });
 
-  it('記録した後はボタンが無効になり、もう一度押しても onNote が再度呼ばれない（Minor 2）', () => {
-    const handlers = renderSummary(failedAtTier2());
-    submitNote('層2 の鴉で崩れた');
-
-    const submitButton = screen.getByRole('button', { name: '記録する' });
-    expect(submitButton).toBeDisabled();
-
-    fireEvent.click(submitButton);
-    expect(handlers.onNote).toHaveBeenCalledTimes(1);
+  it('踏破した遠征も、すぐ「遠征を踏破した」が出る', () => {
+    renderSummary(cleared());
+    expect(screen.getByRole('heading', { name: '遠征を踏破した' })).toBeInTheDocument();
   });
 
-  it('空白だけの記録は受け付けない', () => {
-    const handlers = renderSummary(failedAtTier2());
-    submitNote('   ');
+  it('メモ欄・記録ボタン・ログのコピー・「遠征が終わった」は出ない', () => {
+    renderSummary(failedAtTier2());
 
-    expect(handlers.onNote).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: COPY_LOG_LABEL })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '記録する' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /記録をコピー/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/遠征が終わった/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/振り返り/)).not.toBeInTheDocument();
   });
 
   it('各ボタンがそれぞれのコールバックへ届く', () => {
     const handlers = renderSummary(cleared());
-    submitNote('踏破した');
 
     fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
     fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
@@ -104,22 +74,8 @@ describe('ExpeditionSummary', () => {
     expect(handlers.onShowBriefing).toHaveBeenCalledTimes(1);
   });
 
-  it('ログのコピーは exportLogJson の中身をクリップボードへ渡し、成否を出す', async () => {
-    const writeText = jest.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    renderSummary(cleared());
-    submitNote('踏破した');
-
-    fireEvent.click(screen.getByRole('button', { name: COPY_LOG_LABEL }));
-
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('{"version":6,"events":[]}'));
-    expect(await screen.findByText('判定用の記録をコピーしました')).toBeInTheDocument();
-  });
-
-  it('記録した後の操作はスクロールする本文の外の固定の帯に並ぶ（設計書 §5）', () => {
+  it('操作はスクロールする本文の外の固定の帯に並ぶ（設計書 §5）', () => {
     renderSummary(failedAtTier2());
-    fireEvent.change(screen.getByLabelText(/遠征の振り返りを記録する/), { target: { value: 'メモ' } });
-    fireEvent.click(screen.getByRole('button', { name: '記録する' }));
     const actions = screen.getByTestId('summary-actions');
     const body = screen.getByTestId('summary-body');
     expect(body.contains(actions)).toBe(false);

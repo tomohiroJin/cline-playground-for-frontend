@@ -33,6 +33,7 @@ const plateFor = (cardId: string): PlateModel => ({
   statusNow: 0,
   statusMax: 0,
   statusLabel: '',
+  statusKind: 'progress',
   isFiring: false,
   isReady: false,
 });

@@ -18,8 +18,8 @@ export const STATUS_PREVIEW_ROW_PX = 40;
 export const STATUS_REASON_ROW_PX = 32;
 const STATUS_LINE_HEIGHT_PX = 20;
 
-/** ライフがこの値以下で危険表示に切り替える（上の帯が使う） */
-export const DANGER_LIFE = 3;
+/** ライフがこの値以下で危険表示に切り替える（定義は life-thresholds.ts。既存の import 先を保つため再 export する） */
+export { DANGER_LIFE } from './life-thresholds';
 
 const PreviewLine = styled.p`
   margin: 0;

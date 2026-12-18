@@ -41,7 +41,7 @@ const CARDS: readonly CardDefinition[] = [
     name: '魔力炉',
     type: 'reactor',
     cost: 0,
-    description: '60tick ごとにマナを1得る。経路上には置けない。',
+    description: '6秒ごとにマナを1得る。経路上には置けない。',
     reactor: { intervalTicks: 60, manaPerTick: 1 },
     // 盤面では3〜4基で消費レート（3マナ/60tick）を飽和させるため、並べるほど強くはならない。
     //
@@ -121,7 +121,7 @@ const CARDS: readonly CardDefinition[] = [
     name: '業火',
     type: 'ember',
     cost: 2,
-    description: '半径2の地上敵に8ダメージ。燠火として残り、300tick 後に再点火できる。',
+    description: '半径2の地上敵に8ダメージ。燠火として残り、30秒後に再点火できる。',
     ember: { radius: 2, damage: 8, cooldownTicks: 300 },
   },
   {
@@ -129,7 +129,7 @@ const CARDS: readonly CardDefinition[] = [
     name: '時泥',
     type: 'spell',
     cost: 2,
-    description: '200tick のあいだ、すべての敵の足を 40% 遅くする。',
+    description: '20秒のあいだ、すべての敵の足を 40% 遅くする。',
     spell: { speedMultiplier: 0.6, durationTicks: 200 },
   },
   // 実効値の注記: 罠の判定（applyTraps）は移動（moveEnemies）の後に走るため、
@@ -140,7 +140,7 @@ const CARDS: readonly CardDefinition[] = [
     name: '落網',
     type: 'trap',
     cost: 2,
-    description: '経路に張る網。踏んだ飛行の敵を120tick 地に落とす。ダメージはない。',
+    description: '経路に張る網。踏んだ飛行の敵を12秒 地に落とす。ダメージはない。',
     trap: { damage: 0, uses: 3, groundedTicks: 120 },
   },
   {

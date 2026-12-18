@@ -10,7 +10,9 @@ import styled from 'styled-components';
 import type { CellPos, StageMap } from '../domain/board/stage-map';
 import { BOARD_COLORS } from './board-colors';
 import { TERRAIN_CELL_UNIT as U, terrainShapesOf } from './board-terrain-shapes';
+import { LIFE_INITIAL } from '../domain/combat/combat-state';
 import { COLORS } from './theme';
+import { DANGER_LIFE } from './life-thresholds';
 
 /** 道の縁の幅（マスの幅いっぱい）と道の幅（縁を残してほぼ埋める） */
 const ROAD_EDGE_WIDTH = U;
@@ -65,18 +67,51 @@ const Mud: React.FC<{ pos: CellPos }> = ({ pos }) => (
   </g>
 );
 
-/** 砦: 胸壁・門・旗の城 */
-const Fort: React.FC<{ pos: CellPos }> = ({ pos }) => (
-  <g data-terrain="fort" transform={`translate(${pos.x * U} ${pos.y * U})`}>
+/** 砦の傷み。体力そのものでなく3段階だけを渡し、段階が変わらない限り描き直さない */
+export type FortState = 'intact' | 'damaged' | 'critical';
+
+/** 体力から砦の傷みの段階を求める（半分以下でひび、危険域で炎） */
+export const fortStateOf = (life: number): FortState => {
+  if (life <= DANGER_LIFE) return 'critical';
+  if (life <= LIFE_INITIAL / 2) return 'damaged';
+  return 'intact';
+};
+
+/** 炎の色（危険の赤とは別に、形でも伝える） */
+const FORT_FLAME = '#e8873a';
+
+/** 砦: 胸壁・門・旗の城。damaged はひび、critical はひび＋炎を加える */
+const Fort: React.FC<{ pos: CellPos; state: FortState }> = ({ pos, state }) => (
+  <g data-terrain="fort" data-state={state} transform={`translate(${pos.x * U} ${pos.y * U})`}>
     <rect x={16} y={36} width={68} height={54} fill={FORT_STONE} stroke={FORT_LINE} strokeWidth={3} />
     <path d="M16 36 V24 H28 V36 M40 36 V24 H60 V36 M72 36 V24 H84 V36" fill={FORT_STONE} stroke={FORT_LINE} strokeWidth={3} />
     <path d="M42 90 V66 A8 8 0 0 1 58 66 V90 Z" fill={FORT_GATE} />
     <line x1={50} y1={24} x2={50} y2={4} stroke={FORT_LINE} strokeWidth={3} />
     <polygon points="50,4 70,10 50,16" fill={COLORS.secondary} stroke={FORT_LINE} strokeWidth={2} />
+    {state !== 'intact' && (
+      <path
+        data-fort-part="crack"
+        d="M28 40 L34 54 L26 62 L33 76 M70 38 L64 52 L72 62 L66 78"
+        fill="none"
+        stroke={FORT_LINE}
+        strokeWidth={3}
+        strokeLinejoin="miter"
+      />
+    )}
+    {state === 'critical' && (
+      <path
+        data-fort-part="flame"
+        d="M20 36 Q18 24 26 14 Q26 24 32 26 Q32 18 38 10 Q42 24 38 36 Z M62 36 Q60 26 68 16 Q68 26 74 28 Q76 20 80 14 Q86 26 80 36 Z"
+        fill={FORT_FLAME}
+        stroke={FORT_LINE}
+        strokeWidth={2}
+      />
+    )}
   </g>
 );
 
-const BoardTerrainBase: React.FC<{ map: StageMap }> = ({ map }) => {
+const BoardTerrainBase: React.FC<{ map: StageMap; fortLife?: number }> = ({ map, fortLife = LIFE_INITIAL }) => {
+  const fortState = fortStateOf(fortLife);
   const grassId = safeIdOf(useId());
   const { roads, high, mud, fort } = terrainShapesOf(map);
   return (
@@ -107,11 +142,16 @@ const BoardTerrainBase: React.FC<{ map: StageMap }> = ({ map }) => {
       {mud.map((pos) => (
         <Mud key={`${pos.x},${pos.y}`} pos={pos} />
       ))}
-      <Fort pos={fort} />
+      <Fort pos={fort} state={fortState} />
     </TerrainSvg>
   );
 };
 
-/** 盤面の地面。map が変わらない限り描き直さない */
-export const BoardTerrain = React.memo(BoardTerrainBase);
+/** 盤面の地面。map と砦の傷みの段階が変わらない限り描き直さない */
+export const BoardTerrain = React.memo(
+  BoardTerrainBase,
+  // 体力の数値でなく傷みの段階（3値）が同じなら描き直さない
+  (prev, next) =>
+    prev.map === next.map && fortStateOf(prev.fortLife ?? LIFE_INITIAL) === fortStateOf(next.fortLife ?? LIFE_INITIAL)
+);
 BoardTerrain.displayName = 'BoardTerrain';

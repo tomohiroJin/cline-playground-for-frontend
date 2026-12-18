@@ -1,7 +1,7 @@
 /**
  * 灰燼の城壁 - 戦闘の上の帯（反復7 画面の寸法・設計書 §3.2）
  *
- * 遠征の帯（層・ステージ名・強化の回数）・ライフと危険・シード・一時停止を1つの帯にまとめる。
+ * 遠征の帯（層・ステージ名・強化の回数）・ライフと危険・一時停止を1つの帯にまとめる。
  * 左 64px は固定表示のホームボタン（FloatingHomeButton）の逃げ。欄ごとに幅を予約し、
  * 危険の出入りやライフの桁で他の欄が動かないようにする。はみ出す文字は省略記号で切る。
  * 横並びは1行（TOP_BAND_PX）、縦1列は2行（TOP_BAND_STACKED_PX）。
@@ -9,6 +9,7 @@
  */
 import React from 'react';
 import styled from 'styled-components';
+import { LIFE_INITIAL } from '../domain/combat/combat-state';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE, MEDIA_SIDE_BY_SIDE, TOP_BAND_PX, TOP_BAND_STACKED_PX } from './layout-constants';
 
@@ -17,7 +18,7 @@ const STACKED_ROW_PX = TOP_BAND_STACKED_PX / 2;
 
 const Band = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: ${STACKED_ROW_PX}px ${STACKED_ROW_PX}px;
   align-items: center;
   column-gap: 12px;
@@ -28,7 +29,7 @@ const Band = styled.div`
   color: ${COLORS.secondary};
   border-bottom: 1px solid ${COLORS.grid};
 
-  /* 縦1列: 1行目に遠征の帯、2行目にライフ・シード・一時停止 */
+  /* 縦1列: 1行目に遠征の帯、2行目にライフ・一時停止 */
   & > [data-slot='banner'] {
     grid-column: 1 / -1;
     grid-row: 1;
@@ -37,17 +38,13 @@ const Band = styled.div`
     grid-column: 1;
     grid-row: 2;
   }
-  & > [data-slot='seed'] {
-    grid-column: 2;
-    grid-row: 2;
-  }
   & > [data-slot='pause'] {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 2;
   }
 
   @media ${MEDIA_SIDE_BY_SIDE} {
-    grid-template-columns: minmax(0, 1fr) 14em auto auto;
+    grid-template-columns: minmax(0, 1fr) 14em auto;
     grid-template-rows: ${TOP_BAND_PX}px;
     height: ${TOP_BAND_PX}px;
 
@@ -60,11 +57,8 @@ const Band = styled.div`
     & > [data-slot='life'] {
       grid-column: 2;
     }
-    & > [data-slot='seed'] {
-      grid-column: 3;
-    }
     & > [data-slot='pause'] {
-      grid-column: 4;
+      grid-column: 3;
     }
   }
 `;
@@ -81,6 +75,25 @@ const Life = styled.span<{ $danger: boolean }>`
   font-weight: 700;
 `;
 
+/** 体力の横棒。文字の行に収め、帯の高さは増やさない */
+const LifeBar = styled.span`
+  display: inline-block;
+  width: 3.5em;
+  height: 6px;
+  margin: 0 0.4em;
+  vertical-align: middle;
+  background: ${COLORS.grid};
+  border-radius: 3px;
+  overflow: hidden;
+`;
+
+const LifeFill = styled.span<{ $danger: boolean; $ratio: number }>`
+  display: block;
+  height: 100%;
+  width: ${({ $ratio }) => $ratio * 100}%;
+  background: ${({ $danger }) => ($danger ? COLORS.dangerText : COLORS.secondary)};
+`;
+
 const PauseButton = styled.button`
   min-height: 44px;
   padding: 0 12px;
@@ -89,16 +102,6 @@ const PauseButton = styled.button`
   border: 1px solid ${COLORS.secondary};
   border-radius: 4px;
   cursor: pointer;
-`;
-
-const SeedField = styled.input`
-  min-height: 32px;
-  width: 90px;
-  padding: 0 6px;
-  background: transparent;
-  color: ${COLORS.secondary};
-  border: 1px solid ${COLORS.secondary};
-  border-radius: 4px;
 `;
 
 interface Props {
@@ -115,8 +118,6 @@ interface Props {
   isLeaking: boolean;
   isPaused: boolean;
   onTogglePause: () => void;
-  /** 現在のランのシード。設計書 §4「常時表示・再現できることが分かる形で」に対応 */
-  runSeed: number;
 }
 
 export const BattleTopBand: React.FC<Props> = ({
@@ -126,26 +127,24 @@ export const BattleTopBand: React.FC<Props> = ({
   isLeaking,
   isPaused,
   onTogglePause,
-  runSeed,
 }) => {
   const danger = isDanger || isLeaking;
   return (
     <Band data-testid="battle-top-band">
       <Cell data-slot="banner">{banner}</Cell>
       <Cell data-slot="life">
-        砦 <Life $danger={danger} data-leaking={isLeaking}>残り {life}</Life>{' '}
+        砦 <Life $danger={danger} data-leaking={isLeaking}>{`${life} / ${LIFE_INITIAL}`}</Life>
+        <LifeBar
+          role="progressbar"
+          aria-label="砦の体力"
+          aria-valuenow={life}
+          aria-valuemin={0}
+          aria-valuemax={LIFE_INITIAL}
+        >
+          <LifeFill $danger={danger} $ratio={Math.max(0, Math.min(1, life / LIFE_INITIAL))} />
+        </LifeBar>{' '}
         <span data-testid="danger-slot">{danger ? '危険' : ''}</span>
       </Cell>
-      <span data-slot="seed">
-        <label htmlFor="ashen-rampart-run-seed">シード</label>
-        <SeedField
-          id="ashen-rampart-run-seed"
-          type="text"
-          readOnly
-          value={String(runSeed)}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      </span>
       <PauseButton type="button" data-slot="pause" onClick={onTogglePause}>
         {isPaused ? '再開' : '一時停止'}
       </PauseButton>

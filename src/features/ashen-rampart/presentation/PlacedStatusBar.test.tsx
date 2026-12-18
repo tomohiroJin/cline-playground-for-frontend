@@ -110,6 +110,59 @@ describe('PlacedStatusBar', () => {
     )[0];
     render(<PlacedStatusBar plate={plate} columns={9} rows={7} />);
     expect(appliedValueOf(screen.getByRole('progressbar'), 'outline')).toBe(`1px solid ${COLORS.dominant}`);
-    expect(appliedValueOf(screen.getByRole('progressbar'), 'height')).toBe('3px');
+    expect(appliedValueOf(screen.getByRole('progressbar'), 'height')).toBe('5px');
+  });
+  describe('守り手の体力バーの色分け（data-level）', () => {
+    const levelOf = (hp: number, maxHp = 12) => {
+      const plate = buildPlates(
+        stateWith({ units: [{ cardId: 'ballista', pos: { x: 1, y: 2 }, hp, maxHp, cooldownLeft: 0 }] })
+      )[0];
+      render(<PlacedStatusBar plate={plate} columns={9} rows={7} />);
+      const bar = screen.getByTestId('unit-status-1-2');
+      return { bar, fill: bar.firstElementChild as Element, level: bar.getAttribute('data-level') };
+    };
+
+    it.each([
+      [12, 'ok'],
+      [7, 'ok'], // 7/12 > 0.5
+      [6, 'warn'], // ちょうど 0.5 は warn
+      [4, 'warn'], // 4/12 > 0.25
+      [3, 'danger'], // ちょうど 0.25 は danger
+      [1, 'danger'],
+      [0, 'danger'],
+    ])('HP %i/12 は %s', (hp, expected) => {
+      expect(levelOf(hp).level).toBe(expected);
+    });
+
+    it('ok は回復の緑', () => {
+      expect(appliedValueOf(levelOf(12).fill, 'background')).toBe(COLORS.heal);
+    });
+
+    it('warn は好機色', () => {
+      const warn = levelOf(5);
+      expect(appliedValueOf(warn.fill, 'background')).toBe(COLORS.opportunity);
+    });
+
+    it('danger は危険の赤', () => {
+      expect(appliedValueOf(levelOf(2).fill, 'background')).toBe(COLORS.dangerText);
+    });
+  });
+
+  it('罠・魔力炉・燠火のバーは data-level を持たず今の色のまま', () => {
+    const plates = buildPlates(
+      stateWith({
+        traps: [{ cardId: 'spike-trap', pos: { x: 1, y: 2 }, usesLeft: 1, hitEnemyIds: [] }],
+        reactors: [{ cardId: 'reactor', pos: { x: 2, y: 2 }, ticksToMana: 1 }],
+        embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 2 }, cooldownLeft: 0 }],
+      })
+    );
+    expect(plates).toHaveLength(3);
+    plates.forEach((plate) => {
+      const { unmount } = render(<PlacedStatusBar plate={plate} columns={9} rows={7} />);
+      const bar = screen.getByTestId(`unit-status-${plate.pos.x}-${plate.pos.y}`);
+      expect(bar).not.toHaveAttribute('data-level');
+      expect(appliedValueOf(bar.firstElementChild!, 'background')).toBe(COLORS.heal);
+      unmount();
+    });
   });
 });

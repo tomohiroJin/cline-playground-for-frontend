@@ -15,7 +15,7 @@
  * 各カードに「効かない相手」を出すのは、読む量が多い画面で
  * 「何のために積むか」の手がかりを与えるため（設計書 §6.1）。
  *
- * 1行分の表示は DeckCardRow へ、シード欄は SeedField へ分割した
+ * 1行分の表示は DeckCardRow へ分割した
  * （反復7 段階1・反復1 から持ち越した「行数」minor の5回目）。
  */
 import React, { useMemo, useRef, useState } from 'react';
@@ -23,21 +23,16 @@ import styled from 'styled-components';
 import { BUILDABLE_CARD_IDS, DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { countByCard, costCurve, validateDeck } from '../domain/cards/deck-builder';
 import { DeckCardRow, Controls, StepButton } from './DeckCardRow';
-import { SeedField } from './SeedField';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE } from './layout-constants';
 import { deckRemainingText } from './deck-count-text';
 import { RoutePreview } from './RoutePreview';
-import { parseSeedText } from './seed-text';
 import { createSeed } from '../application/use-cases/start-run';
 import { previewExpeditionStages } from '../application/use-cases/preview-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { MORE_CARDS_BELOW_TEXT } from './deck-footer';
 import { DeckFooterBand, MoreBelowCue } from './DeckFooterBand';
 import { useContentHiddenBelow } from './use-content-hidden-below';
-
-/** シードが読めないときに開始できない理由（見える文字で出す） */
-const SEED_INVALID_TEXT = 'シードを数字で入れてください';
 
 const Layout = styled.div`
   display: flex;
@@ -90,23 +85,22 @@ interface Props {
   onStart: (cards: string[], seed: number) => void;
   /** 直前に組んだデッキ（再挑戦時に空から組み直させない。指摘4） */
   initialCards?: readonly string[];
-  /** 直前の遠征で実際に使ったシード。欄には入れず、明示操作でだけ入れる */
-  lastSeed?: number;
+  /**
+   * 最初の遠征で使うシード（URL の `?seed=` から来る画面に出ない入口）。
+   * 省略時はマウントごとに `createSeed()` で決める（組み直しで同じ遠征を繰り返さない）
+   */
+  initialSeed?: number;
 }
 
-export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }) => {
+export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, initialSeed }) => {
   const [cards, setCards] = useState<string[]>(() => (initialCards ? [...initialCards] : []));
-  const [seedText, setSeedText] = useState(() => String(createSeed()));
+  // 予告と遠征の開始に同じシードを使う。画面には出さない
+  const [seed] = useState<number>(() => initialSeed ?? createSeed());
   const cardListRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const isMoreBelow = useContentHiddenBelow(cardListRef, footerRef);
 
-  // 表示する3ステージと onStart に渡すシードは同じ parseSeedText を通す（ずれを塞ぐ）
-  const parsedSeed = parseSeedText(seedText);
-  const stages = useMemo(
-    () => (parsedSeed === undefined ? undefined : previewExpeditionStages(parsedSeed, createSeededRandom)),
-    [parsedSeed]
-  );
+  const stages = useMemo(() => previewExpeditionStages(seed, createSeededRandom), [seed]);
 
   const counts = countByCard(cards);
   const validation = validateDeck(cards);
@@ -119,13 +113,7 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
       return index < 0 ? current : current.filter((_, i) => i !== index);
     });
 
-  // シードが読めないと予告（3ステージ）が出せない。予告を見ずに始めさせない（設計書 §4.4）
-  const isSeedValid = parsedSeed !== undefined;
-
-  const start = () => {
-    if (parsedSeed === undefined) return;
-    onStart(cards, parsedSeed);
-  };
+  const start = () => onStart(cards, seed);
 
   return (
     <Layout data-testid="ashen-rampart-deckbuilder-layout" data-header-clearance={HEADER_CLEARANCE}>
@@ -171,18 +159,16 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, lastSeed }
               </li>
             ))}
         </CurveList>
-        <SeedField value={seedText} onChange={setSeedText} lastSeed={lastSeed} />
-        <StartButton type="button" disabled={!validation.isValid || !isSeedValid} onClick={start}>
+        <StartButton type="button" disabled={!validation.isValid} onClick={start}>
           この構成で始める
         </StartButton>
       </DeckFooterBand>
 
-      {(validation.errors.length > 0 || !isSeedValid) && (
+      {validation.errors.length > 0 && (
         <Errors>
           {validation.errors.map((message) => (
             <li key={message}>{message}</li>
           ))}
-          {!isSeedValid && <li>{SEED_INVALID_TEXT}</li>}
         </Errors>
       )}
     </Layout>

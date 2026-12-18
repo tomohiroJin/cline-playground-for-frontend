@@ -51,6 +51,7 @@ describe('buildPlates', () => {
     expect(plates[0].statusNow).toBe(4);
     expect(plates[0].statusMax).toBe(8);
     expect(plates[0].statusLabel).toBe('弓兵 の耐久');
+    expect(plates[0].statusKind).toBe('hp');
     expect(plates[0].cardId).toBe('arrow-tower');
   });
 
@@ -63,6 +64,7 @@ describe('buildPlates', () => {
     expect(plates[0].statusNow).toBe(2);
     expect(plates[0].statusMax).toBe(3);
     expect(plates[0].statusLabel).toBe('棘罠 の残り回数');
+    expect(plates[0].statusKind).toBe('uses');
   });
 
   it('燠火のバーは再点火までの進捗を表す（残りではなく経過）', () => {
@@ -116,6 +118,7 @@ describe('buildPlates', () => {
     );
     expect(plates[0].statusNow).toBe(plates[0].statusMax);
     expect(plates[0].statusLabel).toBe('魔力炉 のマナ生成');
+    expect(plates[0].statusKind).toBe('progress');
   });
 
   it('魔力炉のバーは途中の値でも「経過」を表す（満タンの不動点だけで通らない）', () => {
@@ -145,6 +148,7 @@ describe('buildPlates', () => {
     expect(plates[0].statusMax).toBe(240);
     expect(plates[0].statusNow).toBe(240 - 40);
     expect(plates[0].statusLabel).toBe('業火+ の再点火');
+    expect(plates[0].statusKind).toBe('progress');
   });
 
   it('この tick に撃った攻撃塔は isFiring になる', () => {

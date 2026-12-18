@@ -50,9 +50,11 @@ interface Props {
   /** 第1ウェーブの予告文字列 */
   preview: string;
   onStart: () => void;
+  /** 遊び終えた後に結果画面から読み返すときは true。ボタンを「閉じる」にし、最初の波の予告を出さない */
+  isReview?: boolean;
 }
 
-export const StartOverlay: React.FC<Props> = ({ preview, onStart }) => (
+export const StartOverlay: React.FC<Props> = ({ preview, onStart, isReview = false }) => (
   <Panel data-testid="ashen-rampart-start-overlay" data-header-clearance={HEADER_CLEARANCE}>
     <h2>砦を守る</h2>
     <p>敵を通すとライフが減ります。0 になると敗北です。</p>
@@ -66,9 +68,9 @@ export const StartOverlay: React.FC<Props> = ({ preview, onStart }) => (
       <li>マナは城から{toSeconds(BASE_MANA_INTERVAL_TICKS)}秒ごとに1ずつ入ります。魔力炉を置くとさらに増えます</li>
       <li>射程を持つ敵は、経路の脇に置いた守り手も射程内なら壊します</li>
     </List>
-    <p>最初の波: {preview}</p>
+    {!isReview && <p>最初の波: {preview}</p>}
     <StartButton type="button" onClick={onStart}>
-      開始
+      {isReview ? '閉じる' : '開始'}
     </StartButton>
   </Panel>
 );

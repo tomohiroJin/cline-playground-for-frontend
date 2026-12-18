@@ -23,10 +23,11 @@ export const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
  */
 export const WIDEST_HAND_SEED = '732';
 /**
- * シード欄のラベル（presentation/SeedField.tsx の SEED_LABEL と同じ文言。e2e は src を import しないので写す）。
- * 反復8 で欄はマウント時に新しいシードが入った状態で始まる（空欄ではない）
+ * ゲームを開く URL。シード欄は画面から外したので、最初の遠征のシードは URL の `?seed=<1〜2147483647>` で固定する
+ * （presentation/url-seed.ts）。seed を省くと毎回ランダム
  */
-export const SEED_LABEL = 'シード（変えると戦うステージが変わる）';
+export const ashenRampartPath = (seed?: string): string =>
+  seed === undefined ? '/ashen-rampart' : `/ashen-rampart?seed=${encodeURIComponent(seed)}`;
 /**
  * 20枚の汎用デッキ（反復8。DECK_SIZE=20・魔力炉は8枚まで・同名3枚まで）。
  * 弩砲・棘罠・石壁・弓兵・火砲台を持つ。撮影系の spec が12枚で組んでいたものの置き換え
@@ -105,6 +106,7 @@ export interface Box {
 }
 
 export interface StartOptions {
+  /** 最初の遠征のシード（URL の ?seed= で渡す） */
   seed?: string;
   /** プリセットの名前（例: '速攻型'）。deck と同時に指定しない */
   preset?: string;
@@ -125,7 +127,7 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
   // install だけでは時計は実時間で流れ続ける（計画の検証で実測）。描画を待ってから止め、runFor で進める。
   // goto の前に止めると画面が描画されない（検証2回目で実測）
   if (options.installClock) await page.clock.install({ time: CLOCK_START });
-  await page.goto('/ashen-rampart', { waitUntil: 'domcontentloaded', timeout: 90_000 });
+  await page.goto(ashenRampartPath(options.seed), { waitUntil: 'domcontentloaded', timeout: 90_000 });
   if (options.installClock) {
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(now + CLOCK_PAUSE_AFTER_MS);
@@ -140,9 +142,6 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
     for (let i = 0; i < count; i += 1) {
       await page.getByRole('button', { name: `${name} を1枚増やす` }).click();
     }
-  }
-  if (options.seed !== undefined) {
-    await page.getByLabel(SEED_LABEL).fill(options.seed);
   }
   if (options.scrollDeckToBottom) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

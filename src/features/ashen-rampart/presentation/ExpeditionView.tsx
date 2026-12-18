@@ -62,6 +62,7 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
         { waves: firstStage?.waves ?? [], tick: BEFORE_START_TICK },
         firstStage?.map.laneNames ?? []
       )}
+      isReview={expedition.phase === 'ended'}
       onStart={() => {
         markBriefingSeen();
         setIsBriefingShown(false);
@@ -69,8 +70,7 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
     />
   ) : null;
 
-  // 結果画面は説明を開いている間もマウントしたままにする。外すと振り返りの
-  // 記録済み状態が消え、閉じた後にもう一度記録させる（expedition_note が重複する）
+  // 結果画面は説明を開いている間もマウントしたままにする（閉じた後にそのまま戻る）
   if (expedition.phase === 'ended') {
     return (
       <>
@@ -79,8 +79,6 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
         <div inert={isBriefingShown}>
           <ExpeditionSummary
             expedition={expedition}
-            onNote={game.noteExpedition}
-            exportLogJson={game.exportLogJson}
             onRebuild={onRebuild}
             onShowBriefing={() => setIsBriefingShown(true)}
           />
