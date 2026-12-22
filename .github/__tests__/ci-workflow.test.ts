@@ -211,6 +211,15 @@ describe('CI ワークフロー', () => {
       expect(new Set(used)).toEqual(new Set([`${action}@${version}`]));
     });
 
+    it('npm ci を使う全ジョブが、その前に npm 12 を入れていること', () => {
+      for (const job of Object.values(workflow.jobs)) {
+        const commands = getRunCommands(job);
+        const install = commands.indexOf('npm install -g npm@12');
+        expect(install).toBeGreaterThanOrEqual(0);
+        expect(install).toBeLessThan(commands.indexOf('npm ci'));
+      }
+    });
+
     it('全ジョブで npm キャッシュが有効であること', () => {
       for (const jobName of ALL_JOBS) {
         const step = findStepByAction(workflow.jobs[jobName], 'actions/setup-node');

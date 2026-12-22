@@ -447,10 +447,13 @@ for (const viewport of [{ width: 1000, height: 700 }, { width: 360, height: 740 
     await page.setViewportSize(viewport);
     await startExpedition(page, { seed: WIDEST_HAND_SEED, scrollDeckToBottom: true });
     await expect(page.getByTestId('board-wrapper')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByTestId('hand-band')).toBeInViewport({ ratio: 1 });
     // toBeInViewport と中心の1点では兄弟要素の覆いを見逃すので、上下の関係を明示して測る（設計書 §3.4）
     const board = await boxOf(page, '[data-testid="board-wrapper"]');
     const hand = await boxOf(page, '[data-testid="hand-band"]');
+    // 帯は sticky なので toBeInViewport では測らない。Chromium 161 の交差判定は盤面の高さの端数（0.33px）を
+    // 差し引き、帯がぴったり収まっていても ratio が 1 にならない。実際の座標で画面の中にあることを測る
+    expect(hand.top).toBeGreaterThanOrEqual(0);
+    expect(hand.bottom).toBeLessThanOrEqual(viewport.height);
     expect(board.bottom).toBeLessThanOrEqual(hand.top);
     const infoSlot = await boxOf(page, '[data-testid="board-info-slot"]');
     expect(infoSlot.top).toBeGreaterThanOrEqual(board.bottom);
