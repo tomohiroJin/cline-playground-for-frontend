@@ -196,18 +196,19 @@ describe('CI ワークフロー', () => {
   describe('全ジョブ共通', () => {
     const ALL_JOBS = ['lint', 'typecheck', 'test', 'build'] as const;
 
-    it('全ジョブで actions/checkout@v4 が使用されていること', () => {
-      for (const jobName of ALL_JOBS) {
-        const step = findStepByAction(workflow.jobs[jobName], 'actions/checkout');
-        expect(step?.uses).toBe('actions/checkout@v4');
-      }
-    });
-
-    it('全ジョブで actions/setup-node@v4 が使用されていること', () => {
-      for (const jobName of ALL_JOBS) {
-        const step = findStepByAction(workflow.jobs[jobName], 'actions/setup-node');
-        expect(step?.uses).toBe('actions/setup-node@v4');
-      }
+    // Node 20 で動く古い版は GitHub 側で非推奨になったため、Node 24 で動く版に揃える
+    it.each([
+      ['actions/checkout', 'v7'],
+      ['actions/setup-node', 'v7'],
+      ['actions/upload-artifact', 'v7'],
+      ['actions/download-artifact', 'v8'],
+    ])('%s は全ジョブで %s が使用されていること', (action, version) => {
+      const used = Object.values(workflow.jobs)
+        .flatMap((job) => job.steps)
+        .map((step) => step.uses)
+        .filter((uses) => uses?.startsWith(`${action}@`));
+      expect(used.length).toBeGreaterThan(0);
+      expect(new Set(used)).toEqual(new Set([`${action}@${version}`]));
     });
 
     it('全ジョブで npm キャッシュが有効であること', () => {
