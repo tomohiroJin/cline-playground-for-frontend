@@ -4,7 +4,7 @@
  * ゲームの各画面操作を抽象化し、テストの可読性と保守性を向上させる。
  * Page Object パターンに基づき、UI の詳細をカプセル化する。
  */
-import { type Page, expect } from '@playwright/test';
+import { type Dialog, type Page, expect } from '@playwright/test';
 
 /** localStorage のキー（GamePageWrapper の注意事項ダイアログ用） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/primal-path';
@@ -110,20 +110,36 @@ export class PrimalPathHelper {
    *
    * 現在のフェーズがバトル以外の場合は、中間画面を自動処理して
    * 次のバトル画面に到達してから降伏する。
+   *
+   * 戦闘は自動で進むので、ボタンを押す直前に勝って画面が変わることがある。
+   * 確認ダイアログが出たかどうかで降伏できたかを判断し、出ていなければ次の戦闘でやり直す。
    */
-  async surrender(): Promise<void> {
-    // バトル画面に到達するまで中間画面を処理
-    await this.advanceToPhase('battle');
-
-    // window.confirm ダイアログを自動承認するハンドラーを登録
-    this.page.once('dialog', (dialog) => dialog.accept());
-
-    // 降伏ボタンをクリック（確認ダイアログが表示される）
-    // GameShell が 960px のため viewport 外になることがあり、scrollIntoView + force で対応
-    const surrenderBtn = this.page.getByText('降伏');
-    await surrenderBtn.waitFor({ timeout: 5_000 });
-    await surrenderBtn.scrollIntoViewIfNeeded();
-    await surrenderBtn.click({ force: true });
+  async surrender(maxAttempts = 5): Promise<void> {
+    let confirmed = false;
+    const acceptDialog = async (dialog: Dialog): Promise<void> => {
+      confirmed = true;
+      await dialog.accept();
+    };
+    this.page.on('dialog', acceptDialog);
+    try {
+      let lastError: unknown;
+      for (let attempt = 0; attempt < maxAttempts && !confirmed; attempt += 1) {
+        // バトル画面に到達するまで中間画面を処理
+        await this.advanceToPhase('battle');
+        // GameShell が 960px のため viewport 外になることがあり、force で対応（スクロールは click が行う）
+        await this.page
+          .getByText('降伏')
+          .click({ force: true, timeout: 2_000 })
+          .catch((error: unknown) => {
+            lastError = error;
+          });
+      }
+      if (!confirmed) {
+        throw new Error(`降伏できないまま ${maxAttempts} 回の試行が終わった`, { cause: lastError });
+      }
+    } finally {
+      this.page.off('dialog', acceptDialog);
+    }
   }
 
   /* ========== 進化画面 ========== */
