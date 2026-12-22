@@ -89,6 +89,12 @@
     ]
   },
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.22.2"
+  },
+  "allowScripts": {
+    "@swc/core": false,
+    "esbuild": false,
+    "sharp": false,
+    "unrs-resolver": false
   }
 }
