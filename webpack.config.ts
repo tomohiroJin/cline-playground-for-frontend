@@ -36,7 +36,14 @@ const config: Configuration = {
       {
         test: /\.(ts|tsx)$/,
         exclude: /node_modules/,
-        use: 'ts-loader',
+        use: {
+          loader: 'ts-loader',
+          options: {
+            // 本番ビルドでは型検査を省く（メモリ不足対策）。型検査は npm run typecheck が担い、
+            // CI の専用ジョブと pre-deploy.sh で必ず通る
+            transpileOnly: !isDev,
+          },
+        },
       },
       {
         test: /\.css$/,
