@@ -393,16 +393,17 @@ export const PRESET_DECKS: Readonly<Record<string, PresetDeck>> = {
   swift: {
     id: 'swift',
     name: '速攻型',
-    description: '魔力炉は4枚。石壁で受けつつ、安い弓兵・棘罠・弩砲で手数を稼ぐ。重い札は入れない。',
+    description: '魔力炉は4枚。石壁で受けつつ、弓兵・弩砲・火砲台・徹甲弩を3枚ずつ並べて手数で押す。重い札は入れない。',
+    // Issue #219 候補1（2026-12-24）: 棘罠3枚を外し、火砲台を 2→3、徹甲弩を 1→3 にした。
+    // 20枚しか引けないので、安いだけで弱い札（棘罠）が総量を削っていた。数値は tuning-log を参照
     cards: [
       ...repeat('reactor', 4),
       ...repeat('stone-wall', 3),
       ...repeat('arrow-tower', 3),
-      ...repeat('spike-trap', 3),
       ...repeat('ballista', 3),
-      ...repeat('cannon-tower', 2),
+      ...repeat('cannon-tower', 3),
+      ...repeat('piercer', 3),
       'mud-time',
-      'piercer',
     ],
   },
   heavy: {
