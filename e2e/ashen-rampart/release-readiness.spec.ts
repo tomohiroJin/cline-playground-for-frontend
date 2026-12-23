@@ -10,10 +10,23 @@
  * 遠征の進め方は screen-layout.spec.ts に倣う（page.clock で止め、無配置のまま敗北まで早送りする）
  */
 import { test, expect, type Page } from '@playwright/test';
-import { advanceTicks, ashenRampartPath, NOTICE_STORAGE_KEY, startExpedition, WIDEST_HAND_SEED } from './layout-helpers';
+import {
+  advanceTicks,
+  ashenRampartPath,
+  expectClickable,
+  expectFullyVisible,
+  NOTICE_STORAGE_KEY,
+  screenshotPath,
+  startExpedition,
+  WIDEST_HAND_SEED,
+} from './layout-helpers';
 
 /** 無配置の敗北まで進める tick（screen-layout.spec.ts と同じ） */
 const IDLE_DEFEAT_TICKS = 1_300;
+
+/** 「危険」が出るまで無配置で進める刻みと上限（上限は無配置の敗北 1,300 tick より手前で止まる） */
+const DANGER_SEARCH_STEP_TICKS = 25;
+const DANGER_SEARCH_STEPS = 48;
 
 /** 遊ぶ人の画面に出してはいけない語（内部の開発・測定の用語） */
 const FORBIDDEN_WORDS = ['判定', 'シード', '記録をコピー', '反復', '振り返りを記録'] as const;
@@ -81,4 +94,87 @@ test.describe('完成版の通し', () => {
     await expect(page.getByRole('heading', { name: RESULT_HEADING })).toBeVisible();
     await expectNoForbiddenWords(page, '結果画面');
   });
+});
+
+test.describe('遠征を途中でやめる（Issue #219 候補3）', () => {
+  test('一時停止 → やめる → 確認で、結果画面を経ずに構築へ戻り、もう一度始められる', async ({ page }) => {
+    await startExpedition(page, { seed: WIDEST_HAND_SEED, installClock: true });
+    // 進行中は入口を出さない（誤って押せない）
+    await expect(page.getByRole('button', { name: 'やめる', exact: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: '一時停止' }).click();
+    await page.getByRole('button', { name: 'やめる', exact: true }).click();
+
+    // 確認は盤面の上に重なり、2つのボタンがどちらも画面の中で押せる
+    const dialog = page.getByRole('alertdialog', { name: '遠征をやめる確認' });
+    await expect(dialog).toBeVisible();
+    await expectFullyVisible(page, dialog.getByRole('button', { name: '遠征をやめる' }));
+    await expectFullyVisible(page, dialog.getByRole('button', { name: '続ける' }));
+    await expectNoForbiddenWords(page, 'やめる確認');
+
+    // 「続ける」で戻れる
+    await dialog.getByRole('button', { name: '続ける' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '再開' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'やめる', exact: true }).click();
+    await dialog.getByRole('button', { name: '遠征をやめる' }).click();
+
+    await expect(page.getByRole('heading', { name: 'デッキを組む' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: RESULT_HEADING })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'この構成で始める' })).toBeEnabled();
+
+    // 放棄は画面に出ない記録に残る
+    const log = await page.evaluate(() => localStorage.getItem('ashen-rampart:play-log-v10') ?? '');
+    expect(log).toContain('expedition_abandoned');
+  });
+
+  for (const viewport of [
+    { width: 360, height: 740 },
+    { width: 1024, height: 720 },
+  ]) {
+    test(`${viewport.width}×${viewport.height}: 危険の表示中に一時停止しても、上の帯のライフの欄が切れず、やめるが押せる`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await startExpedition(page, { seed: WIDEST_HAND_SEED, installClock: true });
+
+      // 無配置で進め、「危険」が出るまで待つ（帯が最も幅を取る状態）
+      const danger = page.getByTestId('danger-slot');
+      for (let i = 0; i < DANGER_SEARCH_STEPS && (await danger.textContent()) !== '危険'; i += 1) {
+        await advanceTicks(page, DANGER_SEARCH_STEP_TICKS);
+      }
+      await expect(danger).toHaveText('危険');
+      await expect(page.getByRole('button', { name: '一時停止' })).toBeVisible();
+
+      const pauseButton = page.getByRole('button', { name: '一時停止' });
+      const pauseBox = await pauseButton.boundingBox();
+      await pauseButton.click();
+
+      await expect(danger).toHaveText('危険');
+      // 「再開」は押した「一時停止」の中心にある（続けて押しても「やめる」に当たらない）
+      const resumeBox = await page.getByRole('button', { name: '再開' }).boundingBox();
+      const pauseCenterX = (pauseBox?.x ?? 0) + (pauseBox?.width ?? 0) / 2;
+      expect(resumeBox, '再開ボタンの位置が取れる').not.toBeNull();
+      expect(pauseCenterX).toBeGreaterThan(resumeBox?.x ?? Infinity);
+      expect(pauseCenterX).toBeLessThan((resumeBox?.x ?? 0) + (resumeBox?.width ?? 0));
+      await expectFullyVisible(page, page.getByRole('button', { name: '再開' }));
+      await expectFullyVisible(page, page.getByRole('button', { name: 'やめる', exact: true }));
+      await expectClickable(page.getByRole('button', { name: 'やめる', exact: true }));
+      const lifeCell = await page
+        .locator('[data-testid="battle-top-band"] > [data-slot="life"]')
+        .evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+      expect(lifeCell.scrollWidth, 'ライフの欄の中身が省略記号で切れていない').toBeLessThanOrEqual(lifeCell.clientWidth);
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth, '横スクロールが出ない').toBeLessThanOrEqual(viewport.width);
+      const shot = screenshotPath(`quit-paused-${viewport.width}x${viewport.height}.png`);
+      if (shot) await page.screenshot({ path: shot });
+
+      // 確認の2つのボタンも、この幅で画面の中にある
+      await page.getByRole('button', { name: 'やめる', exact: true }).click();
+      const dialog = page.getByRole('alertdialog', { name: '遠征をやめる確認' });
+      await expectFullyVisible(page, dialog.getByRole('button', { name: '遠征をやめる' }));
+      await expectFullyVisible(page, dialog.getByRole('button', { name: '続ける' }));
+      const confirmShot = screenshotPath(`quit-confirm-${viewport.width}x${viewport.height}.png`);
+      if (confirmShot) await page.screenshot({ path: confirmShot });
+    });
+  }
 });

@@ -108,4 +108,9 @@ describe('StartOverlay', () => {
       screen.getByText('カードを選んで盤面に置きます。道に置くと敵を足止めできます。置けない場所は灰色の斜線で暗くなります')
     ).toBeInTheDocument();
   });
+
+  it('遠征を途中でやめる方法を説明する（Issue #219 候補3）', () => {
+    render(<StartOverlay preview="雑兵8" onStart={jest.fn()} />);
+    expect(screen.getByText(/一時停止中は「やめる」で遠征を切り上げて、デッキの組み直しに戻れます/)).toBeInTheDocument();
+  });
 });

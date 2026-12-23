@@ -45,6 +45,9 @@ jest.mock('./StageView', () => {
         <button type="button" onClick={() => props.onSettled({ won: false, lifeLeft: 0 })}>
           負けたことにする
         </button>
+        <button type="button" onClick={() => props.onQuit?.()}>
+          やめたことにする
+        </button>
       </div>
     );
   };
@@ -145,5 +148,17 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
 
     expect(screen.getByRole('status', { name: '遠征の進み具合' })).toHaveTextContent(stagePreviewOf(nextStage));
+  });
+
+  it('ステージでやめると、結果画面を経ずに onRebuild が呼ばれ、放棄が記録される（Issue #219 候補3）', () => {
+    const onRebuild = jest.fn();
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={onRebuild} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'やめたことにする' }));
+
+    expect(onRebuild).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/遠征は層\d で潰えた/)).not.toBeInTheDocument();
+    const stored = JSON.stringify(Object.values({ ...localStorage }));
+    expect(stored).toContain('expedition_abandoned');
   });
 });

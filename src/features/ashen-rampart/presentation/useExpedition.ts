@@ -185,5 +185,24 @@ export const useExpedition = ({ cards, seed, playLog }: UseExpeditionOptions) =>
     [expedition, expeditionId, recordOnce]
   );
 
-  return { expeditionId, expedition, stageCombat, settleStage, acquire };
+  /**
+   * 遠征を途中でやめたことを、その場で記録する（Issue #219 候補3）
+   *
+   * 記録しなくても次の遠征の開始時の走査（recordAbandonedExpeditions）が閉じるが、
+   * それは「次の遠征を始めたとき」まで遅れる。ゲームの中のやめるボタンは意図がはっきり
+   * しているので、その場で閉じる。走査は記録済みの放棄を除くので二重にならない。
+   * 決着した遠征は放棄ではないので何もしない。
+   */
+  const abandon = useCallback(() => {
+    if (expedition.phase === 'ended') return;
+    recordOnce('expedition_abandoned', () =>
+      logRef.current.record({
+        kind: 'expedition_abandoned',
+        expeditionId,
+        lastStageIndex: expedition.stageIndex,
+      })
+    );
+  }, [expedition, expeditionId, recordOnce]);
+
+  return { expeditionId, expedition, stageCombat, settleStage, acquire, abandon };
 };

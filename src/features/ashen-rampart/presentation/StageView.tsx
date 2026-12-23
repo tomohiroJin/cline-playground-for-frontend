@@ -8,7 +8,7 @@
  * **ステージが変わるたびに key を変えて再マウントすること**（ExpeditionView）。
  * フックの ref（選択中カード・通知・集計）がステージをまたいで残らないようにする。
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import type { StageMap } from '../domain/board/stage-map';
 import type { CombatState } from '../domain/combat/combat-state';
@@ -191,6 +191,14 @@ const ActionButton = styled.button`
   }
 `;
 
+/** やめる確認の2つのボタン。狭い幅では折り返す */
+const QuitActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+`;
+
 /** 決着ボタンの文言。勝って次のステージがあるときだけ獲得へ進む */
 export const SETTLE_TO_OFFER_LABEL = '獲得へ進む';
 export const SETTLE_TO_SUMMARY_LABEL = '遠征の結果へ';
@@ -207,6 +215,8 @@ export interface StageViewProps {
   /** 盤面の上に出す遠征の帯（ExpeditionBar） */
   banner?: React.ReactNode;
   onSettled: (result: StageResult) => void;
+  /** 遠征を途中でやめる（Issue #219 候補3）。渡したときだけ、一時停止中に「やめる」を出す */
+  onQuit?: () => void;
 }
 
 export const StageView: React.FC<StageViewProps> = ({
@@ -219,12 +229,22 @@ export const StageView: React.FC<StageViewProps> = ({
   isFinalStage,
   banner,
   onSettled,
+  onQuit,
 }) => {
   const game = useAshenRampartGame({ cards, seed, map, initialState, expeditionId, stageIndex });
   // 決着ボタンは押すと無効にする（PR #211 Fix B）。二重クリックで settleStage が
   // 再描画前に2回呼ばれると advanceStage が非'stage'フェーズに対して走るため、
   // OfferChoice と同じ考え方でUI側からも二重送信の経路を断つ
   const [isSettled, setIsSettled] = useState(false);
+  // 「やめる」は確認を1段はさむ（押し間違いで遠征を失わせない）。確認は一時停止中にだけ開く
+  const [isQuitConfirming, setIsQuitConfirming] = useState(false);
+  const [isQuitting, setIsQuitting] = useState(false);
+  const { togglePause } = game;
+  // 一時停止を切り替えたら確認は閉じる（開いたまま再開し、次に止めたとき勝手に開かないように）
+  const handleTogglePause = useCallback(() => {
+    setIsQuitConfirming(false);
+    togglePause();
+  }, [togglePause]);
 
   // デッキ構成を下までスクロールしてから始めると、縦1列では戦闘が途中から見える（設計書 §4.3）。
   // ステージごとに key で作り直されるので、層が変わるたびにも先頭へ戻す
@@ -245,11 +265,11 @@ export const StageView: React.FC<StageViewProps> = ({
       }
       if (event.code !== 'Space') return;
       event.preventDefault();
-      game.togglePause();
+      handleTogglePause();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [game]);
+  }, [handleTogglePause]);
 
   const isLevyBlocked = game.isPaused || game.state.outcome !== 'playing';
 
@@ -262,7 +282,9 @@ export const StageView: React.FC<StageViewProps> = ({
           isDanger={game.state.life <= DANGER_LIFE}
           isLeaking={game.effects.some((e) => e.kind === 'leak')}
           isPaused={game.isPaused}
-          onTogglePause={game.togglePause}
+          onTogglePause={handleTogglePause}
+          // 決着した後は決着ボタンで進むので、やめる入口は出さない
+          onQuit={onQuit && game.state.outcome === 'playing' ? () => setIsQuitConfirming(true) : undefined}
         />
       </TopArea>
       <BoardSide data-testid="board-side">
@@ -298,6 +320,28 @@ export const StageView: React.FC<StageViewProps> = ({
                 >
                   {game.state.outcome === 'won' && !isFinalStage ? SETTLE_TO_OFFER_LABEL : SETTLE_TO_SUMMARY_LABEL}
                 </ActionButton>
+              </Result>
+            </SettleOverlay>
+          )}
+          {onQuit && isQuitConfirming && game.isPaused && game.state.outcome === 'playing' && (
+            <SettleOverlay role="alertdialog" aria-label="遠征をやめる確認">
+              <Result>
+                <p>この遠征をやめますか？ ここまでの進みは残りません</p>
+                <QuitActions>
+                  <ActionButton
+                    type="button"
+                    disabled={isQuitting}
+                    onClick={() => {
+                      setIsQuitting(true);
+                      onQuit();
+                    }}
+                  >
+                    遠征をやめる
+                  </ActionButton>
+                  <ActionButton type="button" disabled={isQuitting} onClick={() => setIsQuitConfirming(false)}>
+                    続ける
+                  </ActionButton>
+                </QuitActions>
               </Result>
             </SettleOverlay>
           )}
