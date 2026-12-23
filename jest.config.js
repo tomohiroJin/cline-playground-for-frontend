@@ -32,10 +32,11 @@ module.exports = {
   },
   transform: {
     '^.+\\.(ts|tsx)$': swcTransform,
-    // Jotai 3 は ESM だけの配布になったため、CommonJS で動く Jest 用に変換する
+    // Jotai 3 と three 0.187 は中身が ESM だけになったため、CommonJS で動く Jest 用に変換する
     '/node_modules/jotai/.+\\.js$': swcTransform,
+    '/node_modules/three/build/.+\\.c?js$': swcTransform,
   },
-  transformIgnorePatterns: ['/node_modules/(?!jotai/)', '\\.pnp\\.[^\\/]+$'],
+  transformIgnorePatterns: ['/node_modules/(?!jotai/|three/build/)', '\\.pnp\\.[^\\/]+$'],
   testMatch: ['**/__tests__/**/*.ts?(x)', '**/?(*.)+(spec|test).ts?(x)'],
   testPathIgnorePatterns: ['/node_modules/', '/__tests__/test-helpers\\.ts$', '/__tests__/helpers/(?!.*\\.test\\.ts)', '/__tests__/mocks/', '/__tests__/builders/(?!.*\\.test\\.ts)', '<rootDir>/scripts/', '<rootDir>/e2e/'],
   collectCoverage: false,
