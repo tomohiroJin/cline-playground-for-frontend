@@ -388,6 +388,12 @@ const repeat = (id: string, count: number): string[] => Array.from({ length: cou
  * 較正は反復8 で行い、打ち切った（結果は docs/superpowers/specs/2026-12-17-ashen-rampart-iteration8-tuning-log.md の
  * 「較正の結論」）。速攻型が勝つ構成は見つからず、この表の数値は古い版のものとして根拠に使わないこと。
  * 魔力炉の枚数が型の性格を決める（速攻4 < 中間6 < どっかり8）。
+ *
+ * **Issue #219 候補1（2026-12-24）で速攻型を組み替えた**（棘罠3枚を外し、火砲台3・徹甲弩3）。
+ * 上の「安い弓兵・棘罠で数を捌き」は古い版の説明。遠征の踏破は 39/400 → 168・172/400 で
+ * どっかり型と並んだが、型ごとの得意の差は作れていない
+ * （docs/superpowers/specs/2026-12-24-ashen-rampart-swift-preset-tuning-log.md）。
+ * **速攻型の中身を変えたら、E2E の WIDEST_HAND_SEED（e2e/ashen-rampart/layout-helpers.ts）を探し直すこと。**
  */
 export const PRESET_DECKS: Readonly<Record<string, PresetDeck>> = {
   swift: {
