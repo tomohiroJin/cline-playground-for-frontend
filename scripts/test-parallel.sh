@@ -21,6 +21,13 @@ TOTAL_SHARDS="${SHARDS:-6}"
 # 注: シャード数×ワーカー数がCPUコア数以下になるように調整すること
 WORKERS_PER_SHARD="${WORKERS:-2}"
 
+# Jest の集計行から件数を取り出す（該当がなければ 0）
+# 集計行は「Tests: 1 failed, 45 skipped, 100 passed, 146 total」のように、件数のある項目だけが並ぶ
+# 使い方: extract_count <ログ> <行の見出し> <項目名>
+extract_count() {
+  grep -oP "^$2:.*?\K\d+(?= $3)" "$1" 2>/dev/null || echo "0"
+}
+
 echo "=== 並列テスト実行 (${TOTAL_SHARDS} シャード, 各 ${WORKERS_PER_SHARD} ワーカー) ==="
 
 # 各シャードを並列実行
@@ -49,9 +56,9 @@ for i in $(seq 1 "$TOTAL_SHARDS"); do
   fi
 
   # 結果からテスト数を抽出
-  suites=$(grep -oP 'Test Suites:\s+\K\d+(?= passed)' "$TMPDIR/shard-${i}.log" 2>/dev/null || echo "0")
-  suite_failed=$(grep -oP 'Test Suites:\s+\K\d+(?= failed)' "$TMPDIR/shard-${i}.log" 2>/dev/null || echo "0")
-  tests=$(grep -oP 'Tests:\s+\K\d+(?= passed)' "$TMPDIR/shard-${i}.log" 2>/dev/null || echo "0")
+  suites=$(extract_count "$TMPDIR/shard-${i}.log" "Test Suites" "passed")
+  suite_failed=$(extract_count "$TMPDIR/shard-${i}.log" "Test Suites" "failed")
+  tests=$(extract_count "$TMPDIR/shard-${i}.log" "Tests" "passed")
   time_taken=$(grep -oP 'Time:\s+\K[\d.]+' "$TMPDIR/shard-${i}.log" 2>/dev/null || echo "?")
 
   TOTAL_SUITES=$((TOTAL_SUITES + suites + suite_failed))
