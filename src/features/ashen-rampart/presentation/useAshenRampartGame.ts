@@ -748,6 +748,8 @@ export const useAshenRampartGame = ({
     noteRun,
     exportLogJson,
     summary: summarize(tally, cards),
+    /** このステージで倒した敵の数（結果画面の振り返りへ渡す） */
+    enemiesDefeated: tally.enemiesDefeated,
     inspectedPlate,
     inspectedPlateInReach,
     inspectedEnemyId: inspectedEnemyId ?? undefined,

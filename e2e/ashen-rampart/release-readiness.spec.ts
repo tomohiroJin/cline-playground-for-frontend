@@ -14,6 +14,7 @@ import {
   advanceTicks,
   ashenRampartPath,
   expectClickable,
+  expectEachFullyVisible,
   expectFullyVisible,
   NOTICE_STORAGE_KEY,
   screenshotPath,
@@ -175,6 +176,35 @@ test.describe('遠征を途中でやめる（Issue #219 候補3）', () => {
       await expectFullyVisible(page, dialog.getByRole('button', { name: '続ける' }));
       const confirmShot = screenshotPath(`quit-confirm-${viewport.width}x${viewport.height}.png`);
       if (confirmShot) await page.screenshot({ path: confirmShot });
+    });
+  }
+});
+
+test.describe('結果画面の振り返り（Issue #219 候補4）', () => {
+  for (const viewport of [
+    { width: 360, height: 740 },
+    { width: 1280, height: 720 },
+  ]) {
+    test(`${viewport.width}×${viewport.height}: 遠征の道のりが層ごとに出て、操作のボタンが画面の中にある`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await startExpedition(page, { seed: WIDEST_HAND_SEED, installClock: true });
+      await advanceTicks(page, IDLE_DEFEAT_TICKS);
+      await page.getByRole('button', { name: '遠征の結果へ' }).click();
+
+      const rows = page.getByRole('list', { name: '遠征の道のり' }).getByRole('listitem');
+      await expect(rows).toHaveCount(3);
+      await expect(rows.nth(0)).toHaveText(/^層1 .+: 潰えた$/);
+      await expect(rows.nth(1)).toHaveText(/^層2 .+: 届かず$/);
+      await expect(rows.nth(2)).toHaveText(/^層3 .+: 届かず$/);
+      // 無配置なので1体も倒していない
+      await expect(page.getByText('倒した敵: 0体')).toBeVisible();
+      await expectEachFullyVisible(page, rows);
+      await expectFullyVisible(page, page.getByRole('button', { name: 'デッキを組み直す' }));
+      await expectFullyVisible(page, page.getByRole('button', { name: '説明をもう一度見る' }));
+      await expectNoForbiddenWords(page, '結果画面の振り返り');
+
+      const shot = screenshotPath(`result-summary-${viewport.width}x${viewport.height}.png`);
+      if (shot) await page.screenshot({ path: shot });
     });
   }
 });

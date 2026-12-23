@@ -315,7 +315,11 @@ export const StageView: React.FC<StageViewProps> = ({
                   disabled={isSettled}
                   onClick={() => {
                     setIsSettled(true);
-                    onSettled({ won: game.state.outcome === 'won', lifeLeft: game.state.life });
+                    onSettled({
+                      won: game.state.outcome === 'won',
+                      lifeLeft: game.state.life,
+                      enemiesDefeated: game.enemiesDefeated,
+                    });
                   }}
                 >
                   {game.state.outcome === 'won' && !isFinalStage ? SETTLE_TO_OFFER_LABEL : SETTLE_TO_SUMMARY_LABEL}
