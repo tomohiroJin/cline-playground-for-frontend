@@ -33,14 +33,14 @@
 
 ## 技術スタック
 
-- **言語**: TypeScript
-- **フレームワーク**: React 19.0.0
-- **ルーティング**: React Router 7.3.0
-- **スタイリング**: styled-components 6.1.16
-- **状態管理**: Jotai 2.12.2
-- **オーディオ**: Tone.js 15.1.22
-- **ビルドツール**: Webpack 5.98.0
-- **テスト**: Jest 30.2.0
+- **言語**: TypeScript 6
+- **フレームワーク**: React 19
+- **ルーティング**: React Router 7
+- **スタイリング**: styled-components 6
+- **状態管理**: Jotai 3
+- **オーディオ**: Tone.js 15
+- **ビルドツール**: Webpack 5
+- **テスト**: Jest 30
 
 ## セットアップ
 
