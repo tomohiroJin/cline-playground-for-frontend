@@ -14,19 +14,19 @@ export const ENDINGS: readonly EndingDef[] = Object.freeze([
   {
     id: "abyss_perfect", name: "修羅の覇者", subtitle: "LORD OF CARNAGE",
     description: "修羅──死と隣り合わせの極限。その全てを制し、傷なく、狂わず、全てを知り尽くした。\n迷宮が震えている。恐怖しているのだ、お前という存在に。\nこの偉業を成し遂げた者は、歴史上ただ一人。",
-    cond: (p: Player, _log: LogEntry[], d) => d?.id === "abyss" && p.hp > p.maxHp * CFG.ENDING_PERFECT_STAT_RATIO && p.mn > p.maxMn * CFG.ENDING_PERFECT_STAT_RATIO && p.inf > CFG.ENDING_PERFECT_INF_MIN,
+    cond: (p: Player, _log: LogEntry[], d: Parameters<EndingDef['cond']>[2]) => d?.id === "abyss" && p.hp > p.maxHp * CFG.ENDING_PERFECT_STAT_RATIO && p.mn > p.maxMn * CFG.ENDING_PERFECT_STAT_RATIO && p.inf > CFG.ENDING_PERFECT_INF_MIN,
     color: "#ff0040", icon: "💀👑", bonusKp: 6, gradient: "linear-gradient(135deg, #ff0040, #fbbf24, #ff0040)",
   },
   {
     id: "abyss_clear", name: "修羅を超えし者", subtitle: "BEYOND THE ABYSS",
     description: "最高難度「修羅」を生還した。\n全てが牙を剥く世界で、お前は立っていた。\nその名は畏怖と共に語り継がれるだろう。",
-    cond: (_p: Player, _log: LogEntry[], d) => d?.id === "abyss",
+    cond: (_p: Player, _log: LogEntry[], d: Parameters<EndingDef['cond']>[2]) => d?.id === "abyss",
     color: "#ef4444", icon: "💀", bonusKp: 4, gradient: "linear-gradient(135deg, #ef4444, #b91c1c, #7f1d1d)",
   },
   {
     id: "hard_clear", name: "求道の果て", subtitle: "END OF ASCETICISM",
     description: "求道者の道は険しかった。\nだが、その険しさこそが鍛えてくれた。\n迷宮の深淵を覗き、なお正気を保つ者──それが求道者だ。",
-    cond: (_p: Player, _log: LogEntry[], d) => d?.id === "hard",
+    cond: (_p: Player, _log: LogEntry[], d: Parameters<EndingDef['cond']>[2]) => d?.id === "hard",
     color: "#f59e0b", icon: "🔥", bonusKp: 2, gradient: "linear-gradient(135deg, #f59e0b, #d97706, #92400e)",
   },
   // ── 汎用エンディング ──
