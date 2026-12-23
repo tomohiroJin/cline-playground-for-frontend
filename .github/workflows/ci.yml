@@ -81,11 +81,16 @@ jobs:
           retention-days: 3
 
   e2e:
-    name: E2E Test
+    name: E2E Test (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [build]
     runs-on: ubuntu-latest
-    # 通常は 13 分ほど。固まったときに既定の 6 時間まで待たないよう上限を置く
-    timeout-minutes: 30
+    # 通常は 5 分ほど。固まったときに既定の 6 時間まで待たないよう上限を置く
+    timeout-minutes: 15
+    # 1件ずつ動かすと約 10 分かかるため、4台に分けて同時に動かす（1台の中では1件ずつ）
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -103,13 +108,13 @@ jobs:
           name: dist
           path: dist/
       - name: Run E2E tests
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           CI: true
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
