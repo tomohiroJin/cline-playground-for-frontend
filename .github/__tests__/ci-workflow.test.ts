@@ -17,6 +17,7 @@ interface WorkflowJob {
   name: string;
   'runs-on': string;
   needs?: string[];
+  strategy?: { 'fail-fast'?: boolean; matrix: { shard: number[] } };
   steps: WorkflowStep[];
 }
 
@@ -190,6 +191,26 @@ describe('CI ワークフロー', () => {
     it('アーティファクトの保持期間が3日であること', () => {
       const step = findStepByAction(workflow.jobs.build, 'actions/upload-artifact');
       expect(step?.with?.['retention-days']).toBe(3);
+    });
+  });
+
+  describe('e2e ジョブ', () => {
+    it('4台に分け、1台が失敗しても残りを最後まで実行すること', () => {
+      const { strategy } = workflow.jobs.e2e;
+      // 1 からの連番でないと、どの台でも実行されないテストが出る
+      expect(strategy?.matrix.shard).toEqual([1, 2, 3, 4]);
+      expect(strategy?.['fail-fast']).toBe(false);
+    });
+
+    it('分割の総数を台数から求めて実行すること', () => {
+      expect(getRunCommands(workflow.jobs.e2e)).toContain(
+        'npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}'
+      );
+    });
+
+    it('失敗時のレポート名が台ごとに異なること', () => {
+      const step = findStepByAction(workflow.jobs.e2e, 'actions/upload-artifact');
+      expect(step?.with?.name).toBe('playwright-report-${{ matrix.shard }}');
     });
   });
 
