@@ -1,0 +1,50 @@
+# 依存パッケージと GitHub Actions の更新を、週に1回 PR で知らせる
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: chore
+    groups:
+      # マイナーとパッチは1つの PR にまとめる。メジャーは1つずつ届く
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    # 関連する依存が対応していないため、今は上げられないもの。対応したら外す
+    ignore:
+      # eslint-plugin-react が ESLint 10 に未対応
+      - dependency-name: eslint
+        versions: [">=10"]
+      # typescript-eslint と ts-jest が TypeScript 7 に未対応
+      - dependency-name: typescript
+        versions: [">=7"]
+      - dependency-name: ts-loader
+        versions: [">=10"]
+      # postprocessing が three 0.188 未満を要求
+      - dependency-name: three
+        versions: [">=0.188.0"]
+      - dependency-name: "@types/three"
+        versions: [">=0.188.0"]
+      # 型定義は .nvmrc の Node 26 に合わせる
+      - dependency-name: "@types/node"
+        versions: [">=27"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: chore
+    groups:
+      actions:
+        patterns:
+          - "*"
