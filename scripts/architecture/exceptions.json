@@ -33,7 +33,6 @@
 {"rule":"layer-escape","from":"features/air-hockey/domain/types.ts","to":"features/air-hockey/core/story.ts"},
 {"rule":"layer-escape","from":"features/air-hockey/domain/types.ts","to":"features/air-hockey/core/types.ts"},
 {"rule":"layer-escape","from":"features/air-hockey/domain/types.ts","to":"features/air-hockey/core/unlock.ts"},
-{"rule":"layer-escape","from":"features/deep-sea-interceptor/domain/entities/enemy.ts","to":"features/deep-sea-interceptor/types.ts"},
 {"rule":"layer-escape","from":"features/falldown-shooter/domain/constants.ts","to":"features/falldown-shooter/constants.ts"},
 {"rule":"layer-escape","from":"features/falldown-shooter/domain/models/block.ts","to":"features/falldown-shooter/types.ts"},
 {"rule":"layer-escape","from":"features/falldown-shooter/domain/models/block.ts","to":"features/falldown-shooter/utils.ts"},
