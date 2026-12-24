@@ -238,8 +238,5 @@
 {"rule":"unreachable","from":"features/racing-game/presentation/components/VolumeControl.tsx","reason":"dead"},
 {"rule":"unreachable","from":"features/racing-game/presentation/hooks/useGameLoop.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/racing-game/presentation/hooks/useGameState.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/racing-game/presentation/hooks/useIdle.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/risk-lcd/domain/index.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/risk-lcd/interfaces/index.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/risk-lcd/interfaces/storage.ts","reason":"dead"}
+{"rule":"unreachable","from":"features/racing-game/presentation/hooks/useIdle.ts","reason":"dead"}
 ]

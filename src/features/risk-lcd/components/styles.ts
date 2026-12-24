@@ -1250,18 +1250,3 @@ export const ShareButton = styled.div`
     background: rgba(24, 28, 18, 0.08);
   }
 `;
-
-// ── ゴースト表示 ──
-export const GhostSegment = styled.div`
-  position: absolute;
-  font-family: ${FONT.ui};
-  font-weight: 900;
-  font-size: 18px;
-  color: ${LCD.dim};
-  animation: ${ghostBlink} 0.8s steps(1) infinite;
-  pointer-events: none;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-`;

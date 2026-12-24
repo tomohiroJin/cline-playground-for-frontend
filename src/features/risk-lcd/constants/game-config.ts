@@ -14,7 +14,6 @@ import { Rand } from '../utils/random';
 
 // 基本定数
 export const ROWS = 8;
-export const LANE_COUNT = 3;
 export const LANES: readonly LaneIndex[] = [0, 1, 2];
 export const LANE_LABELS: readonly string[] = ['L', 'C', 'R'];
 

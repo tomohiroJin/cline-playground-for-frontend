@@ -1,7 +1,6 @@
 // リザルト共有URL生成・パース・ビルドコード
 
 import type { PerkDef } from '../types';
-import { STY, PERKS } from '../constants/game-config';
 
 // 共有パラメータ
 export interface ShareParams {
@@ -20,11 +19,6 @@ const STYLE_CODES: Record<string, string> = {
   reversal: 'Re',
 };
 
-// 逆引きスタイルコード
-const STYLE_FROM_CODE: Record<string, string> = Object.fromEntries(
-  Object.entries(STYLE_CODES).map(([k, v]) => [v, k]),
-);
-
 // パークIDの短縮コード
 const PERK_CODES: Record<string, string> = {
   vis_up: 'Vu',
@@ -40,11 +34,6 @@ const PERK_CODES: Record<string, string> = {
   blind_any: 'Ba',
   narrow: 'Nw',
 };
-
-// 逆引きパークコード
-const PERK_FROM_CODE: Record<string, string> = Object.fromEntries(
-  Object.entries(PERK_CODES).map(([k, v]) => [v, k]),
-);
 
 /**
  * 共有URLを生成
@@ -104,40 +93,4 @@ export function encodeBuild(styles: string[], perks: PerkDef[]): string {
     .join('.');
 
   return `s:${styleCode}_p:${perkCode}`;
-}
-
-/**
- * ビルドコードを表示用に復元
- */
-export function decodeBuild(code: string): { styles: string[]; perks: string[] } {
-  const result = { styles: [] as string[], perks: [] as string[] };
-
-  try {
-    const parts = code.split('_');
-    for (const part of parts) {
-      if (part.startsWith('s:')) {
-        const codes = part.slice(2).split('.');
-        result.styles = codes
-          .map(c => {
-            const id = STYLE_FROM_CODE[c];
-            return id ? (STY[id]?.nm ?? id) : c;
-          });
-      } else if (part.startsWith('p:')) {
-        const codes = part.slice(2).split('.').filter(Boolean);
-        result.perks = codes
-          .map(c => {
-            const id = PERK_FROM_CODE[c];
-            if (id) {
-              const perk = PERKS.find(p => p.id === id);
-              return perk?.nm ?? id;
-            }
-            return c;
-          });
-      }
-    }
-  } catch {
-    // パース失敗時は空を返す
-  }
-
-  return result;
 }

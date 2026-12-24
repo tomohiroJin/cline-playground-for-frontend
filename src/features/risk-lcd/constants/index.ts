@@ -1,6 +1,5 @@
 export {
   ROWS,
-  LANE_COUNT,
   LANES,
   LANE_LABELS,
   SAVE_KEY,

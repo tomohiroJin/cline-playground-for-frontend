@@ -1,4 +1,4 @@
-import { encodeShareUrl, decodeShareUrl, encodeBuild, decodeBuild } from './share';
+import { encodeShareUrl, decodeShareUrl, encodeBuild } from './share';
 import { PERKS } from '../constants/game-config';
 
 describe('encodeShareUrl / decodeShareUrl', () => {
@@ -51,17 +51,12 @@ describe('encodeShareUrl / decodeShareUrl', () => {
   });
 });
 
-describe('encodeBuild / decodeBuild', () => {
-  it('ビルドコードの往復テスト', () => {
+describe('encodeBuild', () => {
+  it('スタイルとパークを短縮コードに変換する', () => {
     const gamble = PERKS.find(p => p.id === 'gamble')!;
     const speedScore = PERKS.find(p => p.id === 'speed_score')!;
     const code = encodeBuild(['highrisk'], [gamble, speedScore]);
     expect(code).toBe('s:HR_p:Gk.Ss');
-
-    const decoded = decodeBuild(code);
-    expect(decoded.styles).toContain('ハイリスク信者');
-    expect(decoded.perks).toContain('ギャンブラー');
-    expect(decoded.perks).toContain('加速報酬');
   });
 
   it('複数スタイルのエンコード', () => {
@@ -73,11 +68,5 @@ describe('encodeBuild / decodeBuild', () => {
   it('パークなしのエンコード', () => {
     const code = encodeBuild(['standard'], []);
     expect(code).toBe('s:St_p:');
-  });
-
-  it('不正なコードでも空配列を返す', () => {
-    const decoded = decodeBuild('invalid');
-    expect(decoded.styles).toEqual([]);
-    expect(decoded.perks).toEqual([]);
   });
 });
