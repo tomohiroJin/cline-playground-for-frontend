@@ -1,4 +1,4 @@
-import { AudioService } from './audio-service';
+import { audioService } from './audio-service';
 import { setupAudioContextMock } from '../test-helpers/audio-mock';
 
 // AudioContext のモック（共通ヘルパー使用）
@@ -8,70 +8,70 @@ beforeAll(() => {
 
 beforeEach(() => {
   // 各テストの前にAudioServiceの状態をリセット
-  AudioService.ctx = null;
-  AudioService.bgmOsc = null;
-  AudioService.bgmGain = null;
-  AudioService.bgmOsc2 = null;
-  AudioService.bgmGain2 = null;
-  AudioService.bgmLfo = null;
-  AudioService.bgmRunning = false;
+  audioService.ctx = null;
+  audioService.bgmOsc = null;
+  audioService.bgmGain = null;
+  audioService.bgmOsc2 = null;
+  audioService.bgmGain2 = null;
+  audioService.bgmLfo = null;
+  audioService.bgmRunning = false;
 });
 
 describe('labyrinth-of-shadows/audio', () => {
   describe('play', () => {
     test('効果音を再生する', () => {
-      AudioService.play('footstep', 0.3);
-      expect(AudioService.ctx).not.toBeNull();
+      audioService.play('footstep', 0.3);
+      expect(audioService.ctx).not.toBeNull();
     });
 
     test('異なる効果音タイプで再生できる', () => {
-      AudioService.play('key', 0.45);
-      AudioService.play('hurt', 0.5);
-      AudioService.play('heal', 0.4);
-      expect(AudioService.ctx).not.toBeNull();
+      audioService.play('key', 0.45);
+      audioService.play('hurt', 0.5);
+      audioService.play('heal', 0.4);
+      expect(audioService.ctx).not.toBeNull();
     });
   });
 
   describe('playSpatial', () => {
     test('空間音響付きで再生する', () => {
-      AudioService.playSpatial('enemy', 0.3, -0.5);
-      expect(AudioService.ctx).not.toBeNull();
+      audioService.playSpatial('enemy', 0.3, -0.5);
+      expect(audioService.ctx).not.toBeNull();
     });
   });
 
   describe('BGM', () => {
     test('BGMを開始できる', () => {
-      AudioService.startBGM();
-      expect(AudioService.bgmRunning).toBe(true);
+      audioService.startBGM();
+      expect(audioService.bgmRunning).toBe(true);
     });
 
     test('BGMを停止できる', () => {
-      AudioService.startBGM();
-      AudioService.stopBGM();
-      expect(AudioService.bgmRunning).toBe(false);
-      expect(AudioService.bgmOsc).toBeNull();
+      audioService.startBGM();
+      audioService.stopBGM();
+      expect(audioService.bgmRunning).toBe(false);
+      expect(audioService.bgmOsc).toBeNull();
     });
 
     test('二重開始を防止する', () => {
-      AudioService.startBGM();
-      const osc = AudioService.bgmOsc;
-      AudioService.startBGM();
-      expect(AudioService.bgmOsc).toBe(osc);
+      audioService.startBGM();
+      const osc = audioService.bgmOsc;
+      audioService.startBGM();
+      expect(audioService.bgmOsc).toBe(osc);
     });
 
     test('BGMが鳴っていないときに危険度を更新しても何も始まらない', () => {
-      AudioService.updateBGM(0.5);
-      expect(AudioService.bgmRunning).toBe(false);
-      expect(AudioService.bgmOsc).toBeNull();
+      audioService.updateBGM(0.5);
+      expect(audioService.bgmRunning).toBe(false);
+      expect(audioService.bgmOsc).toBeNull();
     });
 
     test('BGMの危険度を更新できる', () => {
-      AudioService.startBGM();
+      audioService.startBGM();
       // エラーなく実行されることを確認
-      AudioService.updateBGM(0.5);
-      AudioService.updateBGM(0);
-      AudioService.updateBGM(1);
-      expect(AudioService.bgmRunning).toBe(true);
+      audioService.updateBGM(0.5);
+      audioService.updateBGM(0);
+      audioService.updateBGM(1);
+      expect(audioService.bgmRunning).toBe(true);
     });
   });
 });

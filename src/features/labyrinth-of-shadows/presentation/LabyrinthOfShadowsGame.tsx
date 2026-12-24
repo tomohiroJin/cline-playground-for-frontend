@@ -5,8 +5,8 @@ import { CONFIG } from '../domain/config';
 import { CONTENT } from '../domain/content';
 import type { Difficulty, GameState } from '../domain/types';
 import type { HUDData } from './hud-data';
-import { GameStateFactory } from '../application/entity-factory';
-import { AudioService } from '../infrastructure/audio-service';
+import { gameStateFactory } from '../application/entity-factory';
+import { audioService } from '../infrastructure/audio-service';
 import { TitleScreen } from './components/TitleScreen';
 import { ResultScreen } from './components/ResultScreen';
 import { HUD } from './components/HUD';
@@ -86,12 +86,12 @@ export default function LabyrinthOfShadowsGame() {
   }, []);
 
   // アンマウント時に BGM を確実に停止する（プレイ中のルート離脱対策）
-  useEffect(() => () => AudioService.stopBGM(), []);
+  useEffect(() => () => audioService.stopBGM(), []);
 
   // ゲーム終了処理
   const endGame = useCallback(
     (type: keyof typeof CONTENT.stories) => {
-      AudioService.stopBGM();
+      audioService.stopBGM();
       const g = gameRef.current;
       if (g) {
         setResultData({
@@ -115,9 +115,9 @@ export default function LabyrinthOfShadowsGame() {
   const togglePause = useCallback(() => {
     setPaused(prev => {
       if (!prev) {
-        AudioService.stopBGM();
+        audioService.stopBGM();
       } else {
-        AudioService.startBGM();
+        audioService.startBGM();
       }
       return !prev;
     });
@@ -136,8 +136,8 @@ export default function LabyrinthOfShadowsGame() {
   // ストーリー完了時
   const onStoryDone = useCallback(() => {
     if (storyType === 'intro') {
-      gameRef.current = GameStateFactory.create(diff);
-      AudioService.startBGM(); // 従来 useGameLoop が担っていた BGM 開始を移設
+      gameRef.current = gameStateFactory.create(diff);
+      audioService.startBGM(); // 従来 useGameLoop が担っていた BGM 開始を移設
       setScreen('playing');
     } else setScreen('title');
   }, [storyType, diff]);

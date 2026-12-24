@@ -1,8 +1,8 @@
 import { createGameLogic } from './game-logic';
-import { GameStateFactory } from './entity-factory';
+import { gameStateFactory } from './entity-factory';
 import type { GameState } from '../domain/types';
 import { GAME_BALANCE } from '../domain/constants';
-import { MazeService } from '../domain/services/maze-service';
+import { mazeService } from '../domain/services/maze-service';
 import { createAudioPortStub } from '../test-helpers/audio-port-stub';
 import { GameStateBuilder } from '../test-helpers/game-state-builder';
 
@@ -14,7 +14,7 @@ describe('labyrinth-of-shadows/game-logic', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    state = GameStateFactory.create('EASY');
+    state = gameStateFactory.create('EASY');
   });
 
   describe('updateHiding', () => {
@@ -598,7 +598,7 @@ describe('labyrinth-of-shadows/game-logic', () => {
 
       gameLogic.updateEnemyWithStrategy(s, enemy, 16);
 
-      expect(MazeService.isWalkable(s.maze, enemy.x, enemy.y)).toBe(true);
+      expect(mazeService.isWalkable(s.maze, enemy.x, enemy.y)).toBe(true);
     });
   });
 

@@ -1,5 +1,5 @@
 import { createAdvanceGame, TickInput } from './game-tick';
-import { GameStateFactory } from './entity-factory';
+import { gameStateFactory } from './entity-factory';
 import type { GameState } from '../domain/types';
 import { capEnemySpeed } from './game-logic';
 import { GAME_BALANCE } from '../domain/constants';
@@ -13,7 +13,7 @@ const NO_INPUT: TickInput = {
   left: false, right: false, forward: false, backward: false, hide: false, sprint: false, throwStone: false,
 };
 
-const setup = (): GameState => GameStateFactory.create('EASY');
+const setup = (): GameState => gameStateFactory.create('EASY');
 
 describe('advanceGame', () => {
   test('経過時間 dt だけ残り時間が減る', () => {
@@ -95,7 +95,7 @@ describe('Phase2: 石投げと索敵の統合', () => {
   const idleInput = NO_INPUT;
 
   it('throwStone 入力で石が減り弾が生成される', () => {
-    const g = GameStateFactory.create('NORMAL');
+    const g = gameStateFactory.create('NORMAL');
     const before = g.stones;
     advanceGame(g, 16, { ...idleInput, throwStone: true });
     expect(g.stones).toBe(before - 1);
@@ -112,7 +112,7 @@ describe('Phase2: 石投げと索敵の統合', () => {
   });
 
   it('TickResult は alerts 配列を返す', () => {
-    const g = GameStateFactory.create('NORMAL');
+    const g = gameStateFactory.create('NORMAL');
     const result = advanceGame(g, 16, idleInput);
     expect(Array.isArray(result.alerts)).toBe(true);
   });

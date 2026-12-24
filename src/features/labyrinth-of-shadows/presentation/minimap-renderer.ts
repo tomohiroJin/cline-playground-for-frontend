@@ -18,7 +18,7 @@ export interface MinimapData {
 const CELL = 4;
 
 // ==================== MINIMAP RENDERER ====================
-export const MinimapRenderer = {
+export const minimapRenderer = {
   render(ctx: CanvasRenderingContext2D, data: MinimapData) {
     const { maze, player, exit, items, enemies, keys, reqKeys, explored, time } = data;
     const size = maze.length;

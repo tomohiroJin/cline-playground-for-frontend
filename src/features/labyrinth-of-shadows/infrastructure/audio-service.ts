@@ -2,7 +2,7 @@ import { CONTENT } from '../domain/content';
 import type { SoundName } from '../domain/types';
 
 // ==================== AUDIO SERVICE ====================
-export const AudioService = {
+export const audioService = {
   ctx: null as AudioContext | null,
   bgmOsc: null as OscillatorNode | null,
   bgmGain: null as GainNode | null,

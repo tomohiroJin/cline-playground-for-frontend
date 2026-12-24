@@ -6,7 +6,7 @@ interface MinimapProps {
   size: number;
 }
 
-// Canvas ベースのミニマップ（描画はゲームループ内で MinimapRenderer が担当）
+// Canvas ベースのミニマップ（描画はゲームループ内で minimapRenderer が担当）
 export const Minimap: React.FC<MinimapProps> = ({ canvasRef, size }) => (
   <MinimapContainer>
     <canvas

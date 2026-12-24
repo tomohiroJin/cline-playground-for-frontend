@@ -6,10 +6,10 @@ import type { GameState } from '../../domain/types';
 import type { HUDData } from '../hud-data';
 import { CONTENT } from '../../domain/content';
 import { createAdvanceGame } from '../../application/game-tick';
-import { AudioService } from '../../infrastructure/audio-service';
+import { audioService } from '../../infrastructure/audio-service';
 import { readInput } from '../read-input';
 import { cameraYaw, EYE_HEIGHT } from './geometry';
-import { MinimapRenderer } from '../minimap-renderer';
+import { minimapRenderer } from '../minimap-renderer';
 import { normAngle } from '../../domain/services/geometry';
 import type { AlertMarker } from '../components/EnemyIndicators';
 import { clampPitch, type LookRef } from '../hooks/use-pointer-look';
@@ -30,7 +30,7 @@ export interface GameControllerProps {
   reducedMotion: boolean;
 }
 
-const advanceGame = createAdvanceGame(AudioService);
+const advanceGame = createAdvanceGame(audioService);
 
 /** HUDData の浅い比較（旧描画ループ実装と同一） */
 const hudEqual = (a: HUDData, b: HUDData): boolean =>
@@ -121,10 +121,10 @@ export function GameController(props: GameControllerProps) {
       return;
     }
 
-    // ミニマップ更新（既存 MinimapRenderer をそのまま利用）
+    // ミニマップ更新（既存 minimapRenderer をそのまま利用）
     const minimapCtx = minimapCanvasRef.current?.getContext('2d');
     if (minimapCtx) {
-      MinimapRenderer.render(minimapCtx, {
+      minimapRenderer.render(minimapCtx, {
         maze: g.maze, player: g.player, exit: g.exit, items: g.items, enemies: g.enemies,
         keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, time: g.gTime / 1000,
         enemyReveal: g.enemyRevealTimer > 0,

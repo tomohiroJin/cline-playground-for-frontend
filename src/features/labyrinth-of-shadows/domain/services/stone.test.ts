@@ -4,7 +4,7 @@ import type { GameState } from '../types';
 import type { NoiseSource } from './enemy-strategy';
 
 // 横一直線の通路（y=1）
-const maze = [
+const TEST_MAZE = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   [1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -12,7 +12,7 @@ const maze = [
 
 const createState = (over: Partial<GameState> = {}): GameState =>
   ({
-    maze,
+    maze: TEST_MAZE,
     player: { x: 1.5, y: 1.5, angle: 0, stamina: 100 }, // +x を向く
     stones: 3,
     stoneProjectiles: [],

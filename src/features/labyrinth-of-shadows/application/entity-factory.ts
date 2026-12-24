@@ -1,11 +1,11 @@
 import { CONFIG } from '../domain/config';
 import type { Difficulty, EntityType, EnemyType, Player, Enemy, Item, Entity, GameState } from '../domain/types';
 import { manhattan } from '../domain/services/geometry';
-import { MazeService } from '../domain/services/maze-service';
+import { mazeService } from '../domain/services/maze-service';
 import { GAME_BALANCE } from '../domain/constants';
 
 // ==================== ENTITY FACTORY ====================
-export const EntityFactory = {
+export const entityFactory = {
   createPlayer: (x: number, y: number): Player => ({
     x: x + 0.5,
     y: y + 0.5,
@@ -33,28 +33,28 @@ export const EntityFactory = {
 };
 
 // ==================== GAME STATE FACTORY ====================
-export const GameStateFactory = {
+export const gameStateFactory = {
   create(difficulty: Difficulty): GameState {
     const cfg = CONFIG.difficulties[difficulty];
     // 通路を2セル幅にする（1セル幅では敵・罠の回避が構造的に不可能なため）。
     // 論理迷路を生成してから均一2倍拡大することで連結性と各種処理の互換を保つ
     const baseMaze = difficulty === 'HARD' && Math.random() < 0.5
-      ? MazeService.createPrim(cfg.size)
-      : MazeService.create(cfg.size);
-    const maze = MazeService.expand(baseMaze, 2);
-    const cells = MazeService.getEmptyCells(maze);
+      ? mazeService.createPrim(cfg.size)
+      : mazeService.create(cfg.size);
+    const maze = mazeService.expand(baseMaze, 2);
+    const cells = mazeService.getEmptyCells(maze);
 
     const playerCell = cells.shift()!;
     const exitCell = cells.pop()!;
 
     // 先にアイテムを配置済みセルとして cells から取り除く
     const items: Item[] = [
-      ...cells.splice(0, cfg.keys).map(c => EntityFactory.createItem(c.x, c.y, 'key')),
-      ...cells.splice(0, cfg.traps).map(c => EntityFactory.createItem(c.x, c.y, 'trap')),
-      ...cells.splice(0, cfg.heals).map(c => EntityFactory.createItem(c.x, c.y, 'heal')),
-      ...cells.splice(0, cfg.speeds).map(c => EntityFactory.createItem(c.x, c.y, 'speed')),
-      ...cells.splice(0, cfg.maps).map(c => EntityFactory.createItem(c.x, c.y, 'map')),
-      ...cells.splice(0, cfg.stonePickups).map(c => EntityFactory.createItem(c.x, c.y, 'stone')),
+      ...cells.splice(0, cfg.keys).map(c => entityFactory.createItem(c.x, c.y, 'key')),
+      ...cells.splice(0, cfg.traps).map(c => entityFactory.createItem(c.x, c.y, 'trap')),
+      ...cells.splice(0, cfg.heals).map(c => entityFactory.createItem(c.x, c.y, 'heal')),
+      ...cells.splice(0, cfg.speeds).map(c => entityFactory.createItem(c.x, c.y, 'speed')),
+      ...cells.splice(0, cfg.maps).map(c => entityFactory.createItem(c.x, c.y, 'map')),
+      ...cells.splice(0, cfg.stonePickups).map(c => entityFactory.createItem(c.x, c.y, 'stone')),
     ];
 
     // アイテム配置済みを除いた残りセルを「プレイヤーから遠い／近い」に分割（互いに素）。
@@ -76,7 +76,7 @@ export const GameStateFactory = {
 
     const enemies: Enemy[] = enemyTypes.map((type, i) => {
       const c = farCells.shift() || nearCells.shift();
-      return c ? EntityFactory.createEnemy(c.x, c.y, i, type) : null;
+      return c ? entityFactory.createEnemy(c.x, c.y, i, type) : null;
     }).filter((e): e is Enemy => e !== null);
 
     return {
@@ -84,8 +84,8 @@ export const GameStateFactory = {
       items,
       enemies,
       difficulty,
-      player: EntityFactory.createPlayer(playerCell.x, playerCell.y),
-      exit: EntityFactory.createExit(exitCell.x, exitCell.y),
+      player: entityFactory.createPlayer(playerCell.x, playerCell.y),
+      exit: entityFactory.createExit(exitCell.x, exitCell.y),
       keys: 0,
       reqKeys: cfg.keys,
       time: cfg.time * 1000,

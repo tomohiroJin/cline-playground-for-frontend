@@ -3,7 +3,7 @@ import { CONTENT } from '../domain/content';
 import type { GameState, Enemy, EnemyAlert } from '../domain/types';
 import { normAngle } from '../domain/services/geometry';
 import { clamp, distance } from '../../../shared/utils/math-utils';
-import { MazeService } from '../domain/services/maze-service';
+import { mazeService } from '../domain/services/maze-service';
 import type { AudioPort } from './ports/audio-port';
 import { GAME_BALANCE } from '../domain/constants';
 import { isPlayerNearItem, isPlayerNearExit, isPlayerCollidingEnemy } from '../domain/services/collision';
@@ -80,9 +80,9 @@ export const createGameLogic = (audioService: AudioPort) => ({
       moved = true;
     }
 
-    if (MazeService.isWalkable(g.maze, g.player.x + dx + (dx > 0 ? radius : -radius), g.player.y))
+    if (mazeService.isWalkable(g.maze, g.player.x + dx + (dx > 0 ? radius : -radius), g.player.y))
       g.player.x += dx;
-    if (MazeService.isWalkable(g.maze, g.player.x, g.player.y + dy + (dy > 0 ? radius : -radius)))
+    if (mazeService.isWalkable(g.maze, g.player.x, g.player.y + dy + (dy > 0 ? radius : -radius)))
       g.player.y += dy;
 
     this.updateExplored(g);

@@ -3,7 +3,7 @@
  * 投擲・飛行・着地（音源の発生）を扱う。敵の反応は enemy-strategy 側の noise 処理が担う
  */
 import type { GameState } from '../types';
-import { MazeService } from './maze-service';
+import { mazeService } from './maze-service';
 import { GAME_BALANCE } from '../constants';
 import type { NoiseSource } from './enemy-strategy';
 
@@ -37,7 +37,7 @@ export const updateStoneProjectiles = (
     const nx = p.x + p.dirX * step;
     const ny = p.y + p.dirY * step;
     p.traveled += step;
-    if (!MazeService.isWalkable(g.maze, nx, ny) || p.traveled >= THROW_RANGE) {
+    if (!mazeService.isWalkable(g.maze, nx, ny) || p.traveled >= THROW_RANGE) {
       noise = { x: p.x, y: p.y, radius: NOISE_RADIUS }; // 壁にめり込まず手前で着地
       return false;
     }

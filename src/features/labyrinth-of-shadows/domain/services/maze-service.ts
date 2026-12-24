@@ -1,7 +1,7 @@
 import { distance } from '../../../../shared/utils/math-utils';
 
 // ==================== MAZE SERVICE ====================
-export const MazeService = {
+export const mazeService = {
   // 再帰的彫刻アルゴリズムで迷路生成
   create(size: number) {
     const maze = Array.from({ length: size }, () => Array(size).fill(1));

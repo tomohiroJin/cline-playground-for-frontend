@@ -2,7 +2,7 @@
  * 視線判定サービス
  * 敵の「視野角コーン＋壁遮蔽」による発見判定を純粋関数で提供する
  */
-import { MazeService } from './maze-service';
+import { mazeService } from './maze-service';
 import { normAngle } from './geometry';
 import { distance } from '../../../../shared/utils/math-utils';
 
@@ -22,14 +22,14 @@ export interface CanSeePlayerParams {
   readonly fovAngle: number;
 }
 
-/** 2点間に壁がないか判定する。MazeService の実装に委譲 */
+/** 2点間に壁がないか判定する。mazeService の実装に委譲 */
 export const hasLineOfSight = (
   maze: number[][],
   x1: number,
   y1: number,
   x2: number,
   y2: number
-): boolean => MazeService.hasLineOfSight(maze, x1, y1, x2, y2);
+): boolean => mazeService.hasLineOfSight(maze, x1, y1, x2, y2);
 
 /** 対象が視野角コーン内にいるか */
 export const isInFieldOfView = (

@@ -1,4 +1,4 @@
-import { MinimapRenderer, MinimapData } from './minimap-renderer';
+import { minimapRenderer, MinimapData } from './minimap-renderer';
 import { GameStateBuilder } from '../test-helpers/game-state-builder';
 
 /** arc 呼び出し座標を記録する CanvasRenderingContext2D スタブ */
@@ -24,23 +24,23 @@ const makeData = (overrides: Partial<MinimapData>): MinimapData => {
   };
 };
 
-describe('MinimapRenderer 敵表示', () => {
+describe('minimapRenderer 敵表示', () => {
   test('通常時: 未探索セルの敵は描画されない', () => {
     const { ctx, arcs } = createCtxStub();
-    MinimapRenderer.render(ctx, makeData({ enemyReveal: false }));
+    minimapRenderer.render(ctx, makeData({ enemyReveal: false }));
     // プレイヤー分の arc のみ（敵の arc = 5.5*CELL(4) = 22 が存在しない）
     expect(arcs.some(a => a.x === 22 && a.y === 22)).toBe(false);
   });
 
   test('地図効果中: 未探索セルの敵も描画される', () => {
     const { ctx, arcs } = createCtxStub();
-    MinimapRenderer.render(ctx, makeData({ enemyReveal: true }));
+    minimapRenderer.render(ctx, makeData({ enemyReveal: true }));
     expect(arcs.some(a => a.x === 22 && a.y === 22)).toBe(true);
   });
 
   test('通常時でも探索済みセルの敵は描画される', () => {
     const { ctx, arcs } = createCtxStub();
-    MinimapRenderer.render(ctx, makeData({ enemyReveal: false, explored: { '5,5': true } }));
+    minimapRenderer.render(ctx, makeData({ enemyReveal: false, explored: { '5,5': true } }));
     expect(arcs.some(a => a.x === 22 && a.y === 22)).toBe(true);
   });
 });

@@ -1,14 +1,14 @@
 import { hasLineOfSight, isInFieldOfView, canSeePlayer } from './vision';
 
 // 5x5 迷路: 外周は壁(1)、内側は通路(0)。中央 (2,2) にだけ壁を置いた盤面も用意
-const openMaze = [
+const OPEN_MAZE = [
   [1, 1, 1, 1, 1],
   [1, 0, 0, 0, 1],
   [1, 0, 0, 0, 1],
   [1, 0, 0, 0, 1],
   [1, 1, 1, 1, 1],
 ];
-const blockedMaze = [
+const BLOCKED_MAZE = [
   [1, 1, 1, 1, 1],
   [1, 0, 0, 0, 1],
   [1, 0, 1, 0, 1],
@@ -18,16 +18,16 @@ const blockedMaze = [
 
 describe('hasLineOfSight', () => {
   it('遮蔽物のない直線上は見通せる', () => {
-    expect(hasLineOfSight(openMaze, 1.5, 1.5, 3.5, 1.5)).toBe(true);
+    expect(hasLineOfSight(OPEN_MAZE, 1.5, 1.5, 3.5, 1.5)).toBe(true);
   });
 
   it('間に壁セルがあると見通せない', () => {
     // (1.5,2.5) → (3.5,2.5) は中央の壁 (2,2) を横切る
-    expect(hasLineOfSight(blockedMaze, 1.5, 2.5, 3.5, 2.5)).toBe(false);
+    expect(hasLineOfSight(BLOCKED_MAZE, 1.5, 2.5, 3.5, 2.5)).toBe(false);
   });
 
   it('同一セル内は常に見通せる', () => {
-    expect(hasLineOfSight(blockedMaze, 1.2, 1.2, 1.8, 1.8)).toBe(true);
+    expect(hasLineOfSight(BLOCKED_MAZE, 1.2, 1.2, 1.8, 1.8)).toBe(true);
   });
 });
 
@@ -55,7 +55,7 @@ describe('isInFieldOfView', () => {
 
 describe('canSeePlayer', () => {
   const base = {
-    maze: openMaze,
+    maze: OPEN_MAZE,
     enemyX: 1.5,
     enemyY: 1.5,
     enemyDir: 0, // +x を向く
@@ -80,7 +80,7 @@ describe('canSeePlayer', () => {
 
   it('壁越しには見えない', () => {
     expect(
-      canSeePlayer({ ...base, maze: blockedMaze, enemyY: 2.5, playerY: 2.5 })
+      canSeePlayer({ ...base, maze: BLOCKED_MAZE, enemyY: 2.5, playerY: 2.5 })
     ).toBe(false);
   });
 

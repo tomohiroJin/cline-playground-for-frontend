@@ -99,7 +99,7 @@ describe('domain/services/enemy-strategy', () => {
 });
 
 // 7x7 の十字通路迷路: 中央行・中央列が通路
-const maze = [
+const TEST_MAZE = [
   [1, 1, 1, 1, 1, 1, 1],
   [1, 1, 1, 0, 1, 1, 1],
   [1, 1, 1, 0, 1, 1, 1],
@@ -121,7 +121,7 @@ const baseParams = (e: Enemy, over: Record<string, unknown> = {}) => ({
   enemy: e,
   playerX: 5.5, playerY: 3.5,
   isPlayerHiding: false,
-  maze,
+  maze: TEST_MAZE,
   enemySpeed: 0.002,
   dt: 16,
   gameTime: 1000,
