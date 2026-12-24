@@ -45,12 +45,6 @@ describe('新規アニメーション定義', () => {
     expect(animations.grayOut).toBeDefined();
   });
 
-  it('バウンスとシェイクアニメーションがエクスポートされる', async () => {
-    const animations = await import('../presentation/styles/animations');
-    expect(animations.bounceIn).toBeDefined();
-    expect(animations.shakeX).toBeDefined();
-  });
-
   it('フロートアップアニメーションがエクスポートされる', async () => {
     const animations = await import('../presentation/styles/animations');
     expect(animations.floatUp).toBeDefined();
@@ -73,12 +67,6 @@ describe('新規アニメーション定義', () => {
   it('吹き出しアニメーションがエクスポートされる', async () => {
     const animations = await import('../presentation/styles/animations');
     expect(animations.bubbleFadeIn).toBeDefined();
-    expect(animations.bubbleFadeOut).toBeDefined();
-  });
-
-  it('タイプライターカーソルがエクスポートされる', async () => {
-    const animations = await import('../presentation/styles/animations');
-    expect(animations.typewriterCursor).toBeDefined();
   });
 });
 

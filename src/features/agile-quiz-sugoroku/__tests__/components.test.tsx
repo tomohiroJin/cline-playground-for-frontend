@@ -562,7 +562,6 @@ describe('styles re-export', () => {
     expect(animations.shake).toBeDefined();
     expect(animations.fadeSlideIn).toBeDefined();
     expect(animations.floatY).toBeDefined();
-    expect(animations.comboGlow).toBeDefined();
     expect(animations.popIn).toBeDefined();
     expect(animations.titleGlow).toBeDefined();
     expect(animations.gradeReveal).toBeDefined();
@@ -583,7 +582,6 @@ describe('styles re-export', () => {
 
   it('layout モジュールからレイアウトコンポーネントがエクスポートされる', async () => {
     const layout = await import('../presentation/styles/layout');
-    expect(layout.TimelineContainer).toBeDefined();
     expect(layout.TimerContainer).toBeDefined();
     expect(layout.TitleGlow).toBeDefined();
     expect(layout.SprintNumber).toBeDefined();
@@ -619,7 +617,7 @@ describe('styles re-export', () => {
     // 共通
     expect(styles.PageWrapper).toBeDefined();
     // レイアウト
-    expect(styles.TimelineContainer).toBeDefined();
+    expect(styles.TimerContainer).toBeDefined();
     // クイズ
     expect(styles.OptionButton).toBeDefined();
     // リザルト

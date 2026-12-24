@@ -6,7 +6,6 @@
 
 export type {
   GamePhase,
-  EventId,
   GameEvent,
   CategoryStats,
   GameStats,
@@ -23,7 +22,6 @@ export type {
   AnswerResult,
   AnswerResultWithDetail,
   TagStats,
-  ExplanationMap,
 } from './quiz-types';
 
 export type {
@@ -50,7 +48,6 @@ export type {
   RadarDataPoint,
   Difficulty,
   DifficultyConfig,
-  ChallengeResult,
 } from './scoring-types';
 
 export type { AppSettings } from './app-settings-types';

@@ -207,12 +207,6 @@ export const BannerMessage = styled.div`
   font-size: 16px;
 `;
 
-export const BannerSub = styled.div`
-  font-size: 13px;
-  margin-top: 6px;
-  opacity: 0.85;
-`;
-
 /* ================================
    チャレンジモード ヘッダー
    ================================ */

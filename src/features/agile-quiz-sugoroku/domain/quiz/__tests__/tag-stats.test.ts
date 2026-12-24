@@ -2,7 +2,7 @@
  * ジャンル別統計ユーティリティテスト
  */
 import { TagStats } from '../../types';
-import { computeTagStatEntries, getWeakGenres, getWeakGenreIds, getTagColor } from '../tag-stats';
+import { computeTagStatEntries, getWeakGenres, getTagColor } from '../tag-stats';
 
 describe('tag-stats', () => {
   const sampleStats: TagStats = {
@@ -102,18 +102,6 @@ describe('tag-stats', () => {
 
       // Act & Assert
       expect(getWeakGenres(goodStats)).toEqual([]);
-    });
-  });
-
-  describe('getWeakGenreIds', () => {
-    it('苦手ジャンルIDの配列を返す', () => {
-      // Arrange & Act
-      const ids = getWeakGenreIds(sampleStats);
-
-      // Assert
-      expect(ids).toContain('testing');
-      expect(ids).toContain('incident');
-      expect(ids).not.toContain('scrum');
     });
   });
 });

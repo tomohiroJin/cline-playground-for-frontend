@@ -43,11 +43,6 @@ export const floatY = keyframes`
   }
 `;
 
-export const comboGlow = keyframes`
-  0%, 100% { text-shadow: 0 0 4px ${COLORS.orange}44; }
-  50% { text-shadow: 0 0 16px ${COLORS.orange}aa; }
-`;
-
 export const popIn = keyframes`
   from {
     transform: scale(0);
@@ -114,22 +109,6 @@ export const grayOut = keyframes`
   to { opacity: 0.3; }
 `;
 
-// バウンスイン
-export const bounceIn = keyframes`
-  0% { transform: scale(0.8); opacity: 0; }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); opacity: 1; }
-`;
-
-// 横方向シェイク（不正解用、既存のshakeより大きい）
-export const shakeX = keyframes`
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(4px); }
-`;
-
 // 上方向フロート（スコア表示用）
 export const floatUp = keyframes`
   0% { transform: translateY(0); opacity: 1; }
@@ -175,19 +154,8 @@ export const emergencyBlink = keyframes`
   50% { opacity: 0.4; }
 `;
 
-// 吹き出しフェードイン/アウト
+// 吹き出しフェードイン
 export const bubbleFadeIn = keyframes`
   0% { opacity: 0; transform: translateY(8px) scale(0.9); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
-`;
-
-export const bubbleFadeOut = keyframes`
-  0% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0; transform: translateY(-8px) scale(0.9); }
-`;
-
-// タイプライター風カーソル
-export const typewriterCursor = keyframes`
-  0%, 100% { border-color: transparent; }
-  50% { border-color: ${COLORS.green}; }
 `;

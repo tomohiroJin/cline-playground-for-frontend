@@ -5,14 +5,11 @@ import {
   REACTION_COMMENTS,
   QUIZ_CHARACTERS,
   getRandomReaction,
-  getRandomCharacter,
   getHintForTags,
-  getExpertCharacterForTags,
   CHARACTER_TAG_MAP,
   HINT_COMMENTS,
   ReactionSituation,
   CharacterComment,
-  QuizCharacter,
 } from '../domain/narrative/character-reactions';
 
 /** すべてのリアクション状況 */
@@ -135,7 +132,7 @@ describe('Agile Quiz Sugoroku - キャラクターリアクション', () => {
     });
   });
 
-  // ── CHARACTER_TAG_MAP / getExpertCharacterForTags ────────
+  // ── CHARACTER_TAG_MAP ────────
 
   describe('CHARACTER_TAG_MAP', () => {
     it('3キャラ分のタグマッピングが定義されている', () => {
@@ -149,28 +146,6 @@ describe('Agile Quiz Sugoroku - キャラクターリアクション', () => {
       QUIZ_CHARACTER_IDS.forEach((id) => {
         expect(CHARACTER_TAG_MAP[id].length).toBeGreaterThanOrEqual(3);
       });
-    });
-  });
-
-  describe('getExpertCharacterForTags', () => {
-    it('ネコの得意タグに対して neko を返す', () => {
-      expect(getExpertCharacterForTags(['design-principles'])).toBe('neko');
-      expect(getExpertCharacterForTags(['programming'])).toBe('neko');
-    });
-
-    it('イヌの得意タグに対して inu を返す', () => {
-      expect(getExpertCharacterForTags(['scrum'])).toBe('inu');
-      expect(getExpertCharacterForTags(['backlog'])).toBe('inu');
-    });
-
-    it('ウサギの得意タグに対して usagi を返す', () => {
-      expect(getExpertCharacterForTags(['testing'])).toBe('usagi');
-      expect(getExpertCharacterForTags(['ci-cd'])).toBe('usagi');
-    });
-
-    it('どのキャラにもマッチしないタグの場合 undefined を返す', () => {
-      expect(getExpertCharacterForTags(['data-structures'])).toBeUndefined();
-      expect(getExpertCharacterForTags([])).toBeUndefined();
     });
   });
 
@@ -224,27 +199,6 @@ describe('Agile Quiz Sugoroku - キャラクターリアクション', () => {
 
       expect(result.characterId).toBeDefined();
       expect(result.text.length).toBeGreaterThan(0);
-    });
-  });
-
-  // ── getRandomCharacter ─────────────────────────────────
-
-  describe('getRandomCharacter', () => {
-    it('3体のいずれかを返す', () => {
-      const result: QuizCharacter = getRandomCharacter();
-
-      expect(QUIZ_CHARACTER_IDS).toContain(result.id);
-    });
-
-    it('返されるキャラクターが QUIZ_CHARACTERS に含まれている', () => {
-      const result = getRandomCharacter();
-
-      const matchingCharacter = QUIZ_CHARACTERS.find(
-        (c) => c.id === result.id
-      );
-      expect(matchingCharacter).toBeDefined();
-      expect(matchingCharacter?.name).toBe(result.name);
-      expect(matchingCharacter?.emoji).toBe(result.emoji);
     });
   });
 });

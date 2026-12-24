@@ -19,7 +19,6 @@ export {
   getTagColor,
   computeTagStatEntries,
   getWeakGenres,
-  getWeakGenreIds,
 } from './tag-stats';
 export type { TagStatEntry } from './tag-stats';
 export {

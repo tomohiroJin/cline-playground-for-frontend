@@ -41,18 +41,3 @@ export function createDefaultAudioActions(): AudioActions {
     onInit: initAudio,
   };
 }
-
-/** テスト用の無音アクション */
-export function createSilentAudioActions(): AudioActions {
-  return {
-    onCorrectAnswer: () => {},
-    onIncorrectAnswer: () => {},
-    onTick: () => {},
-    onCombo: () => {},
-    onStart: () => {},
-    onResult: () => {},
-    onBgmStart: () => {},
-    onBgmStop: () => {},
-    onInit: () => {},
-  };
-}

@@ -26,7 +26,18 @@ jest.mock('tone', () => ({
 }));
 
 import * as Tone from 'tone';
-import { setSoundEnabled, isSoundEnabled, initAudio, playSfxCorrect } from '../infrastructure/audio/sound';
+import {
+  setSoundEnabled,
+  isSoundEnabled,
+  initAudio,
+  playBgm,
+  playSfxCombo,
+  playSfxCorrect,
+  playSfxIncorrect,
+  playSfxResult,
+  playSfxStart,
+  playSfxTick,
+} from '../infrastructure/audio/sound';
 
 describe('sound mute gate', () => {
   afterEach(() => setSoundEnabled(true)); // 後始末
@@ -40,6 +51,20 @@ describe('sound mute gate', () => {
     expect(isSoundEnabled()).toBe(false);
     setSoundEnabled(true);
     expect(isSoundEnabled()).toBe(true);
+  });
+
+  it.each([
+    ['playBgm', playBgm],
+    ['playSfxCombo', playSfxCombo],
+    ['playSfxCorrect', playSfxCorrect],
+    ['playSfxIncorrect', playSfxIncorrect],
+    ['playSfxResult', playSfxResult],
+    ['playSfxStart', playSfxStart],
+    ['playSfxTick', playSfxTick],
+  ])('%s が初期化前でもエラーにならず、何も鳴らさない', (_name, play) => {
+    expect(() => play()).not.toThrow();
+    expect(Tone.Synth).not.toHaveBeenCalled();
+    expect(Tone.Loop).not.toHaveBeenCalled();
   });
 
   describe('ミュートゲートの実効性', () => {

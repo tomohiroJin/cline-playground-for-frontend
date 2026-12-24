@@ -59,8 +59,3 @@ export function computeTagStatEntries(tagStats: TagStats): TagStatEntry[] {
 export function getWeakGenres(tagStats: TagStats): TagStatEntry[] {
   return computeTagStatEntries(tagStats).filter((e) => e.strength === 'weak');
 }
-
-/** 苦手ジャンルIDの配列を返す */
-export function getWeakGenreIds(tagStats: TagStats): string[] {
-  return getWeakGenres(tagStats).map((e) => e.tagId);
-}
