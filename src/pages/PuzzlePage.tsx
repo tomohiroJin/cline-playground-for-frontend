@@ -6,9 +6,11 @@ import {
   InstructionsList,
 } from './PuzzlePage.styles';
 import ClearHistoryList from '../components/molecules/ClearHistoryList';
-import { getClearHistory, ClearHistory, migrateClearHistory } from '../utils/storage-utils';
+import { getClearHistory, ClearHistory } from '../infrastructure/storage/clear-history-store';
+import { migrateClearHistory } from '../infrastructure/storage/migrate-clear-history';
 import { PuzzleRecord } from '../types/puzzle';
-import { SetupSectionComponent, GameSectionComponent } from '../components/PuzzleSections';
+import { SetupSectionComponent } from '../components/SetupSection';
+import { GameSectionComponent } from '../components/GameSection';
 import { useGameFlow } from '../presentation/hooks/useGameFlow';
 import { LocalPuzzleRecordStorage } from '../infrastructure/storage/puzzle-records-store';
 import { LocalTotalClearsStorage } from '../infrastructure/storage/total-clears-store';
@@ -18,7 +20,7 @@ import { themes } from '../data/themes';
 import { PuzzleRecordStorage, TotalClearsStorage } from '../application/ports/storage-port';
 import { selectDailyPuzzle } from '../application/use-cases/select-daily-puzzle';
 import { dateStringToSeed } from '../domain/puzzle/value-objects/seed';
-import { getImageSize } from '../utils/puzzle-utils';
+import { getImageSize } from '../infrastructure/image/get-image-size';
 import { evaluateChallenge } from '../domain/puzzle/services/challenge-evaluator';
 
 /** デフォルトのストレージインスタンス（コンポーネント外で生成してリレンダリングを防ぐ） */

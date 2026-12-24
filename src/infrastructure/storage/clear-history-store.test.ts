@@ -1,12 +1,11 @@
 import {
-  extractImageName,
   addClearHistory,
   getClearHistory,
   saveClearHistory,
   ClearHistory,
-  migrateClearHistory,
-} from './storage-utils';
-import { PuzzleRecord } from '../types/puzzle';
+} from './clear-history-store';
+import { migrateClearHistory } from './migrate-clear-history';
+import { PuzzleRecord } from '../../types/puzzle';
 
 // モックのlocalStorage
 const localStorageMock = (() => {
@@ -29,26 +28,11 @@ Object.defineProperty(window, 'localStorage', {
   value: localStorageMock,
 });
 
-describe('storage-utils', () => {
+describe('クリア履歴の保存と移行', () => {
   beforeEach(() => {
     // 各テスト前にlocalStorageをクリア
     localStorageMock.clear();
     jest.clearAllMocks();
-  });
-
-  describe('extractImageName', () => {
-    it('ファイルパスからファイル名を抽出する', () => {
-      const filePath = '/images/default/sunset_candy_shop.webp';
-      expect(extractImageName(filePath)).toBe('sunset_candy_shop');
-    });
-
-    it('空の文字列の場合は「Unknown」を返す', () => {
-      expect(extractImageName('')).toBe('Unknown');
-    });
-
-    it('undefinedの場合は「Unknown」を返す', () => {
-      expect(extractImageName(undefined as unknown as string)).toBe('Unknown');
-    });
   });
 
   describe('getClearHistory', () => {

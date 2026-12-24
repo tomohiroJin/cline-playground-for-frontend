@@ -17,7 +17,7 @@ import PuzzlePiece from '../molecules/PuzzlePiece';
 import { formatElapsedTime } from '../../shared/utils/format';
 import { useCompletionOverlay } from '../../presentation/hooks/useCompletionOverlay';
 import { useVideoPlayback } from '../../presentation/hooks/useVideoPlayback';
-import { addClearHistory } from '../../utils/storage/clearHistory';
+import { addClearHistory } from '../../infrastructure/storage/clear-history-store';
 import { extractImageName } from '../../shared/utils/image-utils';
 import ResultScreen from '../molecules/ResultScreen';
 import { useSwipe } from '../../presentation/hooks/useSwipe';

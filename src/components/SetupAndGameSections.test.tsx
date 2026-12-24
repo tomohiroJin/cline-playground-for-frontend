@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { SetupSectionComponent, GameSectionComponent } from './PuzzleSections';
+import { GameSectionComponent } from './GameSection';
+import { SetupSectionComponent } from './SetupSection';
 import { PuzzlePiece } from '../types/puzzle';
 
 describe('SetupSectionComponent', () => {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ClearHistoryList from './ClearHistoryList';
-import { ClearHistory } from '../../utils/storage/clearHistory';
+import { ClearHistory } from '../../infrastructure/storage/clear-history-store';
 import { PuzzleRecord } from '../../types/puzzle';
 
 // formatElapsedTimeをモック

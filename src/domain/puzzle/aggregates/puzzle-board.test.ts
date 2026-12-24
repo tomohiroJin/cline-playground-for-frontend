@@ -91,6 +91,31 @@ describe('PuzzleBoard 集約', () => {
     });
   });
 
+  describe('空きピースの扱い', () => {
+    /** 指定したピースだけを正解でない位置に置いたボードを作る */
+    const boardWithMisplaced = (pieceId: number): PuzzleBoardState => {
+      const board = createPuzzleBoard(2);
+      return {
+        ...board,
+        pieces: board.pieces.map((piece) =>
+          piece.id === pieceId ? { ...piece, currentPosition: { row: 9, col: 9 } } : piece
+        ),
+      };
+    };
+
+    it('空きピースだけが正解位置に無くても完成とみなし、正解率は 100', () => {
+      const board = boardWithMisplaced(3);
+      expect(isCompleted(board)).toBe(true);
+      expect(calculateCorrectRate(board)).toBe(100);
+    });
+
+    it('空きピースが正解位置にあっても、ほかのピースがずれていれば未完成', () => {
+      const board = boardWithMisplaced(0);
+      expect(isCompleted(board)).toBe(false);
+      expect(calculateCorrectRate(board)).toBe(67);
+    });
+  });
+
   describe('calculateCorrectRate', () => {
     it('全ピースが正解位置の場合100を返す', () => {
       const board = createPuzzleBoard(2);

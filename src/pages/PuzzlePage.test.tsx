@@ -2,10 +2,11 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Provider } from 'jotai';
 import PuzzlePage from './PuzzlePage';
-import { getClearHistory } from '../utils/storage-utils';
+import { getClearHistory } from '../infrastructure/storage/clear-history-store';
 
 // モックの設定
-jest.mock('../utils/storage-utils');
+jest.mock('../infrastructure/storage/clear-history-store');
+jest.mock('../infrastructure/storage/migrate-clear-history');
 jest.mock('../infrastructure/storage/puzzle-records-store');
 jest.mock('../infrastructure/storage/total-clears-store');
 jest.mock('../components/TitleScreen', () => {
@@ -25,8 +26,10 @@ jest.mock('../components/TitleScreen', () => {
     ),
   };
 });
-jest.mock('../components/PuzzleSections', () => ({
+jest.mock('../components/SetupSection', () => ({
   SetupSectionComponent: () => <div data-testid="setup-section">Setup Section</div>,
+}));
+jest.mock('../components/GameSection', () => ({
   GameSectionComponent: () => <div data-testid="game-section">Game Section</div>,
 }));
 jest.mock('../components/molecules/ClearHistoryList', () => {

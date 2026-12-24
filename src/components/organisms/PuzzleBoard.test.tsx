@@ -3,14 +3,14 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import PuzzleBoard from './PuzzleBoard';
 import { useCompletionOverlay } from '../../presentation/hooks/useCompletionOverlay';
 import { useVideoPlayback } from '../../presentation/hooks/useVideoPlayback';
-import { addClearHistory } from '../../utils/storage/clearHistory';
+import { addClearHistory } from '../../infrastructure/storage/clear-history-store';
 import { extractImageName } from '../../shared/utils/image-utils';
 import { PuzzlePiece } from '../../types/puzzle';
 
 // モックの設定
 jest.mock('../../presentation/hooks/useCompletionOverlay');
 jest.mock('../../presentation/hooks/useVideoPlayback');
-jest.mock('../../utils/storage/clearHistory');
+jest.mock('../../infrastructure/storage/clear-history-store');
 jest.mock('../../shared/utils/image-utils');
 
 describe('PuzzleBoard', () => {

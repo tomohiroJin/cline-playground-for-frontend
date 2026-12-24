@@ -1,4 +1,4 @@
-import { readLocalStorage, writeLocalStorage } from './localStorage';
+import { readLocalStorage, writeLocalStorage } from './local-storage-adapter';
 
 /**
  * クリア履歴の型定義
