@@ -169,6 +169,40 @@ describe('登録表の差し替え', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  describe('専用フォント', () => {
+    const FONT_URL = 'https://fonts.googleapis.com/css2?family=New+Font&display=swap';
+    const gameWithFont: GameManifest = { ...newGame, font: 'New+Font' };
+    const fontUrls = (): string[] =>
+      Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')).map(
+        (link) => link.href
+      );
+
+    it('manifest に font を書くだけで、注意書きを受諾した後に読み込まれる', async () => {
+      await renderApp([existingGame, gameWithFont], '/new-game');
+      expect(fontUrls()).toEqual([]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+
+      expect(await screen.findByText('新ゲーム画面')).toBeInTheDocument();
+      expect(fontUrls()).toEqual([FONT_URL]);
+    });
+
+    it('末尾にスラッシュが付いた URL でも読み込まれる', async () => {
+      await renderApp([existingGame, gameWithFont], '/new-game/');
+
+      expect(await screen.findByText('新ゲーム画面')).toBeInTheDocument();
+      expect(fontUrls()).toEqual([FONT_URL]);
+    });
+
+    it('font を書いていないゲームでは読み込まれない', async () => {
+      localStorage.setItem('game-notice-accepted:/g1', 'true');
+      await renderApp([existingGame, gameWithFont], '/g1');
+
+      expect(await screen.findByText('ゲーム1画面')).toBeInTheDocument();
+      expect(fontUrls()).toEqual([]);
+    });
+  });
+
   it('App を再描画してもゲーム画面を作り直さない', async () => {
     localStorage.setItem(NOTICE_KEY, 'true');
     const { rerenderApp } = await renderApp([existingGame, newGame], '/new-game');

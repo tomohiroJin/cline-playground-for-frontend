@@ -5,6 +5,7 @@ import { findGameByPath } from '../../shared/game-manifest';
 import { GameNotice } from '../molecules/GameNotice';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { stopAllAudio } from '../../utils/audio-cleanup';
+import { useGameFont } from '../../hooks/useGameFont';
 import { useGameStructuredData } from '../../hooks/useGameStructuredData';
 
 /** localStorage のキー接頭辞 */
@@ -20,13 +21,15 @@ const isE2ETestMode = (): boolean => {
 };
 
 interface GamePageWrapperProps {
+  /** ゲーム専用フォント（manifest の font） */
+  readonly font?: string;
   readonly children: React.ReactNode;
 }
 
 /**
- * ゲームページをラップし、初回アクセス時に注意書きモーダルを表示するコンポーネント
+ * ゲームページをラップし、初回アクセス時の注意書きと専用フォントの読み込みを受け持つコンポーネント
  */
-export const GamePageWrapper: React.FC<GamePageWrapperProps> = ({ children }) => {
+export const GamePageWrapper: React.FC<GamePageWrapperProps> = ({ font, children }) => {
   const { pathname } = useLocation();
   const game = findGameByPath(GAMES, pathname);
 
@@ -40,6 +43,9 @@ export const GamePageWrapper: React.FC<GamePageWrapperProps> = ({ children }) =>
     if (isE2ETestMode()) return true;
     return localStorage.getItem(storageKey) === 'true';
   });
+
+  // 注意書きだけを見て離れる人には読み込ませない
+  useGameFont(isAccepted ? font : undefined);
 
   // ゲームページ離脱時に全音声を停止
   useEffect(() => {
