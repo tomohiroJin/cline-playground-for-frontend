@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import GameListPage from './GameListPage';
+import { GAMES } from '../games';
 
 // useScrollReveal で使用する API のモック
 Object.defineProperty(window, 'matchMedia', {
@@ -43,8 +44,8 @@ describe('GameListPage', () => {
     // TypeWriter コンポーネント経由で表示されるため data-testid で確認
     expect(screen.getByTestId('typewriter')).toBeInTheDocument();
 
-    // プレイボタンが表示されていることを確認 (14ゲーム)
-    expect(screen.getAllByText(/Play Now/)).toHaveLength(14);
+    // プレイボタンが表示されていることを確認 (登録表の全ゲーム)
+    expect(screen.getAllByText(/Play Now/)).toHaveLength(GAMES.length);
   });
 
   it('迷宮の残響カードが表示されること', () => {

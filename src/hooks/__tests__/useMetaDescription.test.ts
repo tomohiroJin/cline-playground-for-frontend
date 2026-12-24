@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { useMetaDescription } from '../useMetaDescription';
+import { GAMES } from '../../games';
 
 // react-router-dom のモック
 const mockPathname = { pathname: '/' };
@@ -11,7 +12,7 @@ jest.mock('react-router-dom', () => ({
 describe('useMetaDescription', () => {
   /** テスト前の元の description */
   const originalDescription =
-    '14種類の無料ブラウザゲームが楽しめるゲームプラットフォーム。パズル、シューティング、RPG、レース、ホラーなど多彩なジャンルを収録。';
+    `${GAMES.length}種類の無料ブラウザゲームが楽しめるゲームプラットフォーム。パズル、シューティング、RPG、レース、ホラーなど多彩なジャンルを収録。`;
 
   /** meta description 要素を取得 */
   const getMetaDescription = (): string | null => {
