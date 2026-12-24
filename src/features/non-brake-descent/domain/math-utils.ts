@@ -13,7 +13,7 @@ const ensureRange = (min: number, max: number): void => {
 };
 
 /** 数学ユーティリティ関数群 */
-export const MathUtils = {
+export const mathUtils = {
   /** 値を指定範囲内にクランプする */
   clamp: (v: number, min: number, max: number): number => {
     ensureFinite(v, 'value');

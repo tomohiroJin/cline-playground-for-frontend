@@ -1,5 +1,5 @@
 import React from 'react';
-import { Config } from '../../domain/config';
+import { CONFIG } from '../../domain/config';
 import { NearMissEffect, Particle, ScorePopup } from '../../domain/types';
 
 // パーティクルの描画コンポーネント
@@ -12,7 +12,7 @@ export const ParticlesRenderer: React.FC<{ particles: Particle[] }> = React.memo
         cy={particle.y}
         r={2.5}
         fill={particle.color}
-        opacity={particle.life / Config.particle.lifetime}
+        opacity={particle.life / CONFIG.particle.lifetime}
       />
     ))}
   </>

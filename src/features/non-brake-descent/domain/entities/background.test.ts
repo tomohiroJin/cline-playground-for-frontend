@@ -1,4 +1,4 @@
-import { Config } from '../config';
+import { CONFIG } from '../config';
 import { createBuilding, createCloud } from './background';
 
 describe('background', () => {
@@ -31,7 +31,7 @@ describe('background', () => {
       const cloud = createCloud();
 
       // Assert
-      expect(cloud.x).toBeGreaterThanOrEqual(Config.screen.width);
+      expect(cloud.x).toBeGreaterThanOrEqual(CONFIG.screen.width);
     });
   });
 

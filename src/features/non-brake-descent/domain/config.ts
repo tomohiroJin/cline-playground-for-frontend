@@ -1,4 +1,4 @@
-export const Config = {
+export const CONFIG = {
   screen: { width: 400, height: 700 },
   player: { width: 24, height: 30, moveMargin: 25 },
   ramp: { height: 55, total: 100, transitionMargin: 30, startOffset: 45 },

@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 
+/** 指定した文字列が続けて入力されたら onMatch を呼ぶフック */
 export const useCheatCode = (code: string, onMatch: () => void): ((key: string) => void) => {
   const buffer = useRef('');
   return useCallback(

@@ -1,4 +1,4 @@
-import { Config } from '../config';
+import { CONFIG } from '../config';
 import { createJetParticle, createNearMissEffect, createParticle, createParticles, createScorePopup } from './particle';
 
 describe('particle', () => {
@@ -27,7 +27,7 @@ describe('particle', () => {
       expect(particle.x).toBe(x);
       expect(particle.y).toBe(y);
       expect(particle.color).toBe(color);
-      expect(particle.life).toBe(Config.particle.lifetime);
+      expect(particle.life).toBe(CONFIG.particle.lifetime);
       expect(typeof particle.vx).toBe('number');
       expect(typeof particle.vy).toBe('number');
     });
@@ -47,7 +47,7 @@ describe('particle', () => {
       const particles = createParticles(10, 20, '#fff');
 
       // Assert
-      expect(particles).toHaveLength(Config.particle.defaultCount);
+      expect(particles).toHaveLength(CONFIG.particle.defaultCount);
       particles.forEach((p) => {
         expect(p.x).toBe(10);
         expect(p.y).toBe(20);

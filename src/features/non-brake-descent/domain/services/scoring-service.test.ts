@@ -1,6 +1,6 @@
-import { ScoringDomain } from './scoring-service';
+import { scoringDomain } from './scoring-service';
 
-describe('ScoringDomain', () => {
+describe('scoringDomain', () => {
   describe('calcRampScore', () => {
     describe('正常系', () => {
       it('コンボが2以上の場合にベーススコアとコンボボーナスが計算される', () => {
@@ -9,7 +9,7 @@ describe('ScoringDomain', () => {
         const combo = 3;
 
         // Act
-        const result = ScoringDomain.calcRampScore(speed, combo);
+        const result = scoringDomain.calcRampScore(speed, combo);
 
         // Assert
         // speed=10 は HIGH ランク、multiplier=3、base = 100 * 3 = 300
@@ -26,7 +26,7 @@ describe('ScoringDomain', () => {
         const combo = 0;
 
         // Act
-        const result = ScoringDomain.calcRampScore(speed, combo);
+        const result = scoringDomain.calcRampScore(speed, combo);
 
         // Assert
         expect(result.base).toBe(300);
@@ -39,7 +39,7 @@ describe('ScoringDomain', () => {
         const combo = 1;
 
         // Act
-        const result = ScoringDomain.calcRampScore(speed, combo);
+        const result = scoringDomain.calcRampScore(speed, combo);
 
         // Assert
         expect(result.base).toBe(300);
@@ -52,7 +52,7 @@ describe('ScoringDomain', () => {
         const combo = 2;
 
         // Act
-        const result = ScoringDomain.calcRampScore(speed, combo);
+        const result = scoringDomain.calcRampScore(speed, combo);
 
         // Assert
         // bonus = floor(300 * (2-1) * 0.5) = floor(150) = 150
@@ -71,7 +71,7 @@ describe('ScoringDomain', () => {
         const timeBonus = 50;
 
         // Act
-        const result = ScoringDomain.calcFinal(score, speedBonus, timeBonus);
+        const result = scoringDomain.calcFinal(score, speedBonus, timeBonus);
 
         // Assert
         expect(result).toBe(1250);
@@ -82,7 +82,7 @@ describe('ScoringDomain', () => {
   describe('getRankData', () => {
     it('高スコアで S ランクを返す', () => {
       // Act
-      const rank = ScoringDomain.getRankData(50000);
+      const rank = scoringDomain.getRankData(50000);
 
       // Assert
       expect(rank.rank).toBe('S');
@@ -90,7 +90,7 @@ describe('ScoringDomain', () => {
 
     it('低スコアで D ランクを返す', () => {
       // Act
-      const rank = ScoringDomain.getRankData(0);
+      const rank = scoringDomain.getRankData(0);
 
       // Assert
       expect(rank.rank).toBe('D');
@@ -98,7 +98,7 @@ describe('ScoringDomain', () => {
 
     it('中間スコアで B ランクを返す', () => {
       // Act
-      const rank = ScoringDomain.getRankData(15000);
+      const rank = scoringDomain.getRankData(15000);
 
       // Assert
       expect(rank.rank).toBe('B');
@@ -108,7 +108,7 @@ describe('ScoringDomain', () => {
   describe('calcTimeBonus', () => {
     it('経過時間が短い場合に高いタイムボーナスを返す', () => {
       // Act
-      const bonus = ScoringDomain.calcTimeBonus(100);
+      const bonus = scoringDomain.calcTimeBonus(100);
 
       // Assert: (300 - 100) * 10 = 2000
       expect(bonus).toBe(2000);
@@ -116,7 +116,7 @@ describe('ScoringDomain', () => {
 
     it('経過時間が最大値を超える場合は 0 を返す', () => {
       // Act
-      const bonus = ScoringDomain.calcTimeBonus(400);
+      const bonus = scoringDomain.calcTimeBonus(400);
 
       // Assert
       expect(bonus).toBe(0);
@@ -124,7 +124,7 @@ describe('ScoringDomain', () => {
 
     it('カスタム最大値を指定できる', () => {
       // Act
-      const bonus = ScoringDomain.calcTimeBonus(50, 100);
+      const bonus = scoringDomain.calcTimeBonus(50, 100);
 
       // Assert: (100 - 50) * 10 = 500
       expect(bonus).toBe(500);

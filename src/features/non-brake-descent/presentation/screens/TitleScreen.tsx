@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { ScreenOverlay } from '../renderers/UiOverlays';
-import { GameState } from '../../domain/constants';
+import { GAME_STATE } from '../../domain/constants';
 import type { ClearAnim } from '../../domain/types';
 
 interface TitleScreenProps {
@@ -19,7 +19,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   isMobile,
 }) => (
   <ScreenOverlay
-    type={GameState.TITLE}
+    type={GAME_STATE.TITLE}
     score={0}
     hiScore={hiScore}
     reachedRamp={1}

@@ -1,14 +1,13 @@
-import { EffectType, GameState, ObstacleType, RampType, SpeedRank } from './constants';
-import { Ranks } from './constants';
+import { EFFECT_TYPE, GAME_STATE, OBSTACLE_TYPE, RAMP_TYPE, RANKS, SPEED_RANK } from './constants';
 
-export type GameStateValue = (typeof GameState)[keyof typeof GameState];
-export type ObstacleTypeValue = (typeof ObstacleType)[keyof typeof ObstacleType];
-export type RampTypeValue = (typeof RampType)[keyof typeof RampType];
-export type SpeedRankValue = (typeof SpeedRank)[keyof typeof SpeedRank];
-export type EffectTypeValue = (typeof EffectType)[keyof typeof EffectType];
+export type GameStateValue = (typeof GAME_STATE)[keyof typeof GAME_STATE];
+export type ObstacleTypeValue = (typeof OBSTACLE_TYPE)[keyof typeof OBSTACLE_TYPE];
+export type RampTypeValue = (typeof RAMP_TYPE)[keyof typeof RAMP_TYPE];
+export type SpeedRankValue = (typeof SPEED_RANK)[keyof typeof SPEED_RANK];
+export type EffectTypeValue = (typeof EFFECT_TYPE)[keyof typeof EFFECT_TYPE];
 export type RampDirection = 1 | -1;
 
-export type RankConfig = (typeof Ranks)[number];
+export type RankConfig = (typeof RANKS)[number];
 
 export type Player = {
   x: number;

@@ -1,8 +1,8 @@
-import { RampGen, ObstacleGen, BackgroundGen } from './generator-service';
-import { Config } from '../config';
-import { ObstacleType, RampType } from '../constants';
+import { rampGen, obstacleGen, backgroundGen } from './generator-service';
+import { CONFIG } from '../config';
+import { OBSTACLE_TYPE, RAMP_TYPE } from '../constants';
 
-describe('ObstacleGen', () => {
+describe('obstacleGen', () => {
   let randomSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -20,11 +20,11 @@ describe('ObstacleGen', () => {
         randomSpy.mockReturnValue(0.05);
 
         // Act
-        const obstacle = ObstacleGen.generate(0.5);
+        const obstacle = obstacleGen.generate(0.5);
 
         // Assert
         expect(obstacle).toBeDefined();
-        expect(obstacle!.t).toBe(ObstacleType.HOLE_S);
+        expect(obstacle!.t).toBe(OBSTACLE_TYPE.HOLE_S);
         expect(obstacle!.pos).toBe(0.5);
         expect(obstacle!.passed).toBe(false);
       });
@@ -34,7 +34,7 @@ describe('ObstacleGen', () => {
         randomSpy.mockReturnValue(0.9);
 
         // Act
-        const obstacle = ObstacleGen.generate(0.3);
+        const obstacle = obstacleGen.generate(0.3);
 
         // Assert
         expect(obstacle).toBeUndefined();
@@ -46,11 +46,11 @@ describe('ObstacleGen', () => {
         randomSpy.mockReturnValue(0.29);
 
         // Act
-        const obstacle = ObstacleGen.generate(0.4);
+        const obstacle = obstacleGen.generate(0.4);
 
         // Assert
         expect(obstacle).toBeDefined();
-        expect(obstacle!.t).toBe(ObstacleType.ENEMY);
+        expect(obstacle!.t).toBe(OBSTACLE_TYPE.ENEMY);
         expect(obstacle!.phase).toBeDefined();
         expect(obstacle!.moveDir).toBeDefined();
         expect(obstacle!.walkPos).toBeDefined();
@@ -59,7 +59,7 @@ describe('ObstacleGen', () => {
   });
 });
 
-describe('RampGen', () => {
+describe('rampGen', () => {
   let randomSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -79,10 +79,10 @@ describe('RampGen', () => {
         const i = 10;
 
         // Act
-        const obstacles = RampGen.genObs(i, total);
+        const obstacles = rampGen.genObs(i, total);
 
         // Assert
-        // 乱数 0.5 だと ObstacleGen.generate は undefined を返すため空になる場合がある
+        // 乱数 0.5 だと obstacleGen.generate は undefined を返すため空になる場合がある
         expect(Array.isArray(obstacles)).toBe(true);
       });
 
@@ -93,12 +93,12 @@ describe('RampGen', () => {
         const i = 10;
 
         // Act
-        const obstacles = RampGen.genObs(i, total);
+        const obstacles = rampGen.genObs(i, total);
 
         // Assert
         expect(obstacles.length).toBeGreaterThanOrEqual(1);
         obstacles.forEach((obs) => {
-          expect(obs.t).toBe(ObstacleType.HOLE_S);
+          expect(obs.t).toBe(OBSTACLE_TYPE.HOLE_S);
         });
       });
     });
@@ -109,9 +109,9 @@ describe('RampGen', () => {
         randomSpy.mockReturnValue(0.05);
 
         // Act & Assert
-        expect(RampGen.genObs(0, 20)).toEqual([]);
-        expect(RampGen.genObs(1, 20)).toEqual([]);
-        expect(RampGen.genObs(2, 20)).toEqual([]);
+        expect(rampGen.genObs(0, 20)).toEqual([]);
+        expect(rampGen.genObs(1, 20)).toEqual([]);
+        expect(rampGen.genObs(2, 20)).toEqual([]);
       });
 
       it('最後の2ランプ (i>=total-2) では障害物を生成しない', () => {
@@ -120,8 +120,8 @@ describe('RampGen', () => {
         const total = 20;
 
         // Act & Assert
-        expect(RampGen.genObs(18, total)).toEqual([]);
-        expect(RampGen.genObs(19, total)).toEqual([]);
+        expect(rampGen.genObs(18, total)).toEqual([]);
+        expect(rampGen.genObs(19, total)).toEqual([]);
       });
     });
   });
@@ -133,9 +133,9 @@ describe('RampGen', () => {
         randomSpy.mockReturnValue(0.1);
 
         // Act & Assert
-        expect(RampGen.selectType(0)).toBe(RampType.NORMAL);
-        expect(RampGen.selectType(3)).toBe(RampType.NORMAL);
-        expect(RampGen.selectType(5)).toBe(RampType.NORMAL);
+        expect(rampGen.selectType(0)).toBe(RAMP_TYPE.NORMAL);
+        expect(rampGen.selectType(3)).toBe(RAMP_TYPE.NORMAL);
+        expect(rampGen.selectType(5)).toBe(RAMP_TYPE.NORMAL);
       });
 
       it('6ランプ以降で randomBool(0.25) が false の場合、NORMAL を返す', () => {
@@ -143,10 +143,10 @@ describe('RampGen', () => {
         randomSpy.mockReturnValue(0.5);
 
         // Act
-        const type = RampGen.selectType(10);
+        const type = rampGen.selectType(10);
 
         // Assert
-        expect(type).toBe(RampType.NORMAL);
+        expect(type).toBe(RAMP_TYPE.NORMAL);
       });
 
       it('6ランプ以降で randomBool(0.25) が true の場合、特殊タイプを返す', () => {
@@ -157,10 +157,10 @@ describe('RampGen', () => {
           .mockReturnValueOnce(0.0); // Math.floor(0 * 3) = 0 → STEEP
 
         // Act
-        const type = RampGen.selectType(10);
+        const type = rampGen.selectType(10);
 
         // Assert
-        expect(type).toBe(RampType.STEEP);
+        expect(type).toBe(RAMP_TYPE.STEEP);
       });
 
       it('特殊タイプとして GENTLE を返す', () => {
@@ -170,10 +170,10 @@ describe('RampGen', () => {
           .mockReturnValueOnce(0.4); // Math.floor(0.4 * 3) = 1 → GENTLE
 
         // Act
-        const type = RampGen.selectType(10);
+        const type = rampGen.selectType(10);
 
         // Assert
-        expect(type).toBe(RampType.GENTLE);
+        expect(type).toBe(RAMP_TYPE.GENTLE);
       });
 
       it('特殊タイプとして V_SHAPE を返す', () => {
@@ -183,10 +183,10 @@ describe('RampGen', () => {
           .mockReturnValueOnce(0.8); // Math.floor(0.8 * 3) = 2 → V_SHAPE
 
         // Act
-        const type = RampGen.selectType(10);
+        const type = rampGen.selectType(10);
 
         // Assert
-        expect(type).toBe(RampType.V_SHAPE);
+        expect(type).toBe(RAMP_TYPE.V_SHAPE);
       });
     });
   });
@@ -199,7 +199,7 @@ describe('RampGen', () => {
         const total = 10;
 
         // Act
-        const ramps = RampGen.generate(total);
+        const ramps = rampGen.generate(total);
 
         // Assert
         expect(ramps).toHaveLength(total);
@@ -210,7 +210,7 @@ describe('RampGen', () => {
         randomSpy.mockReturnValue(0.5);
 
         // Act
-        const ramps = RampGen.generate(4);
+        const ramps = rampGen.generate(4);
 
         // Assert
         expect(ramps[0].dir).toBe(1);
@@ -224,7 +224,7 @@ describe('RampGen', () => {
         randomSpy.mockReturnValue(0.5);
 
         // Act
-        const ramps = RampGen.generate(5);
+        const ramps = rampGen.generate(5);
 
         // Assert
         expect(ramps[4].isGoal).toBe(true);
@@ -236,7 +236,7 @@ describe('RampGen', () => {
   });
 });
 
-describe('BackgroundGen', () => {
+describe('backgroundGen', () => {
   let randomSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -250,7 +250,7 @@ describe('BackgroundGen', () => {
   describe('initBuildings', () => {
     it('建物の配列を生成する', () => {
       // Arrange & Act
-      const buildings = BackgroundGen.initBuildings();
+      const buildings = backgroundGen.initBuildings();
 
       // Assert
       expect(buildings.length).toBeGreaterThan(0);
@@ -263,11 +263,11 @@ describe('BackgroundGen', () => {
 
     it('建物が画面幅+200以内に収まる', () => {
       // Arrange & Act
-      const buildings = BackgroundGen.initBuildings();
+      const buildings = backgroundGen.initBuildings();
 
       // Assert
       buildings.forEach((b) => {
-        expect(b.x).toBeLessThan(Config.screen.width + 200);
+        expect(b.x).toBeLessThan(CONFIG.screen.width + 200);
       });
     });
   });
@@ -275,7 +275,7 @@ describe('BackgroundGen', () => {
   describe('initClouds', () => {
     it('デフォルトで6個の雲を生成する', () => {
       // Arrange & Act
-      const clouds = BackgroundGen.initClouds();
+      const clouds = backgroundGen.initClouds();
 
       // Assert
       expect(clouds).toHaveLength(6);
@@ -283,7 +283,7 @@ describe('BackgroundGen', () => {
 
     it('指定した数の雲を生成する', () => {
       // Arrange & Act
-      const clouds = BackgroundGen.initClouds(3);
+      const clouds = backgroundGen.initClouds(3);
 
       // Assert
       expect(clouds).toHaveLength(3);

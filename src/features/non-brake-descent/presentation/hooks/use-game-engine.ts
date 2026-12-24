@@ -4,22 +4,22 @@
  * 状態管理・入力・ゲームループを担い、画面のコンポーネントから分ける。
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Audio } from '../../infrastructure/audio/game-audio';
-import { Config } from '../../domain/config';
-import { EffectType, GameState, SpeedRank } from '../../domain/constants';
-import { CollisionDomain } from '../../domain/services/collision-service';
-import { ComboDomain } from '../../domain/services/combo-service';
-import { DangerDomain } from '../../domain/services/danger-service';
-import { GeometryDomain } from '../../domain/services/geometry-service';
-import { ScoringDomain } from '../../domain/services/scoring-service';
-import { SpeedDomain } from '../../domain/services/speed-service';
-import { MathUtils } from '../../domain/math-utils';
+import { audio } from '../../infrastructure/audio/game-audio';
+import { CONFIG } from '../../domain/config';
+import { EFFECT_TYPE, GAME_STATE, SPEED_RANK } from '../../domain/constants';
+import { collisionDomain } from '../../domain/services/collision-service';
+import { comboDomain } from '../../domain/services/combo-service';
+import { dangerDomain } from '../../domain/services/danger-service';
+import { geometryDomain } from '../../domain/services/geometry-service';
+import { scoringDomain } from '../../domain/services/scoring-service';
+import { speedDomain } from '../../domain/services/speed-service';
+import { mathUtils } from '../../domain/math-utils';
 import { createJetParticle, createNearMissEffect, createParticles, createScorePopup } from '../../domain/entities/particle';
 import { createPlayer } from '../../domain/entities/player';
-import { BackgroundGen, RampGen } from '../../domain/services/generator-service';
+import { backgroundGen, rampGen } from '../../domain/services/generator-service';
 import { useCheatCode } from './use-cheat-code';
-import { ParticleSys } from '../../domain/services/particle-service';
-import { Physics } from '../../domain/services/physics-service';
+import { particleSys } from '../../domain/services/particle-service';
+import { physics } from '../../domain/services/physics-service';
 import type {
   ClearAnim,
   DeathState,
@@ -67,7 +67,7 @@ export interface UseGameEngineResult {
   readonly ramps: readonly Ramp[];
   readonly godMode: boolean;
   readonly isMobile: boolean;
-  readonly buildings: ReturnType<typeof BackgroundGen.initBuildings>;
+  readonly buildings: ReturnType<typeof backgroundGen.initBuildings>;
   readonly player: Player;
   readonly speed: number;
   readonly camY: number;
@@ -84,7 +84,7 @@ export interface UseGameEngineResult {
   readonly nearMissEffects: NearMissEffect[];
   readonly shake: number;
   readonly transitionEffect: number;
-  readonly clouds: ReturnType<typeof BackgroundGen.initClouds>;
+  readonly clouds: ReturnType<typeof backgroundGen.initClouds>;
   readonly frameRef: React.MutableRefObject<number>;
   readonly startCountdown: () => void;
   readonly goToTitle: () => void;
@@ -106,15 +106,15 @@ export interface UseGameEngineResult {
 export const useGameEngine = (
   onScoreChange?: (score: number) => void
 ): UseGameEngineResult => {
-  const { width: W, height: H } = Config.screen;
-  const { total: TOTAL, height: RAMP_H } = Config.ramp;
-  const { min: MIN_SPD } = Config.speed;
+  const { width: screenWidth, height: screenHeight } = CONFIG.screen;
+  const { total: totalRamps, height: rampHeight } = CONFIG.ramp;
+  const { min: minSpeed } = CONFIG.speed;
 
   // --- 状態 ---
-  const [state, setState] = useState<GameStateValue>(GameState.TITLE);
+  const [state, setState] = useState<GameStateValue>(GAME_STATE.TITLE);
   const [countdown, setCountdown] = useState(3);
   const [player, setPlayer] = useState<Player>(createPlayer);
-  const [speed, setSpeed] = useState<number>(MIN_SPD);
+  const [speed, setSpeed] = useState<number>(minSpeed);
   const [camY, setCamY] = useState(0);
   const [ramps, setRamps] = useState<Ramp[]>([]);
   const [score, setScore] = useState(0);
@@ -136,8 +136,8 @@ export const useGameEngine = (
   const [combo, setCombo] = useState(0);
   const [comboTimer, setComboTimer] = useState(0);
   const [transitionEffect, setTransitionEffect] = useState(0);
-  const [clouds, setClouds] = useState(BackgroundGen.initClouds());
-  const [buildings] = useState(BackgroundGen.initBuildings);
+  const [clouds, setClouds] = useState(backgroundGen.initClouds());
+  const [buildings] = useState(backgroundGen.initBuildings);
   const [dangerLevel, setDangerLevel] = useState(0);
   /** 速度線の状態 */
   const [speedLines, setSpeedLines] = useState<SpeedLine[]>([]);
@@ -162,8 +162,8 @@ export const useGameEngine = (
   const isMobile = useIsMobile();
   const handleCheat = useCheatCode('jinjinjin', () => {
     setGodMode(current => {
-      Audio.init();
-      Audio.play(!current ? 'score' : 'death');
+      audio.init();
+      audio.play(!current ? 'score' : 'death');
       return !current;
     });
   });
@@ -180,7 +180,7 @@ export const useGameEngine = (
 
   const resetGameState = useCallback(() => {
     setPlayer(createPlayer());
-    setSpeed(MIN_SPD);
+    setSpeed(minSpeed);
     setCamY(0);
     setScore(0);
     setLastRamp(0);
@@ -201,37 +201,37 @@ export const useGameEngine = (
     setDangerLevel(0);
     setSpeedLines([]);
     setPlayerTrail([]);
-    setClouds(BackgroundGen.initClouds());
+    setClouds(backgroundGen.initClouds());
     passedObs.current = new Set();
     frameRef.current = 0;
     clockRef.current = createGameClock();
     prevRankRef.current = 0;
     prevOnGroundRef.current = true;
     // BGM の速度ランクも初期化（前プレイの HIGH テンポが持ち越されないように）
-    Audio.setSpeedRank(0);
-  }, [MIN_SPD]);
+    audio.setSpeedRank(0);
+  }, [minSpeed]);
 
   const startCountdown = useCallback(() => {
-    Audio.init();
-    setRamps(RampGen.generate(TOTAL));
+    audio.init();
+    setRamps(rampGen.generate(totalRamps));
     resetGameState();
     setCountdown(3);
-    setState(GameState.COUNTDOWN);
-    Audio.playMelody('start');
-  }, [TOTAL, resetGameState]);
+    setState(GAME_STATE.COUNTDOWN);
+    audio.playMelody('start');
+  }, [totalRamps, resetGameState]);
 
   const startGame = useCallback(() => {
-    setState(GameState.PLAY);
+    setState(GAME_STATE.PLAY);
     setStartTime(Date.now());
-    Audio.startBGM();
+    audio.startBGM();
   }, []);
 
   const goToTitle = useCallback(() => {
-    setState(GameState.TITLE);
+    setState(GAME_STATE.TITLE);
     setClearAnim({ phase: 0, frame: 0 });
     setIsNewHighScore(false);
-    Audio.stopBGM();
-    Audio.playMelody('title');
+    audio.stopBGM();
+    audio.playMelody('title');
   }, []);
 
   const commitScore = useCallback(
@@ -251,29 +251,29 @@ export const useGameEngine = (
 
   const handleDeath = useCallback(
     (type: DeathState['type']) => {
-      Audio.stopBGM();
-      Audio.playMelody('gameOver');
-      const rank = SpeedDomain.getRank(speed);
-      const finalScore = ScoringDomain.calcFinal(score, speedBonus);
+      audio.stopBGM();
+      audio.playMelody('gameOver');
+      const rank = speedDomain.getRank(speed);
+      const finalScore = scoringDomain.calcFinal(score, speedBonus);
       commitScore(finalScore);
-      setDeath({ type, frame: 0, fast: rank === SpeedRank.HIGH });
-      setShake(rank === SpeedRank.HIGH ? 18 : 6);
-      addParticles(player.x, player.ramp * RAMP_H - camY + 30, '#ff4444', rank === SpeedRank.HIGH ? 15 : 8);
-      clockRef.current = triggerHitstop(clockRef.current, scaleFrames(Config.juice.hitstop.death, motionScaleRef.current));
-      setState(GameState.DYING);
+      setDeath({ type, frame: 0, fast: rank === SPEED_RANK.HIGH });
+      setShake(rank === SPEED_RANK.HIGH ? 18 : 6);
+      addParticles(player.x, player.ramp * rampHeight - camY + 30, '#ff4444', rank === SPEED_RANK.HIGH ? 15 : 8);
+      clockRef.current = triggerHitstop(clockRef.current, scaleFrames(CONFIG.juice.hitstop.death, motionScaleRef.current));
+      setState(GAME_STATE.DYING);
     },
-    [speed, score, speedBonus, player, camY, RAMP_H, addParticles, commitScore]
+    [speed, score, speedBonus, player, camY, rampHeight, addParticles, commitScore]
   );
 
   const handleClear = useCallback(() => {
-    Audio.stopBGM();
+    audio.stopBGM();
     const elapsed = (Date.now() - startTime) / 1000;
-    const timeBonus = ScoringDomain.calcTimeBonus(elapsed);
-    const finalScore = ScoringDomain.calcFinal(score, speedBonus, timeBonus);
+    const timeBonus = scoringDomain.calcTimeBonus(elapsed);
+    const finalScore = scoringDomain.calcFinal(score, speedBonus, timeBonus);
     commitScore(finalScore);
     setClearAnim({ phase: 1, frame: 0 });
-    setState(GameState.CLEAR);
-    Audio.playMelody('clear');
+    setState(GAME_STATE.CLEAR);
+    audio.playMelody('clear');
   }, [score, speedBonus, startTime, commitScore]);
 
   const handleTouch = useCallback(
@@ -286,7 +286,7 @@ export const useGameEngine = (
   );
 
   const handleTap = useCallback(() => {
-    if (state === GameState.TITLE || state === GameState.OVER || (state === GameState.CLEAR && clearAnim.phase === 2)) {
+    if (state === GAME_STATE.TITLE || state === GAME_STATE.OVER || (state === GAME_STATE.CLEAR && clearAnim.phase === 2)) {
       startCountdown();
     }
   }, [state, clearAnim.phase, startCountdown]);
@@ -306,47 +306,47 @@ export const useGameEngine = (
 
   // カウントダウン
   useEffect(() => {
-    if (state !== GameState.COUNTDOWN) return;
+    if (state !== GAME_STATE.COUNTDOWN) return;
     const iv = window.setInterval(() =>
       setCountdown(current => {
         if (current <= 1) {
-          Audio.play('countdownGo');
+          audio.play('countdownGo');
           startGame();
           return 0;
         }
-        Audio.play('countdown');
+        audio.play('countdown');
         return current - 1;
       }),
-      Config.animation.countdownInterval
+      CONFIG.animation.countdownInterval
     );
     return () => window.clearInterval(iv);
   }, [state, startGame]);
 
   // 死亡アニメーション
   useEffect(() => {
-    if (state !== GameState.DYING) return;
+    if (state !== GAME_STATE.DYING) return;
     const iv = window.setInterval(() => {
       // 死亡時ヒットストップ: 衝撃の一瞬を止める（死亡フレーム進行を凍結）
       const advance = advanceClock(clockRef.current);
       clockRef.current = advance.clock;
       if (!advance.shouldStepSim) {
-        setShake(current => Math.max(0, current * Config.animation.shakeDecay));
+        setShake(current => Math.max(0, current * CONFIG.animation.shakeDecay));
         return;
       }
       setDeath(current => {
         if (!current) return current;
-        if (current.frame >= Config.animation.deathFrames) {
-          setState(GameState.OVER);
+        if (current.frame >= CONFIG.animation.deathFrames) {
+          setState(GAME_STATE.OVER);
           window.setTimeout(() => {
-            Audio.playMelody('gameOverScreen');
-            Audio.playMelody('rankReveal');
-          }, Config.animation.gameOverScreenDelay);
+            audio.playMelody('gameOverScreen');
+            audio.playMelody('rankReveal');
+          }, CONFIG.animation.gameOverScreenDelay);
           return current;
         }
         return { ...current, frame: current.frame + 1 };
       });
-      setShake(current => Math.max(0, current * Config.animation.shakeDecay));
-    }, Config.animation.deathAnimInterval);
+      setShake(current => Math.max(0, current * CONFIG.animation.shakeDecay));
+    }, CONFIG.animation.deathAnimInterval);
     return () => window.clearInterval(iv);
   }, [state]);
 
@@ -358,17 +358,17 @@ export const useGameEngine = (
 
   // クリアアニメーション
   useEffect(() => {
-    if (state !== GameState.CLEAR) return;
+    if (state !== GAME_STATE.CLEAR) return;
     const iv = window.setInterval(
       () =>
         setClearAnim(current => {
-          if (current.phase === 1 && current.frame >= Config.animation.clearPhase1Frames) {
-            Audio.playMelody('rankReveal');
+          if (current.phase === 1 && current.frame >= CONFIG.animation.clearPhase1Frames) {
+            audio.playMelody('rankReveal');
             return { phase: 2, frame: 0 };
           }
           return { ...current, frame: current.frame + 1 };
         }),
-      Config.animation.clearAnimInterval
+      CONFIG.animation.clearAnimInterval
     );
     return () => window.clearInterval(iv);
   }, [state]);
@@ -377,10 +377,10 @@ export const useGameEngine = (
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       keys.current[event.code] = true;
-      if (state === GameState.OVER || (state === GameState.CLEAR && clearAnim.phase === 2)) {
+      if (state === GAME_STATE.OVER || (state === GAME_STATE.CLEAR && clearAnim.phase === 2)) {
         if (event.code === 'Space') startCountdown();
         else if (event.code === 'Escape' || event.code === 'KeyT') goToTitle();
-      } else if (state === GameState.TITLE) {
+      } else if (state === GAME_STATE.TITLE) {
         if (event.code === 'Space') startCountdown();
         handleCheat(event.key);
       }
@@ -399,8 +399,8 @@ export const useGameEngine = (
 
   // タイトル BGM
   useEffect(() => {
-    if (state === GameState.TITLE) {
-      const t = window.setTimeout(() => Audio.playMelody('title'), Config.animation.titleMelodyDelay);
+    if (state === GAME_STATE.TITLE) {
+      const t = window.setTimeout(() => audio.playMelody('title'), CONFIG.animation.titleMelodyDelay);
       return () => window.clearTimeout(t);
     }
     return;
@@ -408,19 +408,19 @@ export const useGameEngine = (
 
   // ゲームループ
   useEffect(() => {
-    if (state !== GameState.PLAY) return;
+    if (state !== GAME_STATE.PLAY) return;
     const loop = window.setInterval(() => {
       // タイムスケールゲート: 停止/間引き tick は sim をスキップ
       const advance = advanceClock(clockRef.current);
       clockRef.current = advance.clock;
       if (!advance.shouldStepSim) {
-        setShake(current => Math.max(0, current * Config.animation.shakeDecay));
+        setShake(current => Math.max(0, current * CONFIG.animation.shakeDecay));
         return;
       }
       frameRef.current++;
       const keyState = keys.current;
       const touchState = touchKeys.current;
-      const reverse = effect.type === EffectType.REVERSE;
+      const reverse = effect.type === EFFECT_TYPE.REVERSE;
       const input: InputState = {
         left: reverse ? keyState.ArrowRight || touchState.right : keyState.ArrowLeft || touchState.left,
         right: reverse ? keyState.ArrowLeft || touchState.left : keyState.ArrowRight || touchState.right,
@@ -430,31 +430,31 @@ export const useGameEngine = (
       setEffect(current =>
         current.timer <= 0 ? { type: undefined, timer: 0 } : { ...current, timer: current.timer - 1 }
       );
-      setSpeed(current => SpeedDomain.accelerate(current, input.accel));
-      setParticles(current => ParticleSys.updateAndFilter(current, ParticleSys.updateParticle));
-      setScorePopups(current => ParticleSys.updateAndFilter(current, ParticleSys.updatePopup));
-      setNearMissEffects(current => ParticleSys.updateAndFilter(current, ParticleSys.updateNearMiss));
-      setComboTimer(ComboDomain.tick);
+      setSpeed(current => speedDomain.accelerate(current, input.accel));
+      setParticles(current => particleSys.updateAndFilter(current, particleSys.updateParticle));
+      setScorePopups(current => particleSys.updateAndFilter(current, particleSys.updatePopup));
+      setNearMissEffects(current => particleSys.updateAndFilter(current, particleSys.updateNearMiss));
+      setComboTimer(comboDomain.tick);
       setTransitionEffect(current => Math.max(0, current - 0.1));
-      setClouds(current => ParticleSys.updateClouds(current, speed));
+      setClouds(current => particleSys.updateClouds(current, speed));
       setJetParticles(prev => {
-        let updated = ParticleSys.updateAndFilter(prev, ParticleSys.updateParticle);
-        if (speed > Config.particle.jetSpeedThreshold && frameRef.current % 2 === 0) {
+        let updated = particleSys.updateAndFilter(prev, particleSys.updateParticle);
+        if (speed > CONFIG.particle.jetSpeedThreshold && frameRef.current % 2 === 0) {
           const ramp = ramps[player.ramp];
           if (ramp) {
-            const geo = GeometryDomain.getRampGeometry(ramp, W, RAMP_H);
-            const slopeY = GeometryDomain.getSlopeY(player.x, geo, ramp.type);
-            updated = [...updated, createJetParticle(player.x, player.ramp * RAMP_H - camY + slopeY, ramp.dir)];
+            const geo = geometryDomain.getRampGeometry(ramp, screenWidth, rampHeight);
+            const slopeY = geometryDomain.getSlopeY(player.x, geo, ramp.type);
+            updated = [...updated, createJetParticle(player.x, player.ramp * rampHeight - camY + slopeY, ramp.dir)];
           }
         }
         return updated;
       });
       // 速度線の更新・生成（HIGH ランク時のみ生成）
-      const currentRank = SpeedDomain.getRank(speed);
+      const currentRank = speedDomain.getRank(speed);
       setSpeedLines(prev => {
         const updated = updateSpeedLines(prev);
         return motionScaleRef.current > 0
-          ? spawnSpeedLines(updated, currentRank, W, H)
+          ? spawnSpeedLines(updated, currentRank, screenWidth, screenHeight)
           : updated;
       });
 
@@ -462,10 +462,10 @@ export const useGameEngine = (
       // 注: jetParticles と同様、当該 tick の setPlayer 更新前のプレイヤー位置（前フレーム相当）でサンプリングする。残像演出としては許容範囲。
       const trailRamp = ramps[player.ramp];
       if (trailRamp) {
-        const trailGeo = GeometryDomain.getRampGeometry(trailRamp, W, RAMP_H);
-        const trailSlopeY = GeometryDomain.getSlopeY(player.x, trailGeo, trailRamp.type);
-        const trailY = player.ramp * RAMP_H - camY + trailSlopeY;
-        const isHighSpeed = speed > Config.particle.jetSpeedThreshold;
+        const trailGeo = geometryDomain.getRampGeometry(trailRamp, screenWidth, rampHeight);
+        const trailSlopeY = geometryDomain.getSlopeY(player.x, trailGeo, trailRamp.type);
+        const trailY = player.ramp * rampHeight - camY + trailSlopeY;
+        const isHighSpeed = speed > CONFIG.particle.jetSpeedThreshold;
         const enableTrail = motionScaleRef.current > 0 && isHighSpeed;
         setPlayerTrail(prev =>
           sampleTrail(prev, player.x, trailY, enableTrail ? MAX_TRAIL_SAMPLES : 0)
@@ -475,25 +475,25 @@ export const useGameEngine = (
       // 速度ランク変化の検出（BGM プロファイル切替）
       if (currentRank !== prevRankRef.current) {
         prevRankRef.current = currentRank;
-        Audio.setSpeedRank(currentRank);
+        audio.setSpeedRank(currentRank);
       }
 
       const currentRampInLoop = ramps[player.ramp];
       if (currentRampInLoop) {
-        setDangerLevel(DangerDomain.calcLevel(currentRampInLoop.obs, player.x, currentRampInLoop.dir, speed, W));
+        setDangerLevel(dangerDomain.calcLevel(currentRampInLoop.obs, player.x, currentRampInLoop.dir, speed, screenWidth));
       }
       setPlayer(prev => {
         const ramp = ramps[prev.ramp];
         if (!ramp) return prev;
-        let updated = Physics.applyMovement(prev, input, speed, ramp.dir);
-        const jumpResult = Physics.applyJump(updated, input, effect.type, effect.timer);
+        let updated = physics.applyMovement(prev, input, speed, ramp.dir);
+        const jumpResult = physics.applyJump(updated, input, effect.type, effect.timer);
         updated = jumpResult.player;
-        if (jumpResult.didJump) Audio.play('jump');
+        if (jumpResult.didJump) audio.play('jump');
 
         // 先にゴール／ランプ遷移を解決し、最終的に確定するプレイヤーを求める。
         // 着地検出はこの確定プレイヤーで行うことで、遷移時に prevOnGroundRef が
         // 実際に返すプレイヤーと食い違って誤発火するのを防ぐ。
-        const transition = Physics.checkTransition(updated, ramps, W);
+        const transition = physics.checkTransition(updated, ramps, screenWidth);
         if (transition.isGoal) {
           handleClear();
           return prev;
@@ -502,29 +502,29 @@ export const useGameEngine = (
         let finalPlayer = updated;
         let finalRamp = ramp;
         if (transition.transitioned) {
-          Audio.play('rampChange');
+          audio.play('rampChange');
           if (transition.player.ramp > lastRamp) {
             setLastRamp(transition.player.ramp);
-            const scoreResult = ScoringDomain.calcRampScore(speed, comboTimer > 0 ? combo : 0);
-            if (ComboDomain.shouldActivate(speed)) {
-              const comboResult = ComboDomain.increment(combo, comboTimer);
+            const scoreResult = scoringDomain.calcRampScore(speed, comboTimer > 0 ? combo : 0);
+            if (comboDomain.shouldActivate(speed)) {
+              const comboResult = comboDomain.increment(combo, comboTimer);
               setCombo(comboResult.combo);
               setComboTimer(comboResult.timer);
               if (comboResult.combo > 1) {
-                const comboScore = ScoringDomain.calcRampScore(speed, comboResult.combo);
+                const comboScore = scoringDomain.calcRampScore(speed, comboResult.combo);
                 setScore(current => current + comboScore.base + comboScore.bonus);
-                Audio.playCombo(comboResult.combo);
-                addScorePopup(W / 2, 120, `+${comboScore.base + comboScore.bonus} (${comboResult.combo}x)`, '#ffaa00');
+                audio.playCombo(comboResult.combo);
+                addScorePopup(screenWidth / 2, 120, `+${comboScore.base + comboScore.bonus} (${comboResult.combo}x)`, '#ffaa00');
               } else {
                 setScore(current => current + scoreResult.base);
               }
             } else {
-              const reset = ComboDomain.reset();
+              const reset = comboDomain.reset();
               setCombo(reset.combo);
               setComboTimer(reset.timer);
               setScore(current => current + scoreResult.base);
             }
-            setSpeedBonus(current => current + SpeedDomain.getBonus(speed));
+            setSpeedBonus(current => current + speedDomain.getBonus(speed));
             setTransitionEffect(1);
           }
           finalPlayer = transition.player;
@@ -534,13 +534,13 @@ export const useGameEngine = (
         // 着地検出: 前フレームが空中で確定プレイヤーが接地に変化したとき
         const wasOnGround = prevOnGroundRef.current;
         if (!wasOnGround && finalPlayer.onGround) {
-          Audio.play('land');
+          audio.play('land');
           if (motionScaleRef.current > 0) {
             // 着地点の画面 Y 座標を計算して土煙を生成。
             // camY は jetParticles/トレイルと同様に前フレーム相当だが、土煙は短命バーストのため許容範囲。
-            const dustGeo = GeometryDomain.getRampGeometry(finalRamp, W, RAMP_H);
-            const dustSlopeY = GeometryDomain.getSlopeY(finalPlayer.x, dustGeo, finalRamp.type);
-            const dustScreenY = finalPlayer.ramp * RAMP_H - camY + dustSlopeY;
+            const dustGeo = geometryDomain.getRampGeometry(finalRamp, screenWidth, rampHeight);
+            const dustSlopeY = geometryDomain.getSlopeY(finalPlayer.x, dustGeo, finalRamp.type);
+            const dustScreenY = finalPlayer.ramp * rampHeight - camY + dustSlopeY;
             setParticles(prevParticles => [
               ...prevParticles,
               ...createDust(finalPlayer.x, dustScreenY, DUST_PARTICLE_COUNT),
@@ -555,75 +555,75 @@ export const useGameEngine = (
         const ramp = ramps[prev.ramp];
         if (!ramp) return prev;
         const handlers = createCollisionHandlers(
-          SpeedDomain.getRank(speed),
+          speedDomain.getRank(speed),
           {
             onDie: handleDeath,
             onScore: ox => {
-              Audio.play('score');
-              setScore(current => current + Config.score.item);
-              addParticles(ox, prev.ramp * RAMP_H - camY + 25, '#ffdd00', 6);
-              addScorePopup(ox, prev.ramp * RAMP_H - camY, `+${Config.score.item}`, '#ffdd00');
-              clockRef.current = triggerHitstop(clockRef.current, scaleFrames(Config.juice.hitstop.item, motionScaleRef.current));
+              audio.play('score');
+              setScore(current => current + CONFIG.score.item);
+              addParticles(ox, prev.ramp * rampHeight - camY + 25, '#ffdd00', 6);
+              addScorePopup(ox, prev.ramp * rampHeight - camY, `+${CONFIG.score.item}`, '#ffdd00');
+              clockRef.current = triggerHitstop(clockRef.current, scaleFrames(CONFIG.juice.hitstop.item, motionScaleRef.current));
             },
             onEffect: type => {
               if (!type) return;
-              Audio.play('hit');
-              setEffect({ type, timer: Config.effect.duration });
+              audio.play('hit');
+              setEffect({ type, timer: CONFIG.effect.duration });
             },
             onEnemyKill: ox => {
-              Audio.play('enemyKill');
-              setScore(current => current + Config.score.enemy);
-              setSpeed(current => Math.max(MIN_SPD, current - Config.combat.enemyKillSlowdown));
-              addParticles(ox, prev.ramp * RAMP_H - camY + 25, '#ff8800', 10);
-              addScorePopup(ox, prev.ramp * RAMP_H - camY, `+${Config.score.enemy}`, '#ff8800');
-              clockRef.current = triggerHitstop(clockRef.current, scaleFrames(Config.juice.hitstop.enemyKill, motionScaleRef.current));
+              audio.play('enemyKill');
+              setScore(current => current + CONFIG.score.enemy);
+              setSpeed(current => Math.max(minSpeed, current - CONFIG.combat.enemyKillSlowdown));
+              addParticles(ox, prev.ramp * rampHeight - camY + 25, '#ff8800', 10);
+              addScorePopup(ox, prev.ramp * rampHeight - camY, `+${CONFIG.score.enemy}`, '#ff8800');
+              clockRef.current = triggerHitstop(clockRef.current, scaleFrames(CONFIG.juice.hitstop.enemyKill, motionScaleRef.current));
             },
             onBounce: vx => {
-              Audio.play('hit');
+              audio.play('hit');
               setPlayer(current => ({ ...current, vx }));
             },
           },
           godMode
         );
         for (const obstacle of ramp.obs) {
-          if (!CollisionDomain.isActive(obstacle)) continue;
-          const ox = GeometryDomain.getObstacleX(obstacle, ramp, W);
-          const col = CollisionDomain.check(prev.x, ox, prev.jumping, prev.y);
+          if (!collisionDomain.isActive(obstacle)) continue;
+          const ox = geometryDomain.getObstacleX(obstacle, ramp, screenWidth);
+          const col = collisionDomain.check(prev.x, ox, prev.jumping, prev.y);
           const obsId = `${prev.ramp}-${obstacle.pos}`;
-          if (CollisionDomain.isDangerous(obstacle.t) && col.nearMiss && !passedObs.current.has(obsId)) {
+          if (collisionDomain.isDangerous(obstacle.t) && col.nearMiss && !passedObs.current.has(obsId)) {
             passedObs.current.add(obsId);
-            Audio.play('nearMiss');
+            audio.play('nearMiss');
             setNearMissCount(current => current + 1);
-            setScore(current => current + Config.score.nearMiss);
+            setScore(current => current + CONFIG.score.nearMiss);
             setNearMissEffects(current => [
               ...current,
-              createNearMissEffect(ox, prev.ramp * RAMP_H - camY + 25),
+              createNearMissEffect(ox, prev.ramp * rampHeight - camY + 25),
             ]);
-            addScorePopup(ox, prev.ramp * RAMP_H - camY - 20, `NEAR MISS +${Config.score.nearMiss}`, '#44ffaa');
+            addScorePopup(ox, prev.ramp * rampHeight - camY - 20, `NEAR MISS +${CONFIG.score.nearMiss}`, '#44ffaa');
             clockRef.current = triggerSlowMo(
               clockRef.current,
-              scaleFrames(Config.juice.slowMo.nearMissFrames, motionScaleRef.current),
-              Config.juice.slowMo.nearMissFactor,
+              scaleFrames(CONFIG.juice.slowMo.nearMissFrames, motionScaleRef.current),
+              CONFIG.juice.slowMo.nearMissFactor,
             );
           }
           const handler = handlers[obstacle.t];
           if (handler) {
             const result = handler(col, obstacle, ox, prev.x);
             if (result === true) return prev;
-            if (result === 'slow') return { ...prev, vx: -prev.vx * Config.combat.bounceMultiplier };
+            if (result === 'slow') return { ...prev, vx: -prev.vx * CONFIG.combat.bounceMultiplier };
           }
         }
         return prev;
       });
-      setCamY(current => MathUtils.lerp(current, player.ramp * RAMP_H - H / Config.camera.offsetDivisor, Config.camera.followRate));
+      setCamY(current => mathUtils.lerp(current, player.ramp * rampHeight - screenHeight / CONFIG.camera.offsetDivisor, CONFIG.camera.followRate));
     }, 1000 / 60);
     return () => window.clearInterval(loop);
-  }, [state, W, H, MIN_SPD, RAMP_H, addParticles, addScorePopup,
+  }, [state, screenWidth, screenHeight, minSpeed, rampHeight, addParticles, addScorePopup,
       speed, player, ramps, camY, effect, combo, comboTimer,
       lastRamp, godMode, handleDeath, handleClear]);
 
   // クリーンアップ
-  useEffect(() => () => Audio.cleanup(), []);
+  useEffect(() => () => audio.cleanup(), []);
 
   return {
     gameState: state,

@@ -1,7 +1,4 @@
 import { createWebAudioAdapter } from './web-audio-adapter';
 
-/**
- * オーディオシングルトン（後方互換性のために維持）
- * 内部では WebAudioAdapter に委譲する
- */
-export const Audio = createWebAudioAdapter();
+/** ゲーム全体で共有する音声（WebAudioAdapter に委譲する） */
+export const audio = createWebAudioAdapter();

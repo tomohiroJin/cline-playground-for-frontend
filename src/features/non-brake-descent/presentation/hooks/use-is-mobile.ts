@@ -1,8 +1,3 @@
-/**
- * モバイル判定フック
- *
- * 既存の useIsMobile を presentation 層に移行する。
- */
 import { useEffect, useState } from 'react';
 
 /** タッチデバイスかどうかを判定するフック */

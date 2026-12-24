@@ -1,7 +1,7 @@
-import { Config } from '../config';
-import { EffectType } from '../constants';
+import { CONFIG } from '../config';
+import { EFFECT_TYPE } from '../constants';
 import { EffectTypeValue, InputState, Player, Ramp } from '../types';
-import { MathUtils } from '../math-utils';
+import { mathUtils } from '../math-utils';
 
 /** 有限数であることを検証する（DbC） */
 const assertFinite = (value: number, label: string): void => {
@@ -11,17 +11,17 @@ const assertFinite = (value: number, label: string): void => {
 };
 
 /** 物理演算ドメインサービス */
-export const Physics = {
+export const physics = {
   /** プレイヤーの移動を適用する */
   applyMovement: (player: Player, input: InputState, speed: number, dir: Ramp['dir']): Player => {
     assertFinite(speed, 'speed');
     assertFinite(player.x, 'player.x');
     let vx =
-      player.vx + (input.left ? -Config.physics.moveAccel : 0) + (input.right ? Config.physics.moveAccel : 0);
-    vx *= Config.physics.friction;
+      player.vx + (input.left ? -CONFIG.physics.moveAccel : 0) + (input.right ? CONFIG.physics.moveAccel : 0);
+    vx *= CONFIG.physics.friction;
     return {
       ...player,
-      x: MathUtils.clamp(player.x + dir * speed * 1.2 + vx, Config.player.moveMargin, Config.screen.width - Config.player.moveMargin),
+      x: mathUtils.clamp(player.x + dir * speed * 1.2 + vx, CONFIG.player.moveMargin, CONFIG.screen.width - CONFIG.player.moveMargin),
       vx,
     };
   },
@@ -35,25 +35,25 @@ export const Physics = {
     let { y, vy, jumping, jumpCD, onGround } = player;
     let didJump = false;
     const forceJ =
-      effType === EffectType.FORCE_JUMP &&
-      effTimer % Config.effect.forceJumpInterval === 0 &&
+      effType === EFFECT_TYPE.FORCE_JUMP &&
+      effTimer % CONFIG.effect.forceJumpInterval === 0 &&
       onGround &&
       jumpCD <= 0;
     if ((forceJ || (input.jump && onGround && jumpCD <= 0))) {
       jumping = true;
-      vy = forceJ ? Config.jump.forcedPower : Config.jump.power;
+      vy = forceJ ? CONFIG.jump.forcedPower : CONFIG.jump.power;
       onGround = false;
-      jumpCD = Config.jump.cooldown;
+      jumpCD = CONFIG.jump.cooldown;
       didJump = true;
     }
     if (jumping) {
-      vy += Config.physics.gravity;
+      vy += CONFIG.physics.gravity;
       y += vy;
       if (y >= 0) {
         y = 0;
         vy = 0;
         jumping = false;
-        jumpCD = Config.jump.landingCooldown;
+        jumpCD = CONFIG.jump.landingCooldown;
       }
     }
     if (jumpCD > 0) jumpCD--;
@@ -69,13 +69,13 @@ export const Physics = {
     const ramp = ramps[player.ramp];
     if (!ramp || player.jumping) return { transitioned: false, player };
     const atEnd =
-      (ramp.dir === 1 && player.x >= width - Config.ramp.transitionMargin) || (ramp.dir === -1 && player.x <= Config.ramp.transitionMargin);
+      (ramp.dir === 1 && player.x >= width - CONFIG.ramp.transitionMargin) || (ramp.dir === -1 && player.x <= CONFIG.ramp.transitionMargin);
     if (!atEnd) return { transitioned: false, player };
     const next = player.ramp + 1;
     if (next >= ramps.length) return { transitioned: false, player, isGoal: true };
     return {
       transitioned: true,
-      player: { ...player, ramp: next, x: ramps[next].dir === 1 ? Config.ramp.startOffset : width - Config.ramp.startOffset, y: 0 },
+      player: { ...player, ramp: next, x: ramps[next].dir === 1 ? CONFIG.ramp.startOffset : width - CONFIG.ramp.startOffset, y: 0 },
     };
   },
 } as const;

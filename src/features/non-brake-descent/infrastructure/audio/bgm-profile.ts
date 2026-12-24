@@ -1,4 +1,4 @@
-import { SpeedRank } from '../../domain/constants';
+import { SPEED_RANK } from '../../domain/constants';
 
 /** BGM の1音符。[周波数Hz, 長さ秒]。周波数 0 は休符を表す。 */
 export type BgmNote = readonly [number, number];
@@ -82,16 +82,16 @@ const HIGH_PROFILE: BgmProfile = {
  * 速度ランクに対応する BGM プロファイルを返す。
  * 未知のランクは LOW プロファイルにフォールバックする。
  *
- * @param rank SpeedRank の値（0=LOW, 1=MID, 2=HIGH）
+ * @param rank SPEED_RANK の値（0=LOW, 1=MID, 2=HIGH）
  * @returns 対応する BgmProfile
  */
 export const selectBgmProfile = (rank: number): BgmProfile => {
   switch (rank) {
-    case SpeedRank.LOW:
+    case SPEED_RANK.LOW:
       return LOW_PROFILE;
-    case SpeedRank.MID:
+    case SPEED_RANK.MID:
       return MID_PROFILE;
-    case SpeedRank.HIGH:
+    case SPEED_RANK.HIGH:
       return HIGH_PROFILE;
     default:
       // 未知のランクは安全に LOW にフォールバック

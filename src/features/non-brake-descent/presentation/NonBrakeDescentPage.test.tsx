@@ -22,7 +22,7 @@ window.AudioContext = jest.fn().mockImplementation(() => ({
 }));
 
 describe('NonBrakeDescentPage', () => {
-  it('renders the title and game region', () => {
+  it('題名とゲーム画面を表示する', () => {
     render(<NonBrakeDescentPage />);
 
     expect(screen.getByText('NON-BRAKE DESCENT')).toBeInTheDocument();

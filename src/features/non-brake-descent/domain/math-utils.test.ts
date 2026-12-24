@@ -1,6 +1,6 @@
-import { MathUtils } from './math-utils';
+import { mathUtils } from './math-utils';
 
-describe('MathUtils', () => {
+describe('mathUtils', () => {
   describe('clamp', () => {
     describe('正常系', () => {
       it('値が最大値を超える場合に最大値にクランプされる', () => {
@@ -10,7 +10,7 @@ describe('MathUtils', () => {
         const max = 3;
 
         // Act
-        const result = MathUtils.clamp(value, min, max);
+        const result = mathUtils.clamp(value, min, max);
 
         // Assert
         expect(result).toBe(3);
@@ -23,7 +23,7 @@ describe('MathUtils', () => {
         const max = 3;
 
         // Act
-        const result = MathUtils.clamp(value, min, max);
+        const result = mathUtils.clamp(value, min, max);
 
         // Assert
         expect(result).toBe(0);
@@ -36,7 +36,7 @@ describe('MathUtils', () => {
         const max = 3;
 
         // Act
-        const result = MathUtils.clamp(value, min, max);
+        const result = mathUtils.clamp(value, min, max);
 
         // Assert
         expect(result).toBe(2);
@@ -51,7 +51,7 @@ describe('MathUtils', () => {
         const max = 10;
 
         // Act
-        const result = MathUtils.clamp(value, min, max);
+        const result = mathUtils.clamp(value, min, max);
 
         // Assert
         expect(result).toBe(0);
@@ -64,7 +64,7 @@ describe('MathUtils', () => {
         const max = 10;
 
         // Act
-        const result = MathUtils.clamp(value, min, max);
+        const result = mathUtils.clamp(value, min, max);
 
         // Assert
         expect(result).toBe(10);
@@ -81,7 +81,7 @@ describe('MathUtils', () => {
         const t = 0.5;
 
         // Act
-        const result = MathUtils.lerp(a, b, t);
+        const result = mathUtils.lerp(a, b, t);
 
         // Assert
         expect(result).toBe(5);
@@ -96,7 +96,7 @@ describe('MathUtils', () => {
         const t = 0;
 
         // Act
-        const result = MathUtils.lerp(a, b, t);
+        const result = mathUtils.lerp(a, b, t);
 
         // Assert
         expect(result).toBe(0);
@@ -109,7 +109,7 @@ describe('MathUtils', () => {
         const t = 1;
 
         // Act
-        const result = MathUtils.lerp(a, b, t);
+        const result = mathUtils.lerp(a, b, t);
 
         // Assert
         expect(result).toBe(10);
@@ -126,7 +126,7 @@ describe('MathUtils', () => {
         const max = 10;
 
         // Act
-        const result = MathUtils.normalize(value, min, max);
+        const result = mathUtils.normalize(value, min, max);
 
         // Assert
         expect(result).toBe(0.5);
@@ -141,7 +141,7 @@ describe('MathUtils', () => {
         const max = 5;
 
         // Act
-        const result = MathUtils.normalize(value, min, max);
+        const result = mathUtils.normalize(value, min, max);
 
         // Assert
         expect(result).toBe(0);
@@ -154,7 +154,7 @@ describe('MathUtils', () => {
         const max = 10;
 
         // Act
-        const result = MathUtils.normalize(value, min, max);
+        const result = mathUtils.normalize(value, min, max);
 
         // Assert
         expect(result).toBe(0);
@@ -167,7 +167,7 @@ describe('MathUtils', () => {
         const max = 10;
 
         // Act
-        const result = MathUtils.normalize(value, min, max);
+        const result = mathUtils.normalize(value, min, max);
 
         // Assert
         expect(result).toBe(1);
@@ -191,7 +191,7 @@ describe('MathUtils', () => {
       randomSpy.mockReturnValue(0.5);
 
       // Act
-      const result = MathUtils.randomRange(10, 20);
+      const result = mathUtils.randomRange(10, 20);
 
       // Assert: 10 + 0.5 * (20 - 10) = 15
       expect(result).toBe(15);
@@ -202,7 +202,7 @@ describe('MathUtils', () => {
       randomSpy.mockReturnValue(0);
 
       // Act
-      const result = MathUtils.randomRange(5, 10);
+      const result = mathUtils.randomRange(5, 10);
 
       // Assert
       expect(result).toBe(5);
@@ -210,12 +210,12 @@ describe('MathUtils', () => {
 
     it('NaN を渡した場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => MathUtils.randomRange(NaN, 10)).toThrow();
+      expect(() => mathUtils.randomRange(NaN, 10)).toThrow();
     });
 
     it('min > max の場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => MathUtils.randomRange(10, 5)).toThrow();
+      expect(() => mathUtils.randomRange(10, 5)).toThrow();
     });
   });
 
@@ -235,7 +235,7 @@ describe('MathUtils', () => {
       randomSpy.mockReturnValue(0.3);
 
       // Act & Assert
-      expect(MathUtils.randomBool(0.5)).toBe(true);
+      expect(mathUtils.randomBool(0.5)).toBe(true);
     });
 
     it('乱数が確率以上の場合に false を返す', () => {
@@ -243,7 +243,7 @@ describe('MathUtils', () => {
       randomSpy.mockReturnValue(0.7);
 
       // Act & Assert
-      expect(MathUtils.randomBool(0.5)).toBe(false);
+      expect(mathUtils.randomBool(0.5)).toBe(false);
     });
 
     it('デフォルト確率は 0.5 で動作する', () => {
@@ -251,31 +251,31 @@ describe('MathUtils', () => {
       randomSpy.mockReturnValue(0.3);
 
       // Act & Assert
-      expect(MathUtils.randomBool()).toBe(true);
+      expect(mathUtils.randomBool()).toBe(true);
     });
 
     it('NaN を渡した場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => MathUtils.randomBool(NaN)).toThrow();
+      expect(() => mathUtils.randomBool(NaN)).toThrow();
     });
   });
 
   describe('clamp - 異常系', () => {
     it('NaN を渡した場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => MathUtils.clamp(NaN, 0, 10)).toThrow();
+      expect(() => mathUtils.clamp(NaN, 0, 10)).toThrow();
     });
 
     it('min > max の場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => MathUtils.clamp(5, 10, 0)).toThrow();
+      expect(() => mathUtils.clamp(5, 10, 0)).toThrow();
     });
   });
 
   describe('lerp - 異常系', () => {
     it('NaN を渡した場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => MathUtils.lerp(NaN, 10, 0.5)).toThrow();
+      expect(() => mathUtils.lerp(NaN, 10, 0.5)).toThrow();
     });
   });
 });

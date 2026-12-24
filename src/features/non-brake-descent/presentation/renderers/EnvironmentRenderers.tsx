@@ -1,5 +1,5 @@
 import React from 'react';
-import { Config } from '../../domain/config';
+import { CONFIG } from '../../domain/config';
 import { Cloud, Building } from '../../domain/types';
 
 // ===== パララックス深度表現の定数 =====
@@ -87,7 +87,7 @@ export const BuildingRenderer: React.FC<{ buildings: Building[]; camY: number }>
   return (
     <g>
       {buildings.map((building, index) => {
-        const by = Config.screen.height - building.height + (camY * BUILDING_PARALLAX_FACTOR) % BUILDING_PARALLAX_CYCLE;
+        const by = CONFIG.screen.height - building.height + (camY * BUILDING_PARALLAX_FACTOR) % BUILDING_PARALLAX_CYCLE;
         // 高さが低いほど遠景（奥）と判定
         const isFar = building.height < BUILDING_FAR_HEIGHT_THRESHOLD;
         const buildingOpacity = isFar ? BUILDING_FAR_OPACITY : 1;

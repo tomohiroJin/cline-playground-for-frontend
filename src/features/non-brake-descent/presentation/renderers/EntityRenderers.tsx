@@ -1,9 +1,9 @@
 import React from 'react';
-import { Config } from '../../domain/config';
-import { RampType, ObstacleType } from '../../domain/constants';
-import { CollisionDomain } from '../../domain/services/collision-service';
-import { GeometryDomain } from '../../domain/services/geometry-service';
-import { SpeedDomain } from '../../domain/services/speed-service';
+import { CONFIG } from '../../domain/config';
+import { RAMP_TYPE, OBSTACLE_TYPE } from '../../domain/constants';
+import { collisionDomain } from '../../domain/services/collision-service';
+import { geometryDomain } from '../../domain/services/geometry-service';
+import { speedDomain } from '../../domain/services/speed-service';
 import type { Squash } from '../../domain/services/squash-stretch-service';
 import {
   DeathState,
@@ -67,8 +67,8 @@ export const EntityFilterDefs: React.FC = () => (
 
 // ===== 障害物の個別レンダラー =====
 
-const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number; frame: number; obs: Obstacle }>> = {
-  [ObstacleType.HOLE_S]: ({ ox, oy }) => (
+const obstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number; frame: number; obs: Obstacle }>> = {
+  [OBSTACLE_TYPE.HOLE_S]: ({ ox, oy }) => (
     // 危険: 赤系の縁取り発光で視認性を高める
     <g filter="url(#dangerGlow)">
       <ellipse cx={ox} cy={oy + 2} rx="28" ry="8" fill="#000" />
@@ -86,7 +86,7 @@ const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
       />
     </g>
   ),
-  [ObstacleType.HOLE_L]: ({ ox, oy }) => (
+  [OBSTACLE_TYPE.HOLE_L]: ({ ox, oy }) => (
     // 危険（大）: 強い赤グロー
     <g filter="url(#dangerGlow)">
       <ellipse cx={ox} cy={oy + 2} rx="50" ry="10" fill="#000" />
@@ -97,7 +97,7 @@ const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
       </text>
     </g>
   ),
-  [ObstacleType.ROCK]: ({ ox, oy }) => (
+  [OBSTACLE_TYPE.ROCK]: ({ ox, oy }) => (
     // 危険（岩）: 赤い縁取り発光
     <g filter="url(#dangerGlow)">
       {/* 岩のグラデーション（上面が明るく、立体感） */}
@@ -116,7 +116,7 @@ const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
       <line x1={ox + 8} y1={oy - 8} x2={ox - 8} y2={oy + 2} stroke="#ff4444" strokeWidth="2" />
     </g>
   ),
-  [ObstacleType.ENEMY]: ({ ox, oy, frame, obs }) => {
+  [OBSTACLE_TYPE.ENEMY]: ({ ox, oy, frame, obs }) => {
     const bounce = Math.sin(frame * 0.15 + (obs.phase ?? 0)) * 2;
     const walk = Math.sin(frame * 0.05 + (obs.walkPos ?? 0)) * 25 * (obs.moveDir ?? 1);
     return (
@@ -132,7 +132,7 @@ const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
       </g>
     );
   },
-  [ObstacleType.ENEMY_V]: ({ ox, oy, frame, obs }) => {
+  [OBSTACLE_TYPE.ENEMY_V]: ({ ox, oy, frame, obs }) => {
     const v = Math.sin(frame * (obs.vSpeed ?? 0.1)) * 20;
     const wing = Math.sin(frame * 0.4) * 10;
     return (
@@ -156,7 +156,7 @@ const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
       </g>
     );
   },
-  [ObstacleType.SCORE]: ({ ox, oy, frame }) => {
+  [OBSTACLE_TYPE.SCORE]: ({ ox, oy, frame }) => {
     const pulse = 1 + Math.sin(frame * 0.2) * 0.12;
     return (
       // アイテム: 金色グロー（実績/報酬の意味づけ）
@@ -172,7 +172,7 @@ const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
       </g>
     );
   },
-  [ObstacleType.REVERSE]: ({ ox, oy }) => (
+  [OBSTACLE_TYPE.REVERSE]: ({ ox, oy }) => (
     // 特殊アイテム: 紫系グロー（情報の意味づけ）
     <g filter="url(#itemGlow)">
       <rect x={ox - 11} y={oy - 22} width="22" height="22" fill="#9944ff" stroke="#ddaaff" strokeWidth="2" rx="4" />
@@ -183,7 +183,7 @@ const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
       </text>
     </g>
   ),
-  [ObstacleType.FORCE_JUMP]: ({ ox, oy }) => (
+  [OBSTACLE_TYPE.FORCE_JUMP]: ({ ox, oy }) => (
     // 強制ジャンプ: 青系グロー（情報=青の意味づけ）
     <g filter="url(#itemGlow)">
       <rect x={ox - 11} y={oy - 22} width="22" height="22" fill="#4499ff" stroke="#aaddff" strokeWidth="2" rx="4" />
@@ -194,8 +194,8 @@ const ObstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
       </text>
     </g>
   ),
-  [ObstacleType.TAKEN]: () => <></>,
-  [ObstacleType.DEAD]: () => <></>,
+  [OBSTACLE_TYPE.TAKEN]: () => <></>,
+  [OBSTACLE_TYPE.DEAD]: () => <></>,
 };
 
 // ===== 障害物の描画コンポーネント =====
@@ -205,8 +205,8 @@ export const ObstacleRenderer: React.FC<{ obs: Obstacle; ox: number; oy: number;
   oy,
   frame,
 }) => {
-  if (!CollisionDomain.isActive(obs)) return <></>;
-  const Renderer = ObstacleRenderers[obs.t];
+  if (!collisionDomain.isActive(obs)) return <></>;
+  const Renderer = obstacleRenderers[obs.t];
   if (!Renderer) return <></>;
   // フィルタ定義は PlayScreen の SVG 直下で一元管理するため、ここでは描画しない
   return <Renderer ox={ox} oy={oy} frame={frame} obs={obs} />;
@@ -222,23 +222,23 @@ export const RampRenderer: React.FC<{
   height: number;
   transitionEffect: number;
 }> = React.memo(({ ramp, index, camY, frame, width, height, transitionEffect }) => {
-  const ry = index * Config.ramp.height - camY;
-  if (!GeometryDomain.isInViewport(ry, Config.ramp.height, Config.screen.height)) return <></>;
-  const geo = GeometryDomain.getRampGeometry(ramp, width, height);
+  const ry = index * CONFIG.ramp.height - camY;
+  if (!geometryDomain.isInViewport(ry, CONFIG.ramp.height, CONFIG.screen.height)) return <></>;
+  const geo = geometryDomain.getRampGeometry(ramp, width, height);
   const { lx, rx, ty, by, midY } = geo;
-  const colors = GeometryDomain.getRampColor(index);
+  const colors = geometryDomain.getRampColor(index);
   const gradId = `rg${index}`;
   // エッジハイライト用グラデーション ID（上端の明るいストライプ）
   const edgeHighlightId = `reh${index}`;
   const flash = transitionEffect > 0 ? transitionEffect * 0.3 : 0;
   const pts =
-    ramp.type === RampType.V_SHAPE
+    ramp.type === RAMP_TYPE.V_SHAPE
       ? `${lx},${ry + ty} ${(lx + rx) / 2},${ry + (midY ?? 0)} ${rx},${ry + by} ${rx},${
           ry + height + 5
         } ${lx},${ry + height + 5}`
       : `${lx},${ry + ty} ${rx},${ry + by} ${rx},${ry + height + 5} ${lx},${ry + height + 5}`;
   const line =
-    ramp.type === RampType.V_SHAPE
+    ramp.type === RAMP_TYPE.V_SHAPE
       ? `M${lx},${ry + ty} L${(lx + rx) / 2},${ry + (midY ?? 0)} L${rx},${ry + by}`
       : `M${lx},${ry + ty} L${rx},${ry + by}`;
   return (
@@ -275,8 +275,8 @@ export const RampRenderer: React.FC<{
         strokeWidth="1.5"
       />
       {ramp.obs.map((obstacle, obsIndex) => {
-        const ox = GeometryDomain.getObstacleX(obstacle, ramp, width);
-        const oy = ry + GeometryDomain.getSlopeY(ox, geo, ramp.type);
+        const ox = geometryDomain.getObstacleX(obstacle, ramp, width);
+        const oy = ry + geometryDomain.getSlopeY(ox, geo, ramp.type);
         return <ObstacleRenderer key={obsIndex} obs={obstacle} ox={ox} oy={oy} frame={frame} />;
       })}
       {ramp.isGoal ? (
@@ -326,13 +326,13 @@ export const PlayerRenderer: React.FC<{
   // squash が未指定の場合はデフォルト値（変形なし）を使用
   const { scaleX: sqX, scaleY: sqY } = squash ?? { scaleX: 1, scaleY: 1 };
   if (!ramp) return <></>;
-  const { width: PW, height: PH } = Config.player;
-  const ry = player.ramp * Config.ramp.height - camY;
-  const geo = GeometryDomain.getRampGeometry(ramp, width, height);
-  const slopeY = GeometryDomain.getSlopeY(player.x, geo, ramp.type);
-  const py = ry + slopeY + player.y - PH;
+  const { width: playerWidth, height: playerHeight } = CONFIG.player;
+  const ry = player.ramp * CONFIG.ramp.height - camY;
+  const geo = geometryDomain.getRampGeometry(ramp, width, height);
+  const slopeY = geometryDomain.getSlopeY(player.x, geo, ramp.type);
+  const py = ry + slopeY + player.y - playerHeight;
   const px = player.x;
-  const color = SpeedDomain.getColor(speed);
+  const color = speedDomain.getColor(speed);
   // プレイヤー本体グラデーション ID（速度に応じた色を維持しつつ立体感）
   const bodyGradId = 'playerBodyGrad';
   if (death) {
@@ -342,19 +342,19 @@ export const PlayerRenderer: React.FC<{
     const sc = Math.max(0.2, 1 - df * 0.025);
     return (
       <g
-        transform={`translate(${px}, ${py + PH / 2 + dy}) rotate(${rot}) scale(${sc})`}
+        transform={`translate(${px}, ${py + playerHeight / 2 + dy}) rotate(${rot}) scale(${sc})`}
         opacity={Math.max(0, 1 - df * 0.025)}
       >
-        <rect x={-PW / 2} y={-PH / 2} width={PW} height={PH} fill="#ff4444" rx="4" />
+        <rect x={-playerWidth / 2} y={-playerHeight / 2} width={playerWidth} height={playerHeight} fill="#ff4444" rx="4" />
       </g>
     );
   }
   const tilt = ramp.dir * 15 + player.vx * 3;
-  const jet = SpeedDomain.getNormalized(speed);
+  const jet = speedDomain.getNormalized(speed);
   const scared = dangerLevel > 0.7;
   return (
     // プレイヤー中心基準でスクワッシュ＆ストレッチ変形を適用
-    <g transform={`translate(${px}, ${py + PH / 2}) rotate(${tilt}) scale(${sqX}, ${sqY})`}>
+    <g transform={`translate(${px}, ${py + playerHeight / 2}) rotate(${tilt}) scale(${sqX}, ${sqY})`}>
       {/* ボディグラデーション（速度色を基準にした立体感: 上が明るく、下が暗い） */}
       {/* playerGlow フィルタは PlayScreen の SVG 直下の EntityFilterDefs で一元定義 */}
       <defs>
@@ -371,7 +371,7 @@ export const PlayerRenderer: React.FC<{
             <circle
               key={index}
               cx={particle.x - px}
-              cy={particle.y - (py + PH / 2)}
+              cy={particle.y - (py + playerHeight / 2)}
               r={2}
               fill={particle.color}
               opacity={particle.life / 25}
@@ -396,28 +396,28 @@ export const PlayerRenderer: React.FC<{
       ) : undefined}
       {/* プレイヤー本体: グロー付き、グラデーション立体塗り */}
       <g filter="url(#playerGlow)">
-        <rect x={-PW / 2} y={-PH / 2} width={PW} height={PH * 0.65} fill={color} stroke="#fff" strokeWidth="1.5" rx="4" />
+        <rect x={-playerWidth / 2} y={-playerHeight / 2} width={playerWidth} height={playerHeight * 0.65} fill={color} stroke="#fff" strokeWidth="1.5" rx="4" />
         {/* 立体感グラデーション（本体上に重ねる半透明白→透明） */}
-        <rect x={-PW / 2} y={-PH / 2} width={PW} height={PH * 0.65} fill={`url(#${bodyGradId})`} rx="4" />
+        <rect x={-playerWidth / 2} y={-playerHeight / 2} width={playerWidth} height={playerHeight * 0.65} fill={`url(#${bodyGradId})`} rx="4" />
         {/* 既存のウィンドウハイライト */}
         <rect
-          x={-PW / 2 + 3}
-          y={-PH / 2 + 3}
-          width={PW - 6}
-          height={PH * 0.2}
+          x={-playerWidth / 2 + 3}
+          y={-playerHeight / 2 + 3}
+          width={playerWidth - 6}
+          height={playerHeight * 0.2}
           fill="rgba(255,255,255,0.35)"
           rx="2"
         />
         <g transform={`scale(${scared ? 1.3 : 1})`}>
-          <circle cx={-4} cy={-PH / 4 + 1} r="3.5" fill="#fff" />
-          <circle cx={5} cy={-PH / 4 + 1} r="3.5" fill="#fff" />
-          <circle cx={scared ? -5 : -3.5} cy={-PH / 4 + 2} r="1.5" fill="#222" />
-          <circle cx={scared ? 3 : 5.5} cy={-PH / 4 + 2} r="1.5" fill="#222" />
+          <circle cx={-4} cy={-playerHeight / 4 + 1} r="3.5" fill="#fff" />
+          <circle cx={5} cy={-playerHeight / 4 + 1} r="3.5" fill="#fff" />
+          <circle cx={scared ? -5 : -3.5} cy={-playerHeight / 4 + 2} r="1.5" fill="#222" />
+          <circle cx={scared ? 3 : 5.5} cy={-playerHeight / 4 + 2} r="1.5" fill="#222" />
         </g>
-        {scared ? <ellipse cx={0} cy={-PH / 4 + 8} rx="3" ry="2" fill="#222" /> : undefined}
-        <rect x={-PW / 2 - 2} y={PH * 0.15} width={PW + 4} height="7" fill="#333" rx="2" />
-        <circle cx={-7} cy={PH * 0.25} r="5" fill="#222" stroke="#555" strokeWidth="1.5" />
-        <circle cx={7} cy={PH * 0.25} r="5" fill="#222" stroke="#555" strokeWidth="1.5" />
+        {scared ? <ellipse cx={0} cy={-playerHeight / 4 + 8} rx="3" ry="2" fill="#222" /> : undefined}
+        <rect x={-playerWidth / 2 - 2} y={playerHeight * 0.15} width={playerWidth + 4} height="7" fill="#333" rx="2" />
+        <circle cx={-7} cy={playerHeight * 0.25} r="5" fill="#222" stroke="#555" strokeWidth="1.5" />
+        <circle cx={7} cy={playerHeight * 0.25} r="5" fill="#222" stroke="#555" strokeWidth="1.5" />
       </g>
     </g>
   );

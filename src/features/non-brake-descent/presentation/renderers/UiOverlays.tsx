@@ -1,7 +1,7 @@
 import React from 'react';
-import { GameState } from '../../domain/constants';
-import { ScoringDomain } from '../../domain/services/scoring-service';
-import { SpeedDomain } from '../../domain/services/speed-service';
+import { GAME_STATE } from '../../domain/constants';
+import { scoringDomain } from '../../domain/services/scoring-service';
+import { speedDomain } from '../../domain/services/speed-service';
 import {
   ClearAnim,
   EffectState,
@@ -59,8 +59,8 @@ const StageIndicator: React.FC<{ rampIndex: number; total: number }> = ({ rampIn
 
 // スピードメーターコンポーネント
 const SpeedMeter: React.FC<{ speed: number }> = ({ speed }) => {
-  const col = SpeedDomain.getColor(speed);
-  const pct = SpeedDomain.getNormalized(speed) * 100;
+  const col = speedDomain.getColor(speed);
+  const pct = speedDomain.getNormalized(speed) * 100;
   return (
     <div style={{ position: 'absolute', top: 10, right: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
       <span style={{ color: '#aaa', fontSize: 10 }}>SPEED</span>
@@ -183,7 +183,7 @@ export const CountdownOverlay: React.FC<{ count: number }> = ({ count }) => (
 
 // ランク表示コンポーネント
 const RankDisplay: React.FC<{ score: number; frame: number }> = ({ score, frame }) => {
-  const rank = ScoringDomain.getRankData(score);
+  const rank = scoringDomain.getRankData(score);
   const pulse = 1 + Math.sin(frame * 0.1) * 0.05;
   return (
     <div style={{ marginBottom: 15, textAlign: 'center' }}>
@@ -226,7 +226,7 @@ export const ScreenOverlay: React.FC<{
     zIndex: 30,
   } as const;
   const style = (bg: string) => ({ ...base, background: bg });
-  if (type === GameState.TITLE)
+  if (type === GAME_STATE.TITLE)
     return (
       <div style={style('radial-gradient(ellipse at center, rgba(20,40,80,0.95) 0%, rgba(5,5,20,0.99) 100%)')}>
         <div
@@ -273,7 +273,7 @@ export const ScreenOverlay: React.FC<{
         {hiScore > 0 ? <div style={{ marginTop: 15, color: '#ffdd44', fontSize: 14 }}>HIGH SCORE: {hiScore}</div> : undefined}
       </div>
     );
-  if (type === GameState.OVER)
+  if (type === GAME_STATE.OVER)
     return (
       <div style={style('radial-gradient(ellipse at center, rgba(80,20,20,0.95) 0%, rgba(10,0,0,0.99) 100%)')}>
         <div
@@ -315,7 +315,7 @@ export const ScreenOverlay: React.FC<{
         ) : undefined}
       </div>
     );
-  if (type === GameState.CLEAR) {
+  if (type === GAME_STATE.CLEAR) {
     if (phase === 1)
       return (
         <div

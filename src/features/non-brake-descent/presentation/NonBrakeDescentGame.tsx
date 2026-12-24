@@ -5,10 +5,10 @@
  * gameState に応じて TitleScreen / PlayScreen / ResultScreen を切り替える。
  */
 import React, { useMemo } from 'react';
-import { Config } from '../domain/config';
-import { GameState } from '../domain/constants';
-import { GeometryDomain } from '../domain/services/geometry-service';
-import { MathUtils } from '../domain/math-utils';
+import { CONFIG } from '../domain/config';
+import { GAME_STATE } from '../domain/constants';
+import { geometryDomain } from '../domain/services/geometry-service';
+import { mathUtils } from '../domain/math-utils';
 import { MobileControls } from './renderers/UiOverlays';
 import { useGameEngine } from './hooks/use-game-engine';
 import { TitleScreen } from './screens/TitleScreen';
@@ -20,26 +20,26 @@ type NonBrakeDescentGameProps = {
 };
 
 export const NonBrakeDescentGame: React.FC<NonBrakeDescentGameProps> = ({ onScoreChange }) => {
-  const { width: W, height: H } = Config.screen;
-  const { total: TOTAL } = Config.ramp;
+  const { width: screenWidth, height: screenHeight } = CONFIG.screen;
+  const { total: totalRamps } = CONFIG.ramp;
   const engine = useGameEngine(onScoreChange);
   const { gameState, player, ramps, shake, clearAnim, isMobile, hiScore } = engine;
 
   // 画面振動オフセット
   const shakeOff = shake
-    ? { x: MathUtils.randomRange(-0.5, 0.5) * shake, y: MathUtils.randomRange(-0.5, 0.5) * shake }
+    ? { x: mathUtils.randomRange(-0.5, 0.5) * shake, y: mathUtils.randomRange(-0.5, 0.5) * shake }
     : { x: 0, y: 0 };
 
   // 背景色
   const currentRamp = ramps[player.ramp];
-  const bgColor = currentRamp ? GeometryDomain.getRampColor(player.ramp).bg : '#0a0a1a';
+  const bgColor = currentRamp ? geometryDomain.getRampColor(player.ramp).bg : '#0a0a1a';
 
   // 表示フラグ
-  const isPlaying = gameState === GameState.PLAY || gameState === GameState.DYING || gameState === GameState.COUNTDOWN;
-  const showResult = gameState === GameState.OVER || gameState === GameState.CLEAR;
-  const showTap = isMobile && (gameState === GameState.TITLE || gameState === GameState.OVER
-    || (gameState === GameState.CLEAR && clearAnim.phase === 2));
-  const showMobileControls = isMobile && (gameState === GameState.PLAY || gameState === GameState.COUNTDOWN);
+  const isPlaying = gameState === GAME_STATE.PLAY || gameState === GAME_STATE.DYING || gameState === GAME_STATE.COUNTDOWN;
+  const showResult = gameState === GAME_STATE.OVER || gameState === GAME_STATE.CLEAR;
+  const showTap = isMobile && (gameState === GAME_STATE.TITLE || gameState === GAME_STATE.OVER
+    || (gameState === GAME_STATE.CLEAR && clearAnim.phase === 2));
+  const showMobileControls = isMobile && (gameState === GAME_STATE.PLAY || gameState === GAME_STATE.COUNTDOWN);
 
   const title = useMemo(() => 'NON-BRAKE DESCENT', []);
 
@@ -59,19 +59,19 @@ export const NonBrakeDescentGame: React.FC<NonBrakeDescentGameProps> = ({ onScor
         onClick={isMobile ? engine.handleTap : undefined}
         style={{
           position: 'relative',
-          width: isMobile ? Math.min(W, window.innerWidth - 10) : W,
-          height: isMobile ? Math.min(H, window.innerHeight - 180) : H,
+          width: isMobile ? Math.min(screenWidth, window.innerWidth - 10) : screenWidth,
+          height: isMobile ? Math.min(screenHeight, window.innerHeight - 180) : screenHeight,
           background: `linear-gradient(180deg, ${bgColor} 0%, #0a0a15 100%)`,
           border: '2px solid #00ccff', borderRadius: 6, overflow: 'hidden',
           transform: `translate(${shakeOff.x}px, ${shakeOff.y}px)`,
           boxShadow: '0 0 25px rgba(0,200,255,0.25)',
         }}
       >
-        {gameState === GameState.TITLE && <TitleScreen hiScore={hiScore} isMobile={isMobile} />}
+        {gameState === GAME_STATE.TITLE && <TitleScreen hiScore={hiScore} isMobile={isMobile} />}
         {showResult && (
           <ResultScreen
             type={gameState} score={engine.score} hiScore={hiScore}
-            reachedRamp={player.ramp + 1} totalRamps={TOTAL}
+            reachedRamp={player.ramp + 1} totalRamps={totalRamps}
             isNewHighScore={engine.isNewHighScore} clearAnim={clearAnim} isMobile={isMobile}
           />
         )}

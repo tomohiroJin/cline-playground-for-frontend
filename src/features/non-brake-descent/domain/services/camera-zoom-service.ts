@@ -3,7 +3,7 @@
  * 速度に応じたカメラズーム率を計算する純粋関数
  */
 
-import { MathUtils } from '../math-utils';
+import { mathUtils } from '../math-utils';
 
 // --- 定数 ---
 
@@ -27,7 +27,7 @@ const MIN_CAMERA_ZOOM = 1.0;
  */
 export const cameraZoomForSpeed = (speed: number, minSpeed: number, maxSpeed: number): number => {
   // 速度を 0〜1 に正規化し、ズーム率へ線形補間
-  const normalized = MathUtils.normalize(speed, minSpeed, maxSpeed);
-  const clamped = MathUtils.clamp(normalized, 0, 1);
-  return MathUtils.lerp(MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM, clamped);
+  const normalized = mathUtils.normalize(speed, minSpeed, maxSpeed);
+  const clamped = mathUtils.clamp(normalized, 0, 1);
+  return mathUtils.lerp(MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM, clamped);
 };

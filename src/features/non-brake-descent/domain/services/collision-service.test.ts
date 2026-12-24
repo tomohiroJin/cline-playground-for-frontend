@@ -1,7 +1,7 @@
-import { Config } from '../config';
-import { CollisionDomain } from './collision-service';
+import { CONFIG } from '../config';
+import { collisionDomain } from './collision-service';
 
-describe('CollisionDomain', () => {
+describe('collisionDomain', () => {
   describe('check', () => {
     describe('正常系', () => {
       it('地上で距離が近い場合に地上衝突が検出される', () => {
@@ -12,7 +12,7 @@ describe('CollisionDomain', () => {
         const jumpY = 0;
 
         // Act
-        const result = CollisionDomain.check(playerX, obstacleX, isJumping, jumpY);
+        const result = collisionDomain.check(playerX, obstacleX, isJumping, jumpY);
 
         // Assert
         expect(result.ground).toBe(true);
@@ -28,7 +28,7 @@ describe('CollisionDomain', () => {
         const jumpY = 0;
 
         // Act
-        const result = CollisionDomain.check(playerX, obstacleX, isJumping, jumpY);
+        const result = collisionDomain.check(playerX, obstacleX, isJumping, jumpY);
 
         // Assert
         expect(result.nearMiss).toBe(true);
@@ -43,7 +43,7 @@ describe('CollisionDomain', () => {
         const jumpY = 0;
 
         // Act
-        const result = CollisionDomain.check(playerX, obstacleX, isJumping, jumpY);
+        const result = collisionDomain.check(playerX, obstacleX, isJumping, jumpY);
 
         // Assert
         expect(result.ground).toBe(false);
@@ -60,10 +60,10 @@ describe('CollisionDomain', () => {
         const obstacleX = 60;
         const isJumping = true;
         // airYThreshold は -18 なので、jumpY > -18（つまり -17 以上）で空中衝突
-        const jumpY = Config.collision.airYThreshold + 1;
+        const jumpY = CONFIG.collision.airYThreshold + 1;
 
         // Act
-        const result = CollisionDomain.check(playerX, obstacleX, isJumping, jumpY);
+        const result = collisionDomain.check(playerX, obstacleX, isJumping, jumpY);
 
         // Assert
         expect(result.air).toBe(true);
@@ -76,10 +76,10 @@ describe('CollisionDomain', () => {
         const playerX = 50;
         const obstacleX = 60;
         const isJumping = true;
-        const jumpY = Config.collision.airYThreshold;
+        const jumpY = CONFIG.collision.airYThreshold;
 
         // Act
-        const result = CollisionDomain.check(playerX, obstacleX, isJumping, jumpY);
+        const result = collisionDomain.check(playerX, obstacleX, isJumping, jumpY);
 
         // Assert
         expect(result.air).toBe(false);
@@ -93,10 +93,10 @@ describe('CollisionDomain', () => {
         const obstacleX = 55;
         const isJumping = true;
         // ジャンプ高度が低い（閾値以下）場合
-        const jumpY = Config.collision.airYThreshold;
+        const jumpY = CONFIG.collision.airYThreshold;
 
         // Act
-        const result = CollisionDomain.check(playerX, obstacleX, isJumping, jumpY);
+        const result = collisionDomain.check(playerX, obstacleX, isJumping, jumpY);
 
         // Assert
         expect(result.ground).toBe(false);

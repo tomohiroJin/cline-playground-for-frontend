@@ -1,9 +1,9 @@
-import { Physics } from './physics-service';
-import { Config } from '../config';
-import { EffectType } from '../constants';
+import { physics } from './physics-service';
+import { CONFIG } from '../config';
+import { EFFECT_TYPE } from '../constants';
 import { buildPlayer, buildInputState, buildRamp } from '../../__tests__/helpers/test-factories';
 
-describe('Physics', () => {
+describe('physics', () => {
   describe('applyMovement', () => {
     describe('正常系', () => {
       it('入力なしの場合、速度の方向にのみ移動する', () => {
@@ -14,7 +14,7 @@ describe('Physics', () => {
         const dir = 1 as const;
 
         // Act
-        const result = Physics.applyMovement(player, input, speed, dir);
+        const result = physics.applyMovement(player, input, speed, dir);
 
         // Assert
         expect(result.x).toBe(200 + dir * speed * 1.2);
@@ -29,10 +29,10 @@ describe('Physics', () => {
         const dir = 1 as const;
 
         // Act
-        const result = Physics.applyMovement(player, input, speed, dir);
+        const result = physics.applyMovement(player, input, speed, dir);
 
         // Assert
-        const expectedVx = Config.physics.moveAccel * Config.physics.friction;
+        const expectedVx = CONFIG.physics.moveAccel * CONFIG.physics.friction;
         expect(result.vx).toBeCloseTo(expectedVx);
       });
 
@@ -44,10 +44,10 @@ describe('Physics', () => {
         const dir = 1 as const;
 
         // Act
-        const result = Physics.applyMovement(player, input, speed, dir);
+        const result = physics.applyMovement(player, input, speed, dir);
 
         // Assert
-        const expectedVx = -Config.physics.moveAccel * Config.physics.friction;
+        const expectedVx = -CONFIG.physics.moveAccel * CONFIG.physics.friction;
         expect(result.vx).toBeCloseTo(expectedVx);
       });
 
@@ -59,7 +59,7 @@ describe('Physics', () => {
         const dir = -1 as const;
 
         // Act
-        const result = Physics.applyMovement(player, input, speed, dir);
+        const result = physics.applyMovement(player, input, speed, dir);
 
         // Assert
         expect(result.x).toBe(200 + dir * speed * 1.2);
@@ -73,10 +73,10 @@ describe('Physics', () => {
         const dir = 1 as const;
 
         // Act
-        const result = Physics.applyMovement(player, input, speed, dir);
+        const result = physics.applyMovement(player, input, speed, dir);
 
         // Assert
-        const expectedVx = 10 * Config.physics.friction;
+        const expectedVx = 10 * CONFIG.physics.friction;
         expect(result.vx).toBeCloseTo(expectedVx);
       });
     });
@@ -90,25 +90,25 @@ describe('Physics', () => {
         const dir = 1 as const;
 
         // Act
-        const result = Physics.applyMovement(player, input, speed, dir);
+        const result = physics.applyMovement(player, input, speed, dir);
 
         // Assert
-        expect(result.x).toBe(Config.player.moveMargin);
+        expect(result.x).toBe(CONFIG.player.moveMargin);
       });
 
       it('右端のマージンにクランプされる', () => {
         // Arrange
-        const player = buildPlayer({ x: Config.screen.width, vx: 100 });
+        const player = buildPlayer({ x: CONFIG.screen.width, vx: 100 });
         const input = buildInputState();
         const speed = 0;
         const dir = 1 as const;
 
         // Act
-        const result = Physics.applyMovement(player, input, speed, dir);
+        const result = physics.applyMovement(player, input, speed, dir);
 
         // Assert
         expect(result.x).toBe(
-          Config.screen.width - Config.player.moveMargin
+          CONFIG.screen.width - CONFIG.player.moveMargin
         );
       });
     });
@@ -122,7 +122,7 @@ describe('Physics', () => {
         const input = buildInputState({ jump: true });
 
         // Act
-        const result = Physics.applyJump(player, input, undefined, 0);
+        const result = physics.applyJump(player, input, undefined, 0);
 
         // Assert
         expect(result.didJump).toBe(true);
@@ -136,12 +136,12 @@ describe('Physics', () => {
         const input = buildInputState({ jump: true });
 
         // Act
-        const result = Physics.applyJump(player, input, undefined, 0);
+        const result = physics.applyJump(player, input, undefined, 0);
 
         // Assert
         // ジャンプ直後に重力が適用され、vy が更新される
         expect(result.player.vy).toBe(
-          Config.jump.power + Config.physics.gravity
+          CONFIG.jump.power + CONFIG.physics.gravity
         );
       });
 
@@ -149,13 +149,13 @@ describe('Physics', () => {
         // Arrange
         const player = buildPlayer({ onGround: true, jumpCD: 0 });
         const input = buildInputState();
-        const effTimer = Config.effect.forceJumpInterval; // interval の倍数
+        const effTimer = CONFIG.effect.forceJumpInterval; // interval の倍数
 
         // Act
-        const result = Physics.applyJump(
+        const result = physics.applyJump(
           player,
           input,
-          EffectType.FORCE_JUMP,
+          EFFECT_TYPE.FORCE_JUMP,
           effTimer
         );
 
@@ -163,7 +163,7 @@ describe('Physics', () => {
         expect(result.didJump).toBe(true);
         // 強制ジャンプは forcedPower を使用
         expect(result.player.vy).toBe(
-          Config.jump.forcedPower + Config.physics.gravity
+          CONFIG.jump.forcedPower + CONFIG.physics.gravity
         );
       });
 
@@ -178,10 +178,10 @@ describe('Physics', () => {
         const input = buildInputState();
 
         // Act
-        const result = Physics.applyJump(player, input, undefined, 0);
+        const result = physics.applyJump(player, input, undefined, 0);
 
         // Assert
-        const expectedVy = -5 + Config.physics.gravity;
+        const expectedVy = -5 + CONFIG.physics.gravity;
         const expectedY = -10 + expectedVy;
         expect(result.player.vy).toBeCloseTo(expectedVy);
         expect(result.player.y).toBeCloseTo(expectedY);
@@ -198,13 +198,13 @@ describe('Physics', () => {
         const input = buildInputState();
 
         // Act
-        const result = Physics.applyJump(player, input, undefined, 0);
+        const result = physics.applyJump(player, input, undefined, 0);
 
         // Assert
         expect(result.player.y).toBe(0);
         expect(result.player.vy).toBe(0);
         expect(result.player.jumping).toBe(false);
-        expect(result.player.jumpCD).toBe(Config.jump.landingCooldown - 1);
+        expect(result.player.jumpCD).toBe(CONFIG.jump.landingCooldown - 1);
       });
 
       it('jumpCD が 0 以下でジャンプしていない場合、onGround が true になる', () => {
@@ -217,7 +217,7 @@ describe('Physics', () => {
         const input = buildInputState();
 
         // Act
-        const result = Physics.applyJump(player, input, undefined, 0);
+        const result = physics.applyJump(player, input, undefined, 0);
 
         // Assert
         // jumpCD は 1 から 0 にデクリメントされ、onGround が true になる
@@ -233,7 +233,7 @@ describe('Physics', () => {
         const input = buildInputState({ jump: true });
 
         // Act
-        const result = Physics.applyJump(player, input, undefined, 0);
+        const result = physics.applyJump(player, input, undefined, 0);
 
         // Assert
         expect(result.didJump).toBe(false);
@@ -245,7 +245,7 @@ describe('Physics', () => {
         const input = buildInputState({ jump: true });
 
         // Act
-        const result = Physics.applyJump(player, input, undefined, 0);
+        const result = physics.applyJump(player, input, undefined, 0);
 
         // Assert
         expect(result.didJump).toBe(false);
@@ -255,13 +255,13 @@ describe('Physics', () => {
         // Arrange
         const player = buildPlayer({ onGround: true, jumpCD: 0 });
         const input = buildInputState();
-        const effTimer = Config.effect.forceJumpInterval + 1; // インターバルに合わない
+        const effTimer = CONFIG.effect.forceJumpInterval + 1; // インターバルに合わない
 
         // Act
-        const result = Physics.applyJump(
+        const result = physics.applyJump(
           player,
           input,
-          EffectType.FORCE_JUMP,
+          EFFECT_TYPE.FORCE_JUMP,
           effTimer
         );
 
@@ -275,9 +275,9 @@ describe('Physics', () => {
     describe('正常系', () => {
       it('dir=1 で右端に到達した場合、次のランプに遷移する', () => {
         // Arrange
-        const width = Config.screen.width;
+        const width = CONFIG.screen.width;
         const player = buildPlayer({
-          x: width - Config.ramp.transitionMargin,
+          x: width - CONFIG.ramp.transitionMargin,
           ramp: 0,
         });
         const ramps = [
@@ -286,7 +286,7 @@ describe('Physics', () => {
         ];
 
         // Act
-        const result = Physics.checkTransition(player, ramps, width);
+        const result = physics.checkTransition(player, ramps, width);
 
         // Assert
         expect(result.transitioned).toBe(true);
@@ -295,9 +295,9 @@ describe('Physics', () => {
 
       it('dir=-1 で左端に到達した場合、次のランプに遷移する', () => {
         // Arrange
-        const width = Config.screen.width;
+        const width = CONFIG.screen.width;
         const player = buildPlayer({
-          x: Config.ramp.transitionMargin,
+          x: CONFIG.ramp.transitionMargin,
           ramp: 0,
         });
         const ramps = [
@@ -306,7 +306,7 @@ describe('Physics', () => {
         ];
 
         // Act
-        const result = Physics.checkTransition(player, ramps, width);
+        const result = physics.checkTransition(player, ramps, width);
 
         // Assert
         expect(result.transitioned).toBe(true);
@@ -315,9 +315,9 @@ describe('Physics', () => {
 
       it('遷移時に次のランプの開始位置に配置される', () => {
         // Arrange
-        const width = Config.screen.width;
+        const width = CONFIG.screen.width;
         const player = buildPlayer({
-          x: width - Config.ramp.transitionMargin,
+          x: width - CONFIG.ramp.transitionMargin,
           ramp: 0,
         });
         const ramps = [
@@ -326,25 +326,25 @@ describe('Physics', () => {
         ];
 
         // Act
-        const result = Physics.checkTransition(player, ramps, width);
+        const result = physics.checkTransition(player, ramps, width);
 
         // Assert
         // 次のランプの dir が 1 なので startOffset
-        expect(result.player.x).toBe(Config.ramp.startOffset);
+        expect(result.player.x).toBe(CONFIG.ramp.startOffset);
         expect(result.player.y).toBe(0);
       });
 
       it('最後のランプの端に到達した場合、isGoal が true になる', () => {
         // Arrange
-        const width = Config.screen.width;
+        const width = CONFIG.screen.width;
         const player = buildPlayer({
-          x: width - Config.ramp.transitionMargin,
+          x: width - CONFIG.ramp.transitionMargin,
           ramp: 0,
         });
         const ramps = [buildRamp({ dir: 1 })];
 
         // Act
-        const result = Physics.checkTransition(player, ramps, width);
+        const result = physics.checkTransition(player, ramps, width);
 
         // Assert
         expect(result.transitioned).toBe(false);
@@ -355,12 +355,12 @@ describe('Physics', () => {
     describe('異常系', () => {
       it('端に到達していない場合、遷移しない', () => {
         // Arrange
-        const width = Config.screen.width;
+        const width = CONFIG.screen.width;
         const player = buildPlayer({ x: width / 2, ramp: 0 });
         const ramps = [buildRamp({ dir: 1 }), buildRamp({ dir: -1 })];
 
         // Act
-        const result = Physics.checkTransition(player, ramps, width);
+        const result = physics.checkTransition(player, ramps, width);
 
         // Assert
         expect(result.transitioned).toBe(false);
@@ -368,16 +368,16 @@ describe('Physics', () => {
 
       it('ジャンプ中は端に到達しても遷移しない', () => {
         // Arrange
-        const width = Config.screen.width;
+        const width = CONFIG.screen.width;
         const player = buildPlayer({
-          x: width - Config.ramp.transitionMargin,
+          x: width - CONFIG.ramp.transitionMargin,
           ramp: 0,
           jumping: true,
         });
         const ramps = [buildRamp({ dir: 1 }), buildRamp({ dir: -1 })];
 
         // Act
-        const result = Physics.checkTransition(player, ramps, width);
+        const result = physics.checkTransition(player, ramps, width);
 
         // Assert
         expect(result.transitioned).toBe(false);

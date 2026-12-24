@@ -1,4 +1,4 @@
-import { ParticleSys } from './particle-service';
+import { particleSys } from './particle-service';
 import {
   buildParticle,
   buildScorePopup,
@@ -6,7 +6,7 @@ import {
 } from '../../__tests__/helpers/test-factories';
 import type { Cloud } from '../types';
 
-describe('ParticleSys', () => {
+describe('particleSys', () => {
   let randomSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -24,7 +24,7 @@ describe('ParticleSys', () => {
         const p = buildParticle({ x: 10, y: 20, vx: 3, vy: -2 });
 
         // Act
-        const result = ParticleSys.updateParticle(p);
+        const result = particleSys.updateParticle(p);
 
         // Assert
         expect(result.x).toBe(13);
@@ -36,7 +36,7 @@ describe('ParticleSys', () => {
         const p = buildParticle({ vy: 0 });
 
         // Act
-        const result = ParticleSys.updateParticle(p);
+        const result = particleSys.updateParticle(p);
 
         // Assert
         expect(result.vy).toBe(0.25);
@@ -47,7 +47,7 @@ describe('ParticleSys', () => {
         const p = buildParticle({ life: 10 });
 
         // Act
-        const result = ParticleSys.updateParticle(p);
+        const result = particleSys.updateParticle(p);
 
         // Assert
         expect(result.life).toBe(9);
@@ -62,7 +62,7 @@ describe('ParticleSys', () => {
         const popup = buildScorePopup({ y: 100, vy: -2 });
 
         // Act
-        const result = ParticleSys.updatePopup(popup);
+        const result = particleSys.updatePopup(popup);
 
         // Assert
         expect(result.y).toBe(98);
@@ -73,7 +73,7 @@ describe('ParticleSys', () => {
         const popup = buildScorePopup({ life: 30 });
 
         // Act
-        const result = ParticleSys.updatePopup(popup);
+        const result = particleSys.updatePopup(popup);
 
         // Assert
         expect(result.life).toBe(29);
@@ -88,7 +88,7 @@ describe('ParticleSys', () => {
         const effect = buildNearMissEffect({ life: 20 });
 
         // Act
-        const result = ParticleSys.updateNearMiss(effect);
+        const result = particleSys.updateNearMiss(effect);
 
         // Assert
         expect(result.life).toBe(19);
@@ -99,7 +99,7 @@ describe('ParticleSys', () => {
         const effect = buildNearMissEffect({ scale: 1.0 });
 
         // Act
-        const result = ParticleSys.updateNearMiss(effect);
+        const result = particleSys.updateNearMiss(effect);
 
         // Assert
         expect(result.scale).toBeCloseTo(1.1);
@@ -121,7 +121,7 @@ describe('ParticleSys', () => {
         const gameSpeed = 5;
 
         // Act
-        const result = ParticleSys.updateCloud(cloud, gameSpeed);
+        const result = particleSys.updateCloud(cloud, gameSpeed);
 
         // Assert
         // x = 100 - 0.5 * (1 + 5 * 0.1) = 100 - 0.5 * 1.5 = 100 - 0.75 = 99.25
@@ -139,7 +139,7 @@ describe('ParticleSys', () => {
         };
 
         // Act
-        const result = ParticleSys.updateCloud(cloud, 0);
+        const result = particleSys.updateCloud(cloud, 0);
 
         // Assert
         // x = 200 - 1.0 * (1 + 0 * 0.1) = 200 - 1.0 = 199.0
@@ -159,9 +159,9 @@ describe('ParticleSys', () => {
         ];
 
         // Act
-        const result = ParticleSys.updateAndFilter(
+        const result = particleSys.updateAndFilter(
           items,
-          ParticleSys.updateParticle
+          particleSys.updateParticle
         );
 
         // Assert
@@ -178,9 +178,9 @@ describe('ParticleSys', () => {
         ];
 
         // Act
-        const result = ParticleSys.updateAndFilter(
+        const result = particleSys.updateAndFilter(
           items,
-          ParticleSys.updateParticle
+          particleSys.updateParticle
         );
 
         // Assert
@@ -189,9 +189,9 @@ describe('ParticleSys', () => {
 
       it('空配列の場合、空配列を返す', () => {
         // Arrange & Act
-        const result = ParticleSys.updateAndFilter(
+        const result = particleSys.updateAndFilter(
           [],
-          ParticleSys.updateParticle
+          particleSys.updateParticle
         );
 
         // Assert
@@ -209,9 +209,9 @@ describe('ParticleSys', () => {
         ];
 
         // Act: life > 2 のものだけ残す
-        const result = ParticleSys.updateAndFilter(
+        const result = particleSys.updateAndFilter(
           items,
-          ParticleSys.updateParticle,
+          particleSys.updateParticle,
           (p) => p.life > 2
         );
 
@@ -233,7 +233,7 @@ describe('ParticleSys', () => {
         ];
 
         // Act
-        const result = ParticleSys.updateClouds(clouds, 5);
+        const result = particleSys.updateClouds(clouds, 5);
 
         // Assert
         expect(result).toHaveLength(1);
@@ -247,7 +247,7 @@ describe('ParticleSys', () => {
         ];
 
         // Act
-        const result = ParticleSys.updateClouds(clouds, 1, 8);
+        const result = particleSys.updateClouds(clouds, 1, 8);
 
         // Assert
         expect(result.length).toBe(2);
@@ -265,7 +265,7 @@ describe('ParticleSys', () => {
         }));
 
         // Act
-        const result = ParticleSys.updateClouds(clouds, 1, 8);
+        const result = particleSys.updateClouds(clouds, 1, 8);
 
         // Assert
         expect(result.length).toBeLessThanOrEqual(8);
@@ -278,7 +278,7 @@ describe('ParticleSys', () => {
         randomSpy.mockReturnValue(0.01);
 
         // Act
-        const result = ParticleSys.updateClouds([], 5);
+        const result = particleSys.updateClouds([], 5);
 
         // Assert
         // randomBool(0.02) が true で 0 < max(8) なので 1つ追加

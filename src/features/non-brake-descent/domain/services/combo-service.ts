@@ -1,13 +1,13 @@
-import { Config } from '../config';
+import { CONFIG } from '../config';
 
 /** コンボ管理ドメインサービス */
-export const ComboDomain = {
+export const comboDomain = {
   /** コンボが発動可能かどうか判定する */
   shouldActivate: (speed: number, min = 8): boolean => speed >= min,
   /** コンボカウントを加算する */
   increment: (combo: number, timer: number) => ({
-    combo: timer > 0 ? Math.min(combo + 1, Config.combo.maxMultiplier) : 1,
-    timer: Config.combo.timeout,
+    combo: timer > 0 ? Math.min(combo + 1, CONFIG.combo.maxMultiplier) : 1,
+    timer: CONFIG.combo.timeout,
   }),
   /** コンボをリセットする */
   reset: () => ({ combo: 0, timer: 0 }),
