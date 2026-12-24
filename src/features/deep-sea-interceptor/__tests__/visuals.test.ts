@@ -1,4 +1,4 @@
-import { neonGlow, playerHitboxRadius, enemyBulletCoreSize, NEON_FILTER_ID } from '../visuals';
+import { neonGlow, playerHitboxRadius, enemyBulletCoreSize } from '../visuals';
 import { Config, ColorPalette } from '../constants';
 
 describe('visuals', () => {
@@ -37,10 +37,6 @@ describe('visuals', () => {
       expect(enemyBulletCoreSize(16)).toBeLessThan(16);
       expect(enemyBulletCoreSize(2)).toBe(3);
     });
-  });
-
-  test('NEON_FILTER_ID は安定した文字列 id', () => {
-    expect(NEON_FILTER_ID).toBe('dsiNeonGlow');
   });
 });
 

@@ -12,6 +12,14 @@ describe('createInitialGameState', () => {
     expect(state.bossDefeated).toBe(false);
     expect(state.invincible).toBe(false);
   });
+
+  test('初期の入力は移動・キー押下・チャージのいずれも無いこと', () => {
+    const state = createInitialGameState();
+    expect(state.input).toEqual({ dx: 0, dy: 0 });
+    expect(state.keys).toEqual({});
+    expect(state.charging).toBe(false);
+    expect(state.chargeLevel).toBe(0);
+  });
 });
 
 describe('createInitialUiState', () => {

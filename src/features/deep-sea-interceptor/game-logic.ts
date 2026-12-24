@@ -23,12 +23,13 @@ import {
   BOSS5_PHASE3_SCREEN_SHAKE, BOSS5_PHASE3_FLASH_HP_RATIO,
   BOSS5_PHASE3_SCREEN_FLASH, BOSS5_SUMMON_X_MIN, BOSS5_SUMMON_X_MAX,
 } from './constants';
-import { EntityFactory, randomChoice, isBoss, isMidboss } from './entities';
+import { EntityFactory, randomChoice } from './entities';
+import { isBoss, isMidboss } from './domain/entities/enemy';
 import { MovementStrategies } from './movement';
 import { getEnemyVisual, type EnemyMovementKey } from './enemy-visual';
 import { Collision } from './collision';
 import { EnemyAI } from './enemy-ai';
-import type { GameState, UiState, Difficulty, Enemy, EnemyType, Bullet, EnemyBullet, Item, Position, AudioEvent } from './types';
+import type { GameState, UiState, Difficulty, Enemy, EnemyType, Bullet, EnemyBullet, Item, Particle, Position, AudioEvent } from './types';
 
 /** 敵エンティティの移動関数型 */
 type EnemyMoveFn = (e: Enemy) => Enemy;
@@ -282,7 +283,7 @@ export interface CollisionResult {
   scoreDelta: number;
   comboState: { combo: number; maxCombo: number; comboTimer: number };
   items: Item[];
-  particles: import('./types').Particle[];
+  particles: Particle[];
   audioEvents: AudioEvent[];
   bossDefeated: boolean;
   screenShake: number;
@@ -296,7 +297,7 @@ function createDefeatParticles(
   count: number,
   spread: number,
   colors: string[]
-): import('./types').Particle[] {
+): Particle[] {
   return Array.from({ length: count }, () =>
     EntityFactory.particle(
       x + randomRange(-spread, spread),
@@ -316,7 +317,7 @@ export function processBulletEnemyCollisions(
 ): CollisionResult {
   const audioEvents: AudioEvent[] = [];
   const newItems: Item[] = [];
-  const newParticles: import('./types').Particle[] = [];
+  const newParticles: Particle[] = [];
   let combo = currentCombo;
   let maxCombo = currentCombo;
   let comboTimer = 0;
@@ -675,7 +676,7 @@ function updateSingleEnemy(
   // 移動戦略取得（サブ関数利用）
   const moveFn = getMovementStrategy(e.enemyType, e.movementPattern);
   const next = moveFn(e);
-  if (e.canShoot && now - e.lastShotAt > e.fireRate && e.y > 0) {
+  if (EnemyAI.shouldShoot(e, now)) {
     next.lastShotAt = now;
     gd.enemyBullets.push(...EnemyAI.createBullets(next, gd.player));
   }

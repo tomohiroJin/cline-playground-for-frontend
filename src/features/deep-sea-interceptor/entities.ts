@@ -4,6 +4,7 @@
 
 import { randomRange, randomInt as baseRandomInt } from '../../shared/utils/math-utils';
 import { Config, EnemyConfig } from './constants';
+import { isBossType } from './domain/entities/enemy';
 import type { Bullet, Enemy, EnemyBullet, Item, Particle, Bubble, Position, ItemType, WeaponType, EnemyType } from './types';
 
 // ユニークID生成
@@ -12,19 +13,10 @@ const uniqueId = (() => {
   return () => ++id + Math.random();
 })();
 
-/** ユニークID生成器をリセット（テスト用） */
-export const resetIdCounter = () => {
-  // テスト用にはリセット不要（Math.randomで一意性を保証）
-};
-
 /** 配列からランダムに要素を選択 */
 export function randomChoice<T>(arr: T[]): T {
   return arr[baseRandomInt(0, arr.length - 1)];
 }
-
-// ボス判定・ミッドボス判定はドメイン層に委譲（後方互換性のため re-export）
-export { isBoss, isMidboss } from './domain/entities';
-import { isBossType } from './domain/entities';
 
 /** エンティティファクトリ */
 export const EntityFactory = {

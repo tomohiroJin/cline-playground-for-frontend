@@ -4,9 +4,6 @@
 
 import { Config } from './constants';
 
-/** ネオングロー用 SVG フィルタの id（将来の共有 defs 用に固定） */
-export const NEON_FILTER_ID = 'dsiNeonGlow';
-
 /** グロー強度 */
 export type GlowIntensity = 'soft' | 'strong';
 

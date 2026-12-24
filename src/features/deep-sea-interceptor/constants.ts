@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - 定数定義
 // ============================================================================
 
-import type { ItemType, Difficulty, EnemyType } from './types';
+import type { ItemType, Difficulty, EnemyType, WeaponType } from './types';
 
 // 画面スケール係数メモ: 旧 400x560 → 新 800x1000（×2.0）
 // 各定数は手動でスケーリング済み
@@ -280,7 +280,7 @@ export const WARNING_DURATION_MS = 3000;
 export const BOMB_SCORE_BONUS = 500;
 
 /** 武器別射撃クールダウン（ms） */
-export const WEAPON_COOLDOWN: Record<import('./types').WeaponType, number> = {
+export const WEAPON_COOLDOWN: Record<WeaponType, number> = {
   torpedo: 120,
   sonarWave: 200,
   bioMissile: 200,

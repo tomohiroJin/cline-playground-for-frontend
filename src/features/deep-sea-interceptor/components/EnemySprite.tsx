@@ -18,15 +18,6 @@ const BossNames: Record<string, string> = {
   boss5: 'アビサル・コア',
 };
 
-/** ミッドボスの名称マップ */
-const MidbossNames: Record<string, string> = {
-  midboss1: 'ヤドカリ・センチネル',
-  midboss2: '双子エイ',
-  midboss3: '溶岩カメ',
-  midboss4: '発光イカ',
-  midboss5: '深海サメ',
-};
-
 /** ボスタイプ別のSVG描画 */
 function BossSvg({ enemy, color }: { enemy: Enemy; color: string }) {
   const s = enemy.size;
@@ -423,5 +414,5 @@ const EnemySprite = memo(function EnemySprite({ enemy }: { enemy: Enemy }) {
   );
 });
 
-export { BossNames, MidbossNames };
+export { BossNames };
 export default EnemySprite;

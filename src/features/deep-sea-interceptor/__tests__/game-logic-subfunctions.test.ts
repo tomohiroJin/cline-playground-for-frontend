@@ -11,7 +11,7 @@ import {
 } from '../game-logic';
 import { EntityFactory } from '../entities';
 import { MovementStrategies } from '../movement';
-import { buildGameState, buildUiState } from '../test-helpers';
+import { buildGameState, buildUiState } from '../test-factories';
 import { DifficultyConfig } from '../constants';
 
 describe('resolvePlayerInput', () => {
@@ -178,6 +178,20 @@ describe('processBulletEnemyCollisions', () => {
     const result = processBulletEnemyCollisions([bullet], [enemy], 0, diffConfig, NOW);
     expect(result.enemies).toHaveLength(1); // 生存
     expect(result.particles).toHaveLength(0); // バーストなし
+  });
+
+  test('撃破に至らないヒットで弾のダメージ分だけHPが減ること', () => {
+    const bullet = EntityFactory.bullet(100, 100, { damage: 3 });
+    const enemy = EntityFactory.enemy('tank', 100, 100); // hp5
+    const result = processBulletEnemyCollisions([bullet], [enemy], 0, DifficultyConfig['standard'], NOW);
+    expect(result.enemies[0].hp).toBe(2);
+  });
+
+  test('渡した敵のHPは書き換えないこと', () => {
+    const bullet = EntityFactory.bullet(100, 100, { damage: 3 });
+    const enemy = EntityFactory.enemy('tank', 100, 100); // hp5
+    processBulletEnemyCollisions([bullet], [enemy], 0, DifficultyConfig['standard'], NOW);
+    expect(enemy.hp).toBe(5);
   });
 
   test('撃破に至らない被弾で生存敵の lastHitAt が now に更新される', () => {
