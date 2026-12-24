@@ -2,7 +2,8 @@
  * 文明レベルアップイベントハンドラー
  */
 import type { EventEffectHandler } from '../event-effect-handler';
-import type { RunState, EventEffect, EventCost } from '../../../types';
+import type { RunState } from '../../types/game-state';
+import type { EventEffect, EventCost } from '../../types/event';
 import { dominantCiv } from '../../shared/civ-utils';
 import { deepCloneRun } from '../../shared/utils';
 import { appendCostText } from './cost-helper';

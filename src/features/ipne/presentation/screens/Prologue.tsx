@@ -9,7 +9,7 @@ import {
   SkipButton,
 } from '../IpnePage.styles';
 import { getPrologueStory } from '../../domain/config/story';
-import { getStoryImage } from '../services/storyImages';
+import { getStoryImage } from '../services/story-images';
 import prologueBg from '../../assets/images/ipne_prologue_bg.webp';
 import prologueBgMobile from '../../assets/images/ipne_prologue_bg_mobile.webp';
 

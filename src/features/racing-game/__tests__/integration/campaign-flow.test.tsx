@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import RacingGame from '../../RacingGame';
+import RacingGame from '../../presentation/RacingGame';
 
 beforeAll(() => {
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);

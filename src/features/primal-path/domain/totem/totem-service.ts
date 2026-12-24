@@ -3,8 +3,9 @@
  *
  * ラン初期化時にトーテム効果を RunState へ適用する純粋関数。
  */
-import type { RunState, TotemId } from '../../types';
-import { TOTEMS } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { TotemId } from '../types/totem';
+import { TOTEMS } from '../constants/totem';
 import { clamp } from '../shared/utils';
 
 /** トーテム効果を適用した新しい RunState を返す（純粋） */

@@ -9,11 +9,10 @@ import {
   DPadButton,
   AttackButton,
 } from '../IpnePage.styles';
+import { Direction, DirectionValue } from '../../domain/types/world';
+import { Player } from '../../domain/types/player';
+import { DebugState } from '../../infrastructure/debug/debug-service';
 import {
-  Direction,
-  Player,
-  DebugState,
-  DirectionValue,
   MovementState,
   getDirectionFromKey,
   startMovement,
@@ -22,7 +21,7 @@ import {
   getEffectiveMoveInterval,
   INITIAL_MOVEMENT_STATE,
   DEFAULT_MOVEMENT_CONFIG,
-} from '../../index';
+} from '../../domain/services/movement-service';
 
 /** GameControls の Props 定義 */
 export interface GameControlsProps {

@@ -4,7 +4,8 @@
  * Strategy パターンにより、新しいイベント効果タイプの追加を
  * 既存コードの修正なしで実現する（OCP準拠）。
  */
-import type { RunState, EventEffect, EventCost } from '../../types';
+import type { RunState } from '../types/game-state';
+import type { EventEffect, EventCost } from '../types/event';
 
 /** イベント効果ハンドラーインターフェース */
 export interface EventEffectHandler {
@@ -18,5 +19,3 @@ export interface EventEffectHandler {
   formatResult(effect: EventEffect, cost?: EventCost, evoName?: string): { icon: string; text: string };
 }
 
-/** イベント効果レジストリ型 */
-export type EventEffectRegistry = ReadonlyMap<string, EventEffectHandler>;

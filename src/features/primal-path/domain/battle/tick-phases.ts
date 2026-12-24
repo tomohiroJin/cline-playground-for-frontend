@@ -3,16 +3,25 @@
  *
  * 1ターンの戦闘処理を環境/プレイヤー/仲間/再生/敵の各フェーズに分割。
  */
-import type { RunState, Enemy, TickResult, TickEvent } from '../../types';
+import type { RunState } from '../types/game-state';
+import type { Enemy } from '../types/units';
+import type { TickResult, TickEvent } from '../types/tick';
 import type { SynergyBonusResult } from '../evolution/synergy-service';
-import { ENV_DMG, BOSS_HIT_CAP } from '../../constants';
+import { ENV_DMG } from '../constants/biome';
+import { BOSS_HIT_CAP } from '../constants/battle';
 import { calcEnvDmg, calcPlayerAtk, aliveAllies, RIT_LOW_HP_RATIO } from './combat-calculator';
 import { calcSynergies, applySynergyBonuses } from '../evolution/synergy-service';
-import { keystonePlayerAtkMods, onKeystoneKill, keystoneReflectDmg, isKeystoneFreezeTurn, keystoneLethalGuard } from '../keystone/keystone-service';
+import {
+  keystonePlayerAtkMods,
+  onKeystoneKill,
+  keystoneReflectDmg,
+  isKeystoneFreezeTurn,
+  keystoneLethalGuard,
+} from '../keystone/keystone-service';
 import { tickBuffs } from '../skill/skill-service';
 import { deepCloneRun } from '../shared/utils';
-import { requireValidPlayer } from '../../contracts/player-contracts';
-import { ensureTickResult } from '../../contracts/tick-postconditions';
+import { requireValidPlayer } from '../contracts/player-contracts';
+import { ensureTickResult } from '../contracts/tick-postconditions';
 
 /* ===== 定数 ===== */
 

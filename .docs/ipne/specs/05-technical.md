@@ -19,61 +19,7 @@
 
 ## ディレクトリ構成
 
-```
-src/
-├── pages/
-│   ├── IpnePage.tsx           # メインページコンポーネント
-│   ├── IpnePage.styles.ts     # スタイル定義
-│   └── IpnePage.test.tsx      # UIテスト
-├── features/
-│   └── ipne/
-│       ├── index.ts           # エクスポート
-│       ├── types.ts           # 型定義
-│       ├── mazeGenerator.ts   # 迷路生成（BSP）
-│       ├── pathfinder.ts      # 経路探索・距離計算
-│       ├── autoMapping.ts     # 自動マッピング
-│       ├── viewport.ts        # ビューポート/カメラ計算
-│       ├── movement.ts        # 連続移動機能
-│       ├── player.ts          # プレイヤーロジック
-│       ├── enemy.ts           # 敵生成・管理
-│       ├── enemySpawner.ts    # 敵配置ロジック
-│       ├── enemyAI.ts         # 敵AIロジック
-│       ├── combat.ts          # 戦闘・ダメージ処理
-│       ├── item.ts            # アイテム生成・効果
-│       ├── collision.ts       # 衝突判定
-│       ├── trap.ts            # 罠システム
-│       ├── wall.ts            # 壁ギミック
-│       ├── progression.ts     # 成長システム
-│       ├── class.ts           # 職業システム
-│       ├── timer.ts           # タイマーシステム
-│       ├── record.ts          # 記録管理
-│       ├── tutorial.ts        # チュートリアル
-│       ├── feedback.ts        # フィードバック
-│       ├── ending.ts          # エンディング分岐
-│       ├── stageConfig.ts     # 5ステージ設定データ
-│       ├── story.ts           # ストーリー・ステージ報酬データ
-│       ├── gimmickPlacement.ts # ギミック配置ロジック
-│       ├── debug.ts           # デバッグモード
-│       ├── presentation/      # プレゼンテーション層
-│       │   ├── hooks/
-│       │   │   ├── useGameState.ts  # ステージ管理付き状態管理
-│       │   │   └── useGameLoop.ts   # ゲームループ
-│       │   ├── screens/
-│       │   │   ├── Game.tsx          # メインゲーム画面
-│       │   │   ├── Prologue.tsx      # プロローグ画面
-│       │   │   ├── StageClear.tsx    # ステージクリア画面
-│       │   │   ├── StageStory.tsx    # ステージ間ストーリー画面
-│       │   │   ├── StageReward.tsx   # ステージ報酬選択画面
-│       │   │   └── FinalClear.tsx    # 最終クリア画面
-│       │   └── sprites/
-│       │       └── enemySprites.ts  # 敵スプライト定義
-│       └── audio/             # 音声システム
-│           ├── index.ts           # エクスポート
-│           ├── audioContext.ts    # AudioContext管理
-│           ├── soundEffect.ts     # 効果音生成・再生
-│           ├── bgm.ts             # BGM生成・再生
-│           └── audioSettings.ts   # 設定管理
-```
+構成図は [ゲームの README](../../../src/features/ipne/README.md#ファイル構成) を参照。
 
 ---
 
@@ -425,23 +371,7 @@ interface AudioSettings {
 
 エフェクトシステムは `presentation/effects/` ディレクトリに配置され、パーティクル・フローティングテキスト・画面エフェクトを統合管理する。
 
-```
-presentation/effects/
-  effectTypes.ts         # エフェクト型定義（12種別）
-  effectManager.ts       # エフェクト統合管理
-  particleSystem.ts      # パーティクル生成・更新・描画基盤
-  floatingText.ts        # フローティングテキスト管理
-  hitEffectScaling.ts    # レベル連動ヒットエフェクトスケーリング
-  enemyDeath.ts          # 敵撃破アニメーション（3フェーズ300ms）
-  deathEffect.ts         # プレイヤー死亡アニメーション（3フェーズ1500ms）
-  bossEffects.ts         # ボス戦演出（WARNING、HP残量オーラ、撃破演出）
-  aura.ts                # パワーオーラシステム（レベル連動5段階）
-  weaponEffect.ts        # 武器エフェクト（攻撃力連動4段階）
-  stageVisual.ts         # ステージ報酬ビジュアルエフェクト
-  screenTransition.ts    # 画面遷移演出（フェードイン、暗転）
-  itemFeedback.ts        # アイテム取得フィードバック
-  colorUtils.ts          # 色操作ユーティリティ
-```
+各ファイルの役割は [ゲームの README](../../../src/features/ipne/README.md#エフェクトシステム) を参照。
 
 ### パーティクルシステム
 

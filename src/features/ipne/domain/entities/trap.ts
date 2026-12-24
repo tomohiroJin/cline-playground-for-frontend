@@ -1,8 +1,11 @@
 /**
  * 罠システムモジュール
  */
-import { Trap, TrapType, TrapTypeValue, TrapState, TrapStateValue, Player, GameMap, TileType } from '../types';
-import { IdGenerator, RandomProvider } from '../ports';
+import { Trap, TrapType, TrapTypeValue, TrapState, TrapStateValue } from '../types/gimmicks';
+import { Player } from '../types/player';
+import { GameMap, TileType } from '../types/world';
+import { IdGenerator } from '../ports/id-generator';
+import { RandomProvider } from '../ports/random-provider';
 
 /** 罠の設定 */
 interface TrapConfig {
@@ -195,15 +198,4 @@ export const canTriggerTrap = (trap: Trap, currentTime: number): boolean => {
  */
 export const getTrapAt = (traps: Trap[], x: number, y: number): Trap | undefined => {
   return traps.find(trap => trap.x === x && trap.y === y);
-};
-
-/**
- * 罠を発見済み状態にする
- */
-export const revealTrap = (trap: Trap): Trap => {
-  if (trap.state === TrapState.TRIGGERED) return trap;
-  return {
-    ...trap,
-    state: TrapState.REVEALED,
-  };
 };

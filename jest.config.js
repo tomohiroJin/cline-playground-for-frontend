@@ -20,10 +20,7 @@ module.exports = {
   testEnvironment: 'jsdom',
   // jsdom がリソースを解放しない問題への対処
   forceExit: true,
-  setupFilesAfterEnv: [
-    '<rootDir>/src/setupTests.ts',
-    '<rootDir>/src/features/primal-path/__tests__/helpers/jest-matchers.ts',
-  ],
+  setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
   moduleNameMapper: {
     '\\.(css|less|scss|sass)$': '<rootDir>/__mocks__/styleMock.js',
     '\\.(jpg|jpeg|png|gif|webp|svg)$': '<rootDir>/__mocks__/fileMock.js',

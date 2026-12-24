@@ -24,7 +24,7 @@ import { render, screen, fireEvent, act, waitFor, within } from '@testing-librar
 import { AshenRampartGame, HEADER_CLEARANCE } from './AshenRampartGame';
 import { PLAY_LOG_STORAGE_KEY } from '../infrastructure/play-log/local-storage-play-log';
 import type { PlayLogExport } from '../application/ports/play-log-port';
-import { TICK_INTERVAL_MS } from './useAshenRampartGame';
+import { TICK_INTERVAL_MS } from './use-ashen-rampart-game';
 import { laneOf } from '../domain/board/stage-map';
 import { DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { startExpedition } from '../application/use-cases/start-expedition';

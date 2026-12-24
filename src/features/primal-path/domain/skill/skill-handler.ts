@@ -4,7 +4,9 @@
  * Strategy パターンにより、スキル効果の追加を
  * 既存コードの修正なしで実現する（OCP準拠）。
  */
-import type { RunState, ASkillDef, TickEvent } from '../../types';
+import type { RunState } from '../types/game-state';
+import type { ASkillDef } from '../types/skill';
+import type { TickEvent } from '../types/tick';
 
 /** スキル効果の実行結果 */
 export interface SkillResult {
@@ -18,5 +20,3 @@ export interface SkillHandler {
   execute(run: RunState, def: ASkillDef): SkillResult;
 }
 
-/** スキルハンドラーレジストリ型 */
-export type SkillRegistry = ReadonlyMap<string, SkillHandler>;

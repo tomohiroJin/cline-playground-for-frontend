@@ -90,7 +90,7 @@ describe('buildPlates', () => {
   });
 
   it('再点火可能な燠火（cooldownLeft === 0）は isReady になる', () => {
-    // useAshenRampartGame.ts の interactCell がタップで再点火する条件と
+    // use-ashen-rampart-game.ts の interactCell がタップで再点火する条件と
     // 一字一句同じ（`ember.cooldownLeft === 0`）。ここがずれると、
     // 「今操作できる」という合図が嘘をつくことになる。
     const plates = buildPlates(stateWith({ embers: [{ cardId: 'ember-blast', pos: { x: 3, y: 3 }, cooldownLeft: 0 }] }));
