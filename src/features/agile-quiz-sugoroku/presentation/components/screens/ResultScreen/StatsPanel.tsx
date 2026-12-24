@@ -4,7 +4,7 @@
  */
 import React, { useState, useMemo } from 'react';
 import type { DerivedStats, GameStats, SprintSummary, RadarDataPoint, TagStats, AnswerResultWithDetail } from '../../../../domain/types';
-import { clamp } from '../../../../../../utils/math-utils';
+import { clamp } from '../../../../../../shared/utils/math-utils';
 import {
   COLORS,
   FONTS,

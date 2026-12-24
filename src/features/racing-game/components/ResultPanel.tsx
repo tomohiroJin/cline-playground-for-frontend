@@ -1,7 +1,7 @@
 // リザルト画面 コンポーネント
 
 import React from 'react';
-import { ShareButton } from '../../../components/molecules/ShareButton';
+import { ShareButton } from '../../../shared/components/ShareButton';
 import {
   Overlay,
   ResultCard,

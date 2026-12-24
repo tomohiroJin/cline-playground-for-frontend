@@ -38,7 +38,7 @@ import { advanceClock, createGameClock, triggerHitstop, triggerSlowMo } from '..
 import { resolveMotionScale, scaleFrames } from '../../application/game-loop/motion-scale';
 import { useReducedMotion } from './use-reduced-motion';
 import { useIsMobile } from './use-mobile';
-import { getHighScore, saveScore } from '../../../../utils/score-storage';
+import { getHighScore, saveScore } from '../../../../shared/storage/score-storage';
 import {
   spawnSpeedLines,
   updateSpeedLines,

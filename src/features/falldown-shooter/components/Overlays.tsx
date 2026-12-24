@@ -1,7 +1,7 @@
 // オーバーレイ画面コンポーネント群
 
 import React, { useState, useEffect, ReactNode } from 'react';
-import { ShareButton } from '../../../components/molecules/ShareButton';
+import { ShareButton } from '../../../shared/components/ShareButton';
 import type { ParticleData, Difficulty } from '../types';
 import { CONFIG, EFFECT, DEMO_SLIDES } from '../constants';
 import { uid, pick } from '../utils';

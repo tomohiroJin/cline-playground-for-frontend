@@ -12,7 +12,7 @@
  * ロジックはフックに委譲し、このコンポーネントは薄いラッパーに保つ。
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EntityFactory } from '../core/entities';
 import { getExitConfirmMessage } from '../core/exit-confirm';
 import { CONSTANTS } from '../core/constants';

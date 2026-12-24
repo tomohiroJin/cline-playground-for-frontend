@@ -1,6 +1,6 @@
 import { CONSTANTS, GameConstants } from './constants';
 import { GameState, Difficulty, Vector } from './types';
-import { clamp, randomRange, distance } from '../../../utils/math-utils';
+import { clamp, randomRange, distance } from '../../../shared/utils/math-utils';
 import { AI_BEHAVIOR_PRESETS, AiBehaviorConfig, type AiPlayStyle } from './story-balance';
 import { DEFAULT_PLAY_STYLE } from './character-ai-profiles';
 

@@ -11,7 +11,7 @@ import { Grid } from '../grid';
 import { GameLogic } from '../game-logic';
 import { Stage } from '../stage';
 import { useInterval } from '../hooks';
-import { saveScore } from '../../../utils/score-storage';
+import { saveScore } from '../../../shared/storage/score-storage';
 
 const { width: W, height: H } = CONFIG.grid;
 

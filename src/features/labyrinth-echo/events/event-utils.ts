@@ -7,7 +7,7 @@
  * ドメイン層の関数に委譲済み。ローカルの重複ロジックは削除。
  */
 import { invariant } from '../domain/contracts/invariants';
-import { shuffle } from '../../../utils/math-utils';
+import { shuffle } from '../../../shared/utils/math-utils';
 import { evalCondCompat } from '../domain/events/condition';
 import { applyModifiers, applyChangesToPlayer, computeDrain, classifyImpact } from '../domain/services/combat-service';
 import type { Player } from '../domain/models/player';

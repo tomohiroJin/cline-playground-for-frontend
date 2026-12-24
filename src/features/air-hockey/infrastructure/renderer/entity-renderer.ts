@@ -4,7 +4,7 @@
  */
 import type { Mallet, Puck, Item } from '../../domain/types';
 import type { GameConstants } from '../../core/constants';
-import { magnitude } from '../../../../utils/math-utils';
+import { magnitude } from '../../../../shared/utils/math-utils';
 import {
   lightenColor,
   darkenColor,

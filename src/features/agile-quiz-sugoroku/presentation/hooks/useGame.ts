@@ -19,7 +19,7 @@ import { SettingsRepository } from '../../infrastructure/storage/settings-reposi
 import { LocalStorageAdapter } from '../../infrastructure/storage/local-storage-adapter';
 import { WrongAnswerRepository } from '../../infrastructure/storage/wrong-answer-repository';
 import { setSoundEnabled } from '../../infrastructure/audio/sound';
-import { shuffle, average, percentage, clamp } from '../../../../utils/math-utils';
+import { shuffle, average, percentage, clamp } from '../../../../shared/utils/math-utils';
 import { pickQuestion } from '../../domain/quiz';
 import { createEvents, createSprintSummary } from '../../domain/game';
 import { QUESTIONS } from '../../data/questions';

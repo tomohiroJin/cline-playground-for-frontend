@@ -17,7 +17,7 @@ import { getAllMallets, updateExtraMalletAI } from '../../core/pair-match-logic'
 import { applyItemEffect } from '../../core/items';
 import { CONSTANTS, DEFAULT_PLAYER_MALLET_COLOR, DEFAULT_CPU_MALLET_COLOR, getPlayerZone, type GameConstants } from '../../core/constants';
 import { ITEMS } from '../../core/config';
-import { magnitude, randomRange, clamp } from '../../../../utils/math-utils';
+import { magnitude, randomRange, clamp } from '../../../../shared/utils/math-utils';
 import { Renderer } from '../../renderer';
 import type { GamepadToast } from '../../hooks/useGamepadInput';
 import { PerfProbe } from '../../core/perf-probe';

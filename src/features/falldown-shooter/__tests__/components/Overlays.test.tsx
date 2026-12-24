@@ -10,7 +10,7 @@ import {
 import { DEMO_SLIDES } from '../../constants';
 
 // ShareButton のモック（外部依存を分離）
-jest.mock('../../../../components/molecules/ShareButton', () => ({
+jest.mock('../../../../shared/components/ShareButton', () => ({
   ShareButton: () => <button data-testid="share-button">Share</button>,
 }));
 

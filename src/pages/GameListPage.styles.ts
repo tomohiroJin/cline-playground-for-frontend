@@ -1,6 +1,6 @@
 import styled, { keyframes } from 'styled-components';
 import { Link } from 'react-router-dom';
-import { GlassCard } from '../components/atoms/GlassCard';
+import { GlassCard } from '../shared/components/GlassCard';
 
 /* ==============================
  * キーフレーム定義

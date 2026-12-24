@@ -6,7 +6,7 @@ import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../constants';
 import { Audio } from '../audio';
 import { Bullet } from '../bullet';
-import { clamp } from '../../../utils/math-utils';
+import { clamp } from '../../../shared/utils/math-utils';
 import { useSafeTimeout } from './use-safe-timeout';
 
 const { width: W } = CONFIG.grid;

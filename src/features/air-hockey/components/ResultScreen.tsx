@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShareButton } from '../../../components/molecules/ShareButton';
+import { ShareButton } from '../../../shared/components/ShareButton';
 import { MenuCard, GameTitle, StartButton } from '../styles';
 import { MatchStats, Difficulty, Character } from '../core/types';
 import { Achievement } from '../core/achievements';

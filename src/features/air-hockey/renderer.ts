@@ -18,7 +18,7 @@ import {
 } from './core/types';
 import type { GamepadToast } from './hooks/useGamepadInput';
 import { drawToastOnCanvas } from './infrastructure/renderer/ui-renderer';
-import { magnitude } from '../../utils/math-utils';
+import { magnitude } from '../../shared/utils/math-utils';
 import {
   lightenColor as _lightenColor,
   darkenColor as _darkenColor,

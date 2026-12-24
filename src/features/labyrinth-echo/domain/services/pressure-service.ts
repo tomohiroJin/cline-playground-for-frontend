@@ -4,7 +4,7 @@
  * 残響圧を「実効難易度」に畳む純粋関数群。戦闘系のシグネチャを変えずに
  * 圧によるエスカレーションを難易度の後段として適用する。
  */
-import { clamp } from '../../../../utils/math-utils';
+import { clamp } from '../../../../shared/utils/math-utils';
 import { PRESSURE_MAX, DMG_MULT_PER_LEVEL } from '../constants/escalation-defs';
 import type { DifficultyDef, DifficultyModifiers } from '../models/difficulty';
 

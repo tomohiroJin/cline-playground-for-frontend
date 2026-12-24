@@ -4,7 +4,7 @@
  * ダメージ計算・回復・ドレイン等の純粋関数群。
  * game-logic.ts から抽出。
  */
-import { clamp } from '../../../../utils/math-utils';
+import { clamp } from '../../../../shared/utils/math-utils';
 import { CFG } from '../constants/config';
 import { STATUS_META } from '../constants/status-effect-defs';
 import type { Player, StatusEffectId } from '../models/player';

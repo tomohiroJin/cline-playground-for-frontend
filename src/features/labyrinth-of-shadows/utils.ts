@@ -1,4 +1,4 @@
-import { clamp, distance } from '../../utils/math-utils';
+import { clamp, distance } from '../../shared/utils/math-utils';
 
 // ==================== UTILITIES ====================
 export const manhattan = (x1: number, y1: number, x2: number, y2: number) =>

@@ -1,11 +1,11 @@
 /**
  * air-hockey 固有デザイントークンの整合性テスト
  *
- * - 既存グローバルトークン（styles/tokens/）への参照が正しいこと
+ * - 既存グローバルトークン（shared/styles/tokens/）への参照が正しいこと
  * - 独自定義は minimum（mobileBreakpoint / anim 3 種のみ）であること
  * - animCss ヘルパが正しい CSS 文字列を返すこと
  */
-import { typography, gameUi } from '../../../styles/tokens';
+import { typography, gameUi } from '../../../shared/styles/tokens';
 import { AH_TOKENS, animCss } from './design-tokens';
 
 describe('AH_TOKENS', () => {

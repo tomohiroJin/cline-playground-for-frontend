@@ -58,7 +58,7 @@ jest.mock('./core/sound', () => ({
 }));
 
 // スコアストレージをモック
-jest.mock('../../utils/score-storage', () => ({
+jest.mock('../../shared/storage/score-storage', () => ({
   saveScore: jest.fn().mockResolvedValue(undefined),
   getHighScore: jest.fn().mockResolvedValue(0),
 }));

@@ -1,7 +1,7 @@
 // StoragePort の localStorage 実装（既存 score-storage のアダプター）
 
 import type { StoragePort } from '../../application/ports/storage-port';
-import { saveScore as saveFn, getHighScore as getHighFn } from '../../../../utils/score-storage';
+import { saveScore as saveFn, getHighScore as getHighFn } from '../../../../shared/storage/score-storage';
 
 /** 既存 score-storage ユーティリティを StoragePort として公開 */
 export const createLocalStorageRepository = (): StoragePort => ({

@@ -1,4 +1,4 @@
-import { clamp, lerp } from '../../../utils/math-utils';
+import { clamp, lerp } from '../../../shared/utils/math-utils';
 
 /** 打撃の強さに応じた反応量（値オブジェクト） */
 export type ImpactResponse = {

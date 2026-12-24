@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - エンティティ生成
 // ============================================================================
 
-import { randomRange, randomInt as baseRandomInt } from '../../utils/math-utils';
+import { randomRange, randomInt as baseRandomInt } from '../../shared/utils/math-utils';
 import { Config, EnemyConfig } from './constants';
 import type { Bullet, Enemy, EnemyBullet, Item, Particle, Bubble, Position, ItemType, WeaponType, EnemyType } from './types';
 

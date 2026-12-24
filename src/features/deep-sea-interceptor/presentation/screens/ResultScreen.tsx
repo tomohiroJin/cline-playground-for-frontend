@@ -3,7 +3,7 @@
 // ============================================================================
 
 import React from 'react';
-import { ShareButton } from '../../../../components/molecules/ShareButton';
+import { ShareButton } from '../../../../shared/components/ShareButton';
 import { StageConfig, DifficultyConfig } from '../../constants';
 import { calculateRank } from '../../game-logic';
 import {

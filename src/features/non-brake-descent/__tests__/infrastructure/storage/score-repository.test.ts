@@ -1,9 +1,9 @@
 import { createLocalStorageScoreRepository } from '../../../infrastructure/storage/local-storage-score-repository';
 import { ScoreRepository } from '../../../infrastructure/storage/score-repository';
-import * as scoreStorage from '../../../../../utils/score-storage';
+import * as scoreStorage from '../../../../../shared/storage/score-storage';
 
 // score-storage モジュールをモック化
-jest.mock('../../../../../utils/score-storage');
+jest.mock('../../../../../shared/storage/score-storage');
 
 const mockedScoreStorage = scoreStorage as jest.Mocked<typeof scoreStorage>;
 

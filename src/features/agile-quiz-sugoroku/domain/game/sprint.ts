@@ -8,7 +8,7 @@ import {
   SprintSummary,
   CategoryStats,
 } from '../types';
-import { average, percentage } from '../../../../utils/math-utils';
+import { average, percentage } from '../../../../shared/utils/math-utils';
 
 /** スプリント集計を生成（宣言的スタイル） */
 export function createSprintSummary(
