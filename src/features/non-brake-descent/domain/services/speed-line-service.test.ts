@@ -3,7 +3,7 @@
  * スピードライン（高速時の速度線エフェクト）のロジックを検証する
  */
 
-import { SpeedRank } from '../../constants';
+import { SpeedRank } from '../constants';
 import {
   spawnSpeedLines,
   updateSpeedLines,

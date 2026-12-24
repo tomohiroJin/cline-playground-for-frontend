@@ -4,25 +4,16 @@
  * SVG 描画、HUD、エフェクトを含むゲームプレイ画面。
  */
 import React from 'react';
-import { Config } from '../../config';
-import { GameState } from '../../constants';
-import { GeometryDomain } from '../../domains/geometry-domain';
-import {
-  BuildingRenderer,
-  CloudRenderer,
-  CountdownOverlay,
-  DangerVignette,
-  EntityFilterDefs,
-  NearMissRenderer,
-  ParticlesRenderer,
-  PlayerRenderer,
-  RampRenderer,
-  ScorePopupsRenderer,
-  UIOverlay,
-} from '../../renderers';
-import { SpeedLinesRenderer } from '../../renderers/effects/speed-lines-renderer';
-import { PlayerTrailRenderer } from '../../renderers/effects/player-trail-renderer';
-import { ComboTintRenderer } from '../../renderers/effects/combo-tint-renderer';
+import { Config } from '../../domain/config';
+import { GameState } from '../../domain/constants';
+import { GeometryDomain } from '../../domain/services/geometry-service';
+import { DangerVignette, NearMissRenderer, ParticlesRenderer, ScorePopupsRenderer } from '../renderers/EffectRenderers';
+import { EntityFilterDefs, PlayerRenderer, RampRenderer } from '../renderers/EntityRenderers';
+import { BuildingRenderer, CloudRenderer } from '../renderers/EnvironmentRenderers';
+import { CountdownOverlay, UIOverlay } from '../renderers/UiOverlays';
+import { SpeedLinesRenderer } from '../renderers/SpeedLinesRenderer';
+import { PlayerTrailRenderer } from '../renderers/PlayerTrailRenderer';
+import { ComboTintRenderer } from '../renderers/ComboTintRenderer';
 import { cameraZoomForSpeed } from '../../domain/services/camera-zoom-service';
 import { comboTintIntensity } from '../../domain/services/combo-tint-service';
 import { squashStretch } from '../../domain/services/squash-stretch-service';
@@ -39,7 +30,7 @@ import type {
   Player,
   Ramp,
   ScorePopup,
-} from '../../types';
+} from '../../domain/types';
 
 interface PlayScreenProps {
   readonly state: GameStateValue;

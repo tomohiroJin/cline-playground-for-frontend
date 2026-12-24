@@ -1,6 +1,6 @@
 import React from 'react';
-import { Config } from '../../config';
-import { NearMissEffect, Particle, ScorePopup } from '../../types';
+import { Config } from '../../domain/config';
+import { NearMissEffect, Particle, ScorePopup } from '../../domain/types';
 
 // パーティクルの描画コンポーネント
 export const ParticlesRenderer: React.FC<{ particles: Particle[] }> = React.memo(({ particles }) => (

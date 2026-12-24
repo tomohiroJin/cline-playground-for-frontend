@@ -1,9 +1,9 @@
-import { ParticleSys } from '../particles';
+import { ParticleSys } from './particle-service';
 import {
   buildParticle,
   buildScorePopup,
   buildNearMissEffect,
-} from './helpers/test-factories';
+} from '../../__tests__/helpers/test-factories';
 import type { Cloud } from '../types';
 
 describe('ParticleSys', () => {

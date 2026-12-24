@@ -1,6 +1,6 @@
-import { Config } from '../../config';
+import { Config } from '../config';
 import { MathUtils } from '../math-utils';
-import { NearMissEffect, Particle, ScorePopup } from '../../types';
+import { NearMissEffect, Particle, ScorePopup } from '../types';
 
 const randomBool = MathUtils.randomBool;
 

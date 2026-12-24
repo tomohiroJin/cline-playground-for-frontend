@@ -1,6 +1,6 @@
-import { Config } from '../../config';
-import { EffectType } from '../../constants';
-import { EffectTypeValue, InputState, Player, Ramp } from '../../types';
+import { Config } from '../config';
+import { EffectType } from '../constants';
+import { EffectTypeValue, InputState, Player, Ramp } from '../types';
 import { MathUtils } from '../math-utils';
 
 /** 有限数であることを検証する（DbC） */

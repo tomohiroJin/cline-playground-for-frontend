@@ -1,6 +1,6 @@
-import { Config } from '../../config';
+import { Config } from '../config';
 import { MathUtils } from '../math-utils';
-import { Building, Cloud } from '../../types';
+import { Building, Cloud } from '../types';
 
 /** 雲を生成する */
 export const createCloud = (): Cloud => ({

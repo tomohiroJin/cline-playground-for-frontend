@@ -4,9 +4,9 @@
  * ScreenOverlay の TITLE 状態部分を独立コンポーネントとして抽出する。
  */
 import React from 'react';
-import { ScreenOverlay } from '../../renderers';
-import { GameState } from '../../constants';
-import type { ClearAnim } from '../../types';
+import { ScreenOverlay } from '../renderers/UiOverlays';
+import { GameState } from '../../domain/constants';
+import type { ClearAnim } from '../../domain/types';
 
 interface TitleScreenProps {
   readonly hiScore: number;

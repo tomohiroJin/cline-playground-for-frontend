@@ -1,5 +1,5 @@
-import { ObstacleType } from '../../constants';
-import { Obstacle, RampDirection } from '../../types';
+import { ObstacleType } from '../constants';
+import { Obstacle, RampDirection } from '../types';
 import { CollisionDomain } from './collision-service';
 import { GeometryDomain } from './geometry-service';
 import { SpeedDomain } from './speed-service';

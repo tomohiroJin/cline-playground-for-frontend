@@ -1,8 +1,10 @@
-import { Config } from './config';
-import { ObstacleType, RampType } from './constants';
-import { EntityFactory } from './entities';
-import { MathUtils } from './domains/math-utils';
-import { Obstacle, Ramp } from './types';
+import { Config } from '../config';
+import { ObstacleType, RampType } from '../constants';
+import { createBuilding, createCloud } from '../entities/background';
+import { createObstacle } from '../entities/obstacle';
+import { createRamp } from '../entities/ramp';
+import { MathUtils } from '../math-utils';
+import { Obstacle, Ramp } from '../types';
 
 const isDefined = <T,>(value: T | undefined): value is T => value !== undefined;
 
@@ -42,7 +44,7 @@ export const ObstacleGen = {
   table: obstacleTable,
   generate: (pos: number): Obstacle | undefined => {
     const entry = ObstacleGen.table.find(candidate => Math.random() < candidate.maxProb);
-    return entry ? EntityFactory.createObstacle(entry.type, pos, entry.extras ? entry.extras() : {}) : undefined;
+    return entry ? createObstacle(entry.type, pos, entry.extras ? entry.extras() : {}) : undefined;
   },
 } as const;
 
@@ -67,7 +69,7 @@ export const RampGen = {
   generate: (total: number): Ramp[] => {
     let dir: Ramp['dir'] = 1;
     return Array.from({ length: total }, (_, i) => {
-      const ramp = EntityFactory.createRamp(dir, RampGen.genObs(i, total), RampGen.selectType(i), i === total - 1);
+      const ramp = createRamp(dir, RampGen.genObs(i, total), RampGen.selectType(i), i === total - 1);
       dir = dir * -1 as Ramp['dir'];
       return ramp;
     });
@@ -75,13 +77,13 @@ export const RampGen = {
 } as const;
 
 export const BackgroundGen = {
-  initBuildings: (): ReturnType<typeof EntityFactory.createBuilding>[] => {
-    const buildings: ReturnType<typeof EntityFactory.createBuilding>[] = [];
+  initBuildings: (): ReturnType<typeof createBuilding>[] => {
+    const buildings: ReturnType<typeof createBuilding>[] = [];
     for (let x = 0; x < Config.screen.width + 200; x += MathUtils.randomRange(50, 90)) {
-      buildings.push(EntityFactory.createBuilding(x));
+      buildings.push(createBuilding(x));
     }
     return buildings;
   },
-  initClouds: (n = 6): ReturnType<typeof EntityFactory.createCloud>[] =>
-    Array.from({ length: n }, () => EntityFactory.createCloud()),
+  initClouds: (n = 6): ReturnType<typeof createCloud>[] =>
+    Array.from({ length: n }, () => createCloud()),
 } as const;

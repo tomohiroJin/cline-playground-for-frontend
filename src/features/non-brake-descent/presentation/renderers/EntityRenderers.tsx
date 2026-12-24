@@ -1,9 +1,9 @@
 import React from 'react';
-import { Config } from '../../config';
-import { RampType, ObstacleType } from '../../constants';
-import { CollisionDomain } from '../../domains/collision-domain';
-import { GeometryDomain } from '../../domains/geometry-domain';
-import { SpeedDomain } from '../../domains/speed-domain';
+import { Config } from '../../domain/config';
+import { RampType, ObstacleType } from '../../domain/constants';
+import { CollisionDomain } from '../../domain/services/collision-service';
+import { GeometryDomain } from '../../domain/services/geometry-service';
+import { SpeedDomain } from '../../domain/services/speed-service';
 import type { Squash } from '../../domain/services/squash-stretch-service';
 import {
   DeathState,
@@ -11,7 +11,7 @@ import {
   Particle,
   Player,
   Ramp,
-} from '../../types';
+} from '../../domain/types';
 
 // ===== 視覚効果定数 =====
 /** プレイヤーグロー: ぼかし半径（px）*/

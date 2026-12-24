@@ -1,6 +1,6 @@
-import { Config } from '../../config';
-import { Ranks } from '../../constants';
-import { RankConfig, ScoreCalc } from '../../types';
+import { Config } from '../config';
+import { Ranks } from '../constants';
+import { RankConfig, ScoreCalc } from '../types';
 import { SpeedDomain } from './speed-service';
 
 /** スコア計算ドメインサービス */

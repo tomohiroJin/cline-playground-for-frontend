@@ -1,5 +1,5 @@
-import { RampColors, RampType } from '../../constants';
-import { Ramp, RampGeometry } from '../../types';
+import { RampColors, RampType } from '../constants';
+import { Ramp, RampGeometry } from '../types';
 import { MathUtils } from '../math-utils';
 
 /** ランプ形状・座標計算ドメインサービス */

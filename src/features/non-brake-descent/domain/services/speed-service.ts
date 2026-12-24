@@ -1,6 +1,6 @@
-import { Config } from '../../config';
-import { SpeedRank } from '../../constants';
-import { SpeedRankValue } from '../../types';
+import { Config } from '../config';
+import { SpeedRank } from '../constants';
+import { SpeedRankValue } from '../types';
 import { MathUtils } from '../math-utils';
 
 /** 速度関連のドメインサービス */

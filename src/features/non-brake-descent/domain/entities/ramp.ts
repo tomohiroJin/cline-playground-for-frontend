@@ -1,5 +1,5 @@
-import { RampType } from '../../constants';
-import { Obstacle, Ramp } from '../../types';
+import { RampType } from '../constants';
+import { Obstacle, Ramp } from '../types';
 
 /** ランプを生成する */
 export const createRamp = (

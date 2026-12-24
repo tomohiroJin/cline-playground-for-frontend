@@ -1,4 +1,4 @@
-import { RampGen, ObstacleGen, BackgroundGen } from '../generators';
+import { RampGen, ObstacleGen, BackgroundGen } from './generator-service';
 import { Config } from '../config';
 import { ObstacleType, RampType } from '../constants';
 

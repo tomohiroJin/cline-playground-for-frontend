@@ -1,6 +1,6 @@
 import React from 'react';
-import { Config } from '../../config';
-import { Cloud, Building } from '../../types';
+import { Config } from '../../domain/config';
+import { Cloud, Building } from '../../domain/types';
 
 // ===== パララックス深度表現の定数 =====
 /** 雲のサイズがこの値以下を「遠景」と判定する閾値 */

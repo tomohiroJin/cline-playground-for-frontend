@@ -4,7 +4,7 @@
  * 各ビルダー関数は Partial<T> のオーバーライドを受け取り、
  * デフォルト値とマージしたオブジェクトを返す。
  */
-import { ObstacleType, RampType } from '../../constants';
+import { ObstacleType, RampType } from '../../domain/constants';
 import type {
   Player,
   Obstacle,
@@ -15,7 +15,7 @@ import type {
   CollisionCheckResult,
   InputState,
   EffectState,
-} from '../../types';
+} from '../../domain/types';
 
 /** テスト用 Player オブジェクトを生成する */
 export const buildPlayer = (overrides?: Partial<Player>): Player => ({

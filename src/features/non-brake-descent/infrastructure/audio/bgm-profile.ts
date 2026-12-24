@@ -1,4 +1,4 @@
-import { SpeedRank } from '../../constants';
+import { SpeedRank } from '../../domain/constants';
 
 /** BGM の1音符。[周波数Hz, 長さ秒]。周波数 0 は休符を表す。 */
 export type BgmNote = readonly [number, number];

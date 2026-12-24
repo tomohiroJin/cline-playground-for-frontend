@@ -1,4 +1,4 @@
-import { createWebAudioAdapter } from './infrastructure/audio/web-audio-adapter';
+import { createWebAudioAdapter } from './web-audio-adapter';
 
 /**
  * オーディオシングルトン（後方互換性のために維持）

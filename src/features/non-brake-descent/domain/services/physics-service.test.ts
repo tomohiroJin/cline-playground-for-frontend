@@ -1,7 +1,7 @@
-import { Physics } from '../physics';
+import { Physics } from './physics-service';
 import { Config } from '../config';
 import { EffectType } from '../constants';
-import { buildPlayer, buildInputState, buildRamp } from './helpers/test-factories';
+import { buildPlayer, buildInputState, buildRamp } from '../../__tests__/helpers/test-factories';
 
 describe('Physics', () => {
   describe('applyMovement', () => {

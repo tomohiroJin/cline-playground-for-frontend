@@ -1,6 +1,6 @@
-import { EntityFactory } from './entities';
-import { MathUtils } from './domains/math-utils';
-import { Cloud, NearMissEffect, Particle, ScorePopup } from './types';
+import { createCloud } from '../entities/background';
+import { MathUtils } from '../math-utils';
+import { Cloud, NearMissEffect, Particle, ScorePopup } from '../types';
 
 export const ParticleSys = {
   updateParticle: (p: Particle): Particle => ({
@@ -20,7 +20,7 @@ export const ParticleSys = {
       .map(cloud => ParticleSys.updateCloud(cloud, speed))
       .filter(cloud => cloud.x > -cloud.size);
     if (updated.length < max && MathUtils.randomBool(0.02)) {
-      updated = [...updated, EntityFactory.createCloud()];
+      updated = [...updated, createCloud()];
     }
     return updated;
   },

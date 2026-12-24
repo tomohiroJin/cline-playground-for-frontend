@@ -3,7 +3,7 @@
  * HIGH ランク時に画面端から中央へ流れる速度線を管理する純粋関数群
  */
 
-import { SpeedRank } from '../../constants';
+import { SpeedRank } from '../constants';
 import { MathUtils } from '../math-utils';
 
 // --- 定数 ---

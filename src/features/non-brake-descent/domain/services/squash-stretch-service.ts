@@ -4,7 +4,7 @@
  * React/DOM への依存なし。
  */
 
-import type { Player } from '../../types';
+import type { Player } from '../types';
 import { MathUtils } from '../math-utils';
 
 /** スケール変形値 */

@@ -4,7 +4,7 @@
  * React/DOM への依存なし。
  */
 
-import type { Particle } from '../../types';
+import type { Particle } from '../types';
 import { MathUtils } from '../math-utils';
 
 /** 土埃の基本色 */

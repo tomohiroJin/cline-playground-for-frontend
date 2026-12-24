@@ -10,7 +10,7 @@
 // ── モック設定（テストファイル冒頭） ────────────────────────────────────────
 
 // Audio シングルトンをモック（呼び出し検証用）
-jest.mock('../../audio', () => ({
+jest.mock('../../infrastructure/audio/game-audio', () => ({
   Audio: {
     init: jest.fn(),
     play: jest.fn(),
@@ -30,9 +30,9 @@ jest.mock('../../../../shared/storage/score-storage', () => ({
 }));
 
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { Audio } from '../../audio';
-import { Config } from '../../config';
-import { GameState } from '../../constants';
+import { Audio } from '../../infrastructure/audio/game-audio';
+import { Config } from '../../domain/config';
+import { GameState } from '../../domain/constants';
 import { useGameEngine } from './use-game-engine';
 
 // ── matchMedia をモックするヘルパー ──────────────────────────────────────────

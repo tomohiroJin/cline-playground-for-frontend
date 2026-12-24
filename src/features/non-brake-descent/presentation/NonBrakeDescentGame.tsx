@@ -5,15 +5,15 @@
  * gameState に応じて TitleScreen / PlayScreen / ResultScreen を切り替える。
  */
 import React, { useMemo } from 'react';
-import { Config } from './config';
-import { GameState } from './constants';
-import { GeometryDomain } from './domains/geometry-domain';
-import { MathUtils } from './domains/math-utils';
-import { MobileControls } from './renderers';
-import { useGameEngine } from './presentation/hooks';
-import { TitleScreen } from './presentation/screens/TitleScreen';
-import { PlayScreen } from './presentation/screens/PlayScreen';
-import { ResultScreen } from './presentation/screens/ResultScreen';
+import { Config } from '../domain/config';
+import { GameState } from '../domain/constants';
+import { GeometryDomain } from '../domain/services/geometry-service';
+import { MathUtils } from '../domain/math-utils';
+import { MobileControls } from './renderers/UiOverlays';
+import { useGameEngine } from './hooks/use-game-engine';
+import { TitleScreen } from './screens/TitleScreen';
+import { PlayScreen } from './screens/PlayScreen';
+import { ResultScreen } from './screens/ResultScreen';
 
 type NonBrakeDescentGameProps = {
   onScoreChange?: (score: number) => void;

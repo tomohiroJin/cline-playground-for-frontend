@@ -1,6 +1,6 @@
-import { Config } from '../../config';
-import { ObstacleType } from '../../constants';
-import { CollisionCheckResult, Obstacle } from '../../types';
+import { Config } from '../config';
+import { ObstacleType } from '../constants';
+import { CollisionCheckResult, Obstacle } from '../types';
 
 /** 危険な障害物タイプの一覧 */
 const dangerousTypes: Obstacle['t'][] = [

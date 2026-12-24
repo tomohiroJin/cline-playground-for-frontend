@@ -1,5 +1,5 @@
 import { selectBgmProfile, BgmNote, BgmProfile } from './bgm-profile';
-import { SpeedRank } from '../../constants';
+import { SpeedRank } from '../../domain/constants';
 
 /**
  * bgm-profile モジュールのテスト

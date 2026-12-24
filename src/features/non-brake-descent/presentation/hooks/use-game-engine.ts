@@ -5,21 +5,22 @@
  * 元のコードの動作を忠実に再現しつつ、プレゼンテーション層から分離する。
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Audio } from '../../audio';
-import { Config } from '../../config';
-import { EffectType, GameState, ObstacleType, SpeedRank } from '../../constants';
-import { CollisionDomain } from '../../domains/collision-domain';
-import { ComboDomain } from '../../domains/combo-domain';
-import { DangerDomain } from '../../domains/danger-domain';
-import { GeometryDomain } from '../../domains/geometry-domain';
-import { ScoringDomain } from '../../domains/scoring-domain';
-import { SpeedDomain } from '../../domains/speed-domain';
-import { MathUtils } from '../../domains/math-utils';
-import { EntityFactory } from '../../entities';
-import { BackgroundGen, RampGen } from '../../generators';
-import { useCheatCode } from '../../hooks';
-import { ParticleSys } from '../../particles';
-import { Physics } from '../../physics';
+import { Audio } from '../../infrastructure/audio/game-audio';
+import { Config } from '../../domain/config';
+import { EffectType, GameState, ObstacleType, SpeedRank } from '../../domain/constants';
+import { CollisionDomain } from '../../domain/services/collision-service';
+import { ComboDomain } from '../../domain/services/combo-service';
+import { DangerDomain } from '../../domain/services/danger-service';
+import { GeometryDomain } from '../../domain/services/geometry-service';
+import { ScoringDomain } from '../../domain/services/scoring-service';
+import { SpeedDomain } from '../../domain/services/speed-service';
+import { MathUtils } from '../../domain/math-utils';
+import { createJetParticle, createNearMissEffect, createParticles, createScorePopup } from '../../domain/entities/particle';
+import { createPlayer } from '../../domain/entities/player';
+import { BackgroundGen, RampGen } from '../../domain/services/generator-service';
+import { useCheatCode } from './use-cheat-code';
+import { ParticleSys } from '../../domain/services/particle-service';
+import { Physics } from '../../domain/services/physics-service';
 import type {
   ClearAnim,
   DeathState,
@@ -32,11 +33,11 @@ import type {
   Ramp,
   ScorePopup,
   TouchKeys,
-} from '../../types';
+} from '../../domain/types';
 import { advanceClock, createGameClock, triggerHitstop, triggerSlowMo } from '../../application/game-loop/game-clock';
 import { resolveMotionScale, scaleFrames } from '../../application/game-loop/motion-scale';
 import { useReducedMotion } from './use-reduced-motion';
-import { useIsMobile } from './use-mobile';
+import { useIsMobile } from './use-is-mobile';
 import { getHighScore, saveScore } from '../../../../shared/storage/score-storage';
 import {
   spawnSpeedLines,
@@ -162,7 +163,7 @@ export const useGameEngine = (
   // --- 元の NonBrakeDescentGame.tsx と同じ状態定義 ---
   const [state, setState] = useState<GameStateValue>(GameState.TITLE);
   const [countdown, setCountdown] = useState(3);
-  const [player, setPlayer] = useState<Player>(EntityFactory.createPlayer);
+  const [player, setPlayer] = useState<Player>(createPlayer);
   const [speed, setSpeed] = useState<number>(MIN_SPD);
   const [camY, setCamY] = useState(0);
   const [ramps, setRamps] = useState<Ramp[]>([]);
@@ -220,15 +221,15 @@ export const useGameEngine = (
   // --- コールバック ---
 
   const addParticles = useCallback((x: number, y: number, color: string, count: number) => {
-    setParticles(prev => [...prev, ...EntityFactory.createParticles(x, y, color, count)]);
+    setParticles(prev => [...prev, ...createParticles(x, y, color, count)]);
   }, []);
 
   const addScorePopup = useCallback((x: number, y: number, text: string, color: string) => {
-    setScorePopups(prev => [...prev, EntityFactory.createScorePopup(x, y, text, color)]);
+    setScorePopups(prev => [...prev, createScorePopup(x, y, text, color)]);
   }, []);
 
   const resetGameState = useCallback(() => {
-    setPlayer(EntityFactory.createPlayer());
+    setPlayer(createPlayer());
     setSpeed(MIN_SPD);
     setCamY(0);
     setScore(0);
@@ -493,7 +494,7 @@ export const useGameEngine = (
           if (ramp) {
             const geo = GeometryDomain.getRampGeometry(ramp, W, RAMP_H);
             const slopeY = GeometryDomain.getSlopeY(player.x, geo, ramp.type);
-            updated = [...updated, EntityFactory.createJetParticle(player.x, player.ramp * RAMP_H - camY + slopeY, ramp.dir)];
+            updated = [...updated, createJetParticle(player.x, player.ramp * RAMP_H - camY + slopeY, ramp.dir)];
           }
         }
         return updated;
@@ -646,7 +647,7 @@ export const useGameEngine = (
             setScore(current => current + Config.score.nearMiss);
             setNearMissEffects(current => [
               ...current,
-              EntityFactory.createNearMissEffect(ox, prev.ramp * RAMP_H - camY + 25),
+              createNearMissEffect(ox, prev.ramp * RAMP_H - camY + 25),
             ]);
             addScorePopup(ox, prev.ramp * RAMP_H - camY - 20, `NEAR MISS +${Config.score.nearMiss}`, '#44ffaa');
             clockRef.current = triggerSlowMo(
