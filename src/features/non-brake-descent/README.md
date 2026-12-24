@@ -17,53 +17,32 @@ DDD風のドメイン分離による整理されたコード構成が特徴。
 
 ```
 src/features/non-brake-descent/
-  NonBrakeDescentGame.tsx   # メインゲームコンポーネント
-  types.ts                  # 型定義
-  config.ts                 # 設定
-  constants.ts              # 定数
-  hooks.ts                  # カスタムフック
-  domains/
-    collision-domain.ts     # 衝突判定
-    combo-domain.ts         # コンボシステム
-    danger-domain.ts        # 危険度判定
-    geometry-domain.ts      # 座標計算
-    scoring-domain.ts       # スコア計算
-    speed-domain.ts         # 速度管理
-    math-utils.ts           # 数学ユーティリティ
-    non-brake-descent-domains.test.ts  # ドメインテスト
-  domain/                   # ドメイン層（Clean Architecture 版）
-    entities/               #   エンティティ（player, obstacle, ramp, particle, background）
-    events/                 #   ゲームイベント定義
-    services/               #   ドメインサービス（collision, combo, danger, geometry,
-                            #   physics, scoring, speed + 演出系: combo-tint, dust,
-                            #   speed-line, squash-stretch, trail, camera-zoom）
-    strategies/collision/   #   衝突ハンドラのストラテジー（rock, hole, enemy, item）
+  manifest.ts               # 登録情報（題名・説明・カード画像・ページの読み込み）
+  assets/card.webp          # 一覧のカード画像
+  domain/                   # ルールと計算（React・音・保存に触れない）
+    config.ts               #   速度・当たり判定・演出などの調整値
+    constants.ts            #   ゲーム状態・障害物・坂・ランクなどの種類
+    types.ts                #   型定義
     math-utils.ts           #   数学ユーティリティ
-  application/              # アプリケーション層
-    collision/              #   衝突処理プロセッサ
-    game-loop/              #   ゲームクロック・ゲーム状態・モーションスケール
-    generators/             #   障害物・ランプ・背景の生成
-  infrastructure/           # インフラ層
-    audio/                  #   オーディオポート + Web Audio / Null アダプタ、BGM プロファイル
-    storage/                #   スコアリポジトリ（localStorage）
-  presentation/             # プレゼンテーション層
-    hooks/                  #   use-game-engine, use-input, use-audio, use-mobile, use-reduced-motion
+    entities/               #   生成関数（player, obstacle, ramp, particle, background）
+    services/               #   衝突判定・コンボ・危険度・座標・物理・スコア・速度
+                            #   コース生成（generator）・パーティクル更新（particle）
+                            #   演出の計算（camera-zoom, combo-tint, dust, speed-line, squash-stretch, trail）
+  application/              # 複数のルールの組み立て
+    collision-handlers.ts   #   障害物に当たったときの処理
+    game-loop/              #   ヒットストップ・スローモーと、動きを減らす設定の係数
+  infrastructure/
+    audio/                  # Web Audio による効果音・BGM（game-audio.ts が共有の実体）
+  presentation/
+    NonBrakeDescentPage.tsx #   ページ（共有ボタンを含む外枠）
+    NonBrakeDescentGame.tsx #   画面の切り替え
+    hooks/                  #   use-game-engine（状態とゲームループ）, use-cheat-code, use-is-mobile, use-reduced-motion
     screens/                #   タイトル・プレイ・リザルト画面
-  renderers/
-    index.tsx               # エクスポート集約
-    effects/index.tsx       # エフェクト描画
-    entities/index.tsx      # エンティティ描画
-    environment/index.tsx   # 環境描画
-    ui/index.tsx            # UI 描画
-  entities.ts               # エンティティ定義
-  generators.ts             # オブジェクト生成
-  physics.ts                # 物理演算
-  particles.ts              # パーティクルエフェクト
-  audio.ts                  # 効果音
-src/features/non-brake-descent/presentation/NonBrakeDescentPage.tsx   # ページコンポーネント（薄いラッパー）
+    renderers/              #   SVG と HUD の描画
+  __tests__/helpers/        # テスト用の生成関数
 ```
 
-> 注: 旧来の `domains/`（複数形）と Clean Architecture 版の `domain/`（単数形）が併存している。新規のドメインロジックは `domain/` 側に追加する。
+テストは対象のファイルと同じフォルダに置く。ハイスコアの保存は `src/shared/storage/score-storage` を使う。
 
 ### 状態管理
 
@@ -74,6 +53,6 @@ src/features/non-brake-descent/presentation/NonBrakeDescentPage.tsx   # ペー�
 
 - **CSS / Styled Components**: DOM ベースのレンダリング（Canvas 不使用）
 - **Web Audio API**: 効果音
-- **DDD 風設計**: ドメインロジックを `domains/` に分離
+- **DDD 風設計**: ドメインロジックを `domain/` に分離
 - **パーティクルシステム**: エフェクト表現
 - **スコアポップアップ**: コンボ時のビジュアルフィードバック
