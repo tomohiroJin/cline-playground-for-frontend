@@ -123,7 +123,6 @@ describe('構造の検査', () => {
       ['index.tsx の省略', './b', 'b/index.tsx'],
       ['末尾の /', './b/', 'b/index.ts'],
       ['自分のフォルダの index', '.', 'index.ts'],
-      ['型定義ファイル', './b', 'b.d.ts'],
       ['点を含むファイル名', './Page.styles', 'Page.styles.ts'],
       ['画像', './assets/card.webp', 'assets/card.webp'],
       ['JSON', './data.json', 'data.json'],
@@ -188,6 +187,85 @@ describe('構造の検査', () => {
         expect(() => collectImportGraph(srcDir)).toThrow(`a.ts → ${specifier}`);
       }
     );
+
+    it('テストからの型定義ファイルの参照も、拡張子を補って解決する', () => {
+      expect(edgesOf({ 'a.test.ts': "import './b';", 'b.d.ts': '' })).toEqual([
+        { ...edge('b.d.ts'), from: 'a.test.ts' },
+      ]);
+    });
+
+    it.each([
+      'import(name)',
+      "import(('./b'))",
+      "import('./b' as string)",
+      'import(`./${name}`)',
+      'require(name)',
+      "require(('./b'))",
+      "require('./b' as string)",
+    ])('文字列リテラルでない %s は、本体では例外にし、テストでは見送る', (call) => {
+      const source = `export const load = (name: string) => ${call};`;
+
+      expect(edgesOf({ 'a.test.ts': source, 'b.ts': '' })).toEqual([]);
+      expect(() => edgesOf({ 'pages/a.ts': source })).toThrow(`pages/a.ts → ${call}`);
+    });
+
+    it.each([
+      "import { require } from './b';",
+      "import { check as require } from './b';",
+      "import require from './b';",
+      "import * as require from './b';",
+    ])('%s で取り込んだ require の呼び出しは import とみなさない', (source) => {
+      const tree = { 'a.ts': `${source}\nrequire(1 > 0); require('./none');`, 'b.ts': '' };
+
+      expect(edgesOf(tree)).toEqual([edge('b.ts')]);
+    });
+
+    it.each([
+      'export function require(value: boolean): void {}',
+      'const require = (value: boolean): void => {};',
+      'const { check: [, require] } = checks;',
+    ])('%s で宣言した require の呼び出しは import とみなさない', (source) => {
+      expect(edgesOf({ 'a.ts': `${source}\nrequire(1 > 0);` })).toEqual([]);
+    });
+
+    it.each([
+      'declare const require: (name: string) => unknown;',
+      'declare function require(name: string): unknown;',
+      "import { other } from 'other';",
+      'const { require: other } = checks;',
+      'function other(): void {}',
+    ])('%s があっても、require は外から来たものとして扱う', (source) => {
+      expect(() => edgesOf({ 'a.ts': `${source}\nrequire(name);` })).toThrow('a.ts → require(name)');
+    });
+
+    it.each(['js', 'jsx', 'mjs', 'cjs', 'mts', 'cts'])(
+      'import を読まない .%s のファイルが src にあれば例外にする',
+      (extension) => {
+        expect(() => edgesOf({ [`utils/a.${extension}`]: '' })).toThrow(`utils/a.${extension}`);
+      }
+    );
+
+    it.each(['test-helpers', 'b.test', 'types.d', '__mocks__/b'])(
+      '本体からテスト用のファイル %s への import は例外にする',
+      (name) => {
+        expect(() => edgesOf({ 'a.ts': `import './${name}';`, [`${name}.ts`]: '' })).toThrow(
+          `a.ts → ./${name}`
+        );
+      }
+    );
+
+    it('テスト同士と、テストから本体への import は集める', () => {
+      expect(
+        edgesOf({
+          'a.test.ts': "import './test-helpers';",
+          'test-helpers.ts': "import './b';",
+          'b.ts': '',
+        }).map(({ from, to }) => [from, to])
+      ).toEqual([
+        ['a.test.ts', 'test-helpers.ts'],
+        ['test-helpers.ts', 'b.ts'],
+      ]);
+    });
 
     it('src の外への相対 import は例外にする', () => {
       writeTree({ 'a.ts': "import '../package.json';" });
@@ -467,6 +545,26 @@ describe('構造の検査', () => {
       ).toEqual([]);
     });
 
+    it('テスト用のファイルから先は、本体から参照されていてもたどらない', () => {
+      const flags = { isExternal: false, isDynamic: false, isTypeOnly: false };
+
+      expect(
+        findViolations({
+          files: ['a.ts', 'index.tsx', 'test-helpers.ts'],
+          edges: [
+            { from: 'index.tsx', to: 'test-helpers.ts', ...flags },
+            { from: 'test-helpers.ts', to: 'a.ts', ...flags },
+          ],
+        })
+      ).toEqual([{ rule: 'unreachable', from: 'a.ts' }]);
+    });
+
+    it('1つのファイルからの複数の参照を、すべてたどる', () => {
+      expect(
+        violationsOf({ 'index.tsx': "import './a'; import './b';", 'a.ts': '', 'b.ts': '' })
+      ).toEqual([]);
+    });
+
     it('互いに参照し合うだけの島は未到達', () => {
       expect(
         violationsOf({ 'index.tsx': '', 'a.ts': "import './b';", 'b.ts': "import './a';" })
@@ -479,13 +577,133 @@ describe('構造の検査', () => {
     it('テストからしか参照されないファイルは未到達。テスト自身と画像は報告しない', () => {
       expect(
         violationsOf({
-          'index.tsx': "import './test-helpers';",
-          'test-helpers.ts': "import './a';",
+          'index.tsx': '',
           'a.test.ts': "import './a';",
           'a.ts': '',
           'unused.webp': '',
         })
       ).toEqual([{ rule: 'unreachable', from: 'a.ts' }]);
+    });
+  });
+
+  describe('規則の境目', () => {
+    /** from から to への import が1つだけある src/ を検査する */
+    const violationsBetween = (from: string, to: string, isTypeOnly = false) =>
+      dependencyViolationsOf({
+        [from]: `import ${isTypeOnly ? 'type ' : ''}{ x } from '${path.posix
+          .relative(path.posix.dirname(from), to)
+          .replace(/^(?!\.)/, './')
+          .replace(/\.tsx?$/, '')}';`,
+        [to]: '',
+      });
+
+    it.each<[string, string, Violation['rule']]>([
+      ['features/a/domain/x.ts', 'features/a/application/y.ts', 'domain-direction'],
+      ['features/a/application/x.ts', 'features/a/infrastructure/y.ts', 'application-direction'],
+      ['features/a/domain/x.ts', 'features/a/constants.ts', 'layer-escape'],
+      ['features/a/x.ts', 'utils/y.ts', 'feature-to-root'],
+    ])('型だけの import でも %s → %s は %s', (from, to, rule) => {
+      expect(violationsBetween(from, to, true)).toEqual([{ rule, from, to }]);
+    });
+
+    it('domain から react の型だけの import も domain-direction', () => {
+      expect(dependencyViolationsOf({ 'domain/x.ts': "import type { FC } from 'react';" })).toEqual([
+        { rule: 'domain-direction', from: 'domain/x.ts', to: 'react' },
+      ]);
+    });
+
+    it.each<[string, string, Violation['rule']]>([
+      ['features/a/domain/x.ts', 'infrastructure/y.ts', 'feature-to-root'],
+      ['features/a/domain/x.ts', 'utils/y.ts', 'feature-to-root'],
+      ['features/a/application/x.ts', 'presentation/y.ts', 'feature-to-root'],
+      ['domain/x.ts', 'features/a/application/y.ts', 'shared-to-feature'],
+      ['application/x.ts', 'features/a/constants.ts', 'shared-to-feature'],
+      ['features/a/domain/x.ts', 'features/ab/infrastructure/y.ts', 'cross-feature'],
+      ['features/ab/application/x.ts', 'features/a/constants.ts', 'cross-feature'],
+    ])('場所をまたぐ %s → %s は %s だけで報告する', (from, to, rule) => {
+      expect(violationsBetween(from, to)).toEqual([{ rule, from, to }]);
+    });
+
+    it.each<[string, string, Violation['rule']]>([
+      ['features/a/domain/x.ts', 'features/a/domains/y.ts', 'layer-escape'],
+      ['features/a/domain/x.ts', 'features/a/infrastructure-x/y.ts', 'layer-escape'],
+      ['features/a/application/x.ts', 'features/a/presentation-x/y.ts', 'layer-escape'],
+      ['domain/x.ts', 'shared-x/y.ts', 'layer-escape'],
+      ['features/a/x.ts', 'shared-x/y.ts', 'feature-to-root'],
+      ['features/a/x.ts', 'types-x/y.ts', 'feature-to-root'],
+      ['pages/games.ts', 'features/a/manifest.ts', 'shared-to-feature'],
+      ['games.ts', 'features/a/manifest.tsx', 'shared-to-feature'],
+    ])('名前の前半が同じだけの場所は別物とみなす: %s → %s は %s', (from, to, rule) => {
+      expect(violationsBetween(from, to)).toEqual([{ rule, from, to }]);
+    });
+
+    it.each([
+      ['features/a/domains/x.ts', 'features/a/infrastructure/y.ts'],
+      ['features/a/domains/x.ts', 'features/a/constants.ts'],
+      ['features/a/applications/x.ts', 'features/a/infrastructure/y.ts'],
+      ['features-x/a/x.ts', 'utils/y.ts'],
+      ['shared/features/a/manifest.ts', 'shared/features/a/x.ts'],
+    ])('層や feature と名前の前半が同じだけの場所には規則を当てない: %s → %s', (from, to) => {
+      expect(violationsBetween(from, to)).toEqual([]);
+    });
+
+    it.each(['infrastructure', 'presentation'])(
+      'ルートの application から %s への参照も違反',
+      (layer) => {
+        expect(violationsBetween('application/x.ts', `${layer}/y.ts`)).toEqual([
+          { rule: 'application-direction', from: 'application/x.ts', to: `${layer}/y.ts` },
+        ]);
+      }
+    );
+
+    it.each(['webp', 'png', 'jpg', 'jpeg', 'svg'])('manifest のカード画像は .%s を許す', (extension) => {
+      expect(
+        violationsBetween('features/a/manifest.ts', `features/a/assets/card.${extension}`)
+      ).toEqual([]);
+    });
+
+    it.each([
+      'features/a/assets/card.webp.ts',
+      'features/a/assets/card.json',
+      'features/a/ui/assets/card.webp',
+      'features/a/ui/features/b/assets/card.webp',
+    ])(
+      'manifest から、直下の assets/ の画像でない %s への参照は違反',
+      (to) => {
+        expect(violationsBetween('features/a/manifest.ts', to)).toEqual([
+          { rule: 'manifest-imports', from: 'features/a/manifest.ts', to },
+        ]);
+      }
+    );
+
+    it('ほかの feature のカード画像は manifest でも許さない', () => {
+      const from = 'features/a/manifest.ts';
+      const to = 'features/b/assets/card.webp';
+
+      expect(violationsBetween(from, to)).toEqual([
+        { rule: 'cross-feature', from, to },
+        { rule: 'manifest-imports', from, to },
+      ]);
+    });
+
+    it('外部パッケージは、名前が src のパスと同じでも src のファイルとして扱わない', () => {
+      expect(
+        violationsOf({
+          'index.tsx': "import 'unused.ts'; import './games'; import './application/x';",
+          'games.ts': "import './features/a/manifest'; import 'features/a/x';",
+          'application/x.ts': "import 'infrastructure/y'; import 'utils/y';",
+          'features/a/manifest.ts':
+            "import 'features/a/assets/card.webp'; import type { B } from 'features/b/x';",
+          'unused.ts': '',
+        })
+      ).toEqual([
+        {
+          rule: 'manifest-imports',
+          from: 'features/a/manifest.ts',
+          to: 'features/a/assets/card.webp',
+        },
+        { rule: 'unreachable', from: 'unused.ts' },
+      ]);
     });
   });
 
@@ -572,6 +790,16 @@ describe('compareWithExceptions', () => {
       added: [violation],
       stale: [CROSS],
       invalid: [],
+    });
+  });
+
+  it('issue の無い planned は、どの規則の行でも invalid', () => {
+    const planned: ExceptionEntry = { ...CROSS, reason: 'planned' };
+
+    expect(compareWithExceptions([CROSS], [planned])).toEqual({
+      added: [],
+      stale: [],
+      invalid: [planned],
     });
   });
 
