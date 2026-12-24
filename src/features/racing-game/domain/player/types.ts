@@ -26,7 +26,7 @@ export interface PlayerIdentity {
   readonly isCpu: boolean;
 }
 
-/** プレイヤーの可変な状態（移行期間中は mutable を維持） */
+/** プレイヤーの可変な状態（自由対戦のループが直接書き換えるため readonly にしない） */
 export interface PlayerState {
   x: number;
   y: number;
