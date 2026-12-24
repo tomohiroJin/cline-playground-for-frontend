@@ -136,7 +136,7 @@ src/
 | `labyrinth-of-shadows` | `useFullScreenRoute` のテスト |
 | `ipne` | `useDocumentTitle`・`useFullScreenRoute` のテスト |
 | `agile-quiz-sugoroku` | `e2e/helpers/aqs-helper.ts` |
-| `labyrinth-echo` | `package.json` の `sim:labyrinth-echo`、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
+| `labyrinth-echo` | `package.json` の `sim:labyrinth-echo` とこの README の説明、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
 | `risk-lcd` | `jest.config.js` の `coverageThreshold`、`useFullScreenRoute` のテスト |
 | `keys-and-arms` | `src/App.keys-and-arms-route.test.tsx`、`GameListPage` のテスト |
 | `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |
