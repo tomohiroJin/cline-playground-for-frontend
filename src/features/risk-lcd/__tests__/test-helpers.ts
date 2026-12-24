@@ -4,7 +4,7 @@
  * 統合テスト・コンポーネントテストで共通利用するモック群
  */
 import { renderHook } from '@testing-library/react';
-import { useGameEngine } from '../hooks/useGameEngine';
+import { useGameEngine } from '../presentation/hooks/use-game-engine';
 
 // useGameEngine のパラメータ型を取得
 type StoreParam = Parameters<typeof useGameEngine>[0];

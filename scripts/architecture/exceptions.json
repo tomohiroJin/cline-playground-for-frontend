@@ -8,14 +8,6 @@
 {"rule":"layer-escape","from":"features/agile-quiz-sugoroku/domain/quiz/tag-stats.ts","to":"features/agile-quiz-sugoroku/data/questions/tag-master.ts"},
 {"rule":"layer-escape","from":"features/agile-quiz-sugoroku/domain/scoring/difficulty.ts","to":"features/agile-quiz-sugoroku/constants/index.ts"},
 {"rule":"layer-escape","from":"features/agile-quiz-sugoroku/domain/team/team-classifier.ts","to":"features/agile-quiz-sugoroku/constants/index.ts"},
-{"rule":"layer-escape","from":"features/risk-lcd/domain/judgment.ts","to":"features/risk-lcd/types.ts"},
-{"rule":"layer-escape","from":"features/risk-lcd/domain/obstacle.ts","to":"features/risk-lcd/types.ts"},
-{"rule":"layer-escape","from":"features/risk-lcd/domain/scoring.ts","to":"features/risk-lcd/constants/game-config.ts"},
-{"rule":"layer-escape","from":"features/risk-lcd/domain/scoring.ts","to":"features/risk-lcd/types.ts"},
-{"rule":"layer-escape","from":"features/risk-lcd/domain/stage-progress.ts","to":"features/risk-lcd/constants/game-config.ts"},
-{"rule":"layer-escape","from":"features/risk-lcd/domain/stage-progress.ts","to":"features/risk-lcd/types.ts"},
-{"rule":"layer-escape","from":"features/risk-lcd/domain/style-merge.ts","to":"features/risk-lcd/constants/game-config.ts"},
-{"rule":"layer-escape","from":"features/risk-lcd/domain/style-merge.ts","to":"features/risk-lcd/types.ts"},
 {"rule":"unreachable","from":"features/agile-quiz-sugoroku/infrastructure/audio/audio-port.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/agile-quiz-sugoroku/infrastructure/audio/silent-audio-adapter.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/agile-quiz-sugoroku/infrastructure/audio/tone-audio-adapter.ts","reason":"dead"},
@@ -58,8 +50,5 @@
 {"rule":"unreachable","from":"features/racing-game/domain/race/difficulty.ts","reason":"planned","issue":264},
 {"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/BranchSelectScreen.tsx","reason":"planned","issue":264},
 {"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/CrtOverlay.tsx","reason":"planned","issue":264},
-{"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/EndingScreenFull.tsx","reason":"planned","issue":264},
-{"rule":"unreachable","from":"features/risk-lcd/domain/index.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/risk-lcd/interfaces/index.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/risk-lcd/interfaces/storage.ts","reason":"dead"}
+{"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/EndingScreenFull.tsx","reason":"planned","issue":264}
 ]
