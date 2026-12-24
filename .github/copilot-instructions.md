@@ -10,9 +10,9 @@ React 19 + TypeScript + Jotai の Web ブラウザゲームプラットフォー
 
 ## アーキテクチャ（依存方向: 外→内）
 
-- `src/domain/` → 外部依存なし。`application/` → `domain/` のみ参照（外部依存は `ports/` で抽象化）。
+- 各ゲームは `src/features/<game-name>/` 配下に独自の Clean Architecture 層を持つ。ルートの `src/` 直下はサイト共通のものだけ。
+- `domain/` → 外部依存なし。`application/` → `domain/` のみ参照（外部依存は `ports/` で抽象化）。
   `infrastructure/` → ports を実装。`presentation/` → use-cases を呼び出す。
-- 各ゲームは `src/features/<game-name>/` 配下に独自の Clean Architecture 層を持つ。
 - `features/X/` → `shared/`, `types/` は参照可。他の `features/Y/` への参照は禁止。
 
 ## TDD
