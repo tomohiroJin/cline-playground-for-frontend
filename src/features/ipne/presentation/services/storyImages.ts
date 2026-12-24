@@ -60,12 +60,3 @@ export function getStoryImage(key: string): StoryImageEntry | undefined {
     height: def.height,
   };
 }
-
-/**
- * 画像キーが登録されているか確認する
- * @param key 画像キー
- * @returns boolean
- */
-export function hasStoryImage(key: string): boolean {
-  return key in IMAGE_DEFINITIONS;
-}

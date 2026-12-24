@@ -4,17 +4,13 @@
 import {
   KILL_COUNT_TABLE,
   LEVEL_UP_CHOICES,
-  MAX_LEVEL,
   STAT_LIMITS,
-  getKillCountForLevel,
-  getLevelFromKillCount,
   shouldLevelUp,
   applyLevelUpChoice,
   canChooseStat,
   getNextKillsRequired,
   applyStageReward,
   canChooseReward,
-  shouldLevelUpInStage,
 } from '../domain/services/progressionService';
 import { PlayerStats, StatType } from '../domain/types/player';
 import { aPlayer } from './builders/playerBuilder';
@@ -49,35 +45,6 @@ describe('progression', () => {
       expect(KILL_COUNT_TABLE[20]).toBe(116);  // 累計116体でLv20
       expect(KILL_COUNT_TABLE[21]).toBe(132);  // 累計132体でLv21
       expect(KILL_COUNT_TABLE[22]).toBe(150);  // 累計150体でLv22
-    });
-  });
-
-  describe('getKillCountForLevel', () => {
-    test('レベルに必要な累計撃破数を返すこと', () => {
-      expect(getKillCountForLevel(1)).toBe(0);
-      expect(getKillCountForLevel(2)).toBe(1);
-      expect(getKillCountForLevel(10)).toBe(20);
-    });
-  });
-
-  describe('getLevelFromKillCount', () => {
-    test('撃破数からレベルが正しく計算されること', () => {
-      expect(getLevelFromKillCount(0)).toBe(1);
-      expect(getLevelFromKillCount(1)).toBe(2);
-      expect(getLevelFromKillCount(4)).toBe(4);
-      expect(getLevelFromKillCount(20)).toBe(10);
-      expect(getLevelFromKillCount(38)).toBe(13);
-    });
-
-    test('境界値でのレベル判定が正しいこと', () => {
-      expect(getLevelFromKillCount(19)).toBe(9);   // 累計20未満
-      expect(getLevelFromKillCount(20)).toBe(10);  // 累計20でLv10
-      expect(getLevelFromKillCount(24)).toBe(10);  // 累計25未満
-      expect(getLevelFromKillCount(25)).toBe(11);  // 累計25でLv11
-    });
-
-    test('最大レベルを超えないこと', () => {
-      expect(getLevelFromKillCount(300)).toBe(22);
     });
   });
 
@@ -271,32 +238,6 @@ describe('progression', () => {
       expect(stats).toContain(StatType.MOVE_SPEED);
       expect(stats).toContain(StatType.ATTACK_SPEED);
       expect(stats).toContain(StatType.HEAL_BONUS);
-    });
-  });
-
-  // ===== 追加テスト =====
-
-  describe('getKillCountForLevel（エッジケース）', () => {
-    test('レベル0以下の場合は0を返すこと', () => {
-      expect(getKillCountForLevel(0)).toBe(0);
-      expect(getKillCountForLevel(-1)).toBe(0);
-    });
-
-    test('MAX_LEVELを超えるレベルの場合はMAX_LEVELの値を返すこと', () => {
-      const maxLevelKills = KILL_COUNT_TABLE[MAX_LEVEL];
-      expect(getKillCountForLevel(MAX_LEVEL + 1)).toBe(maxLevelKills);
-      expect(getKillCountForLevel(100)).toBe(maxLevelKills);
-    });
-
-    test('MAX_LEVELの場合は正しい値を返すこと', () => {
-      expect(getKillCountForLevel(MAX_LEVEL)).toBe(KILL_COUNT_TABLE[MAX_LEVEL]);
-    });
-  });
-
-  describe('getLevelFromKillCount（エッジケース）', () => {
-    test('負の撃破数ではレベル1を返すこと', () => {
-      expect(getLevelFromKillCount(-1)).toBe(1);
-      expect(getLevelFromKillCount(-100)).toBe(1);
     });
   });
 
@@ -538,35 +479,6 @@ describe('progression', () => {
       const player = aPlayer().withStats({ healBonus: STAT_LIMITS[StatType.HEAL_BONUS]! }).build();
 
       expect(canChooseReward(player, 'heal_bonus')).toBe(false);
-    });
-  });
-
-  describe('shouldLevelUpInStage', () => {
-    test('ステージレベル上限未満で撃破数が足りればレベルアップ可能であること', () => {
-      // Lv1、撃破数1、ステージ上限10 → Lv2へレベルアップ可能
-      expect(shouldLevelUpInStage(1, 1, 10)).toBe(true);
-    });
-
-    test('ステージレベル上限に達するとレベルアップ不可であること', () => {
-      // Lv10、撃破数100、ステージ上限10 → レベルアップ不可
-      expect(shouldLevelUpInStage(10, 100, 10)).toBe(false);
-    });
-
-    test('グローバルMAX_LEVELに達するとレベルアップ不可であること', () => {
-      // MAX_LEVEL到達、ステージ上限がそれ以上でも不可
-      expect(shouldLevelUpInStage(MAX_LEVEL, 999, MAX_LEVEL + 5)).toBe(false);
-    });
-
-    test('撃破数が足りない場合はレベルアップ不可であること', () => {
-      // Lv3、撃破数3（Lv4には4必要）、ステージ上限10
-      expect(shouldLevelUpInStage(3, 3, 10)).toBe(false);
-    });
-
-    test('ステージ上限がグローバル上限より低い場合に正しく制限されること', () => {
-      // Lv9、撃破数20、ステージ上限10 → Lv10へ可能
-      expect(shouldLevelUpInStage(9, 20, 10)).toBe(true);
-      // Lv10、撃破数25、ステージ上限10 → Lv11へ不可
-      expect(shouldLevelUpInStage(10, 25, 10)).toBe(false);
     });
   });
 

@@ -7,7 +7,6 @@
 import { TrapType, WallType } from '../../types/gimmicks';
 import {
   selectTrapType,
-  selectWallType,
   calculateWallTypeCounts,
   placeMultiWallCandidate,
   validateGimmickPlacementConfig,
@@ -40,23 +39,6 @@ describe('placementDecision', () => {
       for (let i = 0; i < 10; i++) {
         expect(selectTrapType(ratio, rng)).toBe(TrapType.DAMAGE);
       }
-    });
-  });
-
-  describe('selectWallType', () => {
-    it('乱数に基づいて壁タイプを選択する', () => {
-      const ratio = { breakable: 0.4, passable: 0.3, invisible: 0.3 };
-
-      // 異なる乱数値で全タイプが出現することを確認
-      const values = Array.from({ length: 100 }, (_, i) => i / 100);
-      const rng = new MockRandomProvider(values);
-      const types = new Set<string>();
-      for (let i = 0; i < 100; i++) {
-        types.add(selectWallType(ratio, rng));
-      }
-      expect(types.has(WallType.BREAKABLE)).toBe(true);
-      expect(types.has(WallType.PASSABLE)).toBe(true);
-      expect(types.has(WallType.INVISIBLE)).toBe(true);
     });
   });
 

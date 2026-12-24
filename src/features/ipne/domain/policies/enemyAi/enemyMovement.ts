@@ -111,21 +111,6 @@ export const moveEnemyRandom = (enemy: Enemy, map: GameMap): Enemy => {
   return { ...enemy, x: next.x, y: next.y };
 };
 
-/** 巡回パスを生成する（往路＋復路、長さ4-8マス） */
-export const generatePatrolPath = (origin: Position): Position[] => {
-  const length = defaultRandom.randomInt(4, 9); // 4-8
-  const horizontal = defaultRandom.random() > 0.5;
-  const path: Position[] = [];
-  for (let i = 0; i < length; i++) {
-    path.push({
-      x: origin.x + (horizontal ? i : 0),
-      y: origin.y + (horizontal ? 0 : i),
-    });
-  }
-  const back = [...path].reverse().slice(1);
-  return [...path, ...back];
-};
-
 /** 次の巡回ポイントを取得する */
 export const getNextPatrolPoint = (enemy: Enemy): Position | undefined => {
   if (!enemy.patrolPath || enemy.patrolPath.length === 0) return undefined;

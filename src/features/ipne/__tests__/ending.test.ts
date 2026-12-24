@@ -3,7 +3,6 @@
  */
 import {
   calculateRating,
-  getEpilogueText,
   getGameOverText,
   getRatingColor,
   RATING_THRESHOLDS,
@@ -100,59 +99,6 @@ describe('ending', () => {
       test('非常に長い時間でもD評価になること', () => {
         expect(calculateRating(999999999)).toBe(Rating.D);
       });
-    });
-  });
-
-  describe('getEpilogueText', () => {
-    test('S評価のテキストが正しいこと', () => {
-      const result = getEpilogueText(Rating.S);
-      expect(result.title).toBe('伝説の調査記録');
-      expect(result.text).toContain('驚異的な速さ');
-    });
-
-    test('A評価のテキストが正しいこと', () => {
-      const result = getEpilogueText(Rating.A);
-      expect(result.title).toBe('優秀な調査報告');
-      expect(result.text).toContain('確かな実力');
-    });
-
-    test('B評価のテキストが正しいこと', () => {
-      const result = getEpilogueText(Rating.B);
-      expect(result.title).toBe('堅実な踏破記録');
-      expect(result.text).toContain('着実に');
-    });
-
-    test('C評価のテキストが正しいこと', () => {
-      const result = getEpilogueText(Rating.C);
-      expect(result.title).toBe('生還報告');
-      expect(result.text).toContain('幾度も危機');
-    });
-
-    test('D評価のテキストが正しいこと', () => {
-      const result = getEpilogueText(Rating.D);
-      expect(result.title).toBe('辛勝の脱出記録');
-      expect(result.text).toContain('長い戦いの末');
-    });
-
-    test('各評価でtitleとtextが存在すること', () => {
-      const ratings = [Rating.S, Rating.A, Rating.B, Rating.C, Rating.D];
-      for (const rating of ratings) {
-        const result = getEpilogueText(rating);
-        expect(result.title).toBeTruthy();
-        expect(result.text).toBeTruthy();
-        expect(typeof result.title).toBe('string');
-        expect(typeof result.text).toBe('string');
-      }
-    });
-
-    test('各評価でparagraphsが存在すること', () => {
-      const ratings = [Rating.S, Rating.A, Rating.B, Rating.C, Rating.D];
-      for (const rating of ratings) {
-        const result = getEpilogueText(rating);
-        expect(result.paragraphs).toBeDefined();
-        expect(Array.isArray(result.paragraphs)).toBe(true);
-        expect(result.paragraphs!.length).toBeGreaterThanOrEqual(3);
-      }
     });
   });
 

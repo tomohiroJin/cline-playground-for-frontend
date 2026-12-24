@@ -3,8 +3,6 @@
  */
 import {
   calculateViewport,
-  worldToScreen,
-  isPlayerInViewport,
   getCanvasSize,
   calculateTileSize,
   VIEWPORT_CONFIG,
@@ -151,7 +149,10 @@ describe('viewport', () => {
 
       testCases.forEach(player => {
         const viewport = calculateViewport(player, mapWidth, mapHeight, 48);
-        expect(isPlayerInViewport(player, viewport)).toBe(true);
+        expect(player.x).toBeGreaterThanOrEqual(viewport.x);
+        expect(player.x).toBeLessThan(viewport.x + viewport.width);
+        expect(player.y).toBeGreaterThanOrEqual(viewport.y);
+        expect(player.y).toBeLessThan(viewport.y + viewport.height);
       });
     });
 
@@ -162,103 +163,6 @@ describe('viewport', () => {
       expect(viewport.tileSize).toBe(92);
       expect(viewport.width).toBe(VIEWPORT_CONFIG.tilesX);
       expect(viewport.height).toBe(VIEWPORT_CONFIG.tilesY);
-    });
-  });
-
-  describe('worldToScreen', () => {
-    it('ビューポート内の座標を正しく変換する', () => {
-      const viewport = {
-        x: 10,
-        y: 10,
-        width: 15,
-        height: 11,
-        tileSize: 48,
-      };
-
-      const result = worldToScreen(15, 15, viewport);
-
-      expect(result).not.toBeNull();
-      expect(result!.x).toBe(5 * 48); // (15 - 10) * 48
-      expect(result!.y).toBe(5 * 48); // (15 - 10) * 48
-    });
-
-    it('ビューポート外の座標はnullを返す', () => {
-      const viewport = {
-        x: 10,
-        y: 10,
-        width: 15,
-        height: 11,
-        tileSize: 48,
-      };
-
-      // 左側
-      expect(worldToScreen(5, 15, viewport)).toBeNull();
-      // 上側
-      expect(worldToScreen(15, 5, viewport)).toBeNull();
-      // 右側
-      expect(worldToScreen(30, 15, viewport)).toBeNull();
-      // 下側
-      expect(worldToScreen(15, 25, viewport)).toBeNull();
-    });
-
-    it('ビューポートの端の座標も正しく変換する', () => {
-      const viewport = {
-        x: 10,
-        y: 10,
-        width: 15,
-        height: 11,
-        tileSize: 48,
-      };
-
-      // 左上端
-      const topLeft = worldToScreen(10, 10, viewport);
-      expect(topLeft).not.toBeNull();
-      expect(topLeft!.x).toBe(0);
-      expect(topLeft!.y).toBe(0);
-
-      // 右下端（ビューポート内の最後のタイル）
-      const bottomRight = worldToScreen(24, 20, viewport);
-      expect(bottomRight).not.toBeNull();
-      expect(bottomRight!.x).toBe(14 * 48);
-      expect(bottomRight!.y).toBe(10 * 48);
-    });
-
-    it('動的 tileSize で正しく変換する', () => {
-      const viewport = {
-        x: 10,
-        y: 10,
-        width: 15,
-        height: 11,
-        tileSize: 92,
-      };
-
-      const result = worldToScreen(15, 15, viewport);
-      expect(result).not.toBeNull();
-      expect(result!.x).toBe(5 * 92);
-      expect(result!.y).toBe(5 * 92);
-    });
-  });
-
-  describe('isPlayerInViewport', () => {
-    const viewport = {
-      x: 10,
-      y: 10,
-      width: 15,
-      height: 11,
-      tileSize: 48,
-    };
-
-    it('ビューポート内のプレイヤーはtrueを返す', () => {
-      expect(isPlayerInViewport({ x: 15, y: 15 }, viewport)).toBe(true);
-      expect(isPlayerInViewport({ x: 10, y: 10 }, viewport)).toBe(true);
-      expect(isPlayerInViewport({ x: 24, y: 20 }, viewport)).toBe(true);
-    });
-
-    it('ビューポート外のプレイヤーはfalseを返す', () => {
-      expect(isPlayerInViewport({ x: 5, y: 15 }, viewport)).toBe(false);
-      expect(isPlayerInViewport({ x: 15, y: 5 }, viewport)).toBe(false);
-      expect(isPlayerInViewport({ x: 30, y: 15 }, viewport)).toBe(false);
-      expect(isPlayerInViewport({ x: 15, y: 25 }, viewport)).toBe(false);
     });
   });
 });

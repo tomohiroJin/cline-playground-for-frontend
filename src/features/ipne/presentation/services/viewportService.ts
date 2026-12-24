@@ -104,57 +104,6 @@ export function calculateViewport(
 }
 
 /**
- * ワールド座標をスクリーン座標に変換
- *
- * @param worldX - ワールドX座標（タイル単位）
- * @param worldY - ワールドY座標（タイル単位）
- * @param viewport - 現在のビューポート
- * @returns スクリーン座標（ピクセル）、またはビューポート外の場合はnull
- */
-export function worldToScreen(
-  worldX: number,
-  worldY: number,
-  viewport: Viewport
-): { x: number; y: number } | null {
-  const screenX = worldX - viewport.x;
-  const screenY = worldY - viewport.y;
-
-  // ビューポート外かチェック
-  if (
-    screenX < 0 ||
-    screenX >= viewport.width ||
-    screenY < 0 ||
-    screenY >= viewport.height
-  ) {
-    return null;
-  }
-
-  return {
-    x: screenX * viewport.tileSize,
-    y: screenY * viewport.tileSize,
-  };
-}
-
-/**
- * プレイヤーがビューポート内にいるか確認
- *
- * @param player - プレイヤー位置
- * @param viewport - 現在のビューポート
- * @returns プレイヤーがビューポート内にいるかどうか
- */
-export function isPlayerInViewport(player: Position, viewport: Viewport): boolean {
-  const relX = player.x - viewport.x;
-  const relY = player.y - viewport.y;
-
-  return (
-    relX >= 0 &&
-    relX < viewport.width &&
-    relY >= 0 &&
-    relY < viewport.height
-  );
-}
-
-/**
  * 補間位置（小数タイル座標）を中心とした浮動小数のカメラ原点を計算する
  *
  * calculateViewport の実数版。整数タイル位置を渡すと calculateViewport の

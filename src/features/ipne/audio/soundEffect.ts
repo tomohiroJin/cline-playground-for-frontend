@@ -497,7 +497,6 @@ export const playEnemyDamageSound = () => playSoundEffect(SoundEffectType.ENEMY_
 export const playDodgeSound = () => playSoundEffect(SoundEffectType.DODGE);
 export const playKeyPickupSound = () => playSoundEffect(SoundEffectType.KEY_PICKUP);
 export const playDoorOpenSound = () => playSoundEffect(SoundEffectType.DOOR_OPEN);
-export const playSpeedBoostSound = () => playSoundEffect(SoundEffectType.SPEED_BOOST);
 export const playWallBreakSound = () => playSoundEffect(SoundEffectType.WALL_BREAK);
 export const playTeleportSound = () => playSoundEffect(SoundEffectType.TELEPORT);
 export const playDyingSound = () => playSoundEffect(SoundEffectType.DYING);

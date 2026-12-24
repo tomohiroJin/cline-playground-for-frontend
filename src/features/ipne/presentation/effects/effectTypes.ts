@@ -98,21 +98,3 @@ export interface EffectOptions {
   /** 画面シェイクの方向（ヒット方向。省略時は無方向） */
   shakeDirection?: { x: number; y: number };
 }
-
-/** エフェクト設定 */
-export interface EffectConfig {
-  /** パーティクル数 */
-  particleCount: number;
-  /** 持続時間（ミリ秒） */
-  duration: number;
-  /** パーティクルの色配列 */
-  colors: string[];
-  /** パーティクルの速度範囲（px/秒） */
-  speedMin: number;
-  speedMax: number;
-  /** パーティクルのサイズ範囲（px） */
-  sizeMin: number;
-  sizeMax: number;
-  /** 重力（Y方向加速度、px/秒^2） */
-  gravity?: number;
-}

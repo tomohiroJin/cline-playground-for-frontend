@@ -8,7 +8,6 @@ import {
   resumeTimer,
   stopTimer,
   getElapsedTime,
-  formatTime,
   formatTimeShort,
   isTimerRunning,
   isTimerPaused,
@@ -157,28 +156,6 @@ describe('timer', () => {
       const elapsed = getElapsedTime(current, 7000);
 
       expect(elapsed).toBe(4000);
-    });
-  });
-
-  describe('formatTime', () => {
-    test('0ミリ秒をフォーマットすること', () => {
-      expect(formatTime(0)).toBe('00:00.000');
-    });
-
-    test('1秒をフォーマットすること', () => {
-      expect(formatTime(1000)).toBe('00:01.000');
-    });
-
-    test('1分をフォーマットすること', () => {
-      expect(formatTime(60000)).toBe('01:00.000');
-    });
-
-    test('1分30秒500ミリ秒をフォーマットすること', () => {
-      expect(formatTime(90500)).toBe('01:30.500');
-    });
-
-    test('10分5秒をフォーマットすること', () => {
-      expect(formatTime(605000)).toBe('10:05.000');
     });
   });
 

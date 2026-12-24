@@ -89,30 +89,6 @@ export const damageWall = (wall: Wall, damage: number): Wall => {
 };
 
 /**
- * 壁が通過可能かどうかを判定
- */
-export const isWallPassable = (wall: Wall): boolean => {
-  // 破壊済みなら通過可能
-  if (wall.state === WallState.BROKEN) {
-    return true;
-  }
-
-  // すり抜け可能壁は常に通過可能
-  if (wall.type === WallType.PASSABLE) {
-    return true;
-  }
-
-  return false;
-};
-
-/**
- * 壁が通行を妨げるかどうかを判定
- */
-export const isWallBlocking = (wall: Wall): boolean => {
-  return !isWallPassable(wall);
-};
-
-/**
  * 壁を発見済み状態にする
  */
 export const revealWall = (wall: Wall): Wall => {

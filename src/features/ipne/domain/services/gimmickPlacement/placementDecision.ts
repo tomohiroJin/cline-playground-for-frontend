@@ -31,16 +31,6 @@ export const selectTrapType = (ratio: PlacementConfigLike['trapRatio'], random: 
   }
 };
 
-export const selectWallType = (ratio: PlacementConfigLike['wallRatio'], random: RandomProvider): typeof WallType[keyof typeof WallType] => {
-  const rand = random.random();
-  if (rand < ratio.breakable) {
-    return WallType.BREAKABLE;
-  } else if (rand < ratio.breakable + ratio.passable) {
-    return WallType.PASSABLE;
-  }
-  return WallType.INVISIBLE;
-};
-
 export const calculateWallTypeCounts = (
   wallCount: number,
   wallRatio: PlacementConfigLike['wallRatio']

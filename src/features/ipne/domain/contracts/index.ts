@@ -78,15 +78,3 @@ export function assertIntegerInRange(
   assertCondition(Number.isInteger(value), `${name} は整数である必要があります`);
   assertCondition(value >= min && value <= max, `${name} は ${min} 以上 ${max} 以下である必要があります`);
 }
-
-export function assertUniquePositions(
-  positions: Array<{ x: number; y: number }>,
-  name: string
-): void {
-  const seen = new Set<string>();
-  for (const position of positions) {
-    const key = `${position.x},${position.y}`;
-    assertCondition(!seen.has(key), `${name} に重複座標が含まれています: ${key}`);
-    seen.add(key);
-  }
-}

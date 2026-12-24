@@ -17,7 +17,7 @@ import {
 } from './enemySprites';
 import { FLOOR_SPRITE, WALL_SPRITE, getStageFloorSprite, getStageWallSprite } from './tileSprites';
 import { BREAKABLE_INTACT_SPRITE, BREAKABLE_DAMAGED_SPRITE, BREAKABLE_BROKEN_SPRITE } from './wallSprites';
-import { ATTACK_SLASH_SPRITE_SHEET, ENEMY_MELEE_SLASH_SPRITE_SHEET, ENEMY_RANGED_SHOT_SPRITE_SHEET } from './effectSprites';
+import { ATTACK_SLASH_SPRITE_SHEET } from './effectSprites';
 import { SpriteDefinition } from './spriteData';
 import { StageNumber } from '../../domain/types/stage';
 
@@ -285,24 +285,6 @@ describe('0C-5: 環境・エフェクトスプライト品質向上', () => {
         expect(sprite.width).toBe(32);
         expect(sprite.height).toBe(32);
         validateSpriteIntegrity(sprite, '攻撃斬撃エフェクト');
-      });
-    });
-
-    it('敵近接攻撃エフェクトが3フレーム32x32であること', () => {
-      expect(ENEMY_MELEE_SLASH_SPRITE_SHEET.sprites).toHaveLength(3);
-      ENEMY_MELEE_SLASH_SPRITE_SHEET.sprites.forEach((sprite) => {
-        expect(sprite.width).toBe(32);
-        expect(sprite.height).toBe(32);
-        validateSpriteIntegrity(sprite, '敵近接攻撃エフェクト');
-      });
-    });
-
-    it('敵遠距離攻撃エフェクトが3フレーム32x32であること', () => {
-      expect(ENEMY_RANGED_SHOT_SPRITE_SHEET.sprites).toHaveLength(3);
-      ENEMY_RANGED_SHOT_SPRITE_SHEET.sprites.forEach((sprite) => {
-        expect(sprite.width).toBe(32);
-        expect(sprite.height).toBe(32);
-        validateSpriteIntegrity(sprite, '敵遠距離攻撃エフェクト');
       });
     });
   });

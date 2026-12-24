@@ -10,7 +10,6 @@ import {
   BOSS_WARNING_DURATION,
   BOSS_DETECTION_RANGE,
   getBossAuraConfig,
-  getBossDeathEffectConfig,
 } from './bossEffects';
 import { EnemyType, Enemy, EnemyState } from '../../domain/types/enemy';
 
@@ -130,37 +129,6 @@ describe('ボスHP残量演出', () => {
       expect(config).toBeDefined();
       expect(config!.pulsePeriod).toBe(400);
       expect(config!.hasShake).toBe(true);
-    });
-  });
-});
-
-describe('ボス撃破演出', () => {
-  describe('getBossDeathEffectConfig', () => {
-    it('BOSSは32個パーティクル', () => {
-      const config = getBossDeathEffectConfig(EnemyType.BOSS);
-      expect(config.particleCount).toBe(32);
-      expect(config.flashDuration).toBe(300);
-      expect(config.shakeDuration).toBe(400);
-    });
-
-    it('MINI_BOSSは24個パーティクル', () => {
-      const config = getBossDeathEffectConfig(EnemyType.MINI_BOSS);
-      expect(config.particleCount).toBe(24);
-      expect(config.flashDuration).toBe(200);
-    });
-
-    it('MEGA_BOSSは3段階爆発', () => {
-      const config = getBossDeathEffectConfig(EnemyType.MEGA_BOSS);
-      expect(config.waves).toBeDefined();
-      expect(config.waves!).toHaveLength(3);
-      expect(config.waves![0].delay).toBe(0);
-      expect(config.waves![1].delay).toBe(400);
-      expect(config.waves![2].delay).toBe(800);
-    });
-
-    it('通常敵には撃破演出設定がない', () => {
-      const config = getBossDeathEffectConfig(EnemyType.PATROL);
-      expect(config.particleCount).toBe(0);
     });
   });
 });

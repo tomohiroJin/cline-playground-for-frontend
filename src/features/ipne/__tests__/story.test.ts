@@ -1,4 +1,9 @@
-import { PROLOGUE_STORY, getStageStory, getAllStoryScenes, getEndingEpilogue, STAGE_REWARD_CHOICES } from '../domain/config/story';
+import {
+  PROLOGUE_STORY,
+  getStageStory,
+  getEndingEpilogue,
+  STAGE_REWARD_CHOICES,
+} from '../domain/config/story';
 import { StageNumber } from '../domain/types/stage';
 
 describe('story', () => {
@@ -31,13 +36,6 @@ describe('story', () => {
       expect(scene).toHaveProperty('id');
       expect(scene).toHaveProperty('title');
       expect(scene).toHaveProperty('lines');
-    });
-  });
-
-  describe('getAllStoryScenes', () => {
-    test('6件のストーリーシーンを返すこと（プロローグ1件 + 5ステージ分）', () => {
-      const scenes = getAllStoryScenes();
-      expect(scenes).toHaveLength(6);
     });
   });
 

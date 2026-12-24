@@ -31,18 +31,3 @@ export function getAnimationFrameIndex(
   if (frameCount === 0) return 0;
   return Math.floor(currentTime / sheet.frameDuration) % frameCount;
 }
-
-/**
- * 現在時刻から表示すべきスプライトを取得する
- *
- * @param sheet - スプライトシート定義
- * @param currentTime - 現在時刻（ミリ秒）
- * @returns 表示すべきフレームの SpriteDefinition
- */
-export function getAnimationFrame(
-  sheet: SpriteSheetDefinition,
-  currentTime: number
-): SpriteDefinition {
-  const index = getAnimationFrameIndex(sheet, currentTime);
-  return sheet.sprites[index];
-}

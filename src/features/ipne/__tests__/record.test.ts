@@ -9,9 +9,6 @@ import {
   isBestRecord,
   updateBestRecord,
   saveRecord,
-  clearRecords,
-  getBestRecordForClass,
-  getAllBestRecords,
   setRecordStorageProvider,
   resetRecordStorageProvider,
 } from '../infrastructure/storage/recordStorage';
@@ -182,52 +179,6 @@ describe('record', () => {
 
       const stored = loadBestRecords();
       expect(stored[PlayerClass.WARRIOR]?.time).toBe(120000);
-    });
-  });
-
-  describe('clearRecords', () => {
-    test('全ての記録をクリアすること', () => {
-      const record = createRecord(120000, Rating.S, PlayerClass.WARRIOR);
-      saveRecord(record);
-      localStorage.setItem(STORAGE_KEYS.TUTORIAL_COMPLETED, 'true');
-
-      clearRecords();
-
-      expect(localStorage.getItem(STORAGE_KEYS.BEST_RECORDS)).toBeNull();
-      expect(localStorage.getItem(STORAGE_KEYS.TUTORIAL_COMPLETED)).toBeNull();
-    });
-  });
-
-  describe('getBestRecordForClass', () => {
-    test('指定職業のベスト記録を取得すること', () => {
-      const record = createRecord(120000, Rating.S, PlayerClass.WARRIOR);
-      saveRecord(record);
-
-      const bestRecord = getBestRecordForClass(PlayerClass.WARRIOR);
-      expect(bestRecord?.time).toBe(120000);
-    });
-
-    test('記録がない場合はundefinedを返すこと', () => {
-      const bestRecord = getBestRecordForClass(PlayerClass.THIEF);
-      expect(bestRecord).toBeUndefined();
-    });
-  });
-
-  describe('getAllBestRecords', () => {
-    test('全職業のベスト記録を取得すること', () => {
-      saveRecord(createRecord(100000, Rating.S, PlayerClass.WARRIOR));
-      saveRecord(createRecord(150000, Rating.A, PlayerClass.THIEF));
-
-      const allRecords = getAllBestRecords();
-
-      expect(allRecords).toHaveLength(2);
-      expect(allRecords.find(r => r.playerClass === PlayerClass.WARRIOR)?.record.time).toBe(100000);
-      expect(allRecords.find(r => r.playerClass === PlayerClass.THIEF)?.record.time).toBe(150000);
-    });
-
-    test('記録がない場合は空配列を返すこと', () => {
-      const allRecords = getAllBestRecords();
-      expect(allRecords).toEqual([]);
     });
   });
 

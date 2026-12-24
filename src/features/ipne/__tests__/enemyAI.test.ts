@@ -2,7 +2,6 @@ import { detectPlayer, shouldChase, shouldStopChase } from '../domain/policies/e
 import { updatePatrolEnemy } from '../domain/policies/enemyAi/behaviors/patrolBehavior';
 import { updateFleeEnemy } from '../domain/policies/enemyAi/behaviors/fleeBehavior';
 import { updateRangedEnemy } from '../domain/policies/enemyAi/behaviors/rangedBehavior';
-import { generatePatrolPath } from '../domain/policies/enemyAi/enemyMovement';
 import { createPatrolEnemy, createSpecimenEnemy, createRangedEnemy } from '../domain/entities/enemy';
 import { EnemyState } from '../domain/types/enemy';
 import { createTestMap, createTestPlayer } from './testUtils';
@@ -30,11 +29,6 @@ describe('enemyAI', () => {
     const enemy = createPatrolEnemy(1, 1, idGen);
     const player = createTestPlayer(20, 20);
     expect(shouldStopChase(enemy, player, 0)).toBe(true);
-  });
-
-  test('巡回パスが生成されること', () => {
-    const path = generatePatrolPath({ x: 1, y: 1 });
-    expect(path.length).toBeGreaterThan(0);
   });
 
   test('巡回移動がパスに沿って進むこと', () => {

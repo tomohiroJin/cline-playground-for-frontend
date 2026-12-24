@@ -1,10 +1,4 @@
-import {
-  isWall,
-  canMove,
-  checkEnemyCollision,
-  getEnemyAtPosition,
-  getEnemiesInRange,
-} from '../domain/services/collisionService';
+import { isWall, canMove, getEnemyAtPosition } from '../domain/services/collisionService';
 import { aMap } from './builders/mapBuilder';
 import { anEnemy } from './builders/enemyBuilder';
 import { WallType, WallState, Wall } from '../domain/types/gimmicks';
@@ -85,6 +79,12 @@ describe('collision', () => {
       expect(canMove(testMap, 0, 0, walls)).toBe(true);
     });
 
+    test.each([WallType.BREAKABLE, WallType.INVISIBLE])('壊れていない %s の壁は通過できないこと', type => {
+      const walls: Wall[] = [{ x: 0, y: 0, type, state: WallState.INTACT }];
+
+      expect(canMove(testMap, 0, 0, walls)).toBe(false);
+    });
+
     test('通常の特殊壁は通過できないこと', () => {
       // Arrange
       const walls: Wall[] = [
@@ -114,43 +114,6 @@ describe('collision', () => {
     });
   });
 
-  describe('checkEnemyCollision', () => {
-    test('プレイヤーと同じ位置の敵がいる場合trueを返すこと', () => {
-      // Arrange
-      const player = { x: 5, y: 5 };
-      const enemies = [anEnemy().at(5, 5).build()];
-
-      // Act
-      const result = checkEnemyCollision(player, enemies);
-
-      // Assert
-      expect(result).toBe(true);
-    });
-
-    test('プレイヤーと同じ位置の敵がいない場合falseを返すこと', () => {
-      // Arrange
-      const player = { x: 1, y: 1 };
-      const enemies = [anEnemy().at(3, 3).build()];
-
-      // Act
-      const result = checkEnemyCollision(player, enemies);
-
-      // Assert
-      expect(result).toBe(false);
-    });
-
-    test('敵がいない場合falseを返すこと', () => {
-      // Arrange
-      const player = { x: 1, y: 1 };
-
-      // Act
-      const result = checkEnemyCollision(player, []);
-
-      // Assert
-      expect(result).toBe(false);
-    });
-  });
-
   describe('getEnemyAtPosition', () => {
     test('指定位置に敵がいる場合その敵を返すこと', () => {
       // Arrange
@@ -173,47 +136,6 @@ describe('collision', () => {
 
       // Assert
       expect(result).toBeUndefined();
-    });
-  });
-
-  describe('getEnemiesInRange', () => {
-    test('マンハッタン距離が範囲内の敵を返すこと', () => {
-      // Arrange
-      const nearEnemy = anEnemy().at(2, 3).build();
-      const farEnemy = anEnemy().at(9, 9).build();
-      const enemies = [nearEnemy, farEnemy];
-      const position = { x: 2, y: 2 };
-
-      // Act
-      const result = getEnemiesInRange(enemies, position, 2);
-
-      // Assert
-      expect(result).toEqual([nearEnemy]);
-    });
-
-    test('範囲内に敵がいない場合空配列を返すこと', () => {
-      // Arrange
-      const enemies = [anEnemy().at(9, 9).build()];
-      const position = { x: 1, y: 1 };
-
-      // Act
-      const result = getEnemiesInRange(enemies, position, 1);
-
-      // Assert
-      expect(result).toEqual([]);
-    });
-
-    test('距離がちょうど範囲と等しい敵も含まれること', () => {
-      // Arrange
-      const enemy = anEnemy().at(3, 2).build();
-      const enemies = [enemy];
-      const position = { x: 1, y: 1 };
-
-      // Act: マンハッタン距離 = |3-1| + |2-1| = 3
-      const result = getEnemiesInRange(enemies, position, 3);
-
-      // Assert
-      expect(result).toEqual([enemy]);
     });
   });
 });

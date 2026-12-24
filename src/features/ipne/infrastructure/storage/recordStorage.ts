@@ -5,7 +5,7 @@
  */
 
 import { GameRecord, BestRecords, RatingValue } from '../../domain/types/game-state';
-import { PlayerClass, PlayerClassValue } from '../../domain/types/player';
+import { PlayerClassValue } from '../../domain/types/player';
 import {
   StorageProvider,
   createBrowserStorageProvider,
@@ -155,47 +155,4 @@ export function updateBestRecord(
 export function saveRecord(record: GameRecord): { records: BestRecords; isNewBest: boolean } {
   const currentRecords = loadBestRecords();
   return updateBestRecord(record, currentRecords);
-}
-
-/**
- * 全ての記録をクリアする
- */
-export function clearRecords(): void {
-  const storage = getRecordStorageProvider();
-  try {
-    storage.removeItem(STORAGE_KEYS.BEST_RECORDS);
-    storage.removeItem(STORAGE_KEYS.TUTORIAL_COMPLETED);
-  } catch {
-    console.warn('記録のクリアに失敗しました');
-  }
-}
-
-/**
- * 指定された職業のベスト記録を取得する
- * @param playerClass プレイヤーの職業
- * @returns ベスト記録（存在しない場合はundefined）
- */
-export function getBestRecordForClass(playerClass: PlayerClassValue): GameRecord | undefined {
-  const records = loadBestRecords();
-  return records[playerClass];
-}
-
-/**
- * 全職業のベスト記録を取得する
- * @returns 職業ごとのベスト記録の配列
- */
-export function getAllBestRecords(): { playerClass: PlayerClassValue; record: GameRecord }[] {
-  const records = loadBestRecords();
-  const result: { playerClass: PlayerClassValue; record: GameRecord }[] = [];
-
-  const warriorRecord = records[PlayerClass.WARRIOR];
-  if (warriorRecord) {
-    result.push({ playerClass: PlayerClass.WARRIOR, record: warriorRecord });
-  }
-  const thiefRecord = records[PlayerClass.THIEF];
-  if (thiefRecord) {
-    result.push({ playerClass: PlayerClass.THIEF, record: thiefRecord });
-  }
-
-  return result;
 }

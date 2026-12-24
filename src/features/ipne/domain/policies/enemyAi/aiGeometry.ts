@@ -49,26 +49,3 @@ export const shouldStopChase = (enemy: Enemy, player: Position, currentTime: num
   }
   return false;
 };
-
-/** プレイヤーと反対方向の隣接マス（逃走方向） */
-export const calculateFleeDirection = (enemy: Enemy, player: Position): Position => {
-  const { stepX, stepY } = calculateStep(player, enemy);
-  return { x: enemy.x + stepX, y: enemy.y + stepY };
-};
-
-/** 敵からプレイヤーへの直線パス（L字: 先に横、次に縦） */
-export const getDirectPathToPlayer = (enemy: Enemy, player: Position): Position[] => {
-  const { stepX, stepY } = calculateStep(enemy, player);
-  const path: Position[] = [];
-  let currentX = enemy.x;
-  let currentY = enemy.y;
-  while (currentX !== player.x) {
-    currentX += stepX;
-    path.push({ x: currentX, y: currentY });
-  }
-  while (currentY !== player.y) {
-    currentY += stepY;
-    path.push({ x: currentX, y: currentY });
-  }
-  return path;
-};

@@ -110,8 +110,6 @@ jest.mock('../sprites/wallSprites', () => ({
 }));
 jest.mock('../sprites/effectSprites', () => ({
   ATTACK_SLASH_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },
-  ENEMY_MELEE_SLASH_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },
-  ENEMY_RANGED_SHOT_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },
 }));
 
 // アセットのモック

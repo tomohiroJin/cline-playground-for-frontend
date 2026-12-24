@@ -206,14 +206,6 @@ export const getEndingEpilogue = (rating: RatingValue): EpilogueText => {
   return ENDING_EPILOGUES[rating];
 };
 
-/**
- * 全ストーリーシーンを取得する（テスト用）
- * @returns 全ストーリーシーンの配列
- */
-export const getAllStoryScenes = (): StoryScene[] => {
-  return [PROLOGUE_STORY, ...Object.values(STAGE_STORIES)];
-};
-
 /** ステージ報酬の選択肢 */
 export const STAGE_REWARD_CHOICES = [
   {

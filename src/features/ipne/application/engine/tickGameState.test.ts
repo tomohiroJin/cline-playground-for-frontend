@@ -115,6 +115,21 @@ describe('tickGameState', () => {
     );
   });
 
+  test('ステージのレベル上限に達していると、レベルアップアイテムを取ってもポイントが増えないこと', () => {
+    const input = createBaseInput();
+    const levelUpItem = createItem(ItemType.LEVEL_UP, input.player.x, input.player.y, idGen);
+
+    const result = tickGameState({
+      ...input,
+      player: { ...input.player, level: input.maxLevel },
+      enemies: [],
+      items: [levelUpItem],
+    });
+
+    expect(result.pendingLevelPoints).toBe(0);
+    expect(result.items).toHaveLength(0);
+  });
+
   test('罠発動で罠更新・ダメージエフェクトが適用されること', () => {
     // Arrange: DAMAGE罠をプレイヤー位置に配置（実際のtrap関数を使用）
     const input = createBaseInput();

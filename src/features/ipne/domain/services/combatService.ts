@@ -6,8 +6,8 @@ import { Enemy } from '../types/enemy';
 import { Player } from '../types/player';
 import { Wall, WallType, WallState } from '../types/gimmicks';
 import { applyKnockbackToEnemy, damageEnemy, isEnemyAlive } from '../entities/enemy';
-import { canPlayerAttack, damagePlayer, setAttackCooldown, getEffectiveAttackCooldown } from '../entities/player';
-import { canMove, getEnemyAtPosition, isWall } from './collisionService';
+import { canPlayerAttack, setAttackCooldown, getEffectiveAttackCooldown } from '../entities/player';
+import { canMove, isWall } from './collisionService';
 import { damageWall as applyDamageToWall, getWallAt } from '../entities/wall';
 import { GAME_BALANCE } from '../config/gameBalance';
 
@@ -211,29 +211,6 @@ export const playerAttack = (
     didAttack: true,
     attackPosition: getAttackPosition(player, map, enemies, walls),
   };
-};
-
-export const processEnemyContact = (
-  player: Player,
-  enemies: Enemy[],
-  currentTime: number
-): { player: Player; didDamage: boolean } => {
-  const enemy = getEnemyAtPosition(enemies, player.x, player.y);
-  if (!enemy) return { player, didDamage: false };
-
-  const damageResult = damagePlayer(
-    player,
-    enemy.damage,
-    currentTime,
-    COMBAT_CONFIG.invincibleDuration
-  );
-
-  return { player: damageResult.player, didDamage: damageResult.tookDamage };
-};
-
-export const isKnockbackComplete = (enemy: Enemy, currentTime: number): boolean => {
-  if (enemy.knockbackUntil === undefined) return true;
-  return currentTime >= enemy.knockbackUntil;
 };
 
 export { COMBAT_CONFIG };

@@ -1,4 +1,9 @@
-import { playerAttack, processEnemyContact, COMBAT_CONFIG, getAttackTarget, getAttackableWall } from '../domain/services/combatService';
+import {
+  playerAttack,
+  COMBAT_CONFIG,
+  getAttackTarget,
+  getAttackableWall,
+} from '../domain/services/combatService';
 import { Direction } from '../domain/types/world';
 import { WallType, WallState } from '../domain/types/gimmicks';
 import { aPlayer } from './builders/playerBuilder';
@@ -113,22 +118,6 @@ describe('combat', () => {
     const first = playerAttack(player, [enemy], testMap, 1000);
     const second = playerAttack(first.player, first.enemies, testMap, 1100);
     expect(second.didAttack).toBe(false);
-  });
-
-  test('接触時にダメージを受けること', () => {
-    const player = aPlayer().at(2, 2).build();
-    const enemy = anEnemy().at(2, 2).build();
-
-    const result = processEnemyContact(player, [enemy], 1000);
-    expect(result.player.hp).toBe(player.hp - enemy.damage);
-  });
-
-  test('無敵中は接触ダメージを受けないこと', () => {
-    const player = aPlayer().at(2, 2).invincibleUntil(2000).build();
-    const enemy = anEnemy().at(2, 2).build();
-
-    const result = processEnemyContact(player, [enemy], 1500);
-    expect(result.player.hp).toBe(player.hp);
   });
 
   test('ノックバックで1タイル移動すること', () => {

@@ -1,9 +1,4 @@
-import {
-  assertCondition,
-  assertNumberInRange,
-  assertIntegerInRange,
-  assertUniquePositions,
-} from './index';
+import { assertCondition, assertNumberInRange, assertIntegerInRange } from './index';
 
 describe('contracts', () => {
   describe('assertCondition', () => {
@@ -33,32 +28,6 @@ describe('contracts', () => {
 
     it('小数を拒否する', () => {
       expect(() => assertIntegerInRange(1.2, 0, 5, 'count')).toThrow();
-    });
-  });
-
-  describe('assertUniquePositions', () => {
-    it('重複なし座標を許可する', () => {
-      expect(() =>
-        assertUniquePositions(
-          [
-            { x: 1, y: 1 },
-            { x: 2, y: 2 },
-          ],
-          'positions'
-        )
-      ).not.toThrow();
-    });
-
-    it('重複座標を拒否する', () => {
-      expect(() =>
-        assertUniquePositions(
-          [
-            { x: 1, y: 1 },
-            { x: 1, y: 1 },
-          ],
-          'positions'
-        )
-      ).toThrow();
     });
   });
 });

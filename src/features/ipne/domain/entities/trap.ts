@@ -199,14 +199,3 @@ export const canTriggerTrap = (trap: Trap, currentTime: number): boolean => {
 export const getTrapAt = (traps: Trap[], x: number, y: number): Trap | undefined => {
   return traps.find(trap => trap.x === x && trap.y === y);
 };
-
-/**
- * 罠を発見済み状態にする
- */
-export const revealTrap = (trap: Trap): Trap => {
-  if (trap.state === TrapState.TRIGGERED) return trap;
-  return {
-    ...trap,
-    state: TrapState.REVEALED,
-  };
-};

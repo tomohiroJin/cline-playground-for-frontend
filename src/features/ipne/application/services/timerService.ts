@@ -136,24 +136,6 @@ export function getElapsedTime(timer: GameTimer, now: number = Date.now()): numb
 }
 
 /**
- * 経過時間をフォーマットする
- * @param timeMs 経過時間（ミリ秒）
- * @returns フォーマットされた文字列（MM:SS.mmm）
- */
-export function formatTime(timeMs: number): string {
-  const totalSeconds = Math.floor(timeMs / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  const milliseconds = timeMs % 1000;
-
-  const mm = String(minutes).padStart(2, '0');
-  const ss = String(seconds).padStart(2, '0');
-  const mmm = String(milliseconds).padStart(3, '0');
-
-  return `${mm}:${ss}.${mmm}`;
-}
-
-/**
  * 経過時間を短縮形式でフォーマットする（表示用）
  * @param timeMs 経過時間（ミリ秒）
  * @returns フォーマットされた文字列（MM:SS）

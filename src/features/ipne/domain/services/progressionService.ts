@@ -78,27 +78,6 @@ export const LEVEL_UP_CHOICES: LevelUpChoice[] = [
 ];
 
 /**
- * レベルに必要な累計撃破数を取得
- */
-export const getKillCountForLevel = (level: number): number => {
-  if (level <= 1) return 0;
-  if (level > MAX_LEVEL) return KILL_COUNT_TABLE[MAX_LEVEL];
-  return KILL_COUNT_TABLE[level];
-};
-
-/**
- * 撃破数から現在レベルを計算
- */
-export const getLevelFromKillCount = (killCount: number): number => {
-  for (let level = MAX_LEVEL; level >= 1; level--) {
-    if (killCount >= KILL_COUNT_TABLE[level]) {
-      return level;
-    }
-  }
-  return 1;
-};
-
-/**
  * レベルアップ可能かどうかを判定
  */
 export const shouldLevelUp = (currentLevel: number, killCount: number): boolean => {
@@ -267,22 +246,4 @@ export const canChooseReward = (player: Player, rewardType: StageRewardType): bo
     default:
       return true;
   }
-};
-
-/**
- * ステージ別レベル上限でのレベルアップ可否を判定
- * @param currentLevel 現在のレベル
- * @param killCount 累計撃破数
- * @param stageMaxLevel ステージのレベル上限
- * @returns レベルアップ可能な場合 true
- */
-export const shouldLevelUpInStage = (
-  currentLevel: number,
-  killCount: number,
-  stageMaxLevel: number
-): boolean => {
-  if (currentLevel >= stageMaxLevel) return false;
-  if (currentLevel >= MAX_LEVEL) return false;
-  const nextLevel = currentLevel + 1;
-  return killCount >= KILL_COUNT_TABLE[nextLevel];
 };

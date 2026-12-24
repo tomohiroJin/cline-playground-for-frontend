@@ -3,9 +3,8 @@
  */
 
 import { Enemy } from '../types/enemy';
-import { GameMap, Position, TileType } from '../types/world';
+import { GameMap, TileType } from '../types/world';
 import { Wall, WallState, WallType } from '../types/gimmicks';
-import { manhattanDistance } from './geometryService';
 
 /**
  * 指定位置が壁かどうかを判定
@@ -50,23 +49,7 @@ export const canMove = (map: GameMap, x: number, y: number, walls?: Wall[]): boo
   return true;
 };
 
-/** プレイヤーと敵の衝突判定 */
-export const checkEnemyCollision = (player: Position, enemies: Enemy[]): boolean => {
-  return enemies.some(enemy => enemy.x === player.x && enemy.y === player.y);
-};
-
 /** 指定位置の敵を取得 */
 export const getEnemyAtPosition = (enemies: Enemy[], x: number, y: number): Enemy | undefined => {
   return enemies.find(enemy => enemy.x === x && enemy.y === y);
-};
-
-/** 範囲内の敵を取得（マンハッタン距離） */
-export const getEnemiesInRange = (
-  enemies: Enemy[],
-  position: Position,
-  range: number
-): Enemy[] => {
-  return enemies.filter(
-    enemy => manhattanDistance(enemy, position) <= range
-  );
 };

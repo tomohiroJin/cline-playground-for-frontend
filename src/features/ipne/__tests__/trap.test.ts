@@ -9,7 +9,6 @@ import {
   triggerTrap,
   canTriggerTrap,
   getTrapAt,
-  revealTrap,
   getRandomPassableTile,
   createTrap,
 } from '../domain/entities/trap';
@@ -198,12 +197,6 @@ describe('trap', () => {
       const player = createTestPlayer(1, 1);
       const result = triggerTrap(trap, player, 0);
       expect(result.trap.state).not.toBe(TrapState.HIDDEN);
-    });
-
-    test('revealTrapで発見済みになること', () => {
-      const trap = createDamageTrap(1, 1, idGen);
-      const revealed = revealTrap(trap);
-      expect(revealed.state).toBe(TrapState.REVEALED);
     });
   });
 

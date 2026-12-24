@@ -465,7 +465,6 @@ export const playTitleBgm = () => playBgm(BgmType.TITLE);
 export const playGameBgm = () => playBgm(BgmType.GAME);
 export const playClearJingle = () => playBgm(BgmType.CLEAR);
 export const playGameOverJingle = () => playBgm(BgmType.GAME_OVER);
-export const playBossBgm = () => playBgm(BgmType.BOSS);
 
 /**
  * ステージ番号に対応するゲームBGMを再生する

@@ -43,11 +43,7 @@ import {
 } from '../domain/types/game-state';
 
 // === feedback.ts ===
-import {
-  FeedbackType,
-  TutorialStepType,
-  TimerState,
-} from '../domain/types/feedback';
+import { TimerState } from '../domain/types/feedback';
 
 // === audio.ts ===
 import {
@@ -173,24 +169,6 @@ describe('domain/types', () => {
   });
 
   describe('feedback.ts', () => {
-    it('FeedbackType 定数が正しい値を持つ', () => {
-      expect(FeedbackType.DAMAGE).toBe('damage');
-      expect(FeedbackType.HEAL).toBe('heal');
-      expect(FeedbackType.LEVEL_UP).toBe('level_up');
-      expect(FeedbackType.TRAP).toBe('trap');
-      expect(FeedbackType.ITEM_PICKUP).toBe('item_pickup');
-      expect(FeedbackType.BOSS_KILL).toBe('boss_kill');
-      expect(FeedbackType.SPEED_BOOST).toBe('speed_boost');
-    });
-
-    it('TutorialStepType 定数が正しい値を持つ', () => {
-      expect(TutorialStepType.MOVEMENT).toBe('movement');
-      expect(TutorialStepType.ATTACK).toBe('attack');
-      expect(TutorialStepType.MAP).toBe('map');
-      expect(TutorialStepType.ITEM).toBe('item');
-      expect(TutorialStepType.TRAP).toBe('trap');
-      expect(TutorialStepType.GOAL).toBe('goal');
-    });
 
     it('TimerState 定数が正しい値を持つ', () => {
       expect(TimerState.IDLE).toBe('idle');

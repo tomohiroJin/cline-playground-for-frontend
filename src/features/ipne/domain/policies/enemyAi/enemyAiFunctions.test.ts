@@ -4,18 +4,11 @@
  * enemyAI.ts から移動した関数が domain/policies/enemyAi/ から
  * 正しくインポート・動作することを検証する。
  */
-import {
-  detectPlayer,
-  shouldChase,
-  shouldStopChase,
-  getDirectPathToPlayer,
-  AI_CONFIG,
-} from './aiGeometry';
+import { detectPlayer, shouldChase, shouldStopChase, AI_CONFIG } from './aiGeometry';
 import { updatePatrolEnemy } from './behaviors/patrolBehavior';
 import { updateChargeEnemy } from './behaviors/chargeBehavior';
 import { updateRangedEnemy } from './behaviors/rangedBehavior';
 import { updateFleeEnemy } from './behaviors/fleeBehavior';
-import { generatePatrolPath } from './enemyMovement';
 import {
   canEnemyAttack,
   markEnemyAttacking,
@@ -154,22 +147,6 @@ describe('敵AI関数（Policy 統合後）', () => {
       };
       const result = resolveEnemyAttackState(attackEnemy as typeof attackEnemy & { state: 'attack' }, 1500);
       expect(result.state).toBe(EnemyState.IDLE);
-    });
-  });
-
-  describe('generatePatrolPath', () => {
-    it('パスを生成する', () => {
-      const path = generatePatrolPath({ x: 5, y: 5 });
-      expect(path.length).toBeGreaterThan(0);
-      expect(path[0].x).toBe(5);
-    });
-  });
-
-  describe('getDirectPathToPlayer', () => {
-    it('直線パスを生成する', () => {
-      const enemy = createPatrolEnemy(1, 1, mockIdGen);
-      const path = getDirectPathToPlayer(enemy, { x: 3, y: 1 });
-      expect(path.length).toBe(2);
     });
   });
 

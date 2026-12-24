@@ -50,15 +50,6 @@ export interface EnemyUpdateResult {
 
 const toPositionKey = (pos: Position): string => `${pos.x},${pos.y}`;
 
-export const updateEnemies = (
-  enemies: Enemy[],
-  player: Position,
-  map: GameMap,
-  currentTime: number
-): Enemy[] => {
-  return updateEnemiesWithContact(enemies, player, map, currentTime).enemies;
-};
-
 export const updateEnemiesWithContact = (
   enemies: Enemy[],
   player: Position,
