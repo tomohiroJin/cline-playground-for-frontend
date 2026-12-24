@@ -21,7 +21,7 @@ import {
   playKeyPickupSound,
   playTeleportSound,
   playDyingSound,
-} from '../../audio/soundEffect';
+} from '../../infrastructure/audio/soundEffect';
 import { EffectType } from '../effects/effectTypes';
 import { FloatingTextManager, FloatingTextType } from '../effects/floatingText';
 import { EnemyType } from '../../domain/types/enemy';

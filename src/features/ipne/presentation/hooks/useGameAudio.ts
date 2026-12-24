@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ScreenState, ScreenStateValue } from '../../domain/types/game-state';
 import { AudioSettings } from '../../domain/types/audio';
 import { StageNumber } from '../../domain/types/stage';
-import { enableAudio } from '../../audio/audioContext';
+import { enableAudio } from '../../infrastructure/audio/audioContext';
 import {
   initializeAudioSettings,
   getAudioSettings,
@@ -14,15 +14,15 @@ import {
   setSeVolume,
   setBgmVolume,
   toggleMute as toggleMuteAudio,
-} from '../../audio/audioSettings';
+} from '../../infrastructure/audio/audioSettings';
 import {
   playTitleBgm,
   playClearJingle,
   playGameOverJingle,
   stopBgm,
   playStageGameBgm,
-} from '../../audio/bgm';
-import { playGameClearSound, playGameOverSound } from '../../audio/soundEffect';
+} from '../../infrastructure/audio/bgm';
+import { playGameClearSound, playGameOverSound } from '../../infrastructure/audio/soundEffect';
 
 /**
  * ゲーム音声管理フック

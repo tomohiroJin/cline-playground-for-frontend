@@ -46,7 +46,7 @@ import {
   playEnemyDamageSound,
   playDoorOpenSound,
   playWallBreakSound,
-} from '../audio/soundEffect';
+} from '../infrastructure/audio/soundEffect';
 
 // 画面コンポーネント
 import { TitleScreen } from './screens/Title';

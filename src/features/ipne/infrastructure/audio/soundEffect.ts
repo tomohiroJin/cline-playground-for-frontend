@@ -10,7 +10,7 @@ import {
   SoundConfig,
   AudioSettings,
   DEFAULT_AUDIO_SETTINGS,
-} from '../domain/types/audio';
+} from '../../domain/types/audio';
 import { getAudioContext, isAudioInitialized } from './audioContext';
 
 /** 効果音設定マップ */

@@ -4,10 +4,10 @@
  * 音量調整、ミュート機能、localStorage保存を管理
  */
 
-import { AudioSettings, DEFAULT_AUDIO_SETTINGS } from '../domain/types/audio';
+import { AudioSettings, DEFAULT_AUDIO_SETTINGS } from '../../domain/types/audio';
 import { updateSoundSettings } from './soundEffect';
 import { updateBgmSettings } from './bgm';
-import { StorageProvider, createBrowserStorageProvider } from '../infrastructure/storage/StorageProvider';
+import { StorageProvider, createBrowserStorageProvider } from '../storage/StorageProvider';
 
 /** localStorage保存用キー */
 const STORAGE_KEY = 'ipne_audio_settings';

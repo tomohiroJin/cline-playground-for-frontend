@@ -11,10 +11,10 @@ import { BgmType } from '../domain/types/audio';
 import {
   getStageGameBgmType,
   STAGE_BGM_CONFIGS,
-} from '../audio/bgm';
+} from '../infrastructure/audio/bgm';
 import {
   getComboSePitchRate,
-} from '../audio/soundEffect';
+} from '../infrastructure/audio/soundEffect';
 
 describe('ステージ別BGM + サウンド強化（Phase 3-1）', () => {
   describe('ステージ別BGM設定', () => {
