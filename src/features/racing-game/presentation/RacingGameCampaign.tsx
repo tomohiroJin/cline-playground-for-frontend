@@ -1,7 +1,7 @@
 // キャンペーンモードのメイン Presentation
 //
-// 既存 RacingGameNew.tsx と並列に動く独立コンポーネント。
-// 起動条件: ユーザーがメニューで CAMPAIGN を選択したとき（pages 側で切替）。
+// 自由対戦（RacingGame.tsx）とは別に動く独立コンポーネント。
+// 起動条件: ユーザーがメニューで CAMPAIGN を選択したとき（RacingGame.tsx が切り替える）。
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {

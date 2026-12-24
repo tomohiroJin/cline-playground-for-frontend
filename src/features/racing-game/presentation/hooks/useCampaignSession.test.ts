@@ -82,6 +82,18 @@ describe('useCampaignSession', () => {
     expect(result.current.phase).toBe('game_over');
   });
 
+  it('game_over から returnToStageSelect で stage_select に戻り、lives は 3 にリセットされる', () => {
+    const { result } = renderHook(() => useCampaignSession(createInMemoryPort()));
+    act(() => result.current.enterStageSelect());
+    act(() => result.current.selectStage(getStage(1)));
+    act(() => result.current.handleTimeUp());
+    act(() => result.current.handleTimeUp());
+    act(() => result.current.handleTimeUp());
+    act(() => result.current.returnToStageSelect());
+    expect(result.current.phase).toBe('stage_select');
+    expect(result.current.livesRemaining).toBe(3);
+  });
+
   it('全 8 ステージクリア → continueAfterClear で ending へ', () => {
     const { result } = renderHook(() => useCampaignSession(createInMemoryPort()));
     act(() => result.current.enterStageSelect());

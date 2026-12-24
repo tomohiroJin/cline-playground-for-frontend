@@ -49,9 +49,8 @@ export const createCanvasRenderer = (
   },
 
   renderHud(_players: readonly Player[], _courseName: string, _maxLaps: number, _raceStart: number): void {
-    // 現在 RacingGame.tsx が Render オブジェクトを直接呼んで HUD を描画しているため、
-    // この RendererPort 経由では呼ばれない。
-    // フェーズ5-1 で RacingGame.tsx をスリム化する際に hud-renderer.ts として実装する。
+    // キャンペーンの HUD は React の StageHud が表示するため、Canvas には何も描かない。
+    // 自由対戦（RacingGame.tsx）はこの RendererPort を使わず、drawHUD を直接呼ぶ。
   },
 
   renderEffects(particles: readonly Particle[], sparks: readonly Spark[]): void {
