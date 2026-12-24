@@ -3,7 +3,8 @@
  */
 import React, { useEffect, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import { AchievementDefinition, AchievementRarity } from '../../domain/types';
 
 interface AchievementToastProps {

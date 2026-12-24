@@ -4,7 +4,7 @@
  */
 import React, { useState, useMemo } from 'react';
 import type { DerivedStats, GameStats } from '../../../../domain/types';
-import { COLORS } from '../../../../constants';
+import { COLORS } from '../../../../domain/constants';
 import { classifyTeamType } from '../../../../domain/team';
 import {
   Button,

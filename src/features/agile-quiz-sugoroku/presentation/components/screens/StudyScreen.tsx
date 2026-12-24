@@ -4,9 +4,9 @@
 import React, { useState, useMemo } from 'react';
 import { useKeys } from '../../hooks';
 import { Question } from '../../../domain/types';
-import { COLORS, OPTION_LABELS } from '../../../constants';
+import { COLORS, OPTION_LABELS } from '../../../domain/constants';
 import { shuffle } from '../../../../../shared/utils/math-utils';
-import { TAG_MAP } from '../../../data/questions/tag-master';
+import { TAG_MAP } from '../../../domain/quiz/questions/tag-master';
 import {
   PageWrapper,
   Panel,

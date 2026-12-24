@@ -3,7 +3,7 @@
  *
  * 旧 combo-color.ts から移動。
  */
-import { COLORS } from '../../constants';
+import { COLORS } from '../constants';
 
 /** コンボ段階の識別子 */
 export type ComboStageId = 'fire' | 'lightning' | 'rainbow' | 'legendary';

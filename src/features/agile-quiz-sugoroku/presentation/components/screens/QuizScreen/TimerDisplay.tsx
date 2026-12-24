@@ -4,7 +4,7 @@
  * WCAG 2.1 AA: role="timer" + aria-live で残り時間を AT に伝える
  */
 import React from 'react';
-import { CONFIG, COLORS } from '../../../../constants';
+import { CONFIG, COLORS } from '../../../../domain/constants';
 import {
   TimerContainer,
   TimerValue,

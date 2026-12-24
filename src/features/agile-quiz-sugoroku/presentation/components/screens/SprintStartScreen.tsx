@@ -10,9 +10,9 @@ import {
   COLORS,
   getColorByThreshold,
   getInverseColorByThreshold,
-} from '../../../constants';
+} from '../../../domain/constants';
 import { getComboColor } from '../../../domain/quiz';
-import { AQS_IMAGES } from '../../../data/images';
+import { AQS_IMAGES } from '../../images';
 import { getNarrativeComment } from '../../../domain/narrative/character-narrative';
 import { ParticleEffect } from '../ParticleEffect';
 import { NarrativeComment } from '../NarrativeComment';

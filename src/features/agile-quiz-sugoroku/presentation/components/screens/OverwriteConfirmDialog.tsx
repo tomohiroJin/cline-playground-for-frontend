@@ -2,7 +2,7 @@
  * セーブデータ上書き確認ダイアログ
  */
 import React from 'react';
-import { COLORS } from '../../../constants';
+import { COLORS } from '../../../domain/constants';
 import { Button } from '../../styles';
 
 interface OverwriteConfirmDialogProps {

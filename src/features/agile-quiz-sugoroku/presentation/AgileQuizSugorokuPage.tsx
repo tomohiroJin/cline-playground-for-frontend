@@ -10,31 +10,26 @@ import type {
   EndingEntry,
   Difficulty,
   AchievementDefinition,
-  ReviewSource,
-} from '..';
+} from '../domain/types';
+import { CONFIG } from '../domain/constants';
+import { getDifficultyConfig, calculateGradeWithDifficulty } from '../domain/scoring';
+import { checkAchievements } from '../domain/achievement';
+import { classifyTeamType } from '../domain/team';
+import { buildReviewPool } from '../domain/quiz';
+import type { ReviewSource } from '../domain/quiz';
+import { getStoriesForSprintCount } from '../domain/narrative/story-data';
+import { getEndingStories } from '../domain/narrative/ending-data';
+import { createDefaultAudioActions } from '../infrastructure/audio/audio-actions';
+import { useGame, useCountdown, useFade, useStudy, useChallenge } from './hooks';
+import { LocalStorageAdapter } from '../infrastructure/storage/local-storage-adapter';
+import { GameResultRepository } from '../infrastructure/storage/game-repository';
+import { SaveRepository } from '../infrastructure/storage/save-repository';
+import { AchievementRepository } from '../infrastructure/storage/achievement-repository';
+import { HistoryRepository } from '../infrastructure/storage/history-repository';
+import { ChallengeRepository } from '../infrastructure/storage/challenge-repository';
+import { WrongAnswerRepository } from '../infrastructure/storage/wrong-answer-repository';
+import { BookmarkRepository } from '../infrastructure/storage/bookmark-repository';
 import {
-  CONFIG,
-  getDifficultyConfig,
-  calculateGradeWithDifficulty,
-  checkAchievements,
-  classifyTeamType,
-  getStoriesForSprintCount,
-  getEndingStories,
-  createDefaultAudioActions,
-  useGame,
-  useCountdown,
-  useFade,
-  useStudy,
-  useChallenge,
-  LocalStorageAdapter,
-  GameResultRepository,
-  SaveRepository,
-  AchievementRepository,
-  HistoryRepository,
-  ChallengeRepository,
-  WrongAnswerRepository,
-  BookmarkRepository,
-  buildReviewPool,
   TitleScreen,
   SprintStartScreen,
   QuizScreen,
@@ -52,7 +47,7 @@ import {
   ChallengeResultScreen,
   DailyQuizScreen,
   ReviewSelectScreen,
-} from '..';
+} from './components';
 
 /** 有効な難易度値 */
 const VALID_DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard', 'extreme'] as const;

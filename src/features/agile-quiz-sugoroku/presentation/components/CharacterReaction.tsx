@@ -5,7 +5,7 @@
  * 得意分野に応じたヒントも出す。
  */
 import React, { useState } from 'react';
-import { AQS_IMAGES } from '../../data/images';
+import { AQS_IMAGES } from '../images';
 import { ReactionSituation, QUIZ_CHARACTERS } from '../../domain/narrative/character-reactions';
 import { resolveTimerSituation, useCharacterComment } from '../hooks/useCharacterComment';
 import {

@@ -2,7 +2,8 @@
  * チャレンジモード結果画面コンポーネント
  */
 import React, { useMemo } from 'react';
-import { COLORS, FONTS } from '../../../constants';
+import { COLORS } from '../../../domain/constants';
+import { FONTS } from '../../styles/fonts';
 import { ChallengeRepository } from '../../../infrastructure/storage/challenge-repository';
 import { LocalStorageAdapter } from '../../../infrastructure/storage/local-storage-adapter';
 import { ParticleEffect } from '../ParticleEffect';

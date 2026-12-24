@@ -3,7 +3,7 @@
  * 各セクションとナビゲーションを組み合わせる
  */
 import React from 'react';
-import { CONFIG } from '../../../../constants';
+import { CONFIG } from '../../../../domain/constants';
 import {
   PageWrapper,
   ScrollablePanel,

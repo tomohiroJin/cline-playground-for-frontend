@@ -4,8 +4,8 @@
  */
 import React, { useState } from 'react';
 import type { Question, GameStats } from '../../../../domain/types';
-import { COLORS } from '../../../../constants';
-import { AQS_IMAGES } from '../../../../data/images';
+import { COLORS } from '../../../../domain/constants';
+import { AQS_IMAGES } from '../../../images';
 import { ScoreFloat } from '../../ScoreFloat';
 import { ComboEffect } from '../../ComboEffect';
 import {

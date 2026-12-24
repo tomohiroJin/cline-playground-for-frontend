@@ -2,7 +2,8 @@
  * デイリークイズ問題表示コンポーネント
  */
 import React from 'react';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import type { Question } from '../../domain/types';
 import { ParticleEffect } from './ParticleEffect';
 import {

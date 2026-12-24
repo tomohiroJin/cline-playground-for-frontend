@@ -2,7 +2,8 @@
  * 勉強会モード - ジャンル選択画面
  */
 import React, { useState, useMemo, useCallback } from 'react';
-import { PHASE_GENRE_MAP, COLORS, FONTS } from '../../../constants';
+import { PHASE_GENRE_MAP, COLORS } from '../../../domain/constants';
+import { FONTS } from '../../styles/fonts';
 import { countStudyQuestions } from '../../../domain/quiz';
 import { GameResultRepository } from '../../../infrastructure/storage/game-repository';
 import { LocalStorageAdapter } from '../../../infrastructure/storage/local-storage-adapter';

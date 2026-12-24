@@ -3,8 +3,9 @@
  * グレード発表シーケンスアニメーション
  */
 import React, { useState, useEffect, useCallback } from 'react';
-import { COLORS, FONTS } from '../../../../constants';
-import { AQS_IMAGES } from '../../../../data/images';
+import { COLORS } from '../../../../domain/constants';
+import { FONTS } from '../../../styles/fonts';
+import { AQS_IMAGES } from '../../../images';
 import {
   GradeCircle,
   GradeLabel,

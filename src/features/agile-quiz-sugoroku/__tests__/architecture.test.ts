@@ -164,12 +164,10 @@ describe('アーキテクチャ: 依存方向', () => {
 describe('アーキテクチャ: 構造統一(2026-06 リファクタリング)', () => {
   it('Feature 直下に許可したファイルとフォルダ以外が存在しないこと', () => {
     // manifest.ts と assets/（カード画像）は全ゲーム共通の登録情報
-    const ALLOWED_FILES = ['index.ts', 'manifest.ts', 'README.md'];
+    const ALLOWED_FILES = ['manifest.ts', 'README.md'];
     const ALLOWED_DIRS = [
       '__tests__',
       'assets',
-      'constants',
-      'data',
       'doc',
       'domain',
       'infrastructure',
@@ -189,6 +187,9 @@ describe('アーキテクチャ: 構造統一(2026-06 リファクタリング)'
   it('廃止済みの旧配置パスへのインポートが存在しないこと', () => {
     // 構造統一前のルート直下モジュール(移設済み)
     const REMOVED_ROOT_MODULES = [
+      'constants',
+      'data',
+      'index',
       'components',
       'hooks',
       'audio',
@@ -220,9 +221,9 @@ describe('アーキテクチャ: 構造統一(2026-06 リファクタリング)'
     expect(violations).toEqual([]);
   });
 
-  it('presentation/ 直下がページと components / hooks / styles のみであること', () => {
+  it('presentation/ 直下がページ・画像の一覧と components / hooks / styles のみであること', () => {
     const presentationRoot = path.join(FEATURE_ROOT, 'presentation');
-    const ALLOWED = ['AgileQuizSugorokuPage.tsx', 'components', 'hooks', 'styles'];
+    const ALLOWED = ['AgileQuizSugorokuPage.tsx', 'images.ts', 'components', 'hooks', 'styles'];
     const violations: string[] = [];
     for (const entry of fs.readdirSync(presentationRoot, { withFileTypes: true })) {
       if (!ALLOWED.includes(entry.name)) {

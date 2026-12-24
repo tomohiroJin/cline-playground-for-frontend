@@ -5,7 +5,7 @@
  */
 import { useState, useCallback, useRef } from 'react';
 import { Question, AnswerResult } from '../../domain/types';
-import { QUESTIONS } from '../../data/questions';
+import { QUESTIONS } from '../../domain/quiz/questions';
 import { shuffle } from '../../../../shared/utils/math-utils';
 import { pickQuestion } from '../../domain/quiz';
 import { ChallengeRepository } from '../../infrastructure/storage/challenge-repository';

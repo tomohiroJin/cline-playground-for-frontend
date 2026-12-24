@@ -22,7 +22,7 @@ import { setSoundEnabled } from '../../infrastructure/audio/sound';
 import { shuffle, average, percentage, clamp } from '../../../../shared/utils/math-utils';
 import { pickQuestion } from '../../domain/quiz';
 import { createEvents, createSprintSummary } from '../../domain/game';
-import { QUESTIONS } from '../../data/questions';
+import { QUESTIONS } from '../../domain/quiz/questions';
 import { gameReducer, createInitialGameState } from './useGameReducer';
 
 /** 設定リポジトリ（モジュールスコープシングルトン） */

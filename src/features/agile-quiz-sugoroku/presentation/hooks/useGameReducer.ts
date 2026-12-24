@@ -14,7 +14,7 @@ import type {
   TagStats,
   AnswerResultWithDetail,
 } from '../../domain/types';
-import { EVENTS, INITIAL_GAME_STATS } from '../../constants';
+import { EVENTS, INITIAL_GAME_STATS } from '../../domain/constants';
 import { computeAnswerResult, computeDebtDelta, nextGameStats } from '../../domain/quiz';
 
 // ── State ─────────────────────────────────────

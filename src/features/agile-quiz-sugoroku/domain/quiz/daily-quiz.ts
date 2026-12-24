@@ -5,7 +5,7 @@
  * ストレージ処理は infrastructure/storage/daily-quiz-service.ts を参照。
  */
 import { Question } from '../types';
-import { QUESTIONS } from '../../data/questions';
+import { QUESTIONS } from './questions';
 
 // ── シード付きランダム ────────────────────────────────────
 

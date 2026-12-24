@@ -5,7 +5,8 @@
  */
 import React from 'react';
 import styled from 'styled-components';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import { floatUp } from '../styles';
 
 // ── Props 型定義 ─────────────────────────────────────────────

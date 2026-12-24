@@ -5,7 +5,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { useKeys } from '../../../hooks';
 import type { DerivedStats, GameStats, SprintSummary, TagStats, AnswerResultWithDetail } from '../../../../domain/types';
-import { getGrade } from '../../../../constants';
+import { getGrade } from '../../../../domain/constants';
 import { ParticleEffect } from '../../ParticleEffect';
 import {
   PageWrapper,

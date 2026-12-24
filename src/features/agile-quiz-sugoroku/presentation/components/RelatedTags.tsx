@@ -5,7 +5,7 @@
  * onTagClick 指定時はクリック可能なボタンとして描画される（Phase 3 タグレビュー用）。
  */
 import React from 'react';
-import { TAG_MAP } from '../../data/questions/tag-master';
+import { TAG_MAP } from '../../domain/quiz/questions/tag-master';
 import { DESIGN_TOKENS } from '../styles/design-tokens';
 
 interface RelatedTagsProps {

@@ -7,7 +7,8 @@
  */
 import React, { useEffect, useRef } from 'react';
 import styled, { css } from 'styled-components';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import { DESIGN_TOKENS } from '../styles/design-tokens';
 import { GameEvent } from '../../domain/types';
 import { slideMove, emergencyBlink } from '../styles';

@@ -2,7 +2,8 @@
  * 履歴一覧表示コンポーネント
  */
 import React from 'react';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import { SectionBox } from '../styles';
 
 interface HistoryEntry {

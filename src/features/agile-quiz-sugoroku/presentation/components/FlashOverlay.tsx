@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import styled, { css } from 'styled-components';
-import { COLORS } from '../../constants';
+import { COLORS } from '../../domain/constants';
 import { greenFlash, redFlash, grayOut } from '../styles';
 
 // ── Props 型定義 ─────────────────────────────────────────────

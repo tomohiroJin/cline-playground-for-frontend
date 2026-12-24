@@ -2,7 +2,8 @@
  * 難易度選択コンポーネント
  */
 import React from 'react';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import { DIFFICULTY_CONFIGS } from '../../domain/scoring';
 import { Difficulty } from '../../domain/types';
 import { SectionBox } from '../styles';

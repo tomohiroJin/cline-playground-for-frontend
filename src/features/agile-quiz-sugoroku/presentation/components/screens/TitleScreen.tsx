@@ -3,8 +3,9 @@
  */
 import React, { useState, useMemo, useCallback } from 'react';
 import { useKeys } from '../../hooks';
-import { CONFIG, COLORS, FONTS } from '../../../constants';
-import { AQS_IMAGES } from '../../../data/images';
+import { CONFIG, COLORS } from '../../../domain/constants';
+import { FONTS } from '../../styles/fonts';
+import { AQS_IMAGES } from '../../images';
 import { GameResultRepository } from '../../../infrastructure/storage/game-repository';
 import { SaveRepository } from '../../../infrastructure/storage/save-repository';
 import { SettingsRepository } from '../../../infrastructure/storage/settings-repository';

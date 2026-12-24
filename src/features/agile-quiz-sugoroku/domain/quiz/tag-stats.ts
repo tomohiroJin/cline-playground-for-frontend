@@ -4,8 +4,8 @@
  * 旧 tag-stats.ts から移動。
  */
 import { TagStats } from '../types';
-import { TAG_MAP } from '../../data/questions/tag-master';
-import { COLORS } from '../../constants';
+import { TAG_MAP } from './questions/tag-master';
+import { COLORS } from '../constants';
 
 export interface TagStatEntry {
   tagId: string;

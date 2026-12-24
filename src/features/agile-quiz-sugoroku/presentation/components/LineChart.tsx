@@ -2,7 +2,8 @@
  * SVGベースの折れ線グラフコンポーネント
  */
 import React from 'react';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 
 interface LineChartProps {
   /** データポイント（0〜100の数値配列） */
