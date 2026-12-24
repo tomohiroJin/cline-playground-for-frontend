@@ -383,3 +383,23 @@ describe('buildAllyAiConfig', () => {
     });
   });
 });
+
+describe('AI プリセットと CONSTANTS の整合性', () => {
+  it('プリセットの maxSpeed が CONSTANTS.CPU と一致する', () => {
+    expect(AI_BEHAVIOR_PRESETS.easy.maxSpeed).toBe(CONSTANTS.CPU.easy);
+    expect(AI_BEHAVIOR_PRESETS.normal.maxSpeed).toBe(CONSTANTS.CPU.normal);
+    expect(AI_BEHAVIOR_PRESETS.hard.maxSpeed).toBe(CONSTANTS.CPU.hard);
+  });
+});
+
+describe('ステージごとの定数', () => {
+  it('アイテム出現間隔が短い', () => {
+    const consts = createStageConstants('1-2');
+    expect(consts.TIMING.ITEM_SPAWN).toBeLessThan(CONSTANTS.TIMING.ITEM_SPAWN);
+  });
+
+  it('カムバック補正が強化されている', () => {
+    const consts = createStageConstants('1-3');
+    expect(consts.COMEBACK.THRESHOLD).toBeLessThanOrEqual(CONSTANTS.COMEBACK.THRESHOLD);
+  });
+});

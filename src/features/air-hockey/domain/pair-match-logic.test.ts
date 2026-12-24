@@ -18,10 +18,10 @@ function create2v2State(): GameState {
   return EntityFactory.createGameState(CONSTANTS, undefined, true);
 }
 
-describe('Phase S4-3: ペアマッチゲームロジック', () => {
+describe('ペアマッチゲームロジック', () => {
   // ── S4-3-1: processCollisions の4マレット対応 ──────
 
-  describe('S4-3-1: getAllMallets ヘルパー', () => {
+  describe('getAllMallets ヘルパー', () => {
     it('通常モードでは player と cpu の2つを返す', () => {
       const state = EntityFactory.createGameState(CONSTANTS);
       const mallets = getAllMallets(state);
@@ -56,7 +56,7 @@ describe('Phase S4-3: ペアマッチゲームロジック', () => {
 
   // ── S4-3-2: resolveMalletPuckOverlap の4マレット対応 ──
 
-  describe('S4-3-2: 4マレットの食い込み解消', () => {
+  describe('4マレットの食い込み解消', () => {
     it('ally マレットとパックの食い込みが解消される', () => {
       const state = create2v2State();
       // パックを ally マレットと重なる位置に配置
@@ -92,7 +92,7 @@ describe('Phase S4-3: ペアマッチゲームロジック', () => {
 
   // ── S4-3-5: アイテム・エフェクトの4プレイヤー対応 ──
 
-  describe('S4-3-5: アイテム・エフェクトの4プレイヤー対応', () => {
+  describe('アイテム・エフェクトの4プレイヤー対応', () => {
     it('ally にエフェクトを適用できる', () => {
       const state = create2v2State();
       const result = applyItemEffect(state, { id: 'shield' }, 'ally', Date.now());
@@ -115,7 +115,7 @@ describe('Phase S4-3: ペアマッチゲームロジック', () => {
 
   // ── GP-1: ally CPU ゾーン制約 ──────────────────
 
-  describe('GP-1: ally CPU ゾーン制約（座標反転アプローチ）', () => {
+  describe('ally CPU ゾーン制約（座標反転アプローチ）', () => {
     it('ally（player チーム）の AI 結果が下半分に制約される', () => {
       const state = create2v2State();
       const H = CONSTANTS.CANVAS.HEIGHT;
@@ -160,7 +160,7 @@ describe('Phase S4-3: ペアマッチゲームロジック', () => {
 
   // ── GP-2: マレット間衝突判定 ──────────────────
 
-  describe('GP-2: マレット間衝突判定', () => {
+  describe('マレット間衝突判定', () => {
     it('重なったマレットが分離される', () => {
       const state = create2v2State();
       // player と ally を同じ位置に配置

@@ -6,9 +6,12 @@
  */
 import { renderHook } from '@testing-library/react';
 import { useGameLoop, type GameLoopConfig, type GameLoopRefs, type GameLoopCallbacks } from './use-game-loop';
-import type { MatchStats, GamePhase } from '../../domain/types';
+import type { MatchStats, GamePhase, GameState } from '../../domain/types';
 import type { SoundSystem } from '../../domain/types';
-import { FIELDS } from '../../domain/config';
+import { FIELDS, ITEMS } from '../../domain/config';
+import { CONSTANTS } from '../../domain/constants';
+import { EntityFactory } from '../../domain/entities';
+import { Renderer } from '../renderer/renderer';
 
 // Canvas モック
 HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
@@ -53,13 +56,14 @@ jest.mock('../renderer/renderer', () => ({
     drawShield: jest.fn(),
     drawMagnetEffect: jest.fn(),
     drawVignette: jest.fn(),
+    drawToast: jest.fn(),
   },
 }));
 
 // rAF モック
-let _rafCallback: FrameRequestCallback | null = null;
+let rafCallback: FrameRequestCallback | null = null;
 const mockRAF = jest.fn((cb: FrameRequestCallback) => {
-  _rafCallback = cb;
+  rafCallback = cb;
   return 1;
 });
 const mockCAF = jest.fn();
@@ -113,7 +117,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    _rafCallback = null;
+    rafCallback = null;
   });
 
   describe('パラメータインターフェース', () => {
@@ -202,6 +206,356 @@ describe('useGameLoop（プレゼンテーション層）', () => {
 
       unmount();
       expect(mockCAF).toHaveBeenCalled();
+    });
+  });
+
+  describe('1フレームごとの進行', () => {
+    const { WIDTH: W, HEIGHT: H } = CONSTANTS.CANVAS;
+    const fieldOf = (id: string) => FIELDS.find(f => f.id === id)!;
+
+    /** 試合中の状態でループを動かし、1フレームずつ進められるようにする */
+    const startMatch = (
+      { phase = 'playing', field = FIELDS[0], config = {}, prepare }: {
+        phase?: GamePhase;
+        field?: GameLoopConfig['field'];
+        config?: Partial<GameLoopConfig>;
+        prepare?: (game: GameState, refs: GameLoopRefs) => void;
+      } = {}
+    ) => {
+      const sound = createMockSound();
+      const callbacks = createMockCallbacks();
+      const game = EntityFactory.createGameState(CONSTANTS, field);
+      const refs: GameLoopRefs = {
+        ...createMockRefs(),
+        gameRef: { current: game },
+        phaseRef: { current: phase },
+      };
+      prepare?.(game, refs);
+      const { unmount } = renderHook(() =>
+        useGameLoop({
+          screen: 'game',
+          showHelp: false,
+          config: { ...createDefaultConfig(), field, getSound: () => sound, ...config },
+          refs,
+          callbacks,
+        })
+      );
+      /** 時計を ms 進めてから1フレーム実行する */
+      const frame = (ms = 0) => {
+        jest.advanceTimersByTime(ms);
+        const callback = rafCallback;
+        rafCallback = null;
+        callback?.(0);
+      };
+      return { game, refs, sound, callbacks, frame, unmount };
+    };
+
+    /** 上（CPU 側）のゴールへ入る直前のパック */
+    const puckAtTopGoal = () => EntityFactory.createPuck(W / 2, 8, 0, -5);
+    /** 下（プレイヤー側）のゴールへ入る直前のパック */
+    const puckAtBottomGoal = () => EntityFactory.createPuck(W / 2, H - 8, 0, 5);
+
+    beforeEach(() => {
+      jest.useFakeTimers({
+        now: 1_000_000,
+        doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+      });
+      jest.spyOn(Math, 'random').mockReturnValue(0.5);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    describe('カウントダウンとポーズ', () => {
+      it('3・2・1・GO の順に音を鳴らし、終わると試合と BGM が始まる', () => {
+        const m = startMatch({ phase: 'countdown', config: { bgmEnabled: true } });
+        const { x, y } = m.game.pucks[0];
+        m.frame();
+        m.frame(1000);
+        m.frame(1000);
+        expect(jest.mocked(Renderer.drawCountdown).mock.calls.map(c => c[1])).toEqual([3, 2, 1]);
+        expect(m.sound.countdown).toHaveBeenCalledTimes(3);
+        expect(m.sound.go).not.toHaveBeenCalled();
+
+        m.frame(1000);
+        expect(m.sound.go).toHaveBeenCalledTimes(1);
+        expect(m.refs.phaseRef.current).toBe('countdown');
+
+        m.frame(500);
+        expect(m.refs.phaseRef.current).toBe('playing');
+        expect(m.sound.bgmStart).toHaveBeenCalledTimes(1);
+        // カウントダウンの間はパックが動かない
+        expect(m.game.pucks[0]).toMatchObject({ x, y });
+      });
+
+      it('ポーズ中はパックが動かず、幕を描く', () => {
+        const m = startMatch({ phase: 'paused' });
+        const { x, y } = m.game.pucks[0];
+        m.frame(16);
+        expect(m.game.pucks[0]).toMatchObject({ x, y });
+        expect(Renderer.drawPauseOverlay).toHaveBeenCalled();
+      });
+    });
+
+    describe('得点', () => {
+      it('上のゴールに入るとプレイヤーの得点になり、得点の音が鳴る', () => {
+        const m = startMatch({ prepare: g => { g.pucks = [puckAtTopGoal()]; } });
+        m.frame(16);
+        expect(m.callbacks.setScores).toHaveBeenCalledWith({ p: 1, c: 0 });
+        expect(m.sound.goal).toHaveBeenCalledTimes(1);
+        expect(m.sound.lose).not.toHaveBeenCalled();
+        // 次のパックは中央から、点を取られた側へ向かう
+        expect(m.game.pucks).toHaveLength(1);
+        expect(m.game.pucks[0]).toMatchObject({ x: W / 2, y: H / 2, vy: -1.5 });
+      });
+
+      it('下のゴールに入ると CPU の得点になり、失点の音が鳴る', () => {
+        const m = startMatch({ prepare: g => { g.pucks = [puckAtBottomGoal()]; } });
+        m.frame(16);
+        expect(m.callbacks.setScores).toHaveBeenCalledWith({ p: 0, c: 1 });
+        expect(m.sound.lose).toHaveBeenCalledTimes(1);
+        expect(m.sound.goal).not.toHaveBeenCalled();
+        expect(m.game.pucks[0].vy).toBe(1.5);
+      });
+
+      it('続けて取るとコンボが増え、相手が取ると1に戻る', () => {
+        const m = startMatch({
+          config: { winScore: 7 },
+          prepare: g => { g.pucks = [puckAtTopGoal()]; },
+        });
+        m.frame(16);
+        expect(m.game.combo).toEqual({ count: 1, lastScorer: 'player' });
+        m.game.pucks = [puckAtTopGoal()];
+        m.frame(CONSTANTS.TIMING.GOAL_EFFECT);
+        expect(m.game.combo).toEqual({ count: 2, lastScorer: 'player' });
+        m.game.pucks = [puckAtBottomGoal()];
+        m.frame(CONSTANTS.TIMING.GOAL_EFFECT);
+        expect(m.game.combo).toEqual({ count: 1, lastScorer: 'cpu' });
+      });
+
+      it('ゴールの演出が終わるまでパックは動かない', () => {
+        const m = startMatch({ prepare: g => { g.pucks = [puckAtTopGoal()]; } });
+        m.frame(16);
+        m.frame(CONSTANTS.TIMING.GOAL_EFFECT - 1);
+        expect(m.game.pucks[0].y).toBe(H / 2);
+        m.frame(1);
+        expect(m.game.pucks[0].y).toBeLessThan(H / 2);
+      });
+
+      it('ゴールで画面が揺れ、300ms で収まる', () => {
+        const m = startMatch({ prepare: g => { g.pucks = [puckAtTopGoal()]; } });
+        m.frame(16);
+        expect(m.refs.shakeRef.current).toMatchObject({ intensity: 8, duration: 300 });
+        m.frame(299);
+        expect(m.refs.shakeRef.current).not.toBeNull();
+        m.frame(1);
+        expect(m.refs.shakeRef.current).toBeNull();
+      });
+
+      it.each([
+        ['player', { p: 2, c: 0 }, puckAtTopGoal],
+        ['cpu', { p: 0, c: 2 }, puckAtBottomGoal],
+      ] as const)('勝利スコアに届くと 1500ms 後に %s の勝ちで結果画面へ進む', (winner, scores, puck) => {
+        const m = startMatch({
+          prepare: (g, refs) => {
+            g.pucks = [puck()];
+            refs.scoreRef.current = { ...scores };
+          },
+        });
+        m.frame(16);
+        jest.advanceTimersByTime(1499);
+        expect(m.callbacks.setScreen).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(1);
+        expect(m.callbacks.setWinner).toHaveBeenCalledWith(winner);
+        expect(m.callbacks.setScreen).toHaveBeenCalledWith('result');
+        expect(m.sound.bgmStop).toHaveBeenCalled();
+        expect(m.refs.statsRef.current.matchDuration).toBe(16);
+      });
+
+      it('結果画面へ進む前に画面を離れると遷移しない', () => {
+        const m = startMatch({
+          config: { winScore: 1 },
+          prepare: g => { g.pucks = [puckAtTopGoal()]; },
+        });
+        m.frame(16);
+        m.unmount();
+        jest.advanceTimersByTime(2000);
+        expect(m.callbacks.setScreen).not.toHaveBeenCalled();
+      });
+
+      it('シールドは1回だけゴールを防ぐ', () => {
+        const m = startMatch({
+          prepare: g => {
+            g.pucks = [puckAtBottomGoal()];
+            g.effects.player.shield = true;
+          },
+        });
+        m.frame(16);
+        expect(m.callbacks.setScores).not.toHaveBeenCalled();
+        expect(m.game.effects.player.shield).toBe(false);
+        expect(m.game.pucks[0].vy).toBeLessThan(0);
+      });
+    });
+
+    describe('3点差が付いたときの補正', () => {
+      // 端から 4px 内側。補正でゴールが 10%（片側 8px）狭まると外れる位置
+      const edgeX = W / 2 + FIELDS[0].goalSize / 2 - 4;
+      const shoot = (cpuScore: number) => startMatch({
+        config: { winScore: 7 },
+        prepare: (g, refs) => {
+          g.pucks = [EntityFactory.createPuck(edgeX, H - 8, 0, 5)];
+          refs.scoreRef.current = { p: 0, c: cpuScore };
+        },
+      });
+
+      it('2点差ではゴールの端に入ると失点する', () => {
+        const m = shoot(2);
+        m.frame(16);
+        expect(m.callbacks.setScores).toHaveBeenCalledWith({ p: 0, c: 3 });
+      });
+
+      it('3点差で負けている側のゴールは狭くなり、同じ位置では失点しない', () => {
+        const m = shoot(3);
+        m.frame(16);
+        expect(m.callbacks.setScores).not.toHaveBeenCalled();
+      });
+
+      it('3点差で負けている側のマレットは 10% 大きくなる', () => {
+        const m = shoot(3);
+        m.frame(16);
+        const scaleOf = (mallet: unknown) =>
+          jest.mocked(Renderer.drawMallet).mock.calls.find(c => c[1] === mallet)?.[5];
+        expect(scaleOf(m.game.player)).toBeCloseTo(1.1);
+        expect(scaleOf(m.game.cpu)).toBe(1);
+      });
+    });
+
+    describe('壁とマレット', () => {
+      it('ゴール前で打ち返すとセーブに数え、最高速度を記録する', () => {
+        const m = startMatch({
+          prepare: g => { g.pucks = [EntityFactory.createPuck(g.player.x - 65, g.player.y, 5, 0)]; },
+        });
+        m.frame(16);
+        expect(m.refs.statsRef.current).toMatchObject({ playerHits: 1, playerSaves: 1, cpuHits: 0, cpuSaves: 0 });
+        expect(m.refs.statsRef.current.maxPuckSpeed).toBeCloseTo(5 * CONSTANTS.PHYSICS.FRICTION);
+      });
+
+      it('壁に当たると音が鳴って跳ね返る', () => {
+        const m = startMatch({ prepare: g => { g.pucks = [EntityFactory.createPuck(27, 500, -5, 0)]; } });
+        m.frame(16);
+        expect(m.sound.wall).toHaveBeenCalledTimes(1);
+        expect(m.game.pucks[0].vx).toBeGreaterThan(0);
+      });
+
+      it('マレットに当たると打撃音が鳴り、打った数を数える', () => {
+        const m = startMatch({
+          prepare: g => { g.pucks = [EntityFactory.createPuck(g.player.x, g.player.y - 65, 0, 5)]; },
+        });
+        m.frame(16);
+        expect(m.sound.hit).toHaveBeenCalledTimes(1);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        expect(m.game.pucks[0].vy).toBeLessThan(0);
+        // 止まったマレットに触れただけでは画面を揺らさない
+        expect(m.refs.shakeRef.current).toBeNull();
+      });
+
+      const strongHit = (reducedMotion: boolean) => startMatch({
+        config: { reducedMotion },
+        prepare: g => {
+          g.player.vy = -10;
+          g.pucks = [EntityFactory.createPuck(g.player.x, g.player.y - 65, 0, 5)];
+        },
+      });
+
+      it('強く打つと画面が揺れ、パックが一瞬止まる', () => {
+        const m = strongHit(false);
+        m.frame(16);
+        const { y } = m.game.pucks[0];
+        expect(m.refs.shakeRef.current).not.toBeNull();
+        for (let i = 0; i < 6; i++) m.frame(16);
+        expect(m.game.pucks[0].y).toBe(y);
+        m.frame(16);
+        expect(m.game.pucks[0].y).toBeLessThan(y);
+      });
+
+      it('動きを減らす設定では、強く打っても揺れも止まりもしない', () => {
+        const m = strongHit(true);
+        m.frame(16);
+        const { y } = m.game.pucks[0];
+        expect(m.sound.hit).toHaveBeenCalledTimes(1);
+        expect(m.refs.shakeRef.current).toBeNull();
+        m.frame(16);
+        expect(m.game.pucks[0].y).toBeLessThan(y);
+      });
+    });
+
+    describe('壊せる障害物', () => {
+      // Bastion の中央の障害物（300, 560）に下から当てる（傷つくほど当たる半径が小さくなる）
+      const hitObstacle = (hp: number) => startMatch({
+        field: fieldOf('bastion'),
+        prepare: g => {
+          g.obstacleStates[3].hp = hp;
+          g.pucks = [EntityFactory.createPuck(300, 600, 0, -5)];
+        },
+      });
+
+      it('当たると耐久が1減る', () => {
+        const m = hitObstacle(3);
+        m.frame(16);
+        expect(m.game.obstacleStates[3]).toMatchObject({ hp: 2, destroyed: false });
+        expect(m.sound.wall).toHaveBeenCalled();
+      });
+
+      it('耐久が無くなると壊れて破片が飛び、5秒で戻る', () => {
+        const m = hitObstacle(1);
+        m.frame(16);
+        expect(m.game.obstacleStates[3]).toMatchObject({ hp: 0, destroyed: true });
+        expect(m.game.particles).toHaveLength(12);
+        m.game.pucks = [EntityFactory.createPuck(100, 700, 0, 2)];
+        m.frame(4999);
+        expect(m.game.obstacleStates[3].destroyed).toBe(true);
+        m.frame(1);
+        expect(m.game.obstacleStates[3]).toMatchObject({ hp: 3, destroyed: false });
+      });
+    });
+
+    describe('アイテムとフィーバー', () => {
+      it.each([
+        ['player', H - 4, 1, 'playerItemsCollected'],
+        ['cpu', 4, -1, 'cpuItemsCollected'],
+      ] as const)('アイテムが %s 側のゴールに入ると、その側に効果が付く', (side, y, vy, counter) => {
+        const m = startMatch({
+          prepare: g => {
+            const shield = ITEMS.find(i => i.id === 'shield')!;
+            g.items = [{ ...EntityFactory.createItem(shield, true), x: W / 2, y, vx: 0, vy }];
+          },
+        });
+        m.frame(16);
+        expect(m.game.effects[side].shield).toBe(true);
+        expect(m.game.items).toHaveLength(0);
+        expect(m.sound.item).toHaveBeenCalledTimes(1);
+        expect(m.refs.statsRef.current[counter]).toBe(1);
+      });
+
+      it('アイテムは出現間隔を過ぎると出る', () => {
+        const m = startMatch();
+        m.frame(CONSTANTS.TIMING.ITEM_SPAWN);
+        expect(m.game.items).toHaveLength(0);
+        m.frame(1);
+        expect(m.game.items).toHaveLength(1);
+      });
+
+      it('15秒得点が無いとフィーバーになり、パックが増えて BGM が速くなる', () => {
+        const m = startMatch({ config: { bgmEnabled: true } });
+        m.frame(CONSTANTS.TIMING.FEVER_TRIGGER - 1);
+        expect(m.game.fever.active).toBe(false);
+        m.frame(1);
+        expect(m.game.fever.active).toBe(true);
+        expect(m.game.pucks).toHaveLength(2);
+        expect(m.sound.bgmSetTempo).toHaveBeenCalledWith(1.3);
+      });
     });
   });
 });

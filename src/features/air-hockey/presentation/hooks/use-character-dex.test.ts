@@ -104,4 +104,27 @@ describe('useCharacterDex', () => {
     // Assert
     expect(result.current.getNewUnlockCount()).toBe(2);
   });
+
+  it('同じ進行でもう一度判定しても、解放済みのキャラは返さない', () => {
+    const { result } = renderHook(() => useCharacterDex());
+    act(() => { result.current.checkAndUnlock({ clearedStages: ['1-1'] }); });
+    let second: string[] = ['未実行'];
+    act(() => { second = result.current.checkAndUnlock({ clearedStages: ['1-1'] }); });
+    expect(second).toEqual([]);
+  });
+
+  it('既読にしても解放は残る', () => {
+    const { result } = renderHook(() => useCharacterDex());
+    act(() => { result.current.checkAndUnlock({ clearedStages: ['1-1'] }); });
+    act(() => { result.current.markViewed(['hiro']); });
+    expect(result.current.getNewUnlockCount()).toBe(0);
+    expect(result.current.isUnlocked('hiro')).toBe(true);
+  });
+
+  it('1-2 で misaki、1-3 で takuma が解放される', () => {
+    const { result } = renderHook(() => useCharacterDex());
+    let unlocked: string[] = [];
+    act(() => { unlocked = result.current.checkAndUnlock({ clearedStages: ['1-2', '1-3'] }); });
+    expect(unlocked).toEqual(expect.arrayContaining(['misaki', 'takuma']));
+  });
 });

@@ -124,3 +124,30 @@ describe('quickReject（S-1: 距離の二乗比較）', () => {
     expect(quickReject({ x: 0, y: 0 }, { x: 30, y: 40 }, 50)).toBe(false);
   });
 });
+
+describe('重なりの深さ', () => {
+  it('物理演算が正常に動作する', () => {
+    const collision = Physics.detectCollision(100, 100, 20, 110, 100, 20);
+    expect(collision).not.toBeNull();
+    expect(collision?.penetration).toBeGreaterThan(0);
+  });
+});
+
+describe('applyWallBounce の知らせ方とゴール', () => {
+  const never = () => false;
+  const always = () => true;
+
+  it('跳ね返ったときだけ onBounce を呼ぶ', () => {
+    const onBounce = jest.fn();
+    Physics.applyWallBounce({ x: 300, y: 600, vx: 1, vy: 1 }, 21, never, onBounce);
+    expect(onBounce).not.toHaveBeenCalled();
+    Physics.applyWallBounce({ x: 10, y: 600, vx: -1, vy: 0 }, 21, never, onBounce);
+    expect(onBounce).toHaveBeenCalledTimes(1);
+  });
+
+  it('ゴールの範囲では上の壁で跳ね返らない', () => {
+    const puck = { x: 300, y: 10, vx: 0, vy: -5 };
+    expect(Physics.applyWallBounce(puck, 21, always, jest.fn())).toEqual(puck);
+    expect(Physics.applyWallBounce(puck, 21, never, jest.fn()).vy).toBeGreaterThan(0);
+  });
+});

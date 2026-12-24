@@ -3,6 +3,13 @@
  */
 import { EntityFactory, resolveMalletPuckOverlap } from './entities';
 import { CONSTANTS } from './constants';
+import { GameState } from './types';
+
+/** テスト用のゲーム状態を生成 */
+const createTestGameState = (overrides: Partial<GameState> = {}): GameState => ({
+  ...EntityFactory.createGameState(),
+  ...overrides,
+});
 
 const { WIDTH: W, HEIGHT: H } = CONSTANTS.CANVAS;
 
@@ -211,5 +218,99 @@ describe('resolveMalletPuckOverlap', () => {
     // 極端な入力でも反射が発生していることを確認
     const puckSpeed = Math.sqrt(puck.vx ** 2 + puck.vy ** 2);
     expect(puckSpeed).toBeGreaterThan(0);
+  });
+});
+
+describe('コンボと試合統計の初期値', () => {
+  it('GameState に combo フィールドが存在する', () => {
+    const state = createTestGameState();
+    expect(state.combo).toBeDefined();
+    expect(state.combo.count).toBe(0);
+  });
+
+  it('初期 MatchStats が createMatchStats で生成できる', () => {
+    const stats = EntityFactory.createMatchStats();
+    expect(stats.playerHits).toBe(0);
+    expect(stats.cpuHits).toBe(0);
+    expect(stats.maxPuckSpeed).toBe(0);
+    expect(stats.matchDuration).toBe(0);
+  });
+});
+
+describe('GameState の ally/enemy マレット', () => {
+  it('2v2 用 GameState に ally マレットが存在する', () => {
+    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    expect(state.ally).toBeDefined();
+    expect(state.ally!.x).toBeGreaterThan(0);
+    expect(state.ally!.y).toBeGreaterThan(0);
+  });
+
+  it('2v2 用 GameState に enemy マレットが存在する', () => {
+    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    expect(state.enemy).toBeDefined();
+    expect(state.enemy!.x).toBeGreaterThan(0);
+    expect(state.enemy!.y).toBeGreaterThan(0);
+  });
+
+  it('通常モードでは ally/enemy は undefined', () => {
+    const state = EntityFactory.createGameState(CONSTANTS);
+    expect(state.ally).toBeUndefined();
+    expect(state.enemy).toBeUndefined();
+  });
+
+  it('2v2 用 GameEffects に ally/enemy の EffectState が存在する', () => {
+    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    expect(state.effects.ally).toBeDefined();
+    expect(state.effects.ally!.shield).toBe(false);
+    expect(state.effects.enemy).toBeDefined();
+    expect(state.effects.enemy!.shield).toBe(false);
+  });
+
+  it('通常モードでは effects の ally/enemy は undefined', () => {
+    const state = EntityFactory.createGameState(CONSTANTS);
+    expect(state.effects.ally).toBeUndefined();
+    expect(state.effects.enemy).toBeUndefined();
+  });
+});
+
+describe('4マレット初期化', () => {
+  it('2v2 時の ally 初期位置は右下エリア (3W/4, H-120)', () => {
+    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    expect(state.ally!.x).toBe(W * 3 / 4);
+    expect(state.ally!.y).toBe(H - 120);
+  });
+
+  it('2v2 時の enemy 初期位置は右上エリア (3W/4, 120)', () => {
+    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    expect(state.enemy!.x).toBe(W * 3 / 4);
+    expect(state.enemy!.y).toBe(120);
+  });
+
+  it('2v2 時の player 初期位置は左下 (W/4, H-120)', () => {
+    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    expect(state.player.x).toBe(W / 4);
+    expect(state.player.y).toBe(H - 120);
+  });
+
+  it('2v2 時の cpu 初期位置は左上 (W/4, 120)', () => {
+    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    expect(state.cpu.x).toBe(W / 4);
+    expect(state.cpu.y).toBe(120);
+  });
+
+  it('通常モードでは既存の初期位置が維持される', () => {
+    const state = EntityFactory.createGameState(CONSTANTS);
+    expect(state.player.x).toBe(W / 2);
+    expect(state.player.y).toBe(H - 70);
+    expect(state.cpu.x).toBe(W / 2);
+    expect(state.cpu.y).toBe(70);
+  });
+
+  it('ally/enemy の初期速度は0', () => {
+    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    expect(state.ally!.vx).toBe(0);
+    expect(state.ally!.vy).toBe(0);
+    expect(state.enemy!.vx).toBe(0);
+    expect(state.enemy!.vy).toBe(0);
   });
 });

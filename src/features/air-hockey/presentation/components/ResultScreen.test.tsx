@@ -384,3 +384,20 @@ describe('ResultScreen', () => {
     });
   });
 });
+
+describe('MVP の表示', () => {
+  const stats = {
+    playerHits: 10, cpuHits: 0, maxPuckSpeed: 14.5, playerItemsCollected: 0, cpuItemsCollected: 0,
+    playerSaves: 8, cpuSaves: 0, matchDuration: 0,
+  };
+
+  it('勝ったときに最も際立つ記録を出す（セーブは2倍で比べる）', () => {
+    render(<ResultScreen {...defaultProps} winner="player" stats={stats} />);
+    expect(screen.getByText(/MVP: Best Saves - 8/)).toBeInTheDocument();
+  });
+
+  it('負けたときは出さない', () => {
+    render(<ResultScreen {...defaultProps} winner="cpu" stats={stats} />);
+    expect(screen.queryByText(/MVP:/)).not.toBeInTheDocument();
+  });
+});

@@ -12,6 +12,9 @@ import {
   updateKeyboardStateForPlayer,
 } from './keyboard';
 import { CONSTANTS } from './constants';
+import { KeyboardState } from './keyboard';
+
+const { HEIGHT: H } = CONSTANTS.CANVAS;
 
 describe('createKeyboardState', () => {
   it('全方向が false の初期状態を生成する', () => {
@@ -245,7 +248,7 @@ describe('calculateKeyboardMovement（2P: 上半分クランプ）', () => {
   });
 });
 
-describe('GP-3: 2v2 モードでのキーマッピング分離', () => {
+describe('2v2 モードでのキーマッピング分離', () => {
   it('updateKeyboardState は WASD を受け付ける（1v1 後方互換）', () => {
     let state = createKeyboardState();
     state = updateKeyboardState(state, 'w', true);
@@ -274,5 +277,149 @@ describe('GP-3: 2v2 モードでのキーマッピング分離', () => {
     let state = createKeyboardState();
     state = updateKeyboardStateForPlayer(state, 'ArrowUp', true, 'player2');
     expect(state.up).toBe(false);
+  });
+});
+
+describe('単独操作のキーボード入力', () => {
+  describe('createKeyboardState', () => {
+    it('初期状態では全キーが未押下', () => {
+      const state = createKeyboardState();
+      expect(state.up).toBe(false);
+      expect(state.down).toBe(false);
+      expect(state.left).toBe(false);
+      expect(state.right).toBe(false);
+    });
+  });
+
+  describe('updateKeyboardState', () => {
+    it('ArrowUp キー押下で up が true になる', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 'ArrowUp', true);
+      expect(updated.up).toBe(true);
+    });
+
+    it('w キー押下で up が true になる', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 'w', true);
+      expect(updated.up).toBe(true);
+    });
+
+    it('ArrowDown キー押下で down が true になる', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 'ArrowDown', true);
+      expect(updated.down).toBe(true);
+    });
+
+    it('s キー押下で down が true になる', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 's', true);
+      expect(updated.down).toBe(true);
+    });
+
+    it('ArrowLeft キー押下で left が true になる', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 'ArrowLeft', true);
+      expect(updated.left).toBe(true);
+    });
+
+    it('a キー押下で left が true になる', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 'a', true);
+      expect(updated.left).toBe(true);
+    });
+
+    it('ArrowRight キー押下で right が true になる', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 'ArrowRight', true);
+      expect(updated.right).toBe(true);
+    });
+
+    it('d キー押下で right が true になる', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 'd', true);
+      expect(updated.right).toBe(true);
+    });
+
+    it('キーリリースで false に戻る', () => {
+      let state = createKeyboardState();
+      state = updateKeyboardState(state, 'ArrowUp', true);
+      state = updateKeyboardState(state, 'ArrowUp', false);
+      expect(state.up).toBe(false);
+    });
+
+    it('関係ないキーは状態を変えない', () => {
+      const state = createKeyboardState();
+      const updated = updateKeyboardState(state, 'q', true);
+      expect(updated).toEqual(state);
+    });
+  });
+
+  describe('calculateKeyboardMovement', () => {
+    const { WIDTH: W, HEIGHT: H } = CONSTANTS.CANVAS;
+    const { MALLET: MR } = CONSTANTS.SIZES;
+
+    it('上キーでマレットが上に移動する', () => {
+      const state: KeyboardState = { up: true, down: false, left: false, right: false };
+      const pos = { x: W / 2, y: H * 0.75 };
+      const result = calculateKeyboardMovement(state, pos, CONSTANTS);
+      expect(result.y).toBeLessThan(pos.y);
+      expect(result.x).toBe(pos.x);
+    });
+
+    it('下キーでマレットが下に移動する', () => {
+      const state: KeyboardState = { up: false, down: true, left: false, right: false };
+      const pos = { x: W / 2, y: H * 0.75 };
+      const result = calculateKeyboardMovement(state, pos, CONSTANTS);
+      expect(result.y).toBeGreaterThan(pos.y);
+    });
+
+    it('左キーでマレットが左に移動する', () => {
+      const state: KeyboardState = { up: false, down: false, left: true, right: false };
+      const pos = { x: W / 2, y: H * 0.75 };
+      const result = calculateKeyboardMovement(state, pos, CONSTANTS);
+      expect(result.x).toBeLessThan(pos.x);
+    });
+
+    it('右キーでマレットが右に移動する', () => {
+      const state: KeyboardState = { up: false, down: false, left: false, right: true };
+      const pos = { x: W / 2, y: H * 0.75 };
+      const result = calculateKeyboardMovement(state, pos, CONSTANTS);
+      expect(result.x).toBeGreaterThan(pos.x);
+    });
+
+    it('プレイヤー側半面内にクランプされる', () => {
+      const state: KeyboardState = { up: true, down: false, left: false, right: false };
+      // 上限ギリギリの位置
+      const pos = { x: W / 2, y: H / 2 + MR + 11 };
+      const result = calculateKeyboardMovement(state, pos, CONSTANTS);
+      expect(result.y).toBeGreaterThanOrEqual(H / 2 + MR + 10);
+    });
+
+    it('キャンバス境界にクランプされる（左端）', () => {
+      const state: KeyboardState = { up: false, down: false, left: true, right: false };
+      const pos = { x: MR + 6, y: H * 0.75 };
+      const result = calculateKeyboardMovement(state, pos, CONSTANTS);
+      expect(result.x).toBeGreaterThanOrEqual(MR + 5);
+    });
+
+    it('移動速度がマウスより遅い（KEYBOARD_MOVE_SPEED で制限）', () => {
+      expect(KEYBOARD_MOVE_SPEED).toBeLessThanOrEqual(8);
+      expect(KEYBOARD_MOVE_SPEED).toBeGreaterThan(0);
+    });
+  });
+});
+
+describe('キーボード入力の2v2対応', () => {
+  it('WASD キーが player2 スロットで受け付けられる', () => {
+    let keys = createKeyboardState();
+    keys = updateKeyboardStateForPlayer(keys, 'w', true, 'player2');
+    expect(keys.up).toBe(true);
+  });
+
+  it('calculateKeyboardMovement が player2 スロットのY範囲でクランプされる', () => {
+    const keys = { up: false, down: true, left: false, right: true };
+    const currentPos = { x: 300, y: 300 };
+    const result = calculateKeyboardMovement(keys, currentPos, CONSTANTS, 'player2');
+    expect(result.y).toBeLessThanOrEqual(H / 2);
   });
 });

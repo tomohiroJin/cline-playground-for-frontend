@@ -5,6 +5,8 @@
 import type { Character } from './types';
 import type { StageDefinition } from './story';
 import { getStageAssetUrls } from './get-stage-asset-urls';
+import { CHAPTER_1_STAGES } from './dialogue-data';
+import { findCharacterById, PLAYER_CHARACTER, BACKGROUND_MAP } from './characters';
 
 // テスト用キャラクターデータ
 const createTestCharacters = (): Record<string, Character> => ({
@@ -163,5 +165,41 @@ describe('getStageAssetUrls', () => {
       // プレイヤー立ち絵2のみ
       expect(urls).toHaveLength(2);
     });
+  });
+});
+
+describe('画像プリロード統合', () => {
+  it('ステージ選択時にアセットURLを収集できる', () => {
+    const stage = CHAPTER_1_STAGES[0];
+    const characters: Record<string, Character> = {};
+    const cpuChar = findCharacterById(stage.characterId);
+    if (cpuChar) characters[stage.characterId] = cpuChar;
+    characters['player'] = PLAYER_CHARACTER;
+
+    const urls = getStageAssetUrls(stage, characters);
+    expect(urls.length).toBeGreaterThan(0);
+  });
+
+  it('chapterTitle ステージでも背景画像がプリロード対象に含まれる', () => {
+    const stage = CHAPTER_1_STAGES.find(s => s.chapterTitle && s.backgroundId)!;
+    const characters: Record<string, Character> = {};
+    const cpuChar = findCharacterById(stage.characterId);
+    if (cpuChar) characters[stage.characterId] = cpuChar;
+    characters['player'] = PLAYER_CHARACTER;
+
+    const urls = getStageAssetUrls(stage, characters);
+    const bgUrl = BACKGROUND_MAP[stage.backgroundId!];
+    expect(urls).toContain(bgUrl);
+  });
+
+  it('章フィナーレステージではカットイン画像がプリロード対象に含まれる', () => {
+    const finaleStage = CHAPTER_1_STAGES.find(s => s.isChapterFinale)!;
+    const characters: Record<string, Character> = {};
+    const cpuChar = findCharacterById(finaleStage.characterId);
+    if (cpuChar) characters[finaleStage.characterId] = cpuChar;
+    characters['player'] = PLAYER_CHARACTER;
+
+    const urls = getStageAssetUrls(finaleStage, characters);
+    expect(urls).toContain(`/assets/cutins/victory-ch${finaleStage.chapter}.png`);
   });
 });

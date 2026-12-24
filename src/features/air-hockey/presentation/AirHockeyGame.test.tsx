@@ -98,7 +98,7 @@ document.addEventListener = jest.fn((type: string, handler: EventListenerOrEvent
   originalAddEventListener(type, handler, options);
 });
 
-describe('AirHockeyGame P2-07 統合テスト', () => {
+describe('AirHockeyGame 統合テスト', () => {
   beforeEach(() => {
     localStorageMock.clear();
     jest.clearAllMocks();

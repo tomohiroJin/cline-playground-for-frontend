@@ -17,7 +17,7 @@ import {
 import { findCharacterById } from './characters';
 import { ALL_STAGES } from './dialogue-data';
 
-describe('P2-01: データ層整備', () => {
+describe('データ層整備', () => {
   // ── 型定義の検証 ──────────────────────────────
 
   describe('型定義', () => {

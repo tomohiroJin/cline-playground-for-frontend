@@ -76,7 +76,7 @@ describe('getCharacterAiProfile', () => {
 
 // ── Phase S6-3a: 新フィールド追加テスト ──────────────
 
-describe('S6-3a: AiPlayStyle 新フィールド', () => {
+describe('AiPlayStyle 新フィールド', () => {
   it('DEFAULT_PLAY_STYLE に新フィールドのデフォルト値が設定されている', () => {
     expect(DEFAULT_PLAY_STYLE.defenseStyle).toBe('center');
     expect(DEFAULT_PLAY_STYLE.deflectionBias).toBe(0);
