@@ -140,3 +140,24 @@ describe('提示を断る（較正の noAcquire 用）', () => {
     expect(() => declineOffer(start())).toThrow('獲得の提示中ではありません');
   });
 });
+
+describe('ステージごとの決着の記録（結果画面の振り返り。Issue #219 候補4）', () => {
+  it('開始時は空', () => {
+    expect(start().stageResults).toEqual([]);
+  });
+
+  it('勝っても負けても、渡した決着をそのまま順に積む（回復の前の体力）', () => {
+    const won = completeStage(start(), { won: true, lifeLeft: 8, enemiesDefeated: 14 });
+    expect(won.stageResults).toEqual([{ won: true, lifeLeft: 8, enemiesDefeated: 14 }]);
+
+    const lost = completeStage(chooseAcquisition(presentOffer(won, ['ballista']), 'ballista'), {
+      won: false,
+      lifeLeft: 0,
+      enemiesDefeated: 3,
+    });
+    expect(lost.stageResults).toEqual([
+      { won: true, lifeLeft: 8, enemiesDefeated: 14 },
+      { won: false, lifeLeft: 0, enemiesDefeated: 3 },
+    ]);
+  });
+});

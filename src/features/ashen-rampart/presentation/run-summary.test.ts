@@ -79,6 +79,26 @@ describe('accumulateTick', () => {
     expect(tally.defeatsByUnit['spike-trap']).toBe(1);
   });
 
+  it('倒した敵の数は撃破源を問わず数え、tick をまたいで積み上がる（Issue #219 候補4）', () => {
+    const first = accumulateTick(
+      emptyTally(),
+      stateWithEvents([
+        { kind: 'defeat', enemyId: 1, source: { kind: 'unit', index: 99 } },
+        { kind: 'defeat', enemyId: 2, source: { kind: 'trap', index: 99 } },
+        { kind: 'leak', enemyId: 3 },
+      ]),
+      PLAINS_MAP
+    );
+    expect(first.enemiesDefeated).toBe(2);
+
+    const second = accumulateTick(
+      first,
+      stateWithEvents([{ kind: 'defeat', enemyId: 4, source: { kind: 'unit', index: 99 } }]),
+      PLAINS_MAP
+    );
+    expect(second.enemiesDefeated).toBe(3);
+  });
+
   it('燠火の撃破は設置物が持つ札の id（強化した業火なら ember-blast+）に帰属する', () => {
     const state = base({
       tick: 5,
