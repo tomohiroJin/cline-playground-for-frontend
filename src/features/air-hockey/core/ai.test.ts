@@ -1,8 +1,8 @@
-import { CpuAI, applyAdaptability, shouldRecalculateTarget } from './ai';
+import { CpuAI, applyAdaptability } from './ai';
 import { applyDeflectionBias } from './physics';
 import { EntityFactory } from './entities';
 import { CONSTANTS } from './constants';
-import type { AiBehaviorConfig } from './story-balance';
+import { AI_BEHAVIOR_PRESETS, type AiBehaviorConfig } from './story-balance';
 import type { AiPlayStyle } from './character-ai-profiles';
 import { DEFAULT_PLAY_STYLE } from './character-ai-profiles';
 
@@ -39,7 +39,7 @@ describe('CpuAI Module', () => {
     // sidePreference=0.1 により、ターゲット X はパック位置から右方向にわずかにオフセットされる。
     const now = 0;
 
-    const result = CpuAI.update(game, diff, now);
+    const result = CpuAI.updateWithBehavior(game, AI_BEHAVIOR_PRESETS[diff], now);
 
     expect(result).not.toBeNull();
     expect(result?.cpuTarget).not.toBeNull();
@@ -52,10 +52,10 @@ describe('CpuAI Module', () => {
     const game = EntityFactory.createGameState();
     game.cpu.x = 10;
 
-    const result = CpuAI.update(game, 'normal', 1000);
+    const result = CpuAI.updateWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 1000);
 
     expect(result).not.toBeNull();
-    const target = CpuAI.calculateTarget(game, 'normal', 1000);
+    const target = CpuAI.calculateTargetWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 1000);
     expect(target.x).toBe(W / 2);
     expect(target.y).toBe(80);
   });
@@ -326,7 +326,7 @@ describe('CpuAI Module', () => {
       game.pucks[0].vy = -5;
       game.pucks[0].vx = 0;
 
-      const result = CpuAI.update(game, 'normal', 2000);
+      const result = CpuAI.updateWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 2000);
       expect(result).not.toBeNull();
       expect(result!.cpuStuckTimer).toBe(0);
     });
@@ -436,38 +436,6 @@ describe('deflectionBias', () => {
     const result = applyDeflectionBias(0, -1, 0);
     expect(result.nx).toBeCloseTo(0, 5);
     expect(result.ny).toBeCloseTo(-1, 5);
-  });
-});
-
-// ── Phase S6-3d: reactionDelay テスト ──────────────
-
-describe('shouldRecalculateTarget', () => {
-  it('パック方向転換時に reactionDelay 経過後は再計算を許可する', () => {
-    expect(shouldRecalculateTarget(0, 100, 50, true)).toBe(true);
-  });
-
-  it('パック方向転換時に reactionDelay 未経過なら再計算しない', () => {
-    expect(shouldRecalculateTarget(0, 30, 50, true)).toBe(false);
-  });
-
-  it('reactionDelay=0 ではパック方向転換時に即座に再計算', () => {
-    expect(shouldRecalculateTarget(0, 0, 0, true)).toBe(true);
-  });
-
-  // S6-4-8: 通常時の定期再計算
-  it('方向転換なしでも定期再計算間隔（reactionDelay*3, 最低100ms）経過で再計算', () => {
-    // reactionDelay=50 → periodicInterval=max(150, 100)=150ms
-    expect(shouldRecalculateTarget(0, 150, 50, false)).toBe(true);
-  });
-
-  it('定期再計算間隔未満では再計算しない', () => {
-    // reactionDelay=50 → periodicInterval=150ms, 経過100ms < 150ms
-    expect(shouldRecalculateTarget(0, 100, 50, false)).toBe(false);
-  });
-
-  it('reactionDelay=0 の通常時は最低100msで定期再計算', () => {
-    expect(shouldRecalculateTarget(0, 100, 0, false)).toBe(true);
-    expect(shouldRecalculateTarget(0, 50, 0, false)).toBe(false);
   });
 });
 

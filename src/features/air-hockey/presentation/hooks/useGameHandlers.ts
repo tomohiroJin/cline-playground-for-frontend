@@ -7,19 +7,17 @@
 import { useCallback } from 'react';
 import { FIELDS } from '../../core/config';
 import { findCharacterById, PLAYER_CHARACTER } from '../../core/characters';
-import type { Character, GameMode, Difficulty } from '../../core/types';
+import type { Character, GameMode, Difficulty, FieldConfig, TwoPlayerConfig } from '../../core/types';
 import { loadStoryProgress, resetStoryProgress } from '../../core/story';
 import type { StageDefinition } from '../../core/story';
 import { ALL_STAGES } from '../../core/dialogue-data';
 import { generateDailyChallenge } from '../../core/daily-challenge';
 import { getStageAssetUrls } from '../../core/get-stage-asset-urls';
 import { saveStreakRecord } from '../../core/difficulty-adjust';
-import type { TwoPlayerConfig } from '../../application/use-cases/two-player-battle';
 import type { UseGameModeReturn } from './useGameMode';
 import type { UseScreenNavigationReturn } from './useScreenNavigation';
 import type { UseUIOverlayStateReturn } from './useUIOverlayState';
 import type { UseAudioManagerReturn } from './useAudioManager';
-import type { FieldConfig } from '../../core/types';
 
 type UseGameHandlersParams = {
   mode: UseGameModeReturn;

@@ -8,7 +8,7 @@ import { CONSTANTS } from './constants';
 import { AI_BEHAVIOR_PRESETS, getStoryStageBalance } from './story-balance';
 import type { AiBehaviorConfig } from './story-balance';
 
-const { WIDTH: W, HEIGHT: H } = CONSTANTS.CANVAS;
+const { WIDTH: W } = CONSTANTS.CANVAS;
 
 describe('CpuAI.updateWithBehavior', () => {
   it('AiBehaviorConfig を渡して CPU を更新できる', () => {
@@ -22,23 +22,6 @@ describe('CpuAI.updateWithBehavior', () => {
 
     expect(result).not.toBeNull();
     expect(result?.cpu).toBeDefined();
-  });
-
-  it('easy プリセットと difficulty="easy" で同等の動作', () => {
-    const game = EntityFactory.createGameState();
-    game.pucks[0].y = 200;
-    game.pucks[0].vy = -5;
-    game.pucks[0].x = 200;
-
-    // 同じランダム状態ではないが、ターゲット計算のロジックは同じ
-    const configTarget = CpuAI.calculateTargetWithBehavior(
-      game, AI_BEHAVIOR_PRESETS.easy, 1000
-    );
-    const diffTarget = CpuAI.calculateTarget(game, 'easy', 1000);
-
-    // 両方ともパック付近をターゲットにする（ウォブルがあるので完全一致はしない）
-    expect(configTarget.y).toBeLessThan(H / 2);
-    expect(diffTarget.y).toBeLessThan(H / 2);
   });
 
   it('ステージ 1-1 の設定で遅い CPU が返る', () => {
@@ -131,27 +114,5 @@ describe('CpuAI.updateWithBehavior', () => {
     const distFromCenterHigh = Math.abs(targetHigh.x - W / 2);
     const distFromCenterLow = Math.abs(targetLow.x - W / 2);
     expect(distFromCenterHigh).toBeLessThan(distFromCenterLow);
-  });
-});
-
-describe('既存 API の後方互換性', () => {
-  it('CpuAI.update が Difficulty 文字列で引き続き動作する', () => {
-    const game = EntityFactory.createGameState();
-    game.pucks[0].y = 200;
-    game.pucks[0].vy = -5;
-
-    const result = CpuAI.update(game, 'normal', 1000);
-    expect(result).not.toBeNull();
-  });
-
-  it('CpuAI.calculateTarget が Difficulty 文字列で引き続き動作する', () => {
-    const game = EntityFactory.createGameState();
-    game.pucks[0].y = 200;
-    game.pucks[0].vy = -5;
-
-    const target = CpuAI.calculateTarget(game, 'normal', 1000);
-    expect(target).toBeDefined();
-    expect(target.x).toBeDefined();
-    expect(target.y).toBeDefined();
   });
 });

@@ -7,7 +7,6 @@ import {
   processTouchStart,
   processTouchMove,
   processTouchEnd,
-  getPlayerPosition,
 } from './multi-touch';
 import { CONSTANTS } from './constants';
 
@@ -195,12 +194,12 @@ describe('processTouchEnd', () => {
   });
 });
 
-describe('getPlayerPosition', () => {
+describe('プレイヤーの現在位置', () => {
   it('player1 の現在位置を取得できる', () => {
     let state = createMultiTouchState();
     state = processTouchStart(state, 1, canvasPos(200, H * 0.75), CONSTANTS);
 
-    const pos = getPlayerPosition(state, 'player1');
+    const pos = state.player1Position;
     expect(pos).toBeDefined();
     expect(pos!.x).toBeCloseTo(200, 0);
   });
@@ -209,16 +208,16 @@ describe('getPlayerPosition', () => {
     let state = createMultiTouchState();
     state = processTouchStart(state, 2, canvasPos(100, H * 0.3), CONSTANTS);
 
-    const pos = getPlayerPosition(state, 'player2');
+    const pos = state.player2Position;
     expect(pos).toBeDefined();
     expect(pos!.x).toBeCloseTo(100, 0);
   });
 
   it('タッチしていない場合は undefined を返す', () => {
     const state = createMultiTouchState();
-    expect(getPlayerPosition(state, 'player1')).toBeUndefined();
-    expect(getPlayerPosition(state, 'player2')).toBeUndefined();
-    expect(getPlayerPosition(state, 'player3')).toBeUndefined();
-    expect(getPlayerPosition(state, 'player4')).toBeUndefined();
+    expect(state.player1Position).toBeUndefined();
+    expect(state.player2Position).toBeUndefined();
+    expect(state.player3Position).toBeUndefined();
+    expect(state.player4Position).toBeUndefined();
   });
 });

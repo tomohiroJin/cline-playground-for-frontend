@@ -1,11 +1,11 @@
 import { CONSTANTS, GameConstants } from './constants';
-import { GameState, Difficulty, Vector } from './types';
+import { GameState, Vector } from './types';
 import { clamp, randomRange, distance } from '../../../shared/utils/math-utils';
-import { AI_BEHAVIOR_PRESETS, AiBehaviorConfig, type AiPlayStyle } from './story-balance';
+import { AiBehaviorConfig, type AiPlayStyle } from './story-balance';
 import { DEFAULT_PLAY_STYLE } from './character-ai-profiles';
 
 /**
- * CpuAI.update の戻り値型
+ * CpuAI.updateWithBehavior の戻り値型
  */
 export type CpuUpdateResult = Pick<GameState, 'cpu' | 'cpuTarget' | 'cpuTargetTime' | 'cpuStuckTimer'>;
 
@@ -145,32 +145,6 @@ const applyDefenseStyle = (
   }
 };
 
-/** 通常時の定期再計算間隔の最低値（ms） */
-const MIN_PERIODIC_INTERVAL = 100;
-
-/**
- * ターゲット再計算の判定（S6-3d + S6-4-8 統合）
- * - パック方向転換時: reactionDelay 経過後に再計算
- * - 通常時: reactionDelay * 3（最低 100ms）経過で定期再計算
- */
-export const shouldRecalculateTarget = (
-  lastTargetTime: number,
-  currentTime: number,
-  reactionDelay: number,
-  puckDirectionChanged: boolean
-): boolean => {
-  const elapsed = currentTime - lastTargetTime;
-
-  // パック方向転換時: reactionDelay で遅延
-  if (puckDirectionChanged) {
-    return elapsed >= reactionDelay;
-  }
-
-  // 通常時: 定期再計算（reactionDelay * 3、最低 100ms）
-  const periodicInterval = Math.max(reactionDelay * 3, MIN_PERIODIC_INTERVAL);
-  return elapsed >= periodicInterval;
-};
-
 export const CpuAI = {
   /**
    * AiBehaviorConfig ベースのターゲット計算
@@ -308,29 +282,5 @@ export const CpuAI = {
       cpuTargetTime,
       cpuStuckTimer,
     };
-  },
-
-  /**
-   * Difficulty 文字列ベースのターゲット計算（後方互換）
-   */
-  calculateTarget(
-    game: GameState,
-    difficulty: Difficulty,
-    now: number,
-    consts: GameConstants = CONSTANTS
-  ): Vector {
-    return this.calculateTargetWithBehavior(game, AI_BEHAVIOR_PRESETS[difficulty], now, consts);
-  },
-
-  /**
-   * Difficulty 文字列ベースの CPU 更新（後方互換）
-   */
-  update(
-    game: GameState,
-    difficulty: Difficulty,
-    now: number,
-    consts: GameConstants = CONSTANTS
-  ): CpuUpdateResult | null {
-    return this.updateWithBehavior(game, AI_BEHAVIOR_PRESETS[difficulty], now, consts);
   },
 };

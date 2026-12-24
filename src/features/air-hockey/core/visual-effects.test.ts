@@ -4,8 +4,7 @@
  */
 import { HitStopState, SlowMotionState } from './types';
 
-// テスト用の色ヘルパー関数をインポート（まだ存在しない）
-import { lightenColor, darkenColor } from '../renderer';
+import { lightenColor, darkenColor } from '../infrastructure/renderer/renderer-utils';
 
 describe('Phase 1: 見た目改善', () => {
   // ── P1-01: 色ヘルパー関数 ──────────────────────

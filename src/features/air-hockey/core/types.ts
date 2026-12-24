@@ -187,8 +187,20 @@ export type GameMode = 'free' | 'story' | '2p-local' | '2v2-local';
 // エフェクト適用対象（2v2 時は ally/enemy も対象）
 export type EffectTarget = 'player' | 'cpu' | 'ally' | 'enemy';
 
-// 2v2 モードのプレイヤースロット（domain/contracts/input から re-export）
-export type { PlayerSlot } from '../domain/contracts/input';
+/** プレイヤースロット（1P〜4P の識別子） */
+export type PlayerSlot = 'player1' | 'player2' | 'player3' | 'player4';
+
+/** 2P 対戦のキャラクター選択結果 */
+export type TwoPlayerConfig = {
+  player1Character: Character;
+  player2Character: Character;
+};
+
+/** ゲームパッドの接続/切断通知 */
+export type GamepadToast = {
+  message: string;
+  timestamp: number;
+};
 
 export type SoundSystem = {
   hit: (speed?: number) => void;

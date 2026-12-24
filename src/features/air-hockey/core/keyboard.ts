@@ -4,7 +4,7 @@
  */
 import { clamp } from '../../../shared/utils/math-utils';
 import { GameConstants, getPlayerXBounds, getPlayerYBounds } from './constants';
-import { PlayerSlot } from '../domain/contracts/input';
+import type { PlayerSlot } from './types';
 
 /** キーボードの押下状態 */
 export type KeyboardState = {

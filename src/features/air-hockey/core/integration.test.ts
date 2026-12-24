@@ -16,7 +16,6 @@ import {
   FREE_BATTLE_CHARACTERS,
   findCharacterById,
   getCharacterByDifficulty,
-  getRandomReaction,
 } from './characters';
 import { FIELDS } from './config';
 import { CpuAI } from './ai';
@@ -224,7 +223,7 @@ describe('フリー対戦モードの回帰テスト', () => {
       game.pucks[0].y = 200;
       game.pucks[0].vy = -5;
 
-      const target = CpuAI.calculateTarget(game, diff, 1000);
+      const target = CpuAI.calculateTargetWithBehavior(game, AI_BEHAVIOR_PRESETS[diff], 1000);
       expect(target).toBeDefined();
       expect(target.x).toBeDefined();
       expect(target.y).toBeDefined();
@@ -251,7 +250,7 @@ describe('フリー対戦モードの回帰テスト', () => {
 // ── キャラクターリアクション統合テスト ──────────────
 
 describe('キャラクターリアクション', () => {
-  it('全キャラクターのリアクションがランダム取得できる', () => {
+  it('全キャラクターに空でない得点時リアクションがある', () => {
     const allChars = [
       PLAYER_CHARACTER,
       ...Object.values(STORY_CHARACTERS),
@@ -259,9 +258,10 @@ describe('キャラクターリアクション', () => {
     ];
 
     for (const char of allChars) {
-      const reaction = getRandomReaction(char.reactions.onScore);
-      expect(typeof reaction).toBe('string');
-      expect(reaction.length).toBeGreaterThan(0);
+      expect(char.reactions.onScore.length).toBeGreaterThan(0);
+      for (const reaction of char.reactions.onScore) {
+        expect(reaction.length).toBeGreaterThan(0);
+      }
     }
   });
 

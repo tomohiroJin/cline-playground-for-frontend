@@ -6,7 +6,7 @@
 import { clamp } from '../../../shared/utils/math-utils';
 import type { GameConstants } from './constants';
 import { getPlayerXBounds, getPlayerYBounds, getPlayerZone } from './constants';
-import type { PlayerSlot } from '../domain/contracts/input';
+import type { PlayerSlot } from './types';
 
 /** タッチ位置（Canvas 座標系） */
 export type TouchPosition = {
@@ -163,12 +163,4 @@ export function processTouchEnd(
     [touchIdKey(slot)]: undefined,
     [positionKey(slot)]: undefined,
   };
-}
-
-/** プレイヤーの現在位置を取得する */
-export function getPlayerPosition(
-  state: MultiTouchState,
-  playerSlot: PlayerSlot
-): TouchPosition | undefined {
-  return state[positionKey(playerSlot)];
 }

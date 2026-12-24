@@ -38,23 +38,6 @@ export function getAllMallets(game: GameState): MalletEntry[] {
   return mallets;
 }
 
-/** チームスコアの型 */
-export type TeamScore = { p: number; c: number };
-
-/**
- * ゴール得点を処理する
- * パックが上ゴール（cpu 側）に入る → team1（p）得点
- * パックが下ゴール（player 側）に入る → team2（c）得点
- */
-export function applyGoalScore(
-  score: TeamScore,
-  scored: 'player' | 'cpu'
-): TeamScore {
-  return scored === 'cpu'
-    ? { ...score, p: score.p + 1 }
-    : { ...score, c: score.c + 1 };
-}
-
 /** 2v2 の追加マレット AI 状態 */
 export type ExtraMalletAiState = {
   target: Vector | null;

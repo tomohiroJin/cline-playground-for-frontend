@@ -3,9 +3,7 @@
  * 2P 対戦時に各プレイヤーがキャラクターを選択する
  */
 import React, { useState, useCallback } from 'react';
-import type { Character } from '../core/types';
-import type { TwoPlayerConfig } from '../application/use-cases/two-player-battle';
-import type { PlayerSlot } from '../domain/contracts/input';
+import type { Character, PlayerSlot, TwoPlayerConfig } from '../core/types';
 import { screenLayout } from './screen-layout';
 
 /** キャラクター選択画面の Props */

@@ -3,7 +3,7 @@
  */
 import { EntityFactory, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from './entities';
 import { CONSTANTS } from './constants';
-import { getAllMallets, applyGoalScore, updateExtraMalletAI, getScoreAdjustment } from './pair-match-logic';
+import { getAllMallets, updateExtraMalletAI, getScoreAdjustment } from './pair-match-logic';
 import { applyItemEffect } from './items';
 import { CpuAI } from './ai';
 import { AI_BEHAVIOR_PRESETS } from './story-balance';
@@ -87,35 +87,6 @@ describe('Phase S4-3: ペアマッチゲームロジック', () => {
       const dy = state.pucks[0].y - state.enemy!.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       expect(dist).toBeGreaterThanOrEqual(MR + BR);
-    });
-  });
-
-  // ── S4-3-3: ゴール判定のチーム制対応 ──────────────
-
-  describe('S4-3-3: チーム制ゴール判定（applyGoalScore）', () => {
-    it('上ゴールに入る（scored=cpu）→ チーム1（p）得点', () => {
-      const result = applyGoalScore({ p: 0, c: 0 }, 'cpu');
-      expect(result).toEqual({ p: 1, c: 0 });
-    });
-
-    it('下ゴールに入る（scored=player）→ チーム2（c）得点', () => {
-      const result = applyGoalScore({ p: 0, c: 0 }, 'player');
-      expect(result).toEqual({ p: 0, c: 1 });
-    });
-
-    it('連続得点が正しく加算される', () => {
-      let score = { p: 0, c: 0 };
-      score = applyGoalScore(score, 'cpu');
-      score = applyGoalScore(score, 'cpu');
-      score = applyGoalScore(score, 'player');
-      expect(score).toEqual({ p: 2, c: 1 });
-    });
-
-    it('元のスコアオブジェクトを変更しない（不変更新）', () => {
-      const original = { p: 3, c: 2 };
-      const result = applyGoalScore(original, 'cpu');
-      expect(original).toEqual({ p: 3, c: 2 });
-      expect(result).toEqual({ p: 4, c: 2 });
     });
   });
 

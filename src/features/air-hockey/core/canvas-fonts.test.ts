@@ -4,7 +4,7 @@
  * - 絵文字フォールバック（Segoe UI Emoji / Apple Color Emoji）を含むこと
  * - Arial ハードコードを廃止すること
  */
-import { CANVAS_FONTS } from './canvas-fonts';
+import { CANVAS_FONTS, FONT_STACK_BODY, FONT_STACK_HEADING } from './canvas-fonts';
 
 describe('CANVAS_FONTS', () => {
   const allFontValues = (): string[] => {
@@ -12,14 +12,12 @@ describe('CANVAS_FONTS', () => {
     // 本文・見出しフォントとは別系統なので汎用チェックから除外
     const exclude = new Set<keyof typeof CANVAS_FONTS>(['debugInfo']);
     const values: string[] = [];
-    for (const [k, v] of Object.entries(CANVAS_FONTS) as [keyof typeof CANVAS_FONTS, unknown][]) {
+    for (const [k, v] of Object.entries(CANVAS_FONTS) as [keyof typeof CANVAS_FONTS, string][]) {
       if (exclude.has(k)) continue;
-      if (typeof v === 'string') {
-        values.push(v);
-      } else if (typeof v === 'function') {
-        values.push((v as (s: number) => string)(1));
-      }
+      values.push(v);
     }
+    // renderer.ts がスケールに合わせて組み立てるときの元
+    values.push(FONT_STACK_BODY, FONT_STACK_HEADING);
     return values;
   };
 
@@ -51,20 +49,8 @@ describe('CANVAS_FONTS', () => {
   });
 
   describe('要素別フォント', () => {
-    it('countdownNumber / countdownGo は Orbitron 見出しフォント', () => {
-      expect(CANVAS_FONTS.countdownNumber).toContain('Orbitron');
-      expect(CANVAS_FONTS.countdownGo).toContain('Orbitron');
-    });
-
-    it('pauseTitle は Orbitron 見出しフォント', () => {
-      expect(CANVAS_FONTS.pauseTitle).toContain('Orbitron');
-    });
-
-    it('combo は scale 引数で font-size を動的生成', () => {
-      const s1 = CANVAS_FONTS.combo(1);
-      const s2 = CANVAS_FONTS.combo(2);
-      expect(s1).toMatch(/\b28px\b/);
-      expect(s2).toMatch(/\b56px\b/);
+    it('見出しは Orbitron を先頭に置く', () => {
+      expect(FONT_STACK_HEADING).toMatch(/^'Orbitron'/);
     });
 
     it('debugInfo はモノスペース（PerfProbe 用）', () => {

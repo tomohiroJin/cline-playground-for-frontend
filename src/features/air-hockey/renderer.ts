@@ -15,22 +15,18 @@ import {
   Particle,
   ComboState,
   HitStopState,
+  GamepadToast,
 } from './core/types';
-import type { GamepadToast } from './hooks/useGamepadInput';
-import { drawToastOnCanvas } from './infrastructure/renderer/ui-renderer';
+import { drawToastOnCanvas } from './infrastructure/renderer/toast-renderer';
 import { magnitude } from '../../shared/utils/math-utils';
 import {
-  lightenColor as _lightenColor,
-  darkenColor as _darkenColor,
+  lightenColor,
+  darkenColor,
   getPuckColorBySpeed,
   getTrailLengthBySpeed,
   SPEED_NORMAL,
   SPEED_FAST,
 } from './infrastructure/renderer/renderer-utils';
-
-// 後方互換のため re-export
-export const lightenColor = _lightenColor;
-export const darkenColor = _darkenColor;
 
 /** 基準解像度（フォントサイズ・レイアウトオフセットのスケール基準） */
 const BASE_WIDTH = 450;
@@ -736,69 +732,9 @@ export const Renderer = {
     ctx.fillRect(0, 0, W, H);
   },
 
-  // リアクション吹き出し描画（US-2.1: ゴール時のキャラクターリアクション）
-  drawReaction(
-    ctx: CanvasRenderingContext2D,
-    text: string,
-    side: 'player' | 'cpu',
-    consts: GameConstants = CONSTANTS,
-    elapsed: number
-  ) {
-    const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
-    // 1.5秒かけてフェードアウト
-    const REACTION_DURATION = 1500;
-    const alpha = Math.max(0, 1 - elapsed / REACTION_DURATION);
-    if (alpha <= 0) return;
-
-    const x = W * 0.7;
-    const y = side === 'cpu' ? H * 0.15 : H * 0.85;
-
-    const s = getDrawScale(consts);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.font = `bold ${Math.round(14 * s)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    // 吹き出し背景のサイズ計算
-    const metrics = ctx.measureText(text);
-    const padding = Math.round(12 * s);
-    const bw = metrics.width + padding * 2;
-    const bh = Math.round(32 * s);
-    const rx = x - bw / 2;
-    const ry = y - bh / 2;
-
-    // 角丸背景
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.beginPath();
-    ctx.roundRect(rx, ry, bw, bh, 8);
-    ctx.fill();
-
-    // 枠線
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // テキスト
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(text, x, y);
-
-    ctx.restore();
-  },
-
   /** ゲームパッド接続/切断トースト描画（drawToastOnCanvas に委譲） */
   drawToast(ctx: CanvasRenderingContext2D, toast: GamepadToast | undefined, now: number) {
     const { WIDTH, HEIGHT } = CONSTANTS.CANVAS;
     drawToastOnCanvas(ctx, toast, now, WIDTH, HEIGHT);
-  },
-
-  // 試合統計をリザルト画面用にフォーマット
-  formatStats(stats: { playerHits: number; cpuHits: number; maxPuckSpeed: number; playerSaves: number; cpuSaves: number; matchDuration: number }) {
-    const minutes = Math.floor(stats.matchDuration / 60000);
-    const seconds = Math.floor((stats.matchDuration % 60000) / 1000);
-    return {
-      time: `${minutes}:${String(seconds).padStart(2, '0')}`,
-      maxSpeed: stats.maxPuckSpeed.toFixed(1),
-    };
   },
 };

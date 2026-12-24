@@ -5,11 +5,7 @@
  */
 import { useState, useEffect, useCallback } from 'react';
 import { isGamepadSupported } from '../core/gamepad';
-
-export type GamepadToast = {
-  message: string;
-  timestamp: number;
-};
+import type { GamepadToast } from '../core/types';
 
 export type UseGamepadInputReturn = {
   connectedCount: number;

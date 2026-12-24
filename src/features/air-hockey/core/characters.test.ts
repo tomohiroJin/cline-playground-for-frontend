@@ -7,7 +7,6 @@ import {
   FREE_BATTLE_CHARACTERS,
   STORY_CHARACTERS,
   getCharacterByDifficulty,
-  getRandomReaction,
   findCharacterById,
   getAllCharacters,
   getBattleCharacters,
@@ -143,19 +142,6 @@ describe('Phase 2: キャラクター基盤', () => {
     it('hard で レン を返す', () => {
       const char = getCharacterByDifficulty('hard');
       expect(char.name).toBe('レン');
-    });
-  });
-
-  // ── リアクション選択ヘルパー ──────────────────────
-  describe('getRandomReaction', () => {
-    it('リアクション配列からランダムに1つ選択する', () => {
-      const reactions = ['a', 'b', 'c'];
-      const result = getRandomReaction(reactions);
-      expect(reactions).toContain(result);
-    });
-
-    it('1要素の配列ではその要素を返す', () => {
-      expect(getRandomReaction(['唯一'])).toBe('唯一');
     });
   });
 

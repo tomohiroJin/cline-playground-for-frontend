@@ -5,7 +5,6 @@
  *   screen, showHelp, config, refs, callbacks
  *
  * requestAnimationFrame の管理と React state の同期を担当する。
- * ゲームロジックの詳細は将来的に GameLoopUseCase に完全委譲する予定。
  */
 import React, { useEffect } from 'react';
 import { Physics, quickReject } from '../../core/physics';
@@ -19,7 +18,6 @@ import { CONSTANTS, DEFAULT_PLAYER_MALLET_COLOR, DEFAULT_CPU_MALLET_COLOR, getPl
 import { ITEMS } from '../../core/config';
 import { magnitude, randomRange, clamp } from '../../../../shared/utils/math-utils';
 import { Renderer } from '../../renderer';
-import type { GamepadToast } from '../../hooks/useGamepadInput';
 import { PerfProbe } from '../../core/perf-probe';
 import { CANVAS_FONTS } from '../../core/canvas-fonts';
 import type {
@@ -35,6 +33,7 @@ import type {
   MatchStats,
   HitStopState,
   SlowMotionState,
+  GamepadToast,
 } from '../../core/types';
 import { applyKeyboardMovement } from '../../hooks/useKeyboardInput';
 import type { KeyboardState } from '../../core/keyboard';
