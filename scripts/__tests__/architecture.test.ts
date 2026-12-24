@@ -339,7 +339,85 @@ describe('構造の検査', () => {
     });
   });
 
+  describe('shared-to-root', () => {
+    it.each(['utils/y.ts', 'components/y.tsx', 'games.ts', 'shared-x/y.ts'])(
+      'shared から %s への参照は、型だけでも違反',
+      (to) => {
+        const from = 'shared/utils/x.ts';
+        const specifier = `../../${to.replace(/\.tsx?$/, '')}`;
+
+        expect(
+          dependencyViolationsOf({ [from]: `import type { Y } from '${specifier}';`, [to]: '' })
+        ).toEqual([{ rule: 'shared-to-root', from, to }]);
+      }
+    );
+
+    it('shared の中、types、外部パッケージへの参照は許す', () => {
+      expect(
+        dependencyViolationsOf({
+          'shared/components/x.tsx': "import '../utils/y'; import '../../types/z'; import 'react';",
+          'shared/utils/y.ts': '',
+          'types/z.ts': '',
+        })
+      ).toEqual([]);
+    });
+
+    it('shared から feature への参照は shared-to-feature だけで報告する', () => {
+      expect(
+        dependencyViolationsOf({
+          'shared/x.ts': "import '../features/a/y';",
+          'features/a/y.ts': '',
+        })
+      ).toEqual([{ rule: 'shared-to-feature', from: 'shared/x.ts', to: 'features/a/y.ts' }]);
+    });
+
+    it('feature の中の shared フォルダには当てない', () => {
+      expect(
+        dependencyViolationsOf({
+          'features/a/shared/x.ts': "import '../y';",
+          'features/a/y.ts': '',
+        })
+      ).toEqual([]);
+    });
+  });
+
   describe('domain-direction', () => {
+    it.each(['components', 'storage', 'styles', 'utils-x'])(
+      'domain から shared/%s への参照は、feature でもルートでも違反',
+      (area) => {
+        const to = `shared/${area}/y.ts`;
+
+        expect(
+          dependencyViolationsOf({
+            'domain/x.ts': `import '../shared/${area}/y';`,
+            'features/a/domain/x.ts': `import type { Y } from '../../../shared/${area}/y';`,
+            [to]: '',
+          })
+        ).toEqual([
+          { rule: 'domain-direction', from: 'domain/x.ts', to },
+          { rule: 'domain-direction', from: 'features/a/domain/x.ts', to },
+        ]);
+      }
+    );
+
+    it('domain から shared 直下のファイルへの参照は違反', () => {
+      expect(
+        dependencyViolationsOf({ 'domain/x.ts': "import '../shared/y';", 'shared/y.ts': '' })
+      ).toEqual([{ rule: 'domain-direction', from: 'domain/x.ts', to: 'shared/y.ts' }]);
+    });
+
+    it('domain から shared/utils・shared/constants・types への参照は許す', () => {
+      expect(
+        dependencyViolationsOf({
+          'features/a/domain/x.ts':
+            "import '../../../shared/utils/y'; import '../../../shared/constants/y'; import '../../../types/y';",
+          'shared/utils/y.ts': '',
+          'shared/constants/y.ts': '',
+          'types/y.ts': '',
+        })
+      ).toEqual([]);
+    });
+
     it.each(['application', 'infrastructure', 'presentation'])(
       'feature の domain から %s への参照は違反',
       (layer) => {
@@ -445,12 +523,12 @@ describe('構造の検査', () => {
     it('ルートの shared/・types/ と、presentation から層の外への参照は許す', () => {
       expect(
         dependencyViolationsOf({
-          'domain/x.ts': "import '../shared/y';",
+          'domain/x.ts': "import '../shared/utils/y';",
           'application/x.ts': "import '../types/z';",
-          'features/a/domain/x.ts': "import '../../../shared/y';",
+          'features/a/domain/x.ts': "import '../../../shared/utils/y';",
           'features/a/presentation/x.ts': "import '../constants';",
           'features/a/constants.ts': '',
-          'shared/y.ts': '',
+          'shared/utils/y.ts': '',
           'types/z.ts': '',
         })
       ).toEqual([]);
