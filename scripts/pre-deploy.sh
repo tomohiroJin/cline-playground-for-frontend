@@ -27,6 +27,7 @@ echo ""
 # ステップ 2/6: リント
 log_info "ステップ 2/6: リント実行"
 npm run lint:ci
+npm run check:site
 echo ""
 
 # ステップ 3/6: 型チェック
