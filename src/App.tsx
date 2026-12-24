@@ -11,39 +11,13 @@ import { useCanonicalUrl } from './hooks/useCanonicalUrl';
 import { useFullScreenRoute } from './hooks/useFullScreenRoute';
 import { useShrinkHeader } from './hooks/useShrinkHeader';
 
+import { GAMES } from './games';
 import GameListPage from './pages/GameListPage';
 import { GlobalStyle } from './styles/GlobalStyle';
 
-const PuzzlePage = lazy(() => import('./pages/PuzzlePage'));
-const AirHockeyPage = lazy(() => import('./pages/AirHockeyPage'));
-const RacingGamePage = lazy(() => import('./pages/RacingGamePage'));
-const FallingShooterPage = lazy(() => import('./pages/FallingShooterPage'));
-const MazeHorrorPage = lazy(() => import('./pages/MazeHorrorPage'));
-const NonBrakeDescentPage = lazy(() => import('./pages/NonBrakeDescentPage'));
-const DeepSeaShooterPage = lazy(
-  () => import(/* webpackChunkName: "DeepSeaShooterPage" */ './pages/DeepSeaShooterPage')
-);
-const IpnePage = lazy(
-  () => import(/* webpackChunkName: "IpnePage" */ './pages/IpnePage')
-);
-const AgileQuizSugorokuPage = lazy(
-  () => import(/* webpackChunkName: "AgileQuizSugorokuPage" */ './pages/AgileQuizSugorokuPage')
-);
-const LabyrinthEchoPage = lazy(
-  () => import(/* webpackChunkName: "LabyrinthEchoPage" */ './pages/LabyrinthEchoPage')
-);
-const RiskLcdPage = lazy(
-  () => import(/* webpackChunkName: "RiskLcdPage" */ './pages/RiskLcdPage')
-);
-const KeysAndArmsPage = lazy(
-  () => import(/* webpackChunkName: "KeysAndArmsPage" */ './pages/KeysAndArmsPage')
-);
-const PrimalPathPage = lazy(
-  () => import(/* webpackChunkName: "PrimalPathPage" */ './pages/PrimalPathPage')
-);
-const AshenRampartPage = lazy(
-  () => import(/* webpackChunkName: "AshenRampartPage" */ './pages/AshenRampartPage')
-);
+// lazy() は描画のたびに呼ぶと画面が作り直されるため、読み込み時に1回だけ作る
+const GAME_ROUTES = GAMES.map((game) => ({ path: game.path, Page: lazy(game.loadPage) }));
+
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
@@ -351,20 +325,9 @@ const App: React.FC = () => {
             <main id="main-content" role="main">
               <Routes>
                 <Route path="/" element={<GameListPage />} />
-                <Route path="/puzzle" element={<GamePageWrapper><PuzzlePage /></GamePageWrapper>} />
-                <Route path="/air-hockey" element={<GamePageWrapper><AirHockeyPage /></GamePageWrapper>} />
-                <Route path="/racing" element={<GamePageWrapper><RacingGamePage /></GamePageWrapper>} />
-                <Route path="/falling-shooter" element={<GamePageWrapper><FallingShooterPage /></GamePageWrapper>} />
-                <Route path="/maze-horror" element={<GamePageWrapper><MazeHorrorPage /></GamePageWrapper>} />
-                <Route path="/non-brake-descent" element={<GamePageWrapper><NonBrakeDescentPage /></GamePageWrapper>} />
-                <Route path="/deep-sea-shooter" element={<GamePageWrapper><DeepSeaShooterPage /></GamePageWrapper>} />
-                <Route path="/ipne" element={<GamePageWrapper><IpnePage /></GamePageWrapper>} />
-                <Route path="/agile-quiz-sugoroku" element={<GamePageWrapper><AgileQuizSugorokuPage /></GamePageWrapper>} />
-                <Route path="/labyrinth-echo" element={<GamePageWrapper><LabyrinthEchoPage /></GamePageWrapper>} />
-                <Route path="/risk-lcd" element={<GamePageWrapper><RiskLcdPage /></GamePageWrapper>} />
-                <Route path="/keys-and-arms" element={<GamePageWrapper><KeysAndArmsPage /></GamePageWrapper>} />
-                <Route path="/primal-path" element={<GamePageWrapper><PrimalPathPage /></GamePageWrapper>} />
-                <Route path="/ashen-rampart" element={<GamePageWrapper><AshenRampartPage /></GamePageWrapper>} />
+                {GAME_ROUTES.map(({ path, Page }) => (
+                  <Route key={path} path={path} element={<GamePageWrapper><Page /></GamePageWrapper>} />
+                ))}
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms" element={<TermsPage />} />

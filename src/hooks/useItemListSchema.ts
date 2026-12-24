@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { GAME_SEO_DATA, SITE_BASE_URL } from '../constants/game-seo-data';
+import { SITE_BASE_URL } from '../constants/site-seo-data';
+import { GAMES } from '../games';
 
 /**
  * ホームページ用 ItemList 構造化データを挿入するフック
@@ -15,21 +16,19 @@ export const useItemListSchema = (): void => {
   useEffect(() => {
     if (!isHomePage) return;
 
-    const gameEntries = Object.values(GAME_SEO_DATA);
-
     const schema = {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
       '@id': `${SITE_BASE_URL}/#gamelist`,
       name: 'Game Platform ゲーム一覧',
-      description: '14種類の無料ブラウザゲーム',
-      numberOfItems: gameEntries.length,
-      itemListElement: gameEntries.map((game, index) => ({
+      description: `${GAMES.length}種類の無料ブラウザゲーム`,
+      numberOfItems: GAMES.length,
+      itemListElement: GAMES.map((game, index) => ({
         '@type': 'ListItem',
         position: index + 1,
         url: `${SITE_BASE_URL}${game.path}`,
-        name: game.name,
-        description: game.description,
+        name: game.title,
+        description: game.seoDescription,
       })),
     };
 

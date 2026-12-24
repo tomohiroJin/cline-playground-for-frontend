@@ -1,16 +1,13 @@
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { GAMES } from '../games';
 import type { GameManifest } from '../shared/game-manifest';
 import GameListPage from './GameListPage';
 
-// 登録表をテストごとに差し替える
-const mockGames: GameManifest[] = [];
-jest.mock('../games', () => ({
-  get GAMES() {
-    return mockGames;
-  },
-}));
+// 登録表をテストごとに差し替える（読み込み時にも参照されるので、空の配列を先に用意して中身を入れ替える）
+jest.mock('../games', () => ({ GAMES: [] }));
+const mockGames = GAMES as GameManifest[];
 
 // useScrollReveal で使用する API のモック
 Object.defineProperty(window, 'matchMedia', {

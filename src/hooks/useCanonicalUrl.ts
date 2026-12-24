@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { SITE_BASE_URL } from '../constants/game-seo-data';
+import { SITE_BASE_URL } from '../constants/site-seo-data';
 
 /**
  * 現在のパスに対応する canonical URL を動的に設定するフック

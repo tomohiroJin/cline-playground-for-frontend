@@ -2,7 +2,8 @@ import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { useItemListSchema } from '../useItemListSchema';
-import { GAME_SEO_DATA, SITE_BASE_URL } from '../../constants/game-seo-data';
+import { SITE_BASE_URL } from '../../constants/site-seo-data';
+import { GAMES } from '../../games';
 
 /** JSON-LD スクリプトタグを取得するヘルパー */
 const getJsonLdScripts = (): HTMLScriptElement[] =>
@@ -45,7 +46,7 @@ describe('useItemListSchema', () => {
     expect(parsed.name).toBe('Game Platform ゲーム一覧');
   });
 
-  it('14 ゲームが全て含まれること', () => {
+  it('登録表のゲームが全て含まれること', () => {
     renderHook(() => useItemListSchema(), {
       wrapper: createWrapper('/'),
     });
@@ -54,9 +55,8 @@ describe('useItemListSchema', () => {
     const lastScript = scripts[scripts.length - 1];
     const parsed = JSON.parse(lastScript.textContent ?? '');
 
-    const gameCount = Object.keys(GAME_SEO_DATA).length;
-    expect(parsed.numberOfItems).toBe(gameCount);
-    expect(parsed.itemListElement).toHaveLength(gameCount);
+    expect(parsed.numberOfItems).toBe(GAMES.length);
+    expect(parsed.itemListElement).toHaveLength(GAMES.length);
   });
 
   it('各 ListItem の position, url, name, description が正しいこと', () => {
@@ -68,15 +68,14 @@ describe('useItemListSchema', () => {
     const lastScript = scripts[scripts.length - 1];
     const parsed = JSON.parse(lastScript.textContent ?? '');
 
-    const gameEntries = Object.values(GAME_SEO_DATA);
     parsed.itemListElement.forEach(
       (item: Record<string, unknown>, index: number) => {
-        const game = gameEntries[index];
+        const game = GAMES[index];
         expect(item['@type']).toBe('ListItem');
         expect(item.position).toBe(index + 1);
         expect(item.url).toBe(`${SITE_BASE_URL}${game.path}`);
-        expect(item.name).toBe(game.name);
-        expect(item.description).toBe(game.description);
+        expect(item.name).toBe(game.title);
+        expect(item.description).toBe(game.seoDescription);
       }
     );
   });

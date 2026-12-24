@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { META_DESCRIPTIONS } from '../constants/game-seo-data';
+import { META_DESCRIPTIONS } from '../constants/site-seo-data';
 
 /**
  * 現在のルートに応じて <meta name="description"> の content を動的に更新するフック

@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { useCanonicalUrl } from '../useCanonicalUrl';
-import { SITE_BASE_URL } from '../../constants/game-seo-data';
+import { SITE_BASE_URL } from '../../constants/site-seo-data';
 
 /** canonical リンク要素を取得するヘルパー */
 const getCanonicalLink = (): HTMLLinkElement | null =>

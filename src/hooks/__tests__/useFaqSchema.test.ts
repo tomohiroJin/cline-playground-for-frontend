@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { useFaqSchema } from '../useFaqSchema';
-import { ABOUT_FAQ_ITEMS } from '../../constants/game-seo-data';
-import type { FaqItem } from '../../constants/game-seo-data';
+import { ABOUT_FAQ_ITEMS } from '../../constants/site-seo-data';
+import type { FaqItem } from '../../constants/site-seo-data';
 
 /** JSON-LD スクリプトタグを取得するヘルパー */
 const getJsonLdScripts = (): HTMLScriptElement[] =>

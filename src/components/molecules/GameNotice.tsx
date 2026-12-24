@@ -1,10 +1,12 @@
 import React from 'react';
 import styled, { keyframes } from 'styled-components';
-import { GameNoticeInfo } from '../../constants/game-notices';
+import type { GameManifest } from '../../shared/game-manifest';
 
 interface GameNoticeProps {
-  /** ゲーム注意事項情報 */
-  readonly notice: GameNoticeInfo;
+  /** ゲームの題名 */
+  readonly title: string;
+  /** プレイ前の注意事項 */
+  readonly notice: GameManifest['notice'];
   /** OK ボタン押下時のコールバック */
   readonly onAccept: () => void;
 }
@@ -102,11 +104,11 @@ const AcceptButton = styled.button`
 /**
  * ゲーム注意書きモーダルコンポーネント
  */
-export const GameNotice: React.FC<GameNoticeProps> = ({ notice, onAccept }) => (
+export const GameNotice: React.FC<GameNoticeProps> = ({ title, notice, onAccept }) => (
   <Overlay role="dialog" aria-modal="true" aria-label="ゲーム注意事項">
     <Modal>
       <Title>
-        <GameName>{notice.name}</GameName> をプレイする前に
+        <GameName>{title}</GameName> をプレイする前に
       </Title>
 
       <NoticeList>

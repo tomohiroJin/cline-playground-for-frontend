@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AboutPage from '../AboutPage';
-import { ABOUT_FAQ_ITEMS } from '../../constants/game-seo-data';
+import { ABOUT_FAQ_ITEMS } from '../../constants/site-seo-data';
 
 /** JSON-LD スクリプトタグを取得するヘルパー */
 const getJsonLdScripts = (): HTMLScriptElement[] =>
@@ -59,6 +59,7 @@ describe('AboutPage', () => {
     it('各カードのタイトルが表示されること', () => {
       renderAboutPage();
       expect(screen.getByText('14種類のゲーム')).toBeInTheDocument();
+      expect(screen.getByText(/幅広いジャンルの 14 種類のゲーム/)).toBeInTheDocument();
       expect(screen.getByText('完全無料')).toBeInTheDocument();
       expect(screen.getByText('登録不要')).toBeInTheDocument();
     });

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { SITE_BASE_URL } from '../constants/game-seo-data';
-import type { FaqItem } from '../constants/game-seo-data';
+import { SITE_BASE_URL } from '../constants/site-seo-data';
+import type { FaqItem } from '../constants/site-seo-data';
 
 /**
  * FAQ 構造化データ（FAQPage スキーマ）を <head> に動的挿入するフック
