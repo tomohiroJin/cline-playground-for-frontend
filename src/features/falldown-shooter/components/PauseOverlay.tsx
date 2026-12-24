@@ -7,7 +7,7 @@ import {
   OverlayTitle,
   OverlayText,
   Button,
-} from '../../../pages/FallingShooterPage.styles';
+} from '../presentation/FalldownShooterPage.styles';
 
 interface PauseOverlayProps {
   onResume: () => void;

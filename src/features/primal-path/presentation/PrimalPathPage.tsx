@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
-import { PrimalPathGame } from '../features/primal-path';
+import { PrimalPathGame } from '..';
 
 const FullScreenWrap = styled.div`
   position: fixed;

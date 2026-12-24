@@ -73,7 +73,7 @@ src/features/air-hockey/
   renderer.ts             # Canvas 描画（トレイル、グロー、パーティクル、フィーバー演出等）
   styles.ts               # スタイル定義（レスポンシブ対応）
   index.ts                # barrel export
-src/pages/AirHockeyPage.tsx  # ページコンポーネント
+src/features/air-hockey/presentation/AirHockeyPage.tsx  # ページコンポーネント
 ```
 
 ## 状態管理

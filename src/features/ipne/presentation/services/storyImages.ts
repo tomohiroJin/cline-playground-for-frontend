@@ -8,15 +8,15 @@
 import { StoryImageEntry } from '../../types';
 
 // 実画像を import
-import imgPrologue1 from '../../../../assets/images/ipne_story_prologue_1.webp';
-import imgPrologue2 from '../../../../assets/images/ipne_story_prologue_2.webp';
-import imgPrologue3 from '../../../../assets/images/ipne_story_prologue_3.webp';
-import imgStage1 from '../../../../assets/images/ipne_story_stage_1.webp';
-import imgStage2 from '../../../../assets/images/ipne_story_stage_2.webp';
-import imgStage3 from '../../../../assets/images/ipne_story_stage_3.webp';
-import imgStage4 from '../../../../assets/images/ipne_story_stage_4.webp';
-import imgStage5 from '../../../../assets/images/ipne_story_stage_5.webp';
-import imgGameOver from '../../../../assets/images/ipne_story_game_over.webp';
+import imgPrologue1 from '../../assets/images/ipne_story_prologue_1.webp';
+import imgPrologue2 from '../../assets/images/ipne_story_prologue_2.webp';
+import imgPrologue3 from '../../assets/images/ipne_story_prologue_3.webp';
+import imgStage1 from '../../assets/images/ipne_story_stage_1.webp';
+import imgStage2 from '../../assets/images/ipne_story_stage_2.webp';
+import imgStage3 from '../../assets/images/ipne_story_stage_3.webp';
+import imgStage4 from '../../assets/images/ipne_story_stage_4.webp';
+import imgStage5 from '../../assets/images/ipne_story_stage_5.webp';
+import imgGameOver from '../../assets/images/ipne_story_game_over.webp';
 
 /** 画像定義（キー → alt, width, height） */
 const IMAGE_DEFINITIONS: Record<string, { alt: string; width: number; height: number }> = {

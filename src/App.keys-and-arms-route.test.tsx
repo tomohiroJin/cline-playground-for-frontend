@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 
-jest.mock('./pages/KeysAndArmsPage', () => {
+jest.mock('./features/keys-and-arms/presentation/KeysAndArmsPage', () => {
   const MockKeysAndArmsPage = () => (
     <iframe title="KEYS & ARMS" src="/games/keys-and-arms/index.html" />
   );

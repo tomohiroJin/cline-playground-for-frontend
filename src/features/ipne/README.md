@@ -182,8 +182,8 @@ src/features/ipne/
     integration/              #   統合テスト
     scenarios/                #   決定的シナリオテスト
     mocks/                    #   テスト用モック
-src/pages/IpnePage.tsx        # ページコンポーネント（薄いラッパー）
-src/pages/IpnePage.styles.ts  # スタイルコンポーネント
+src/features/ipne/presentation/IpnePage.tsx        # ページコンポーネント（薄いラッパー）
+src/features/ipne/presentation/IpnePage.styles.ts  # スタイルコンポーネント
 ```
 
 ### エフェクトシステム

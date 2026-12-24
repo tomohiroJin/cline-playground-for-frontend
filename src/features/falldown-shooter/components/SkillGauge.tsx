@@ -9,7 +9,7 @@ import {
   GaugeFill,
   SkillButtons,
   SkillBtn,
-} from '../../../pages/FallingShooterPage.styles';
+} from '../presentation/FalldownShooterPage.styles';
 
 interface SkillGaugeProps {
   charge: number;

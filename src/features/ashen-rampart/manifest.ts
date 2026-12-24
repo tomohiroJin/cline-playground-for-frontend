@@ -12,5 +12,5 @@ export const manifest: GameManifest = {
   cardImage,
   notice: { hasAudio: false, hasFlashing: false, recommendedDevice: 'both' },
   lastModified: '2026-07-17',
-  loadPage: () => import(/* webpackChunkName: "AshenRampartPage" */ '../../pages/AshenRampartPage'),
+  loadPage: () => import(/* webpackChunkName: "AshenRampartPage" */ './presentation/AshenRampartPage'),
 };

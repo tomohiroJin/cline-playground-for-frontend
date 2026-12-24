@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { EFFECT } from '../constants';
-import { Laser, Explosion, Blast } from '../../../pages/FallingShooterPage.styles';
+import { Laser, Explosion, Blast } from '../presentation/FalldownShooterPage.styles';
 
 export const LaserEffectComponent: React.FC<{ x: number; size: number; height: number }> = ({
   x,

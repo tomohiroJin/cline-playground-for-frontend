@@ -12,5 +12,5 @@ export const manifest: GameManifest = {
   cardImage,
   notice: { hasAudio: false, hasFlashing: false, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
-  loadPage: () => import('../../pages/NonBrakeDescentPage'),
+  loadPage: () => import('./presentation/NonBrakeDescentPage'),
 };

@@ -13,5 +13,5 @@ export const manifest: GameManifest = {
   notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
   font: 'Silkscreen:wght@400;700',
   lastModified: '2026-03-23',
-  loadPage: () => import(/* webpackChunkName: "RiskLcdPage" */ '../../pages/RiskLcdPage'),
+  loadPage: () => import(/* webpackChunkName: "RiskLcdPage" */ './presentation/RiskLcdPage'),
 };

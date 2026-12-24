@@ -6,7 +6,7 @@ import React from 'react';
 import {
   CanvasWrapper,
   Canvas,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 
 /** GameCanvas の Props 定義 */
 export interface GameCanvasProps {

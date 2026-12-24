@@ -4,7 +4,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { getHighScore } from '../../../shared/storage/score-storage';
-import { PageContainer, GameContainer, Title, SubTitle, CanvasContainer, Canvas, Overlay, ResultTitle, ActionButton, Button, MobileControls, TouchButton } from '../../../pages/RacingGamePage.styles';
+import { PageContainer, GameContainer, Title, SubTitle, CanvasContainer, Canvas, Overlay, ResultTitle, ActionButton, Button, MobileControls, TouchButton } from './RacingGamePage.styles';
 import { Config, Colors, Options, Courses } from '../constants';
 import { Utils } from '../utils';
 import { SoundEngine } from '../audio';

@@ -16,7 +16,7 @@ import {
   DemoContent,
   DemoTitle,
   DemoDot,
-} from '../../../pages/FallingShooterPage.styles';
+} from '../presentation/FalldownShooterPage.styles';
 
 const OverlayComponent: React.FC<{ children: ReactNode }> = ({ children }) => (
   <OverlayContainer>

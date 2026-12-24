@@ -99,8 +99,8 @@ src/features/falldown-shooter/
       SkillGauge.test.tsx
       StatusBar.test.tsx
 
-src/pages/FallingShooterPage.tsx        # ページコンポーネント（薄いラッパー）
-src/pages/FallingShooterPage.styles.ts  # スタイル定義（レスポンシブ対応）
+src/features/falldown-shooter/presentation/FalldownShooterPage.tsx        # ページコンポーネント（薄いラッパー）
+src/features/falldown-shooter/presentation/FalldownShooterPage.styles.ts  # スタイル定義（レスポンシブ対応）
 src/shared/storage/score-storage.ts     # スコア保存・取得（難易度別キー対応）
 ```
 

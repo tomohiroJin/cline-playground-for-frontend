@@ -34,7 +34,7 @@ import {
   HelpCloseButton,
   HelpHint,
   ClassImage,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import {
   Player,
   PlayerClass,
@@ -45,8 +45,8 @@ import {
   StatTypeValue,
 } from '../../index';
 import type { EffectTypeValue } from '../effects';
-import warriorClassImg from '../../../../assets/images/ipne_class_warrior.webp';
-import thiefClassImg from '../../../../assets/images/ipne_class_thief.webp';
+import warriorClassImg from '../../assets/images/ipne_class_warrior.webp';
+import thiefClassImg from '../../assets/images/ipne_class_thief.webp';
 
 /** 外部からキューイングされるエフェクトイベント */
 export interface EffectEvent {

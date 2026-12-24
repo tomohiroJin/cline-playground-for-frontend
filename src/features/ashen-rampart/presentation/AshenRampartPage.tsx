@@ -2,7 +2,7 @@
  * 灰燼の城壁 ゲームページ
  */
 import React from 'react';
-import { AshenRampartGame } from '../features/ashen-rampart';
+import { AshenRampartGame } from '..';
 
 const AshenRampartPage: React.FC = () => {
   return <AshenRampartGame />;

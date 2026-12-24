@@ -15,7 +15,7 @@ import {
   Button,
   MobileControls,
   TouchButton,
-} from '../../pages/RacingGamePage.styles';
+} from './presentation/RacingGamePage.styles';
 
 import type { Particle, Spark, Confetti, DeckState, HighlightEvent, HighlightType } from './types';
 import { Config, Colors, Options, Courses } from './constants';

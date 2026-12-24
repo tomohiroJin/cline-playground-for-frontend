@@ -5,7 +5,7 @@ import React from 'react';
 import styled from 'styled-components';
 import {
   Overlay,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import { StageNumber } from '../../types';
 
 const StageClearContainer = styled.div`

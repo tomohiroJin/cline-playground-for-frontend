@@ -1,7 +1,7 @@
 // プレイヤー機体コンポーネント
 
 import React from 'react';
-import { PlayerWrapper } from '../../../pages/FallingShooterPage.styles';
+import { PlayerWrapper } from '../presentation/FalldownShooterPage.styles';
 
 interface PlayerShipProps {
   x: number;

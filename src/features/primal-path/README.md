@@ -79,7 +79,7 @@ src/features/primal-path/
     EvolutionScreen.test.tsx # 進化画面コンポーネントテスト
     EventScreen.test.tsx     # イベント画面コンポーネントテスト
     HowToPlayScreen.test.tsx # 遊び方画面コンポーネントテスト
-src/pages/PrimalPathPage.tsx  # ページコンポーネント（薄いラッパー）
+src/features/primal-path/presentation/PrimalPathPage.tsx  # ページコンポーネント（薄いラッパー）
 ```
 
 ### 状態管理

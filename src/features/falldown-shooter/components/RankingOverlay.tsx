@@ -10,7 +10,7 @@ import {
   OverlayContent,
   OverlayTitle,
   Button,
-} from '../../../pages/FallingShooterPage.styles';
+} from '../presentation/FalldownShooterPage.styles';
 
 interface RankingOverlayProps {
   onClose: () => void;

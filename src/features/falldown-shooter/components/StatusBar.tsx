@@ -1,7 +1,7 @@
 // ステータスバーコンポーネント
 
 import React from 'react';
-import { StatusBarContainer, StatusBadge } from '../../../pages/FallingShooterPage.styles';
+import { StatusBarContainer, StatusBadge } from '../presentation/FalldownShooterPage.styles';
 
 export const StatusBar: React.FC<{
   stage: number;

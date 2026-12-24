@@ -12,5 +12,5 @@ export const manifest: GameManifest = {
   cardImage,
   notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
-  loadPage: () => import(/* webpackChunkName: "IpnePage" */ '../../pages/IpnePage'),
+  loadPage: () => import(/* webpackChunkName: "IpnePage" */ './presentation/IpnePage'),
 };

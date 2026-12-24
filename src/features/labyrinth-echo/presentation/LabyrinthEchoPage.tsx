@@ -2,7 +2,7 @@
  * 迷宮の残響 ゲームページ
  */
 import React from 'react';
-import { LabyrinthEchoGame } from '../features/labyrinth-echo';
+import { LabyrinthEchoGame } from '..';
 
 const LabyrinthEchoPage: React.FC = () => {
   return <LabyrinthEchoGame />;

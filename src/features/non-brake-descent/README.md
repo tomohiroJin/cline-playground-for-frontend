@@ -60,7 +60,7 @@ src/features/non-brake-descent/
   physics.ts                # 物理演算
   particles.ts              # パーティクルエフェクト
   audio.ts                  # 効果音
-src/pages/NonBrakeDescentPage.tsx   # ページコンポーネント（薄いラッパー）
+src/features/non-brake-descent/presentation/NonBrakeDescentPage.tsx   # ページコンポーネント（薄いラッパー）
 ```
 
 > 注: 旧来の `domains/`（複数形）と Clean Architecture 版の `domain/`（単数形）が併存している。新規のドメインロジックは `domain/` 側に追加する。

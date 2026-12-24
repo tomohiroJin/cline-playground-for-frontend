@@ -3,7 +3,7 @@
 // ============================================================================
 
 import React from 'react';
-import { PageContainer } from '../../pages/DeepSeaShooterPage.styles';
+import { PageContainer } from './presentation/DeepSeaInterceptorPage.styles';
 import { ShareButton } from '../../shared/components/ShareButton';
 import { StageConfig, ItemConfig, DifficultyConfig, Config, BOSS_NAMES } from './constants';
 import { calculateRank } from './game-logic';

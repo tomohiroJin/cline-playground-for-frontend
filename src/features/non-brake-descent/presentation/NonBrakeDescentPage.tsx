@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import styled from 'styled-components';
-import { NonBrakeDescentGame } from '../features/non-brake-descent/NonBrakeDescentGame';
-import { ShareButton } from '../shared/components/ShareButton';
+import { NonBrakeDescentGame } from '../NonBrakeDescentGame';
+import { ShareButton } from '../../../shared/components/ShareButton';
 
 const PageContainer = styled.div`
   background: var(--bg-gradient);

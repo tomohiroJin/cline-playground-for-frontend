@@ -43,7 +43,7 @@ import {
   LandscapeLayout,
   SidePanel,
   ShakeKeyframes,
-} from '../../pages/FallingShooterPage.styles';
+} from './presentation/FalldownShooterPage.styles';
 
 export const FalldownShooterGame: React.FC = () => {
   const { cellSize: SZ, isLandscape } = useResponsiveSize();

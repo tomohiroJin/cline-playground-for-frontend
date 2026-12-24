@@ -32,7 +32,7 @@ src/features/keys-and-arms/
     true-end.ts         # トゥルーエンド画面
   __tests__/
     difficulty.test.ts  # 難易度テスト
-src/pages/KeysAndArmsPage.tsx  # ページコンポーネント
+src/features/keys-and-arms/presentation/KeysAndArmsPage.tsx  # ページコンポーネント
 ```
 
 ## 実装方針
