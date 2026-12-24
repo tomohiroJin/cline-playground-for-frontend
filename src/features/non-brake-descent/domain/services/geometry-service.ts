@@ -1,4 +1,3 @@
-import { Config } from '../../config';
 import { RampColors, RampType } from '../../constants';
 import { Ramp, RampGeometry } from '../../types';
 import { MathUtils } from '../math-utils';
@@ -50,6 +49,3 @@ export const GeometryDomain = {
   isInViewport: (ry: number, rampH: number, screenH: number): boolean =>
     ry > -rampH - 20 && ry < screenH + 20,
 } as const;
-
-/** ランプの高さを取得する */
-export const getRampHeight = (): number => Config.ramp.height;

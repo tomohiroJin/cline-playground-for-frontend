@@ -1,9 +1,4 @@
-/**
- * MathUtils / FnUtils のテスト
- *
- * カバレッジ不足の randomRange, randomBool, FnUtils を追加する。
- */
-import { MathUtils, FnUtils } from '../../domain/math-utils';
+import { MathUtils } from '../../domain/math-utils';
 
 describe('MathUtils', () => {
   describe('randomRange', () => {
@@ -107,38 +102,6 @@ describe('MathUtils', () => {
     it('NaN を渡した場合にエラーをスローする', () => {
       // Act & Assert
       expect(() => MathUtils.lerp(NaN, 10, 0.5)).toThrow();
-    });
-  });
-});
-
-describe('FnUtils', () => {
-  describe('identity', () => {
-    it('渡された値をそのまま返す', () => {
-      // Act & Assert
-      expect(FnUtils.identity(42)).toBe(42);
-      expect(FnUtils.identity('hello')).toBe('hello');
-    });
-  });
-
-  describe('pipe', () => {
-    it('複数の関数を順番に適用する', () => {
-      // Arrange
-      const double = (x: number) => x * 2;
-      const addOne = (x: number) => x + 1;
-
-      // Act
-      const result = FnUtils.pipe(double, addOne)(5);
-
-      // Assert: (5 * 2) + 1 = 11
-      expect(result).toBe(11);
-    });
-
-    it('関数が0個の場合に元の値を返す', () => {
-      // Act
-      const result = FnUtils.pipe<number>()(10);
-
-      // Assert
-      expect(result).toBe(10);
     });
   });
 });

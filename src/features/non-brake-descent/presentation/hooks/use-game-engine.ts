@@ -4,7 +4,7 @@
  * NonBrakeDescentGame.tsx から状態管理・ゲームループロジックを抽出する。
  * 元のコードの動作を忠実に再現しつつ、プレゼンテーション層から分離する。
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Audio } from '../../audio';
 import { Config } from '../../config';
 import { EffectType, GameState, ObstacleType, SpeedRank } from '../../constants';
@@ -33,7 +33,6 @@ import type {
   ScorePopup,
   TouchKeys,
 } from '../../types';
-import type { GameWorld, UIState } from '../../application/game-loop/game-state';
 import { advanceClock, createGameClock, triggerHitstop, triggerSlowMo } from '../../application/game-loop/game-clock';
 import { resolveMotionScale, scaleFrames } from '../../application/game-loop/motion-scale';
 import { useReducedMotion } from './use-reduced-motion';
@@ -109,8 +108,6 @@ const createCollisionHandlers = (
 /** ゲームエンジンフックの戻り値 */
 export interface UseGameEngineResult {
   readonly gameState: GameStateValue;
-  readonly world: GameWorld;
-  readonly ui: UIState;
   readonly hiScore: number;
   readonly isNewHighScore: boolean;
   readonly clearAnim: ClearAnim;
@@ -677,35 +674,8 @@ export const useGameEngine = (
   // クリーンアップ
   useEffect(() => () => Audio.cleanup(), []);
 
-  // --- GameWorld / UIState を組み立てて返す ---
-  const world: GameWorld = useMemo(() => ({
-    player,
-    ramps,
-    speed,
-    camY,
-    score,
-    speedBonus,
-    combo: { count: combo, timer: comboTimer },
-    effect,
-    lastRamp,
-    nearMissCount,
-    dangerLevel,
-  }), [player, ramps, speed, camY, score, speedBonus, combo, comboTimer, effect, lastRamp, nearMissCount, dangerLevel]);
-
-  const ui: UIState = useMemo(() => ({
-    particles,
-    jetParticles,
-    scorePopups,
-    nearMissEffects,
-    clouds,
-    shake,
-    transitionEffect,
-  }), [particles, jetParticles, scorePopups, nearMissEffects, clouds, shake, transitionEffect]);
-
   return {
     gameState: state,
-    world,
-    ui,
     hiScore,
     isNewHighScore,
     clearAnim,

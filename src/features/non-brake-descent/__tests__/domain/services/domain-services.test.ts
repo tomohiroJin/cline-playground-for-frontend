@@ -6,7 +6,7 @@
  */
 import { Config } from '../../../config';
 import { ObstacleType, RampType } from '../../../constants';
-import { GeometryDomain, getRampHeight } from '../../../domain/services/geometry-service';
+import { GeometryDomain } from '../../../domain/services/geometry-service';
 import { DangerDomain } from '../../../domain/services/danger-service';
 import { ScoringDomain } from '../../../domain/services/scoring-service';
 import { ComboDomain } from '../../../domain/services/combo-service';
@@ -188,13 +188,6 @@ describe('GeometryDomain', () => {
       // Act & Assert
       expect(GeometryDomain.isInViewport(Config.screen.height + 21, height, Config.screen.height)).toBe(false);
     });
-  });
-});
-
-describe('getRampHeight', () => {
-  it('Config のランプ高さを返す', () => {
-    // Act & Assert
-    expect(getRampHeight()).toBe(Config.ramp.height);
   });
 });
 

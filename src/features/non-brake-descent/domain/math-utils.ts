@@ -53,12 +53,3 @@ export const MathUtils = {
     return (v - min) / (max - min);
   },
 } as const;
-
-/** 関数合成ユーティリティ */
-export const FnUtils = {
-  identity: <T,>(value: T): T => value,
-  pipe:
-    <T,>(...fns: Array<(value: T) => T>) =>
-    (value: T): T =>
-      fns.reduce((current, fn) => fn(current), value),
-} as const;
