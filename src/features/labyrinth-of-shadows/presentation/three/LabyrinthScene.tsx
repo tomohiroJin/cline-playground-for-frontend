@@ -2,8 +2,10 @@
 import React, { useEffect } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import type { GameState, HUDData } from '../../types';
-import { CONFIG, CONTENT } from '../../constants';
+import type { GameState } from '../../domain/types';
+import type { HUDData } from '../hud-data';
+import { CONFIG } from '../../domain/config';
+import { CONTENT } from '../../domain/content';
 import { EYE_HEIGHT } from './geometry';
 import { MazeWalls } from './MazeWalls';
 import { FloorCeiling } from './FloorCeiling';
@@ -15,7 +17,7 @@ import { GameController } from './GameController';
 import { PostFx } from './PostFx';
 import { MOOD } from './lighting-config';
 import { usePointerLook } from '../hooks/use-pointer-look';
-import { EnemyIndicators, type AlertMarker } from '../../components/EnemyIndicators';
+import { EnemyIndicators, type AlertMarker } from '../components/EnemyIndicators';
 
 export interface LabyrinthSceneProps {
   gameRef: React.MutableRefObject<GameState | null>;

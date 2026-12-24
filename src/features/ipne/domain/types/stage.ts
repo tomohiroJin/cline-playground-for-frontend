@@ -4,7 +4,6 @@
  */
 
 import type { MazeConfig } from './world';
-import type { PlayerClassValue, PlayerStats } from './player';
 
 /** ステージ番号（1〜5） */
 export type StageNumber = 1 | 2 | 3 | 4 | 5;
@@ -77,18 +76,6 @@ export type StageRewardType =
 export interface StageRewardHistory {
   stage: StageNumber;
   reward: StageRewardType;
-}
-
-/** ステージ間で引き継ぐプレイヤーデータ */
-export interface StageCarryOver {
-  level: number;
-  killCount: number;
-  hp: number;
-  maxHp: number;
-  hasKey: false;
-  stats: PlayerStats;
-  playerClass: PlayerClassValue;
-  stageRewards: StageRewardHistory[];
 }
 
 /** マルチシーン用のスライド */

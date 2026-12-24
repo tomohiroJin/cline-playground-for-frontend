@@ -1,6 +1,6 @@
 /**
  * 最終クリア画面コンポーネント（5ステージクリア後）
- * Clear.tsx をベースに5ステージ用に拡張 — 段階的フェードイン演出
+ * 段階的フェードイン演出
  */
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
@@ -17,11 +17,11 @@ import {
   NewBestBadge,
   VideoPlayButton,
 } from '../IpnePage.styles';
-import { RatingValue } from '../../types';
-import { getRatingColor } from '../../domain/services/endingService';
-import { getEndingImage, getEndingVideo } from '../services/endingAssetProvider';
+import { RatingValue } from '../../domain/types/game-state';
+import { getRatingColor } from '../../domain/services/ending-service';
+import { getEndingImage, getEndingVideo } from '../services/ending-asset-provider';
 import { getEndingEpilogue } from '../../domain/config/story';
-import { formatTimeShort } from '../../application/services/timerService';
+import { formatTimeShort } from '../../application/services/timer-service';
 
 /** 演出タイムライン（ms） */
 const TIMELINE = [

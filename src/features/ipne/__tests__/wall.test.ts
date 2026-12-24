@@ -8,14 +8,21 @@ import {
   createPassableWall,
   createInvisibleWall,
   damageWall,
-  isWallPassable,
-  isWallBlocking,
   revealWall,
   getWallAt,
 } from '../domain/entities/wall';
-import { WallType, WallState, Wall } from '../types';
+import { WallType, WallState, Wall } from '../domain/types/gimmicks';
 
 describe('wall', () => {
+  test('全タイプの壁を指定した位置に生成できること', () => {
+    for (const type of Object.values(WallType)) {
+      const created = createWall(type, 5, 3);
+      expect(created.type).toBe(type);
+      expect(created.x).toBe(5);
+      expect(created.y).toBe(3);
+    }
+  });
+
   describe('壁生成', () => {
     test('通常壁が正しく生成されること', () => {
       const wall = createWall(WallType.NORMAL, 5, 5);
@@ -62,23 +69,9 @@ describe('wall', () => {
       expect(damaged.hp).toBe(0);
       expect(damaged.state).toBe(WallState.BROKEN);
     });
-
-    test('破壊後は通過可能であること', () => {
-      const wall: Wall = { ...createBreakableWall(0, 0), state: WallState.BROKEN, hp: 0 };
-      expect(isWallPassable(wall)).toBe(true);
-    });
-
-    test('破壊前は通過不可であること', () => {
-      const wall = createBreakableWall(0, 0);
-      expect(isWallPassable(wall)).toBe(false);
-    });
   });
 
   describe('すり抜け可能壁', () => {
-    test('最初から通過可能であること', () => {
-      const wall = createPassableWall(0, 0);
-      expect(isWallPassable(wall)).toBe(true);
-    });
 
     test('発見済みに変更できること', () => {
       const wall = createPassableWall(0, 0);
@@ -88,54 +81,11 @@ describe('wall', () => {
   });
 
   describe('透明壁', () => {
-    test('通過不可であること', () => {
-      const wall = createInvisibleWall(0, 0);
-      expect(isWallPassable(wall)).toBe(false);
-    });
 
     test('接触で発見済みになること', () => {
       const wall = createInvisibleWall(0, 0);
       const revealed = revealWall(wall);
       expect(revealed.state).toBe(WallState.REVEALED);
-    });
-  });
-
-  describe('通過判定', () => {
-    test('通常壁は通過不可であること', () => {
-      const wall = createWall(WallType.NORMAL, 0, 0);
-      expect(isWallPassable(wall)).toBe(false);
-    });
-
-    test('破壊可能壁（未破壊）は通過不可であること', () => {
-      const wall = createBreakableWall(0, 0);
-      expect(isWallPassable(wall)).toBe(false);
-    });
-
-    test('すり抜け可能壁は通過可能であること', () => {
-      const wall = createPassableWall(0, 0);
-      expect(isWallPassable(wall)).toBe(true);
-    });
-
-    test('透明壁は通過不可であること', () => {
-      const wall = createInvisibleWall(0, 0);
-      expect(isWallPassable(wall)).toBe(false);
-    });
-  });
-
-  describe('isWallBlocking', () => {
-    test('通常壁は通行を妨げること', () => {
-      const wall = createWall(WallType.NORMAL, 0, 0);
-      expect(isWallBlocking(wall)).toBe(true);
-    });
-
-    test('破壊済み壁は通行を妨げないこと', () => {
-      const wall: Wall = { ...createBreakableWall(0, 0), state: WallState.BROKEN, hp: 0 };
-      expect(isWallBlocking(wall)).toBe(false);
-    });
-
-    test('すり抜け可能壁は通行を妨げないこと', () => {
-      const wall = createPassableWall(0, 0);
-      expect(isWallBlocking(wall)).toBe(false);
     });
   });
 

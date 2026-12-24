@@ -1,18 +1,12 @@
 /**
  * テストデータビルダーのテスト
  */
-import { aPlayer } from './playerBuilder';
-import { anEnemy } from './enemyBuilder';
-import { aMap } from './mapBuilder';
-import { aGameState } from './gameStateBuilder';
-import {
-  Direction,
-  PlayerClass,
-  EnemyType,
-  EnemyState,
-  TileType,
-  ScreenState,
-} from '../../types';
+import { aPlayer } from './player-builder';
+import { anEnemy } from './enemy-builder';
+import { aMap } from './map-builder';
+import { Direction, TileType } from '../../domain/types/world';
+import { PlayerClass } from '../../domain/types/player';
+import { EnemyType, EnemyState } from '../../domain/types/enemy';
 
 describe('PlayerBuilder', () => {
   describe('デフォルト値', () => {
@@ -262,82 +256,6 @@ describe('MapBuilder', () => {
       const m2 = builder.build();
       expect(m1).not.toBe(m2);
       expect(m1).toEqual(m2);
-    });
-  });
-});
-
-describe('GameStateBuilder', () => {
-  describe('デフォルト値', () => {
-    it('デフォルトのゲーム状態を生成する', () => {
-      const state = aGameState().build();
-
-      expect(state.map).toBeDefined();
-      expect(state.player).toBeDefined();
-      expect(state.screen).toBe(ScreenState.GAME);
-      expect(state.isCleared).toBe(false);
-      expect(state.enemies).toEqual([]);
-      expect(state.items).toEqual([]);
-      expect(state.traps).toEqual([]);
-      expect(state.walls).toEqual([]);
-      expect(state.isLevelUpPending).toBe(false);
-    });
-  });
-
-  describe('カスタマイズ', () => {
-    it('withPlayer() でプレイヤーを設定する', () => {
-      const player = aPlayer().at(3, 3).withHp(5).build();
-      const state = aGameState().withPlayer(player).build();
-      expect(state.player.x).toBe(3);
-      expect(state.player.hp).toBe(5);
-    });
-
-    it('withEnemy() で敵を追加する', () => {
-      const enemy = anEnemy().at(5, 5).build();
-      const state = aGameState().withEnemy(enemy).build();
-      expect(state.enemies).toHaveLength(1);
-      expect(state.enemies[0].x).toBe(5);
-    });
-
-    it('withEnemies() で敵リストを設定する', () => {
-      const enemies = [anEnemy().at(1, 1).build(), anEnemy().at(2, 2).build()];
-      const state = aGameState().withEnemies(enemies).build();
-      expect(state.enemies).toHaveLength(2);
-    });
-
-    it('withMap() でマップを設定する', () => {
-      const map = aMap(5, 5).build();
-      const state = aGameState().withMap(map).build();
-      expect(state.map.length).toBe(5);
-    });
-
-    it('withScreen() で画面状態を設定する', () => {
-      const state = aGameState().withScreen(ScreenState.TITLE).build();
-      expect(state.screen).toBe(ScreenState.TITLE);
-    });
-
-    it('cleared() でクリア状態にする', () => {
-      const state = aGameState().cleared().build();
-      expect(state.isCleared).toBe(true);
-    });
-
-    it('withItems() でアイテムリストを設定する', () => {
-      const state = aGameState().withItems([{ id: 'item-1', x: 1, y: 1, type: 'health_small', healAmount: 3 } as never]).build();
-      expect(state.items).toHaveLength(1);
-    });
-
-    it('withTraps() で罠リストを設定する', () => {
-      const state = aGameState().withTraps([]).build();
-      expect(state.traps).toEqual([]);
-    });
-
-    it('withWalls() で壁リストを設定する', () => {
-      const state = aGameState().withWalls([]).build();
-      expect(state.walls).toEqual([]);
-    });
-
-    it('levelUpPending() でレベルアップ保留にする', () => {
-      const state = aGameState().levelUpPending().build();
-      expect(state.isLevelUpPending).toBe(true);
     });
   });
 });

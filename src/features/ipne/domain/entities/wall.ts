@@ -1,7 +1,7 @@
 /**
  * 壁ギミックモジュール
  */
-import { Wall, WallType, WallTypeValue, WallState, WallStateValue } from '../types';
+import { Wall, WallType, WallTypeValue, WallState, WallStateValue } from '../types/gimmicks';
 
 /** 壁の設定 */
 interface WallConfig {
@@ -86,30 +86,6 @@ export const damageWall = (wall: Wall, damage: number): Wall => {
     hp: newHp,
     state: newState,
   };
-};
-
-/**
- * 壁が通過可能かどうかを判定
- */
-export const isWallPassable = (wall: Wall): boolean => {
-  // 破壊済みなら通過可能
-  if (wall.state === WallState.BROKEN) {
-    return true;
-  }
-
-  // すり抜け可能壁は常に通過可能
-  if (wall.type === WallType.PASSABLE) {
-    return true;
-  }
-
-  return false;
-};
-
-/**
- * 壁が通行を妨げるかどうかを判定
- */
-export const isWallBlocking = (wall: Wall): boolean => {
-  return !isWallPassable(wall);
 };
 
 /**

@@ -1,11 +1,13 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import IpnePage, { ClearScreen } from './IpnePage';
+import IpnePage from './IpnePage';
 
 // Audio APIのモック
-jest.mock('../audio', () => ({
+jest.mock('../infrastructure/audio/audio-context', () => ({
   enableAudio: jest.fn().mockResolvedValue(true),
   isAudioInitialized: jest.fn().mockReturnValue(true),
+}));
+jest.mock('../infrastructure/audio/audio-settings', () => ({
   initializeAudioSettings: jest.fn().mockReturnValue({
     masterVolume: 0.7,
     seVolume: 0.8,
@@ -22,6 +24,8 @@ jest.mock('../audio', () => ({
   setSeVolume: jest.fn(),
   setBgmVolume: jest.fn(),
   toggleMute: jest.fn(),
+}));
+jest.mock('../infrastructure/audio/bgm', () => ({
   playTitleBgm: jest.fn(),
   playGameBgm: jest.fn(),
   playStageGameBgm: jest.fn(),
@@ -29,6 +33,8 @@ jest.mock('../audio', () => ({
   playClearJingle: jest.fn(),
   playGameOverJingle: jest.fn(),
   stopBgm: jest.fn(),
+}));
+jest.mock('../infrastructure/audio/sound-effect', () => ({
   playPlayerDamageSound: jest.fn(),
   playEnemyKillSound: jest.fn(),
   playEnemyKillSoundWithPitch: jest.fn(),
@@ -294,70 +300,5 @@ describe('IpnePage', () => {
         expect(screen.getByRole('region', { name: /ゲーム/i })).toBeInTheDocument();
       });
     });
-  });
-});
-
-describe('ClearScreen', () => {
-  const defaultProps = {
-    onRetry: jest.fn(),
-    onBackToTitle: jest.fn(),
-    clearTime: 180000, // 3分
-    rating: 'b' as const,
-    isNewBest: false,
-  };
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  test('クリア画面が正しく表示されること', () => {
-    render(<ClearScreen {...defaultProps} />);
-
-    // 評価が表示される
-    expect(screen.getByText('B')).toBeInTheDocument();
-  });
-
-  test('リトライボタンが表示され、クリックでコールバックが呼ばれること', () => {
-    const mockRetry = jest.fn();
-
-    render(<ClearScreen {...defaultProps} onRetry={mockRetry} />);
-
-    const retryButton = screen.getByRole('button', { name: /もう一度プレイ/i });
-    expect(retryButton).toBeInTheDocument();
-
-    fireEvent.click(retryButton);
-    expect(mockRetry).toHaveBeenCalledTimes(1);
-  });
-
-  test('タイトルに戻るボタンが表示され、クリックでコールバックが呼ばれること', () => {
-    const mockBackToTitle = jest.fn();
-
-    render(<ClearScreen {...defaultProps} onBackToTitle={mockBackToTitle} />);
-
-    const backButton = screen.getByRole('button', { name: /タイトルに戻る/i });
-    expect(backButton).toBeInTheDocument();
-
-    fireEvent.click(backButton);
-    expect(mockBackToTitle).toHaveBeenCalledTimes(1);
-  });
-
-  test('新記録の場合にNEW BESTバッジが表示されること', () => {
-    render(<ClearScreen {...defaultProps} isNewBest={true} />);
-
-    expect(screen.getByText(/NEW BEST/i)).toBeInTheDocument();
-  });
-
-  test('各評価ランクが正しく表示されること', () => {
-    const { rerender } = render(<ClearScreen {...defaultProps} rating="s" />);
-    expect(screen.getByText('S')).toBeInTheDocument();
-
-    rerender(<ClearScreen {...defaultProps} rating="a" />);
-    expect(screen.getByText('A')).toBeInTheDocument();
-
-    rerender(<ClearScreen {...defaultProps} rating="c" />);
-    expect(screen.getByText('C')).toBeInTheDocument();
-
-    rerender(<ClearScreen {...defaultProps} rating="d" />);
-    expect(screen.getByText('D')).toBeInTheDocument();
   });
 });

@@ -1,29 +1,26 @@
 /**
- * domain/types 分割テスト
- *
- * types.ts の型定義が domain/types/ 配下の各ファイルに正しく分割され、
- * barrel export 経由で全てアクセスできることを検証する。
+ * domain/types の定数の値を確かめるテスト
  */
 
-// === world.ts からのエクスポート検証 ===
+// === world.ts ===
 import {
   TileType,
   Direction,
 } from '../domain/types/world';
 
-// === player.ts からのエクスポート検証 ===
+// === player.ts ===
 import {
   PlayerClass,
   StatType,
 } from '../domain/types/player';
 
-// === enemy.ts からのエクスポート検証 ===
+// === enemy.ts ===
 import {
   EnemyType,
   EnemyState,
 } from '../domain/types/enemy';
 
-// === gimmicks.ts からのエクスポート検証 ===
+// === gimmicks.ts ===
 import {
   TrapType,
   TrapState,
@@ -31,53 +28,31 @@ import {
   WallState,
 } from '../domain/types/gimmicks';
 
-// === items.ts からのエクスポート検証 ===
+// === items.ts ===
 import {
   ItemType,
 } from '../domain/types/items';
 
-// === stage.ts からのエクスポート検証 ===
+// === stage.ts ===
 // 型のみのエクスポート（StageNumber, StageConfig 等）は TypeScript コンパイルで検証済み
 
-// === game-state.ts からのエクスポート検証 ===
+// === game-state.ts ===
 import {
   ScreenState,
   Rating,
 } from '../domain/types/game-state';
 
-// === feedback.ts からのエクスポート検証 ===
-import {
-  FeedbackType,
-  TutorialStepType,
-  TimerState,
-} from '../domain/types/feedback';
+// === feedback.ts ===
+import { TimerState } from '../domain/types/feedback';
 
-// === audio.ts からのエクスポート検証 ===
+// === audio.ts ===
 import {
   SoundEffectType,
   BgmType,
   DEFAULT_AUDIO_SETTINGS,
 } from '../domain/types/audio';
 
-// === barrel export (domain/types/index.ts) からのエクスポート検証 ===
-import {
-  TileType as BarrelTileType,
-  Direction as BarrelDirection,
-  PlayerClass as BarrelPlayerClass,
-  EnemyType as BarrelEnemyType,
-  ScreenState as BarrelScreenState,
-} from '../domain/types';
-
-// === 後方互換: 既存 types.ts からのエクスポート検証 ===
-import {
-  TileType as LegacyTileType,
-  Direction as LegacyDirection,
-  PlayerClass as LegacyPlayerClass,
-  EnemyType as LegacyEnemyType,
-  ScreenState as LegacyScreenState,
-} from '../types';
-
-describe('domain/types 分割テスト', () => {
+describe('domain/types', () => {
   describe('world.ts', () => {
     it('TileType 定数が正しい値を持つ', () => {
       expect(TileType.FLOOR).toBe(0);
@@ -194,24 +169,6 @@ describe('domain/types 分割テスト', () => {
   });
 
   describe('feedback.ts', () => {
-    it('FeedbackType 定数が正しい値を持つ', () => {
-      expect(FeedbackType.DAMAGE).toBe('damage');
-      expect(FeedbackType.HEAL).toBe('heal');
-      expect(FeedbackType.LEVEL_UP).toBe('level_up');
-      expect(FeedbackType.TRAP).toBe('trap');
-      expect(FeedbackType.ITEM_PICKUP).toBe('item_pickup');
-      expect(FeedbackType.BOSS_KILL).toBe('boss_kill');
-      expect(FeedbackType.SPEED_BOOST).toBe('speed_boost');
-    });
-
-    it('TutorialStepType 定数が正しい値を持つ', () => {
-      expect(TutorialStepType.MOVEMENT).toBe('movement');
-      expect(TutorialStepType.ATTACK).toBe('attack');
-      expect(TutorialStepType.MAP).toBe('map');
-      expect(TutorialStepType.ITEM).toBe('item');
-      expect(TutorialStepType.TRAP).toBe('trap');
-      expect(TutorialStepType.GOAL).toBe('goal');
-    });
 
     it('TimerState 定数が正しい値を持つ', () => {
       expect(TimerState.IDLE).toBe('idle');
@@ -244,35 +201,6 @@ describe('domain/types 分割テスト', () => {
       expect(DEFAULT_AUDIO_SETTINGS.seVolume).toBe(0.8);
       expect(DEFAULT_AUDIO_SETTINGS.bgmVolume).toBe(0.5);
       expect(DEFAULT_AUDIO_SETTINGS.isMuted).toBe(false);
-    });
-  });
-
-  describe('barrel export (domain/types/index.ts)', () => {
-    it('barrel export 経由で全定数にアクセスできる', () => {
-      expect(BarrelTileType.FLOOR).toBe(0);
-      expect(BarrelDirection.UP).toBe('up');
-      expect(BarrelPlayerClass.WARRIOR).toBe('warrior');
-      expect(BarrelEnemyType.PATROL).toBe('patrol');
-      expect(BarrelScreenState.TITLE).toBe('title');
-    });
-  });
-
-  describe('後方互換性 (types.ts)', () => {
-    it('既存の types.ts パス経由でインポートできる', () => {
-      expect(LegacyTileType.FLOOR).toBe(0);
-      expect(LegacyDirection.UP).toBe('up');
-      expect(LegacyPlayerClass.WARRIOR).toBe('warrior');
-      expect(LegacyEnemyType.PATROL).toBe('patrol');
-      expect(LegacyScreenState.TITLE).toBe('title');
-    });
-
-    it('分割前と分割後の定数が同一オブジェクトである', () => {
-      // barrel export 経由のオブジェクトは元の定義と同一であること
-      expect(BarrelTileType).toBe(TileType);
-      expect(BarrelDirection).toBe(Direction);
-      expect(BarrelPlayerClass).toBe(PlayerClass);
-      expect(BarrelEnemyType).toBe(EnemyType);
-      expect(BarrelScreenState).toBe(ScreenState);
     });
   });
 });

@@ -185,7 +185,7 @@ export const buildPlates = (state: CombatState, map?: StageMap): PlateModel[] =>
           suffix: 'の再点火',
           kind: 'progress',
         },
-        // useAshenRampartGame.ts の interactCell と同じ条件（cooldownLeft === 0）。
+        // use-ashen-rampart-game.ts の interactCell と同じ条件（cooldownLeft === 0）。
         // ここがずれると「今押せる」という合図が嘘をつく。
         { isReady: ember.cooldownLeft === 0 }
       )

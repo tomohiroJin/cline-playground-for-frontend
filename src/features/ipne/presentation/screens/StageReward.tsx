@@ -6,7 +6,7 @@ import styled from 'styled-components';
 import {
   Overlay,
 } from '../IpnePage.styles';
-import { StageRewardType } from '../../types';
+import { StageRewardType } from '../../domain/types/stage';
 import { STAGE_REWARD_CHOICES } from '../../domain/config/story';
 
 const RewardContainer = styled.div`

@@ -4,7 +4,7 @@
 
 ランダム生成迷路を探索するローグライクRPG。
 敵を倒し、アイテムを集め、ゴールを目指す。
-クラスシステム、レベルアップ、罠・壁ギミック、チュートリアルなど多彩な要素を搭載。
+クラスシステム、レベルアップ、罠・壁ギミックなど多彩な要素を搭載。
 レイヤードアーキテクチャ＆DDD 風設計で整理されたコード構成。
 
 ## ゲームシステム
@@ -63,127 +63,113 @@
 
 ### ファイル構成
 
-`types.ts` は Phase 1 で 9 つのドメイン別ファイル（`domain/types/`）に分割され、
-`types.ts` 自体は barrel re-export として後方互換性を維持しています。
+再エクスポートだけの窓口（`index.ts` など）は置かず、定義元のファイルを直接 import します。
 
 ```
 src/features/ipne/
-  index.ts                    # barrel export
-  types.ts                    # barrel re-export（domain/types/ への後方互換）
-  domain/                     # ドメイン層（ビジネスルール、外部依存なし）
-    types/                    # 型定義（9ファイルに分割）
-      world.ts                #   TileType, GameMap, Position, Direction, MazeConfig 等
-      player.ts               #   Player, PlayerClass, ClassConfig, PlayerStats 等
-      enemy.ts                #   Enemy, EnemyType, EnemyState
-      gimmicks.ts             #   Trap, TrapType, Wall, WallType 等
-      items.ts                #   Item, ItemType
-      stage.ts                #   StageNumber, StageConfig, StageRewardType 等
-      game-state.ts           #   GameState, ScreenState, CombatState, Rating 等
-      feedback.ts             #   FeedbackType, FeedbackEffect, TutorialState 等
-      audio.ts                #   AudioSettings, SoundEffectType, BgmType 等
-      index.ts                #   barrel export
-    entities/                 # エンティティ（純粋関数、IdGenerator DI）
-      player.ts               #   プレイヤー生成・状態変更
-      enemy.ts                #   敵生成・状態変更・ドロップ判定
-      trap.ts                 #   罠生成・状態変更
-      wall.ts                 #   壁生成・状態変更
-      item.ts                 #   アイテム生成
-    valueObjects/             # 値オブジェクト
-      playerClass.ts          #   職業設定（WARRIOR, THIEF）
-    services/                 # ドメインサービス
-      combatService.ts        #   戦闘判定・ダメージ計算
-      collisionService.ts     #   衝突判定
-      movementService.ts      #   移動ロジック
-      pathfinderService.ts    #   経路探索（A*）
-      mazeGenerator.ts        #   迷路生成（BSP法）
-      progressionService.ts   #   レベルアップ・能力値成長
-      goalService.ts          #   ゴール判定
-      endingService.ts        #   エンディング条件・評価計算
-      comboService.ts         #   コンボカウンター管理
-      mapService.ts           #   マップ管理
-      gimmickPlacement/       #   ギミック配置サービス
-    policies/                 # ドメインポリシー（Strategy パターン）
-      enemyAi/                #   敵AIポリシー（責務別に分割）
-        enemyAiFunctions.ts   #     barrel（後方互換の re-export のみ）
-        aiGeometry.ts         #     幾何計算・検知判定（calculateStep, 距離, detect/chase）
-        aiRandom.ts           #     乱数プロバイダ（不変・Math.random ベース）
-        enemyMovement.ts      #     移動エンジン（step/move, 突進, 巡回パス）
-        attackState.ts        #     攻撃可否・攻撃/ノックバック状態解決
-        behaviors/            #     敵タイプ別 AI（patrol/charge/ranged/flee を1ファイルずつ）
-        enemyOrchestrator.ts  #     全敵の一括更新・接触/攻撃ダメージ解決
-        policies.ts / EnemyAiPolicyRegistry.ts  # Strategy レジストリ
-    config/                   # ドメイン定数
-      stageConfig.ts          #   5ステージ設定データ
-      gameBalance.ts          #   全バランス定数（マジックナンバー集約）
-      story.ts                #   ストーリーデータ
-    ports/                    # ポート（依存性逆転用インターフェース）
-      IdGenerator.ts          #   ID 生成器
-      RandomProvider.ts       #   乱数プロバイダー
-      ClockProvider.ts        #   時計プロバイダー
-    contracts/                # DbC アサーション（require, ensure, invariant）
-    factories/                # 統一ファクトリ
-      entityFactory.ts        #   EntityFactory（enemy, trap, wall, item）
-  application/                # アプリケーション層（ユースケース）
+  manifest.ts                       # 登録情報（パス・題名・カード画像・ページの読み込み）
+  assets/                           # 画像・動画
+  domain/                           # ドメイン層（ビジネスルール、外部依存なし）
+    types/                          # 型と種別の定数
+      world.ts                      #   TileType, GameMap, Position, Direction, MazeConfig 等
+      player.ts                     #   Player, PlayerClass, PlayerStats 等
+      enemy.ts                      #   Enemy, EnemyType, EnemyState
+      gimmicks.ts                   #   Trap, TrapType, Wall, WallType 等
+      items.ts                      #   Item, ItemType
+      stage.ts                      #   StageNumber, StageConfig, StageRewardType 等
+      game-state.ts                 #   ScreenState, CombatState, Rating, GameRecord 等
+      feedback.ts                   #   TimerState, GameTimer
+      audio.ts                      #   AudioSettings, SoundEffectType, BgmType 等
+    entities/                       # 生成と状態変更（純粋関数。ID は IdGenerator から受け取る）
+      player.ts / enemy.ts / trap.ts / wall.ts / item.ts
+    value-objects/
+      player-class.ts               #   職業設定（WARRIOR, THIEF）
+    services/                       # ドメインサービス
+      combat-service.ts             #   戦闘判定・ダメージ計算
+      collision-service.ts          #   衝突判定
+      movement-service.ts           #   連続移動
+      geometry-service.ts           #   距離計算
+      pathfinder-service.ts         #   経路探索
+      maze-generator.ts             #   迷路生成（BSP法）
+      map-service.ts                #   マップの作成
+      progression-service.ts        #   レベルアップ・能力値成長・ステージ報酬
+      goal-service.ts               #   ゴール判定
+      ending-service.ts             #   クリアタイムの評価・ゲームオーバーの文
+      combo-service.ts              #   コンボカウンター
+      gimmick-placement/            #   罠と特殊壁の配置（候補の検出・採点・決定）
+    policies/enemy-ai/              # 敵AI（Strategy パターン）
+      ai-geometry.ts                #   方向計算・検知と追跡の判定
+      ai-random.ts                  #   乱数（Math.random ベース）
+      enemy-movement.ts             #   1歩の移動・突進
+      attack-state.ts               #   攻撃可否・攻撃/ノックバック状態の解決
+      behaviors/                    #   敵タイプ別の動き（patrol/charge/ranged/flee）
+      enemy-ai-policy-registry.ts   #   種類から動きを選ぶ登録簿
+      policies.ts / types.ts        #   登録簿の中身と型
+      enemy-orchestrator.ts         #   全敵の一括更新・接触/攻撃ダメージの解決
+    config/
+      stage-config.ts               #   5ステージの設定
+      game-balance.ts               #   バランス定数
+      story.ts                      #   ストーリー・エピローグ・報酬の選択肢
+    ports/                          # 依存を差し替えるためのインターフェース
+      id-generator.ts / random-provider.ts / clock-provider.ts
+    contracts/
+      assertions.ts                 #   DbC のアサーション（require, ensure, invariant 等）
+  application/                      # アプリケーション層
     engine/
-      tickGameState.ts        #   ゲームティック（オーケストレーター）
-    usecases/
-      resolvePlayerDamage.ts  #   ダメージ解決
-      resolveItemPickupEffects.ts # アイテム取得効果
-      resolveKnockback.ts     #   ノックバック処理
-      resolveTraps.ts         #   罠トリガー処理
-      resolveRegen.ts         #   リジェネ処理
-      resolveEnemyUpdates.ts  #   敵更新・死亡フィルタ
-      enemySpawner.ts         #   敵スポーン
-      autoMapping.ts          #   オートマッピング
+      tick-game-state.ts            #   1回分のゲーム更新（下の use-cases を順に呼ぶ）
+    use-cases/
+      resolve-player-damage.ts      #   ダメージ解決
+      resolve-item-pickup-effects.ts #  アイテム取得効果
+      resolve-knockback.ts          #   ノックバック
+      resolve-traps.ts              #   罠の発動
+      resolve-regen.ts              #   HP 自動回復
+      resolve-enemy-updates.ts      #   敵更新・死亡した敵の除去
+      enemy-spawner.ts              #   敵の配置
+      auto-mapping.ts               #   オートマップ
     services/
-      timerService.ts         #   ゲームタイマー
-  infrastructure/             # インフラ層（外部依存の実装）
-    browser/                  #   ブラウザ環境
-    clock/                    #   ClockProvider 実装
-    random/                   #   RandomProvider 実装
-    storage/                  #   StorageProvider / recordStorage
-    id/                       #   SequentialIdGenerator 実装
-    debug/                    #   デバッグサービス
-  presentation/               # プレゼンテーション層（React UI）
+      timer-service.ts              #   ゲームタイマー
+  infrastructure/                   # インフラ層（外部依存の実装）
+    audio/                          #   音声
+      bgm.ts                        #     BGM
+      sound-effect.ts               #     効果音
+      audio-context.ts              #     AudioContext の管理
+      audio-settings.ts             #     音量・ミュートの設定と保存
+    browser/browser-env-provider.ts #   ブラウザ環境
+    clock/clock-provider.ts         #   ClockProvider の実装
+    random/random-provider.ts       #   RandomProvider の実装
+    id/sequential-id-generator.ts   #   IdGenerator の実装
+    storage/                        #   localStorage の抽象と、クリア記録の保存
+    debug/debug-service.ts          #   デバッグ表示
+  presentation/                     # プレゼンテーション層（React UI）
+    IpnePage.tsx                    #   ページ（manifest から読み込まれる入口）
+    IpnePage.styles.ts              #   スタイルコンポーネント
+    config.ts                       #   スプライトの大きさ
     hooks/
-      useGameState.ts         #   統合 Facade フック
-      useGameSetup.ts         #   マップ生成・初期化
-      useScreenTransition.ts  #   画面遷移ハンドラー
-      useStageManagement.ts   #   ステージ進行・報酬・引き継ぎ
-      useGameAudio.ts         #   BGM/SE管理
-      useGameLoop.ts          #   ゲームループ
-      useEffectDispatcher.ts  #   エフェクトディスパッチ
+      use-game-state.ts             #   画面全体の状態をまとめるフック
+      use-game-setup.ts             #   マップ生成・初期化
+      use-screen-transition.ts      #   画面遷移
+      use-stage-management.ts       #   ステージ進行・報酬・引き継ぎ
+      use-game-audio.ts             #   BGM の切り替え・音声設定
+      use-game-loop.ts              #   ゲームループ
+      use-effect-dispatcher.ts      #   更新結果を音・表示へ振り分ける
     screens/
-      Game.tsx                #   メインゲーム画面
-      GameCanvas.tsx          #   Canvas 描画
-      GameHUD.tsx             #   HUD 表示
-      GameControls.tsx        #   入力操作（モバイル十字キー含む）
-      GameModals.tsx          #   モーダル（レベルアップ選択等）
-      Title.tsx               #   タイトル画面
-      Prologue.tsx            #   プロローグ画面
-      Clear.tsx               #   クリア画面
-    effects/                  #   エフェクトシステム
+      Title.tsx / Prologue.tsx      #   タイトル・プロローグ
+      Game.tsx                      #   メインゲーム画面
+      GameCanvas.tsx / GameHUD.tsx / GameControls.tsx / GameModals.tsx
+      StageClear.tsx / StageStory.tsx / StageReward.tsx  # ステージの合間
+      FinalClear.tsx / Clear.tsx    #   最終クリア・ゲームオーバー
+      use-game-render.ts            #   Canvas 描画の呼び出し
+      render/                       #   Canvas 描画（地形・敵・プレイヤー・重ね表示）
+    sprites/                        #   ドット絵と描画
+    effects/                        #   エフェクトシステム（後述）
     services/
-      tutorialService.ts      #   チュートリアル
-      feedbackService.ts      #   フィードバック
-      viewportService.ts      #   ビューポート
+      viewport-service.ts           #   ビューポート・タイルの大きさ
+      story-images.ts / ending-asset-provider.ts  # 画像・動画の選択
     state/
-      useSyncedState.ts       #   同期状態管理
-  audio/                      # 音声モジュール
-    bgm.ts                    #   BGM管理
-    soundEffect.ts            #   効果音
-    audioContext.ts            #   AudioContext 管理
-    audioSettings.ts          #   オーディオ設定
-  shared/                     # 共有モジュール（公開API用再エクスポート）
-  __tests__/                  # テスト
-    builders/                 #   テストデータビルダー
-    fixtures/                 #   テストフィクスチャ
-    helpers/                  #   テストヘルパー（SeededRandomProvider 等）
-    integration/              #   統合テスト
-    scenarios/                #   決定的シナリオテスト
-    mocks/                    #   テスト用モック
-src/features/ipne/presentation/IpnePage.tsx        # ページコンポーネント（薄いラッパー）
-src/features/ipne/presentation/IpnePage.styles.ts  # スタイルコンポーネント
+      use-synced-state.ts           #   state と ref の同期
+  __tests__/                        # テスト（対象の隣に置いたものもある）
+    builders/ helpers/ mocks/       #   テストデータ・補助・差し替え用の実装
+    integration/ scenarios/         #   統合テスト・決定的シナリオ
 ```
 
 ### エフェクトシステム
@@ -192,20 +178,24 @@ src/features/ipne/presentation/IpnePage.styles.ts  # スタイルコンポーネ
 
 ```
 presentation/effects/
-  effectTypes.ts         # エフェクト型定義
-  effectManager.ts       # エフェクト統合管理（パーティクル上限200個）
-  particleSystem.ts      # パーティクル生成・更新・描画基盤
-  floatingText.ts        # ダメージ数値等のフローティングテキスト（上限30個）
-  hitEffectScaling.ts    # レベル連動ヒットエフェクトスケーリング
-  enemyDeath.ts          # 敵撃破アニメーション（3フェーズ300ms）
-  deathEffect.ts         # プレイヤー死亡アニメーション（3フェーズ1500ms）
-  bossEffects.ts         # ボス戦演出（WARNING、HP残量オーラ、撃破演出）
+  effect-types.ts        # エフェクト型定義
+  effect-manager.ts      # エフェクト統合管理（パーティクル上限200個）
+  particle-system.ts     # パーティクル生成・更新・描画基盤
+  floating-text.ts       # ダメージ数値等のフローティングテキスト（上限30個）
+  hit-effect-scaling.ts  # レベル連動ヒットエフェクトスケーリング
+  enemy-death.ts         # 敵撃破アニメーション（3フェーズ300ms）
+  death-effect.ts        # プレイヤー死亡アニメーション（3フェーズ1500ms）
+  boss-effects.ts        # ボス戦演出（WARNING、HP残量オーラ）
   aura.ts                # パワーオーラシステム（レベル連動5段階）
-  weaponEffect.ts        # 武器エフェクト（攻撃力連動4段階）
-  stageVisual.ts         # ステージ報酬ビジュアルエフェクト
-  screenTransition.ts    # 画面遷移演出（フェードイン、暗転）
-  itemFeedback.ts        # アイテム取得フィードバック
-  colorUtils.ts          # 色操作ユーティリティ
+  weapon-effect.ts       # 武器エフェクト（攻撃力連動4段階）
+  stage-visual.ts        # ステージ報酬ビジュアルエフェクト
+  screen-transition.ts   # 画面遷移演出（フェードイン、暗転）
+  item-feedback.ts       # アイテム取得フィードバック
+  color-utils.ts         # 色操作ユーティリティ
+  effect-factories.ts    # 種別ごとのエフェクト生成
+  shake.ts               # 画面シェイク
+  hit-stop.ts            # ヒットストップ
+  ambient-light.ts       # 環境光・ヴィネット
 ```
 
 #### コンボシステム
@@ -233,7 +223,7 @@ presentation/effects/
 ### 状態管理
 
 - React Hooks（`useState`, `useRef`, `useCallback`, `useEffect`）
-- カスタムフック（`useGameLoop`, `useGameState`, `useSyncedState`）でプレゼンテーション層を分離
+- カスタムフック（`useGameLoop`・`useGameState`・`useSyncedState` など）でプレゼンテーション層を分離
 
 ### 使用技術
 
@@ -244,4 +234,4 @@ presentation/effects/
 - **5ステージ進行**: 段階的な難易度上昇、ステージ別ビジュアル、ステージクリア報酬
 - **成長システム**: 撃破数ベースのレベルアップ（最大Lv22）、5種能力選択、HP自動回復
 - **オートマップ**: 探索済みエリアの自動記録
-- **チュートリアルシステム**: 段階的なゲーム説明
+- **ヘルプ**: ゲーム中に操作方法を表示

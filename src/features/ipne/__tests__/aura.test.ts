@@ -3,14 +3,14 @@
  *
  * プレイヤーのレベルに応じてオーラのティアと描画設定が変化することを検証する。
  */
-import { PlayerClass } from '../types';
+import { PlayerClass } from '../domain/types/player';
 import {
   AuraTier,
   getAuraTier,
   getAuraConfig,
   drawPlayerAura,
 } from '../presentation/effects/aura';
-import { createMockCanvasContext } from './testUtils';
+import { createMockCanvasContext } from './test-utils';
 
 describe('パワーオーラシステム', () => {
   describe('getAuraTier', () => {

@@ -6,21 +6,9 @@
 /** ゲームバランス定数 */
 export const GAME_BALANCE = {
   player: {
-    ROTATION_SPEED: 0.003,
     MOVE_SPEED: 0.0024,
-    COLLISION_RADIUS: 0.2,
-    SPRINT_MULTIPLIER: 1.5,
     /** ストレイフ（横移動）の前進速度に対する倍率 */
     STRAFE_SPEED_MULTIPLIER: 0.8,
-  },
-  hiding: {
-    ENERGY_DRAIN_RATE: 0.02,
-    ENERGY_RECHARGE_RATE: 0.016,
-    MIN_ENERGY_TO_HIDE: 5,
-  },
-  stamina: {
-    DRAIN_RATE: 0.022,
-    RECHARGE_RATE: 0.014,
   },
   collision: {
     /** アイテム取得距離 */
@@ -38,8 +26,6 @@ export const GAME_BALANCE = {
     ENEMY_KNOCKBACK_DISTANCE: 2.5,
   },
   enemy: {
-    /** 敵の最小スポーン距離 */
-    MIN_SPAWN_DISTANCE: 10,
     /** BFS パス再計算間隔（ms） */
     PATH_RECALC_INTERVAL: 500,
     /** テレポートクールダウン（ms） */
@@ -76,16 +62,12 @@ export const GAME_BALANCE = {
     KEY_BASE_SCORE: 100,
     /** 勝利ボーナス */
     VICTORY_BONUS: 500,
-    /** ダメージペナルティ */
-    DAMAGE_PENALTY: 50,
     /** ライフ満タン時の回復薬ボーナス */
     HEAL_FULL_BONUS: 50,
     /** コンボ時間窓（ms） */
     COMBO_TIME_WINDOW: 10000,
   },
   timing: {
-    /** 無敵時間（ms） */
-    INVINCIBILITY_DURATION: 2500,
     /** メッセージ表示時間（ms） */
     MESSAGE_DURATION: 2000,
     /** 加速ブースト持続時間（ms） */
@@ -96,8 +78,6 @@ export const GAME_BALANCE = {
     DAMAGE_MESSAGE_DURATION: 1500,
   },
   items: {
-    /** 地図公開範囲 */
-    MAP_REVEAL_RADIUS: 10,
     /** 地図取得後に敵位置をミニマップへ表示する時間（ms） */
     ENEMY_REVEAL_DURATION: 5000,
   },

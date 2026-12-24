@@ -66,32 +66,6 @@ export const TitleContainer = styled.div`
   text-align: center;
 `;
 
-export const TitleMain = styled.h1`
-  font-size: 2rem;
-  font-weight: bold;
-  margin-bottom: 0.5rem;
-  letter-spacing: 0.1em;
-  background: linear-gradient(to right, #667eea, #764ba2);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 40px rgba(102, 126, 234, 0.5);
-
-  @media (min-width: 480px) {
-    font-size: 3rem;
-  }
-
-  @media (min-width: 768px) {
-    font-size: 4rem;
-  }
-`;
-
-export const TitleSub = styled.p`
-  color: #9ca3af;
-  font-size: 1rem;
-  margin-bottom: 2rem;
-`;
-
 export const StartButton = styled.button`
   padding: 1rem 2.5rem;
   font-size: 1.125rem;
@@ -188,28 +162,6 @@ export const ControlsContainer = styled.div`
   z-index: 10;
   padding: 0 1rem;
   flex-shrink: 0;
-`;
-
-export const ControlButton = styled.button<{ $position: 'left' | 'right' | 'up' | 'down' }>`
-  width: 4rem;
-  height: 4rem;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  color: white;
-  font-size: 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  user-select: none;
-  touch-action: none;
-  transition: all 0.1s;
-
-  &:active {
-    background: rgba(255, 255, 255, 0.3);
-    transform: scale(0.95);
-  }
 `;
 
 export const DPadContainer = styled.div`
@@ -321,36 +273,6 @@ export const DamageOverlay = styled.div<{ $visible: boolean }>`
   pointer-events: none;
   transition: opacity 0.15s ease;
   z-index: 15;
-`;
-
-// クリア画面
-export const ClearContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-`;
-
-export const ClearTitle = styled.h2`
-  font-size: 2.5rem;
-  font-weight: bold;
-  color: #fbbf24;
-  margin-bottom: 1rem;
-  text-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
-`;
-
-export const ClearMessage = styled.p`
-  color: #e5e7eb;
-  font-size: 1.125rem;
-  margin-bottom: 2rem;
-`;
-
-// ゲームオーバー画面
-export const GameOverContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
 `;
 
 export const GameOverTitle = styled.h2`
@@ -531,11 +453,6 @@ export const ClassCard = styled.button<{ $selected?: boolean; $classType: 'warri
         ? 'rgba(220, 38, 38, 0.25)'
         : 'rgba(34, 197, 94, 0.25)'};
   }
-`;
-
-export const ClassIcon = styled.div<{ $classType: 'warrior' | 'thief' }>`
-  font-size: 3rem;
-  margin-bottom: 0.5rem;
 `;
 
 export const ClassName = styled.div`
@@ -975,75 +892,6 @@ export const VideoPlayButton = styled.button`
 
   &:active {
     transform: scale(0.98);
-  }
-`;
-
-// ===== MVP4: チュートリアル表示 =====
-
-export const TutorialOverlay = styled.div`
-  position: absolute;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.85);
-  border: 1px solid rgba(102, 126, 234, 0.5);
-  border-radius: 0.75rem;
-  padding: 1rem 1.5rem;
-  max-width: 400px;
-  z-index: 30;
-  animation: ${fadeIn} 0.3s ease-out;
-`;
-
-export const TutorialTitle = styled.h4`
-  font-size: 1rem;
-  font-weight: bold;
-  color: #667eea;
-  margin-bottom: 0.5rem;
-`;
-
-export const TutorialText = styled.p`
-  color: #e5e7eb;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  margin-bottom: 0.75rem;
-`;
-
-export const TutorialActions = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-`;
-
-export const TutorialProgress = styled.span`
-  color: #6b7280;
-  font-size: 0.75rem;
-`;
-
-export const TutorialButton = styled.button`
-  padding: 0.5rem 1rem;
-  background: rgba(102, 126, 234, 0.3);
-  border: 1px solid rgba(102, 126, 234, 0.5);
-  border-radius: 0.375rem;
-  color: white;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s;
-
-  &:hover {
-    background: rgba(102, 126, 234, 0.5);
-  }
-`;
-
-export const TutorialSkipButton = styled.button`
-  padding: 0.25rem 0.5rem;
-  background: transparent;
-  border: none;
-  color: #6b7280;
-  font-size: 0.75rem;
-  cursor: pointer;
-
-  &:hover {
-    color: #9ca3af;
   }
 `;
 

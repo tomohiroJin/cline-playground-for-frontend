@@ -1,5 +1,5 @@
-import type { RuntimeStageConfig, StageConfig, ModDef } from '../types';
-import { STG } from '../constants/game-config';
+import type { RuntimeStageConfig, StageConfig, ModDef } from './types';
+import { STG } from './game-config';
 
 /**
  * ステージクリア判定
