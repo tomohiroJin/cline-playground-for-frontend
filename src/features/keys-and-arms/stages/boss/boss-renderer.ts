@@ -3,7 +3,7 @@
  * 背景、アリーナ、シーン（顔/台座/プレイヤー/HUD/勝利演出）を組み立てる。
  */
 
-import type { EngineContext } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
 import { createBossArenaRenderer } from './boss-arena-renderer';
 import { createBossSceneRenderer } from './boss-scene-renderer';
 

@@ -1,8 +1,6 @@
-import {
-  createInMemoryStorageRepository,
-  createLocalStorageRepository,
-} from '../../infrastructure/storage-repository';
-import type { GameStorageRepository } from '../../infrastructure/storage-repository';
+import { createInMemoryStorageRepository } from '../helpers/in-memory-storage-repository';
+import { createLocalStorageRepository } from '../../infrastructure/storage-repository';
+import type { GameStorageRepository } from '../../types/storage-port';
 
 describe('InMemoryStorageRepository', () => {
   let repo: GameStorageRepository;

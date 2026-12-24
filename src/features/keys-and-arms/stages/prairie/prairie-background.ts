@@ -3,10 +3,11 @@
  * 山、城、雲、花、草、レーンの描画を担当する。
  */
 
-import { W, ON, GRS_LY, GRS_EX } from '../../constants';
+import { W, GRS_LY, GRS_EX } from '../../constants';
+import { ON } from '../../palette';
 import { TAU } from '../../core/math';
 
-import type { EngineContext } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
 
 /**
  * 草原背景描画ファクトリ

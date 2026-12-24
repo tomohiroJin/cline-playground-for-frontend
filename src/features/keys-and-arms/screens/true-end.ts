@@ -3,9 +3,11 @@
  * engine.ts から抽出したトゥルーエンド描画ロジック。
  */
 
-import { W, H, BG, ON, K_R, KEY_D } from '../constants';
+import { W, H } from '../constants';
+import { BG, ON } from '../palette';
+import { K_R, KEY_D } from '../sprites';
 import { createInputHelpers } from '../core/input';
-import type { EngineContext } from '../types';
+import type { EngineContext } from '../types/engine-context';
 
 /**
  * トゥルーエンド画面ファクトリ

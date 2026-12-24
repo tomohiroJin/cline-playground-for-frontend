@@ -6,7 +6,7 @@
  * ハイスコアは StorageRepository 経由で注入される。
  */
 
-import type { GameState } from '../types';
+import type { GameState } from '../types/game-state';
 import { createInitialCaveState } from './initial-cave-state';
 import { createInitialPrairieState } from './initial-prairie-state';
 import { createInitialBossState } from './initial-boss-state';

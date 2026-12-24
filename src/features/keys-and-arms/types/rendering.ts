@@ -1,7 +1,7 @@
 /**
  * KEYS & ARMS — 描画 API の型定義
  */
-import type { SpriteData } from './constants';
+import type { SpriteData } from './sprite';
 
 /** 描画 API インターフェース（createRendering の戻り値型） */
 export interface DrawingAPI {

@@ -3,7 +3,8 @@
  * 背景描画・ロジック・レンダラーを組み立て、Stage インターフェースを返す。
  */
 
-import type { EngineContext, Stage } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
+import type { Stage } from '../../types/stage-port';
 import { createCaveBackground } from './cave-background';
 import { createCaveLogic } from './cave-logic';
 import { createCaveRenderer } from './cave-renderer';

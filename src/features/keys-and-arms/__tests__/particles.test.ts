@@ -2,7 +2,8 @@
  * KEYS & ARMS — パーティクル・ポップアップテスト
  */
 import { createParticles } from '../core/particles';
-import type { ParticlesModule, ParticlePool } from '../types';
+import type { ParticlesModule } from '../types/particles-port';
+import type { ParticlePool } from '../types/particles';
 import { createMockDrawingAPI } from './helpers/mock-factories';
 
 describe('Particles', () => {

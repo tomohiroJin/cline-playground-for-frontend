@@ -2,9 +2,10 @@
  * KEYS & ARMS — Canvas描画ユーティリティ
  * LCD風描画ヘルパー関数群。
  */
-import { ON, BG, GH } from '../constants';
+import { ON, BG, GH } from '../palette';
 import { TAU } from './math';
-import type { DrawingAPI, SpriteData } from '../types';
+import type { DrawingAPI } from '../types/rendering';
+import type { SpriteData } from '../types/sprite';
 
 /**
  * 描画ヘルパーモジュールを生成する

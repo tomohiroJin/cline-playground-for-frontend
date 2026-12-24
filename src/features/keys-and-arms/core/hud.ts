@@ -1,14 +1,15 @@
 /**
  * KEYS & ARMS — HUD描画・トランジション
  */
-import { W, H, ON, TRANSITION_TOTAL, TRANSITION_MID, BEAT_PULSE_DURATION, HURT_FLASH_DURATION, SHAKE_DURATION } from '../constants';
-import { Difficulty } from '../difficulty';
+import { W, H, TRANSITION_TOTAL, TRANSITION_MID, BEAT_PULSE_DURATION } from '../constants';
+import { ON } from '../palette';
 import type { DrawingAPI } from '../types/rendering';
 import type { GameState } from '../types/game-state';
 import type { AudioModule } from '../types/audio';
 import type { HUDModule } from '../types/hud';
-import type { GameStorageRepository } from '../infrastructure/storage-repository';
+import type { GameStorageRepository } from '../types/storage-port';
 import { advanceTransition } from './transition';
+import { createGameFlow } from './game-flow';
 
 /**
  * HUD・トランジションモジュールを生成する
@@ -19,41 +20,8 @@ import { advanceTransition } from './transition';
  */
 export function createHUD(draw: DrawingAPI, G: GameState, audio: AudioModule, storage: GameStorageRepository): HUDModule {
   const { $, onFill, R, txt, txtC, iHeart, withAlpha } = draw;
-  const { tn } = audio;
-
-  /** ビート長（現在のループの） */
-  function BL(): number { return Difficulty.beatLength(G.loop); }
-
-  /** 2ビート分の持続時間 */
-  function twoBeatDuration(): number { return BL() * 2; }
-
-  /** ダメージ処理 */
-  function doHurt(): void {
-    G.hp--;
-    G.noDmg = false;
-    G.hurtFlash = HURT_FLASH_DURATION;
-    G.shakeT = SHAKE_DURATION;
-    audio.S.hit();
-    if (G.hp <= 0) {
-      G.state = 'over';
-      audio.S.over();
-      if (G.score > G.hi) { G.hi = G.score; storage.setHighScore(G.hi); }
-    }
-  }
-
-  /** ビート進行 */
-  function doBeat(): boolean {
-    G.beatCtr++;
-    if (G.beatCtr >= BL()) {
-      G.beatCtr = 0;
-      G.beatNum++;
-      audio.S.tick();
-      audio.bgmTick();
-      G.beatPulse = BEAT_PULSE_DURATION;
-      return true;
-    }
-    return false;
-  }
+  const flow = createGameFlow(G, audio, storage);
+  const { BL } = flow;
 
   /** HUD描画 */
   function drawHUD(): void {
@@ -92,12 +60,6 @@ export function createHUD(draw: DrawingAPI, G: GameState, audio: AudioModule, st
     }
   }
 
-  /** トランジション開始 */
-  function transTo(t: string, fn: (() => void) | undefined, sub?: string): void {
-    G.transition = { t: TRANSITION_TOTAL, txt: t, fn, sub: sub || '' }; G.bgmBeat = 0;
-    if (tn) tn(200, .15, 'triangle', .03);
-  }
-
   /** トランジション描画 */
   function drawTrans(): boolean {
     if (G.transition.t <= 0) return false;
@@ -123,5 +85,5 @@ export function createHUD(draw: DrawingAPI, G: GameState, audio: AudioModule, st
     return true;
   }
 
-  return { BL, twoBeatDuration, doHurt, doBeat, drawHUD, transTo, drawTrans };
+  return { ...flow, drawHUD, drawTrans };
 }

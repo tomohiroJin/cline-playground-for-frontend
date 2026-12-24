@@ -3,17 +3,19 @@
  * engine.ts から抽出したタイトル描画・ゲーム開始ロジック。
  */
 
-import { W, H, ON, K_R, BAT_FU, BAT_FD, MIM_O, SPIDER, KEY_D } from '../constants';
-import type { EngineContext } from '../types';
+import { W, H } from '../constants';
+import { ON } from '../palette';
+import { K_R, BAT_FU, BAT_FD, MIM_O, SPIDER, KEY_D } from '../sprites';
+import { createStartGame } from '../core/start-game';
+import type { EngineContext } from '../types/engine-context';
 
 /**
  * タイトル画面ファクトリ
  * @param ctx ゲームコンテキスト（状態・描画・音声・パーティクル・HUD）
  */
 export function createTitleScreen(ctx: EngineContext) {
-  const { G, draw, hud, nav } = ctx;
+  const { G, draw } = ctx;
   const { $, circle, onFill, txt, txtC, px, iSlime, iBoss, iGem } = draw;
-  const { transTo } = hud;
   // タイトル画面は engine.ts 側で入力を処理するため入力ヘルパー不要
 
   /** タイトル画面描画 */
@@ -74,11 +76,5 @@ export function createTitleScreen(ctx: EngineContext) {
     if (G.cheatBuf.endsWith('jin')) { $.globalAlpha = .4; txtC('\u2014 GOD MODE \u2014', W / 2, 326, 5); $.globalAlpha = 1; }
   }
 
-  /** ゲーム開始 */
-  function startGame() {
-    const cheat = G.cheatBuf.endsWith('jin'); G.cheatBuf = '';
-    G.loop = 1; G.score = 0; G.dispScore = 0; G.hp = cheat ? 20 : 3; G.maxHp = cheat ? 20 : 3; G.noDmg = true; G.hurtFlash = 0; G.bgmBeat = 0; transTo('CAVE', nav.cave, 'FIND 3 KEYS');
-  }
-
-  return { draw: drawTitle, startGame };
+  return { draw: drawTitle, startGame: createStartGame(ctx) };
 }

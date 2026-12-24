@@ -1,14 +1,10 @@
 /**
  * KEYS & ARMS — HUD API の型定義
  */
+import type { GameFlow } from '../core/game-flow';
 
 /** HUD モジュール（createHUD の戻り値型） */
-export interface HUDModule {
-  BL(): number;
-  twoBeatDuration(): number;
-  doHurt(): void;
-  doBeat(): boolean;
+export interface HUDModule extends GameFlow {
   drawHUD(): void;
-  transTo(text: string, fn: (() => void) | undefined, sub?: string): void;
   drawTrans(): boolean;
 }

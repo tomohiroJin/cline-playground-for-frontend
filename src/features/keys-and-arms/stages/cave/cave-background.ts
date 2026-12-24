@@ -3,16 +3,13 @@
  * 洞窟の静的/準静的な背景要素（レイアウト、鍾乳石、松明、水滴、装飾等）を描画する。
  */
 
-import {
-  L1T, L1B, L2T, L2B, L3T, L3B, SHL, SHR,
-  KY1, POS,
-  W, H, BG, ON, RK,
-  RAT
-} from '../../constants';
+import { L1T, L1B, L2T, L2B, L3T, L3B, SHL, SHR, KY1, POS, W, H } from '../../constants';
+import { BG, ON, RK } from '../../palette';
+import { RAT } from '../../sprites';
 
 import { rng, rngSpread, TAU } from '../../core/math';
 
-import type { EngineContext } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
 
 /**
  * 洞窟背景描画ファクトリ

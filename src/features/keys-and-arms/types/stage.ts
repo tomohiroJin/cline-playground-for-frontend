@@ -1,5 +1,5 @@
 /**
- * KEYS & ARMS — ステージ共通インターフェース・ステージ状態型
+ * KEYS & ARMS — ステージ状態の型定義
  */
 
 import type {
@@ -12,13 +12,6 @@ import type {
   KeySparkParticle,
   DripParticle,
 } from './particles';
-
-/** ステージ共通インターフェース */
-export interface Stage {
-  init(): void;
-  update(newBeat: boolean): void;
-  draw(): void;
-}
 
 /** 洞窟ステージ状態 */
 export interface CaveState {

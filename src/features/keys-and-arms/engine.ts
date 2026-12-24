@@ -1,7 +1,9 @@
 /** KEYS & ARMS — ゲームエンジン（オーケストレータ） */
 
-import type { EngineContext, StageNavigator } from './types';
-import { W, H, BG, TICK_MS } from './constants';
+import type { EngineContext } from './types/engine-context';
+import type { StageNavigator } from './types/stage-navigator';
+import { W, H, TICK_MS } from './constants';
+import { BG } from './palette';
 import { createRendering } from './core/rendering';
 import { createAudio } from './core/audio';
 import { createParticles } from './core/particles';

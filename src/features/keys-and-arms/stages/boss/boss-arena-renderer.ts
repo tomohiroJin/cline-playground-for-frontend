@@ -3,13 +3,11 @@
  * 環境装飾、リングパス、移動プレビュー、デンジャーゾーン、腕の描画を担当。
  */
 
-import {
-  W, H, ON,
-  BOS_CX, BOS_CY, BOS_R, SAFE_X, SAFE_Y, PED_ANG, PED_POS,
-  K_F,
-} from '../../constants';
+import { W, H, BOS_CX, BOS_CY, BOS_R, SAFE_X, SAFE_Y, PED_ANG, PED_POS } from '../../constants';
+import { ON } from '../../palette';
+import { K_F } from '../../sprites';
 import { TAU } from '../../core/math';
-import type { EngineContext } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
 import { playerXY } from './boss-helpers';
 
 /**

@@ -5,7 +5,7 @@
  * 実際のステージ突入時には cavInit が全フィールドを上書きするため、
  * ここでは loop 非依存・RNG 非使用の不活性な既定値を返す。
  */
-import type { CaveState } from '../types';
+import type { CaveState } from '../types/stage';
 
 /** 洞窟ステージの不活性な初期状態を生成する（全フィールド定義済み） */
 export function createInitialCaveState(): CaveState {

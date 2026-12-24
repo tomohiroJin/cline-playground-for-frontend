@@ -4,24 +4,22 @@
  */
 
 import {
-  TICK_RATE, BOS_CX, BOS_CY, PED_POS,
-  assert,
-  BOSS_VICTORY_TIMER, BOSS_ARM_COUNT, ARM_MAX_STAGE,
-  PARTICLE_COUNTER, PARTICLE_STEAL, PARTICLE_SHIELD_BREAK,
+  TICK_RATE, BOS_CX, BOS_CY, PED_POS, BOSS_VICTORY_TIMER, BOSS_ARM_COUNT, ARM_MAX_STAGE, PARTICLE_COUNTER, PARTICLE_STEAL, PARTICLE_SHIELD_BREAK,
 } from '../../constants';
+import { assert } from '../../assert';
 
 import { rng, rngInt, shuffle } from '../../core/math';
 import { createInputHelpers } from '../../core/input';
 import { Difficulty } from '../../difficulty';
 
-import type { EngineContext } from '../../types';
+import type { StageLogicContext } from '../../types/stage-logic-context';
 
 /**
  * ボスロジックファクトリ
  * @param ctx ゲームコンテキスト
  * @returns bosInit, bosUpdate 関数
  */
-export function createBossLogic(ctx: EngineContext) {
+export function createBossLogic(ctx: StageLogicContext) {
   const { G, audio, particles, hud, nav } = ctx;
   const { S } = audio;
   const { Particles, Popups } = particles;

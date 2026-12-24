@@ -2,7 +2,8 @@
  * KEYS & ARMS — オーディオモジュール
  * Web Audio API によるサウンドエフェクト・BGM
  */
-import type { GameState, AudioModule, SoundEffects } from '../types';
+import type { GameState } from '../types/game-state';
+import type { AudioModule, SoundEffects } from '../types/audio';
 import { HIT_STOP } from '../constants';
 
 /**

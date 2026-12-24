@@ -3,14 +3,12 @@
  * ボス顔、台座、セーフゾーン、プレイヤー、HUD、勝利演出の描画を担当。
  */
 
-import {
-  W, H, BG, GH, ON,
-  BOS_CX, BOS_CY, SAFE_X, SAFE_Y, PED_POS,
-  K_RW, K_F,
-} from '../../constants';
+import { W, H, BOS_CX, BOS_CY, SAFE_X, SAFE_Y, PED_POS } from '../../constants';
+import { BG, GH, ON } from '../../palette';
+import { K_RW, K_F } from '../../sprites';
 import { TAU } from '../../core/math';
 import { Difficulty } from '../../difficulty';
-import type { EngineContext } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
 import { playerXY } from './boss-helpers';
 
 /**

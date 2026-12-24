@@ -3,19 +3,21 @@
  * 草原ステージの初期化と状態更新（ゲームロジック）を担当する。
  */
 
-import { W, GRS_LY, GRS_EX, assert, VICTORY_TIMER, SHIELD_KILL_INTERVAL } from '../../constants';
+import { W, GRS_LY, GRS_EX, VICTORY_TIMER, SHIELD_KILL_INTERVAL } from '../../constants';
+import { assert } from '../../assert';
 import { createInputHelpers } from '../../core/input';
 import { TAU, rng, rngInt } from '../../core/math';
 import { Difficulty } from '../../difficulty';
 
-import type { EngineContext, PrairieState } from '../../types';
+import type { StageLogicContext } from '../../types/stage-logic-context';
+import type { PrairieState } from '../../types/stage';
 
 /**
  * 草原ロジックファクトリ
  * @param ctx ゲームコンテキスト
  * @returns grsInit, grsUpdate 関数
  */
-export function createPrairieLogic(ctx: EngineContext) {
+export function createPrairieLogic(ctx: StageLogicContext) {
   const { G, audio, particles, hud, nav } = ctx;
   const { S } = audio;
   const { Particles, Popups } = particles;

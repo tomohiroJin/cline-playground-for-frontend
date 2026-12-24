@@ -4,12 +4,12 @@
  * engine.ts と test-engine.ts の両方から共有利用する。
  * 描画は含まない（render は engine 側に残る）。
  */
-import type { GameState } from '../types';
-import type { HUDModule } from '../types/hud';
+import type { GameState } from '../types/game-state';
+import type { GameFlow } from './game-flow';
 import type { AudioModule } from '../types/audio';
 import type { StageNavigator } from '../types/stage-navigator';
-import type { Stage } from '../types/stage';
-import type { GameStorageRepository } from '../infrastructure/storage-repository';
+import type { Stage } from '../types/stage-port';
+import type { GameStorageRepository } from '../types/storage-port';
 import { isActionKey } from './input';
 
 /** gameTick が必要とする依存の束 */
@@ -18,7 +18,7 @@ export interface GameTickDeps {
   J: (key: string) => boolean;
   clearJustPressed: () => void;
   jAct: () => boolean;
-  hud: HUDModule;
+  hud: GameFlow;
   audio: AudioModule;
   nav: StageNavigator;
   cave: Stage;

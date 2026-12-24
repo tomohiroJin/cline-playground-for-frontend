@@ -3,7 +3,8 @@
  * 背景描画・ロジック・レンダラーを組み立て、Stage インターフェースを返す。
  */
 
-import type { EngineContext, Stage } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
+import type { Stage } from '../../types/stage-port';
 import { createBossBackground } from './boss-background';
 import { createBossLogic } from './boss-logic';
 import { createBossRenderer } from './boss-renderer';

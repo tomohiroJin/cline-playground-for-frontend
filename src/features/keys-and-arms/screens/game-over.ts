@@ -3,10 +3,12 @@
  * engine.ts から抽出したゲームオーバー描画ロジック。
  */
 
-import { W, ON, K_HU } from '../constants';
+import { W } from '../constants';
+import { ON } from '../palette';
+import { K_HU } from '../sprites';
 import { TAU } from '../core/math';
 import { createInputHelpers } from '../core/input';
-import type { EngineContext } from '../types';
+import type { EngineContext } from '../types/engine-context';
 
 /**
  * ゲームオーバー画面ファクトリ

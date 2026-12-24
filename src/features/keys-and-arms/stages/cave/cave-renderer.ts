@@ -4,20 +4,13 @@
  */
 
 import {
-  SC, L1T, L1B, L2T, L2B, L3T,
-  KY1, POS,
-  GHOST_SPR, GHOST_DIR, GHOST_DY,
-  W, H, BG, ON, GH,
-  K_R, K_RW, K_PK, K_CLR, K_JP, K_AT, K_PR, K_HU,
-  K_CR, K_CRW, K_CJP, K_CCLR, K_CDK, K_CL, K_CL2,
-  K_DK, K_RE,
-  BAT_FU, BAT_FD, BAT_P, KEY_D, BOLT,
-  MIM_C, MIM_CRK, MIM_O,
-  SPIDER, SPIDER_T, DOOR_D
-} from '../../constants';
+  SC, GHOST_SPR, GHOST_DIR, GHOST_DY, K_R, K_RW, K_PK, K_CLR, K_JP, K_AT, K_PR, K_HU, K_CR, K_CRW, K_CJP, K_CCLR, K_CDK, K_CL, K_CL2, K_DK, K_RE, BAT_FU, BAT_FD, BAT_P, KEY_D, BOLT, MIM_C, MIM_CRK, MIM_O, SPIDER, SPIDER_T, DOOR_D,
+} from '../../sprites';
+import { L1T, L1B, L2T, L2B, L3T, KY1, POS, W, H } from '../../constants';
+import { BG, ON, GH } from '../../palette';
 
 
-import type { EngineContext } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
 
 /**
  * 洞窟描画ファクトリ

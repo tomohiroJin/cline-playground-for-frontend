@@ -3,9 +3,11 @@
  * タイトルから ↑ キーで遷移する3ページのヘルプ画面。
  */
 
-import { W, H, BG, K_R, K_RE, K_F, KEY_D } from '../constants';
+import { W, H } from '../constants';
+import { BG } from '../palette';
+import { K_R, K_RE, K_F, KEY_D } from '../sprites';
 import { createInputHelpers } from '../core/input';
-import type { EngineContext } from '../types';
+import type { EngineContext } from '../types/engine-context';
 
 /**
  * ヘルプ画面ファクトリ

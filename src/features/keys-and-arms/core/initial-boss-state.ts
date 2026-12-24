@@ -5,7 +5,7 @@
  * 実際のステージ突入時には bosInit が全フィールドを上書きするため、
  * ここでは loop 非依存・RNG 非使用の不活性な既定値を返す。
  */
-import type { BossState } from '../types';
+import type { BossState } from '../types/stage';
 
 /** ボスステージの不活性な初期状態を生成する（全フィールド定義済み） */
 export function createInitialBossState(): BossState {

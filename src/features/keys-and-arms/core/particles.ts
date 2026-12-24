@@ -1,16 +1,12 @@
 /**
  * KEYS & ARMS — パーティクル・ポップアップシステム
  */
-import { ON } from '../constants';
+import { ON } from '../palette';
 import { rng, rngSpread } from './math';
-import { assert } from '../constants';
-import type {
-  DrawingAPI,
-  ParticlesModule,
-  ParticlePool,
-  ParticleSpawnParams,
-  Popup,
-} from '../types';
+import { assert } from '../assert';
+import type { DrawingAPI } from '../types/rendering';
+import type { ParticlesModule } from '../types/particles-port';
+import type { ParticlePool, ParticleSpawnParams, Popup } from '../types/particles';
 
 /**
  * パーティクルシステムを生成する

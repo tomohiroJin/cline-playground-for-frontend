@@ -2,7 +2,8 @@
  * KEYS & ARMS — オーディオテスト
  */
 import { createAudio, getAudioContextConstructor } from '../core/audio';
-import type { GameState, AudioModule } from '../types';
+import type { GameState } from '../types/game-state';
+import type { AudioModule } from '../types/audio';
 import { createMockAudioContext, type MockAudioContext } from './helpers/mock-factories';
 
 /** window に AudioContext / webkitAudioContext を動的に設定するための型 */

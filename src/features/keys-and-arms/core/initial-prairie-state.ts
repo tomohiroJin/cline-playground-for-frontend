@@ -5,7 +5,7 @@
  * 実際のステージ突入時には grsInit が全フィールドを上書きするため、
  * ここでは loop 非依存・RNG 非使用の不活性な既定値を返す。
  */
-import type { PrairieState } from '../types';
+import type { PrairieState } from '../types/stage';
 
 /** 草原ステージの不活性な初期状態を生成する（全フィールド定義済み） */
 export function createInitialPrairieState(): PrairieState {

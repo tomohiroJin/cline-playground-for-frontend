@@ -3,10 +3,11 @@
  * 城の背景（壁、アーチ、柱、窓、垂れ幕、松明、玉座、床）の描画を担当する。
  */
 
-import { W, H, BG, ON, BOS_CX, BOS_CY, SAFE_X, SAFE_Y } from '../../constants';
+import { W, H, BOS_CX, BOS_CY, SAFE_X, SAFE_Y } from '../../constants';
+import { BG, ON } from '../../palette';
 import { TAU } from '../../core/math';
 
-import type { EngineContext } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
 
 /**
  * 城背景描画ファクトリ

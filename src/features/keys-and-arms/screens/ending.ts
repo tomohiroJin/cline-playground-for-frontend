@@ -3,9 +3,11 @@
  * engine.ts から抽出したエンディング描画ロジック。
  */
 
-import { W, H, BG, ON, K_R } from '../constants';
+import { W, H } from '../constants';
+import { BG, ON } from '../palette';
+import { K_R } from '../sprites';
 import { createInputHelpers } from '../core/input';
-import type { EngineContext } from '../types';
+import type { EngineContext } from '../types/engine-context';
 
 /**
  * エンディング画面ファクトリ

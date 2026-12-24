@@ -6,7 +6,8 @@
  * LCD ベゼル影、ポーズ/リセット確認オーバーレイを管理する。
  */
 
-import { W, H, BG } from '../constants';
+import { W, H } from '../constants';
+import { BG } from '../palette';
 
 export interface RenderEffects {
   applyScreenShake(shakeT: number, quake: number): void;

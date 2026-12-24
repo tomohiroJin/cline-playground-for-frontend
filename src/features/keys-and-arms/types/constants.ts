@@ -1,9 +1,6 @@
 /**
- * KEYS & ARMS — 定数の型定義
+ * KEYS & ARMS — 配置の型定義
  */
-
-/** スプライトデータ（ピクセル配列） */
-export type SpriteData = ReadonlyArray<ReadonlyArray<number>>;
 
 /** 2D 座標 */
 export interface Position {

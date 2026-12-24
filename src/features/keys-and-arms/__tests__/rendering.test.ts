@@ -2,7 +2,7 @@
  * KEYS & ARMS — 描画ヘルパーテスト
  */
 import { createRendering } from '../core/rendering';
-import type { DrawingAPI } from '../types';
+import type { DrawingAPI } from '../types/rendering';
 import { createMockCanvasContext } from './helpers/mock-factories';
 
 describe('rendering ヘルパー', () => {

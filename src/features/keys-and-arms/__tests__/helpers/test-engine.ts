@@ -17,14 +17,14 @@ import { createHUD } from '../../core/hud';
 import { createInputHandler } from '../../core/input';
 import type { InputHandler } from '../../core/input';
 import { createInitialGameState } from '../../core/game-state';
-import { createInMemoryStorageRepository } from '../../infrastructure/storage-repository';
-import type { GameStorageRepository } from '../../infrastructure/storage-repository';
+import { createInMemoryStorageRepository } from './in-memory-storage-repository';
+import type { GameStorageRepository } from '../../types/storage-port';
 import { createCaveStage } from '../../stages/cave/index';
 import { createPrairieStage } from '../../stages/prairie/index';
 import { createBossStage } from '../../stages/boss/index';
 import { createTitleScreen } from '../../screens/title';
 import { createHelpScreen } from '../../screens/help';
-import type { Stage } from '../../types/stage';
+import type { Stage } from '../../types/stage-port';
 import { createMockAudioModule, createMockCanvasContext } from './mock-factories';
 
 /** テスト用エンジンの設定 */

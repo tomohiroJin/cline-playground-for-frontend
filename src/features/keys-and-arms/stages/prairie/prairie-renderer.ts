@@ -3,10 +3,12 @@
  * 草原ステージの描画（プレイヤー、敵、UI、クリア演出）を担当する。
  */
 
-import { W, H, BG, GH, ON, GRS_LY, GRS_EX, K_F, K_R, K_AT } from '../../constants';
+import { W, H, GRS_LY, GRS_EX } from '../../constants';
+import { BG, GH, ON } from '../../palette';
+import { K_F, K_R, K_AT } from '../../sprites';
 import { TAU } from '../../core/math';
 
-import type { EngineContext } from '../../types';
+import type { EngineContext } from '../../types/engine-context';
 
 /**
  * 草原レンダラーファクトリ

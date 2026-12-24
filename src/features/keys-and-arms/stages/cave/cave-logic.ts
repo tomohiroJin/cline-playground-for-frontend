@@ -3,28 +3,22 @@
  * 洞窟ステージの初期化と状態更新（ゲームロジック）を担当する。
  */
 
-import {
-  L1T,
-  KY2, POS, NAV, ROOM_NAMES,
-  W, H,
-  assert,
-  VICTORY_TIMER,
-  PARTICLE_STEP_DUST,
-} from '../../constants';
+import { L1T, KY2, POS, NAV, ROOM_NAMES, W, H, VICTORY_TIMER, PARTICLE_STEP_DUST } from '../../constants';
+import { assert } from '../../assert';
 
 import { rng, rngInt, rngSpread } from '../../core/math';
 import { createInputHelpers, isActionHeld } from '../../core/input';
 
 import { Difficulty } from '../../difficulty';
 
-import type { EngineContext } from '../../types';
+import type { StageLogicContext } from '../../types/stage-logic-context';
 
 /**
  * 洞窟ロジックファクトリ
  * @param ctx ゲームコンテキスト
  * @returns cavInit, cavUpdate 関数
  */
-export function createCaveLogic(ctx: EngineContext) {
+export function createCaveLogic(ctx: StageLogicContext) {
   const { G, audio, particles, hud, nav } = ctx;
   const { S } = audio;
   const { Particles, Popups } = particles;
