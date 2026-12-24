@@ -58,8 +58,6 @@ export interface RunTally {
   rejectionCounts: Record<RejectionReason, number>;
   /** 守り手別の撃破数（反復2 から引き継ぐ） */
   defeatsByUnit: Record<string, number>;
-  /** 倒した敵の数（撃破源を問わない）。結果画面の振り返りに出す（Issue #219 候補4） */
-  enemiesDefeated: number;
   /** 篝火の隣接オーラで増えた与ダメージの累計（反復2 から引き継ぐ） */
   beaconBonusDamage: number;
   /** 鍛冶場の射程延長で初めて届いた射撃の回数（反復2 から引き継ぐ） */
@@ -107,7 +105,6 @@ export const emptyTally = (): RunTally => ({
   playedCardIds: new Set(),
   rejectionCounts: { cooldown: 0, mana: 0, target: 0, occupied: 0, pending: 0 },
   defeatsByUnit: {},
-  enemiesDefeated: 0,
   beaconBonusDamage: 0,
   forgeExtendedShots: 0,
   overflowCount: 0,
@@ -162,7 +159,6 @@ const applyDefeatEvent = (
   event: Extract<TickEvent, { kind: 'defeat' }>,
   ctx: DefeatContext
 ): void => {
-  next.enemiesDefeated += 1;
   const cardId = sourceCardId(ctx.state, event.source);
   if (cardId) next.defeatsByUnit[cardId] = (next.defeatsByUnit[cardId] ?? 0) + 1;
 
