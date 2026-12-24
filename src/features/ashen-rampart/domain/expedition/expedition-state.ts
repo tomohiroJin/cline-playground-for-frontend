@@ -25,6 +25,8 @@ export type ExpeditionOutcome = 'running' | 'cleared' | 'failed';
 export interface StageResult {
   won: boolean;
   lifeLeft: number;
+  /** そのステージで倒した敵の数。結果画面の振り返りに使う。較正は数えないので省ける */
+  enemiesDefeated?: number;
 }
 
 export interface ExpeditionState {
@@ -47,6 +49,8 @@ export interface ExpeditionState {
   offer: readonly string[];
   /** 強化した札の**基の id** の並び（強化した順） */
   acquired: readonly string[];
+  /** 決着したステージの結果（挑んだ順）。`lifeLeft` は回復の前。結果画面の振り返りに使う */
+  stageResults: readonly StageResult[];
   phase: ExpeditionPhase;
   outcome: ExpeditionOutcome;
 }
@@ -64,6 +68,7 @@ export const createExpedition = (
   life: LIFE_INITIAL,
   offer: [],
   acquired: [],
+  stageResults: [],
   phase: 'stage',
   outcome: 'running',
 });
@@ -85,15 +90,16 @@ export const completeStage = (exp: ExpeditionState, result: StageResult): Expedi
       exp.phase === 'ended' ? '遠征は既に終了しています' : '獲得の選択が終わっていません'
     );
   }
+  const stageResults = [...exp.stageResults, { ...result }];
   if (!result.won) {
-    return { ...exp, life: result.lifeLeft, phase: 'ended', outcome: 'failed' };
+    return { ...exp, stageResults, life: result.lifeLeft, phase: 'ended', outcome: 'failed' };
   }
   const nextIndex = exp.stageIndex + 1;
   const healed = Math.min(LIFE_INITIAL, result.lifeLeft + STAGE_CLEAR_HEAL);
   if (nextIndex >= exp.stages.length) {
-    return { ...exp, life: healed, stageIndex: nextIndex, phase: 'ended', outcome: 'cleared' };
+    return { ...exp, stageResults, life: healed, stageIndex: nextIndex, phase: 'ended', outcome: 'cleared' };
   }
-  return { ...exp, life: healed, stageIndex: nextIndex, phase: 'offer' };
+  return { ...exp, stageResults, life: healed, stageIndex: nextIndex, phase: 'offer' };
 };
 
 /**

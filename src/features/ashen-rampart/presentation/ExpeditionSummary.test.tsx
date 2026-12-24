@@ -84,4 +84,30 @@ describe('ExpeditionSummary', () => {
     });
     expect(body).toHaveAttribute('data-scroll-allowed', 'true');
   });
+
+  it('遠征の道のりを層ごとに出し、倒した敵の数を出す（Issue #219 候補4）', () => {
+    const exp = completeStage(
+      chooseAcquisition(
+        presentOffer(completeStage(start(), { won: true, lifeLeft: 9, enemiesDefeated: 20 }), ['arrow-tower']),
+        'arrow-tower'
+      ),
+      { won: false, lifeLeft: 0, enemiesDefeated: 7 }
+    );
+    renderSummary(exp);
+
+    const rows = within(screen.getByRole('list', { name: '遠征の道のり' })).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      `層1 ${exp.stages[0]!.name}: 守り切った（砦 9 / 12）`,
+      `層2 ${exp.stages[1]!.name}: 潰えた`,
+      `層3 ${exp.stages[2]!.name}: 届かず`,
+    ]);
+    expect(screen.getByText('倒した敵: 27体')).toBeInTheDocument();
+    // 振り返りはスクロールする本文の中（操作の帯を画面の外へ押し出さない）
+    expect(screen.getByTestId('summary-body')).toContainElement(screen.getByRole('list', { name: '遠征の道のり' }));
+  });
+
+  it('倒した数の分からない決着があれば、倒した敵の行は出さない', () => {
+    renderSummary(failedAtTier2());
+    expect(screen.queryByText(/倒した敵/)).not.toBeInTheDocument();
+  });
 });

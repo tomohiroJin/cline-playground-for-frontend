@@ -108,4 +108,34 @@ describe('BattleTopBand', () => {
     expect(within(band).getByTestId('danger-slot')).toHaveTextContent('危険');
     expect(within(band).getByRole('button', { name: '一時停止' })).toBeInTheDocument();
   });
+
+  describe('やめるボタン（Issue #219 候補3）', () => {
+    it('進行中はやめるボタンを出さない（誤って押せない）', () => {
+      renderBand({ onQuit: jest.fn() });
+      expect(screen.queryByRole('button', { name: 'やめる' })).not.toBeInTheDocument();
+    });
+
+    it('一時停止中だけやめるボタンが出て、押すと onQuit が呼ばれる', () => {
+      const onQuit = jest.fn();
+      renderBand({ isPaused: true, onQuit });
+      fireEvent.click(screen.getByRole('button', { name: 'やめる' }));
+      expect(onQuit).toHaveBeenCalledTimes(1);
+    });
+
+    it('onQuit を渡さなければ一時停止中もやめるボタンは出ない', () => {
+      renderBand({ isPaused: true });
+      expect(screen.queryByRole('button', { name: 'やめる' })).not.toBeInTheDocument();
+    });
+
+    it('やめるボタンが出ても帯の欄の数は変わらない', () => {
+      const { container, rerender } = renderBand({ onQuit: jest.fn() });
+      const before = container.querySelectorAll('[data-testid="battle-top-band"] > *').length;
+
+      rerender(
+        <BattleTopBand life={12} isDanger={false} isLeaking={false} isPaused onTogglePause={jest.fn()} onQuit={jest.fn()} />
+      );
+
+      expect(container.querySelectorAll('[data-testid="battle-top-band"] > *').length).toBe(before);
+    });
+  });
 });

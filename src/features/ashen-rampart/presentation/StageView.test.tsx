@@ -82,7 +82,7 @@ describe('StageView', () => {
     expect(screen.getByText('城壁は灰燼に帰した')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SETTLE_TO_OFFER_LABEL })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: SETTLE_TO_SUMMARY_LABEL }));
-    expect(onSettled).toHaveBeenCalledWith({ won: false, lifeLeft: 0 });
+    expect(onSettled).toHaveBeenCalledWith({ won: false, lifeLeft: 0, enemiesDefeated: 0 });
   });
 
   it('決着ボタンは押すと無効になり、もう一度押しても onSettled は再度呼ばれない（PR #211 Fix B）', () => {
@@ -117,7 +117,7 @@ describe('StageView', () => {
 
     expect(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL }));
-    expect(onSettled).toHaveBeenCalledWith({ won: true, lifeLeft: wonState.life });
+    expect(onSettled).toHaveBeenCalledWith({ won: true, lifeLeft: wonState.life, enemiesDefeated: 0 });
   });
 
   it('最終ステージで勝って決着した状態で開くと「遠征の結果へ」が出る（Minor 1）', () => {
@@ -446,5 +446,92 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
     fireEvent.click(screen.getByTestId(`cell-${inside.x}-${inside.y}`));
     expect(within(slot()).getByTestId('inspect-panel')).toHaveTextContent('魔力炉');
     expect(within(slot()).queryByText('敵の射程内')).not.toBeInTheDocument();
+  });
+
+  describe('遠征をやめる（Issue #219 候補3）', () => {
+    const renderQuittable = (initialState: CombatState = initial) => {
+      const onQuit = jest.fn();
+      render(
+        <StageView
+          cards={expedition.deckCards}
+          seed={42}
+          map={expeditionMap}
+          initialState={initialState}
+          expeditionId="exp-test"
+          stageIndex={0}
+          isFinalStage={false}
+          onSettled={jest.fn()}
+          onQuit={onQuit}
+        />
+      );
+      return onQuit;
+    };
+    const QUIT_DIALOG = { name: '遠征をやめる確認' };
+
+    it('進行中はやめるボタンが無く、一時停止すると出る', () => {
+      renderQuittable();
+      expect(screen.queryByRole('button', { name: 'やめる' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+
+      expect(screen.getByRole('button', { name: 'やめる' })).toBeInTheDocument();
+    });
+
+    it('やめるを押しただけでは終わらず、確認で「遠征をやめる」を押すと onQuit が1回呼ばれる', () => {
+      const onQuit = renderQuittable();
+      fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+      fireEvent.click(screen.getByRole('button', { name: 'やめる' }));
+
+      expect(onQuit).not.toHaveBeenCalled();
+      const dialog = screen.getByRole('alertdialog', QUIT_DIALOG);
+      expect(dialog).toHaveTextContent('この遠征をやめますか');
+
+      const confirm = within(dialog).getByRole('button', { name: '遠征をやめる' });
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+
+      expect(onQuit).toHaveBeenCalledTimes(1);
+    });
+
+    it('確認で「続ける」を押すと確認が閉じ、onQuit は呼ばれず、一時停止のまま', () => {
+      const onQuit = renderQuittable();
+      fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+      fireEvent.click(screen.getByRole('button', { name: 'やめる' }));
+
+      fireEvent.click(within(screen.getByRole('alertdialog', QUIT_DIALOG)).getByRole('button', { name: '続ける' }));
+
+      expect(screen.queryByRole('alertdialog', QUIT_DIALOG)).not.toBeInTheDocument();
+      expect(onQuit).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: '再開' })).toBeInTheDocument();
+    });
+
+    it('確認を開いたまま再開すると確認は閉じ、もう一度止めても勝手に開かない', () => {
+      renderQuittable();
+      fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+      fireEvent.click(screen.getByRole('button', { name: 'やめる' }));
+
+      fireEvent.keyDown(window, { code: 'Space' });
+      expect(screen.queryByRole('alertdialog', QUIT_DIALOG)).not.toBeInTheDocument();
+
+      fireEvent.keyDown(window, { code: 'Space' });
+      expect(screen.getByRole('button', { name: '再開' })).toBeInTheDocument();
+      expect(screen.queryByRole('alertdialog', QUIT_DIALOG)).not.toBeInTheDocument();
+    });
+
+    it('決着した後は一時停止してもやめるボタンを出さない（決着ボタンで進む）', () => {
+      renderQuittable(wonState);
+
+      fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+
+      expect(screen.queryByRole('button', { name: 'やめる' })).not.toBeInTheDocument();
+    });
+
+    it('onQuit を渡さなければ一時停止してもやめるボタンは出ない', () => {
+      renderStage(initial, false);
+
+      fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+
+      expect(screen.queryByRole('button', { name: 'やめる' })).not.toBeInTheDocument();
+    });
   });
 });
