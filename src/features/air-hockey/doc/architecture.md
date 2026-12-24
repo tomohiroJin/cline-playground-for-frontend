@@ -4,77 +4,67 @@
 
 ```
 src/features/air-hockey/
-  core/
-    physics.ts            # 物理演算（衝突判定、速度計算）
-    ai.ts                 # CPU AI ロジック（3段階難易度、壁反射予測、キャラ別プロファイル）
-    entities.ts           # エンティティ定義（パック、マレット、マレット間衝突判定）
-    items.ts              # アイテムシステム（6種）
-    sound.ts              # 効果音・BGM 生成（Web Audio API）
-    config.ts             # ゲーム設定（ステージ、アイテム、2v2ゴールサイズ定義）
-    constants.ts          # 定数（キャンバス、物理、CPU、フィーバー、カムバック、ゾーン境界）
-    types.ts              # 型定義
-    achievements.ts       # 実績システム（定義・判定・localStorage 管理）
-    audio-settings.ts     # 音量設定（localStorage 管理）
-    canvas-fonts.ts       # Canvas 描画用フォントスタック（S9-V-4: DOM と統一した Inter + Noto Sans JP）
-    characters.ts         # キャラクター定義（主人公・対戦相手・リアクション・ALWAYS_UNLOCKED_IDS）
-    design-tokens.ts      # air-hockey 固有デザイントークン（S9-D: 既存 shared/styles/tokens/ を参照し AH_TOKENS に集約）
-    i18n-strings.ts       # Canvas / UI 表示文字列の一元管理（S9-V-3: AH_STRINGS、将来の多言語対応準備）
-    daily-challenge.ts    # デイリーチャレンジ（シード生成・ルール・結果保存）
-    dialogue-data.ts      # ストーリーモード第1章ダイアログデータ
-    difficulty-adjust.ts  # 難易度オートアジャスト（連勝/連敗判定）
-    gamepad.ts            # Gamepad API ラッパー（readGamepad・非線形カーブ・デッドゾーン）
-    keyboard.ts           # キーボード操作（P1/P2 キーマッピング分離・移動計算）
-    pair-match-logic.ts   # 2v2 ペアマッチロジック（マレット配列・ゴール判定・ally AI 座標反転・teamRole調整・スコア差動的調整）
-    character-ai-profiles.ts # キャラ別 AI プロファイル（9パラメータ: sidePreference/defenseStyle/deflectionBias/reactionDelay/teamRole 等）
-    story.ts              # ストーリー進行管理（保存・読込・リセット・解放判定）
-    story-balance.ts      # ステージ別バランス設定・AI プリセット・味方CPU補正（buildAllyAiConfig）
-    chapter2-dialogue-data.ts # 第2章ダイアログ・ステージ定義（CHAPTER_2_STAGES）
-    unlock.ts             # フィールド/アイテムアンロック（条件・状態管理）
-  hooks/
-    useInput.ts           # マウス/タッチ入力ハンドリング
-    useReducedMotion.ts   # prefers-reduced-motion の状態を返すフック（S9-D: 各コンポーネントの一元化）
-    useKeyboardInput.ts   # キーボード入力（isMultiPlayerMode でキーマッピング切替）
-    useMultiTouchInput.ts # マルチタッチ入力（2P/2v2 用画面分割）
-    useGamepadInput.ts    # ゲームパッド入力管理（接続/切断イベント・トースト通知）
-    useCharacterDex.ts    # キャラクター図鑑管理
-    useImagePreloader.ts  # 画像プリロード
+  manifest.ts               # 登録情報（パス・題名・カード画像・ページの読み込み）
+  assets/                   # 一覧のカード画像
+  domain/                   # ルール・データ・計算（React・Canvas・音・保存に触れない）
+    types.ts                # 型定義
+    constants.ts            # 定数（キャンバス、物理、CPU、フィーバー、カムバック、ゾーン境界）
+    config.ts               # ゲーム設定（フィールド、アイテム、2v2 のゴールサイズ）
+    physics.ts              # 衝突判定・反射・摩擦
+    entities.ts             # パック・マレット・ゲーム状態の生成、重なりの解消
+    items.ts                # アイテムの効果（6種）
+    impact.ts               # 打撃の強さに応じた反応量
+    ai.ts                   # CPU AI（壁反射予測、プレイスタイル）
+    character-ai-profiles.ts # キャラ別 AI プロファイル
+    story-balance.ts        # AI プリセット・ステージ別バランス・味方 CPU の補正
+    pair-match-logic.ts     # 2v2 のマレット一覧と AI 更新
+    keyboard.ts             # キー割り当てと移動計算
+    multi-touch.ts          # タッチの割り当て（2P / 2v2）
+    characters.ts           # キャラクター定義・背景の対応表
+    dex.ts / dex-data.ts    # 図鑑の解放判定・データ
+    story.ts                # ステージの型・解放判定
+    dialogue-data.ts        # 第1章と全ステージの一覧
+    chapter2-dialogue-data.ts # 第2章
+    get-stage-asset-urls.ts # 先読みする画像の一覧
+    achievements.ts         # 実績の定義・判定
+    unlock.ts               # フィールド / アイテムの解放条件
+    difficulty-adjust.ts    # 連勝・連敗による難易度の提案
+    daily-challenge.ts      # デイリーチャレンジの生成
+    audio-settings.ts       # 音量設定の型と初期値
+    exit-confirm.ts         # 終了確認の文言
+  infrastructure/
+    audio/sound.ts          # 効果音・BGM（Web Audio API）
+    device/                 # gamepad（Gamepad API）・haptics（振動）・perf-probe（性能計測）
+    storage/                # localStorage の読み書き（ストーリー進行・図鑑・実績・解放・
+                            #   連勝記録・音量・デイリー結果・チュートリアル）
   presentation/
-    AirHockeyGame.tsx     # メインコンポーネント（プレゼンテーション層・Hook に委譲）
+    AirHockeyPage.tsx       # ページ（manifest から読み込まれる入口）
+    AirHockeyGame.tsx       # 画面の切り替えと、フック・画面部品の組み立て
+    styles.ts               # styled-components
+    design-tokens.ts        # ゲーム固有のデザイントークン（AH_TOKENS）
+    i18n-strings.ts         # 表示文字列（AH_STRINGS）
+    renderer/               # Canvas 描画（renderer・toast-renderer・色とフォントの補助）
+    components/             # 画面と部品（タイトル・結果・VS・ダイアログ・図鑑など）
     hooks/
-      useGameLoop.ts      # ゲームループ（フェーズ管理、物理更新、描画、Gamepad入力、FPSカウンター）
-      useGameMode.ts      # ゲームモード管理（free/story/2p/2v2/daily + キャラ・難易度・enemy ControlType）
-      useScreenNavigation.ts # 画面遷移管理
-      useResultProcessing.ts # リザルト処理
-      useAudioManager.ts  # 音声管理
-      useUIOverlayState.ts   # モーダル/オーバーレイ表示状態管理（S8-1）
-      useStoryScreen.ts      # ストーリーモード固有の派生データ（S8-1）
-      useFreeBattleScreen.ts # フリーバトル固有の AI 設定・キャラリスト（S8-1）
-      usePairMatchSetup.ts   # 2v2 ペアマッチのデフォルトキャラ算出（S8-1）
-      useGameHandlers.ts     # 全画面遷移イベントハンドラの集約（S8-1）
-  components/
-    CanvasLiveRegion.tsx  # Canvas 内容をスクリーンリーダーに露出（S9-V-2: aria-live DOM 同期）
-    Field.tsx             # フィールド描画（Canvas、シェイク）
-    ResultScreen.tsx       # リザルト画面（1v1/2P/2v2 対応、4体立ち絵、チーム区切り）
-    Scoreboard.tsx         # スコアボード（ポーズボタン）
-    TitleScreen.tsx        # タイトル画面（設定選択、実績、デイリー、ペアマッチ）
-    TeamSetupScreen.tsx    # ペアマッチ設定画面（キャラ選択、CPU/人間切替）
-    team-setup-screen-styles.ts # TeamSetupScreen スタイル定義
-    FreeBattleCharacterSelect.tsx # フリー対戦キャラ選択
-    CharacterSelectScreen.tsx  # キャラクター選択画面（2P 対戦）
-    VsScreen.tsx           # VS 画面（1v1/2v2 対応、チームラベル、reduced-motion）
-    AchievementList.tsx    # 実績一覧モーダル
-    DailyChallengeScreen.tsx # デイリーチャレンジ画面
-    SettingsPanel.tsx      # 設定パネルモーダル（音量調整）
-    DialogueOverlay.tsx    # ダイアログオーバーレイ（ストーリーモード）
-    StageSelectScreen.tsx  # ステージ選択画面（ストーリーモード）
-    Transition.tsx         # 画面トランジション
-    Tutorial.tsx           # チュートリアルオーバーレイ
-    screen-layout.ts       # 画面共通レイアウトスタイル
-  renderer.ts             # Canvas 描画（トレイル、グロー、パーティクル、フィーバー演出等）
-  styles.ts               # スタイル定義（レスポンシブ対応）
-  index.ts                # barrel export
-src/features/air-hockey/presentation/AirHockeyPage.tsx  # ページコンポーネント
+      use-game-loop.ts      # ゲームループ（フェーズ、AI、物理、得点、描画の呼び出し）
+      use-game-mode.ts      # モード・難易度・フィールド・キャラの選択状態
+      use-game-handlers.ts  # 画面遷移のハンドラ
+      use-screen-navigation.ts / use-ui-overlay-state.ts # 画面・オーバーレイの状態
+      use-result-processing.ts # 試合後の記録・実績・解放・進行
+      use-story-screen.ts / use-free-battle-screen.ts / use-pair-match-setup.ts # モード別の派生データ
+      use-audio-manager.ts  # 音量設定と音の生成
+      use-input.ts / use-keyboard-input.ts / use-multi-touch-input.ts / use-gamepad-input.ts # 入力
+      use-character-dex.ts / use-image-preloader.ts / use-reduced-motion.ts
+  test-helpers/             # テスト用の localStorage・Canvas のモック
 ```
+
+テストは対象のファイルと同じ場所に `<対象のファイル名>.test.ts(x)` で置く。
+
+### 層の決まり
+
+- `domain/` は他の層を参照しない。
+- `infrastructure/` は `domain/` の型と初期値だけを参照する。
+- `presentation/` のフックが `domain/` の計算と `infrastructure/` の読み書きを組み合わせる。`application/` 層は無い。
 
 ## 状態管理
 
@@ -106,10 +96,9 @@ gameMode !== '2p-local' の場合:
 
 | レイヤー | 2P 対戦関連 |
 |---------|------------|
-| domain | `PlayerSlot` 型 |
-| application | `TwoPlayerBattleUseCase`（スコア・勝敗管理） |
-| presentation | `useGameMode`（キャラ選択状態）、`useGameLoop`（2P 入力分岐） |
-| components | `CharacterSelectScreen`、`TitleScreen`（2P ボタン）、`ResultScreen`（2P 表示） |
+| domain | `PlayerSlot`・`TwoPlayerConfig` 型、`keyboard.ts`・`multi-touch.ts` |
+| presentation | `useGameMode`（キャラ選択状態）、`useGameLoop`（2P 入力分岐・スコアと勝敗） |
+| presentation/components | `CharacterSelectScreen`、`TitleScreen`（2P ボタン）、`ResultScreen`（2P 表示） |
 
 ## 使用技術
 
@@ -123,36 +112,16 @@ gameMode !== '2p-local' の場合:
 
 ## テスト
 
-プロジェクト全体で 617 スイート / 約 7900+ tests（S9 までの累計）。
-
-| テストファイル | 対象 |
-|--------------|------|
-| `core/phase1.test.ts` | レスポンシブ・カウントダウン・シェイク・速度ビジュアル・BGM・サウンド改善 |
-| `core/phase2.test.ts` | ポーズ・新アイテム・コンボ・カムバック・統計 |
-| `core/phase3.test.ts` | 実績・音量設定・チュートリアル |
-| `core/phase4.test.ts` | キーボード操作・難易度調整・アンロック・デイリーチャレンジ |
-| `core/AI.test.ts` | AI ロジック |
-| `core/ai-configurable.test.ts` | AI 設定可能インターフェース |
-| `core/Physics.test.ts` | 物理演算 |
-| `core/entities.test.ts` | エンティティ（マレット-マレット衝突の AABB 事前除外を含む） |
-| `core/items.test.ts` | アイテムシステム |
-| `core/characters.test.ts` | キャラクターデータ整合性 |
-| `core/story.test.ts` | ストーリー進行ロジック |
-| `core/dialogue-data.test.ts` | ダイアログデータ整合性 |
-| `core/story-mode.test.ts` | ストーリーモード統合テスト |
-| `core/story-balance.test.ts` | バランス設定テスト |
-| `core/integration.test.ts` | クロスモジュール統合テスト |
-| `core/visual-effects.test.ts` | ヒットストップ・スローモーション |
-| **`core/design-tokens.test.ts`**（S9-D） | AH_TOKENS と既存グローバルトークン参照の整合性 |
-| **`core/i18n-strings.test.ts`**（S9-V-3） | AH_STRINGS の定数検証 |
-| **`core/canvas-fonts.test.ts`**（S9-V-4） | Inter / Noto Sans JP / 絵文字フォールバックと debugInfo 分離 |
-| **`core/perf-probe.test.ts`**（S9-C1） | FPS / p50/p95/p99 / TBT / DPR 計算 |
-| **`hooks/useReducedMotion.test.ts`**（S9-D） | matchMedia イベント購読 |
-| **`components/CanvasLiveRegion.test.tsx`**（S9-V-2） | aria-live / aria-atomic 属性、role を付けない検証 |
-| `components/StageSelectScreen.test.tsx` | ステージ選択画面 |
-| `components/DialogueOverlay.test.tsx` | ダイアログオーバーレイ |
-| `components/VsScreen.test.tsx` | VS 画面（2v2 モバイル + aria-label） |
-| `chapter2-dialogue-data.test.ts` | 第 2 章ダイアログ + S9-S 補強検証 |
+| 対象 | 主な確認 |
+|------|------|
+| `domain/*.test.ts` | ルール・データの整合（物理、AI、アイテム、実績、解放、ストーリー） |
+| `infrastructure/storage/*.test.ts` | 保存の往復、壊れたデータの扱い |
+| `infrastructure/{audio,device}/*.test.ts` | 音・ゲームパッド・振動・性能計測 |
+| `presentation/hooks/use-game-loop.test.ts` | 1フレームずつ進めて得点・衝突・障害物・フィーバー・ポーズを確認 |
+| `presentation/hooks/use-result-processing.test.ts` | 試合後の記録・実績・解放・進行 |
+| `presentation/hooks/use-game-handlers.test.ts` | 画面遷移 |
+| `presentation/renderer/*.test.ts` | 描く・描かないの条件、色、フォント |
+| `presentation/components/*.test.tsx` | 画面の表示と操作 |
 
 ### E2E / VRT（S9-V-1 / S9-C1-3）
 
@@ -167,19 +136,3 @@ gameMode !== '2p-local' の場合:
 |---|---|
 | `scripts/air-hockey/audit-portrait-fringe.ts` | ポートレート画像の白フリンジ・黒ずみ検出（閾値 2%） |
 | `scripts/__tests__/audit-portrait-fringe.test.ts` | 純粋関数部分の単体テスト |
-
-## リファクタリング方針（CR-06）
-
-### AirHockeyGame.tsx の分割案
-
-`AirHockeyGame.tsx` は 600 行超に肥大化しており、画面追加に伴い保守性が低下している。
-以下のカスタムフックへの段階的な分離を推奨する。
-
-| フック名 | 責務 | 抽出対象 |
-|----------|------|----------|
-| `useScreenTransition` | 画面遷移の状態管理 | `screen`, `setScreen`, 遷移ハンドラ群 |
-| `useStoryMode` | ストーリーモード固有ロジック | `currentStage`, `storyProgress`, ストーリー関連ハンドラ |
-| `useGameScores` | スコアの ref/state 二重管理の統合 | `scoreRef`, `scores`, スコア更新ロジック |
-| `useGameLoop` | ゲームループ・描画 | `canvasRef`, `gameRef`, 描画ループ |
-
-**注意**: 影響範囲が大きいため、十分なテストカバレッジを確保した上で段階的に実施すること。

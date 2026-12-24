@@ -17,7 +17,7 @@ export type KeyboardState = {
 /** キーボード移動速度（マウスより遅め） */
 export const KEYBOARD_MOVE_SPEED = 8;
 
-// クランプ計算は core/constants.ts の getPlayerXBounds / getPlayerYBounds を使用
+// クランプ計算は constants.ts の getPlayerXBounds / getPlayerYBounds を使用
 
 /** キーボード状態の初期値を生成 */
 export function createKeyboardState(): KeyboardState {
