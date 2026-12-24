@@ -2,7 +2,7 @@
 
 /**
  * mulberry32 ベースのシード付き擬似乱数生成器。
- * 既存 Rand と同一 API を持ち、シード値から決定論的な乱数列を生成する。
+ * 既存 rand と同一 API を持ち、シード値から決定論的な乱数列を生成する。
  */
 export class SeededRand {
   private state: number;

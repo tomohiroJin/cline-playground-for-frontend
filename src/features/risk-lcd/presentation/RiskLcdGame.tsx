@@ -1,8 +1,8 @@
 import React, { useRef, useEffect } from 'react';
-import { useStore } from './hooks/useStore';
-import { useAudio } from './hooks/useAudio';
-import { useInput } from './hooks/useInput';
-import { useGameEngine } from './hooks/useGameEngine';
+import { useStore } from './hooks/use-store';
+import { useAudio } from './hooks/use-audio';
+import { useInput } from './hooks/use-input';
+import { useGameEngine } from './hooks/use-game-engine';
 import { decodeShareUrl } from '../infrastructure/share';
 import { getDailyId } from '../domain/seeded-random';
 import { isValidDailyGhost } from '../infrastructure/ghost';

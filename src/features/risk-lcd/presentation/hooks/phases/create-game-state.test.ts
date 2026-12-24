@@ -19,7 +19,7 @@ function createMockStore(overrides: {
       dailyPlays: 0,
     },
     hasUnlock: (id: string) => unlocks.includes(id),
-  } as unknown as ReturnType<typeof import('../useStore').useStore>;
+  } as unknown as ReturnType<typeof import('../use-store').useStore>;
 }
 
 describe('createGameState', () => {

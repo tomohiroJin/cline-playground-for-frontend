@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { useStore } from './useStore';
+import { useStore } from './use-store';
 import { SAVE_KEY } from '../../infrastructure/storage-constants';
 
 describe('useStore', () => {

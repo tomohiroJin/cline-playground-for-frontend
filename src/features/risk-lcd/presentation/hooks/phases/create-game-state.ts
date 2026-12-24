@@ -1,7 +1,7 @@
 import type { GameState, LaneIndex } from '../../../domain/types';
 import { mergeStyles } from '../../../domain/style-merge';
-import type { useStore } from '../useStore';
-import type { GameMode } from './useRunningPhase';
+import type { useStore } from '../use-store';
+import type { GameMode } from './use-running-phase';
 
 type StoreApi = ReturnType<typeof useStore>;
 
@@ -62,8 +62,8 @@ export function createGameState(
     speedMod: 0,
     revive: 0,
     bfAdj: store.hasUnlock('oracle') ? ORACLE_BF_ADJ : 0,
-    bfAdj_lane: DEFAULT_BF_ADJ_LANE,
-    bfAdj_extra: 0,
+    bfAdjLane: DEFAULT_BF_ADJ_LANE,
+    bfAdjExtra: 0,
     baseBonus: store.hasUnlock('score_base') ? SCORE_BASE_BONUS : 0,
     perks: [],
     perkChoices: null,

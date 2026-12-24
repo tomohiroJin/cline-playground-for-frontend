@@ -25,15 +25,15 @@ import { applyHitStateUpdate, applyDodgeStateUpdate } from '../../../domain/reso
 import { calcCycleTiming, pickFakeObstacle } from '../../../domain/cycle-helpers';
 import { renderCascadeFrame, renderFinalFrame } from '../cascade-renderer';
 import { renderHitEffect, renderDodgeEffect, type RenderEffectContext } from '../render-effects';
-import type { RenderState } from '../useGameEngine';
+import type { RenderState } from '../use-game-engine';
 import { createGameState } from './create-game-state';
 import { calcEffBf, computeStageBonus, buildSummary } from '../../../domain/scoring';
 import { judgeCycle } from '../../../domain/judgment';
 import { placeObstacles } from '../../../domain/obstacle';
 import { isStageCleared, createStageConfig } from '../../../domain/stage-progress';
-import type { AnnounceInfo } from '../useGameEngine';
-import type { useStore } from '../useStore';
-import type { useAudio } from '../useAudio';
+import type { AnnounceInfo } from '../use-game-engine';
+import type { useStore } from '../use-store';
+import type { useAudio } from '../use-audio';
 import type { PhaseContext, PhaseCallbacks } from './types';
 
 type StoreApi = ReturnType<typeof useStore>;
@@ -204,7 +204,7 @@ export function useRunningPhase(
       if (!g2?.alive) return;
 
       const calcBf = (l: number) =>
-        calcEffBf(g2.curBf0, l, g2.bfAdj, g2.bfAdj_lane, g2.bfAdj_extra, fog);
+        calcEffBf(g2.curBf0, l, g2.bfAdj, g2.bfAdjLane, g2.bfAdjExtra, fog);
 
       const { segs, texts, dangerLanes } = renderCascadeFrame({
         row, obstacles: obs, fakeIdx, calcBf, shelterLanes: g2.st.sf,
@@ -333,7 +333,7 @@ export function useRunningPhase(
       .map((_, i) => {
         const v =
           ROWS -
-          calcEffBf(g.curBf0, i, g.bfAdj, g.bfAdj_lane, g.bfAdj_extra, 0);
+          calcEffBf(g.curBf0, i, g.bfAdj, g.bfAdjLane, g.bfAdjExtra, 0);
         return LANE_LABELS[i] + ':' + v + '段';
       })
       .join(' / ');

@@ -1,6 +1,6 @@
 import React from 'react';
 import type { GameState, ArtKey } from '../../domain/types';
-import type { SegState } from '../hooks/useGameEngine';
+import type { SegState } from '../hooks/use-game-engine';
 import { ROWS, LANES } from '../../domain/game-config';
 import CharacterArt from './CharacterArt';
 import {

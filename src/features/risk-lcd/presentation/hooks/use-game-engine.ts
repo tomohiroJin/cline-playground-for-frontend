@@ -9,17 +9,17 @@ import type {
 import { LANES, ROWS } from '../../domain/game-config';
 import { MENUS } from '../ui-config';
 import { createSegments, createSegTexts } from './segment-helpers';
-import { Rand } from '../../domain/random';
+import { rand } from '../../domain/random';
 import { calcEffBf, visLabel } from '../../domain/scoring';
 import { GhostPlayer, isValidDailyGhost } from '../../infrastructure/ghost';
 import { SeededRand, dateToSeed, getDailyId } from '../../domain/seeded-random';
 import type { ShareParams } from '../../infrastructure/share';
-import type { useStore } from './useStore';
-import type { useAudio } from './useAudio';
-import { useRunningPhase } from './phases/useRunningPhase';
-import { usePerkPhase } from './phases/usePerkPhase';
-import { useShopPhase } from './phases/useShopPhase';
-import { useResultPhase } from './phases/useResultPhase';
+import type { useStore } from './use-store';
+import type { useAudio } from './use-audio';
+import { useRunningPhase } from './phases/use-running-phase';
+import { usePerkPhase } from './phases/use-perk-phase';
+import { useShopPhase } from './phases/use-shop-phase';
+import { useResultPhase } from './phases/use-result-phase';
 import type { PhaseContext, PhaseCallbacks } from './phases/types';
 import type { RngApi } from '../../domain/rng';
 
@@ -110,12 +110,12 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const popIdRef = useRef(0);
 
-  // RNG 管理（通常: Rand ラッパー / デイリー: SeededRand）
+  // RNG 管理（通常: rand ラッパー / デイリー: SeededRand）
   const defaultRng: RngApi = {
-    int: (n: number) => Rand.int(n),
-    pick: <T,>(a: readonly T[]) => Rand.pick(a),
-    chance: (p: number) => Rand.chance(p),
-    shuffle: <T,>(a: readonly T[]) => Rand.shuffle(a),
+    int: (n: number) => rand.int(n),
+    pick: <T,>(a: readonly T[]) => rand.pick(a),
+    chance: (p: number) => rand.chance(p),
+    shuffle: <T,>(a: readonly T[]) => rand.shuffle(a),
     random: () => Math.random(),
   };
   const rngRef = useRef<RngApi>(defaultRng);
@@ -422,8 +422,8 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
         g.curBf0,
         lane,
         g.bfAdj,
-        g.bfAdj_lane,
-        g.bfAdj_extra,
+        g.bfAdjLane,
+        g.bfAdjExtra,
         0,
       );
       const vis = ROWS - bf;

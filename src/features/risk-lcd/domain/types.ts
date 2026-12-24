@@ -163,8 +163,8 @@ export interface GameState {
   speedMod: number;
   revive: number;
   bfAdj: number;
-  bfAdj_lane: number;
-  bfAdj_extra: number;
+  bfAdjLane: number;
+  bfAdjExtra: number;
   baseBonus: number;
   perks: PerkDef[];
   perkChoices: PerkDef[] | null;

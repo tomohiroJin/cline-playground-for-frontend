@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import { STY_KEYS, SHP } from '../../../domain/game-config';
 import { HELP_SECTIONS } from '../../ui-config';
-import type { useStore } from '../useStore';
-import type { useAudio } from '../useAudio';
+import type { useStore } from '../use-store';
+import type { useAudio } from '../use-audio';
 import type { PhaseContext } from './types';
 
 type StoreApi = ReturnType<typeof useStore>;

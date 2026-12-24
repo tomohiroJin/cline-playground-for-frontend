@@ -1,12 +1,12 @@
 // 乱数ユーティリティ
-export const Rand = Object.freeze({
+export const rand = Object.freeze({
   /** 0以上n未満のランダム整数 */
   int: (n: number): number => Math.floor(Math.random() * n),
 
   /** 配列からランダムに1要素を選択 */
   pick: <T>(a: readonly T[]): T => {
     if (a.length === 0) throw new Error('Rand.pick: empty');
-    return a[Rand.int(a.length)];
+    return a[rand.int(a.length)];
   },
 
   /** 確率pでtrueを返す */
@@ -16,7 +16,7 @@ export const Rand = Object.freeze({
   shuffle: <T>(a: readonly T[]): T[] => {
     const r = [...a];
     for (let i = r.length - 1; i > 0; i--) {
-      const j = Rand.int(i + 1);
+      const j = rand.int(i + 1);
       [r[i], r[j]] = [r[j], r[i]];
     }
     return r;

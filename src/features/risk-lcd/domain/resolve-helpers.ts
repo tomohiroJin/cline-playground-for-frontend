@@ -2,12 +2,12 @@ import type { GameState } from './types';
 import type { CycleJudgment } from './judgment';
 
 /** 被弾時の結果区分 */
-export const HitOutcome = {
+export const HIT_OUTCOME = {
   ShieldUsed: 'shield',
   ReviveUsed: 'revive',
   Dead: 'dead',
 } as const;
-export type HitOutcome = (typeof HitOutcome)[keyof typeof HitOutcome];
+export type HitOutcome = (typeof HIT_OUTCOME)[keyof typeof HIT_OUTCOME];
 
 /**
  * 被弾時の状態更新（GameState を直接ミューテーションする）
@@ -25,19 +25,19 @@ export function applyHitStateUpdate(
     g.frozen = g.st.sp;
     g.comboCount = 0;
     g.artState = 'shield';
-    return HitOutcome.ShieldUsed;
+    return HIT_OUTCOME.ShieldUsed;
   }
 
   if (judgment.reviveUsed) {
     g.revive--;
     g.comboCount = 0;
-    return HitOutcome.ReviveUsed;
+    return HIT_OUTCOME.ReviveUsed;
   }
 
   // 死亡
   g.alive = false;
   g.comboCount = 0;
-  return HitOutcome.Dead;
+  return HIT_OUTCOME.Dead;
 }
 
 /**

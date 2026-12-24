@@ -1,4 +1,4 @@
-import type { SegState } from './useGameEngine';
+import type { SegState } from './use-game-engine';
 import { LANES, ROWS } from '../../domain/game-config';
 
 /**

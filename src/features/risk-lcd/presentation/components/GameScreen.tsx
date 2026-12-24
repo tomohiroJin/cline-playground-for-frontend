@@ -1,5 +1,5 @@
 import React from 'react';
-import type { RenderState } from '../hooks/useGameEngine';
+import type { RenderState } from '../hooks/use-game-engine';
 import { Layer } from './styles';
 import GameHud from './GameHud';
 import LaneGrid from './LaneGrid';

@@ -3,7 +3,7 @@ import type { CycleJudgment } from './judgment';
 import {
   applyHitStateUpdate,
   applyDodgeStateUpdate,
-  HitOutcome,
+  HIT_OUTCOME,
 } from './resolve-helpers';
 
 // テスト用 GameState のファクトリ
@@ -42,8 +42,8 @@ function createTestGameState(overrides: Partial<GameState> = {}): GameState {
     speedMod: 0,
     revive: 1,
     bfAdj: 0,
-    bfAdj_lane: -1,
-    bfAdj_extra: 0,
+    bfAdjLane: -1,
+    bfAdjExtra: 0,
     baseBonus: 0,
     perks: [],
     perkChoices: null,
@@ -86,7 +86,7 @@ describe('applyHitStateUpdate', () => {
       const outcome = applyHitStateUpdate(g, judgment);
 
       // Assert
-      expect(outcome).toBe(HitOutcome.ShieldUsed);
+      expect(outcome).toBe(HIT_OUTCOME.ShieldUsed);
       expect(g.shields).toBe(1);
       expect(g.frozen).toBe(5); // st.sp = 5
       expect(g.comboCount).toBe(0);
@@ -117,7 +117,7 @@ describe('applyHitStateUpdate', () => {
       const outcome = applyHitStateUpdate(g, judgment);
 
       // Assert
-      expect(outcome).toBe(HitOutcome.ReviveUsed);
+      expect(outcome).toBe(HIT_OUTCOME.ReviveUsed);
       expect(g.revive).toBe(1);
       expect(g.comboCount).toBe(0);
       expect(g.alive).toBe(true);
@@ -147,7 +147,7 @@ describe('applyHitStateUpdate', () => {
       const outcome = applyHitStateUpdate(g, judgment);
 
       // Assert
-      expect(outcome).toBe(HitOutcome.Dead);
+      expect(outcome).toBe(HIT_OUTCOME.Dead);
       expect(g.alive).toBe(false);
       expect(g.comboCount).toBe(0);
     });

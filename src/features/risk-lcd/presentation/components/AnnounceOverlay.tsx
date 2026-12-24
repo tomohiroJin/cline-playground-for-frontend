@@ -1,5 +1,5 @@
 import React from 'react';
-import type { AnnounceInfo } from '../hooks/useGameEngine';
+import type { AnnounceInfo } from '../hooks/use-game-engine';
 import {
   AnnounceOverlay,
   AnnTitle,

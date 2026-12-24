@@ -1,8 +1,8 @@
 import { useCallback, type MutableRefObject } from 'react';
 import type { PerkDef } from '../../../domain/types';
 import { PERKS, STACKABLE_PERKS } from '../../../domain/game-config';
-import type { useStore } from '../useStore';
-import type { useAudio } from '../useAudio';
+import type { useStore } from '../use-store';
+import type { useAudio } from '../use-audio';
 import type { PhaseContext, PhaseCallbacks } from './types';
 
 type StoreApi = ReturnType<typeof useStore>;

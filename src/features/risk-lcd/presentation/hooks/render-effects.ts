@@ -1,7 +1,7 @@
 import type { GameState, RuntimeStageConfig, ArtKey } from '../../domain/types';
 import type { CycleJudgment } from '../../domain/judgment';
 import type { HitOutcome } from '../../domain/resolve-helpers';
-import type { RenderState } from './useGameEngine';
+import type { RenderState } from './use-game-engine';
 import { COMBO_THRESHOLD } from '../../domain/game-config';
 import {
   HIT_SHAKE_MS,

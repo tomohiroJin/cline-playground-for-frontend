@@ -9,7 +9,7 @@ import type {
   GameState,
   LaneIndex,
 } from './types';
-import { Rand } from './random';
+import { rand } from './random';
 
 // 基本定数
 export const ROWS = 8;
@@ -307,8 +307,8 @@ export const PERKS: readonly PerkDef[] = [
     tp: 'risk',
     ic: '✕',
     fn: (g: GameState) => {
-      g.bfAdj_lane = Rand.int(3);
-      g.bfAdj_extra = 3;
+      g.bfAdjLane = rand.int(3);
+      g.bfAdjExtra = 3;
       g.scoreMult *= 1.4;
     },
   },
@@ -323,7 +323,7 @@ export const PERKS: readonly PerkDef[] = [
         l => !g.st.sf.includes(l) && !g.st.rs.includes(l)
       );
       if (c.length >= 2) {
-        const pick = Rand.pick(c);
+        const pick = rand.pick(c);
         g.st.sf.push(pick);
         g.scoreMult *= 1.6;
       } else {

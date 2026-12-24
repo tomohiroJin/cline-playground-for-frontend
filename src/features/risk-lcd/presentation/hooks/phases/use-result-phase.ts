@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 import { computeRank } from '../../../domain/scoring';
 import { GhostRecorder } from '../../../infrastructure/ghost';
-import type { useStore } from '../useStore';
-import type { useAudio } from '../useAudio';
+import type { useStore } from '../use-store';
+import type { useAudio } from '../use-audio';
 import type { PhaseContext } from './types';
-import { initRender } from '../useGameEngine';
+import { initRender } from '../use-game-engine';
 
 type StoreApi = ReturnType<typeof useStore>;
 type AudioApi = ReturnType<typeof useAudio>;

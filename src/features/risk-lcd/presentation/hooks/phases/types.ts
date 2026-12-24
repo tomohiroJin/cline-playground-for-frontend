@@ -1,6 +1,6 @@
 import type { MutableRefObject } from 'react';
 import type { GameState, ArtKey, EmoKey } from '../../../domain/types';
-import type { RenderState } from '../useGameEngine';
+import type { RenderState } from '../use-game-engine';
 import type { RngApi } from '../../../domain/rng';
 
 /**
