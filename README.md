@@ -126,7 +126,7 @@ src/
 5. `npm run check:architecture -- --prune` で、消したゲームの行を例外表から消す。このゲームだけが使っていた共通のファイルは「例外表に無い違反」の `unreachable` に出るので、消す
 6. `git grep -nE '<id>|<パス>|<題名>' -- src public e2e scripts '*.js' '*.json' ':!docs'` で残りを探して消し（下の表も確認。コメント内の例は残してよい）、`npm run check:site`・`npm run check:architecture`・`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage`・`npm run test:scripts` を通す
 
-次のゲームは、ほかの場所にもゲーム固有の記述があります（各ゲームを整理するまでの一時的な一覧です）。
+次のゲームは、ほかの場所にもゲーム固有の記述があります（E2E の補助・測定用の道具・サイト共通のテストの例など）。表に無いゲームは、上の手順だけで外せます。
 
 | id | 残る記述 |
 |----|----------|
