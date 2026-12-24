@@ -8,9 +8,9 @@ import type { Course } from '../../domain/track/types';
 import type { Card } from '../../domain/card/types';
 import type { HighlightEvent } from '../../domain/highlight/types';
 import type { Particle, Spark, Confetti } from '../../types';
-import { Render } from '../../renderer';
+import { Render } from './canvas-drawing';
 import { Track } from '../../track';
-import { drawCountdown, drawGo } from '../../game-draw';
+import { drawCountdown, drawGo } from './hud-drawing';
 import { Config } from '../../constants';
 
 /** Canvas RendererPort の生成 */

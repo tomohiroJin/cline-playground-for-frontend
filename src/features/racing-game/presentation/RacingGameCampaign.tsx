@@ -8,29 +8,29 @@ import {
   PageContainer, GameContainer, Title, CanvasContainer, Canvas,
 } from './RacingGamePage.styles';
 import { Config, Colors, Courses } from '../constants';
-import { useInput } from '../hooks';
-import { useCampaignSession } from './hooks/useCampaignSession';
-import { useCampaignGameLoop } from './hooks/useCampaignGameLoop';
+import { useInput } from './hooks/use-input';
+import { useCampaignSession } from './hooks/use-campaign-session';
+import { useCampaignGameLoop } from './hooks/use-campaign-game-loop';
 import { createCanvasRenderer } from '../infrastructure/renderer/canvas-renderer';
-import { createWebAudioEngine } from '../infrastructure/audio/sound-engine';
+import { createWebAudioEngine } from '../infrastructure/audio/web-audio-engine';
 import { createLocalStorageRepository } from '../infrastructure/storage/score-repository';
 import { createKeyboardAdapter } from '../infrastructure/input/keyboard-adapter';
 import { createCampaignProgressRepository } from '../infrastructure/storage/campaign-progress-repository';
 import { startCampaignStage } from '../application/use-cases/start-campaign-stage';
 import { getAllStages } from '../domain/race/stage-catalog';
 import type { GameOrchestratorConfig } from '../application/game-orchestrator';
-import { ReducedMotionGlobalStyle } from '../components/campaign/campaign-styles';
-import { StageSelectScreen } from '../components/campaign/StageSelectScreen';
-import { OptionsModal, DEFAULT_VOLUME_SETTINGS } from '../components/campaign/OptionsModal';
-import type { VolumeSettings } from '../components/campaign/OptionsModal';
-import { StageHud } from '../components/campaign/StageHud';
-import { CheckpointBonusToast } from '../components/campaign/CheckpointBonusToast';
-import { StageClearOverlay } from '../components/campaign/StageClearOverlay';
-import { GameOverOverlay } from '../components/campaign/GameOverOverlay';
-import { RetryConfirmOverlay } from '../components/campaign/RetryConfirmOverlay';
-import { EndingScreen } from '../components/campaign/EndingScreen';
-import { StageIntroOverlay } from '../components/campaign/StageIntroOverlay';
-import { createCampaignSeEngine } from '../components/campaign/campaign-se-engine';
+import { ReducedMotionGlobalStyle } from './components/campaign/campaign-styles';
+import { StageSelectScreen } from './components/campaign/StageSelectScreen';
+import { OptionsModal, DEFAULT_VOLUME_SETTINGS } from './components/campaign/OptionsModal';
+import type { VolumeSettings } from './components/campaign/OptionsModal';
+import { StageHud } from './components/campaign/StageHud';
+import { CheckpointBonusToast } from './components/campaign/CheckpointBonusToast';
+import { StageClearOverlay } from './components/campaign/StageClearOverlay';
+import { GameOverOverlay } from './components/campaign/GameOverOverlay';
+import { RetryConfirmOverlay } from './components/campaign/RetryConfirmOverlay';
+import { EndingScreen } from './components/campaign/EndingScreen';
+import { StageIntroOverlay } from './components/campaign/StageIntroOverlay';
+import { createCampaignSeEngine } from '../infrastructure/audio/campaign-se-engine';
 
 const CAMPAIGN_BASE_SPEED = 3.2;
 
