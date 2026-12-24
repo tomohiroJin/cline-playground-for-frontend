@@ -2,7 +2,7 @@
  * クイズ画面キーボード入力フック
  * 回答選択（A/B/C/D, 1/2/3/4）と次へ進む（Enter/Space）を管理する
  */
-import { useKeys } from './useKeys';
+import { useKeys } from './use-keys';
 
 interface UseQuizKeysParams {
   answered: boolean;

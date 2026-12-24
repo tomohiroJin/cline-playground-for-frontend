@@ -5,68 +5,69 @@
 DDD（ドメイン駆動設計）+ クリーンアーキテクチャを採用。
 
 ```
-依存方向: presentation → domain / infrastructure / data
-          infrastructure → domain（型のみ）
-          domain → data（静的データのみ。infrastructure・presentation は参照しない）
+依存方向: presentation → infrastructure → domain
+          presentation → domain
 ```
+
+- `domain/` は層の外（`infrastructure/`・`presentation/`・`assets/`）を参照しない。問題・物語・定数も `domain/` に置く
+- 層の規則はリポジトリ共通の `npm run check:architecture`、このゲームの置き場所の規則は `__tests__/architecture.test.ts` で確かめる
 
 ## ファイル構成
 
+テストは対象と同じフォルダの `*.test.ts(x)` に置く（下の図では省略）。
+
 ```
 src/features/agile-quiz-sugoroku/
-  index.ts                  # barrel export（公開API）
+  manifest.ts               # ゲームの登録情報
   README.md                 # 機能概要
-  domain/                   # ドメイン層（純粋関数、副作用なし）
+  assets/                   # カード画像とゲーム内の画像
+  domain/                   # ドメイン層（React・保存・音に触れない）
+    constants/              # 定数・設定
+      game-config.ts        # CONFIG, SPRINT_OPTIONS, INITIAL_GAME_STATS
+      events.ts             # EVENTS, EMERGENCY_EVENT
+      grades.ts             # GRADES, getGrade, getSummaryText
+      colors.ts             # COLORS, getColorByThreshold
+      index.ts              # まとめて参照する窓口
     types/                  # 型定義（GamePhase, TagStats, SavedGameResult 等）
     game/                   # ゲーム進行（イベント生成、スプリント要約）
-    quiz/                   # クイズ（問題選択、回答評価、コンボ、タグ統計）
-    scoring/                # スコアリング（グレード、難易度、負債計算）
+    quiz/                   # クイズ（問題選択、回答評価、コンボ、タグ統計、デイリー、復習）
+      questions/            # クイズ問題データ
+        index.ts            # カテゴリ別問題データの集約
+        tag-master.ts       # 17ジャンルのタグマスタ定義
+        *.json              # 各カテゴリ問題データ（計477問）
+    scoring/                # 難易度設定、難易度を加味したグレード
     team/                   # チーム分類
     achievement/            # 実績判定（20個）
-    narrative/              # キャラクターナラティブ関連
+    narrative/              # キャラクターと物語
+      character-profiles.ts     # キャラクタープロフィール
       character-reactions.ts    # キャラクターリアクション（状況別コメント・ヒント）
       character-narrative.ts    # キャラクターナラティブ（スプリント開始/振り返り時の会話）
       character-genre-map.ts    # キャラクター×ジャンルマッピング
+      story-data.ts             # ストーリーデータ（8スプリント分）
+      ending-data.ts            # エンディングデータ（共通 + 6エピローグ）
     testing/                # テスト用ファクトリ
-  data/                     # 静的データ
-    story-data.ts           # ストーリーデータ（8スプリント分）
-    ending-data.ts          # エンディングデータ（共通 + 6エピローグ）
-    character-profiles.ts   # キャラクタープロフィール（静的データ）
-    images.ts               # 画像アセット一元管理
-    questions/              # クイズ問題データ
-      index.ts              # カテゴリ別問題データの集約
-      tag-master.ts         # 16ジャンルのタグマスタ定義
-      *.json                # 各カテゴリ問題データ（計269問）
   infrastructure/           # インフラ層（副作用を集約）
-    storage/                # Port/Adapter パターン
+    storage/                # 保存（Port/Adapter パターン）
       storage-port.ts       # StoragePort インターフェース
       local-storage-adapter.ts  # localStorage 実装
-      in-memory-storage-adapter.ts  # テスト用実装
-      game-repository.ts    # ゲーム結果リポジトリ
-      history-repository.ts # 履歴リポジトリ
-      achievement-repository.ts # 実績リポジトリ
-      save-repository.ts    # セーブリポジトリ
-      challenge-repository.ts   # チャレンジリポジトリ
-      daily-quiz-repository.ts  # デイリークイズ結果リポジトリ
-      daily-quiz-service.ts     # デイリークイズサービス（DailyQuizRepository を提供）
-      study-progress-repository.ts  # 勉強会モード進捗リポジトリ
-    audio/                  # オーディオ
-      audio-port.ts         # AudioPort インターフェース
-      sound.ts              # 効果音・BGM
-      audio-actions.ts      # オーディオアクション
-      tone-audio-adapter.ts # Tone.js 実装
-      silent-audio-adapter.ts # テスト用無音実装
-    random/                 # 乱数
-      random-port.ts        # RandomPort インターフェース
-      math-random-adapter.ts    # Math.random 実装
-      seeded-random-adapter.ts  # テスト用シード付き実装
-  constants/                # 定数・設定
-    game-config.ts          # CONFIG, SPRINT_OPTIONS, INITIAL_GAME_STATS
-    events.ts               # EVENTS, EMERGENCY_EVENT
-    grades.ts               # GRADES, getGrade, getSummaryText
-    colors.ts               # COLORS, getColorByThreshold
-    index.ts                # barrel export
+      game-repository.ts    # ゲーム結果
+      history-repository.ts # 履歴
+      achievement-repository.ts # 実績
+      save-repository.ts    # セーブ
+      settings-repository.ts    # 設定（サウンド ON/OFF）
+      challenge-repository.ts   # チャレンジモードのハイスコア
+      daily-quiz-repository.ts  # デイリークイズの結果
+      daily-quiz-service.ts     # DailyQuizRepository を localStorage につないだ関数
+      study-progress-repository.ts  # 勉強会モードの進捗
+      wrong-answer-repository.ts    # 誤答
+      bookmark-repository.ts    # ブックマーク
+      test-helpers/         # テスト用のメモリ上の保存先
+    audio/                  # 音
+      sound.ts              # Tone.js による効果音・BGM
+      audio-actions.ts      # ゲームの出来事と音の対応
   presentation/             # プレゼンテーション層（UI）
+    AgileQuizSugorokuPage.tsx   # ページ（画面の切り替えと各フックの接続）
+    images.ts               # 画像アセット一元管理
     components/             # UI コンポーネント
       screens/              # 画面コンポーネント
         TitleScreen.tsx     # タイトル画面
@@ -75,6 +76,7 @@ src/features/agile-quiz-sugoroku/
         StudySelectScreen.tsx   # 勉強会モード選択
         StudyScreen.tsx     # 勉強会モード学習
         StudyResultScreen.tsx   # 勉強会モード結果
+        ReviewSelectScreen.tsx  # 復習モードの対象選択
         DailyQuizScreen.tsx # デイリークイズ
         HistoryScreen.tsx   # 履歴画面
         StoryScreen.tsx     # ストーリー画面
@@ -89,23 +91,27 @@ src/features/agile-quiz-sugoroku/
       ParticleEffect.tsx    # パーティクルエフェクト
       ...その他パーツコンポーネント
     hooks/                  # React カスタムフック
-      useGame.ts            # 通常ゲーム状態管理
-      useGameReducer.ts     # Reducer パターンによる状態管理
-      useStudy.ts           # 勉強会モード
-      useChallenge.ts       # チャレンジモード（1ミス即終了）
-      useCountdown.ts       # カウントダウンタイマー
-      useFade.ts            # フェードアニメーション
-      useKeys.ts            # キーボード入力
-      useCharacterComment.ts # キャラクターコメント
+      use-game.ts           # 通常ゲーム状態管理
+      use-game-reducer.ts   # Reducer パターンによる状態管理
+      use-study.ts          # 勉強会モード・復習モード
+      use-challenge.ts      # チャレンジモード（1ミス即終了）
+      use-countdown.ts      # カウントダウンタイマー
+      use-fade.ts           # フェードアニメーション
+      use-keys.ts           # キーボード入力
+      use-quiz-keys.ts      # クイズ画面のキー操作
+      use-quiz-feedback.ts  # 回答後の演出
+      use-character-comment.ts  # キャラクターコメント
     styles/                 # スタイル定数・styled-components
       design-tokens.ts      # デザイントークン
+      fonts.ts              # フォント設定
+      sr-only.ts            # 読み上げ専用のスタイル
       animations.ts         # アニメーション
       common.ts             # 共通スタイル
       layout.ts             # レイアウト
       quiz.ts               # クイズ画面スタイル
       result.ts             # 結果画面スタイル
       story.ts              # ストーリー画面スタイル
-  __tests__/                # 統合テスト
+  __tests__/                # 構造のテスト
 ```
 
 ## 状態管理
@@ -122,15 +128,18 @@ src/features/agile-quiz-sugoroku/
 | `aqs_history` | プレイ履歴（最大10件） | `HistoryRepository` |
 | `aqs_save_state` | セーブ/ロード | `SaveRepository` |
 | `aqs_achievements` | 実績進捗 | `AchievementRepository` |
-| `aqs_challenge_high` | チャレンジモードハイスコア | `ChallengeRepository` |
-| `aqs_daily` | デイリークイズ日別結果 | `DailyQuizRepository（infrastructure/storage/daily-quiz-service.ts 経由）` |
+| `aqs_challenge_highscore` | チャレンジモードハイスコア | `ChallengeRepository` |
+| `aqs_daily` | デイリークイズ日別結果 | `DailyQuizRepository`（`infrastructure/storage/daily-quiz-service.ts` 経由） |
+| `aqs_settings` | 設定（サウンド ON/OFF） | `SettingsRepository` |
+| `aqs_study_total_answered` | 勉強会モードの累計回答数 | `StudyProgressRepository` |
+| `aqs_wrong_answers` | 誤答（最大50件） | `WrongAnswerRepository` |
+| `aqs_bookmarks` | ブックマーク | `BookmarkRepository` |
 
 ## 設計原則
 
-- **ドメイン層は純粋関数**: React, localStorage, Tone.js, Math.random への直接依存なし
-- **副作用はインフラ層に隔離**: Port/Adapter パターンで抽象化
-- **DI（依存性注入）**: アプリケーション層で外部依存を注入
-- **DbC**: contracts/ で事前・事後条件を明示
+- **ドメイン層は純粋関数**: React, localStorage, Tone.js に触れない。乱数は既定で `Math.random` を使い、出題とイベント生成は引数で差し替えられる
+- **副作用はインフラ層に隔離**: 保存は Port/Adapter パターンで抽象化、音は `AudioActions` を通す
+- **DI（依存性注入）**: リポジトリは保存先を、`useGame` は `AudioActions` を引数で受け取る
 - **テスタビリティ**: 乱数は `randomFn` パラメータで注入可能
 
 ## カバレッジ目標

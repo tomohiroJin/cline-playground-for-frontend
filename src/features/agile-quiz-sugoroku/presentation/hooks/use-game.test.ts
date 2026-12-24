@@ -23,7 +23,7 @@ jest.mock('tone', () => ({
 }));
 
 import { renderHook, act } from '@testing-library/react';
-import { useGame } from './useGame';
+import { useGame } from './use-game';
 import { INITIAL_GAME_STATS } from '../../domain/constants';
 import { WrongAnswerRepository } from '../../infrastructure/storage/wrong-answer-repository';
 import { LocalStorageAdapter } from '../../infrastructure/storage/local-storage-adapter';

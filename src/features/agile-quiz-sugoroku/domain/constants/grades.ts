@@ -8,14 +8,14 @@ import { COLORS } from './colors';
 import { CONFIG } from './game-config';
 
 /** グレード設定（チーム成熟度ベース） */
-const grades: Grade[] = [
+const GRADE_LIST: Grade[] = [
   { min: 90, grade: 'S', color: COLORS.orange, label: 'Dream Team' },
   { min: 75, grade: 'A', color: COLORS.green, label: 'High-Performing' },
   { min: 60, grade: 'B', color: COLORS.accent, label: 'Collaborative' },
   { min: 45, grade: 'C', color: COLORS.yellow, label: 'Developing' },
   { min: 0, grade: 'D', color: COLORS.red, label: 'Kick-off' },
 ];
-export const GRADES: readonly Grade[] = Object.freeze(grades);
+export const GRADES: readonly Grade[] = Object.freeze(GRADE_LIST);
 
 /** グレード計算の重み */
 const GRADE_WEIGHTS = Object.freeze({

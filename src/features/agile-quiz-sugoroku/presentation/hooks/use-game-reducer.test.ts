@@ -21,8 +21,8 @@ jest.mock('tone', () => ({
   })),
 }));
 
-import { gameReducer, createInitialGameState } from './useGameReducer';
-import type { GameState } from './useGameReducer';
+import { gameReducer, createInitialGameState } from './use-game-reducer';
+import type { GameState } from './use-game-reducer';
 import { INITIAL_GAME_STATS } from '../../domain/constants';
 
 describe('gameReducer', () => {

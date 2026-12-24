@@ -7,7 +7,7 @@ import { GameEvent } from '../types';
 import { COLORS } from './colors';
 
 /** スプリントイベント */
-const events: GameEvent[] = [
+const EVENT_LIST: GameEvent[] = [
   { id: 'planning', name: 'プランニング', icon: '📋', description: '計画・合意', color: COLORS.accent },
   { id: 'impl1', name: '実装（1回目）', icon: '⌨️', description: '作り始め', color: COLORS.purple },
   { id: 'test1', name: 'テスト（1回目）', icon: '🧪', description: '確認', color: COLORS.cyan },
@@ -16,7 +16,7 @@ const events: GameEvent[] = [
   { id: 'test2', name: 'テスト（2回目）', icon: '✅', description: '最終確認', color: COLORS.green },
   { id: 'review', name: 'スプリントレビュー', icon: '📊', description: '共有・評価', color: COLORS.orange },
 ];
-export const EVENTS: readonly GameEvent[] = Object.freeze(events);
+export const EVENTS: readonly GameEvent[] = Object.freeze(EVENT_LIST);
 
 /** 緊急対応イベント */
 export const EMERGENCY_EVENT: GameEvent = Object.freeze({

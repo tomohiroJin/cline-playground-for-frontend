@@ -14,7 +14,7 @@ jest.mock('tone', () => ({
 
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { QuizScreen } from '.';
+import { QuizScreen } from './QuizScreen';
 import { GameStats, GameEvent, Question } from '../../../../domain/types';
 
 // styled-components のアニメーション警告を抑制

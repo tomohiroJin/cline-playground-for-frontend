@@ -17,7 +17,7 @@ jest.mock('tone', () => ({
 }));
 
 import { renderHook, act } from '@testing-library/react';
-import { useStudy } from './useStudy';
+import { useStudy } from './use-study';
 import { WrongAnswerRepository } from '../../infrastructure/storage/wrong-answer-repository';
 import { InMemoryStorageAdapter } from '../../infrastructure/storage/test-helpers/in-memory-storage-adapter';
 import type { Question } from '../../domain/types';

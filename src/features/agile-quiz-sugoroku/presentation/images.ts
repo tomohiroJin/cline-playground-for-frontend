@@ -1,110 +1,110 @@
-import aqs_title from '../assets/images/aqs_title.webp';
-import aqs_sprint_start from '../assets/images/aqs_sprint_start.webp';
-import aqs_event_planning from '../assets/images/aqs_event_planning.webp';
-import aqs_event_impl1 from '../assets/images/aqs_event_impl1.webp';
-import aqs_event_test1 from '../assets/images/aqs_event_test1.webp';
-import aqs_event_refinement from '../assets/images/aqs_event_refinement.webp';
-import aqs_event_impl2 from '../assets/images/aqs_event_impl2.webp';
-import aqs_event_test2 from '../assets/images/aqs_event_test2.webp';
-import aqs_event_review from '../assets/images/aqs_event_review.webp';
-import aqs_event_emergency from '../assets/images/aqs_event_emergency.webp';
-import aqs_retro from '../assets/images/aqs_retro.webp';
+import aqsTitle from '../assets/images/aqs-title.webp';
+import aqsSprintStart from '../assets/images/aqs-sprint-start.webp';
+import aqsEventPlanning from '../assets/images/aqs-event-planning.webp';
+import aqsEventImpl1 from '../assets/images/aqs-event-impl1.webp';
+import aqsEventTest1 from '../assets/images/aqs-event-test1.webp';
+import aqsEventRefinement from '../assets/images/aqs-event-refinement.webp';
+import aqsEventImpl2 from '../assets/images/aqs-event-impl2.webp';
+import aqsEventTest2 from '../assets/images/aqs-event-test2.webp';
+import aqsEventReview from '../assets/images/aqs-event-review.webp';
+import aqsEventEmergency from '../assets/images/aqs-event-emergency.webp';
+import aqsRetro from '../assets/images/aqs-retro.webp';
 // チームタイプ画像（Phase 3c で新画像に差し替え済み）
-import aqs_type_synergy from '../assets/images/aqs_type_synergy.webp';
-import aqs_type_resilient from '../assets/images/aqs_type_resilient.webp';
-import aqs_type_evolving from '../assets/images/aqs_type_evolving.webp';
-import aqs_type_agile from '../assets/images/aqs_type_agile.webp';
-import aqs_type_struggling from '../assets/images/aqs_type_struggling.webp';
-import aqs_type_forming from '../assets/images/aqs_type_forming.webp';
-import aqs_grade_celebration from '../assets/images/aqs_grade_celebration.webp';
-import aqs_build_success from '../assets/images/aqs_build_success.webp';
-import aqs_correct from '../assets/images/aqs_correct.webp';
-import aqs_incorrect from '../assets/images/aqs_incorrect.webp';
-import aqs_timeup from '../assets/images/aqs_timeup.webp';
-import aqs_char_neko from '../assets/images/aqs_char_neko.webp';
-import aqs_char_inu from '../assets/images/aqs_char_inu.webp';
-import aqs_char_usagi from '../assets/images/aqs_char_usagi.webp';
-import aqs_char_taka from '../assets/images/aqs_char_taka.webp';
-import aqs_char_penguin from '../assets/images/aqs_char_penguin.webp';
-import aqs_char_team from '../assets/images/aqs_char_team.webp';
-import aqs_char_group from '../assets/images/aqs_char_group.webp';
+import aqsTypeSynergy from '../assets/images/aqs-type-synergy.webp';
+import aqsTypeResilient from '../assets/images/aqs-type-resilient.webp';
+import aqsTypeEvolving from '../assets/images/aqs-type-evolving.webp';
+import aqsTypeAgile from '../assets/images/aqs-type-agile.webp';
+import aqsTypeStruggling from '../assets/images/aqs-type-struggling.webp';
+import aqsTypeForming from '../assets/images/aqs-type-forming.webp';
+import aqsGradeCelebration from '../assets/images/aqs-grade-celebration.webp';
+import aqsBuildSuccess from '../assets/images/aqs-build-success.webp';
+import aqsCorrect from '../assets/images/aqs-correct.webp';
+import aqsIncorrect from '../assets/images/aqs-incorrect.webp';
+import aqsTimeup from '../assets/images/aqs-timeup.webp';
+import aqsCharNeko from '../assets/images/aqs-char-neko.webp';
+import aqsCharInu from '../assets/images/aqs-char-inu.webp';
+import aqsCharUsagi from '../assets/images/aqs-char-usagi.webp';
+import aqsCharTaka from '../assets/images/aqs-char-taka.webp';
+import aqsCharPenguin from '../assets/images/aqs-char-penguin.webp';
+import aqsCharTeam from '../assets/images/aqs-char-team.webp';
+import aqsCharGroup from '../assets/images/aqs-char-group.webp';
 // ストーリー画像（Phase 3c で追加）
-import aqs_story_01 from '../assets/images/aqs_story_01.webp';
-import aqs_story_02 from '../assets/images/aqs_story_02.webp';
-import aqs_story_03 from '../assets/images/aqs_story_03.webp';
-import aqs_story_04 from '../assets/images/aqs_story_04.webp';
-import aqs_story_05 from '../assets/images/aqs_story_05.webp';
-import aqs_story_06 from '../assets/images/aqs_story_06.webp';
-import aqs_story_07 from '../assets/images/aqs_story_07.webp';
-import aqs_story_08 from '../assets/images/aqs_story_08.webp';
+import aqsStory01 from '../assets/images/aqs-story-01.webp';
+import aqsStory02 from '../assets/images/aqs-story-02.webp';
+import aqsStory03 from '../assets/images/aqs-story-03.webp';
+import aqsStory04 from '../assets/images/aqs-story-04.webp';
+import aqsStory05 from '../assets/images/aqs-story-05.webp';
+import aqsStory06 from '../assets/images/aqs-story-06.webp';
+import aqsStory07 from '../assets/images/aqs-story-07.webp';
+import aqsStory08 from '../assets/images/aqs-story-08.webp';
 // エンディング画像（Phase 3c で追加）
-import aqs_ending_common from '../assets/images/aqs_ending_common.webp';
-import aqs_ending_epilogue from '../assets/images/aqs_ending_epilogue.webp';
+import aqsEndingCommon from '../assets/images/aqs-ending-common.webp';
+import aqsEndingEpilogue from '../assets/images/aqs-ending-epilogue.webp';
 // 背景画像（Phase 3c で追加）
-import aqs_bg_office from '../assets/images/aqs_bg_office.webp';
-import aqs_bg_planning from '../assets/images/aqs_bg_planning.webp';
-import aqs_bg_dev from '../assets/images/aqs_bg_dev.webp';
-import aqs_bg_emergency from '../assets/images/aqs_bg_emergency.webp';
-import aqs_bg_retro from '../assets/images/aqs_bg_retro.webp';
+import aqsBgOffice from '../assets/images/aqs-bg-office.webp';
+import aqsBgPlanning from '../assets/images/aqs-bg-planning.webp';
+import aqsBgDev from '../assets/images/aqs-bg-dev.webp';
+import aqsBgEmergency from '../assets/images/aqs-bg-emergency.webp';
+import aqsBgRetro from '../assets/images/aqs-bg-retro.webp';
 
 export const AQS_IMAGES = {
-  title: aqs_title,
-  sprintStart: aqs_sprint_start,
-  retro: aqs_retro,
-  gradeCelebration: aqs_grade_celebration,
-  buildSuccess: aqs_build_success,
+  title: aqsTitle,
+  sprintStart: aqsSprintStart,
+  retro: aqsRetro,
+  gradeCelebration: aqsGradeCelebration,
+  buildSuccess: aqsBuildSuccess,
   events: {
-    planning: aqs_event_planning,
+    planning: aqsEventPlanning,
     daily: null, // デイリーイベントは画像なし
-    impl1: aqs_event_impl1,
-    test1: aqs_event_test1,
-    refinement: aqs_event_refinement,
-    impl2: aqs_event_impl2,
-    test2: aqs_event_test2,
-    review: aqs_event_review,
-    emergency: aqs_event_emergency,
+    impl1: aqsEventImpl1,
+    test1: aqsEventTest1,
+    refinement: aqsEventRefinement,
+    impl2: aqsEventImpl2,
+    test2: aqsEventTest2,
+    review: aqsEventReview,
+    emergency: aqsEventEmergency,
   },
   types: {
-    synergy: aqs_type_synergy,
-    resilient: aqs_type_resilient,
-    evolving: aqs_type_evolving,
-    agile: aqs_type_agile,
-    struggling: aqs_type_struggling,
-    forming: aqs_type_forming,
+    synergy: aqsTypeSynergy,
+    resilient: aqsTypeResilient,
+    evolving: aqsTypeEvolving,
+    agile: aqsTypeAgile,
+    struggling: aqsTypeStruggling,
+    forming: aqsTypeForming,
   },
   feedback: {
-    correct: aqs_correct,
-    incorrect: aqs_incorrect,
-    timeup: aqs_timeup,
+    correct: aqsCorrect,
+    incorrect: aqsIncorrect,
+    timeup: aqsTimeup,
   },
   characters: {
-    neko: aqs_char_neko,
-    inu: aqs_char_inu,
-    usagi: aqs_char_usagi,
-    taka: aqs_char_taka,
-    penguin: aqs_char_penguin,
-    team: aqs_char_team,
-    group: aqs_char_group,
+    neko: aqsCharNeko,
+    inu: aqsCharInu,
+    usagi: aqsCharUsagi,
+    taka: aqsCharTaka,
+    penguin: aqsCharPenguin,
+    team: aqsCharTeam,
+    group: aqsCharGroup,
   },
   stories: {
-    story_01: aqs_story_01,
-    story_02: aqs_story_02,
-    story_03: aqs_story_03,
-    story_04: aqs_story_04,
-    story_05: aqs_story_05,
-    story_06: aqs_story_06,
-    story_07: aqs_story_07,
-    story_08: aqs_story_08,
+    story_01: aqsStory01,
+    story_02: aqsStory02,
+    story_03: aqsStory03,
+    story_04: aqsStory04,
+    story_05: aqsStory05,
+    story_06: aqsStory06,
+    story_07: aqsStory07,
+    story_08: aqsStory08,
   },
   endings: {
-    common: aqs_ending_common,
-    epilogue: aqs_ending_epilogue,
+    common: aqsEndingCommon,
+    epilogue: aqsEndingEpilogue,
   },
   backgrounds: {
-    office: aqs_bg_office,
-    planning: aqs_bg_planning,
-    dev: aqs_bg_dev,
-    emergency: aqs_bg_emergency,
-    retro: aqs_bg_retro,
+    office: aqsBgOffice,
+    planning: aqsBgPlanning,
+    dev: aqsBgDev,
+    emergency: aqsBgEmergency,
+    retro: aqsBgRetro,
   },
 } as const;

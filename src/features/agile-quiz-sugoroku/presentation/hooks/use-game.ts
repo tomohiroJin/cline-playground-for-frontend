@@ -23,7 +23,7 @@ import { shuffle, average, percentage, clamp } from '../../../../shared/utils/ma
 import { pickQuestion } from '../../domain/quiz';
 import { createEvents, createSprintSummary } from '../../domain/game';
 import { QUESTIONS } from '../../domain/quiz/questions';
-import { gameReducer, createInitialGameState } from './useGameReducer';
+import { gameReducer, createInitialGameState } from './use-game-reducer';
 
 /** 設定リポジトリ（モジュールスコープシングルトン） */
 const settingsRepo = new SettingsRepository(new LocalStorageAdapter());

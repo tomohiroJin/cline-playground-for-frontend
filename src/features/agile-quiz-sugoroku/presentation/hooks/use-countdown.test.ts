@@ -23,7 +23,7 @@ jest.mock('tone', () => ({
 }));
 
 import { renderHook, act } from '@testing-library/react';
-import { useCountdown } from './useCountdown';
+import { useCountdown } from './use-countdown';
 
 describe('useCountdown', () => {
   beforeEach(() => {
