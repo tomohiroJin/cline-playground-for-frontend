@@ -134,6 +134,8 @@ src/
 
 `manifest.ts` が静的に import してよいのは型とカード画像だけです。ページは `loadPage` の `import()` で読みます（最初の読み込みにゲーム本体を含めないためです）。
 
+`manifest.ts` の `font`（Google Fonts の指定）は、書いただけでは読み込まれません。ページ側で `useGameFont('<id>')`（`src/hooks/useGameFont.ts`）を呼んで初めて読み込まれます。
+
 ### 構造の検査
 
 `npm run check:architecture` で `src/` の本体コード（テストを除く）を検査します。CI の Lint ジョブと `npm run ci` でも実行します。
@@ -158,6 +160,8 @@ src/
 - 違反を解消したら `npm run check:architecture -- --prune` で行を消す（行を足すことはありません）
 - 行を足すのは、直せない理由があるときだけです。手で足し、`unreachable` は `reason` を、ほかの規則は PR の説明に理由を書く
 - 今の違反の一覧は `npm run check:architecture -- --json` で出せます
+
+||||||| deb7a07b
 
 ### シミュレーション・レポート基盤（迷宮の残響）
 

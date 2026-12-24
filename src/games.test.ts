@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { GAMES } from './games';
+import { LAYOUT_ROUTES } from './hooks/useFullScreenRoute';
 
 const featuresDir = join(__dirname, 'features');
 
@@ -15,6 +16,10 @@ it('features の全フォルダに manifest があり、登録表と過不足な
 it('id と path が重複しない', () => {
   expect(new Set(GAMES.map((g) => g.id)).size).toBe(GAMES.length);
   expect(new Set(GAMES.map((g) => g.path)).size).toBe(GAMES.length);
+});
+
+it('path がトップと情報ページの path と重ならない', () => {
+  expect(GAMES.map((g) => g.path).filter((path) => LAYOUT_ROUTES.has(path))).toEqual([]);
 });
 
 it.each(GAMES.map((g) => [g.id, g] as const))('%s の項目が正しい形をしている', (_id, g) => {

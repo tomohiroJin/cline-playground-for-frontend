@@ -88,6 +88,16 @@ export const renderSitemap = (current: string, games: readonly SiteGame[]): stri
   );
 };
 
+/** 一覧の節は丸ごと差し替えるので、手書きの行があれば消さずにエラーにする */
+const assertOnlyGameRows = (body: string): void => {
+  const handwritten = body.split('\n').find((line) => line.trim() !== '' && !line.startsWith('- ['));
+  if (handwritten !== undefined) {
+    throw new Error(
+      `llms.txt: 「## ゲーム一覧」の節に一覧以外の行があります。節の外へ移してください: ${handwritten}`
+    );
+  }
+};
+
 export const renderLlmsTxt = (current: string, games: readonly SiteGame[]): string => {
   const list = games
     .map((game) => `- [${game.title}](${SITE_BASE_URL}${game.path}): ${game.seoDescription}`)
@@ -98,6 +108,7 @@ export const renderLlmsTxt = (current: string, games: readonly SiteGame[]): stri
     // 次の見出しまでを丸ごと差し替える（途中の空行で古い行が残らないように）
     /(## ゲーム一覧\n)([\s\S]*?)(?=\n## )/g,
     (_match, heading, body) => {
+      assertOnlyGameRows(body);
       const [leading = ''] = /^\n*/.exec(body) ?? [];
       const [trailing = ''] = /\n*$/.exec(body.slice(leading.length)) ?? [];
       return `${heading}${leading}${list}${trailing}`;
