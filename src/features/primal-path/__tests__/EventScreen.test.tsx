@@ -4,8 +4,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { EventScreen } from '../components/EventScreen';
-import type { RandomEventDef } from '../types';
+import { EventScreen } from '../presentation/components/EventScreen';
+import type { RandomEventDef } from '../domain/types/event';
 import { makeRun } from './test-helpers';
 
 /* ===== テスト用データ ===== */

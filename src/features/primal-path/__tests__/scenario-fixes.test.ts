@@ -9,8 +9,9 @@
 import { resolveFinalBossKey } from '../domain/battle/boss-service';
 import { checkAwakeningRules } from '../domain/awakening/awakening-service';
 import { startRunState } from '../domain/progression/run-service';
-import { BOSS, FINAL_BOSS_ORDER } from '../constants/battle';
-import type { RunState, SaveData } from '../types';
+import { BOSS, FINAL_BOSS_ORDER } from '../domain/constants/battle';
+import type { RunState } from '../domain/types/game-state';
+import type { SaveData } from '../domain/types/save';
 
 /** テスト用の最小 RunState を生成 */
 function makeRun(overrides: Partial<RunState> = {}): RunState {

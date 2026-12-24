@@ -1,9 +1,9 @@
 /**
  * 原始進化録 - PRIMAL PATH - event-reducer テスト
  */
-import { eventReducer } from '../../../hooks/reducers/event-reducer';
+import { eventReducer } from '../../../presentation/hooks/reducers/event-reducer';
 import { makeRun, makeGameState } from '../../test-helpers';
-import { RANDOM_EVENTS } from '../../../constants';
+import { RANDOM_EVENTS } from '../../../domain/constants/event';
 
 describe('eventReducer', () => {
   describe('TRIGGER_EVENT', () => {

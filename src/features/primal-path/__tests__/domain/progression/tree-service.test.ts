@@ -2,7 +2,9 @@
  * domain/progression/tree-service のテスト
  */
 import { getTB, bestDiffLabel } from '../../../domain/progression/tree-service';
-import { TB_DEFAULTS, FRESH_SAVE, TREE, DIFFS } from '../../../constants';
+import { TB_DEFAULTS, TREE } from '../../../domain/constants/tree';
+import { FRESH_SAVE } from '../../../domain/constants/save';
+import { DIFFS } from '../../../domain/constants/difficulty';
 
 describe('domain/progression/tree-service', () => {
   describe('getTB', () => {

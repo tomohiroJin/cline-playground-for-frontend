@@ -4,8 +4,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { SkillPanel } from '../../../components/battle/SkillPanel';
-import type { ASkillDef, ASkillId, SkillSt } from '../../../types';
+import { SkillPanel } from '../../../presentation/components/battle/SkillPanel';
+import type { ASkillDef, ASkillId, SkillSt } from '../../../domain/types/skill';
 
 describe('SkillPanel', () => {
   const mockOnUseSkill = jest.fn<void, [ASkillId]>();

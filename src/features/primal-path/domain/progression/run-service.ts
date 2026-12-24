@@ -3,8 +3,14 @@
  *
  * ラン開始、統計計算、報酬計算を担当する。
  */
-import type { RunState, SaveData, BiomeId, Difficulty, RunStats, TotemId } from '../../types';
-import { DIFFS, WAVES_PER_BIOME, LOOP_SCALE_FACTOR } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { SaveData } from '../types/save';
+import type { BiomeId, Difficulty } from '../types/common';
+import type { RunStats } from '../types/stats';
+import type { TotemId } from '../types/totem';
+import { DIFFS } from '../constants/difficulty';
+import { WAVES_PER_BIOME } from '../constants/battle';
+import { LOOP_SCALE_FACTOR } from '../constants/scaling';
 import { getTB } from './tree-service';
 import { calcSynergies } from '../evolution/synergy-service';
 import { applyTotem } from '../totem/totem-service';

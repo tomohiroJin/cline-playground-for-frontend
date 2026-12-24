@@ -1,8 +1,9 @@
 /**
  * 原始進化録 - PRIMAL PATH - BGM・SFX システムテスト
  */
-import { BGM_PATTERNS, SFX_DEFS } from '../constants';
-import type { BgmType, SfxType } from '../types';
+import { BGM_PATTERNS, SFX_DEFS } from '../infrastructure/sound-data';
+import type { BgmType } from '../infrastructure/sound-data';
+import type { SfxType } from '../domain/types/common';
 
 describe('BGM システム', () => {
   describe('BGM_PATTERNS 定数', () => {
@@ -96,7 +97,7 @@ describe('BGM システム', () => {
     afterEach(async () => {
       // BgmEngine の setInterval を確実に停止（Jest がハングしないようにする）
       try {
-        const { BgmEngine } = await import('../audio');
+        const { BgmEngine } = await import('../infrastructure/audio');
         BgmEngine.stop();
       } catch { /* ignore */ }
       jest.restoreAllMocks();
@@ -104,7 +105,7 @@ describe('BGM システム', () => {
     });
 
     it('BgmEngine.play(type) でBGMが再生される', async () => {
-      const { BgmEngine } = await import('../audio');
+      const { BgmEngine } = await import('../infrastructure/audio');
       BgmEngine.init();
       BgmEngine.play('grassland');
 
@@ -114,7 +115,7 @@ describe('BGM システム', () => {
     });
 
     it('BgmEngine.stop() でBGMが停止する', async () => {
-      const { BgmEngine } = await import('../audio');
+      const { BgmEngine } = await import('../infrastructure/audio');
       BgmEngine.init();
       BgmEngine.play('grassland');
       BgmEngine.stop();
@@ -124,7 +125,7 @@ describe('BGM システム', () => {
     });
 
     it('BgmEngine.setVolume() で音量を変更できる', async () => {
-      const { BgmEngine } = await import('../audio');
+      const { BgmEngine } = await import('../infrastructure/audio');
       BgmEngine.init();
       BgmEngine.setVolume(0.5);
 
@@ -133,7 +134,7 @@ describe('BGM システム', () => {
     });
 
     it('BgmEngine.setVolume() は 0〜1 の範囲にクランプする', async () => {
-      const { BgmEngine } = await import('../audio');
+      const { BgmEngine } = await import('../infrastructure/audio');
       BgmEngine.init();
 
       BgmEngine.setVolume(-0.5);
@@ -144,7 +145,7 @@ describe('BGM システム', () => {
     });
 
     it('バイオーム切替時に play() を再度呼ぶと BGM が切り替わる', async () => {
-      const { BgmEngine } = await import('../audio');
+      const { BgmEngine } = await import('../infrastructure/audio');
       BgmEngine.init();
       BgmEngine.play('grassland');
       BgmEngine.play('glacier');
@@ -154,7 +155,7 @@ describe('BGM システム', () => {
     });
 
     it('同じBGMタイプで play() を再度呼ぶとスキップされる', async () => {
-      const { BgmEngine } = await import('../audio');
+      const { BgmEngine } = await import('../infrastructure/audio');
       BgmEngine.init();
       BgmEngine.play('grassland');
       const callCount = mockAudioContext.createOscillator.mock.calls.length;
@@ -165,7 +166,7 @@ describe('BGM システム', () => {
     });
 
     it('getCurrentType() で再生中のBGMタイプを取得できる', async () => {
-      const { BgmEngine } = await import('../audio');
+      const { BgmEngine } = await import('../infrastructure/audio');
       BgmEngine.init();
 
       expect(BgmEngine.getCurrentType()).toBeNull();
@@ -263,7 +264,7 @@ describe('BGM システム', () => {
     });
 
     it('AudioEngine.play() で SFX が再生される', async () => {
-      const { AudioEngine } = await import('../audio');
+      const { AudioEngine } = await import('../infrastructure/audio');
       AudioEngine.init();
       AudioEngine.play('hit');
 
@@ -274,14 +275,14 @@ describe('BGM システム', () => {
     });
 
     it('AudioEngine.setSfxVolume() で音量を設定・取得できる', async () => {
-      const { AudioEngine } = await import('../audio');
+      const { AudioEngine } = await import('../infrastructure/audio');
       AudioEngine.init();
       AudioEngine.setSfxVolume(0.75);
       expect(AudioEngine.getSfxVolume()).toBe(0.75);
     });
 
     it('AudioEngine.setSfxVolume() は 0〜1 にクランプされる', async () => {
-      const { AudioEngine } = await import('../audio');
+      const { AudioEngine } = await import('../infrastructure/audio');
       AudioEngine.init();
 
       AudioEngine.setSfxVolume(-1);

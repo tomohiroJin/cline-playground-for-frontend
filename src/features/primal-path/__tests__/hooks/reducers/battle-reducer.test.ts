@@ -1,10 +1,11 @@
 /**
  * 原始進化録 - PRIMAL PATH - battle-reducer テスト
  */
-import { battleReducer } from '../../../hooks/reducers/battle-reducer';
+import { battleReducer } from '../../../presentation/hooks/reducers/battle-reducer';
 import { makeRun, makeGameState, makeSave } from '../../test-helpers';
-import { DIFFS, BOSS } from '../../../constants';
-import { scaleEnemy } from '../../../game-logic';
+import { DIFFS } from '../../../domain/constants/difficulty';
+import { BOSS } from '../../../domain/constants/battle';
+import { scaleEnemy } from '../../../domain/battle/combat-calculator';
 
 describe('battleReducer', () => {
   describe('BATTLE_TICK', () => {

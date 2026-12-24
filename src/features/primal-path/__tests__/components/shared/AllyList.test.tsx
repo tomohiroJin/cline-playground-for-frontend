@@ -4,8 +4,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { AllyList } from '../../../components/shared/AllyList';
-import type { Ally } from '../../../types';
+import { AllyList } from '../../../presentation/components/shared/AllyList';
+import type { Ally } from '../../../domain/types/units';
 
 describe('AllyList', () => {
   const makeAlly = (overrides: Partial<Ally> = {}): Ally => ({

@@ -4,8 +4,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { EventChoices } from '../../../components/event/EventChoices';
-import type { EventChoice } from '../../../types';
+import { EventChoices } from '../../../presentation/components/event/EventChoices';
+import type { EventChoice } from '../../../domain/types/event';
 
 describe('EventChoices', () => {
   const mockOnChoose = jest.fn();

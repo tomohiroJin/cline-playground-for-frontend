@@ -3,7 +3,7 @@
  */
 import { healAllHandler } from '../../../../domain/skill/handlers/heal-all-handler';
 import { makeRun } from '../../../test-helpers';
-import type { ASkillDef } from '../../../../types';
+import type { ASkillDef } from '../../../../domain/types/skill';
 
 const DEF: ASkillDef = {
   id: 'nH', nm: '自然の癒し', ds: '', ct: 'life', rL: 3, cd: 4, ic: '🌿',

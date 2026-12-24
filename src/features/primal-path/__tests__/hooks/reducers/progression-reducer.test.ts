@@ -1,9 +1,10 @@
 /**
  * 原始進化録 - PRIMAL PATH - progression-reducer テスト
  */
-import { progressionReducer } from '../../../hooks/reducers/progression-reducer';
+import { progressionReducer } from '../../../presentation/hooks/reducers/progression-reducer';
 import { makeRun, makeGameState, makeSave } from '../../test-helpers';
-import { DIFFS, LOOP_SCALE_FACTOR } from '../../../constants';
+import { DIFFS } from '../../../domain/constants/difficulty';
+import { LOOP_SCALE_FACTOR } from '../../../domain/constants/scaling';
 
 describe('progressionReducer', () => {
   describe('START_RUN', () => {

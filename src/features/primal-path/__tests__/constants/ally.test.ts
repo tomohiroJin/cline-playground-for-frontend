@@ -1,7 +1,7 @@
 /**
  * constants/ally.ts のテスト
  */
-import { ALT } from '../../constants/ally';
+import { ALT } from '../../domain/constants/ally';
 
 describe('constants/ally', () => {
   it('3つの文明タイプの味方テンプレートが定義されている', () => {

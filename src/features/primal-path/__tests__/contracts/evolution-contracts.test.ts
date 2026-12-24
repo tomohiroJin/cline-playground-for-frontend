@@ -1,9 +1,9 @@
 /**
  * 進化契約のテスト
  */
-import { requireValidEvolution } from '../../contracts/evolution-contracts';
+import { requireValidEvolution } from '../../domain/contracts/evolution-contracts';
 import { makeRun } from '../test-helpers';
-import type { Evolution } from '../../types';
+import type { Evolution } from '../../domain/types/evolution';
 
 const mockEvo: Evolution = {
   n: 'テスト進化',

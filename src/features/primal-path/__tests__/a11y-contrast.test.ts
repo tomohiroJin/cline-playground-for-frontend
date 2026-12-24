@@ -5,7 +5,7 @@
  * 最悪ケース背景＝ゲームシェル背景 #12121e に対して評価する（#0a0a12 はより暗く高コントラスト）。
  */
 import { contrastRatio } from './helpers/contrast';
-import { SYNERGY_TAG_INFO } from '../constants';
+import { SYNERGY_TAG_INFO } from '../domain/constants/evolution';
 
 /** 最悪ケースのテキスト背景（ゲームシェル） */
 const SHELL_BG = '#12121e';

@@ -3,7 +3,7 @@
  */
 import { tick } from '../../../domain/battle/tick-phases';
 import { makeRun } from '../../test-helpers';
-import { TB_DEFAULTS } from '../../../constants';
+import { TB_DEFAULTS } from '../../../domain/constants/tree';
 
 describe('domain/battle/tick-phases', () => {
   describe('tick', () => {

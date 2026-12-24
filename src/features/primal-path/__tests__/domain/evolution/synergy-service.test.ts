@@ -2,7 +2,7 @@
  * domain/evolution/synergy-service のテスト
  */
 import { calcSynergies, applySynergyBonuses } from '../../../domain/evolution/synergy-service';
-import type { Evolution } from '../../../types';
+import type { Evolution } from '../../../domain/types/evolution';
 
 describe('domain/evolution/synergy-service', () => {
   describe('calcSynergies', () => {

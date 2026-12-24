@@ -4,7 +4,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { EventCard } from '../../../components/event/EventCard';
+import { EventCard } from '../../../presentation/components/event/EventCard';
 
 describe('EventCard', () => {
   it('イベント名・説明・状況テキストが表示される', () => {

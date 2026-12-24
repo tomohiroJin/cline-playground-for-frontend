@@ -4,8 +4,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { SpeedControl } from '../../../components/shared/SpeedControl';
-import type { GameAction } from '../../../hooks';
+import { SpeedControl } from '../../../presentation/components/shared/SpeedControl';
+import type { GameAction } from '../../../presentation/hooks/actions';
 
 describe('SpeedControl', () => {
   const mockDispatch = jest.fn<void, [GameAction]>();

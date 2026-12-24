@@ -3,17 +3,15 @@
  *
  * フェーズ1: 型が正しく分割され、後方互換が保たれることを検証する
  */
-import type {
-  PlayerState,
-  BattleState,
-  ProgressState,
-  EvolutionState,
-  SkillState,
-  AwakeningState,
-  RunStatsState,
-  ChallengeState,
-  EndlessState,
-} from '../types/index';
+import type { PlayerState } from '../domain/types/player';
+import type { BattleState } from '../domain/types/battle';
+import type { ProgressState } from '../domain/types/progression';
+import type { EvolutionState } from '../domain/types/evolution';
+import type { SkillState } from '../domain/types/skill';
+import type { AwakeningState } from '../domain/types/awakening';
+import type { RunStatsState } from '../domain/types/stats';
+import type { ChallengeState } from '../domain/types/challenge';
+import type { EndlessState } from '../domain/types/endless';
 import { makeRun } from './test-helpers';
 
 describe('ドメインモデルの型分割', () => {

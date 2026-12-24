@@ -7,10 +7,20 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import {
-  GameContainer, Title, SubTitle, GameButton, StatText,
-  LogContainer, SpeedBtn, SurrenderBtn, AllyBadge, TierHeader,
-  TreeNodeBox, SkillBtn, TabBtn,
-} from '../styles';
+  GameContainer,
+  Title,
+  SubTitle,
+  GameButton,
+  StatText,
+  LogContainer,
+  SpeedBtn,
+  SurrenderBtn,
+  AllyBadge,
+  TierHeader,
+  TreeNodeBox,
+  SkillBtn,
+  TabBtn,
+} from '../presentation/styles';
 
 /** レンダリング後の全 CSS 文字列を取得するヘルパー */
 function renderAndGetCss(ui: React.ReactElement): string {

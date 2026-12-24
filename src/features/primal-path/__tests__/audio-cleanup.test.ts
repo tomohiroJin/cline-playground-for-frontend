@@ -73,7 +73,7 @@ describe('AudioEngine.cleanup()', () => {
   afterEach(async () => {
     // テスト後の安全な後片付け
     try {
-      const { BgmEngine } = await import('../audio');
+      const { BgmEngine } = await import('../infrastructure/audio');
       BgmEngine.stop();
     } catch {
       /* ignore */
@@ -85,7 +85,7 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() 呼び出し後に BGM が停止する', async () => {
     // Arrange: BGM を再生
-    const { AudioEngine, BgmEngine } = await import('../audio');
+    const { AudioEngine, BgmEngine } = await import('../infrastructure/audio');
     AudioEngine.init();
     BgmEngine.play('grassland');
     expect(BgmEngine.isPlaying()).toBe(true);
@@ -100,7 +100,7 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() 呼び出し後に setInterval がクリアされる', async () => {
     // Arrange: BGM を再生（setInterval が動いている状態）
-    const { AudioEngine, BgmEngine } = await import('../audio');
+    const { AudioEngine, BgmEngine } = await import('../infrastructure/audio');
     AudioEngine.init();
     BgmEngine.play('grassland');
 
@@ -116,7 +116,7 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() 呼び出し後に AudioContext.close() が呼ばれる', async () => {
     // Arrange: AudioContext を初期化
-    const { AudioEngine } = await import('../audio');
+    const { AudioEngine } = await import('../infrastructure/audio');
     AudioEngine.init();
 
     // Act: cleanup を実行
@@ -128,7 +128,7 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() を複数回呼んでもエラーにならない', async () => {
     // Arrange: AudioContext を初期化
-    const { AudioEngine } = await import('../audio');
+    const { AudioEngine } = await import('../infrastructure/audio');
     AudioEngine.init();
 
     // Act & Assert: 複数回 cleanup を呼んでも例外が発生しない
@@ -141,7 +141,7 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() 後に init() で新しい AudioContext が生成される', async () => {
     // Arrange: 初期化して cleanup
-    const { AudioEngine } = await import('../audio');
+    const { AudioEngine } = await import('../infrastructure/audio');
     const AudioContextMock = (globalThis as unknown as { AudioContext: jest.Mock }).AudioContext;
     AudioEngine.init();
     expect(AudioContextMock).toHaveBeenCalledTimes(1);
@@ -157,7 +157,7 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() 後に再度 BGM を正常に再生できる', async () => {
     // Arrange: BGM を再生して cleanup
-    const { AudioEngine, BgmEngine } = await import('../audio');
+    const { AudioEngine, BgmEngine } = await import('../infrastructure/audio');
     AudioEngine.init();
     BgmEngine.play('grassland');
     AudioEngine.cleanup();

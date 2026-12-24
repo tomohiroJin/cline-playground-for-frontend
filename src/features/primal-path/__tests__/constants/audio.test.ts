@@ -1,7 +1,7 @@
 /**
  * constants/audio.ts のテスト
  */
-import { BGM_PATTERNS, VOLUME_KEY } from '../../constants/audio';
+import { BGM_PATTERNS, VOLUME_KEY } from '../../infrastructure/sound-data';
 
 describe('constants/audio', () => {
   describe('BGM_PATTERNS', () => {

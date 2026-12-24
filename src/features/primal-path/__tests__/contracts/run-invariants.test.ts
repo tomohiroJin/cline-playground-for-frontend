@@ -1,7 +1,7 @@
 /**
  * RunState 不変条件のテスト
  */
-import { assertRunInvariant } from '../../contracts/run-invariants';
+import { assertRunInvariant } from '../../domain/contracts/run-invariants';
 import { makeRun } from '../test-helpers';
 
 describe('assertRunInvariant', () => {

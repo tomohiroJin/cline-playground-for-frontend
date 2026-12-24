@@ -1,10 +1,8 @@
 /**
  * 原始進化録 - PRIMAL PATH - アクティブスキルテスト
  */
-import {
-  calcAvlSkills, applySkill, tickBuffs, decSkillCds,
-} from '../game-logic';
-import type { SkillSt } from '../types';
+import { calcAvlSkills, applySkill, tickBuffs, decSkillCds } from '../domain/skill/skill-service';
+import type { SkillSt } from '../domain/types/skill';
 import { makeRun } from './test-helpers';
 
 /* ===== calcAvlSkills ===== */

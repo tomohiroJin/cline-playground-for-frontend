@@ -3,14 +3,16 @@
  *
  * 進化のロール、適用、プレビュー処理を担当する。
  */
-import type {
-  RunState, Evolution, AllyTemplate, ApplyEvoResult,
-} from '../../types';
-import { CIV_TYPES, CIV_KEYS, EVOS, ALT } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { Evolution, ApplyEvoResult } from '../types/evolution';
+import type { AllyTemplate } from '../types/units';
+import { CIV_TYPES, CIV_KEYS } from '../constants/civilization';
+import { EVOS } from '../constants/evolution';
+import { ALT } from '../constants/ally';
 import { applyStatFx, getSnap, writeSnapToRun, deepCloneRun } from '../shared/utils';
 import { civLv } from '../shared/civ-utils';
 import { deadAllies } from '../battle/combat-calculator';
-import { requireValidEvolution } from '../../contracts/evolution-contracts';
+import { requireValidEvolution } from '../contracts/evolution-contracts';
 
 /** 進化適用のプレビュー（ステータス確認用） */
 export function simEvo(r: RunState, ev: Evolution): { atk: number; hp: number; mhp: number; def: number; cr: number } {

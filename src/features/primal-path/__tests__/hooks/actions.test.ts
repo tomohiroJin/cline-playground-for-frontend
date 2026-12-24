@@ -6,8 +6,8 @@ import {
   isEvolutionAction,
   isEventAction,
   isProgressionAction,
-} from '../../hooks/actions';
-import type { GameAction } from '../../hooks/actions';
+} from '../../presentation/hooks/actions';
+import type { GameAction } from '../../presentation/hooks/actions';
 
 /** gameReducer は、ほかのどのグループにも属さないアクションを metaReducer へ渡す */
 const metaTypes = [

@@ -3,9 +3,14 @@
  * 戦闘関連の定数が正しくエクスポートされることを検証
  */
 import {
-  ENM, BOSS, BOSS_CHAIN_SCALE, FINAL_BOSS_ORDER,
-  SPEED_OPTS, WAVES_PER_BIOME, ENEMY_COLORS, ENEMY_DETAILS, ENEMY_SMALL_DETAILS,
-} from '../../constants/battle';
+  ENM,
+  BOSS,
+  BOSS_CHAIN_SCALE,
+  FINAL_BOSS_ORDER,
+  SPEED_OPTS,
+  WAVES_PER_BIOME,
+} from '../../domain/constants/battle';
+import { ENEMY_COLORS, ENEMY_DETAILS, ENEMY_SMALL_DETAILS } from '../../presentation/enemy-sprite-data';
 
 describe('constants/battle', () => {
   describe('ENM（通常敵テンプレート）', () => {

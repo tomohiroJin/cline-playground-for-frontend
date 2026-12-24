@@ -1,8 +1,9 @@
 /**
  * 原始進化録 - PRIMAL PATH - スプライトバリエーション・描画関数テスト
  */
-import { getAwakeningVisual, drawBurnFx } from '../sprites';
-import type { AwokenRecord, CivTypeExt } from '../types';
+import { getAwakeningVisual, drawBurnFx } from '../presentation/sprites';
+import type { AwokenRecord } from '../domain/types/awakening';
+import type { CivTypeExt } from '../domain/types/common';
 
 describe('スプライトバリエーション', () => {
   describe('getAwakeningVisual', () => {

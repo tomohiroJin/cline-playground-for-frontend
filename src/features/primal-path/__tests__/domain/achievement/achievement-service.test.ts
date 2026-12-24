@@ -2,7 +2,8 @@
  * domain/achievement/achievement-service のテスト
  */
 import { checkAchievement } from '../../../domain/achievement/achievement-service';
-import type { AchievementDef, AggregateStats, RunStats } from '../../../types';
+import type { AchievementDef } from '../../../domain/types/achievement';
+import type { AggregateStats, RunStats } from '../../../domain/types/stats';
 
 describe('domain/achievement/achievement-service', () => {
   const baseStats: AggregateStats = {

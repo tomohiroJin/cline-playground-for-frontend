@@ -2,7 +2,7 @@
  * constants/biome.ts のテスト
  * バイオーム関連の定数が正しくエクスポートされることを検証
  */
-import { BIO, BIOME_AFFINITY, ENV_DMG } from '../../constants/biome';
+import { BIO, BIOME_AFFINITY, ENV_DMG } from '../../domain/constants/biome';
 
 describe('constants/biome', () => {
   describe('BIO（バイオーム情報）', () => {

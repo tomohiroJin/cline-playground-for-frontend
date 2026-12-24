@@ -1,8 +1,9 @@
 /**
  * 始祖トーテム — 定数とサービスのテスト
  */
-import { TOTEMS, TB_DEFAULTS } from '../constants';
-import type { TotemId } from '../types';
+import { TOTEMS } from '../domain/constants/totem';
+import { TB_DEFAULTS } from '../domain/constants/tree';
+import type { TotemId } from '../domain/types/totem';
 
 describe('TOTEMS 定数', () => {
   it('基本3種（血/炎/群れ）が定義され unlock=0 である', () => {
@@ -35,7 +36,8 @@ describe('TOTEMS 定数', () => {
   });
 });
 
-import { applyTotem, tick } from '../game-logic';
+import { applyTotem, applyEmberBiomeScale } from '../domain/totem/totem-service';
+import { tick } from '../domain/battle/tick-phases';
 import { makeRun } from './test-helpers';
 
 describe('applyTotem — 血の祖', () => {
@@ -92,8 +94,8 @@ describe('applyTotem — 炎の祖', () => {
   });
 });
 
-import { applyEvo } from '../game-logic';
-import { EVOS } from '../constants';
+import { applyEvo } from '../domain/evolution/evolution-service';
+import { EVOS } from '../domain/constants/evolution';
 
 describe('applyTotem — 群れの祖', () => {
   it('仲間枠+1・開始仲間1体・allyAtkBonus を設定する', () => {
@@ -176,7 +178,6 @@ describe('applyTotem — 種火の祖', () => {
   });
 });
 
-import { applyEmberBiomeScale } from '../game-logic';
 
 describe('applyEmberBiomeScale — 種火の踏破スケール', () => {
   it('emberBase×0.45 を ATK/DEF/最大HP に加算し、Δmhp を現在HPにも加算する', () => {
@@ -202,7 +203,7 @@ describe('applyEmberBiomeScale — 種火の踏破スケール', () => {
   });
 });
 
-import { afterBattle } from '../game-logic';
+import { afterBattle } from '../domain/battle/battle-service';
 
 describe('afterBattle — 種火の踏破フック', () => {
   it('ボス撃破でバイオームクリア時、種火スケールが適用される', () => {

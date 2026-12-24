@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { render } from '@testing-library/react';
-import { GameContainer, LogContainer, SkillBtn, BattleFixedBottom } from '../styles';
+import { GameContainer, LogContainer, SkillBtn, BattleFixedBottom } from '../presentation/styles';
 
 function renderAndGetCss(ui: React.ReactElement): string {
   const { unmount } = render(ui);

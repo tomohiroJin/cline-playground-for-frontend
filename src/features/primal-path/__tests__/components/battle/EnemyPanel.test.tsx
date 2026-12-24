@@ -5,9 +5,9 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { EnemyPanel } from '../../../components/battle/EnemyPanel';
-import type { Enemy } from '../../../types';
-import type { PopupEntry } from '../../../components/battle/use-battle-popups';
+import { EnemyPanel } from '../../../presentation/components/battle/EnemyPanel';
+import type { Enemy } from '../../../domain/types/units';
+import type { PopupEntry } from '../../../presentation/components/battle/use-battle-popups';
 
 // Canvas のモック
 HTMLCanvasElement.prototype.getContext = jest.fn(() => ({

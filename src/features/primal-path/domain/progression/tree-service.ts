@@ -3,8 +3,10 @@
  *
  * 文明ツリーのボーナス計算、サマリー表示、難易度ラベルを担当する。
  */
-import type { TreeBonus, TreeEffect, SaveData } from '../../types';
-import { TREE, TB_DEFAULTS, DIFFS } from '../../constants';
+import type { TreeBonus, TreeEffect } from '../types/common';
+import type { SaveData } from '../types/save';
+import { TREE, TB_DEFAULTS } from '../constants/tree';
+import { DIFFS } from '../constants/difficulty';
 
 /** ツリー購入状況からボーナスを集計する */
 export function getTB(tree: Record<string, number>): TreeBonus {

@@ -1,11 +1,10 @@
 /**
  * constants/ui.ts のテスト
  */
-import {
-  CIV_TYPES, CIV_KEYS, TC, TN, CAT_CL,
-  LOG_COLORS, TB_SUMMARY, TB_DEFAULTS, TB_KEY_COLOR,
-} from '../../constants/ui';
-import type { TreeBonus } from '../../types';
+import { CIV_TYPES, CIV_KEYS, TC, TN } from '../../domain/constants/civilization';
+import { CAT_CL, LOG_COLORS, TB_SUMMARY, TB_KEY_COLOR } from '../../presentation/ui-constants';
+import { TB_DEFAULTS } from '../../domain/constants/tree';
+import type { TreeBonus } from '../../domain/types/common';
 
 describe('constants/ui', () => {
   describe('CIV_TYPES', () => {

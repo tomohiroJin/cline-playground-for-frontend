@@ -1,7 +1,7 @@
 /**
  * constants/event.ts のテスト
  */
-import { RANDOM_EVENTS, EVENT_CHANCE, EVENT_MIN_BATTLES } from '../../constants/event';
+import { RANDOM_EVENTS, EVENT_CHANCE, EVENT_MIN_BATTLES } from '../../domain/constants/event';
 
 describe('constants/event', () => {
   describe('RANDOM_EVENTS（ランダムイベント）', () => {

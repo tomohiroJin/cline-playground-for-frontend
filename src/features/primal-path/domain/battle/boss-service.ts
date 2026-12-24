@@ -3,8 +3,14 @@
  *
  * 最終ボスの選出・開始・撃破処理を担当する。
  */
-import type { RunState } from '../../types';
-import { BOSS, FINAL_BOSS_ORDER, BOSS_CHAIN_SCALE, BOSS_ARMOR_RATIO, BOSS_CLEAR_HEAL_RATIO } from '../../constants';
+import type { RunState } from '../types/game-state';
+import {
+  BOSS,
+  FINAL_BOSS_ORDER,
+  BOSS_CHAIN_SCALE,
+  BOSS_ARMOR_RATIO,
+  BOSS_CLEAR_HEAL_RATIO,
+} from '../constants/battle';
 import { scaleEnemy } from './combat-calculator';
 import { deepCloneRun } from '../shared/utils';
 

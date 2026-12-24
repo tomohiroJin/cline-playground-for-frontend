@@ -1,7 +1,11 @@
 /**
  * domain/battle/boss-service のテスト
  */
-import { resolveFinalBossKey, startFinalBoss, handleFinalBossKill } from '../../../domain/battle/boss-service';
+import {
+  resolveFinalBossKey,
+  startFinalBoss,
+  handleFinalBossKill,
+} from '../../../domain/battle/boss-service';
 import { makeRun } from '../../test-helpers';
 
 describe('domain/battle/boss-service', () => {

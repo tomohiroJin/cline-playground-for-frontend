@@ -4,7 +4,7 @@
  * drawPlayer/drawEnemy/drawAlly のデフォルトスケールが 3 であることを検証する。
  * Canvas の width/height がスケール 3 に対応するサイズで設定されることを確認する。
  */
-import { drawPlayer, drawEnemy, drawAlly } from '../sprites';
+import { drawPlayer, drawEnemy, drawAlly } from '../presentation/sprites';
 
 function createMockCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');

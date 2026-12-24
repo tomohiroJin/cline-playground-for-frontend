@@ -4,8 +4,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { BattleLog } from '../../../components/battle/BattleLog';
-import type { LogEntry } from '../../../types';
+import { BattleLog } from '../../../presentation/components/battle/BattleLog';
+import type { LogEntry } from '../../../domain/types/common';
 
 describe('BattleLog', () => {
   it('ログエントリが表示される', () => {

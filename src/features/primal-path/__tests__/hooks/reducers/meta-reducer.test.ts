@@ -1,10 +1,10 @@
 /**
  * 原始進化録 - PRIMAL PATH - meta-reducer テスト
  */
-import { metaReducer } from '../../../hooks/reducers/meta-reducer';
+import { metaReducer } from '../../../presentation/hooks/reducers/meta-reducer';
 import { makeRun, makeGameState, makeSave } from '../../test-helpers';
-import { TREE as TREE_DATA } from '../../../constants';
-import { calcBoneReward } from '../../../game-logic';
+import { TREE as TREE_DATA } from '../../../domain/constants/tree';
+import { calcBoneReward } from '../../../domain/progression/run-service';
 
 describe('metaReducer', () => {
   describe('LOAD_SAVE', () => {

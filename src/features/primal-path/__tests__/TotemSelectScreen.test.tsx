@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { TotemSelectScreen } from '../components/TotemSelectScreen';
-import { FRESH_SAVE } from '../constants';
+import { TotemSelectScreen } from '../presentation/components/TotemSelectScreen';
+import { FRESH_SAVE } from '../domain/constants/save';
 
 const baseSave = { ...FRESH_SAVE, tree: {}, best: {} };
 

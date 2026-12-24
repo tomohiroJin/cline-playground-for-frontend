@@ -3,8 +3,8 @@
  *
  * ゲームドメインに特化したアサーションを提供し、テストの可読性を向上させる。
  */
-import type { RunState } from '../../types';
-import type { PlayerState } from '../../types/player';
+import type { RunState } from '../../domain/types/game-state';
+import type { PlayerState } from '../../domain/types/player';
 
 /** カスタムマッチャーの型拡張 */
 declare global {

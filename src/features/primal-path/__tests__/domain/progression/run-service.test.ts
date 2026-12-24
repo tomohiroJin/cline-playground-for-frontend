@@ -1,7 +1,12 @@
 /**
  * domain/progression/run-service のテスト
  */
-import { startRunState, calcBoneReward, allyReviveCost, calcRunStats } from '../../../domain/progression/run-service';
+import {
+  startRunState,
+  calcBoneReward,
+  allyReviveCost,
+  calcRunStats,
+} from '../../../domain/progression/run-service';
 import { makeRun, makeSave } from '../../test-helpers';
 
 describe('domain/progression/run-service', () => {

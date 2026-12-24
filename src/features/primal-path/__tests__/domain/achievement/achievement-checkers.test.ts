@@ -2,7 +2,8 @@
  * 実績チェッカーのテスト
  */
 import { achievementRegistry } from '../../../domain/achievement/achievement-registry';
-import type { AchievementCondition, AggregateStats, RunStats } from '../../../types';
+import type { AchievementCondition } from '../../../domain/types/achievement';
+import type { AggregateStats, RunStats } from '../../../domain/types/stats';
 
 type ConditionType = AchievementCondition['type'];
 

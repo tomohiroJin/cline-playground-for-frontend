@@ -2,11 +2,16 @@
  * 原始進化録 - PRIMAL PATH - ランダムイベントテスト
  */
 import {
-  rollEvent, applyEventChoice, dominantCiv, formatEventResult,
-  computeEventResult, getEffectHintColor, getEffectHintIcon,
-} from '../game-logic';
-import type { EventChoice, EventId, EventEffect } from '../types';
-import { RANDOM_EVENTS, EVENT_CHANCE, EVENT_MIN_BATTLES } from '../constants';
+  rollEvent,
+  applyEventChoice,
+  formatEventResult,
+  computeEventResult,
+  getEffectHintColor,
+  getEffectHintIcon,
+} from '../domain/event/event-service';
+import { dominantCiv } from '../domain/shared/civ-utils';
+import type { EventChoice, EventId, EventEffect } from '../domain/types/event';
+import { RANDOM_EVENTS, EVENT_CHANCE, EVENT_MIN_BATTLES } from '../domain/constants/event';
 import { makeRun } from './test-helpers';
 
 /* ===== 定数検証 ===== */

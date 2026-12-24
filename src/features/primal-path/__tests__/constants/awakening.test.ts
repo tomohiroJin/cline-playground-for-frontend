@@ -1,7 +1,7 @@
 /**
  * constants/awakening.ts のテスト
  */
-import { AWK_SA, AWK_FA } from '../../constants/awakening';
+import { AWK_SA, AWK_FA } from '../../domain/constants/awakening';
 
 describe('constants/awakening', () => {
   describe('AWK_SA（小覚醒）', () => {

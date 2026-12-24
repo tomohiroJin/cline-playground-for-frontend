@@ -3,7 +3,7 @@
  */
 import { shieldHandler } from '../../../../domain/skill/handlers/shield-handler';
 import { makeRun } from '../../../test-helpers';
-import type { ASkillDef } from '../../../../types';
+import type { ASkillDef } from '../../../../domain/types/skill';
 
 const DEF: ASkillDef = {
   id: 'sW', nm: '盾の壁', ds: '', ct: 'bal', rL: 4, cd: 4, ic: '🛡️',

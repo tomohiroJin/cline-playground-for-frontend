@@ -5,8 +5,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { PlayerPanel } from '../../../components/battle/PlayerPanel';
-import type { PopupEntry } from '../../../components/battle/use-battle-popups';
+import { PlayerPanel } from '../../../presentation/components/battle/PlayerPanel';
+import type { PopupEntry } from '../../../presentation/components/battle/use-battle-popups';
 import { RunStateBuilder } from '../../helpers/run-state-builder';
 
 // Canvas のモック

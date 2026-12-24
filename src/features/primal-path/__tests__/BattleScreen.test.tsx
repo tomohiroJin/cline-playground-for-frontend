@@ -4,11 +4,12 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { BattleScreen } from '../components/BattleScreen';
-import type { Enemy, SfxType, TreeBonus } from '../types';
+import { BattleScreen } from '../presentation/components/BattleScreen';
+import type { Enemy } from '../domain/types/units';
+import type { SfxType, TreeBonus } from '../domain/types/common';
 import { makeRun } from './test-helpers';
-import { TB_DEFAULTS } from '../constants';
-import type { GameAction } from '../hooks';
+import { TB_DEFAULTS } from '../domain/constants/tree';
+import type { GameAction } from '../presentation/hooks/actions';
 
 /** テスト用: TB_DEFAULTS のミュータブルコピーを返す */
 function run_tb_defaults(): TreeBonus {

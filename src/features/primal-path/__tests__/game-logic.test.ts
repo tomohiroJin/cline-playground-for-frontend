@@ -1,17 +1,29 @@
 /**
  * 原始進化録 - PRIMAL PATH - ゲームロジックテスト
  */
+import { clamp, applyStatFx, mkPopup } from '../domain/shared/utils';
+import { effATK, biomeBonus, calcEnvDmg, scaleEnemy } from '../domain/battle/combat-calculator';
+import { civLvs, civMin, civLv } from '../domain/shared/civ-utils';
+import { getTB, bestDiffLabel } from '../domain/progression/tree-service';
+import { simEvo, rollE, applyEvo } from '../domain/evolution/evolution-service';
+import { tick } from '../domain/battle/tick-phases';
+import { startRunState, calcBoneReward } from '../domain/progression/run-service';
+import { startBattle, afterBattle } from '../domain/battle/battle-service';
+import { handleFinalBossKill } from '../domain/battle/boss-service';
+import { applyChallenge } from '../domain/challenge/challenge-service';
 import {
-  clamp, applyStatFx, effATK, civLvs, civMin, civLv,
-  biomeBonus, calcEnvDmg, getTB, scaleEnemy, simEvo, rollE,
-  applyEvo, tick, startRunState, calcBoneReward,
-  bestDiffLabel,
-  startBattle, afterBattle,
-  mkPopup, handleFinalBossKill,
-  applyChallenge, applyEndlessLoop, calcEndlessScale, calcEndlessScaleWithAM,
-} from '../game-logic';
-import type { StatSnapshot, Evolution } from '../types';
-import { TB_DEFAULTS, DIFFS, EVOS, BOSS_CHAIN_SCALE, BOSS, FINAL_BOSS_ORDER, LOOP_SCALE_FACTOR, CHALLENGES, ENDLESS_AM_REFLECT_RATIO } from '../constants';
+  applyEndlessLoop,
+  calcEndlessScale,
+  calcEndlessScaleWithAM,
+} from '../domain/progression/biome-service';
+import type { StatSnapshot } from '../domain/types/common';
+import type { Evolution } from '../domain/types/evolution';
+import { TB_DEFAULTS } from '../domain/constants/tree';
+import { DIFFS } from '../domain/constants/difficulty';
+import { EVOS } from '../domain/constants/evolution';
+import { BOSS_CHAIN_SCALE, BOSS, FINAL_BOSS_ORDER } from '../domain/constants/battle';
+import { LOOP_SCALE_FACTOR, ENDLESS_AM_REFLECT_RATIO } from '../domain/constants/scaling';
+import { CHALLENGES } from '../domain/constants/achievement';
 import { makeRun, makeSave } from './test-helpers';
 
 /* ===== clamp ===== */

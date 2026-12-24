@@ -1,9 +1,9 @@
 /**
  * 原始進化録 - PRIMAL PATH - Storage テスト
  */
-import { Storage } from '../storage';
-import { SAVE_KEY } from '../constants';
-import type { SaveData } from '../types';
+import { Storage } from '../infrastructure/storage';
+import { SAVE_KEY } from '../infrastructure/storage-constants';
+import type { SaveData } from '../domain/types/save';
 
 describe('Storage', () => {
   beforeEach(() => {

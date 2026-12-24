@@ -4,7 +4,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { HpBar } from '../../../components/shared/HpBar';
+import { HpBar } from '../../../presentation/components/shared/HpBar';
 
 describe('HpBar', () => {
   it('HP値が表示される', () => {

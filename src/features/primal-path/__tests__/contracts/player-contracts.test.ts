@@ -1,7 +1,7 @@
 /**
  * プレイヤー契約のテスト
  */
-import { requireValidPlayer } from '../../contracts/player-contracts';
+import { requireValidPlayer } from '../../domain/contracts/player-contracts';
 import { makeRun } from '../test-helpers';
 
 describe('requireValidPlayer', () => {

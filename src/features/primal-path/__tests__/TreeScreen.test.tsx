@@ -4,11 +4,11 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { TreeScreen } from '../components/TreeScreen';
+import { TreeScreen } from '../presentation/components/TreeScreen';
 import { makeSave } from './test-helpers';
-import { TREE } from '../constants';
-import type { SfxType } from '../types';
-import type { GameAction } from '../hooks';
+import { TREE } from '../domain/constants/tree';
+import type { SfxType } from '../domain/types/common';
+import type { GameAction } from '../presentation/hooks/actions';
 
 /* ===== テスト ===== */
 

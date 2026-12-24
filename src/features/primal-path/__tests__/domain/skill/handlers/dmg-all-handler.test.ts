@@ -3,7 +3,7 @@
  */
 import { dmgAllHandler } from '../../../../domain/skill/handlers/dmg-all-handler';
 import { makeRun } from '../../../test-helpers';
-import type { ASkillDef } from '../../../../types';
+import type { ASkillDef } from '../../../../domain/types/skill';
 
 const DEF: ASkillDef = {
   id: 'fB', nm: '炎の爆発', ds: '', ct: 'tech', rL: 3, cd: 3, ic: '🔥',

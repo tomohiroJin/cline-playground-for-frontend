@@ -1,9 +1,17 @@
 /**
  * domain/battle/combat-calculator のテスト
  */
-import { effATK, biomeBonus, calcEnvDmg, aliveAllies, deadAllies, scaleEnemy, calcPlayerAtk } from '../../../domain/battle/combat-calculator';
+import {
+  effATK,
+  biomeBonus,
+  calcEnvDmg,
+  aliveAllies,
+  deadAllies,
+  scaleEnemy,
+  calcPlayerAtk,
+} from '../../../domain/battle/combat-calculator';
 import { makeRun } from '../../test-helpers';
-import { TB_DEFAULTS } from '../../../constants';
+import { TB_DEFAULTS } from '../../../domain/constants/tree';
 
 describe('domain/battle/combat-calculator', () => {
   describe('effATK', () => {

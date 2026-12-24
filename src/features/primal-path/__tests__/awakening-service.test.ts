@@ -1,7 +1,7 @@
 /**
  * 覚醒サービス — awkMul（霊の祖）のテスト
  */
-import { applyAwkFx } from '../game-logic';
+import { applyAwkFx } from '../domain/awakening/awakening-service';
 import { makeRun } from './test-helpers';
 
 describe('applyAwkFx — awkMul（覚醒効果増）', () => {

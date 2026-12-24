@@ -1,7 +1,8 @@
 /**
  * constants/skill.ts のテスト
  */
-import { A_SKILLS, SFX_DEFS } from '../../constants/skill';
+import { A_SKILLS } from '../../domain/constants/skill';
+import { SFX_DEFS } from '../../infrastructure/sound-data';
 
 describe('constants/skill', () => {
   describe('A_SKILLS（アクティブスキル）', () => {

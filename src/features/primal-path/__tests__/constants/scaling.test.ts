@@ -2,8 +2,11 @@
  * constants/scaling.ts のテスト
  */
 import {
-  LOOP_SCALE_FACTOR, ENDLESS_LINEAR_SCALE, ENDLESS_EXP_BASE, ENDLESS_AM_REFLECT_RATIO,
-} from '../../constants/scaling';
+  LOOP_SCALE_FACTOR,
+  ENDLESS_LINEAR_SCALE,
+  ENDLESS_EXP_BASE,
+  ENDLESS_AM_REFLECT_RATIO,
+} from '../../domain/constants/scaling';
 
 describe('constants/scaling', () => {
   it('LOOP_SCALE_FACTORが0.5である', () => {

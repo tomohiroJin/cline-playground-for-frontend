@@ -3,7 +3,7 @@
  */
 import { checkAwakeningRules, applyAwkFx, awkInfo } from '../../../domain/awakening/awakening-service';
 import { RunStateBuilder } from '../../helpers/run-state-builder';
-import type { EvoEffect } from '../../../types';
+import type { EvoEffect } from '../../../domain/types/evolution';
 
 describe('domain/awakening/awakening-service', () => {
   describe('checkAwakeningRules', () => {

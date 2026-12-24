@@ -1,16 +1,15 @@
 /**
  * 原始進化録 - PRIMAL PATH - ラン統計・実績・チャレンジテスト
  */
-import {
-  calcRunStats, checkAchievement, applyChallenge,
-} from '../game-logic';
-import type { AchievementDef, RunStats, AggregateStats } from '../types';
-import {
-  ACHIEVEMENTS, CHALLENGES,
-  STATS_KEY, ACHIEVEMENTS_KEY, AGGREGATE_KEY,
-} from '../constants';
+import { calcRunStats } from '../domain/progression/run-service';
+import { checkAchievement } from '../domain/achievement/achievement-service';
+import { applyChallenge } from '../domain/challenge/challenge-service';
+import type { AchievementDef } from '../domain/types/achievement';
+import type { RunStats, AggregateStats } from '../domain/types/stats';
+import { ACHIEVEMENTS, CHALLENGES } from '../domain/constants/achievement';
+import { STATS_KEY, ACHIEVEMENTS_KEY, AGGREGATE_KEY } from '../infrastructure/storage-constants';
 import { makeRun } from './test-helpers';
-import { MetaStorage } from '../storage';
+import { MetaStorage } from '../infrastructure/storage';
 
 function makeAggregateStats(overrides: Partial<AggregateStats> = {}): AggregateStats {
   return {

@@ -1,9 +1,9 @@
 /**
  * 戦闘ティック事後条件のテスト
  */
-import { ensureTickResult } from '../../contracts/tick-postconditions';
+import { ensureTickResult } from '../../domain/contracts/tick-postconditions';
 import { makeRun } from '../test-helpers';
-import type { TickResult } from '../../types';
+import type { TickResult } from '../../domain/types/tick';
 
 describe('ensureTickResult', () => {
   describe('正常系', () => {

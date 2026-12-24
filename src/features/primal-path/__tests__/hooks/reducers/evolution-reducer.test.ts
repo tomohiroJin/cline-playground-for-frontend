@@ -1,9 +1,9 @@
 /**
  * 原始進化録 - PRIMAL PATH - evolution-reducer テスト
  */
-import { evolutionReducer } from '../../../hooks/reducers/evolution-reducer';
+import { evolutionReducer } from '../../../presentation/hooks/reducers/evolution-reducer';
 import { makeRun, makeGameState } from '../../test-helpers';
-import { EVOS } from '../../../constants';
+import { EVOS } from '../../../domain/constants/evolution';
 
 describe('evolutionReducer', () => {
   describe('SELECT_EVO', () => {

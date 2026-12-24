@@ -3,7 +3,7 @@
  */
 import './jest-matchers';
 import { RunStateBuilder } from './run-state-builder';
-import type { Enemy } from '../../types/units';
+import type { Enemy } from '../../domain/types/units';
 
 const mockEnemy: Enemy = {
   n: 'テスト敵', hp: 50, mhp: 50, atk: 5, def: 0, bone: 10,

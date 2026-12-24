@@ -1,9 +1,12 @@
 /**
  * 原始進化録 - シナジーシステムのユニットテスト
  */
-import type { Evolution, ActiveSynergy, SynergyTag } from '../types';
-import { calcSynergies, applySynergyBonuses, tick, applyEvo } from '../game-logic';
-import { SYNERGY_BONUSES, TB_DEFAULTS, EVOS } from '../constants';
+import type { Evolution, ActiveSynergy, SynergyTag } from '../domain/types/evolution';
+import { calcSynergies, applySynergyBonuses } from '../domain/evolution/synergy-service';
+import { tick } from '../domain/battle/tick-phases';
+import { applyEvo } from '../domain/evolution/evolution-service';
+import { SYNERGY_BONUSES, EVOS } from '../domain/constants/evolution';
+import { TB_DEFAULTS } from '../domain/constants/tree';
 import { makeRun } from './test-helpers';
 
 /** タグ付き進化を生成する */

@@ -1,10 +1,16 @@
 /**
  * 原始進化録 - PRIMAL PATH - gameReducer テスト
  */
-import { gameReducer } from '../hooks';
-import { FRESH_SAVE, TREE as TREE_DATA, EVOS, SPEED_OPTS, RANDOM_EVENTS, BOSS, DIFFS, LOOP_SCALE_FACTOR } from '../constants';
-import { calcBoneReward } from '../game-logic';
-import { scaleEnemy } from '../game-logic';
+import { gameReducer } from '../presentation/hooks/reducers/game-reducer';
+import { FRESH_SAVE } from '../domain/constants/save';
+import { TREE as TREE_DATA } from '../domain/constants/tree';
+import { EVOS } from '../domain/constants/evolution';
+import { SPEED_OPTS, BOSS } from '../domain/constants/battle';
+import { RANDOM_EVENTS } from '../domain/constants/event';
+import { DIFFS } from '../domain/constants/difficulty';
+import { LOOP_SCALE_FACTOR } from '../domain/constants/scaling';
+import { calcBoneReward } from '../domain/progression/run-service';
+import { scaleEnemy } from '../domain/battle/combat-calculator';
 import { makeRun, makeGameState, makeSave } from './test-helpers';
 
 /* ===== テスト ===== */
@@ -486,8 +492,8 @@ describe('FB#11: LOOP_SCALE_FACTOR 定数', () => {
 
 /* ===== キーストーン節目フロー ===== */
 
-import { initialState } from '../hooks/use-game-state';
-import { KEYSTONES } from '../constants';
+import { initialState } from '../presentation/hooks/use-game-state';
+import { KEYSTONES } from '../domain/constants/keystone';
 
 describe('キーストーン節目フロー', () => {
   it('バイオーム踏破で未取得があれば keystone フェーズへ遷移し3択を持つ', () => {

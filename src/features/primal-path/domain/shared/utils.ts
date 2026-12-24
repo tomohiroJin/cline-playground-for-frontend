@@ -4,7 +4,9 @@
  * 数値クランプ、ポップアップ管理、ステータススナップショット等の
  * ドメイン横断的なユーティリティを提供する。
  */
-import type { StatSnapshot, EvoEffect, RunState, DmgPopup } from '../../types';
+import type { StatSnapshot, DmgPopup } from '../types/common';
+import type { EvoEffect } from '../types/evolution';
+import type { RunState } from '../types/game-state';
 
 /* ===== 定数 ===== */
 

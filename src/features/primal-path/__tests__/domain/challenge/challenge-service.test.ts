@@ -3,7 +3,7 @@
  */
 import { applyChallenge } from '../../../domain/challenge/challenge-service';
 import { makeRun } from '../../test-helpers';
-import type { ChallengeDef } from '../../../types';
+import type { ChallengeDef } from '../../../domain/types/challenge';
 
 describe('domain/challenge/challenge-service', () => {
   describe('applyChallenge', () => {

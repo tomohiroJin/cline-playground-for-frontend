@@ -10,8 +10,9 @@
  * 「どこまで到達・クリアできるか」を定量化する。CI では重いためスキップ。
  */
 import { simulateRun, FULL_TREE, type SimResult } from './run-simulator';
-import { TOTEMS, TREE } from '../constants';
-import type { TotemId } from '../types';
+import { TOTEMS } from '../domain/constants/totem';
+import { TREE } from '../domain/constants/tree';
+import type { TotemId } from '../domain/types/totem';
 
 const RUN = process.env.RUN_BALANCE_SIM === '1';
 const d = RUN ? describe : describe.skip;

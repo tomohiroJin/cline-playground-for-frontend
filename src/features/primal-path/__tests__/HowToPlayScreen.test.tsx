@@ -4,10 +4,10 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { HowToPlayScreen } from '../components/HowToPlayScreen';
-import { SYNERGY_BONUSES } from '../constants';
-import type { SfxType } from '../types';
-import type { GameAction } from '../hooks';
+import { HowToPlayScreen } from '../presentation/components/HowToPlayScreen';
+import { SYNERGY_BONUSES } from '../domain/constants/evolution';
+import type { SfxType } from '../domain/types/common';
+import type { GameAction } from '../presentation/hooks/actions';
 
 /* ===== テスト ===== */
 

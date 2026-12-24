@@ -1,7 +1,7 @@
 /**
  * constants/tree.ts のテスト
  */
-import { TREE, TIER_UNLOCK, TIER_NAMES } from '../../constants/tree';
+import { TREE, TIER_UNLOCK, TIER_NAMES } from '../../domain/constants/tree';
 
 describe('constants/tree', () => {
   describe('TREE（文明ツリー）', () => {

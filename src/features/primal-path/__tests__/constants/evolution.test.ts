@@ -2,7 +2,7 @@
  * constants/evolution.ts のテスト
  * 進化関連の定数が正しくエクスポートされることを検証
  */
-import { EVOS, SYNERGY_BONUSES, SYNERGY_TAG_INFO } from '../../constants/evolution';
+import { EVOS, SYNERGY_BONUSES, SYNERGY_TAG_INFO } from '../../domain/constants/evolution';
 
 describe('constants/evolution', () => {
   describe('EVOS（進化一覧）', () => {

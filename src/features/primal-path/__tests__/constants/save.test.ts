@@ -1,9 +1,14 @@
 /**
  * constants/save.ts のテスト
  */
+import { FRESH_SAVE } from '../../domain/constants/save';
 import {
-  FRESH_SAVE, SAVE_KEY, STATS_KEY, ACHIEVEMENTS_KEY, AGGREGATE_KEY, MAX_RUN_STATS,
-} from '../../constants/save';
+  SAVE_KEY,
+  STATS_KEY,
+  ACHIEVEMENTS_KEY,
+  AGGREGATE_KEY,
+  MAX_RUN_STATS,
+} from '../../infrastructure/storage-constants';
 
 describe('constants/save', () => {
   describe('FRESH_SAVE（初期セーブデータ）', () => {

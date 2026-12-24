@@ -3,7 +3,7 @@
  */
 import { calcAvlSkills, applySkill, tickBuffs, decSkillCds } from '../../../domain/skill/skill-service';
 import { makeRun } from '../../test-helpers';
-import type { SkillSt } from '../../../types';
+import type { SkillSt } from '../../../domain/types/skill';
 
 describe('domain/skill/skill-service', () => {
   describe('calcAvlSkills', () => {

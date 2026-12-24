@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { KeystoneScreen } from '../components/KeystoneScreen';
-import { KEYSTONES } from '../constants';
+import { KeystoneScreen } from '../presentation/components/KeystoneScreen';
+import { KEYSTONES } from '../domain/constants/keystone';
 
 describe('KeystoneScreen', () => {
   const picks = KEYSTONES.slice(0, 3);

@@ -1,8 +1,8 @@
 /**
  * キーストーン — 定数とエンジンのテスト
  */
-import { KEYSTONES } from '../constants';
-import type { KeystoneId } from '../types';
+import { KEYSTONES, DRAFT_KEYSTONE_RATE } from '../domain/constants/keystone';
+import type { KeystoneId } from '../domain/types/keystone';
 
 describe('KEYSTONES 定数', () => {
   it('10種が定義され、id が一意である', () => {
@@ -29,7 +29,20 @@ describe('KEYSTONES 定数', () => {
   });
 });
 
-import { hasKeystone, applyKeystone, keystonePlayerAtkMods, onKeystoneKill } from '../game-logic';
+import {
+  hasKeystone,
+  applyKeystone,
+  keystonePlayerAtkMods,
+  onKeystoneKill,
+  keystoneReflectDmg,
+  isKeystoneFreezeTurn,
+  keystoneLethalGuard,
+  unownedKeystones,
+  shouldOfferKeystone,
+  rollKeystones,
+  keystoneRollWeight,
+  rollDraftKeystone,
+} from '../domain/keystone/keystone-service';
 import { makeRun } from './test-helpers';
 
 describe('applyKeystone / hasKeystone', () => {
@@ -115,7 +128,6 @@ describe('onKeystoneKill', () => {
   });
 });
 
-import { keystoneReflectDmg } from '../game-logic';
 
 describe('keystoneReflectDmg', () => {
   it('棘の守護: 被ダメージの30%を反射', () => {
@@ -127,7 +139,6 @@ describe('keystoneReflectDmg', () => {
   });
 });
 
-import { isKeystoneFreezeTurn } from '../game-logic';
 
 describe('isKeystoneFreezeTurn', () => {
   it('永久凍結: wTurn が4の倍数のターンで true', () => {
@@ -141,7 +152,6 @@ describe('isKeystoneFreezeTurn', () => {
   });
 });
 
-import { keystoneLethalGuard } from '../game-logic';
 
 describe('keystoneLethalGuard', () => {
   it('不滅の祈り: 未使用なら hp=1 で耐え、ksGuardUsed が立つ', () => {
@@ -159,9 +169,6 @@ describe('keystoneLethalGuard', () => {
   });
 });
 
-import { unownedKeystones, shouldOfferKeystone, rollKeystones, keystoneRollWeight } from '../game-logic';
-import { rollDraftKeystone } from '../game-logic';
-import { DRAFT_KEYSTONE_RATE } from '../constants';
 
 describe('キーストーン抽選', () => {
   it('unownedKeystones は取得済みを除外する', () => {

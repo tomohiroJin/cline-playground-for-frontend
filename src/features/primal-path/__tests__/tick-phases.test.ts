@@ -1,7 +1,7 @@
 /**
  * tick-phases — 棘の守護の反射キル同tick確定のテスト
  */
-import { tick } from '../game-logic';
+import { tick } from '../domain/battle/tick-phases';
 import { makeRun } from './test-helpers';
 
 describe('tick — 棘の守護の反射キル（同tick確定）', () => {

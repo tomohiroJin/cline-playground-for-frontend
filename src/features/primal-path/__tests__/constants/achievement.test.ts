@@ -1,7 +1,7 @@
 /**
  * constants/achievement.ts のテスト
  */
-import { ACHIEVEMENTS, CHALLENGES } from '../../constants/achievement';
+import { ACHIEVEMENTS, CHALLENGES } from '../../domain/constants/achievement';
 
 describe('constants/achievement', () => {
   describe('ACHIEVEMENTS（実績）', () => {

@@ -6,9 +6,9 @@
 import { startBattle } from '../../domain/battle/battle-service';
 import { applyEvo } from '../../domain/evolution/evolution-service';
 import { applySkill } from '../../domain/skill/skill-service';
-import { gameReducer } from '../../hooks/reducers/game-reducer';
+import { gameReducer } from '../../presentation/hooks/reducers/game-reducer';
 import { makeRun, makeGameState } from '../test-helpers';
-import type { Evolution } from '../../types';
+import type { Evolution } from '../../domain/types/evolution';
 
 const mockEvo: Evolution = {
   n: 'テスト進化', t: 'tech', d: 'テスト',

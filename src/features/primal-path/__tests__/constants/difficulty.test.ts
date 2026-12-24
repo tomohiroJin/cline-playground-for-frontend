@@ -1,7 +1,7 @@
 /**
  * constants/difficulty.ts のテスト
  */
-import { DIFFS } from '../../constants/difficulty';
+import { DIFFS } from '../../domain/constants/difficulty';
 
 describe('constants/difficulty', () => {
   it('4段階の難易度が定義されている', () => {

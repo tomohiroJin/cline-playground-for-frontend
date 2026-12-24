@@ -4,11 +4,13 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { EvolutionScreen } from '../components/EvolutionScreen';
-import type { Evolution, SfxType } from '../types';
-import { EVOS, KEYSTONES } from '../constants';
+import { EvolutionScreen } from '../presentation/components/EvolutionScreen';
+import type { Evolution } from '../domain/types/evolution';
+import type { SfxType } from '../domain/types/common';
+import { EVOS } from '../domain/constants/evolution';
+import { KEYSTONES } from '../domain/constants/keystone';
 import { makeRun } from './test-helpers';
-import type { GameAction } from '../hooks';
+import type { GameAction } from '../presentation/hooks/actions';
 
 /* ===== テスト用データ ===== */
 

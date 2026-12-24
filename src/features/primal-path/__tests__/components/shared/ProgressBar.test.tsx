@@ -4,7 +4,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ProgressBar } from '../../../components/shared/ProgressBar';
+import { ProgressBar } from '../../../presentation/components/shared/ProgressBar';
 
 describe('ProgressBar', () => {
   it('ラベルと進捗値が表示される', () => {

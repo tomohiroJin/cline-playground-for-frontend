@@ -2,8 +2,13 @@
  * domain/progression/biome-service のテスト
  */
 import {
-  pickBiomeAuto, applyBiomeSelection, applyFirstBiome, applyAutoLastBiome,
-  calcEndlessScale, calcEndlessScaleWithAM, applyEndlessLoop,
+  pickBiomeAuto,
+  applyBiomeSelection,
+  applyFirstBiome,
+  applyAutoLastBiome,
+  calcEndlessScale,
+  calcEndlessScaleWithAM,
+  applyEndlessLoop,
 } from '../../../domain/progression/biome-service';
 import { makeRun } from '../../test-helpers';
 

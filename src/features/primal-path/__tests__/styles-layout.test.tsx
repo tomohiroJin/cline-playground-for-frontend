@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { render } from '@testing-library/react';
-import { GameContainer, GameShell, Screen } from '../styles';
+import { GameContainer, GameShell, Screen } from '../presentation/styles';
 
 describe('GameShell レイアウト', () => {
   it('GameShell がレンダリングできる', () => {

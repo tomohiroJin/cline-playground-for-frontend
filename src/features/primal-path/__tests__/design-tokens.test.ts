@@ -1,7 +1,7 @@
 /**
  * デザイントークン定数のテスト
  */
-import { DESIGN_TOKENS } from '../design-tokens';
+import { DESIGN_TOKENS } from '../presentation/design-tokens';
 
 describe('デザイントークン定義', () => {
   describe('フォントサイズトークン', () => {

@@ -4,8 +4,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { SynergyBadges } from '../../../components/shared/SynergyBadges';
-import type { ActiveSynergy } from '../../../types';
+import { SynergyBadges } from '../../../presentation/components/shared/SynergyBadges';
+import type { ActiveSynergy } from '../../../domain/types/evolution';
 
 describe('SynergyBadges', () => {
   it('シナジーがない場合は何も表示しない', () => {

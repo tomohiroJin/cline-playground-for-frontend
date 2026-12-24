@@ -2,11 +2,15 @@
  * domain/event/event-service のテスト
  */
 import {
-  rollEvent, applyEventChoice, getEffectHintColor, getEffectHintIcon,
-  formatEventResult, computeEventResult,
+  rollEvent,
+  applyEventChoice,
+  getEffectHintColor,
+  getEffectHintIcon,
+  formatEventResult,
+  computeEventResult,
 } from '../../../domain/event/event-service';
 import { makeRun } from '../../test-helpers';
-import type { EventChoice } from '../../../types';
+import type { EventChoice } from '../../../domain/types/event';
 
 describe('domain/event/event-service', () => {
   describe('rollEvent', () => {

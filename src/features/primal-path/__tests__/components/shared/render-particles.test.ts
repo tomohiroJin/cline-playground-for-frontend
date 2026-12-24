@@ -1,7 +1,7 @@
 /**
  * renderParticles ユーティリティテスト
  */
-import { renderParticles } from '../../../components/shared/render-particles';
+import { renderParticles } from '../../../presentation/components/shared/render-particles';
 
 describe('renderParticles', () => {
   it('glacier バイオームでパーティクルが生成される', () => {

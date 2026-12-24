@@ -3,7 +3,7 @@
  */
 import { buffAtkHandler } from '../../../../domain/skill/handlers/buff-atk-handler';
 import { makeRun } from '../../../test-helpers';
-import type { ASkillDef } from '../../../../types';
+import type { ASkillDef } from '../../../../domain/types/skill';
 
 const DEF: ASkillDef = {
   id: 'bR', nm: '血の狂乱', ds: '', ct: 'rit', rL: 3, cd: 5, ic: '🩸',
