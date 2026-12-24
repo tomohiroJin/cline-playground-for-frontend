@@ -2,8 +2,8 @@
  * 灰燼の城壁 - 判定7項目の集計（純粋）
  *
  * 反復1 では判定項目が未集計のまま判定された。ログはブラウザの
- * localStorage にあり開発側から読めないため、**画面に出す**。
- * ここは集計の計算だけを持ち、表示は RunSummary.tsx が持つ。
+ * localStorage にあり開発側から読めないため、集計として残す。
+ * ここは集計の計算だけを持つ。画面には出しておらず、結果は行動ログに残る。
  *
  * 反復3 で集計項目を設計書 §9.1 の7項目（表示は6項目、7項目目「前回より
  * 面白くなったか」は数値化できないため画面には出ない）に差し替えた。
@@ -88,7 +88,7 @@ export interface RunTally {
    *
    * 「出した直後（支払い後）」ではない。同じ tick の魔力炉の産出
    * （runReactors、step-tick.ts）も乗った後の値であり、`card_played.mana`
-   * （play-log-port.ts）と同じ定義（useAshenRampartGame.ts が
+   * （play-log-port.ts）と同じ定義（use-ashen-rampart-game.ts が
    * `mana: state.mana` を積む箇所も、この tick 終了後の state を見ている）。
    */
   lastPlayMana: number;

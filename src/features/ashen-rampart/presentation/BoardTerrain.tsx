@@ -49,7 +49,7 @@ const GrassPattern: React.FC<{ id: string }> = ({ id }) => (
 );
 
 /** 道の折れ線の共通の属性。角は miter にして、曲がり角でもマスの内側を道で埋める（印と矢印が道に載る） */
-const roadLineProps = { fill: 'none', strokeLinejoin: 'miter', strokeLinecap: 'square' } as const;
+const ROAD_LINE_PROPS = { fill: 'none', strokeLinejoin: 'miter', strokeLinecap: 'square' } as const;
 
 /** 高台: 角丸の岩の台と山形の線 */
 const HighGround: React.FC<{ pos: CellPos }> = ({ pos }) => (
@@ -131,12 +131,12 @@ const BoardTerrainBase: React.FC<{ map: StageMap; fortLife?: number }> = ({ map,
       {/* 全レーンの縁を先に描き、その後で全レーンの道を描く（後のレーンの縁が先の道に重ならない） */}
       <g data-terrain="road-edge">
         {roads.map((road) => (
-          <polyline key={road.lane} points={road.points} stroke={BOARD_COLORS.roadEdge} strokeWidth={ROAD_EDGE_WIDTH} {...roadLineProps} />
+          <polyline key={road.lane} points={road.points} stroke={BOARD_COLORS.roadEdge} strokeWidth={ROAD_EDGE_WIDTH} {...ROAD_LINE_PROPS} />
         ))}
       </g>
       {roads.map((road) => (
         <g key={road.lane} data-terrain="road" data-lane={road.lane}>
-          <polyline points={road.points} stroke={BOARD_COLORS.road} strokeWidth={ROAD_WIDTH} {...roadLineProps} />
+          <polyline points={road.points} stroke={BOARD_COLORS.road} strokeWidth={ROAD_WIDTH} {...ROAD_LINE_PROPS} />
         </g>
       ))}
       {mud.map((pos) => (

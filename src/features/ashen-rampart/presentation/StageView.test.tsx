@@ -11,7 +11,7 @@ import { placementKindOf } from '../domain/cards/card-definition';
 import type { ActiveEnemy, CombatState } from '../domain/combat/combat-state';
 import { startExpedition, startStage } from '../application/use-cases/start-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
-import { TICK_INTERVAL_MS } from './useAshenRampartGame';
+import { TICK_INTERVAL_MS } from './use-ashen-rampart-game';
 import { createCombatState } from '../domain/combat/combat-state';
 import { STAGES } from '../domain/expedition/stage-pool';
 import { enemyReachCells } from '../domain/combat/enemy-reach';
@@ -112,7 +112,7 @@ describe('StageView', () => {
 
   it('最終ステージでなければ、勝って決着した状態で開くと「獲得へ進む」が出て、押すと残ライフつきで onSettled が呼ばれる（Minor 1）', () => {
     // outcome を最初から 'won' にしておく（wonState）。ゲームループは outcome !== 'playing' では
-    // 回らない（useAshenRampartGame.ts）ため、tick を進めずとも決着パネルが即座に出る
+    // 回らない（use-ashen-rampart-game.ts）ため、tick を進めずとも決着パネルが即座に出る
     const onSettled = renderStage(wonState, false);
 
     expect(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL })).toBeInTheDocument();

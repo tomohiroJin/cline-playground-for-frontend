@@ -5,7 +5,7 @@
  * （画面の寸法の設計書 §3.5.1 決まったこと1。射程攻撃を受けるのは守り手だけ）。
  */
 import { renderHook, act } from '@testing-library/react';
-import { useAshenRampartGame } from './useAshenRampartGame';
+import { useAshenRampartGame } from './use-ashen-rampart-game';
 import { PLAINS_MAP } from '../domain/board/stage-map';
 import { enemyReachCells } from '../domain/combat/enemy-reach';
 import { getCardDefinition, PRESET_DECKS } from '../domain/cards/card-pool';

@@ -6,7 +6,7 @@
  */
 import React, { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
-import { useAshenRampartGame, TICK_INTERVAL_MS } from './useAshenRampartGame';
+import { useAshenRampartGame, TICK_INTERVAL_MS } from './use-ashen-rampart-game';
 import type { CellPos } from '../domain/board/stage-map';
 import { PLAINS_MAP, fortressCell } from '../domain/board/stage-map';
 import { getCardDefinition, PRESET_DECKS } from '../domain/cards/card-pool';
@@ -497,7 +497,7 @@ describe('useAshenRampartGame', () => {
     };
 
     /**
-     * 修正ラウンド1（レビュー Important 対応）: useAshenRampartGame.ts の
+     * 修正ラウンド1（レビュー Important 対応）: use-ashen-rampart-game.ts の
      * inspectedPlate が buildPlates に map を渡さなくなる回帰を検出するテスト。
      *
      * 弓兵（コスト1・素のダメージ4）に篝火（コスト2・隣接する守り手の攻撃力を
@@ -1191,7 +1191,7 @@ describe('useAshenRampartGame', () => {
       });
     };
 
-    it('run_tally の数値が画面の集計（RunSummary）と一致する', () => {
+    it('run_tally の数値が集計（run-summary）と一致する', () => {
       // 判定者は画面の集計と、貼り付けた JSON の両方を見る。両者が食い違うと
       // 同じランに対して2つの数値が存在することになり、判定が成立しない。
       // このテストは「1 tick ずれ」の再発防止が目的なので、突き合わせる項目は
@@ -1588,7 +1588,7 @@ describe('useAshenRampartGame', () => {
      * 反復6 最終レビュー指摘 I2 の再発防止テスト。
      *
      * 上のテストは emberIndex: 0 しか検査していないため、
-     * `useAshenRampartGame.ts` の `emberIndex: event.emberIndex` を
+     * `use-ashen-rampart-game.ts` の `emberIndex: event.emberIndex` を
      * `emberIndex: 0`（定数）に変異させても全テストが緑のまま通ってしまっていた。
      * 燠火を2基置き、2基目（emberIndex: 1）を再点火して検査する。
      */
