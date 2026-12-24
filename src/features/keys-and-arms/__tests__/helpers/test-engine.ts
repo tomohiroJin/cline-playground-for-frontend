@@ -6,25 +6,25 @@
  *
  * engine.ts と同じ組み立てを行うが、描画は実Canvas不要。
  */
-import type { GameState, GameScreen } from '../../types/game-state';
-import { createGameTick } from '../../core/game-tick';
-import { advanceTransition } from '../../core/transition';
-import type { EngineContext } from '../../types/engine-context';
-import type { StageNavigator } from '../../types/stage-navigator';
-import { createRendering } from '../../core/rendering';
-import { createParticles } from '../../core/particles';
-import { createHUD } from '../../core/hud';
-import { createInputHandler } from '../../core/input';
-import type { InputHandler } from '../../core/input';
-import { createInitialGameState } from '../../core/game-state';
+import type { GameState, GameScreen } from '../../domain/types/game-state';
+import { createGameTick } from '../../application/game-tick';
+import { advanceTransition } from '../../domain/transition';
+import type { EngineContext } from '../../presentation/engine-context';
+import type { StageNavigator } from '../../application/ports/stage-navigator';
+import { createRendering } from '../../presentation/canvas/rendering';
+import { createParticles } from '../../presentation/canvas/particles';
+import { createHUD } from '../../presentation/canvas/hud';
+import { createInputHandler } from '../../application/input';
+import type { InputHandler } from '../../application/input';
+import { createInitialGameState } from '../../domain/game-state';
 import { createInMemoryStorageRepository } from './in-memory-storage-repository';
-import type { GameStorageRepository } from '../../types/storage-port';
-import { createCaveStage } from '../../stages/cave/index';
-import { createPrairieStage } from '../../stages/prairie/index';
-import { createBossStage } from '../../stages/boss/index';
-import { createTitleScreen } from '../../screens/title';
-import { createHelpScreen } from '../../screens/help';
-import type { Stage } from '../../types/stage-port';
+import type { GameStorageRepository } from '../../application/ports/storage';
+import { createCaveStage } from '../../presentation/stages/cave/cave-stage';
+import { createPrairieStage } from '../../presentation/stages/prairie/prairie-stage';
+import { createBossStage } from '../../presentation/stages/boss/boss-stage';
+import { createTitleScreen } from '../../presentation/screens/title';
+import { createHelpScreen } from '../../presentation/screens/help';
+import type { Stage } from '../../application/ports/stage';
 import { createMockAudioModule, createMockCanvasContext } from './mock-factories';
 
 /** テスト用エンジンの設定 */

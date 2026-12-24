@@ -3,8 +3,8 @@
  *
  * 各テストで重複するモック生成ロジックを共通化する。
  */
-import type { DrawingAPI } from '../../types/rendering';
-import type { AudioModule, SoundEffects } from '../../types/audio';
+import type { DrawingAPI } from '../../presentation/canvas/drawing-api';
+import type { AudioModule, SoundEffects } from '../../application/ports/audio';
 
 /** Canvas 2D コンテキストのモックを生成 */
 export function createMockCanvasContext(): CanvasRenderingContext2D {

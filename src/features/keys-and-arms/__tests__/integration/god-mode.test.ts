@@ -4,7 +4,7 @@
  * タイトル画面で "jin" と入力してからゲームを開始すると、HP が 20 で始まる。
  * 開始キー（z / space / Enter）はいずれもチート文字として扱われないため、
  * どのキーで開始しても GOD MODE が発動する。
- * （screens/title.ts: cheatBuf.endsWith('jin') → hp = 20）
+ * （application/start-game.ts: cheatBuf.endsWith('jin') → hp = 20）
  */
 import { createTestEngine } from '../helpers/test-engine';
 

@@ -3,7 +3,7 @@
  * ハイスコアの永続化を抽象化し、副作用を隔離する。
  */
 
-import type { GameStorageRepository } from '../types/storage-port';
+import type { GameStorageRepository } from '../application/ports/storage';
 
 /** ストレージキー */
 const STORAGE_KEY = 'kaG';

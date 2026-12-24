@@ -1,7 +1,7 @@
 /**
  * KEYS & ARMS — ハイスコア保存のインメモリ実装（テスト用）
  */
-import type { GameStorageRepository } from '../../types/storage-port';
+import type { GameStorageRepository } from '../../application/ports/storage';
 
 /** インメモリ実装（テスト用） */
 export function createInMemoryStorageRepository(
