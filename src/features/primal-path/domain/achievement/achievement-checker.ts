@@ -12,5 +12,3 @@ export interface AchievementChecker {
   check(condition: AchievementCondition, stats: AggregateStats, currentRun: RunStats): boolean;
 }
 
-/** 実績チェッカーレジストリ型 */
-export type AchievementCheckerRegistry = ReadonlyMap<string, AchievementChecker>;

@@ -18,5 +18,3 @@ export interface SkillHandler {
   execute(run: RunState, def: ASkillDef): SkillResult;
 }
 
-/** スキルハンドラーレジストリ型 */
-export type SkillRegistry = ReadonlyMap<string, SkillHandler>;

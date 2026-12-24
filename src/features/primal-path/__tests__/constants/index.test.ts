@@ -25,7 +25,6 @@ describe('constants/index（barrel export）', () => {
 
   it('バイオーム定数がエクスポートされている', () => {
     expect(constants.BIO).toBeDefined();
-    expect(constants.BIOME_COUNT).toBeDefined();
     expect(constants.BIOME_AFFINITY).toBeDefined();
     expect(constants.ENV_DMG).toBeDefined();
   });

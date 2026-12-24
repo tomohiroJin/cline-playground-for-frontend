@@ -87,12 +87,6 @@ export type MetaAction =
   | { type: 'ENDLESS_CONTINUE' }
   | { type: 'ENDLESS_RETIRE' };
 
-const META_TYPES: ReadonlySet<string> = new Set([
-  'GAME_OVER', 'RETURN_TO_TITLE', 'BUY_TREE_NODE', 'RESET_SAVE',
-  'LOAD_SAVE', 'LOAD_META', 'RECORD_RUN_END', 'REVIVE_ALLY',
-  'SKIP_REVIVE', 'ENDLESS_CONTINUE', 'ENDLESS_RETIRE',
-]);
-
 /* ===== 統合型 ===== */
 
 export type GameAction =
@@ -120,6 +114,3 @@ export function isProgressionAction(action: GameAction): action is ProgressionAc
   return PROGRESSION_TYPES.has(action.type);
 }
 
-export function isMetaAction(action: GameAction): action is MetaAction {
-  return META_TYPES.has(action.type);
-}

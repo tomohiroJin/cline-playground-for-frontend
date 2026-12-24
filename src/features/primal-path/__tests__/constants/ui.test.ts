@@ -5,6 +5,7 @@ import {
   CIV_TYPES, CIV_KEYS, TC, TN, CAT_CL,
   LOG_COLORS, TB_SUMMARY, TB_DEFAULTS, TB_KEY_COLOR,
 } from '../../constants/ui';
+import type { TreeBonus } from '../../types';
 
 describe('constants/ui', () => {
   describe('CIV_TYPES', () => {
@@ -50,6 +51,59 @@ describe('constants/ui', () => {
     it('TB_DEFAULTSが定義されている', () => {
       expect(TB_DEFAULTS).toHaveProperty('bA');
       expect(TB_DEFAULTS.bA).toBe(0);
+    });
+  });
+
+  describe('TB_SUMMARY の書式', () => {
+    // 戦闘画面のプレイヤー欄と同じ組み立て方
+    const summarize = (tb: TreeBonus): string[] =>
+      TB_SUMMARY.filter(s => tb[s.k] !== 0).map(s => s.f(tb[s.k]));
+
+    it('デフォルトボーナスの場合空配列を返す', () => {
+      expect(summarize({ ...TB_DEFAULTS })).toEqual([]);
+    });
+
+    it('ATKボーナスがある場合ATK+Nを含む', () => {
+      const tb = { ...TB_DEFAULTS, bA: 5 };
+      expect(summarize(tb)).toContain('ATK+5');
+    });
+
+    it('HPボーナスがある場合HP+Nを含む', () => {
+      const tb = { ...TB_DEFAULTS, bH: 20 };
+      expect(summarize(tb)).toContain('HP+20');
+    });
+
+    it('DEFボーナスがある場合DEF+Nを含む', () => {
+      const tb = { ...TB_DEFAULTS, bD: 3 };
+      expect(summarize(tb)).toContain('DEF+3');
+    });
+
+    it('会心ボーナスがある場合パーセント表示で含む', () => {
+      const tb = { ...TB_DEFAULTS, cr: 0.1 };
+      expect(summarize(tb)).toContain('会心+10%');
+    });
+
+    it('骨ボーナスがある場合パーセント表示で含む', () => {
+      const tb = { ...TB_DEFAULTS, bM: 0.25 };
+      expect(summarize(tb)).toContain('骨+25%');
+    });
+
+    it('復活ボーナスがある場合に表示される', () => {
+      const tb = { ...TB_DEFAULTS, rv: 1 };
+      expect(summarize(tb)).toContain('復活');
+    });
+
+    it('仲間枠ボーナスがある場合に表示される', () => {
+      const tb = { ...TB_DEFAULTS, aS: 1 };
+      expect(summarize(tb)).toContain('仲間枠+1');
+    });
+
+    it('複数ボーナスがある場合に全て表示される', () => {
+      const tb = { ...TB_DEFAULTS, bA: 5, bH: 10, cr: 0.05 };
+      const parts = summarize(tb);
+      expect(parts).toContain('ATK+5');
+      expect(parts).toContain('HP+10');
+      expect(parts).toContain('会心+5%');
     });
   });
 

@@ -6,9 +6,29 @@ import {
   isEvolutionAction,
   isEventAction,
   isProgressionAction,
-  isMetaAction,
 } from '../../hooks/actions';
 import type { GameAction } from '../../hooks/actions';
+
+/** gameReducer は、ほかのどのグループにも属さないアクションを metaReducer へ渡す */
+const metaTypes = [
+  'GAME_OVER',
+  'RETURN_TO_TITLE',
+  'BUY_TREE_NODE',
+  'RESET_SAVE',
+  'LOAD_SAVE',
+  'LOAD_META',
+  'RECORD_RUN_END',
+  'REVIVE_ALLY',
+  'SKIP_REVIVE',
+  'ENDLESS_CONTINUE',
+  'ENDLESS_RETIRE',
+] as const;
+
+const isNonMetaAction = (action: GameAction): boolean =>
+  isBattleAction(action) ||
+  isEvolutionAction(action) ||
+  isEventAction(action) ||
+  isProgressionAction(action);
 
 describe('アクション型ガード', () => {
   describe('isBattleAction', () => {
@@ -101,29 +121,9 @@ describe('アクション型ガード', () => {
     });
   });
 
-  describe('isMetaAction', () => {
-    const metaTypes = [
-      'GAME_OVER',
-      'RETURN_TO_TITLE',
-      'BUY_TREE_NODE',
-      'RESET_SAVE',
-      'LOAD_SAVE',
-      'LOAD_META',
-      'RECORD_RUN_END',
-      'REVIVE_ALLY',
-      'SKIP_REVIVE',
-      'ENDLESS_CONTINUE',
-      'ENDLESS_RETIRE',
-    ] as const;
-
-    it.each(metaTypes)('%s をメタアクションとして判定する', (type) => {
-      const action = { type } as GameAction;
-      expect(isMetaAction(action)).toBe(true);
-    });
-
-    it('メタ以外のアクションは false を返す', () => {
-      const action = { type: 'BATTLE_TICK' } as GameAction;
-      expect(isMetaAction(action)).toBe(false);
+  describe('メタアクション', () => {
+    it.each(metaTypes)('%s はほかのどのグループにも属さない', (type) => {
+      expect(isNonMetaAction({ type } as GameAction)).toBe(false);
     });
   });
 
@@ -145,13 +145,8 @@ describe('アクション型ガード', () => {
 
       for (const type of allTypes) {
         const action = { type } as GameAction;
-        const classified =
-          isBattleAction(action) ||
-          isEvolutionAction(action) ||
-          isEventAction(action) ||
-          isProgressionAction(action) ||
-          isMetaAction(action);
-        expect(classified).toBe(true);
+        const isMeta = (metaTypes as readonly string[]).includes(type);
+        expect(isNonMetaAction(action)).toBe(!isMeta);
       }
     });
   });

@@ -4,7 +4,7 @@
  * 純粋関数: canvas → void (no state deps)
  */
 import { ENEMY_COLORS, ENEMY_DETAILS, ENEMY_SMALL_DETAILS, TC } from './constants';
-import type { CivTypeExt, DmgPopup, AwokenRecord } from './types';
+import type { CivTypeExt, AwokenRecord } from './types';
 
 /** 覚醒ビジュアル: シンボル情報 */
 export interface AwakeningSymbol {
@@ -196,31 +196,6 @@ export function drawTitle(c: HTMLCanvasElement): void {
   x.fillStyle = 'rgb(10,8,18)'; x.beginPath(); x.arc(203, 20, 7, 0, Math.PI * 2); x.fill();
 }
 
-/** 敵スプライト下部にHPバーを描画 */
-export function drawEnemyHpBar(ctx: CanvasRenderingContext2D, hp: number, mhp: number, x: number, y: number, w: number): void {
-  const barH = 3;
-  const ratio = Math.max(0, Math.min(1, hp / mhp));
-  // 背景
-  ctx.fillStyle = '#1a1a22';
-  ctx.fillRect(x, y, w, barH);
-  // HPバー
-  const cl = ratio > 0.5 ? '#50e090' : ratio > 0.2 ? '#f0c040' : '#f05050';
-  ctx.fillStyle = cl;
-  ctx.fillRect(x, y, Math.floor(w * ratio), barH);
-  // 枠
-  ctx.strokeStyle = '#333';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x, y, w, barH);
-}
-
-/** 状態アイコン（火傷）を描画 */
-export function drawStatusIcons(ctx: CanvasRenderingContext2D, x: number, y: number, burn: boolean): void {
-  if (burn) {
-    ctx.font = '10px serif';
-    ctx.fillText('🔥', x, y);
-  }
-}
-
 /** 火傷パーティクルを敵スプライト周囲に描画 */
 export function drawBurnFx(ctx: CanvasRenderingContext2D, w: number, h: number, frame: number): void {
   const count = 12;
@@ -243,20 +218,5 @@ export function drawBurnFx(ctx: CanvasRenderingContext2D, w: number, h: number, 
     ctx.arc(px, py, size * 0.35, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.globalAlpha = 1;
-}
-
-/** ダメージポップアップをCanvas上に描画 */
-export function drawDmgPopup(ctx: CanvasRenderingContext2D, popup: DmgPopup, w: number, h: number): void {
-  const px = popup.x * w;
-  const py = popup.y + h * 0.5;
-  ctx.globalAlpha = popup.a;
-  ctx.font = `bold ${popup.fs}px 'Courier New', monospace`;
-  ctx.textAlign = 'center';
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 3;
-  ctx.strokeText(String(popup.v), px, py);
-  ctx.fillStyle = popup.cl;
-  ctx.fillText(String(popup.v), px, py);
   ctx.globalAlpha = 1;
 }

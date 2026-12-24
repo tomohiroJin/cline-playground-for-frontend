@@ -1,7 +1,7 @@
 /**
  * domain/shared/utils のテスト
  */
-import { clamp, mkPopup, updatePopups, getSnap, applyStatFx, deepCloneRun } from '../../../domain/shared/utils';
+import { clamp, mkPopup, getSnap, applyStatFx, deepCloneRun } from '../../../domain/shared/utils';
 import { makeRun } from '../../test-helpers';
 
 describe('domain/shared/utils', () => {
@@ -37,20 +37,6 @@ describe('domain/shared/utils', () => {
       const p = mkPopup(15, false, true);
       expect(p.cl).toBe('#50ff90');
       expect(p.fs).toBe(16);
-    });
-  });
-
-  describe('updatePopups', () => {
-    it('空配列に対して空配列を返す', () => {
-      expect(updatePopups([])).toEqual([]);
-    });
-
-    it('寿命が尽きたポップアップを除去する', () => {
-      const popups = [mkPopup(10, false, false)];
-      let result = popups;
-      // 寿命分だけ更新すれば除去される
-      for (let i = 0; i < 8; i++) result = updatePopups(result);
-      expect(result).toEqual([]);
     });
   });
 

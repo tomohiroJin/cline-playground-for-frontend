@@ -18,5 +18,3 @@ export interface EventEffectHandler {
   formatResult(effect: EventEffect, cost?: EventCost, evoName?: string): { icon: string; text: string };
 }
 
-/** イベント効果レジストリ型 */
-export type EventEffectRegistry = ReadonlyMap<string, EventEffectHandler>;

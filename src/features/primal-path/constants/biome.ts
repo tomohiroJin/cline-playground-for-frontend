@@ -10,9 +10,6 @@ export const BIO: Readonly<Record<BiomeId, BiomeInfo>> = Object.freeze({
   volcano: Object.freeze({ ic: '🌋', nm: '火山', ds: '儀式有利' }),
 });
 
-/** バイオーム数 */
-export const BIOME_COUNT = 3;
-
 /** バイオーム相性 */
 export const BIOME_AFFINITY: Readonly<Record<BiomeId, { check: (l: { tech: number; life: number; rit: number }) => boolean; m: number }>> = Object.freeze({
   glacier: Object.freeze({ check: (l: { tech: number; life: number; rit: number }) => l.tech > l.life && l.tech > l.rit, m: 1.3 }),

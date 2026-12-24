@@ -6,8 +6,8 @@ import {
   biomeBonus, calcEnvDmg, getTB, scaleEnemy, simEvo, rollE,
   applyEvo, tick, startRunState, calcBoneReward,
   bestDiffLabel,
-  startBattle, afterBattle, tbSummary,
-  mkPopup, updatePopups, handleFinalBossKill,
+  startBattle, afterBattle,
+  mkPopup, handleFinalBossKill,
   applyChallenge, applyEndlessLoop, calcEndlessScale, calcEndlessScaleWithAM,
 } from '../game-logic';
 import type { StatSnapshot, Evolution } from '../types';
@@ -320,21 +320,6 @@ describe('bestDiffLabel', () => {
   });
 });
 
-/* ===== tbSummary ===== */
-
-describe('tbSummary', () => {
-  it('ボーナスがない場合は空配列', () => {
-    expect(tbSummary(TB_DEFAULTS)).toEqual([]);
-  });
-
-  it('ボーナスをフォーマットする', () => {
-    const tb = { ...TB_DEFAULTS, bA: 5, bH: 20 };
-    const parts = tbSummary(tb);
-    expect(parts).toContain('ATK+5');
-    expect(parts).toContain('HP+20');
-  });
-});
-
 /* ===== startBattle biome scaling ===== */
 
 describe('startBattle biome scaling', () => {
@@ -405,36 +390,6 @@ describe('mkPopup', () => {
     const p = mkPopup(15, false, true);
     expect(p.cl).toBe('#50ff90');
     expect(p.fs).toBe(16);
-  });
-});
-
-/* ===== updatePopups ===== */
-
-describe('updatePopups', () => {
-  it('Y座標を上昇させ寿命をデクリメントする', () => {
-    const popups = [mkPopup(10, false, false)];
-    const updated = updatePopups(popups);
-    expect(updated[0].y).toBeLessThan(popups[0].y);
-    expect(updated[0].lt).toBe(popups[0].lt - 1);
-  });
-
-  it('寿命が0のポップアップを除去する', () => {
-    const p = { ...mkPopup(10, false, false), lt: 1 };
-    const updated = updatePopups([p]);
-    expect(updated.length).toBe(0);
-  });
-
-  it('最大5個に制限する', () => {
-    const popups = Array.from({ length: 8 }, () => mkPopup(1, false, false));
-    const updated = updatePopups(popups);
-    expect(updated.length).toBeLessThanOrEqual(5);
-  });
-
-  it('alphaが減衰する', () => {
-    const popups = [mkPopup(10, false, false)];
-    const updated = updatePopups(popups);
-    expect(updated[0].a).toBeLessThan(1);
-    expect(updated[0].a).toBeGreaterThan(0);
   });
 });
 

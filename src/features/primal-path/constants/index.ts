@@ -4,7 +4,7 @@
  */
 export { ENM, BOSS, BOSS_CHAIN_SCALE, BOSS_HIT_CAP, BOSS_ARMOR_RATIO, BOSS_CLEAR_HEAL_RATIO, FINAL_BOSS_ORDER, SPEED_OPTS, WAVES_PER_BIOME, ENEMY_COLORS, ENEMY_DETAILS, ENEMY_SMALL_DETAILS } from './battle';
 export { EVOS, SYNERGY_BONUSES, SYNERGY_TAG_INFO } from './evolution';
-export { BIO, BIOME_COUNT, BIOME_AFFINITY, ENV_DMG } from './biome';
+export { BIO, BIOME_AFFINITY, ENV_DMG } from './biome';
 export { DIFFS } from './difficulty';
 export { A_SKILLS, SFX_DEFS } from './skill';
 export { RANDOM_EVENTS, EVENT_CHANCE, EVENT_MIN_BATTLES } from './event';

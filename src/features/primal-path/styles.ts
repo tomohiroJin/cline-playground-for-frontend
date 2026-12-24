@@ -15,16 +15,6 @@ export const shake = keyframes`
   75% { transform: translateX(3px); }
 `;
 
-export const flashDmg = keyframes`
-  0%, 100% { filter: none; }
-  50% { filter: brightness(2) sepia(1) hue-rotate(-20deg); }
-`;
-
-export const flashHeal = keyframes`
-  0%, 100% { filter: none; }
-  50% { filter: brightness(1.5) sepia(1) hue-rotate(80deg); }
-`;
-
 export const barPulse = keyframes`
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
@@ -35,19 +25,10 @@ export const rareGlow = keyframes`
   50% { box-shadow: 0 0 16px #f0c04040, 0 0 24px #f0c04020; }
 `;
 
-export const fadeOut = keyframes`
-  to { opacity: 0.15; transform: scale(0.8); }
-`;
-
 export const flashHit = keyframes`
   0%, 100% { filter: none; }
   25% { filter: brightness(4) saturate(0.2) drop-shadow(0 0 8px #ff4040); }
   60% { filter: brightness(1.8) sepia(0.6) hue-rotate(-30deg) drop-shadow(0 0 4px #ff6040); }
-`;
-
-export const ritPulse = keyframes`
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 `;
 
 export const pulse = keyframes`
@@ -454,8 +435,7 @@ export const Lc = styled.span`color: var(--c-civ-life, #50e090);`;
 export const Rc = styled.span`color: var(--c-civ-rit, #d060ff);`;
 export const Gc = styled.span`color: var(--c-accent, #f0c040);`;
 export const Xc = styled.span`color: var(--c-danger, #f05050);`;
-export const Cc = styled.span`color: var(--c-info, #50c8e8);`;
-export const Wc = styled.span`color: var(--c-text, #e0d8c8);`;
+
 export const Bc = styled.span`color: var(--c-civ-bal, #e0c060);`;
 
 export const PausedOverlay = styled.div`

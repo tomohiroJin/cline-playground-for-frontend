@@ -6,7 +6,7 @@
  */
 
 // 共通ユーティリティ
-export { clamp, mkPopup, updatePopups, getSnap, applyStatFx } from './domain/shared/utils';
+export { clamp, mkPopup, getSnap, applyStatFx } from './domain/shared/utils';
 
 // 文明ユーティリティ
 export { civLvs, civMin, civLv, dominantCiv } from './domain/shared/civ-utils';
@@ -52,7 +52,7 @@ export { applyTotem, applyEmberBiomeScale } from './domain/totem/totem-service';
 export { hasKeystone, applyKeystone, resetKeystoneBattleState, keystonePlayerAtkMods, onKeystoneKill, keystoneReflectDmg, isKeystoneFreezeTurn, keystoneLethalGuard, unownedKeystones, shouldOfferKeystone, rollKeystones, rollDraftKeystone, keystoneRollWeight } from './domain/keystone/keystone-service';
 
 // ツリーサービス
-export { getTB, tbSummary, bestDiffLabel } from './domain/progression/tree-service';
+export { getTB, bestDiffLabel } from './domain/progression/tree-service';
 
 // 実績サービス
 export { checkAchievement } from './domain/achievement/achievement-service';

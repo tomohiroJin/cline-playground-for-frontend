@@ -117,5 +117,3 @@ export type {
   RunState,
   GameState,
 } from './types/index';
-
-export { PHASE_TRANSITIONS, isValidTransition, assertValidTransition } from './types/index';

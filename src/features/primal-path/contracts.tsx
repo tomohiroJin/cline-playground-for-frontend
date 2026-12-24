@@ -10,17 +10,6 @@ export function invariant(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(`[PrimalPath] ${msg}`);
 }
 
-/** 同期コールバックの安全実行 */
-export const safeSync = <T,>(fn: () => T, ctx: string): T | null => {
-  try {
-    return fn();
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    console.error(`[${ctx}]`, msg);
-    return null;
-  }
-};
-
 /** React エラーバウンダリ */
 interface EBProps { children: ReactNode }
 interface EBState { error: Error | null }

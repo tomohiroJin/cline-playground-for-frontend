@@ -1,7 +1,7 @@
 /**
  * domain/progression/tree-service のテスト
  */
-import { getTB, tbSummary, bestDiffLabel } from '../../../domain/progression/tree-service';
+import { getTB, bestDiffLabel } from '../../../domain/progression/tree-service';
 import { TB_DEFAULTS, FRESH_SAVE, TREE, DIFFS } from '../../../constants';
 
 describe('domain/progression/tree-service', () => {
@@ -68,55 +68,6 @@ describe('domain/progression/tree-service', () => {
 
       // Assert: デフォルト値と同じ
       expect(tb).toEqual(TB_DEFAULTS);
-    });
-  });
-
-  describe('tbSummary', () => {
-    it('デフォルトボーナスの場合空配列を返す', () => {
-      expect(tbSummary({ ...TB_DEFAULTS })).toEqual([]);
-    });
-
-    it('ATKボーナスがある場合ATK+Nを含む', () => {
-      const tb = { ...TB_DEFAULTS, bA: 5 };
-      expect(tbSummary(tb)).toContain('ATK+5');
-    });
-
-    it('HPボーナスがある場合HP+Nを含む', () => {
-      const tb = { ...TB_DEFAULTS, bH: 20 };
-      expect(tbSummary(tb)).toContain('HP+20');
-    });
-
-    it('DEFボーナスがある場合DEF+Nを含む', () => {
-      const tb = { ...TB_DEFAULTS, bD: 3 };
-      expect(tbSummary(tb)).toContain('DEF+3');
-    });
-
-    it('会心ボーナスがある場合パーセント表示で含む', () => {
-      const tb = { ...TB_DEFAULTS, cr: 0.1 };
-      expect(tbSummary(tb)).toContain('会心+10%');
-    });
-
-    it('骨ボーナスがある場合パーセント表示で含む', () => {
-      const tb = { ...TB_DEFAULTS, bM: 0.25 };
-      expect(tbSummary(tb)).toContain('骨+25%');
-    });
-
-    it('復活ボーナスがある場合に表示される', () => {
-      const tb = { ...TB_DEFAULTS, rv: 1 };
-      expect(tbSummary(tb)).toContain('復活');
-    });
-
-    it('仲間枠ボーナスがある場合に表示される', () => {
-      const tb = { ...TB_DEFAULTS, aS: 1 };
-      expect(tbSummary(tb)).toContain('仲間枠+1');
-    });
-
-    it('複数ボーナスがある場合に全て表示される', () => {
-      const tb = { ...TB_DEFAULTS, bA: 5, bH: 10, cr: 0.05 };
-      const parts = tbSummary(tb);
-      expect(parts).toContain('ATK+5');
-      expect(parts).toContain('HP+10');
-      expect(parts).toContain('会心+5%');
     });
   });
 

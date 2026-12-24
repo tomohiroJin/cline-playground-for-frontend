@@ -15,7 +15,6 @@ export {
   isEvolutionAction,
   isEventAction,
   isProgressionAction,
-  isMetaAction,
 } from './actions';
 export { useBattle } from './use-battle';
 export { useAudio } from './use-audio';

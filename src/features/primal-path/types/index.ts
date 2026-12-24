@@ -107,7 +107,6 @@ export type { KeystoneId, KeystoneDef } from './keystone';
 
 // フェーズ
 export type { GamePhase } from './phase';
-export { PHASE_TRANSITIONS, isValidTransition, assertValidTransition } from './phase';
 
 // ゲーム全体
 export type { RunState, GameState } from './game-state';
