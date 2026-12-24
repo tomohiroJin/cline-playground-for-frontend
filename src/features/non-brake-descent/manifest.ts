@@ -1,5 +1,5 @@
 import type { GameManifest } from '../../shared/game-manifest';
-import cardImage from '../../assets/images/non_brake_descent_card_bg.webp';
+import cardImage from './assets/card.webp';
 
 export const manifest: GameManifest = {
   id: 'non-brake-descent',

@@ -1,5 +1,5 @@
 import type { GameManifest } from '../../shared/game-manifest';
-import cardImage from '../../assets/images/falling_shooter_card_bg.webp';
+import cardImage from './assets/card.webp';
 
 export const manifest: GameManifest = {
   id: 'falldown-shooter',

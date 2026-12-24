@@ -1,5 +1,5 @@
 import type { GameManifest } from '../../shared/game-manifest';
-import cardImage from '../../assets/images/ipne_card_bg.webp';
+import cardImage from './assets/card.webp';
 
 export const manifest: GameManifest = {
   id: 'ipne',

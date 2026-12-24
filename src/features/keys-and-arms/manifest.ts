@@ -1,5 +1,5 @@
 import type { GameManifest } from '../../shared/game-manifest';
-import cardImage from '../../assets/images/keys_and_arms_card_bg.webp';
+import cardImage from './assets/card.webp';
 
 export const manifest: GameManifest = {
   id: 'keys-and-arms',
