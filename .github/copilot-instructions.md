@@ -31,5 +31,5 @@ React 19 + TypeScript + Jotai の Web ブラウザゲームプラットフォー
 ## 検証コマンド
 
 ```bash
-npm run ci   # lint:ci + typecheck + test + build（コミット前に実行）
+npm run ci   # lint:ci + check:site + typecheck + test + test:scripts + build（コミット前に実行）
 ```
