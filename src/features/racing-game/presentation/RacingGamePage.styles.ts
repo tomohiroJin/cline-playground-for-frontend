@@ -62,18 +62,6 @@ export const Canvas = styled.canvas`
   touch-action: none;
 `;
 
-export const ControlsContainer = styled.div`
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin-top: 1rem;
-  padding: 1rem;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 16px;
-  backdrop-filter: blur(10px);
-`;
-
 export const ControlGroup = styled.div`
   display: flex;
   align-items: center;
@@ -221,35 +209,6 @@ export const TouchButton = styled.button`
 
   &:active {
     background: rgba(107, 114, 128, 1);
-  }
-`;
-
-export const CheckpointAnnounce = styled.div`
-  position: absolute;
-  top: 20%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 3rem;
-  font-weight: 900;
-  color: #ffeb3b;
-  text-shadow: 0 0 20px rgba(255, 235, 59, 0.8);
-  animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-  pointer-events: none;
-  white-space: nowrap;
-
-  @keyframes popIn {
-    0% {
-      transform: translate(-50%, -50%) scale(0);
-      opacity: 0;
-    }
-    50% {
-      transform: translate(-50%, -50%) scale(1.2);
-      opacity: 1;
-    }
-    100% {
-      transform: translate(-50%, -50%) scale(1);
-      opacity: 0;
-    }
   }
 `;
 

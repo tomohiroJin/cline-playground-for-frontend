@@ -4,7 +4,9 @@
  * 各コンボの「狙った乗算効果が発火する」ことを検証する。
  * 必勝は断定しない（設計指針＝成立はするが必勝ではない）。
  */
-import { tick, applyKeystone, applyTotem, applyEmberBiomeScale, keystonePlayerAtkMods, onKeystoneKill } from '../game-logic';
+import { tick } from '../domain/battle/tick-phases';
+import { applyKeystone, keystonePlayerAtkMods, onKeystoneKill } from '../domain/keystone/keystone-service';
+import { applyTotem, applyEmberBiomeScale } from '../domain/totem/totem-service';
 import { makeRun } from './test-helpers';
 
 describe('コンボ1: 低空飛行（不滅の祈り＋狂血の覚醒＋血の祖）', () => {

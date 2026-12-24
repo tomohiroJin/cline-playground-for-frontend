@@ -9,7 +9,7 @@ import React, { useState } from 'react';
 import styled from 'styled-components';
 import { nextWavePreview } from './wave-preview';
 import { stagePreviewOf } from './stage-preview';
-import { useExpedition } from './useExpedition';
+import { useExpedition } from './use-expedition';
 import { StageView } from './StageView';
 import { ExpeditionBar } from './ExpeditionBar';
 import { OfferChoice } from './OfferChoice';

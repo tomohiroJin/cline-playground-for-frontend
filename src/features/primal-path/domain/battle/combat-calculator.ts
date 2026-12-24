@@ -4,11 +4,11 @@
  * プレイヤー攻撃力、環境ダメージ、敵スケーリングなど
  * 戦闘における数値計算を担当する。
  */
-import type {
-  RunState, Enemy, Ally, CivLevels, BiomeId, BiomeIdExt, CivTypeExt,
-  TreeBonus, PlayerAttackResult,
-} from '../../types';
-import { BIOME_AFFINITY, ENV_DMG } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { Enemy, Ally } from '../types/units';
+import type { CivLevels, BiomeId, BiomeIdExt, CivTypeExt, TreeBonus } from '../types/common';
+import type { PlayerAttackResult } from '../types/tick';
+import { BIOME_AFFINITY, ENV_DMG } from '../constants/biome';
 import { civLvs } from '../shared/civ-utils';
 
 /* ===== 定数 ===== */

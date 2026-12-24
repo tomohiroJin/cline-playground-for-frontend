@@ -2,8 +2,8 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import type { GameState } from '../../types';
-import { CONTENT } from '../../constants';
+import type { GameState } from '../../domain/types';
+import { CONTENT } from '../../domain/content';
 
 const LOCKED_COLOR = new THREE.Color(CONTENT.items.exitLocked.color);
 const OPEN_COLOR = new THREE.Color(CONTENT.items.exit.color);
