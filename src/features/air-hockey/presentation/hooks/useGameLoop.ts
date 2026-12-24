@@ -7,19 +7,19 @@
  * requestAnimationFrame の管理と React state の同期を担当する。
  */
 import React, { useEffect } from 'react';
-import { Physics, quickReject } from '../../core/physics';
-import { CpuAI } from '../../core/ai';
-import { readGamepad, applyNonLinearCurve, GAMEPAD_MOVE_SPEED, GAMEPAD_INDEX } from '../../core/gamepad';
-import { AI_BEHAVIOR_PRESETS, buildFreeBattleAiConfig, buildAllyAiConfig, type AiBehaviorConfig } from '../../core/story-balance';
-import { EntityFactory, moveMalletTo, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from '../../core/entities';
-import { getAllMallets, updateExtraMalletAI } from '../../core/pair-match-logic';
-import { applyItemEffect } from '../../core/items';
-import { CONSTANTS, DEFAULT_PLAYER_MALLET_COLOR, DEFAULT_CPU_MALLET_COLOR, getPlayerZone, type GameConstants } from '../../core/constants';
-import { ITEMS } from '../../core/config';
+import { Physics, quickReject } from '../../domain/physics';
+import { CpuAI } from '../../domain/ai';
+import { readGamepad, applyNonLinearCurve, GAMEPAD_MOVE_SPEED, GAMEPAD_INDEX } from '../../infrastructure/device/gamepad';
+import { AI_BEHAVIOR_PRESETS, buildFreeBattleAiConfig, buildAllyAiConfig, type AiBehaviorConfig } from '../../domain/story-balance';
+import { EntityFactory, moveMalletTo, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from '../../domain/entities';
+import { getAllMallets, updateExtraMalletAI } from '../../domain/pair-match-logic';
+import { applyItemEffect } from '../../domain/items';
+import { CONSTANTS, DEFAULT_PLAYER_MALLET_COLOR, DEFAULT_CPU_MALLET_COLOR, getPlayerZone, type GameConstants } from '../../domain/constants';
+import { ITEMS } from '../../domain/config';
 import { magnitude, randomRange, clamp } from '../../../../shared/utils/math-utils';
-import { Renderer } from '../../renderer';
-import { PerfProbe } from '../../core/perf-probe';
-import { CANVAS_FONTS } from '../../core/canvas-fonts';
+import { Renderer } from '../renderer/renderer';
+import { PerfProbe } from '../../infrastructure/device/perf-probe';
+import { CANVAS_FONTS } from '../renderer/canvas-fonts';
 import type {
   GameState,
   FieldConfig,
@@ -34,12 +34,12 @@ import type {
   HitStopState,
   SlowMotionState,
   GamepadToast,
-} from '../../core/types';
-import { applyKeyboardMovement } from '../../hooks/useKeyboardInput';
-import type { KeyboardState } from '../../core/keyboard';
-import { calculateKeyboardMovement, KEYBOARD_MOVE_SPEED } from '../../core/keyboard';
-import { computeImpact } from '../../core/impact';
-import { vibrate } from '../../core/haptics';
+} from '../../domain/types';
+import { applyKeyboardMovement } from './useKeyboardInput';
+import type { KeyboardState } from '../../domain/keyboard';
+import { calculateKeyboardMovement, KEYBOARD_MOVE_SPEED } from '../../domain/keyboard';
+import { computeImpact } from '../../domain/impact';
+import { vibrate } from '../../infrastructure/device/haptics';
 
 // ランダム選択ヘルパー
 const randomChoice = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
@@ -97,10 +97,10 @@ export type GameLoopRefs = {
   matchStartRef: React.MutableRefObject<number>;
   keysRef?: React.MutableRefObject<KeyboardState>;
   /** マウス/タッチ入力の目標位置 Ref（フレーム同期用） */
-  playerTargetRef?: React.MutableRefObject<import('../../hooks/useInput').PlayerTargetPosition>;
+  playerTargetRef?: React.MutableRefObject<import('./useInput').PlayerTargetPosition>;
   player2KeysRef?: React.MutableRefObject<KeyboardState>;
   /** マルチタッチ状態の Ref（2P タッチ入力用） */
-  multiTouchRef?: React.RefObject<import('../../core/multi-touch').MultiTouchState>;
+  multiTouchRef?: React.RefObject<import('../../domain/multi-touch').MultiTouchState>;
   /** ゲームパッドトースト Ref（ゲームループ再構築を防ぐため Ref 経由） */
   gamepadToastRef?: React.MutableRefObject<GamepadToast | undefined>;
 };

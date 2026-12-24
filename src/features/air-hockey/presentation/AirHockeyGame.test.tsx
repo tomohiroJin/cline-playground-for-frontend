@@ -46,7 +46,7 @@ jest.mock('./hooks/useGameLoop', () => ({
 }));
 
 // サウンドシステムをモック
-jest.mock('../core/sound', () => ({
+jest.mock('../infrastructure/audio/sound', () => ({
   createSoundSystem: () => ({
     play: jest.fn(),
     bgmStart: jest.fn(),
@@ -64,7 +64,7 @@ jest.mock('../../../shared/storage/score-storage', () => ({
 }));
 
 // 画像プリローダーをモック
-jest.mock('../hooks/useImagePreloader', () => ({
+jest.mock('./hooks/useImagePreloader', () => ({
   useImagePreloader: jest.fn(),
 }));
 

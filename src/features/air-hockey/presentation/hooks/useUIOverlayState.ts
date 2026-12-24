@@ -5,8 +5,8 @@
  * AirHockeyGame.tsx から抽出（S8-1-1）。
  */
 import { useState, useCallback } from 'react';
-import { isTutorialCompleted } from '../../components/Tutorial';
-import type { GamePhase } from '../../core/types';
+import { isTutorialCompleted } from '../../infrastructure/storage/tutorial-storage';
+import type { GamePhase } from '../../domain/types';
 
 /** E2E テストモード判定（`?e2e=1` でチュートリアルをスキップ） */
 const isE2ETestMode = (): boolean => {

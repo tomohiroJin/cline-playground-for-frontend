@@ -6,9 +6,9 @@
  */
 import { renderHook } from '@testing-library/react';
 import { useGameLoop, type GameLoopConfig, type GameLoopRefs, type GameLoopCallbacks } from './useGameLoop';
-import type { MatchStats, GamePhase } from '../../core/types';
-import type { SoundSystem } from '../../core/types';
-import { FIELDS } from '../../core/config';
+import type { MatchStats, GamePhase } from '../../domain/types';
+import type { SoundSystem } from '../../domain/types';
+import { FIELDS } from '../../domain/config';
 
 // Canvas モック
 HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
@@ -32,7 +32,7 @@ HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
 })) as jest.Mock;
 
 // Renderer モック（Canvas 描画を抑制）
-jest.mock('../../renderer', () => ({
+jest.mock('../renderer/renderer', () => ({
   Renderer: {
     clear: jest.fn(),
     drawField: jest.fn(),

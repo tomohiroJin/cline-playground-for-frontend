@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react';
-import type { Character, Difficulty, FieldConfig, GameMode } from '../../core/types';
-import type { StageDefinition, StoryProgress } from '../../core/story';
-import type { DailyChallenge } from '../../core/daily-challenge';
-import { FIELDS, DEFAULT_WIN_SCORE } from '../../core/config';
+import type { Character, Difficulty, FieldConfig, GameMode } from '../../domain/types';
+import type { StageDefinition, StoryProgress } from '../../domain/story';
+import type { DailyChallenge } from '../../domain/daily-challenge';
+import { FIELDS, DEFAULT_WIN_SCORE } from '../../domain/config';
 
 /** 勝利スコアの最小値 */
 const MIN_WIN_SCORE = 1;

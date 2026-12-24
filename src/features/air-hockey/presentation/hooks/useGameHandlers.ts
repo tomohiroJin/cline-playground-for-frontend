@@ -5,15 +5,15 @@
  * AirHockeyGame.tsx から抽出（S8-1-5）。
  */
 import { useCallback } from 'react';
-import { FIELDS } from '../../core/config';
-import { findCharacterById, PLAYER_CHARACTER } from '../../core/characters';
-import type { Character, GameMode, Difficulty, FieldConfig, TwoPlayerConfig } from '../../core/types';
-import { loadStoryProgress, resetStoryProgress } from '../../core/story';
-import type { StageDefinition } from '../../core/story';
-import { ALL_STAGES } from '../../core/dialogue-data';
-import { generateDailyChallenge } from '../../core/daily-challenge';
-import { getStageAssetUrls } from '../../core/get-stage-asset-urls';
-import { saveStreakRecord } from '../../core/difficulty-adjust';
+import { FIELDS } from '../../domain/config';
+import { findCharacterById, PLAYER_CHARACTER } from '../../domain/characters';
+import type { Character, GameMode, Difficulty, FieldConfig, TwoPlayerConfig } from '../../domain/types';
+import { loadStoryProgress, resetStoryProgress } from '../../infrastructure/storage/story-progress-storage';
+import type { StageDefinition } from '../../domain/story';
+import { ALL_STAGES } from '../../domain/dialogue-data';
+import { generateDailyChallenge } from '../../domain/daily-challenge';
+import { getStageAssetUrls } from '../../domain/get-stage-asset-urls';
+import { saveStreakRecord } from '../../infrastructure/storage/streak-record-storage';
 import type { UseGameModeReturn } from './useGameMode';
 import type { UseScreenNavigationReturn } from './useScreenNavigation';
 import type { UseUIOverlayStateReturn } from './useUIOverlayState';

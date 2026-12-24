@@ -11,15 +11,18 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { saveScore, getHighScore } from '../../../../shared/storage/score-storage';
-import type { Difficulty, MatchStats } from '../../core/types';
+import type { Difficulty, MatchStats } from '../../domain/types';
 
-import { Achievement, checkAchievements, getUnlockedAchievements, saveUnlockedAchievements } from '../../core/achievements';
-import { getStreakRecord, saveStreakRecord, recordMatchResult, getSuggestedDifficulty } from '../../core/difficulty-adjust';
-import { getUnlockState, saveUnlockState, checkUnlocks, UnlockState } from '../../core/unlock';
-import { loadStoryProgress, saveStoryProgress } from '../../core/story';
-import { saveDailyChallengeResult } from '../../core/daily-challenge';
-import { getDexEntryById } from '../../core/dex-data';
-import type { UseCharacterDexReturn } from '../../hooks/useCharacterDex';
+import { Achievement, checkAchievements } from '../../domain/achievements';
+import { getUnlockedAchievements, saveUnlockedAchievements } from '../../infrastructure/storage/achievement-storage';
+import { recordMatchResult, getSuggestedDifficulty } from '../../domain/difficulty-adjust';
+import { getStreakRecord, saveStreakRecord } from '../../infrastructure/storage/streak-record-storage';
+import { checkUnlocks, UnlockState } from '../../domain/unlock';
+import { getUnlockState, saveUnlockState } from '../../infrastructure/storage/unlock-storage';
+import { loadStoryProgress, saveStoryProgress } from '../../infrastructure/storage/story-progress-storage';
+import { saveDailyChallengeResult } from '../../infrastructure/storage/daily-challenge-storage';
+import { getDexEntryById } from '../../domain/dex-data';
+import type { UseCharacterDexReturn } from './useCharacterDex';
 import type { UseGameModeReturn } from './useGameMode';
 
 /** リザルト処理フックのパラメータ */

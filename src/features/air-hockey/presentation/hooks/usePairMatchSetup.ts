@@ -5,8 +5,8 @@
  * AirHockeyGame.tsx から抽出（S8-1-4）。
  */
 import { useMemo } from 'react';
-import { PLAYER_CHARACTER } from '../../core/characters';
-import type { Character, GameMode } from '../../core/types';
+import { PLAYER_CHARACTER } from '../../domain/characters';
+import type { Character, GameMode } from '../../domain/types';
 
 export type UsePairMatchSetupReturn = {
   pairAlly: Character;

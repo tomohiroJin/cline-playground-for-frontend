@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { useGameMode } from './useGameMode';
-import { FIELDS } from '../../core/config';
+import { FIELDS } from '../../domain/config';
 
 describe('useGameMode', () => {
   describe('初期状態', () => {

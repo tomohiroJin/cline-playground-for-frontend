@@ -7,9 +7,10 @@
  * - BGM の有効/無効管理
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
-import type { SoundSystem } from '../../core/types';
-import { createSoundSystem } from '../../core/sound';
-import { AudioSettings, loadAudioSettings, saveAudioSettings } from '../../core/audio-settings';
+import type { SoundSystem } from '../../domain/types';
+import { createSoundSystem } from '../../infrastructure/audio/sound';
+import { AudioSettings } from '../../domain/audio-settings';
+import { loadAudioSettings, saveAudioSettings } from '../../infrastructure/storage/audio-settings-storage';
 
 /** 音声管理フックの返り値 */
 export type UseAudioManagerReturn = {

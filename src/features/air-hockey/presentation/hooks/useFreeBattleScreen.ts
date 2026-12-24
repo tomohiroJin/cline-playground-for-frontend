@@ -5,10 +5,10 @@
  * AirHockeyGame.tsx から抽出（S8-1-3）。
  */
 import { useMemo } from 'react';
-import { getCharacterByDifficulty, getBattleCharacters, findCharacterById } from '../../core/characters';
-import type { Character, Difficulty } from '../../core/types';
-import { buildFreeBattleAiConfig } from '../../core/story-balance';
-import type { AiBehaviorConfig } from '../../core/story-balance';
+import { getCharacterByDifficulty, getBattleCharacters, findCharacterById } from '../../domain/characters';
+import type { Character, Difficulty } from '../../domain/types';
+import { buildFreeBattleAiConfig } from '../../domain/story-balance';
+import type { AiBehaviorConfig } from '../../domain/story-balance';
 
 export type UseFreeBattleScreenReturn = {
   freeBattleAiConfig: AiBehaviorConfig | undefined;

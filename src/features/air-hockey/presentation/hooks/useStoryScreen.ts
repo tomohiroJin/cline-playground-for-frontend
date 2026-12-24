@@ -5,11 +5,11 @@
  * AirHockeyGame.tsx から抽出（S8-1-2）。
  */
 import { useMemo } from 'react';
-import { findCharacterById, PLAYER_CHARACTER, BACKGROUND_MAP } from '../../core/characters';
-import type { Character } from '../../core/types';
-import type { StageDefinition } from '../../core/story';
-import type { AiBehaviorConfig } from '../../core/story-balance';
-import { getStoryStageBalance } from '../../core/story-balance';
+import { findCharacterById, PLAYER_CHARACTER, BACKGROUND_MAP } from '../../domain/characters';
+import type { Character } from '../../domain/types';
+import type { StageDefinition } from '../../domain/story';
+import type { AiBehaviorConfig } from '../../domain/story-balance';
+import { getStoryStageBalance } from '../../domain/story-balance';
 
 export type UseStoryScreenReturn = {
   cpuCharacter: Character | undefined;
