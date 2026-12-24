@@ -11,7 +11,7 @@ import {
   DEFAULT_AUDIO_SETTINGS,
   MelodyNote,
 } from '../../domain/types/audio';
-import { getAudioContext, isAudioInitialized } from './audioContext';
+import { getAudioContext, isAudioInitialized } from './audio-context';
 
 /** タイトル画面BGM - 神秘的で落ち着いた雰囲気 */
 const TITLE_BGM: MelodyNote[] = [

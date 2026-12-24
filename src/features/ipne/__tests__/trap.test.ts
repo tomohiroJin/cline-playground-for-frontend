@@ -14,9 +14,9 @@ import {
 } from '../domain/entities/trap';
 import { TrapType, TrapState, Trap } from '../domain/types/gimmicks';
 import { TileType, GameMap } from '../domain/types/world';
-import { createTestPlayer } from './testUtils';
-import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
-import { MockRandomProvider } from './mocks/MockRandomProvider';
+import { createTestPlayer } from './test-utils';
+import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
+import { MockRandomProvider } from './mocks/mock-random-provider';
 
 describe('trap', () => {
   let idGen: SequentialIdGenerator;

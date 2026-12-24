@@ -1,9 +1,9 @@
 /**
  * テストデータビルダーのテスト
  */
-import { aPlayer } from './playerBuilder';
-import { anEnemy } from './enemyBuilder';
-import { aMap } from './mapBuilder';
+import { aPlayer } from './player-builder';
+import { anEnemy } from './enemy-builder';
+import { aMap } from './map-builder';
 import { Direction, TileType } from '../../domain/types/world';
 import { PlayerClass } from '../../domain/types/player';
 import { EnemyType, EnemyState } from '../../domain/types/enemy';

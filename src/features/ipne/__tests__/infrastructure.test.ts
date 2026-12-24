@@ -2,9 +2,9 @@
  * インフラ実装のテスト
  * SequentialIdGenerator, MathRandomProvider, DateClockProvider の動作を検証
  */
-import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
-import { MockRandomProvider } from './mocks/MockRandomProvider';
-import { MockClockProvider } from './mocks/MockClockProvider';
+import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
+import { MockRandomProvider } from './mocks/mock-random-provider';
+import { MockClockProvider } from './mocks/mock-clock-provider';
 
 describe('SequentialIdGenerator', () => {
   let idGen: SequentialIdGenerator;

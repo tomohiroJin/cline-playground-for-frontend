@@ -9,8 +9,8 @@ import {
   createItem,
 } from '../domain/entities/item';
 import { ItemType } from '../domain/types/items';
-import { aPlayer } from './builders/playerBuilder';
-import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
+import { aPlayer } from './builders/player-builder';
+import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
 
 describe('item', () => {
   let idGen: SequentialIdGenerator;

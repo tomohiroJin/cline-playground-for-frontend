@@ -17,7 +17,7 @@ import {
 import { EnemyState, EnemyType } from '../domain/types/enemy';
 import { Direction } from '../domain/types/world';
 import { ItemType } from '../domain/types/items';
-import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
+import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
 
 describe('enemy', () => {
   let idGen: SequentialIdGenerator;

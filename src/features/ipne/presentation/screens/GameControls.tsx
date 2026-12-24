@@ -11,7 +11,7 @@ import {
 } from '../IpnePage.styles';
 import { Direction, DirectionValue } from '../../domain/types/world';
 import { Player } from '../../domain/types/player';
-import { DebugState } from '../../infrastructure/debug/debugService';
+import { DebugState } from '../../infrastructure/debug/debug-service';
 import {
   MovementState,
   getDirectionFromKey,
@@ -21,7 +21,7 @@ import {
   getEffectiveMoveInterval,
   INITIAL_MOVEMENT_STATE,
   DEFAULT_MOVEMENT_CONFIG,
-} from '../../domain/services/movementService';
+} from '../../domain/services/movement-service';
 
 /** GameControls の Props 定義 */
 export interface GameControlsProps {

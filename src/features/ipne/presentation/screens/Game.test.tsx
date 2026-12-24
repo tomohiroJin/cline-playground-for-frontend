@@ -56,7 +56,7 @@ const mockCanvasContext = {
 HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue(mockCanvasContext);
 
 // SpriteRenderer のモック
-jest.mock('../sprites/spriteRenderer', () => ({
+jest.mock('../sprites/sprite-renderer', () => ({
   SpriteRenderer: class {
     drawSprite = jest.fn();
     drawAnimatedSprite = jest.fn();
@@ -64,7 +64,7 @@ jest.mock('../sprites/spriteRenderer', () => ({
     clearCache = jest.fn();
   },
 }));
-jest.mock('../sprites/tileSprites', () => ({
+jest.mock('../sprites/tile-sprites', () => ({
   FLOOR_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
   WALL_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
   getStageFloorSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
@@ -73,20 +73,20 @@ jest.mock('../sprites/tileSprites', () => ({
   GOAL_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 500 },
   START_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
 }));
-jest.mock('../sprites/playerSprites', () => ({
+jest.mock('../sprites/player-sprites', () => ({
   getPlayerSpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
 }));
-jest.mock('../sprites/warriorSpritesV3', () => ({
+jest.mock('../sprites/warrior-sprites', () => ({
   WARRIOR_ATTACK_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
   WARRIOR_DAMAGE_SPRITES: new Proxy({}, { get: () => ({ width: 32, height: 32, palette: [], pixels: [] }) }),
   WARRIOR_IDLE_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
 }));
-jest.mock('../sprites/thiefSpritesV3', () => ({
+jest.mock('../sprites/thief-sprites', () => ({
   THIEF_ATTACK_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
   THIEF_DAMAGE_SPRITES: new Proxy({}, { get: () => ({ width: 32, height: 32, palette: [], pixels: [] }) }),
   THIEF_IDLE_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
 }));
-jest.mock('../sprites/enemySprites', () => ({
+jest.mock('../sprites/enemy-sprites', () => ({
   getEnemySpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
   PATROL_ATTACK_FRAME: null,
   CHARGE_RUSH_FRAME: null,
@@ -99,16 +99,16 @@ jest.mock('../sprites/enemySprites', () => ({
   MEGA_BOSS_ATTACK_FRAME: null,
   MEGA_BOSS_DAMAGE_FRAME: null,
 }));
-jest.mock('../sprites/itemSprites', () => ({
+jest.mock('../sprites/item-sprites', () => ({
   getItemSprite: jest.fn(() => ({ width: 16, height: 16, palette: [], pixels: [] })),
 }));
-jest.mock('../sprites/trapSprites', () => ({
+jest.mock('../sprites/trap-sprites', () => ({
   getTrapSpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
 }));
-jest.mock('../sprites/wallSprites', () => ({
+jest.mock('../sprites/wall-sprites', () => ({
   getWallSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
 }));
-jest.mock('../sprites/effectSprites', () => ({
+jest.mock('../sprites/effect-sprites', () => ({
   ATTACK_SLASH_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },
 }));
 
@@ -126,10 +126,10 @@ import type { Item } from '../../domain/types/items';
 import type { Trap, Wall } from '../../domain/types/gimmicks';
 import type { GameTimer } from '../../domain/types/feedback';
 import { createPlayer } from '../../domain/entities/player';
-import { createTestMap } from '../../__tests__/testUtils';
+import { createTestMap } from '../../__tests__/test-utils';
 import { createEnemy } from '../../domain/entities/enemy';
 import { createItem } from '../../domain/entities/item';
-import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
 
 const idGen = new SequentialIdGenerator();
 

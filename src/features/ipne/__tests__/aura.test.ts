@@ -10,7 +10,7 @@ import {
   getAuraConfig,
   drawPlayerAura,
 } from '../presentation/effects/aura';
-import { createMockCanvasContext } from './testUtils';
+import { createMockCanvasContext } from './test-utils';
 
 describe('パワーオーラシステム', () => {
   describe('getAuraTier', () => {

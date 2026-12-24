@@ -2,9 +2,9 @@
  * ポートインターフェースのテスト
  * IdGenerator, RandomProvider, ClockProvider の契約を検証
  */
-import { IdGenerator } from '../domain/ports/IdGenerator';
-import { RandomProvider } from '../domain/ports/RandomProvider';
-import { ClockProvider } from '../domain/ports/ClockProvider';
+import { IdGenerator } from '../domain/ports/id-generator';
+import { RandomProvider } from '../domain/ports/random-provider';
+import { ClockProvider } from '../domain/ports/clock-provider';
 
 describe('IdGenerator インターフェース', () => {
   describe('契約の検証', () => {

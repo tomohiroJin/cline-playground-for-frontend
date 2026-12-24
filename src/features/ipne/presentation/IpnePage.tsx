@@ -9,17 +9,17 @@ import {
   incrementKillCount,
   processLevelUp,
 } from '../domain/entities/player';
-import { isGoal, canGoal } from '../domain/services/goalService';
+import { isGoal, canGoal } from '../domain/services/goal-service';
 import { Direction } from '../domain/types/world';
 import { ScreenState } from '../domain/types/game-state';
-import { updateExploration } from '../application/usecases/autoMapping';
-import { toggleDebugOption, DebugState } from '../infrastructure/debug/debugService';
+import { updateExploration } from '../application/use-cases/auto-mapping';
+import { toggleDebugOption, DebugState } from '../infrastructure/debug/debug-service';
 import { EnemyType } from '../domain/types/enemy';
-import { playerAttack, COMBAT_CONFIG } from '../domain/services/combatService';
-import { getEnemyAtPosition } from '../domain/services/collisionService';
+import { playerAttack, COMBAT_CONFIG } from '../domain/services/combat-service';
+import { getEnemyAtPosition } from '../domain/services/collision-service';
 import { processEnemyDeath } from '../domain/entities/enemy';
 import { WallState } from '../domain/types/gimmicks';
-import { shouldLevelUp } from '../domain/services/progressionService';
+import { shouldLevelUp } from '../domain/services/progression-service';
 import { getWallAt, revealWall } from '../domain/entities/wall';
 import { StatTypeValue } from '../domain/types/player';
 import { PageContainer } from './IpnePage.styles';
@@ -27,13 +27,13 @@ import {
   stopTimer,
   pauseTimer,
   getElapsedTime,
-} from '../application/services/timerService';
+} from '../application/services/timer-service';
 import {
   createRecord,
   saveRecord,
-} from '../infrastructure/storage/recordStorage';
-import { calculateRating } from '../domain/services/endingService';
-import { resolvePlayerDamage } from '../application/usecases/resolvePlayerDamage';
+} from '../infrastructure/storage/record-storage';
+import { calculateRating } from '../domain/services/ending-service';
+import { resolvePlayerDamage } from '../application/use-cases/resolve-player-damage';
 import {
   playPlayerDamageSound,
   playEnemyKillSoundWithPitch,
@@ -46,28 +46,28 @@ import {
   playEnemyDamageSound,
   playDoorOpenSound,
   playWallBreakSound,
-} from '../infrastructure/audio/soundEffect';
+} from '../infrastructure/audio/sound-effect';
 
 // 画面コンポーネント
 import { TitleScreen } from './screens/Title';
 import { PrologueScreen } from './screens/Prologue';
 import { GameScreen } from './screens/Game';
 import { ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from './screens/GameModals';
-import { EffectType } from './effects/effectTypes';
-import { FloatingTextManager, FloatingTextType } from './effects/floatingText';
-import { ComboState, createComboState, registerKill, getComboMultiplier } from '../domain/services/comboService';
+import { EffectType } from './effects/effect-types';
+import { FloatingTextManager, FloatingTextType } from './effects/floating-text';
+import { ComboState, createComboState, registerKill, getComboMultiplier } from '../domain/services/combo-service';
 import { GameOverScreen } from './screens/Clear';
 import { StageClearScreen } from './screens/StageClear';
 import { StageStoryScreen } from './screens/StageStory';
 import { StageRewardScreen } from './screens/StageReward';
 import { FinalClearScreen } from './screens/FinalClear';
 import { getStageStory } from '../domain/config/story';
-import { isFinalStage } from '../domain/config/stageConfig';
+import { isFinalStage } from '../domain/config/stage-config';
 
 // カスタムフック
-import { useGameState } from './hooks/useGameState';
-import { useGameLoop } from './hooks/useGameLoop';
-import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
+import { useGameState } from './hooks/use-game-state';
+import { useGameLoop } from './hooks/use-game-loop';
+import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
 
 const idGenerator = new SequentialIdGenerator();
 

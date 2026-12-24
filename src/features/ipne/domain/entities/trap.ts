@@ -4,8 +4,8 @@
 import { Trap, TrapType, TrapTypeValue, TrapState, TrapStateValue } from '../types/gimmicks';
 import { Player } from '../types/player';
 import { GameMap, TileType } from '../types/world';
-import { IdGenerator } from '../ports/IdGenerator';
-import { RandomProvider } from '../ports/RandomProvider';
+import { IdGenerator } from '../ports/id-generator';
+import { RandomProvider } from '../ports/random-provider';
 
 /** 罠の設定 */
 interface TrapConfig {

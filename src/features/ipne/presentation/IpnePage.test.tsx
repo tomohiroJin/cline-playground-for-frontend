@@ -3,11 +3,11 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import IpnePage from './IpnePage';
 
 // Audio APIのモック
-jest.mock('../infrastructure/audio/audioContext', () => ({
+jest.mock('../infrastructure/audio/audio-context', () => ({
   enableAudio: jest.fn().mockResolvedValue(true),
   isAudioInitialized: jest.fn().mockReturnValue(true),
 }));
-jest.mock('../infrastructure/audio/audioSettings', () => ({
+jest.mock('../infrastructure/audio/audio-settings', () => ({
   initializeAudioSettings: jest.fn().mockReturnValue({
     masterVolume: 0.7,
     seVolume: 0.8,
@@ -34,7 +34,7 @@ jest.mock('../infrastructure/audio/bgm', () => ({
   playGameOverJingle: jest.fn(),
   stopBgm: jest.fn(),
 }));
-jest.mock('../infrastructure/audio/soundEffect', () => ({
+jest.mock('../infrastructure/audio/sound-effect', () => ({
   playPlayerDamageSound: jest.fn(),
   playEnemyKillSound: jest.fn(),
   playEnemyKillSoundWithPitch: jest.fn(),

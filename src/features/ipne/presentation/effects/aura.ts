@@ -6,7 +6,7 @@
  */
 
 import { PlayerClassValue, PlayerClass } from '../../domain/types/player';
-import { applyAlpha, CLASS_BASE_COLORS, GOLD_COLOR, WHITE_COLOR } from './colorUtils';
+import { applyAlpha, CLASS_BASE_COLORS, GOLD_COLOR, WHITE_COLOR } from './color-utils';
 
 /** オーラのティア（レベル帯に対応） */
 export const AuraTier = {

@@ -30,10 +30,10 @@ import {
   TopRightStatus,
 } from '../IpnePage.styles';
 import { Player } from '../../domain/types/player';
-import { KILL_COUNT_TABLE, getNextKillsRequired } from '../../domain/services/progressionService';
+import { KILL_COUNT_TABLE, getNextKillsRequired } from '../../domain/services/progression-service';
 import { StageNumber } from '../../domain/types/stage';
 import { GameTimer } from '../../domain/types/feedback';
-import { getElapsedTime, formatTimeShort } from '../../application/services/timerService';
+import { getElapsedTime, formatTimeShort } from '../../application/services/timer-service';
 import { HelpOverlayComponent } from './GameModals';
 
 /** GameHUD の Props 定義 */

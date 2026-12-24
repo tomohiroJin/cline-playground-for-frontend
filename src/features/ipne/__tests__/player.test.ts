@@ -23,8 +23,8 @@ import {
 } from '../domain/entities/player';
 import { Direction } from '../domain/types/world';
 import { PlayerClass, StatType } from '../domain/types/player';
-import { aPlayer } from './builders/playerBuilder';
-import { aMap } from './builders/mapBuilder';
+import { aPlayer } from './builders/player-builder';
+import { aMap } from './builders/map-builder';
 
 describe('player', () => {
   describe('createPlayer', () => {

@@ -5,10 +5,10 @@
 import { Player, PlayerClass, PlayerClassValue, PlayerStats, StatTypeValue } from '../types/player';
 import { GameMap, DirectionValue, Direction } from '../types/world';
 import { Wall } from '../types/gimmicks';
-import { canMove } from '../services/collisionService';
-import { shouldLevelUp, applyLevelUpChoice } from '../services/progressionService';
-import { GAME_BALANCE } from '../config/gameBalance';
-import { ensure } from '../contracts';
+import { canMove } from '../services/collision-service';
+import { shouldLevelUp, applyLevelUpChoice } from '../services/progression-service';
+import { GAME_BALANCE } from '../config/game-balance';
+import { ensure } from '../contracts/assertions';
 
 /** 職業別初期能力値 */
 const INITIAL_STATS: Record<PlayerClassValue, PlayerStats> = {

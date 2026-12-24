@@ -12,8 +12,8 @@ import {
   ResultImage,
 } from '../IpnePage.styles';
 
-import { getGameOverText } from '../../domain/services/endingService';
-import { getGameOverImage } from '../services/endingAssetProvider';
+import { getGameOverText } from '../../domain/services/ending-service';
+import { getGameOverImage } from '../services/ending-asset-provider';
 
 
 /**
