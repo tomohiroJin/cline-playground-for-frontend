@@ -10,6 +10,7 @@ import { PLAINS_MAP } from '../domain/board/stage-map';
 import { getCardDefinition } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
 import type { CombatState } from '../domain/combat/combat-state';
+import { countDefeatedEnemies } from '../domain/combat/defeated-count';
 import { stepTick, placeableCells as computePlaceableCells, type PlayerAction } from '../domain/combat/step-tick';
 import { enemyReachCells } from '../domain/combat/enemy-reach';
 import { buildPlates, plateKeyOf, type PlateModel } from './board-plates';
@@ -748,8 +749,13 @@ export const useAshenRampartGame = ({
     noteRun,
     exportLogJson,
     summary: summarize(tally, cards),
-    /** このステージで倒した敵の数（結果画面の振り返りへ渡す） */
-    enemiesDefeated: tally.enemiesDefeated,
+    /**
+     * このステージで倒した敵の数（結果画面の振り返りへ渡す）
+     *
+     * 集計（tally）からではなく状態から数える。tally は effect で tick ごとに足し込むので、
+     * 複数の tick が1回の描画にまとまると途中の撃破が落ちる（defeated-count.ts）
+     */
+    enemiesDefeated: countDefeatedEnemies(state),
     inspectedPlate,
     inspectedPlateInReach,
     inspectedEnemyId: inspectedEnemyId ?? undefined,
