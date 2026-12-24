@@ -6,7 +6,7 @@ import {
 import { PuzzlePiece, PuzzleScore } from '../types/puzzle';
 import PuzzleBoard from '../components/organisms/PuzzleBoard';
 import { ArtFrame } from './molecules/ArtFrame';
-import { ShareButton } from './molecules/ShareButton';
+import { ShareButton } from '../shared/components/ShareButton';
 import { ChallengeMedal } from '../domain/puzzle/services/challenge-evaluator';
 
 /**

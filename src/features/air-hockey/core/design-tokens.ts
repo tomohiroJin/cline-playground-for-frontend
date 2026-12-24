@@ -1,7 +1,7 @@
 /**
  * air-hockey feature 固有デザイントークン
  *
- * 既存グローバルトークン（src/styles/tokens/）の参照を優先し、
+ * 既存グローバルトークン（src/shared/styles/tokens/）の参照を優先し、
  * air-hockey 固有の意味論のみをここに集約する。
  *
  * 追加ガード:
@@ -12,7 +12,7 @@
  *   - vs.mobileBreakpoint（他トークンに該当値なし）
  *   - anim.enter / exit / emphasis（既存 tokens にアニメーション定義なし）
  */
-import { typography, gameUi } from '../../../styles/tokens';
+import { typography, gameUi } from '../../../shared/styles/tokens';
 
 /**
  * Canvas 描画・JSDOM 環境の両方で動作する色は直接値を採用。

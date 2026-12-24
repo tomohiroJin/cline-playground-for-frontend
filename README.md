@@ -108,7 +108,15 @@ src/
 4. テストを先に書いて実装する（TDD）
 5. `npm run check:architecture` を通す。上の置き方なら、[例外表](#構造の検査)に行を足さずに通る
 
-今は、feature からルートの `src/hooks/`・`src/utils/`・`src/components/` などを使うと `feature-to-root` の違反になります。ルートで使ってよいのは `src/shared/` と `src/types/` だけです。これは、共通のコードを `src/shared/` へ移すまでの制限です。`font` を使う場合も、ページから `src/hooks/useGameFont.ts` を呼ぶのでこれに当たります。移すまでの間にどうしても使うときは、[構造の検査](#構造の検査)の手順で例外表に行を足します。
+今は、feature からルートの `src/hooks/`・`src/utils/`・`src/components/` などを使うと `feature-to-root` の違反になります。ルートで使ってよいのは `src/shared/` と `src/types/` だけです。ルートにあるコードをゲームで使いたくなったら、`src/shared/` へ移してから使います。ただし `font` を使う場合は、ページから `src/hooks/useGameFont.ts` を呼ぶので、今は[構造の検査](#構造の検査)の手順で例外表に1行足します。
+
+`src/shared/` には、2本以上のゲーム、またはゲームとサイト共通の画面が使うコードだけを置きます。1本しか使わないコードは、そのゲームの中に置きます。
+
+| 置き場所 | 中身 |
+|----------|------|
+| `shared/utils/`・`shared/constants/` | 計算・整形などの関数と定数。`domain` から使ってよいのはこの2つだけ |
+| `shared/storage/` | 保存（スコアの履歴） |
+| `shared/components/`・`shared/styles/` | 画面の部品とデザイントークン |
 
 #### 取り外し
 
@@ -144,6 +152,8 @@ src/
 
 - feature は他の feature を参照しない
 - 共通側は feature を参照しない（`games.ts` → `manifest.ts` は可）
+- `shared/` は `shared/`・`types/` の外を参照しない
+- `domain` が `shared/` で参照してよいのは `utils/`・`constants/` だけ（画面部品や保存を使わない）
 - `domain` は `application`・`infrastructure`・`presentation`・React などの UI ライブラリを、`application` は `infrastructure`・`presentation` を参照しない
 - `domain`・`application` は層の外を参照しない。feature がルートで参照してよいのは `shared/`・`types/` だけ
 - `manifest.ts` が静的に import してよいのは型とカード画像だけ

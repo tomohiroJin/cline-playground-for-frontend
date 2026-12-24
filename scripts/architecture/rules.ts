@@ -7,6 +7,7 @@ import { isTestFile, SOURCE_FILE_PATTERN, type ImportEdge, type ImportGraph } fr
 export type RuleId =
   | 'cross-feature'
   | 'shared-to-feature'
+  | 'shared-to-root'
   | 'domain-direction'
   | 'application-direction'
   | 'layer-escape'
@@ -39,6 +40,8 @@ const LAYERS: readonly string[] = ['domain', 'application', 'infrastructure', 'p
 const INNER_LAYERS: readonly string[] = ['domain', 'application'];
 /** どこからでも参照してよいルートのフォルダ */
 const COMMON_AREAS: readonly string[] = ['shared', 'types'];
+/** 共通のコードのうち、画面部品や保存を含まず domain から参照してよいもの */
+const SHARED_FOR_DOMAIN_PATTERN = /^shared\/(utils|constants)\//;
 const PACKAGES_FORBIDDEN_IN_DOMAIN: readonly string[] = [
   'react',
   'react-dom',
@@ -77,11 +80,21 @@ const EDGE_RULES: Readonly<Record<Exclude<RuleId, 'unreachable'>, EdgeRule>> = {
     to.feature !== undefined &&
     !(edge.from === REGISTRY_FILE && MANIFEST_PATTERN.test(edge.to)),
 
+  'shared-to-root': ({ isExternal }, from, to) =>
+    !isExternal &&
+    from.feature === undefined &&
+    from.area === 'shared' &&
+    to.feature === undefined &&
+    !COMMON_AREAS.includes(to.area),
+
   'domain-direction': (edge, from, to) =>
     from.area === 'domain' &&
     (edge.isExternal
       ? isForbiddenInDomain(edge.to)
-      : pointsToSiblingArea(edge, from, to, ['application', 'infrastructure', 'presentation'])),
+      : pointsToSiblingArea(edge, from, to, ['application', 'infrastructure', 'presentation']) ||
+        (to.feature === undefined &&
+          to.area === 'shared' &&
+          !SHARED_FOR_DOMAIN_PATTERN.test(edge.to))),
 
   'application-direction': (edge, from, to) =>
     from.area === 'application' &&

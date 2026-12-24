@@ -6,7 +6,7 @@
 import type { GameState, Vector } from '../types';
 import type { AiBehaviorConfig } from '../constants/ai-presets';
 import { PHYSICS_CONSTANTS } from '../constants/physics';
-import { clamp, randomRange, distance } from '../../../../utils/math-utils';
+import { clamp, randomRange, distance } from '../../../../shared/utils/math-utils';
 
 /** AI 計算オプション */
 export type CpuAIOptions = {

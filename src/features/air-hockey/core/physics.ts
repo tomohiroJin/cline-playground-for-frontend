@@ -1,6 +1,6 @@
 import { CONSTANTS, GameConstants } from './constants';
 import { Entity } from './types';
-import { distance, magnitude } from '../../../utils/math-utils';
+import { distance, magnitude } from '../../../shared/utils/math-utils';
 
 /**
  * 打ち返し角度バイアスを衝突法線に適用する

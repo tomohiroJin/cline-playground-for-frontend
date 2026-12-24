@@ -10,7 +10,7 @@
  * - ストーリーモードクリア処理
  */
 import { useState, useEffect, useRef } from 'react';
-import { saveScore, getHighScore } from '../../../../utils/score-storage';
+import { saveScore, getHighScore } from '../../../../shared/storage/score-storage';
 import type { Difficulty, MatchStats } from '../../core/types';
 
 import { Achievement, checkAchievements, getUnlockedAchievements, saveUnlockedAchievements } from '../../core/achievements';

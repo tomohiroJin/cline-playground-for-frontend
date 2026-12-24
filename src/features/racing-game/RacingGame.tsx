@@ -1,7 +1,7 @@
 // Racing Game メインコンポーネント
 
 import React, { useEffect, useRef, useState } from 'react';
-import { saveScore, getHighScore } from '../../utils/score-storage';
+import { saveScore, getHighScore } from '../../shared/storage/score-storage';
 import {
   PageContainer,
   GameContainer,

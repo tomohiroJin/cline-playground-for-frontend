@@ -5,7 +5,7 @@ import type { Difficulty, GameStatus, Powers } from '../types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../constants';
 import { Audio } from '../audio';
-import { getHighScore } from '../../../utils/score-storage';
+import { getHighScore } from '../../../shared/storage/score-storage';
 
 const { width: W } = CONFIG.grid;
 const DEFAULT_POWERS: Powers = { triple: false, pierce: false, slow: false, downshot: false };

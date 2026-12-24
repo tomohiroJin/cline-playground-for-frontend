@@ -4,7 +4,7 @@
  * - 新アイテム追加時は Strategy の実装を追加するのみ
  */
 import type { GameState, ItemType, Puck, GameEffects } from '../types';
-import { magnitude } from '../../../../utils/math-utils';
+import { magnitude } from '../../../../shared/utils/math-utils';
 
 /** エフェクト関連定数 */
 const EFFECT_CONSTANTS = {

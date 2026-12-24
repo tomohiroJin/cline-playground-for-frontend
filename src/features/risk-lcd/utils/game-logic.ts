@@ -1,6 +1,6 @@
 // 後方互換性のため domain/ からの re-export
 // 実装は domain/scoring.ts と domain/style-merge.ts に移行
-export { clamp } from '../../../utils/math-utils';
+export { clamp } from '../../../shared/utils/math-utils';
 export {
   computeRank,
   comboMult,

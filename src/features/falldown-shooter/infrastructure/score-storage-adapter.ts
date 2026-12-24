@@ -1,7 +1,7 @@
 // ScoreStorageAdapter — スコア保存の抽象化（Repository パターン）
 
-import { saveScore, getHighScore, getScores } from '../../../utils/score-storage';
-import type { ScoreRecord } from '../../../utils/score-storage';
+import { saveScore, getHighScore, getScores } from '../../../shared/storage/score-storage';
+import type { ScoreRecord } from '../../../shared/storage/score-storage';
 import type { Difficulty } from '../types';
 
 /** スコアリポジトリインターフェース */

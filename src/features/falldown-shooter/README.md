@@ -101,7 +101,7 @@ src/features/falldown-shooter/
 
 src/pages/FallingShooterPage.tsx        # ページコンポーネント（薄いラッパー）
 src/pages/FallingShooterPage.styles.ts  # スタイル定義（レスポンシブ対応）
-src/utils/score-storage.ts             # スコア保存・取得（難易度別キー対応）
+src/shared/storage/score-storage.ts     # スコア保存・取得（難易度別キー対応）
 ```
 
 ## 状態管理

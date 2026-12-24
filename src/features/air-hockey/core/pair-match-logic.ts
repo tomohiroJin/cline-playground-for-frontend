@@ -8,7 +8,7 @@ import type { AiBehaviorConfig } from './story-balance';
 import type { TeamRole } from './character-ai-profiles';
 import type { GameConstants } from './constants';
 import { getPlayerZone } from './constants';
-import { clamp } from '../../../utils/math-utils';
+import { clamp } from '../../../shared/utils/math-utils';
 
 /** マレット情報（衝突処理用） */
 export type MalletEntry = {

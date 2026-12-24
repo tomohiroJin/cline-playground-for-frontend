@@ -1,5 +1,5 @@
 import { GameState, ItemType, Puck, GameEffects, EffectState, EffectTarget } from './types';
-import { magnitude } from '../../../utils/math-utils';
+import { magnitude } from '../../../shared/utils/math-utils';
 
 /**
  * アイテムエフェクト適用結果の型

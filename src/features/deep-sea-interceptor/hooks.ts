@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { useState, useEffect, useRef, useCallback, useReducer } from 'react';
-import { getHighScore, saveScore } from '../../utils/score-storage';
+import { getHighScore, saveScore } from '../../shared/storage/score-storage';
 import { createAudioSystem } from './audio';
 import { Config, DifficultyConfig, WEAPON_COOLDOWN } from './constants';
 import { createInitialGameState, createInitialUiState, updateFrame, calculateRank } from './game-logic';

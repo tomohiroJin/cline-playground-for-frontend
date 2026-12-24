@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CONTENT } from '../constants';
-import { ShareButton } from '../../../components/molecules/ShareButton';
+import { ShareButton } from '../../../shared/components/ShareButton';
 import {
   Overlay,
   StoryText,

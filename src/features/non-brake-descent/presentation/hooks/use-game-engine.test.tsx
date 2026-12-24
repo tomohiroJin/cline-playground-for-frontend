@@ -24,7 +24,7 @@ jest.mock('../../audio', () => ({
 }));
 
 // スコア永続化をモック
-jest.mock('../../../../utils/score-storage', () => ({
+jest.mock('../../../../shared/storage/score-storage', () => ({
   getHighScore: jest.fn().mockResolvedValue(0),
   saveScore: jest.fn().mockResolvedValue(undefined),
 }));

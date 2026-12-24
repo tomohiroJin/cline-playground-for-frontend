@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import type { Difficulty } from '../types';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../difficulty';
-import { getScores, type ScoreRecord } from '../../../utils/score-storage';
+import { getScores, type ScoreRecord } from '../../../shared/storage/score-storage';
 import {
   RankingContainer,
   OverlayContent,

@@ -1,6 +1,6 @@
 // 注: このファイルではパフォーマンス最適化のため、ref経由でゲーム状態を管理しています
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { saveScore, getHighScore } from '../../utils/score-storage';
+import { saveScore, getHighScore } from '../../shared/storage/score-storage';
 import { CONFIG, CONTENT } from './constants';
 import type { Difficulty, GameState, HUDData } from './types';
 import { GameStateFactory } from './entity-factory';

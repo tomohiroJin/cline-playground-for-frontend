@@ -1,7 +1,7 @@
 import React from 'react';
 import { PuzzleScore } from '../../types/puzzle';
 import { formatElapsedTime } from '../../shared/utils/format';
-import { ShareButton } from './ShareButton';
+import { ShareButton } from '../../shared/components/ShareButton';
 import { ChallengeMedal } from '../../domain/puzzle/services/challenge-evaluator';
 import {
   ResultOverlay,

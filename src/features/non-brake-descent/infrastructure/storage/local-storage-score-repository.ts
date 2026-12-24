@@ -1,4 +1,4 @@
-import { getHighScore, saveScore } from '../../../../utils/score-storage';
+import { getHighScore, saveScore } from '../../../../shared/storage/score-storage';
 import { ScoreRepository } from './score-repository';
 
 /**

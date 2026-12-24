@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - 衝突判定
 // ============================================================================
 
-import { distance as baseDistance } from '../../utils/math-utils';
+import { distance as baseDistance } from '../../shared/utils/math-utils';
 import { Config } from './constants';
 import type { Position, Bullet, Enemy, Item, EnemyBullet } from './types';
 

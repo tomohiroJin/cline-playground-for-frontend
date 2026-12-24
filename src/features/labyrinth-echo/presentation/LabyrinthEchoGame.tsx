@@ -10,7 +10,7 @@ import { computeFx, createNewPlayer } from '../domain/services/unlock-service';
 import { mergeLegacyIntoFx, getLegacyById } from '../domain/services/legacy-service';
 import { FLOOR_META } from '../domain/constants/floor-meta';
 import { EVENT_TYPE } from '../domain/constants/event-type-defs';
-import { randomInt } from '../../../utils/math-utils';
+import { randomInt } from '../../../shared/utils/math-utils';
 import type { DifficultyDef } from '../domain/models/difficulty';
 import { ErrorBoundary } from '../contracts';
 import { AudioEngine, loadAudioSettings, saveAudioSettings } from '../audio';

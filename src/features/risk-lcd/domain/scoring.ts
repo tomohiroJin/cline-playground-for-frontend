@@ -1,6 +1,6 @@
 import type { MergedStyle, RankResult } from '../types';
 import { ROWS, RANK_TABLE, LANE_LABELS, COMBO_THRESHOLD, HIGH_COMBO_THRESHOLD, NEAR_MISS_BONUS_THRESHOLD } from '../constants/game-config';
-import { clamp } from '../../../utils/math-utils';
+import { clamp } from '../../../shared/utils/math-utils';
 
 // 共通数学関数を re-export
 export { clamp };

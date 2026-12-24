@@ -57,7 +57,7 @@ CPU対戦型のエアホッケーゲーム。
 
 ### S9 で追加された基盤（2026-04-19）
 
-- **デザイントークン**: `core/design-tokens.ts`（既存 `styles/tokens/` への再エクスポート中心）
+- **デザイントークン**: `core/design-tokens.ts`（既存 `shared/styles/tokens/` への再エクスポート中心）
 - **アクセシビリティ**: `components/CanvasLiveRegion.tsx`（aria-live で Canvas 状態を露出）
 - **i18n 準備**: `core/i18n-strings.ts`（Canvas 描画文字列の一元化）
 - **Canvas フォント統一**: `core/canvas-fonts.ts`（Inter + Noto Sans JP + 絵文字フォールバック）

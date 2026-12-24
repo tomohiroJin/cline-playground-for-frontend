@@ -5,7 +5,7 @@
  */
 import { Question } from '../types';
 import { QUESTIONS } from '../../data/questions';
-import { shuffle } from '../../../../utils/math-utils';
+import { shuffle } from '../../../../shared/utils/math-utils';
 
 /** buildStudyPool のオプション */
 export interface BuildStudyPoolOptions {

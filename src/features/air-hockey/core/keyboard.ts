@@ -2,7 +2,7 @@
  * キーボード操作のコアロジック
  * 1P（矢印キー）/ 2P（WASD）でマレットを移動する
  */
-import { clamp } from '../../../utils/math-utils';
+import { clamp } from '../../../shared/utils/math-utils';
 import { GameConstants, getPlayerXBounds, getPlayerYBounds } from './constants';
 import { PlayerSlot } from '../domain/contracts/input';
 

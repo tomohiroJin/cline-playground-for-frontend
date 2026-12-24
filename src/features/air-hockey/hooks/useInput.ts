@@ -1,5 +1,5 @@
 import React, { useCallback, RefObject } from 'react';
-import { clamp } from '../../../utils/math-utils';
+import { clamp } from '../../../shared/utils/math-utils';
 import { CONSTANTS, screenToCanvas, getPlayerXBounds, getPlayerYBounds } from '../core/constants';
 
 /** プレイヤーマレットの目標位置 */

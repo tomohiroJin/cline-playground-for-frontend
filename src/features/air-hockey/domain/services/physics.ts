@@ -5,7 +5,7 @@
  */
 import type { Entity } from '../types';
 import { PHYSICS_CONSTANTS } from '../constants/physics';
-import { distance, magnitude } from '../../../../utils/math-utils';
+import { distance, magnitude } from '../../../../shared/utils/math-utils';
 
 /** 反射時の反発係数（0-1、1で完全弾性衝突） */
 const RESTITUTION = PHYSICS_CONSTANTS.RESTITUTION;

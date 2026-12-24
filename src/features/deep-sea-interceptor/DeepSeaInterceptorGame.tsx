@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { PageContainer } from '../../pages/DeepSeaShooterPage.styles';
-import { ShareButton } from '../../components/molecules/ShareButton';
+import { ShareButton } from '../../shared/components/ShareButton';
 import { StageConfig, ItemConfig, DifficultyConfig, Config, BOSS_NAMES } from './constants';
 import { calculateRank } from './game-logic';
 import { useDeepSeaGame } from './hooks';

@@ -5,7 +5,7 @@
 
 ## 目的
 
-- プロジェクト全体のデザイントークン（`src/styles/tokens/`）を air-hockey 内で一貫して活用
+- プロジェクト全体のデザイントークン（`src/shared/styles/tokens/`）を air-hockey 内で一貫して活用
 - ゲーム UI 特有の原則（HUD ミニマリズム、HSB カラー、ゲーム色彩心理）を実装時に遵守
 - アニメーション・コントラスト・`prefers-reduced-motion` のルールを統一
 
@@ -15,10 +15,10 @@
 
 | 参照先 | 対象 |
 |---|---|
-| `src/styles/tokens/colors.ts` | テキスト・背景・ボーダー・状態 |
-| `src/styles/tokens/game-ui.ts` | ゲームセマンティック色（danger/info/heal/achievement/energy/mystery/teamA/teamB） |
-| `src/styles/tokens/typography.ts` | `--font-size-xs ... --font-size-3xl`（clamp 済の流動スケール 8 段階） |
-| `src/styles/tokens/spacing.ts` | `--space-1 ... --space-16`（8px ベース） |
+| `src/shared/styles/tokens/colors.ts` | テキスト・背景・ボーダー・状態 |
+| `src/shared/styles/tokens/game-ui.ts` | ゲームセマンティック色（danger/info/heal/achievement/energy/mystery/teamA/teamB） |
+| `src/shared/styles/tokens/typography.ts` | `--font-size-xs ... --font-size-3xl`（clamp 済の流動スケール 8 段階） |
+| `src/shared/styles/tokens/spacing.ts` | `--space-1 ... --space-16`（8px ベース） |
 
 上記でカバーできない **ゲーム固有の意味論のみ** を `src/features/air-hockey/core/design-tokens.ts`（`AH_TOKENS`）に追加する。重複定義は PR でブロック対象。
 
@@ -90,7 +90,7 @@ AH_TOKENS = {
 
 ## 新規コンポーネント追加時のチェックリスト
 
-1. ⬜ 既存 `styles/tokens/` で賄えないか確認（`colors` / `game-ui` / `typography` / `spacing`）
+1. ⬜ 既存 `shared/styles/tokens/` で賄えないか確認（`colors` / `game-ui` / `typography` / `spacing`）
 2. ⬜ 独自定義する場合、本ドキュメント + `AH_TOKENS` に追記
 3. ⬜ コントラスト比 AA を満たすか WebAIM 相当で計測
 4. ⬜ アニメーションは `enter` / `exit` / `emphasis` の 3 種のみ

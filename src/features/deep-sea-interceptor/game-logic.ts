@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - ゲームロジック（純粋関数）
 // ============================================================================
 
-import { clamp as baseClamp, randomRange } from '../../utils/math-utils';
+import { clamp as baseClamp, randomRange } from '../../shared/utils/math-utils';
 import {
   Config, StageConfig, ItemConfig, DifficultyConfig, ColorPalette,
   COMBO_TIMEOUT_MS, BOSS_DEFEAT_DELAY_MS,

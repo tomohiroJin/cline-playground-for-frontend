@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { FalldownShooterGame } from '../FalldownShooterGame';
 
 // ShareButton のモック
-jest.mock('../../../components/molecules/ShareButton', () => ({
+jest.mock('../../../shared/components/ShareButton', () => ({
   ShareButton: () => <button data-testid="share-button">Share</button>,
 }));
 
@@ -24,7 +24,7 @@ jest.mock('../audio', () => ({
 }));
 
 // score-storage のモック
-jest.mock('../../../utils/score-storage', () => ({
+jest.mock('../../../shared/storage/score-storage', () => ({
   saveScore: jest.fn().mockResolvedValue(undefined),
   getHighScore: jest.fn().mockResolvedValue(0),
   getScores: jest.fn().mockResolvedValue([]),

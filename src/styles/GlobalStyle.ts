@@ -1,5 +1,5 @@
 import { createGlobalStyle } from 'styled-components';
-import { lightTokens, darkTokens } from './tokens';
+import { lightTokens, darkTokens } from '../shared/styles/tokens';
 
 export const GlobalStyle = createGlobalStyle`
   :root {

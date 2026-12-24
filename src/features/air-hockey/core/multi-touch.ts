@@ -3,7 +3,7 @@
  * 2P モード: 画面を上下に分割し、1P（下半分）と 2P（上半分）のタッチを独立して追跡
  * 2v2 モード: 画面を4分割し、各プレイヤーのタッチを独立して追跡
  */
-import { clamp } from '../../../utils/math-utils';
+import { clamp } from '../../../shared/utils/math-utils';
 import type { GameConstants } from './constants';
 import { getPlayerXBounds, getPlayerYBounds, getPlayerZone } from './constants';
 import type { PlayerSlot } from '../domain/contracts/input';

@@ -233,7 +233,7 @@
 ### デザイントークン基盤（S9-D）
 
 - `src/features/air-hockey/core/design-tokens.ts` で air-hockey 固有の `AH_TOKENS` を定義
-- 既存グローバルトークン（`src/styles/tokens/`）を参照する方針で重複定義を防止
+- 既存グローバルトークン（`src/shared/styles/tokens/`）を参照する方針で重複定義を防止
 - アニメーション原則: `enter` (200ms) / `exit` (150ms) / `emphasis` (300ms) の 3 種のみ
 - `hooks/useReducedMotion.ts` で `prefers-reduced-motion` 対応を一元化
 

@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { GlassCard } from '../../components/atoms/GlassCard';
+import { GlassCard } from '../../shared/components/GlassCard';
 
 // ページ全体のレイアウト
 export const PageContainer = styled.div`
