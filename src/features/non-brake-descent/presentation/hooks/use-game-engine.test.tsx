@@ -34,6 +34,11 @@ import { Audio } from '../../infrastructure/audio/game-audio';
 import { Config } from '../../domain/config';
 import { GameState } from '../../domain/constants';
 import { useGameEngine } from './use-game-engine';
+import { buildObstacle, buildPlayer, buildRamp } from '../../__tests__/helpers/test-factories';
+import { ObstacleType } from '../../domain/constants';
+import { RampGen } from '../../domain/services/generator-service';
+import type { Obstacle } from '../../domain/types';
+import { getHighScore, saveScore } from '../../../../shared/storage/score-storage';
 
 // ── matchMedia をモックするヘルパー ──────────────────────────────────────────
 
@@ -357,6 +362,141 @@ describe('useGameEngine 統合テスト', () => {
 
       // Assert: reduced-motion が有効なので speedLines は空のまま
       expect(result.current.speedLines).toHaveLength(0);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('正常系: 保存と初期化', () => {
+    it('ハイスコアを決まったキーで読み込むこと', async () => {
+      renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(getHighScore).toHaveBeenCalledWith('non_brake_descent');
+    });
+
+    it('startCountdown() で状態が初期値になること', async () => {
+      const { result } = renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      act(() => {
+        result.current.startCountdown();
+      });
+
+      expect(result.current).toMatchObject({
+        player: buildPlayer(),
+        speed: Config.speed.min,
+        camY: 0,
+        score: 0,
+        speedBonus: 0,
+        combo: 0,
+        comboTimer: 0,
+        effect: { type: undefined, timer: 0 },
+        nearMissCount: 0,
+        dangerLevel: 0,
+        particles: [],
+        jetParticles: [],
+        scorePopups: [],
+        nearMissEffects: [],
+        shake: 0,
+        transitionEffect: 0,
+      });
+      expect(result.current.clouds).toHaveLength(6);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('正常系: 障害物との衝突', () => {
+    /** 最初の坂に障害物を1つ置いて PLAY まで進める */
+    const startWith = async (obstacle: Obstacle, godMode = false) => {
+      jest
+        .spyOn(RampGen, 'generate')
+        .mockReturnValue([buildRamp({ obs: [obstacle] }), buildRamp({ dir: -1 }), buildRamp()]);
+      const { result } = renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+      if (godMode) {
+        for (const key of 'jinjinjin') {
+          act(() => {
+            window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+          });
+        }
+        expect(result.current.godMode).toBe(true);
+      }
+      act(() => {
+        result.current.startCountdown();
+      });
+      act(() => {
+        jest.advanceTimersByTime(Config.animation.countdownInterval * 3);
+      });
+      expect(result.current.gameState).toBe(GameState.PLAY);
+      return result;
+    };
+
+    /** 1 tick ずつ描画を挟みながら進める（条件を満たしたら止める） */
+    const advanceUntil = (isDone: () => boolean, maxTicks = 100): void => {
+      for (let tick = 0; tick < maxTicks && !isDone(); tick++) {
+        act(() => {
+          jest.advanceTimersByTime(17);
+        });
+      }
+      expect(isDone()).toBe(true);
+    };
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('岩のそばを通るとニアミスを1回だけ数えて加点し、神モードでは当たっても死なないこと', async () => {
+      const result = await startWith(buildObstacle({ t: ObstacleType.ROCK, pos: 0.5 }), true);
+
+      // 岩（x=200）の両側のニアミス範囲を通り抜けるまで進める
+      advanceUntil(() => result.current.player.x > 250);
+
+      expect(result.current.gameState).toBe(GameState.PLAY);
+      expect(result.current.nearMissCount).toBe(1);
+      expect(result.current.score).toBe(Config.score.nearMiss);
+    });
+
+    it('岩に当たると DYING になり、スコアを決まったキーで保存すること', async () => {
+      const result = await startWith(buildObstacle({ t: ObstacleType.ROCK, pos: 0.5 }));
+
+      advanceUntil(() => result.current.gameState === GameState.DYING);
+
+      expect(result.current.death?.type).toBe('rock');
+      expect(saveScore).toHaveBeenCalledWith('non_brake_descent', Config.score.nearMiss);
+    });
+
+    it('スコアアイテムを取ると取得済みになり加点されること', async () => {
+      const result = await startWith(buildObstacle({ t: ObstacleType.SCORE, pos: 0.5 }));
+
+      advanceUntil(() => result.current.player.x > 250);
+
+      expect(result.current.ramps[0].obs[0].t).toBe(ObstacleType.TAKEN);
+      expect(result.current.score).toBe(Config.score.item);
+      expect(result.current.gameState).toBe(GameState.PLAY);
+    });
+
+    it('MID ランクで敵に当たると倒して加点し、減速すること', async () => {
+      const result = await startWith(buildObstacle({ t: ObstacleType.ENEMY, pos: 0.8 }));
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' }));
+      });
+
+      let speedBefore = result.current.speed;
+      advanceUntil(() => {
+        const isKilled = result.current.ramps[0].obs[0].t === ObstacleType.DEAD;
+        if (!isKilled) speedBefore = result.current.speed;
+        return isKilled;
+      });
+
+      expect(result.current.gameState).toBe(GameState.PLAY);
+      expect(result.current.score).toBe(Config.score.nearMiss + Config.score.enemy);
+      expect(result.current.speed).toBeLessThan(speedBefore);
     });
   });
 });

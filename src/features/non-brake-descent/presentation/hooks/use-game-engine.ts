@@ -1,13 +1,12 @@
 /**
  * ゲームエンジンフック
  *
- * NonBrakeDescentGame.tsx から状態管理・ゲームループロジックを抽出する。
- * 元のコードの動作を忠実に再現しつつ、プレゼンテーション層から分離する。
+ * 状態管理・入力・ゲームループを担い、画面のコンポーネントから分ける。
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Audio } from '../../infrastructure/audio/game-audio';
 import { Config } from '../../domain/config';
-import { EffectType, GameState, ObstacleType, SpeedRank } from '../../domain/constants';
+import { EffectType, GameState, SpeedRank } from '../../domain/constants';
 import { CollisionDomain } from '../../domain/services/collision-service';
 import { ComboDomain } from '../../domain/services/combo-service';
 import { DangerDomain } from '../../domain/services/danger-service';
@@ -34,6 +33,7 @@ import type {
   ScorePopup,
   TouchKeys,
 } from '../../domain/types';
+import { createCollisionHandlers } from '../../application/collision-handlers';
 import { advanceClock, createGameClock, triggerHitstop, triggerSlowMo } from '../../application/game-loop/game-clock';
 import { resolveMotionScale, scaleFrames } from '../../application/game-loop/motion-scale';
 import { useReducedMotion } from './use-reduced-motion';
@@ -55,56 +55,6 @@ const MAX_TRAIL_SAMPLES = 10;
 
 /** 着地時の土煙パーティクル数（通常着地） */
 const DUST_PARTICLE_COUNT = 6;
-
-type CollisionHandlerResult = boolean | 'slow';
-
-type CollisionCallbacks = {
-  onDie: (type: DeathState['type']) => void;
-  onScore: (ox: number) => void;
-  onEffect: (type: EffectState['type']) => void;
-  onEnemyKill: (ox: number) => void;
-  onBounce: (vx: number) => void;
-};
-
-/** 衝突ハンドラを生成する */
-const createCollisionHandlers = (
-  rank: typeof SpeedRank[keyof typeof SpeedRank],
-  cb: CollisionCallbacks,
-  godMode: boolean
-): Partial<
-  Record<
-    (typeof ObstacleType)[keyof typeof ObstacleType],
-    (col: ReturnType<typeof CollisionDomain.check>, obs: Ramp['obs'][number], ox: number, px: number) => CollisionHandlerResult
-  >
-> => {
-  const { onDie, onScore, onEffect, onEnemyKill, onBounce } = cb;
-  const die = godMode ? (() => {}) : onDie;
-  const bounce = godMode ? (() => {}) : onBounce;
-  const handleEnemy = (col: ReturnType<typeof CollisionDomain.check>, obs: Ramp['obs'][number], ox: number, px: number) => {
-    if (!col.hit) return false;
-    if (rank === SpeedRank.HIGH) {
-      die('enemy');
-      return true;
-    }
-    if (rank === SpeedRank.MID) {
-      obs.t = ObstacleType.DEAD;
-      onEnemyKill(ox);
-      return 'slow';
-    }
-    bounce(px < ox ? -Config.combat.bounceSpeed : Config.combat.bounceSpeed);
-    return false;
-  };
-  return {
-    [ObstacleType.HOLE_S]: col => (col.ground && rank === SpeedRank.LOW ? (die('fall'), true) : false),
-    [ObstacleType.HOLE_L]: col => (col.ground ? (die('fall'), true) : false),
-    [ObstacleType.ROCK]: col => (col.hit ? (die('rock'), true) : false),
-    [ObstacleType.ENEMY]: handleEnemy,
-    [ObstacleType.ENEMY_V]: handleEnemy,
-    [ObstacleType.SCORE]: (col, obs, ox) => (col.hit ? ((obs.t = ObstacleType.TAKEN), onScore(ox), false) : false),
-    [ObstacleType.REVERSE]: (col, obs) => (col.hit ? ((obs.t = ObstacleType.TAKEN), onEffect('reverse'), false) : false),
-    [ObstacleType.FORCE_JUMP]: (col, obs) => (col.hit ? ((obs.t = ObstacleType.TAKEN), onEffect('forceJ'), false) : false),
-  };
-};
 
 /** ゲームエンジンフックの戻り値 */
 export interface UseGameEngineResult {
@@ -160,7 +110,7 @@ export const useGameEngine = (
   const { total: TOTAL, height: RAMP_H } = Config.ramp;
   const { min: MIN_SPD } = Config.speed;
 
-  // --- 元の NonBrakeDescentGame.tsx と同じ状態定義 ---
+  // --- 状態 ---
   const [state, setState] = useState<GameStateValue>(GameState.TITLE);
   const [countdown, setCountdown] = useState(3);
   const [player, setPlayer] = useState<Player>(createPlayer);
