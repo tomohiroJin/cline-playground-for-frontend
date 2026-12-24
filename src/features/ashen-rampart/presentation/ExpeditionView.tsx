@@ -109,6 +109,11 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
       isFinalStage={expedition.stageIndex === expedition.stages.length - 1}
       banner={<ExpeditionBar expedition={expedition} />}
       onSettled={game.settleStage}
+      onQuit={() => {
+        // 放棄を記録してから構築へ戻る（結果画面は出さない。負けたわけではないので）
+        game.abandon();
+        onRebuild();
+      }}
     />
   );
 };

@@ -6,6 +6,8 @@
  * 危険の出入りやライフの桁で他の欄が動かないようにする。はみ出す文字は省略記号で切る。
  * 横並びは1行（TOP_BAND_PX）、縦1列は2行（TOP_BAND_STACKED_PX）。
  * 危険は赤に加えて必ずテキストでも示す（色だけに依存しない。設計書 §9.1）。
+ * 「やめる」は一時停止中だけ、一時停止の欄の中に出す（Issue #219 候補3）。進行中に出すと
+ * 誤って押せるうえ、最小幅でライフの欄を常に狭める。
  */
 import React from 'react';
 import styled from 'styled-components';
@@ -42,6 +44,11 @@ const Band = styled.div`
     grid-column: 2;
     grid-row: 2;
   }
+  /* 縦1列で「やめる」が出ている間は体力の横棒を畳む。並べたままだとライフの欄が狭まり
+     「危険」の文字が切れる（360px で実測 18px 不足）。数値と「危険」は残るので情報は減らない */
+  &[data-quit='true'] [role='progressbar'] {
+    display: none;
+  }
 
   @media ${MEDIA_SIDE_BY_SIDE} {
     grid-template-columns: minmax(0, 1fr) 14em auto;
@@ -59,6 +66,9 @@ const Band = styled.div`
     }
     & > [data-slot='pause'] {
       grid-column: 3;
+    }
+    &[data-quit='true'] [role='progressbar'] {
+      display: inline-block;
     }
   }
 `;
@@ -94,6 +104,12 @@ const LifeFill = styled.span<{ $danger: boolean; $ratio: number }>`
   background: ${({ $danger }) => ($danger ? COLORS.dangerText : COLORS.secondary)};
 `;
 
+/** 一時停止の欄。一時停止中は「再開」と「やめる」が並ぶ */
+const Actions = styled.div`
+  display: flex;
+  gap: 8px;
+`;
+
 const PauseButton = styled.button`
   min-height: 44px;
   padding: 0 12px;
@@ -118,6 +134,8 @@ interface Props {
   isLeaking: boolean;
   isPaused: boolean;
   onTogglePause: () => void;
+  /** 遠征をやめる操作。渡したときだけ、一時停止中に「やめる」を出す */
+  onQuit?: () => void;
 }
 
 export const BattleTopBand: React.FC<Props> = ({
@@ -127,10 +145,12 @@ export const BattleTopBand: React.FC<Props> = ({
   isLeaking,
   isPaused,
   onTogglePause,
+  onQuit,
 }) => {
   const danger = isDanger || isLeaking;
+  const isQuitShown = isPaused && onQuit !== undefined;
   return (
-    <Band data-testid="battle-top-band">
+    <Band data-testid="battle-top-band" data-quit={isQuitShown}>
       <Cell data-slot="banner">{banner}</Cell>
       <Cell data-slot="life">
         砦 <Life $danger={danger} data-leaking={isLeaking}>{`${life} / ${LIFE_INITIAL}`}</Life>
@@ -145,9 +165,17 @@ export const BattleTopBand: React.FC<Props> = ({
         </LifeBar>{' '}
         <span data-testid="danger-slot">{danger ? '危険' : ''}</span>
       </Cell>
-      <PauseButton type="button" data-slot="pause" onClick={onTogglePause}>
-        {isPaused ? '再開' : '一時停止'}
-      </PauseButton>
+      <Actions data-slot="pause">
+        {/* 「やめる」は左に足す。「再開」は押した「一時停止」と同じ右端に残り、続けて押しても「やめる」に当たらない */}
+        {isQuitShown && (
+          <PauseButton type="button" onClick={onQuit}>
+            やめる
+          </PauseButton>
+        )}
+        <PauseButton type="button" onClick={onTogglePause}>
+          {isPaused ? '再開' : '一時停止'}
+        </PauseButton>
+      </Actions>
     </Band>
   );
 };

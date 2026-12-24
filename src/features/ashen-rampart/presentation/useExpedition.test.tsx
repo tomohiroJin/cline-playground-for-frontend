@@ -312,3 +312,38 @@ describe('途中でやめた遠征（反復7 段階2・設計書 §4.0 c）', ()
     expect(order.indexOf('expedition_abandoned')).toBeLessThan(order.indexOf('expedition_started'));
   });
 });
+
+describe('遠征をやめる（Issue #219 候補3）', () => {
+  it('abandon はいまのステージ番号つきで expedition_abandoned を記録する', () => {
+    const { log, hook } = setup();
+    act(() => hook.result.current.settleStage(WIN));
+    act(() => hook.result.current.acquire(hook.result.current.expedition.offer[0]!));
+
+    act(() => hook.result.current.abandon());
+
+    expect(kinds(log, 'expedition_abandoned')).toEqual([
+      { kind: 'expedition_abandoned', expeditionId: hook.result.current.expeditionId, lastStageIndex: 1 },
+    ]);
+  });
+
+  it('abandon を2回呼んでも記録は1件', () => {
+    const { log, hook } = setup();
+
+    act(() => {
+      hook.result.current.abandon();
+      hook.result.current.abandon();
+    });
+
+    expect(kinds(log, 'expedition_abandoned')).toHaveLength(1);
+  });
+
+  it('決着した遠征は abandon しても放棄として記録しない', () => {
+    const { log, hook } = setup();
+    act(() => hook.result.current.settleStage(LOSS));
+
+    act(() => hook.result.current.abandon());
+
+    expect(kinds(log, 'expedition_abandoned')).toEqual([]);
+    expect(kinds(log, 'expedition_ended')).toHaveLength(1);
+  });
+});
