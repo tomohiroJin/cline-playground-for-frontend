@@ -2,10 +2,9 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ThemeSelector from './ThemeSelector';
 import { Theme, PuzzleRecord } from '../../types/puzzle';
-import { getImageSize } from '../../utils/puzzle-utils';
+import { getImageSize } from '../../infrastructure/image/get-image-size';
 
-jest.mock('../../utils/puzzle-utils', () => ({
-  ...jest.requireActual('../../utils/puzzle-utils'),
+jest.mock('../../infrastructure/image/get-image-size', () => ({
   getImageSize: jest.fn(),
 }));
 

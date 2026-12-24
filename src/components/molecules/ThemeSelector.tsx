@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { getImageSize } from '../../utils/puzzle-utils';
+import { getImageSize } from '../../infrastructure/image/get-image-size';
 import { Theme, ThemeId, PuzzleImage, PuzzleRecord } from '../../types/puzzle';
-import { isThemeUnlocked } from '../../utils/score-utils';
+import { isThemeUnlocked } from '../../domain/theme/theme-unlock-service';
 import {
   SelectorContainer,
   Title,
@@ -56,7 +56,7 @@ const ThemeSelector: React.FC<ThemeSelectorProps> = ({
   const unlockedThemes = useMemo(() => {
     const set = new Set<ThemeId>();
     for (const theme of themes) {
-      if (isThemeUnlocked(theme.unlockCondition, totalClears, records, themeImageIds)) {
+      if (isThemeUnlocked(theme.unlockCondition, { totalClears, records, themeImageIds })) {
         set.add(theme.id);
       }
     }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClearHistory } from '../../utils/storage/clearHistory';
+import { ClearHistory } from '../../infrastructure/storage/clear-history-store';
 import { PuzzleRecord } from '../../types/puzzle';
 import { formatElapsedTime } from '../../shared/utils/format';
 import {

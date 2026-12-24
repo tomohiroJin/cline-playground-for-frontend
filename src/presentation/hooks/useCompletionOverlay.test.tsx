@@ -2,7 +2,7 @@ import React from 'react'; // React を明示的にインポート
 import { renderHook, act } from '@testing-library/react';
 import { useCompletionOverlay } from './useCompletionOverlay';
 import { Provider, createStore } from 'jotai';
-import { completionOverlayVisibleAtom } from '../store/atoms';
+import { completionOverlayVisibleAtom } from '../store/ui-atoms';
 
 const renderWithProvider = (initialState: boolean) => {
   const store = createStore();

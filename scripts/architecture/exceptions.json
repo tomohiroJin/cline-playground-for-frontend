@@ -402,11 +402,6 @@
 {"rule":"shared-to-feature","from":"pages/PrimalPathPage.tsx","to":"features/primal-path/index.ts"},
 {"rule":"shared-to-feature","from":"pages/RacingGamePage.tsx","to":"features/racing-game/RacingGame.tsx"},
 {"rule":"shared-to-feature","from":"pages/RiskLcdPage.tsx","to":"features/risk-lcd/index.ts"},
-{"rule":"unreachable","from":"application/ports/timer-port.ts","reason":"dead"},
-{"rule":"unreachable","from":"application/use-cases/reset-puzzle.ts","reason":"dead"},
-{"rule":"unreachable","from":"domain/puzzle/index.ts","reason":"dead"},
-{"rule":"unreachable","from":"domain/scoring/index.ts","reason":"dead"},
-{"rule":"unreachable","from":"domain/theme/index.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/agile-quiz-sugoroku/infrastructure/audio/audio-port.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/agile-quiz-sugoroku/infrastructure/audio/silent-audio-adapter.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/agile-quiz-sugoroku/infrastructure/audio/tone-audio-adapter.ts","reason":"dead"},
@@ -553,14 +548,5 @@
 {"rule":"unreachable","from":"features/racing-game/presentation/hooks/useIdle.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/risk-lcd/domain/index.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/risk-lcd/interfaces/index.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/risk-lcd/interfaces/storage.ts","reason":"dead"},
-{"rule":"unreachable","from":"hooks/useCompletionOverlay.ts","reason":"dead"},
-{"rule":"unreachable","from":"hooks/useHintMode.ts","reason":"dead"},
-{"rule":"unreachable","from":"hooks/useKeyboard.ts","reason":"dead"},
-{"rule":"unreachable","from":"hooks/useSwipe.ts","reason":"dead"},
-{"rule":"unreachable","from":"hooks/useVideoPlayback.ts","reason":"dead"},
-{"rule":"unreachable","from":"infrastructure/timer/browser-timer.ts","reason":"dead"},
-{"rule":"unreachable","from":"pages/MazeHorrorPage.styles.ts","reason":"dead"},
-{"rule":"unreachable","from":"presentation/hooks/useHintMode.ts","reason":"dead"},
-{"rule":"unreachable","from":"store/atoms.ts","reason":"dead"}
+{"rule":"unreachable","from":"features/risk-lcd/interfaces/storage.ts","reason":"dead"}
 ]

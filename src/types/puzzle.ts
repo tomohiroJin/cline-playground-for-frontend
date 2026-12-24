@@ -14,9 +14,6 @@ export interface PuzzleScore {
   shuffleMoves: number;
 }
 
-// 後方互換: RANK_THRESHOLDS は domain/scoring/score-calculator.ts に移動済み
-export { RANK_THRESHOLDS } from '../domain/scoring/score-calculator';
-
 /** 画像サイズ */
 export type ImageSize = { width: number; height: number };
 

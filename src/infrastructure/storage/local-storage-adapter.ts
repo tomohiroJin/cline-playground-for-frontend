@@ -2,7 +2,6 @@
  * localStorage アダプタ
  *
  * localStorage への汎用的な読み書きを提供する。
- * 既存の utils/storage/localStorage.ts から移動。
  */
 
 /**

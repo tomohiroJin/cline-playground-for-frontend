@@ -1,6 +1,6 @@
 import { PuzzleRecord } from '../../types/puzzle';
-import { writeLocalStorage } from './localStorage';
-import { getClearHistory } from './clearHistory';
+import { writeLocalStorage } from './local-storage-adapter';
+import { getClearHistory } from './clear-history-store';
 
 const RECORDS_KEY = 'puzzle_records';
 

@@ -78,6 +78,43 @@ describe('ScoreCalculator', () => {
       expect(score.totalScore).toBe(0);
     });
 
+    it.each([
+      [2, 8, 10, 2970, '★☆☆'],
+      [4, 32, 30, 9700, '★★★'],
+      [32, 2048, 300, 140000, '★★★'],
+    ])('%i 分割を最適手数 %i・%i 秒で解くと %i 点・%s', (division, moves, seconds, total, rank) => {
+      const score = calculateScore({
+        actualMoves: moves,
+        optimalMoves: moves,
+        elapsedSeconds: seconds,
+        hintUsed: false,
+        division,
+      });
+      expect(score).toMatchObject({ totalScore: total, rank });
+    });
+
+    it('倍率が決まっていない分割数では倍率 1.0 で計算する', () => {
+      const score = calculateScore({
+        actualMoves: 32,
+        optimalMoves: 32,
+        elapsedSeconds: 30,
+        hintUsed: false,
+        division: 7,
+      });
+      expect(score.totalScore).toBe(9700);
+    });
+
+    it('最適手数より少ない手数で解いても加点しない', () => {
+      const score = calculateScore({
+        actualMoves: 5,
+        optimalMoves: 10,
+        elapsedSeconds: 0,
+        hintUsed: false,
+        division: 4,
+      });
+      expect(score.totalScore).toBe(SCORE_CONSTANTS.BASE_SCORE);
+    });
+
     it('返却値にすべてのフィールドが含まれる', () => {
       const score = calculateScore({
         actualMoves: 10,
