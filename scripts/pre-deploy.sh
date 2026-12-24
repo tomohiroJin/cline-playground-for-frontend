@@ -28,6 +28,7 @@ echo ""
 log_info "ステップ 2/6: リント実行"
 npm run lint:ci
 npm run check:site
+npm run check:architecture
 echo ""
 
 # ステップ 3/6: 型チェック

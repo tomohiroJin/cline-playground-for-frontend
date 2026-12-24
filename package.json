@@ -20,7 +20,8 @@
     "sim:labyrinth-echo": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"commonjs\",\"moduleResolution\":\"bundler\"}' ts-node --transpile-only src/features/labyrinth-echo/simulation/report/generate-report.ts",
     "generate:site": "ts-node --project scripts/tsconfig.json scripts/site/generate-site.ts",
     "check:site": "npm run generate:site -- --check",
-    "ci": "npm run lint:ci && npm run check:site && npm run typecheck && npm test && npm run test:scripts && npm run build"
+    "check:architecture": "ts-node --project scripts/tsconfig.json scripts/architecture/check.ts",
+    "ci": "npm run lint:ci && npm run check:site && npm run check:architecture && npm run typecheck && npm test && npm run test:scripts && npm run build"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
