@@ -1,6 +1,6 @@
 import { DIFFICULTY } from '../constants/difficulty-defs';
 import { CFG } from '../constants/config';
-import { simulateRun, CAREFUL_POLICY, RANDOM_POLICY } from '../../simulation/run-simulator';
+import { simulateRun, carefulPolicy, randomPolicy } from '../../simulation/run-simulator';
 import type { RunPolicy } from '../../simulation/run-simulator';
 import { LEGACIES } from '../constants/legacy-defs';
 import { EV } from '../events/event-data';
@@ -76,17 +76,17 @@ const EVENTS_P3 = [...EV, ...ECHO_EVENTS, ...REVENANT_EVENTS];
 const survivalAtPressure = (diffId: string, pressure: number, meta = undefined as ReturnType<typeof createMetaState> | undefined): number => {
   const difficulty = DIFFICULTY.find(x => x.id === diffId)!;
   const survived = SEEDS.filter(s =>
-    simulateRun({ difficulty, fx: BASE_FX, rng: new SeededRandomSource(s), policy: CAREFUL_POLICY, events: EVENTS_P3, pressure, meta }).survived,
+    simulateRun({ difficulty, fx: BASE_FX, rng: new SeededRandomSource(s), policy: carefulPolicy, events: EVENTS_P3, pressure, meta }).survived,
   ).length;
   return survived / N;
 };
 
 describe('バランス契約 決定論シミュレーション', () => {
   // 値はキャッシュ（各 describe 内で再計算を避ける）
-  const carefulEasy = survivalRate('easy', CAREFUL_POLICY);
-  const carefulNormal = survivalRate('normal', CAREFUL_POLICY);
-  const carefulHard = survivalRate('hard', CAREFUL_POLICY);
-  const carefulAbyss = survivalRate('abyss', CAREFUL_POLICY);
+  const carefulEasy = survivalRate('easy', carefulPolicy);
+  const carefulNormal = survivalRate('normal', carefulPolicy);
+  const carefulHard = survivalRate('hard', carefulPolicy);
+  const carefulAbyss = survivalRate('abyss', carefulPolicy);
 
   it('careful 生還率は単調減少 easy > normal > hard > abyss（主軸）', () => {
     expect(carefulEasy).toBeGreaterThan(carefulNormal);
@@ -95,10 +95,10 @@ describe('バランス契約 決定論シミュレーション', () => {
   });
 
   it('random 生還率も単調減少 easy > normal > hard >= abyss', () => {
-    const re = survivalRate('easy', RANDOM_POLICY);
-    const rn = survivalRate('normal', RANDOM_POLICY);
-    const rh = survivalRate('hard', RANDOM_POLICY);
-    const ra = survivalRate('abyss', RANDOM_POLICY);
+    const re = survivalRate('easy', randomPolicy);
+    const rn = survivalRate('normal', randomPolicy);
+    const rh = survivalRate('hard', randomPolicy);
+    const ra = survivalRate('abyss', randomPolicy);
     expect(re).toBeGreaterThan(rn);
     expect(rn).toBeGreaterThan(rh);
     // random ポリシーでは hard/abyss は最下層で≈0に収束するため >= が正しい
@@ -106,7 +106,7 @@ describe('バランス契約 決定論シミュレーション', () => {
   });
 
   it('同一難易度では careful >= random（normal で確認）', () => {
-    expect(carefulNormal).toBeGreaterThanOrEqual(survivalRate('normal', RANDOM_POLICY));
+    expect(carefulNormal).toBeGreaterThanOrEqual(survivalRate('normal', randomPolicy));
   });
 
   it('生還率バンド: easy 高 / normal 中 / abyss 低', () => {
@@ -146,7 +146,7 @@ const legacySurvival = (diffId: string, legacyId: string | null, pressure = 0): 
   const difficulty = DIFFICULTY.find(x => x.id === diffId)!;
   const legacy = legacyId ? LEGACIES.find(l => l.id === legacyId)! : null;
   const survived = SEEDS.filter(s =>
-    simulateRun({ difficulty, fx: BASE_FX, rng: new SeededRandomSource(s), policy: CAREFUL_POLICY, events: EVENTS_P3, pressure, legacy }).survived,
+    simulateRun({ difficulty, fx: BASE_FX, rng: new SeededRandomSource(s), policy: carefulPolicy, events: EVENTS_P3, pressure, legacy }).survived,
   ).length;
   return survived / N;
 };

@@ -15,7 +15,7 @@ const baseMeta = createTestMeta({ runs: 1, kp: 10, bestFloor: 2, totalEvents: 10
 const baseFx = createTestFx();
 
 const makeProps = (overrides: Partial<Parameters<typeof DiffSelectScreen>[0]> = {}) => ({
-  Particles: <div data-testid="particles" />,
+  particles: <div data-testid="particles" />,
   fx: baseFx,
   meta: baseMeta,
   selectDiff: jest.fn(),
@@ -108,7 +108,7 @@ describe('DiffSelectScreen', () => {
 });
 
 const basePressureProps = (over = {}) => ({
-  Particles: null,
+  particles: null,
   fx: { hpBonus: 0, mentalBonus: 0, infoBonus: 0 } as never,
   meta: createMetaState({ echoDepth: 3 }),
   selectDiff: jest.fn(),

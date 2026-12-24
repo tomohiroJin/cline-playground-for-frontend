@@ -2,7 +2,7 @@ import { checkCareer, checkRun, checkSurvivalMonotonic, checkEndingCoverage } fr
 import type { CareerResult } from './career-simulator';
 import type { RunResult } from './run-simulator';
 import { simulateCareer } from './career-simulator';
-import { CAREFUL_POLICY } from './policies';
+import { carefulPolicy } from './policies';
 import { EV } from '../domain/events/event-data';
 import { ECHO_EVENTS } from '../domain/events/echo-events';
 import { REVENANT_EVENTS } from '../domain/events/revenant-events';
@@ -20,7 +20,7 @@ const baseStep = (over: Partial<import('./career-simulator').CareerStep> = {}) =
 
 describe('checkCareer 実シムでは違反0件', () => {
   it('easy×careful キャリアは違反なし', () => {
-    const career = simulateCareer({ difficulty: easy, fx, policy: CAREFUL_POLICY, events: EVENTS, careerSeed: 1, maxRuns: 100 });
+    const career = simulateCareer({ difficulty: easy, fx, policy: carefulPolicy, events: EVENTS, careerSeed: 1, maxRuns: 100 });
     expect(checkCareer(career)).toEqual([]);
   });
 });

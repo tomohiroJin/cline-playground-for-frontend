@@ -4,7 +4,7 @@ import { createMetaState } from '../../../domain/models/meta-state';
 import { ECHO_FRAGMENTS } from '../../../domain/constants/echo-fragment-defs';
 
 const setup = (overrides = {}) =>
-  render(<ArchiveScreen Particles={null} meta={createMetaState(overrides)} setPhase={() => undefined} />);
+  render(<ArchiveScreen particles={null} meta={createMetaState(overrides)} setPhase={() => undefined} />);
 
 describe('ArchiveScreen', () => {
   it('未発見の先人は ??? 表示でカード名が隠れる', () => {
@@ -33,7 +33,7 @@ describe('ArchiveScreen', () => {
   });
 
   it('亡霊撃破済みの先人カードに撃破バッジが出る', () => {
-    render(<ArchiveScreen Particles={null} meta={createMetaState({ echoDepth: 2, fragments: ['f_lian_1'], revenantsDefeated: ['p_lian'] })} setPhase={() => undefined} />);
+    render(<ArchiveScreen particles={null} meta={createMetaState({ echoDepth: 2, fragments: ['f_lian_1'], revenantsDefeated: ['p_lian'] })} setPhase={() => undefined} />);
     expect(screen.getByText(/亡霊：撃破/)).toBeInTheDocument();
   });
 
@@ -45,18 +45,18 @@ describe('ArchiveScreen', () => {
 
   it('全断片収集した先人カードに継承解禁が表示される', () => {
     const lianFrags = ECHO_FRAGMENTS.filter(f => f.predecessorId === 'p_lian').map(f => f.id);
-    render(<ArchiveScreen Particles={null} meta={createMetaState({ echoDepth: 2, fragments: lianFrags })} setPhase={() => undefined} />);
+    render(<ArchiveScreen particles={null} meta={createMetaState({ echoDepth: 2, fragments: lianFrags })} setPhase={() => undefined} />);
     expect(screen.getByText(/継承解禁/)).toBeInTheDocument();
     expect(screen.getByText(/記録者の継承/)).toBeInTheDocument();
   });
 
   it('真エンディング到達済みのとき書庫に「真相到達」が表示される', () => {
-    render(<ArchiveScreen Particles={null} meta={createMetaState({ echoDepth: 6, endings: ['te_liberator'] })} setPhase={() => undefined} />);
+    render(<ArchiveScreen particles={null} meta={createMetaState({ echoDepth: 6, endings: ['te_liberator'] })} setPhase={() => undefined} />);
     expect(screen.getByText(/真相到達/)).toBeInTheDocument();
   });
 
   it('真エンディング未到達では「真相到達」を表示しない', () => {
-    render(<ArchiveScreen Particles={null} meta={createMetaState({ echoDepth: 6, endings: [] })} setPhase={() => undefined} />);
+    render(<ArchiveScreen particles={null} meta={createMetaState({ echoDepth: 6, endings: [] })} setPhase={() => undefined} />);
     expect(screen.queryByText(/真相到達/)).toBeNull();
   });
 });

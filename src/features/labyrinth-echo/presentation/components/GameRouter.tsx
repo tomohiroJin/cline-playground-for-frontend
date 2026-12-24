@@ -109,13 +109,13 @@ export interface GameRouterProps {
   derived: DerivedState;
   ui: UIState;
   handlers: GameHandlers;
-  Particles: ReactNode;
+  particles: ReactNode;
   eventCount: number;
 }
 
 /** ローディング画面 */
-export const LoadingScreen = ({ Particles }: { Particles: ReactNode }) => (
-  <Page particles={Particles}>
+export const LoadingScreen = ({ particles }: { particles: ReactNode }) => (
+  <Page particles={particles}>
     <div style={{ marginTop: "38vh", textAlign: "center" }}>
       <div style={{ fontSize: 24, letterSpacing: 6, color: "var(--bright)", marginBottom: 12, animation: "glow 3s ease-in-out infinite", opacity: .6 }}>迷宮の残響</div>
       <div style={{ fontSize: 11, color: "var(--dim)", fontFamily: "var(--sans)", animation: "pulse 1.5s infinite", letterSpacing: 2 }}>loading...</div>
@@ -125,7 +125,7 @@ export const LoadingScreen = ({ Particles }: { Particles: ReactNode }) => (
 
 /** フェーズに応じた画面を切り替えるルーターコンポーネント */
 export const GameRouter = (props: GameRouterProps) => {
-  const { phase, game, derived, ui, handlers, Particles, eventCount } = props;
+  const { phase, game, derived, ui, handlers, particles, eventCount } = props;
 
   const {
     player, diff, event, floor, step, ending, isNewEnding, isNewDiffClear,
@@ -150,37 +150,37 @@ export const GameRouter = (props: GameRouterProps) => {
   const showGuidance = meta.runs <= 1 && ["floor_intro", "event", "result"].includes(phase);
 
   if (phase === "title") {
-    return <TitleScreen meta={meta} Particles={Particles} startRun={startRun} enableAudio={enableAudio} setPhase={setPhase} eventCount={eventCount} />;
+    return <TitleScreen meta={meta} particles={particles} startRun={startRun} enableAudio={enableAudio} setPhase={setPhase} eventCount={eventCount} />;
   }
   if (phase === "diff_select") {
-    return <DiffSelectScreen Particles={Particles} fx={fx} meta={meta} selectDiff={selectDiff} setPhase={setPhase} />;
+    return <DiffSelectScreen particles={particles} fx={fx} meta={meta} selectDiff={selectDiff} setPhase={setPhase} />;
   }
   if (phase === "unlocks") {
-    return <UnlocksScreen Particles={Particles} meta={meta} lastBought={lastBought} doUnlock={doUnlock} setPhase={setPhase} />;
+    return <UnlocksScreen particles={particles} meta={meta} lastBought={lastBought} doUnlock={doUnlock} setPhase={setPhase} />;
   }
   if (phase === "titles") {
-    return <TitlesScreen Particles={Particles} meta={meta} updateMeta={updateMeta} setPhase={setPhase} />;
+    return <TitlesScreen particles={particles} meta={meta} updateMeta={updateMeta} setPhase={setPhase} />;
   }
   if (phase === "records") {
-    return <RecordsScreen Particles={Particles} meta={meta} setPhase={setPhase} />;
+    return <RecordsScreen particles={particles} meta={meta} setPhase={setPhase} />;
   }
   if (phase === "archive") {
-    return <ArchiveScreen Particles={Particles} meta={meta} setPhase={setPhase} />;
+    return <ArchiveScreen particles={particles} meta={meta} setPhase={setPhase} />;
   }
   if (phase === "settings") {
-    return <SettingsScreen Particles={Particles} eventCount={eventCount} audioSettings={audioSettings} onChangeAudioSettings={handleAudioSettingsChange} setPhase={setPhase} />;
+    return <SettingsScreen particles={particles} eventCount={eventCount} audioSettings={audioSettings} onChangeAudioSettings={handleAudioSettingsChange} setPhase={setPhase} />;
   }
   if (phase === "reset_confirm1") {
-    return <ResetConfirm1Screen Particles={Particles} meta={meta} setPhase={setPhase} />;
+    return <ResetConfirm1Screen particles={particles} meta={meta} setPhase={setPhase} />;
   }
   if (phase === "reset_confirm2") {
-    return <ResetConfirm2Screen Particles={Particles} setPhase={setPhase} resetMeta={resetMeta} />;
+    return <ResetConfirm2Screen particles={particles} setPhase={setPhase} resetMeta={resetMeta} />;
   }
 
   if (phase === "floor_intro") {
     return (
       <>
-        <FloorIntroScreen Particles={Particles} floor={floor} floorMeta={floorMeta} floorColor={floorColor} diff={diff} meta={meta} progressPct={progressPct} player={player} chainNext={chainNext} enterFloor={enterFloor} legacy={getLegacyById(legacyId)} />
+        <FloorIntroScreen particles={particles} floor={floor} floorMeta={floorMeta} floorColor={floorColor} diff={diff} meta={meta} progressPct={progressPct} player={player} chainNext={chainNext} enterFloor={enterFloor} legacy={getLegacyById(legacyId)} />
         <GuidanceOverlay show={showGuidance} />
       </>
     );
@@ -190,7 +190,7 @@ export const GameRouter = (props: GameRouterProps) => {
     return (
       <>
         <EventScreen
-          Particles={Particles} vignette={vignette} overlay={overlay} shake={shake} player={player}
+          particles={particles} vignette={vignette} overlay={overlay} shake={shake} player={player}
           floor={floor} floorMeta={floorMeta} floorColor={floorColor} diff={diff} step={step} progressPct={progressPct}
           audioOn={audioOn} toggleAudio={toggleAudio} showLog={showLog} setShowLog={setShowLog} log={log}
           event={event} revealed={revealed} done={done} ready={ready} skip={skip}
@@ -206,7 +206,7 @@ export const GameRouter = (props: GameRouterProps) => {
     return (
       <>
         <ResultScreen
-          Particles={Particles} vignette={vignette} overlay={overlay} shake={shake} player={player}
+          particles={particles} vignette={vignette} overlay={overlay} shake={shake} player={player}
           floor={floor} floorMeta={floorMeta} floorColor={floorColor} diff={diff} step={step} progressPct={progressPct}
           audioOn={audioOn} toggleAudio={toggleAudio} showLog={showLog} setShowLog={setShowLog} log={log}
           resTxt={resTxt} revealed={revealed} done={done} ready={ready} skip={skip}
@@ -220,14 +220,14 @@ export const GameRouter = (props: GameRouterProps) => {
   }
 
   if (phase === "gameover") {
-    return <GameOverScreen Particles={Particles} player={player} meta={meta} diff={diff} floor={floor} floorMeta={floorMeta} floorColor={floorColor} progressPct={progressPct} log={log} usedSecondLife={usedSecondLife} startRun={startRun} setPhase={setPhase} />;
+    return <GameOverScreen particles={particles} player={player} meta={meta} diff={diff} floor={floor} floorMeta={floorMeta} floorColor={floorColor} progressPct={progressPct} log={log} usedSecondLife={usedSecondLife} startRun={startRun} setPhase={setPhase} />;
   }
   if (phase === "victory") {
-    return <VictoryScreen Particles={Particles} ending={ending} isNewEnding={isNewEnding} isNewDiffClear={isNewDiffClear} diff={diff} player={player} usedSecondLife={usedSecondLife} log={log} meta={meta} floor={floor} startRun={startRun} setPhase={setPhase} />;
+    return <VictoryScreen particles={particles} ending={ending} isNewEnding={isNewEnding} isNewDiffClear={isNewDiffClear} diff={diff} player={player} usedSecondLife={usedSecondLife} log={log} meta={meta} floor={floor} startRun={startRun} setPhase={setPhase} />;
   }
 
   if (phase === "finale") {
-    return <FinaleScreen Particles={Particles} finaleStep={finaleStep}
+    return <FinaleScreen particles={particles} finaleStep={finaleStep}
       onEscape={finaleEscape} onAdvance={finaleAdvance} onDecide={finaleDecide} />;
   }
 

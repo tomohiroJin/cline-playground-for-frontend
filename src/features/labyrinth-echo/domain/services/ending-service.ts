@@ -2,7 +2,6 @@
  * 迷宮の残響 - EndingService（エンディング判定サービス）
  *
  * エンディング判定を提供する純粋関数群。
- * definitions.ts から抽出。
  */
 import { ENDINGS } from '../constants/ending-defs';
 import type { EndingDef } from '../models/ending';

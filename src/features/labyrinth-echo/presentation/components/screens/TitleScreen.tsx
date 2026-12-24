@@ -16,14 +16,14 @@ import { useKeyboardControl } from '../../hooks/use-keyboard-control';
 
 interface TitleScreenProps {
   meta: MetaState;
-  Particles: ReactNode;
+  particles: ReactNode;
   startRun: () => void;
   enableAudio: () => void;
   setPhase: (phase: UIPhase) => void;
   eventCount: number;
 }
 
-export const TitleScreen = ({ meta, Particles, startRun, enableAudio, setPhase, eventCount }: TitleScreenProps) => {
+export const TitleScreen = ({ meta, particles, startRun, enableAudio, setPhase, eventCount }: TitleScreenProps) => {
   const activeTitle = meta.runs > 0 ? getActiveTitle(meta) : null;
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
@@ -62,7 +62,7 @@ export const TitleScreen = ({ meta, Particles, startRun, enableAudio, setPhase, 
   const runBright = Math.max(0.3, 0.6 - (meta.runs * 0.01));
   const runFilter = `hue-rotate(${runHue}deg) brightness(${runBright})`;
   return (
-    <Page particles={Particles}>
+    <Page particles={particles}>
       <style>{`
         @keyframes titleGlitch {
           0%, 95% { transform: translate(0); filter: none; }

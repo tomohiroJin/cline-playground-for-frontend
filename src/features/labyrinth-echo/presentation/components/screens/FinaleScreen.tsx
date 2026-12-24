@@ -8,18 +8,18 @@ import type { FinaleDecision } from '../../../domain/models/finale';
 import { Page } from '../shared/Page';
 
 interface FinaleScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   finaleStep: number;
   onEscape: () => void;
   onAdvance: () => void;
   onDecide: (decision: FinaleDecision) => void;
 }
 
-export const FinaleScreen = ({ Particles, finaleStep, onEscape, onAdvance, onDecide }: FinaleScreenProps) => {
+export const FinaleScreen = ({ particles, finaleStep, onEscape, onAdvance, onDecide }: FinaleScreenProps) => {
   // offer: さらに深く潜る / ここで脱出する
   if (finaleStep === 0) {
     return (
-      <Page particles={Particles}>
+      <Page particles={particles}>
         <div className="card" style={{ marginTop: "6vh", animation: "fadeUp .6s ease", textAlign: "center" }}>
           <h2 style={{ fontSize: 20, color: "#c4b5fd", letterSpacing: 4, marginBottom: 10 }}>さらなる深淵</h2>
           <p style={{ fontSize: 13, color: "var(--dim)", lineHeight: 1.9, fontFamily: "var(--sans)", marginBottom: 20 }}>
@@ -39,7 +39,7 @@ export const FinaleScreen = ({ Particles, finaleStep, onEscape, onAdvance, onDec
   if (!beat) return null;
 
   return (
-    <Page particles={Particles}>
+    <Page particles={particles}>
       <div className="card" style={{ marginTop: "5vh", animation: "fadeUp .6s ease" }}>
         <h2 style={{ fontSize: 20, color: "#c4b5fd", letterSpacing: 4, textAlign: "center", marginBottom: 14 }}>{beat.title}</h2>
         <p style={{ fontSize: 13, color: "#d8d8e8", lineHeight: 2.0, fontFamily: "var(--sans)", marginBottom: 22 }}>{beat.text}</p>

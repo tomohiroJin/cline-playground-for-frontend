@@ -32,7 +32,7 @@ interface DrainInfo {
 
 /** ResultScreen の Props */
 export interface ResultScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   vignette: CSSProperties;
   overlay: string | null;
   shake: boolean;
@@ -61,7 +61,7 @@ export interface ResultScreenProps {
 }
 
 export const ResultScreen = ({
-  Particles, vignette, overlay, shake, player, floor, floorMeta, floorColor,
+  particles, vignette, overlay, shake, player, floor, floorMeta, floorColor,
   diff, step, progressPct, audioOn, toggleAudio, showLog, setShowLog, log,
   resTxt, revealed, done, ready, skip, resChg, drainInfo, proceed, lowMental, isChainEvent,
 }: ResultScreenProps) => {
@@ -73,7 +73,7 @@ export const ResultScreen = ({
   });
 
   return (
-    <Page particles={Particles} floor={floor}>
+    <Page particles={particles} floor={floor}>
       <div className="vignette" style={vignette} />
       {overlay === "dmg" && <div className="dmg-overlay" />}
       {overlay === "heal" && <div className="heal-overlay" />}

@@ -1,7 +1,6 @@
 /**
  * 迷宮の残響 - イベントデータ
  *
- * LabyrinthEchoGame.tsx §6b から抽出。
  * 163件のイベント定義（データのみ）。
  */
 import type { MetaState } from '../models/meta-state';

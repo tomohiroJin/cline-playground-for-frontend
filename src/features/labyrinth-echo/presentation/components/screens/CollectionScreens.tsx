@@ -16,7 +16,7 @@ import { Badge } from '../shared/Badge';
 import { StatEntry, BackBtn, UnlockRow, EndingGrid } from '../shared/GameComponents';
 
 interface UnlocksScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   meta: MetaState;
   lastBought: string | null;
   doUnlock: (uid: string) => void;
@@ -24,8 +24,8 @@ interface UnlocksScreenProps {
 }
 
 /** アンロック画面 */
-export const UnlocksScreen = ({ Particles, meta, lastBought, doUnlock, setPhase }: UnlocksScreenProps) => (
-  <Page particles={Particles}>
+export const UnlocksScreen = ({ particles, meta, lastBought, doUnlock, setPhase }: UnlocksScreenProps) => (
+  <Page particles={particles}>
     <div className="card" style={{ marginTop: 32, animation: "fadeUp .5s ease" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
         <h2 style={{ fontSize: 20, color: "#c4b5fd", letterSpacing: 3 }}>知見の継承</h2>
@@ -74,18 +74,18 @@ export const UnlocksScreen = ({ Particles, meta, lastBought, doUnlock, setPhase 
 );
 
 interface TitlesScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   meta: MetaState;
   updateMeta: (updater: (prev: MetaState) => Partial<MetaState>) => void;
   setPhase: (phase: UIPhase) => void;
 }
 
 /** 称号選択画面 */
-export const TitlesScreen = ({ Particles, meta, updateMeta, setPhase }: TitlesScreenProps) => {
+export const TitlesScreen = ({ particles, meta, updateMeta, setPhase }: TitlesScreenProps) => {
   const unlocked = getUnlockedTitles(meta);
   const active = getActiveTitle(meta);
   return (
-    <Page particles={Particles}>
+    <Page particles={particles}>
       <div className="card" style={{ marginTop: 32, animation: "fadeUp .5s ease" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
           <h2 style={{ fontSize: 20, color: "#c4b5fd", letterSpacing: 3 }}>称号</h2>
@@ -122,17 +122,17 @@ export const TitlesScreen = ({ Particles, meta, updateMeta, setPhase }: TitlesSc
 };
 
 interface RecordsScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   meta: MetaState;
   setPhase: (phase: UIPhase) => void;
 }
 
 /** 実績・記録画面 */
-export const RecordsScreen = ({ Particles, meta, setPhase }: RecordsScreenProps) => {
+export const RecordsScreen = ({ particles, meta, setPhase }: RecordsScreenProps) => {
   const unlockedTitles = getUnlockedTitles(meta);
   const survivalRate = meta.runs > 0 ? Math.round(meta.escapes / meta.runs * 100) : 0;
   return (
-    <Page particles={Particles}>
+    <Page particles={particles}>
       <div className="card" style={{ marginTop: 32, animation: "fadeUp .5s ease" }}>
         <h2 style={{ fontSize: 20, color: "#c4b5fd", letterSpacing: 3, marginBottom: 20 }}>実績・記録</h2>
         <Section label="累計記録">

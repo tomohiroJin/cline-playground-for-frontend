@@ -17,14 +17,14 @@ import { DiffCard, BackBtn } from '../shared/GameComponents';
 
 /** 難易度選択画面の Props */
 interface DiffSelectScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   fx: FxState;
   meta: MetaState;
   selectDiff: (d: DifficultyDef, pressure: number, legacyId: string | null) => void;
   setPhase: (phase: UIPhase) => void;
 }
 
-export const DiffSelectScreen = ({ Particles, fx, meta, selectDiff, setPhase }: DiffSelectScreenProps) => {
+export const DiffSelectScreen = ({ particles, fx, meta, selectDiff, setPhase }: DiffSelectScreenProps) => {
   const maxP = maxSelectablePressure(meta.echoDepth);
   const [pressure, setPressure] = useState(0);
   // echoDepth が変化した場合に maxP を超えないよう制限
@@ -38,7 +38,7 @@ export const DiffSelectScreen = ({ Particles, fx, meta, selectDiff, setPhase }: 
   const previewFx = mergeLegacyIntoFx(fx, selectedLegacy);
 
   return (
-    <Page particles={Particles}>
+    <Page particles={particles}>
       <div className="card" style={{ marginTop: "4vh", animation: "fadeUp .5s ease" }}>
         <h2 style={{ fontSize: 22, color: "#c4b5fd", letterSpacing: 4, textAlign: "center", marginBottom: 6 }}>難易度選択</h2>
         <p style={{ fontSize: 11, color: "var(--dim)", textAlign: "center", marginBottom: 16, fontFamily: "var(--sans)" }}>高難度ほど獲得知見ポイントが増加する</p>

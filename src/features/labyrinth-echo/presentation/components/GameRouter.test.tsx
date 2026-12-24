@@ -12,7 +12,7 @@ import { FLOOR_META } from '../../domain/constants/floor-meta';
 
 // モック
 jest.mock('../../infrastructure/audio/audio-engine', () => ({
-  AudioEngine: { init: jest.fn(), resume: jest.fn(), sfx: {}, bgm: { startFloorBgm: jest.fn(), stopBgm: jest.fn(), setEventMood: jest.fn(), updateCrisis: jest.fn(), setBgmVolume: jest.fn() } },
+  audioEngine: { init: jest.fn(), resume: jest.fn(), sfx: {}, bgm: { startFloorBgm: jest.fn(), stopBgm: jest.fn(), setEventMood: jest.fn(), updateCrisis: jest.fn(), setBgmVolume: jest.fn() } },
   loadAudioSettings: () => ({ sfxEnabled: false, bgmEnabled: false, bgmVolume: 0.5, sfxVolume: 1 }),
   saveAudioSettings: jest.fn(),
 }));
@@ -89,7 +89,7 @@ const createDefaultProps = (overrides: {
       finaleAdvance: jest.fn(),
       finaleDecide: jest.fn(),
     },
-    Particles: <div data-testid="particles" />,
+    particles: <div data-testid="particles" />,
     eventCount: 100,
     ...rest,
   };
@@ -185,7 +185,7 @@ describe('GameRouter', () => {
 describe('LoadingScreen', () => {
   it('ローディング画面を表示する', () => {
     // Arrange & Act
-    render(<LoadingScreen Particles={<div />} />);
+    render(<LoadingScreen particles={<div />} />);
 
     // Assert
     expect(screen.getByText('迷宮の残響')).toBeTruthy();

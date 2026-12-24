@@ -1,7 +1,6 @@
 /**
  * 迷宮の残響 - ゲーム固有UIコンポーネント群
  *
- * LabyrinthEchoGame.tsx §8 から抽出。
  * ステータスバー、タグ、カード等のゲーム固有UIプリミティブを提供する。
  */
 import type { ReactNode } from 'react';

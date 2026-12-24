@@ -22,12 +22,12 @@ const toggleStyle = (on: boolean) => ({
 } as const);
 
 /** ボリュームスライダーの共通スタイル */
-const sliderStyle = {
+const SLIDER_STYLE = {
   width: "100%", height: 4, appearance: "none" as const, background: "rgba(60,60,90,.4)", borderRadius: 2, outline: "none", cursor: "pointer",
 };
 
 interface SettingsScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   eventCount: number;
   audioSettings: AudioSettings;
   onChangeAudioSettings: (settings: AudioSettings) => void;
@@ -35,12 +35,12 @@ interface SettingsScreenProps {
 }
 
 /** 設定画面 */
-export const SettingsScreen = ({ Particles, eventCount, audioSettings, onChangeAudioSettings, setPhase }: SettingsScreenProps) => {
+export const SettingsScreen = ({ particles, eventCount, audioSettings, onChangeAudioSettings, setPhase }: SettingsScreenProps) => {
   const { sfxEnabled, bgmEnabled, bgmVolume, sfxVolume } = audioSettings;
   const update = (patch: Partial<AudioSettings>) => onChangeAudioSettings({ ...audioSettings, ...patch });
 
   return (
-  <Page particles={Particles}>
+  <Page particles={particles}>
     <div className="card" style={{ marginTop: 32, animation: "fadeUp .5s ease" }}>
       <h2 style={{ fontSize: 20, color: "#c4b5fd", letterSpacing: 3, marginBottom: 20 }}>設定</h2>
       <Section label="サウンド">
@@ -57,7 +57,7 @@ export const SettingsScreen = ({ Particles, eventCount, audioSettings, onChangeA
               <span style={{ fontSize: 10, color: "var(--dim)", minWidth: 14 }}>🔈</span>
               <input type="range" min={0} max={1} step={0.05} value={bgmVolume}
                 onChange={e => update({ bgmVolume: Number(e.target.value) })}
-                style={sliderStyle} aria-label="BGM音量" />
+                style={SLIDER_STYLE} aria-label="BGM音量" />
               <span style={{ fontSize: 10, color: "var(--dim)", minWidth: 28, textAlign: "right" }}>{Math.round(bgmVolume * 100)}%</span>
             </div>
           )}
@@ -75,7 +75,7 @@ export const SettingsScreen = ({ Particles, eventCount, audioSettings, onChangeA
               <span style={{ fontSize: 10, color: "var(--dim)", minWidth: 14 }}>🔊</span>
               <input type="range" min={0} max={1} step={0.05} value={sfxVolume}
                 onChange={e => update({ sfxVolume: Number(e.target.value) })}
-                style={sliderStyle} aria-label="効果音音量" />
+                style={SLIDER_STYLE} aria-label="効果音音量" />
               <span style={{ fontSize: 10, color: "var(--dim)", minWidth: 28, textAlign: "right" }}>{Math.round(sfxVolume * 100)}%</span>
             </div>
           )}
@@ -107,14 +107,14 @@ export const SettingsScreen = ({ Particles, eventCount, audioSettings, onChangeA
 };
 
 interface ResetConfirm1ScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   meta: MetaState;
   setPhase: (phase: UIPhase) => void;
 }
 
 /** リセット確認ステップ1 */
-export const ResetConfirm1Screen = ({ Particles, meta, setPhase }: ResetConfirm1ScreenProps) => (
-  <Page particles={Particles}>
+export const ResetConfirm1Screen = ({ particles, meta, setPhase }: ResetConfirm1ScreenProps) => (
+  <Page particles={particles}>
     <div className="card tc" style={{ marginTop: "10vh", animation: "fadeUp .5s ease", borderColor: "rgba(248,113,113,.2)" }}>
       <div style={{ fontSize: 40, marginBottom: 16 }}>⚠️</div>
       <h2 style={{ fontSize: 20, color: "#f87171", letterSpacing: 3, marginBottom: 12 }}>本当に初期化しますか？</h2>
@@ -138,14 +138,14 @@ export const ResetConfirm1Screen = ({ Particles, meta, setPhase }: ResetConfirm1
 );
 
 interface ResetConfirm2ScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   setPhase: (phase: UIPhase) => void;
   resetMeta: () => Promise<void>;
 }
 
 /** リセット確認ステップ2（最終） */
-export const ResetConfirm2Screen = ({ Particles, setPhase, resetMeta }: ResetConfirm2ScreenProps) => (
-  <Page particles={Particles}>
+export const ResetConfirm2Screen = ({ particles, setPhase, resetMeta }: ResetConfirm2ScreenProps) => (
+  <Page particles={particles}>
     <div className="card tc" style={{ marginTop: "10vh", animation: "fadeUp .5s ease", borderColor: "rgba(248,113,113,.4)" }}>
       <div style={{ fontSize: 40, marginBottom: 16 }}>🔥</div>
       <h2 style={{ fontSize: 22, color: "#ff0040", letterSpacing: 3, marginBottom: 16, animation: "pulse 2s infinite" }}>最終確認</h2>

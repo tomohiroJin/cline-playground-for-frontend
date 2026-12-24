@@ -12,7 +12,7 @@ import { determineEnding } from '../../domain/services/ending-service';
 import { isTrueRouteUnlocked, determineTrueEnding } from '../../domain/services/finale-service';
 import { incrementEchoDepth, selectSafetyNetFragment } from '../../domain/services/echo-service';
 import { pickEvent, findChainEvent } from '../../domain/events/event-utils';
-import { processChoice as legacyProcessChoice } from '../../domain/events/event-utils';
+import { processChoice } from '../../domain/events/event-utils';
 import { getRandomSource } from '../get-random-source';
 import type { Player } from '../../domain/models/player';
 import type { FxState } from '../../domain/models/unlock';
@@ -22,7 +22,7 @@ import type { FinaleDecision } from '../../domain/models/finale';
 import type { GameEvent } from '../../domain/events/event-utils';
 import type { GameReducerState, GameAction } from './use-game-orchestrator';
 
-/** AudioEngine の最小インターフェース（テスト可能にするため） */
+/** audioEngine の最小インターフェース（テスト可能にするため） */
 interface AudioSfxApi {
   readonly choice: () => void;
   readonly hit: () => void;
@@ -304,7 +304,7 @@ const useHandleChoice = (
     const {
       choice, outcome, mods, chainId, playerFlag,
       drained: rawDrained, drain, impact,
-    } = legacyProcessChoice({ event: state.event, choiceIdx: idx, player: state.player, fx, diff: state.diff });
+    } = processChoice({ event: state.event, choiceIdx: idx, player: state.player, fx, diff: state.diff });
 
     // SecondLife 復活判定
     const secondLife = checkSecondLifeActivation(rawDrained, fx, state.usedSecondLife);

@@ -31,7 +31,7 @@ const sampleLog: LogEntry[] = [
 
 describe('GameOverScreen', () => {
   const makeProps = (overrides: Partial<Parameters<typeof GameOverScreen>[0]> = {}) => ({
-    Particles: <div data-testid="particles" />,
+    particles: <div data-testid="particles" />,
     player: deadPlayer,
     meta: baseMeta,
     diff: normalDiff,
@@ -179,7 +179,7 @@ describe('VictoryScreen', () => {
   const standardEnding = ENDINGS.find(e => e.id === 'standard') ?? ENDINGS[ENDINGS.length - 1];
 
   const makeProps = (overrides: Partial<Parameters<typeof VictoryScreen>[0]> = {}) => ({
-    Particles: <div data-testid="particles" />,
+    particles: <div data-testid="particles" />,
     ending: standardEnding,
     isNewEnding: false,
     isNewDiffClear: false,

@@ -13,7 +13,7 @@ import type { FloorMetaDef } from '../../../domain/constants/floor-meta';
 import type { EchoLegacy } from '../../../domain/models/echo';
 
 interface FloorIntroScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   floor: number;
   floorMeta: FloorMetaDef;
   floorColor: string;
@@ -27,7 +27,7 @@ interface FloorIntroScreenProps {
   legacy?: EchoLegacy | null;
 }
 
-export const FloorIntroScreen = ({ Particles, floor, floorMeta, floorColor, diff, meta, progressPct, player, chainNext, enterFloor, legacy }: FloorIntroScreenProps) => {
+export const FloorIntroScreen = ({ particles, floor, floorMeta, floorColor, diff, meta, progressPct, player, chainNext, enterFloor, legacy }: FloorIntroScreenProps) => {
   const { selectedIndex } = useKeyboardControl({
     optionsCount: enterFloor ? 1 : 0,
     onSelect: () => { if (enterFloor) enterFloor(); },
@@ -35,7 +35,7 @@ export const FloorIntroScreen = ({ Particles, floor, floorMeta, floorColor, diff
   });
 
   return (
-    <Page particles={Particles} floor={floor}>
+    <Page particles={particles} floor={floor}>
     <div className="card tc" style={{ marginTop: "10vh", animation: "floorReveal .9s ease" }}>
       <div style={{ fontSize: 11, color: floorColor, letterSpacing: 8, marginBottom: 14, fontFamily: "var(--sans)", opacity: .8, fontWeight: 600 }}>FLOOR {floor}</div>
       <h2 style={{ fontSize: 32, color: floorColor, letterSpacing: 6, marginBottom: 10, animation: "glow 3s ease-in-out infinite", lineHeight: 1.5, textShadow: `0 0 30px ${floorColor}40` }}>{floorMeta.name}</h2>

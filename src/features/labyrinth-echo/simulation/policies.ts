@@ -7,7 +7,7 @@ import { processChoice } from '../domain/events/event-utils';
 import type { RunPolicy } from './run-simulator';
 
 /** 慎重ポリシー: 解決後 hp+mn 最良の選択肢を貪欲選択（脱出を最優先） */
-export const CAREFUL_POLICY: RunPolicy = {
+export const carefulPolicy: RunPolicy = {
   choose(event, player, fx, diff) {
     let bestIdx = 0;
     let bestScore = -Infinity;
@@ -23,18 +23,18 @@ export const CAREFUL_POLICY: RunPolicy = {
 };
 
 /** 無策ポリシー: 一様ランダム選択 */
-export const RANDOM_POLICY: RunPolicy = {
+export const randomPolicy: RunPolicy = {
   choose(event, _player, _fx, _diff, rng) {
     return Math.floor(rng.random() * event.ch.length);
   },
 };
 
 /** ロアハンター: 読み解き選択肢(fl:"frag:")があれば必ず読む。なければ careful。 */
-export const LORE_POLICY: RunPolicy = {
+export const lorePolicy: RunPolicy = {
   choose(event, player, fx, diff, rng) {
     const fragIdx = event.ch.findIndex(c => c.o?.some(o => typeof o.fl === 'string' && o.fl.startsWith('frag:')));
     if (fragIdx >= 0) return fragIdx;
-    return CAREFUL_POLICY.choose(event, player, fx, diff, rng);
+    return carefulPolicy.choose(event, player, fx, diff, rng);
   },
 };
 
@@ -43,7 +43,7 @@ export const LORE_POLICY: RunPolicy = {
  * それ以外は生存できる中で「最も stats を消耗する／状態異常(add:)を負う」選択を取る。
  * 低stats脱出（madness/battered）や状態異常保持(iron/cursed)エンディングの到達性検証用。
  */
-export const RECKLESS_POLICY: RunPolicy = {
+export const recklessPolicy: RunPolicy = {
   choose(event, player, fx, diff) {
     let escapeIdx = -1;
     let worstIdx = 0;

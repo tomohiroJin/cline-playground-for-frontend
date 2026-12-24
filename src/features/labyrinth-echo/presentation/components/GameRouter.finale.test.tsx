@@ -13,7 +13,7 @@ import { FLOOR_META } from '../../domain/constants/floor-meta';
 
 // モック（既存 game-router.test.tsx と同一設定）
 jest.mock('../../infrastructure/audio/audio-engine', () => ({
-  AudioEngine: { init: jest.fn(), resume: jest.fn(), sfx: {}, bgm: { startFloorBgm: jest.fn(), stopBgm: jest.fn(), setEventMood: jest.fn(), updateCrisis: jest.fn(), setBgmVolume: jest.fn() } },
+  audioEngine: { init: jest.fn(), resume: jest.fn(), sfx: {}, bgm: { startFloorBgm: jest.fn(), stopBgm: jest.fn(), setEventMood: jest.fn(), updateCrisis: jest.fn(), setBgmVolume: jest.fn() } },
   loadAudioSettings: () => ({ sfxEnabled: false, bgmEnabled: false, bgmVolume: 0.5, sfxVolume: 1 }),
   saveAudioSettings: jest.fn(),
 }));
@@ -90,7 +90,7 @@ const createDefaultProps = (overrides: {
       finaleAdvance: jest.fn(),
       finaleDecide: jest.fn(),
     },
-    Particles: <div data-testid="particles" />,
+    particles: <div data-testid="particles" />,
     eventCount: 100,
     ...rest,
   };

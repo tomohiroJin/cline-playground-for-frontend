@@ -7,7 +7,7 @@ import { createTestMeta } from '../../../__tests__/helpers/factories';
 /** 継承の画面を描き、指定した継承の行を返す。錠の付いた行は名前が「???」になるので見つからない */
 const findRow = (unlockId: string, overrides: Partial<MetaState>): Element | null => {
   render(
-    <UnlocksScreen Particles={null} meta={createTestMeta(overrides)} lastBought={null} doUnlock={jest.fn()} setPhase={jest.fn()} />
+    <UnlocksScreen particles={null} meta={createTestMeta(overrides)} lastBought={null} doUnlock={jest.fn()} setPhase={jest.fn()} />
   );
   const name = UNLOCKS.find(u => u.id === unlockId)!.name;
   return screen.queryByText(name)?.closest('.uc') ?? null;

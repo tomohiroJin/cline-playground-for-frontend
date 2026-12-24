@@ -2,7 +2,6 @@
  * 迷宮の残響 - UnlockService（アンロック計算サービス）
  *
  * アンロック効果の集約・プレイヤー生成を行う純粋関数群。
- * game-logic.ts から抽出。
  */
 import { CFG } from '../constants/config';
 import { UNLOCKS } from '../constants/unlock-defs';

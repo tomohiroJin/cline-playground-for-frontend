@@ -19,7 +19,7 @@
 ```
 src/features/labyrinth-echo/
   contracts.tsx         # DbC アサーション・ErrorBoundary
-  audio.ts              # AudioEngine（BGM・効果音）
+  audio.ts              # audioEngine（BGM・効果音）
   styles.ts             # CSS・ページスタイル定義
   images.ts             # 画像アセット一元管理（63枚）
   LabyrinthEchoGame.tsx # 互換 re-export（presentation/LabyrinthEchoGame.tsx へ委譲）
@@ -33,7 +33,7 @@ src/features/labyrinth-echo/
   application/
     ports/              # 外部依存の抽象化（audio-port, random-port, storage-port）
   infrastructure/       # ポートの実装
-    audio/              # audio-adapter.ts（AudioEngine アダプタ）
+    audio/              # audio-adapter.ts（audioEngine アダプタ）
     storage/            # local-storage-adapter.ts（localStorage ラッパー）
   presentation/         # プレゼンテーション層
     LabyrinthEchoGame.tsx  # メインゲームコンポーネント
@@ -84,7 +84,7 @@ src/features/labyrinth-echo/presentation/LabyrinthEchoPage.tsx  # ページコ�
 
 ### 使用技術
 
-- **Web Audio API**: AudioEngine による BGM・効果音（トーン、ノイズ、スウィープ、環境音）
+- **Web Audio API**: audioEngine による BGM・効果音（トーン、ノイズ、スウィープ、環境音）
 - **CSS Animation**: フェード、グロー、パルス、ドリフト等のアニメーション
 - **パララックス背景**: フロア背景は3層CSS自動ドリフト、タイトルは3層マウス追従
 - **状態異常オーバーレイ**: 透過画像による画面端エフェクト（中央透明）

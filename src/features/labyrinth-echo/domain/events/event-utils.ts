@@ -1,10 +1,8 @@
 /**
  * 迷宮の残響 - イベント処理ユーティリティ
  *
- * LabyrinthEchoGame.tsx §5 から抽出。
  * イベント選択・選択肢処理・バリデーション等の純粋関数群。
  *
- * ドメイン層の関数に委譲済み。ローカルの重複ロジックは削除。
  */
 import { invariant } from '../contracts/invariants';
 import { shuffle } from '../../../../shared/utils/math-utils';
@@ -117,11 +115,11 @@ export const processChoice = ({ event, choiceIdx, player, fx, diff }: ProcessCho
 };
 
 /** ロード時にイベントデータをバリデーション（フェイルファスト DbC） */
-export const validateEvents = (events: GameEvent[], EVENT_TYPE: Record<string, EventTypeDef>): GameEvent[] => {
+export const validateEvents = (events: GameEvent[], eventTypes: Record<string, EventTypeDef>): GameEvent[] => {
   for (const e of events) {
     invariant(e.id, "validateEvents", "Event missing id");
     invariant(Array.isArray(e.fl) && e.fl.length > 0, "validateEvents", `${e.id}: floors must be non-empty array`);
-    invariant(EVENT_TYPE[e.tp], "validateEvents", `${e.id}: unknown type "${e.tp}"`);
+    invariant(eventTypes[e.tp], "validateEvents", `${e.id}: unknown type "${e.tp}"`);
     invariant(Array.isArray(e.ch) && e.ch.length > 0, "validateEvents", `${e.id}: choices required`);
     for (const ch of e.ch) {
       invariant(ch.t, "validateEvents", `${e.id}: choice missing text`);

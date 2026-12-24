@@ -46,7 +46,7 @@ export interface RunPolicy {
 }
 
 // ポリシー実体は policies.ts に集約（type-only 依存のため循環参照にならない）
-export { CAREFUL_POLICY, RANDOM_POLICY, LORE_POLICY } from './policies';
+export { carefulPolicy, randomPolicy, lorePolicy } from './policies';
 
 /** シミュレータ専用の固定メタ（初回相当: echoDepth0 / 履歴なし） */
 const SIM_META: MetaState = createMetaState();

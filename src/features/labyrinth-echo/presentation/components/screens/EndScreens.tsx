@@ -18,7 +18,7 @@ import { useKeyboardControl } from '../../hooks/use-keyboard-control';
 
 /** ゲームオーバー画面の Props */
 interface GameOverScreenProps {
-  Particles: React.ReactNode;
+  particles: React.ReactNode;
   player: Player | null;
   meta: MetaState;
   diff: DifficultyDef | null;
@@ -33,7 +33,7 @@ interface GameOverScreenProps {
 }
 
 /** ゲームオーバー画面 */
-export const GameOverScreen = ({ Particles, player, meta, diff, floor, floorMeta, floorColor, progressPct, log, usedSecondLife, startRun, setPhase }: GameOverScreenProps) => {
+export const GameOverScreen = ({ particles, player, meta, diff, floor, floorMeta, floorColor, progressPct, log, usedSecondLife, startRun, setPhase }: GameOverScreenProps) => {
   const deathCause = (player?.hp ?? 0) <= 0 ? "体力消耗" : "精神崩壊";
   const flavors = DEATH_FLAVORS[deathCause];
   const flavor = flavors[meta.runs % flavors.length];
@@ -50,7 +50,7 @@ export const GameOverScreen = ({ Particles, player, meta, diff, floor, floorMeta
   });
 
   return (
-    <Page particles={Particles} floor={floor}>
+    <Page particles={particles} floor={floor}>
       <div className="card tc" style={{ marginTop: "8vh", animation: "fadeUp .8s" }}>
         <div style={{ fontSize: 10, color: "#f87171", letterSpacing: 6, marginBottom: 14, fontFamily: "var(--sans)", fontWeight: 600 }}>EXPLORATION FAILED</div>
         <h2 style={{ fontSize: 30, color: "var(--bright)", letterSpacing: 5, marginBottom: 10, lineHeight: 1.5 }}>探索失敗</h2>
@@ -106,7 +106,7 @@ type EndingImageKey = keyof typeof LE_IMAGES.endings;
 
 /** 勝利画面の Props */
 interface VictoryScreenProps {
-  Particles: React.ReactNode;
+  particles: React.ReactNode;
   ending: EndingDef | null;
   isNewEnding: boolean;
   isNewDiffClear: boolean;
@@ -121,7 +121,7 @@ interface VictoryScreenProps {
 }
 
 /** 勝利画面（マルチエンディング） */
-export const VictoryScreen = ({ Particles, ending, isNewEnding, isNewDiffClear, diff, player, usedSecondLife, log, meta, floor, startRun, setPhase }: VictoryScreenProps) => {
+export const VictoryScreen = ({ particles, ending, isNewEnding, isNewDiffClear, diff, player, usedSecondLife, log, meta, floor, startRun, setPhase }: VictoryScreenProps) => {
   const end = ending ?? ENDINGS[ENDINGS.length - 1];
   const totalKp = (diff?.rewards.kpOnWin ?? 4) + end.bonusKp;
   const endingKey = end.id as EndingImageKey;
@@ -139,7 +139,7 @@ export const VictoryScreen = ({ Particles, ending, isNewEnding, isNewDiffClear, 
   });
 
   return (
-    <Page particles={Particles} floor={floor}>
+    <Page particles={particles} floor={floor}>
       <style>{`
         @keyframes endingBgReveal {
           0% { filter: blur(20px); opacity: 0; transform: scale(1.1); }

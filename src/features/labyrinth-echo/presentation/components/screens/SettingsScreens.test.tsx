@@ -21,7 +21,7 @@ const baseMeta = createTestMeta({
 
 describe('SettingsScreen', () => {
   const makeProps = (overrides: Partial<Parameters<typeof SettingsScreen>[0]> = {}) => ({
-    Particles: <div data-testid="particles" />,
+    particles: <div data-testid="particles" />,
     eventCount: 163,
     audioSettings: defaultAudioSettings,
     onChangeAudioSettings: jest.fn(),
@@ -147,7 +147,7 @@ describe('SettingsScreen', () => {
 
 describe('ResetConfirm1Screen', () => {
   const makeProps = (overrides: Partial<Parameters<typeof ResetConfirm1Screen>[0]> = {}) => ({
-    Particles: <div data-testid="particles" />,
+    particles: <div data-testid="particles" />,
     meta: baseMeta,
     setPhase: jest.fn(),
     ...overrides,
@@ -199,7 +199,7 @@ describe('ResetConfirm1Screen', () => {
 
 describe('ResetConfirm2Screen', () => {
   const makeProps = (overrides: Partial<Parameters<typeof ResetConfirm2Screen>[0]> = {}) => ({
-    Particles: <div data-testid="particles" />,
+    particles: <div data-testid="particles" />,
     setPhase: jest.fn(),
     resetMeta: jest.fn().mockResolvedValue(undefined),
     ...overrides,

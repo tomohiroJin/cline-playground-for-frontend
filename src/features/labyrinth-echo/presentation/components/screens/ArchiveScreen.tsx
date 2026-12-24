@@ -21,7 +21,7 @@ import { Section } from '../shared/Section';
 import { BackBtn } from '../shared/GameComponents';
 
 interface ArchiveScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   meta: MetaState;
   setPhase: (phase: UIPhase) => void;
 }
@@ -41,13 +41,13 @@ const FragmentReader = ({ fragment, onClose }: { fragment: EchoFragment; onClose
 };
 
 /** 残響書庫画面 */
-export const ArchiveScreen = ({ Particles, meta, setPhase }: ArchiveScreenProps) => {
+export const ArchiveScreen = ({ particles, meta, setPhase }: ArchiveScreenProps) => {
   const [reading, setReading] = useState<EchoFragment | null>(null);
   const collected = meta.fragments;
   const truths = unlockedTruthLayers(meta.echoDepth);
 
   return (
-    <Page particles={Particles}>
+    <Page particles={particles}>
       <div className="card" style={{ marginTop: 32, animation: 'fadeUp .5s ease' }}>
         <h2 style={{ fontSize: 20, color: '#c4b5fd', letterSpacing: 3, marginBottom: 12 }}>残響書庫</h2>
 

@@ -10,7 +10,7 @@ import { DIFFICULTY } from '../../../domain/constants/difficulty-defs';
 
 /** テスト用の最小 Props を生成する */
 const makeProps = (overrides: Partial<Parameters<typeof FloorIntroScreen>[0]> = {}) => ({
-  Particles: null,
+  particles: null,
   floor: 1,
   floorMeta: FLOOR_META[1],
   floorColor: FLOOR_META[1].color,

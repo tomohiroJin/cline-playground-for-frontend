@@ -62,7 +62,7 @@ describe('aggregateAll', () => {
   });
 
   describe('継承パワーアップ後の生還率行列（poweredSurvival）', () => {
-    const VALID_WINNERS = new Set(['none', 'lg_lian', 'lg_twins', 'lg_galen', 'lg_elna', 'lg_first']);
+    const validWinners = new Set(['none', 'lg_lian', 'lg_twins', 'lg_galen', 'lg_elna', 'lg_first']);
 
     it('全難易度×全圧（4×7=28）のセルを持つ', () => {
       expect(result.poweredSurvival.cells.length).toBe(28);
@@ -81,7 +81,7 @@ describe('aggregateAll', () => {
 
     it('bestLegacyId は「none」または有効なレガシーID', () => {
       for (const c of result.poweredSurvival.cells) {
-        expect(VALID_WINNERS.has(c.bestLegacyId)).toBe(true);
+        expect(validWinners.has(c.bestLegacyId)).toBe(true);
       }
     });
 
@@ -104,7 +104,7 @@ describe('aggregateAll', () => {
   });
 
   describe('フル強化（全アンロック＋ベストレガシー）の生還率行列（fullPowerSurvival）', () => {
-    const VALID_WINNERS = new Set(['none', 'lg_lian', 'lg_twins', 'lg_galen', 'lg_elna', 'lg_first']);
+    const validWinners = new Set(['none', 'lg_lian', 'lg_twins', 'lg_galen', 'lg_elna', 'lg_first']);
 
     it('全難易度×全圧（4×7=28）のセルを持つ', () => {
       expect(result.fullPowerSurvival.cells.length).toBe(28);
@@ -121,7 +121,7 @@ describe('aggregateAll', () => {
 
     it('bestLegacyId は「none」または有効なレガシーID', () => {
       for (const c of result.fullPowerSurvival.cells) {
-        expect(VALID_WINNERS.has(c.bestLegacyId)).toBe(true);
+        expect(validWinners.has(c.bestLegacyId)).toBe(true);
       }
     });
 

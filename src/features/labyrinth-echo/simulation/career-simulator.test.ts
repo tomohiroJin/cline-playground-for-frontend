@@ -1,5 +1,5 @@
 import { simulateCareer } from './career-simulator';
-import { CAREFUL_POLICY, LORE_POLICY } from './policies';
+import { carefulPolicy, lorePolicy } from './policies';
 import { EV } from '../domain/events/event-data';
 import { ECHO_EVENTS } from '../domain/events/echo-events';
 import { REVENANT_EVENTS } from '../domain/events/revenant-events';
@@ -13,7 +13,7 @@ const normal = DIFFICULTY.find(d => d.id === 'normal')!;
 
 describe('simulateCareer', () => {
   it('easy×careful は19脱出で真ルート解禁（セーフティネット1/脱出）', () => {
-    const r = simulateCareer({ difficulty: easy, fx, policy: CAREFUL_POLICY, events: EVENTS, careerSeed: 1, maxRuns: 100 });
+    const r = simulateCareer({ difficulty: easy, fx, policy: carefulPolicy, events: EVENTS, careerSeed: 1, maxRuns: 100 });
     expect(r.unlocked).toBe(true);
     expect(r.escapesToUnlock).toBe(19);
     expect(r.finalDepth).toBe(6);
@@ -21,7 +21,7 @@ describe('simulateCareer', () => {
   });
 
   it('timeline は runs と同数で depth/断片は非減少', () => {
-    const r = simulateCareer({ difficulty: normal, fx, policy: CAREFUL_POLICY, events: EVENTS, careerSeed: 2, maxRuns: 200 });
+    const r = simulateCareer({ difficulty: normal, fx, policy: carefulPolicy, events: EVENTS, careerSeed: 2, maxRuns: 200 });
     expect(r.timeline.length).toBe(r.runsToUnlock);
     for (let i = 1; i < r.timeline.length; i++) {
       expect(r.timeline[i].depth).toBeGreaterThanOrEqual(r.timeline[i - 1].depth);
@@ -30,12 +30,12 @@ describe('simulateCareer', () => {
   });
 
   it('escapes + deaths == runs', () => {
-    const r = simulateCareer({ difficulty: normal, fx, policy: CAREFUL_POLICY, events: EVENTS, careerSeed: 3, maxRuns: 200 });
+    const r = simulateCareer({ difficulty: normal, fx, policy: carefulPolicy, events: EVENTS, careerSeed: 3, maxRuns: 200 });
     expect(r.escapesToUnlock + r.deathsToUnlock).toBe(r.runsToUnlock);
   });
 
   it('legacyUnlocks は5件記録され runIndex 昇順（先人完収集の順）', () => {
-    const r = simulateCareer({ difficulty: easy, fx, policy: LORE_POLICY, events: EVENTS, careerSeed: 1, maxRuns: 100 });
+    const r = simulateCareer({ difficulty: easy, fx, policy: lorePolicy, events: EVENTS, careerSeed: 1, maxRuns: 100 });
     expect(r.legacyUnlocks.length).toBe(5);
     for (let i = 1; i < r.legacyUnlocks.length; i++) {
       expect(r.legacyUnlocks[i].runIndex).toBeGreaterThanOrEqual(r.legacyUnlocks[i - 1].runIndex);
@@ -44,7 +44,7 @@ describe('simulateCareer', () => {
 
   it('maxRuns 到達で未解禁なら unlocked=false（censored）', () => {
     const abyss = DIFFICULTY.find(d => d.id === 'abyss')!;
-    const r = simulateCareer({ difficulty: abyss, fx, policy: CAREFUL_POLICY, events: EVENTS, careerSeed: 1, maxRuns: 5 });
+    const r = simulateCareer({ difficulty: abyss, fx, policy: carefulPolicy, events: EVENTS, careerSeed: 1, maxRuns: 5 });
     expect(r.unlocked).toBe(false);
     expect(r.runsToUnlock).toBe(5);
   });
@@ -61,7 +61,7 @@ describe('simulateCareer', () => {
         const career = simulateCareer({
           difficulty,
           fx,
-          policy: LORE_POLICY,
+          policy: lorePolicy,
           events: EVENTS,
           careerSeed: seed,
           maxRuns: 120,

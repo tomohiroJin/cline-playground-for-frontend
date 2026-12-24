@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { FinaleScreen } from './FinaleScreen';
 
 const baseProps = (over = {}) => ({
-  Particles: null, finaleStep: 0,
+  particles: null, finaleStep: 0,
   onEscape: jest.fn(), onAdvance: jest.fn(), onDecide: jest.fn(),
   ...over,
 });

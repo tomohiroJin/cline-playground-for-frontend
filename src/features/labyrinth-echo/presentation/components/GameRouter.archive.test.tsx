@@ -30,7 +30,7 @@ const baseProps = (): GameRouterProps => ({
     handleAudioSettingsChange: () => undefined, skip: () => undefined,
     finaleEscape: () => undefined, finaleAdvance: () => undefined, finaleDecide: () => undefined,
   },
-  Particles: null,
+  particles: null,
   eventCount: 196,
 });
 

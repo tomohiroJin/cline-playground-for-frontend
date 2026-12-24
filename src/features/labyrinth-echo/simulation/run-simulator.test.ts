@@ -1,4 +1,4 @@
-import { simulateRun, CAREFUL_POLICY, RANDOM_POLICY, type RunPolicy } from './run-simulator';
+import { simulateRun, carefulPolicy, randomPolicy, type RunPolicy } from './run-simulator';
 import { RUN_CAUSE } from './run-cause';
 import { EV } from '../domain/events/event-data';
 import { ECHO_EVENTS } from '../domain/events/echo-events';
@@ -21,13 +21,13 @@ const fx = computeFx([]);
 
 describe('simulateRun', () => {
   it('同一シード・同一ポリシーなら結果は再現する（決定論）', () => {
-    const a = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(12345), policy: CAREFUL_POLICY, events: EVENTS });
-    const b = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(12345), policy: CAREFUL_POLICY, events: EVENTS });
+    const a = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(12345), policy: carefulPolicy, events: EVENTS });
+    const b = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(12345), policy: carefulPolicy, events: EVENTS });
     expect(a).toEqual(b);
   });
 
   it('RunResult の形が妥当（cause は既知集合、floorReached は 1..MAX_FLOOR、events>0）', () => {
-    const r = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(7), policy: CAREFUL_POLICY, events: EVENTS });
+    const r = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(7), policy: carefulPolicy, events: EVENTS });
     expect(['escape', '体力消耗', '精神崩壊']).toContain(r.cause);
     expect(r.floorReached).toBeGreaterThanOrEqual(1);
     expect(r.floorReached).toBeLessThanOrEqual(5);
@@ -37,31 +37,31 @@ describe('simulateRun', () => {
 
   it('careful の生還率は random 以上（同一シード集合・normal）', () => {
     const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
-    const rate = (policy: typeof CAREFUL_POLICY) =>
+    const rate = (policy: typeof carefulPolicy) =>
       seeds.filter(s => simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(s), policy, events: EVENTS }).survived).length / seeds.length;
-    expect(rate(CAREFUL_POLICY)).toBeGreaterThanOrEqual(rate(RANDOM_POLICY));
+    expect(rate(carefulPolicy)).toBeGreaterThanOrEqual(rate(randomPolicy));
   });
 });
 
 describe('simulateRun 圧対応', () => {
   it('pressure 未指定（既定0）は現状と同一結果（回帰）', () => {
-    const a = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(999), policy: CAREFUL_POLICY, events: EVENTS });
-    const b = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(999), policy: CAREFUL_POLICY, events: EVENTS, pressure: 0 });
+    const a = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(999), policy: carefulPolicy, events: EVENTS });
+    const b = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(999), policy: carefulPolicy, events: EVENTS, pressure: 0 });
     expect(a).toEqual(b);
   });
 
   it('高圧ほど careful 生還率が下がる（normal 圧0 >= 圧6、複数シード集計）', () => {
     const seeds = Array.from({ length: 80 }, (_, i) => i + 1);
     const rate = (pressure: number) =>
-      seeds.filter(s => simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(s), policy: CAREFUL_POLICY, events: EVENTS, pressure }).survived).length / seeds.length;
+      seeds.filter(s => simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(s), policy: carefulPolicy, events: EVENTS, pressure }).survived).length / seeds.length;
     expect(rate(0)).toBeGreaterThanOrEqual(rate(6));
   });
 });
 
 describe('simulateRun legacy 対応', () => {
   it('legacy 未指定（既定null）は現状と同一結果（回帰）', () => {
-    const a = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(321), policy: CAREFUL_POLICY, events: EVENTS });
-    const b = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(321), policy: CAREFUL_POLICY, events: EVENTS, legacy: null });
+    const a = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(321), policy: carefulPolicy, events: EVENTS });
+    const b = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(321), policy: carefulPolicy, events: EVENTS, legacy: null });
     expect(a).toEqual(b);
   });
 
@@ -70,7 +70,7 @@ describe('simulateRun legacy 対応', () => {
     // Task 8 較正完了: 「ガラスの大砲」設計で圧3では継承なしより生還率が下がる方向を確認。
     const seeds = Array.from({ length: 80 }, (_, i) => i + 1);
     const rate = (legacy: ReturnType<typeof getLegacyById>) =>
-      seeds.filter(s => simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(s), policy: CAREFUL_POLICY, events: EVENTS, pressure: 3, legacy }).survived).length / seeds.length;
+      seeds.filter(s => simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(s), policy: carefulPolicy, events: EVENTS, pressure: 3, legacy }).survived).length / seeds.length;
     // 圧3では lg_first の下振れが効き、継承なしより生還率が低い（ガラスの大砲）
     expect(rate(getLegacyById('lg_first'))).toBeLessThanOrEqual(rate(null));
   });
@@ -83,7 +83,7 @@ describe('simulateRun fragmentsRead', () => {
     const lorePolicy: RunPolicy = {
       choose(event: GameEvent, player: Player, fx: FxState, diff: DifficultyDef, rng: RandomSource): number {
         const idx = event.ch.findIndex((c) => c.o?.some((o) => typeof o.fl === 'string' && o.fl.startsWith('frag:')));
-        return idx >= 0 ? idx : CAREFUL_POLICY.choose(event, player, fx, diff, rng);
+        return idx >= 0 ? idx : carefulPolicy.choose(event, player, fx, diff, rng);
       },
     };
     // 複数シードを試し、どれかで断片を読めることを確認（echoはレアなため）
@@ -96,7 +96,7 @@ describe('simulateRun fragmentsRead', () => {
 
   it('careful ポリシーでは fragmentsRead は空（読み解かない＝MN温存）', () => {
     const meta = createMetaState({ echoDepth: 6 });
-    const r = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: CAREFUL_POLICY, events: EVENTS, meta });
+    const r = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: carefulPolicy, events: EVENTS, meta });
     expect(r.fragmentsRead).toEqual([]);
   });
 
@@ -105,7 +105,7 @@ describe('simulateRun fragmentsRead', () => {
     const lorePolicy: RunPolicy = {
       choose(event: GameEvent, player: Player, fx: FxState, diff: DifficultyDef, rng: RandomSource): number {
         const idx = event.ch.findIndex((c) => c.o?.some((o) => typeof o.fl === 'string' && o.fl.startsWith('frag:')));
-        return idx >= 0 ? idx : CAREFUL_POLICY.choose(event, player, fx, diff, rng);
+        return idx >= 0 ? idx : carefulPolicy.choose(event, player, fx, diff, rng);
       },
     };
     const validIds = new Set(ECHO_FRAGMENTS.map(f => f.id));
@@ -126,7 +126,7 @@ describe('simulateRun 状態異常モデル化（回帰: Issue #142）', () => {
   // 状態異常は常にモデル化されている。本テストはその誤認の再発を防ぐ回帰ガード。
 
   /** 常に先頭の選択肢を選ぶ最小ポリシー（合成プールの決定論用） */
-  const FIRST_CHOICE: RunPolicy = { choose: () => 0 };
+  const firstChoicePolicy: RunPolicy = { choose: () => 0 };
 
   /**
    * 全フロア(1..5)にイベントを敷き詰めた合成プールを作る。flag を付与するフロアを flagFloors で限定できる。
@@ -158,19 +158,19 @@ describe('simulateRun 状態異常モデル化（回帰: Issue #142）', () => {
     // normal の素ドレインは MN のみ(-2/step)で HP は減らない。出血はフロア1でしか付与されないため、
     // フロア2以降でも HP が減って枯渇死するのは、フロア1で得た出血が次フレームへ伝搬し
     // computeDrain が tick を適用し続けている場合のみ。伝搬しない実装なら HP は温存され MN 枯渇(精神崩壊)になる。
-    const r = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: FIRST_CHOICE, events: bleedPool });
+    const r = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: firstChoicePolicy, events: bleedPool });
     expect(r.survived).toBe(false);
     expect(r.cause).toBe(RUN_CAUSE.HP_DEPLETED);
   });
 
   it('状態異常なしのランは HP が減らず（出血の DoT 不在）、HP 枯渇では死なない', () => {
-    const r = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: FIRST_CHOICE, events: cleanPool });
+    const r = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: firstChoicePolicy, events: cleanPool });
     expect(r.cause).not.toBe(RUN_CAUSE.HP_DEPLETED);
   });
 
   it('フロア1限定の出血でも伝搬する DoT により無状態ランより早く終わる', () => {
-    const bleed = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: FIRST_CHOICE, events: bleedPool });
-    const clean = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: FIRST_CHOICE, events: cleanPool });
+    const bleed = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: firstChoicePolicy, events: bleedPool });
+    const clean = simulateRun({ difficulty: normal, fx, rng: new SeededRandomSource(1), policy: firstChoicePolicy, events: cleanPool });
     expect(bleed.events).toBeLessThan(clean.events);
   });
 

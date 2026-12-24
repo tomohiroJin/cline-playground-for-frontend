@@ -13,7 +13,7 @@ import { EVENT_TYPE } from '../domain/constants/event-type-defs';
 import { randomInt } from '../../../shared/utils/math-utils';
 import type { DifficultyDef } from '../domain/models/difficulty';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
-import { AudioEngine, loadAudioSettings, saveAudioSettings } from '../infrastructure/audio/audio-engine';
+import { audioEngine, loadAudioSettings, saveAudioSettings } from '../infrastructure/audio/audio-engine';
 import type { AudioSettings } from '../infrastructure/audio/audio-engine';
 import { EV } from '../domain/events/event-data';
 import { ECHO_EVENTS } from '../domain/events/echo-events';
@@ -37,7 +37,7 @@ import type { StorageInterface } from './hooks/use-persistence-sync';
 
 /** StorageInterface に適合するアダプターインスタンス */
 const storageAdapter = new LocalStorageAdapter();
-const Storage: StorageInterface = {
+const storage: StorageInterface = {
   save: (meta) => storageAdapter.saveMeta(meta),
   load: () => storageAdapter.loadMeta(),
 };
@@ -50,7 +50,7 @@ const computeProgress = (floor: number, step: number): number =>
 const EVENTS = validateEvents([...EV, ...ECHO_EVENTS, ...REVENANT_EVENTS], EVENT_TYPE);
 
 /** パーティクルアニメーション（静的コンテンツのためコンポーネント外に定義） */
-const Particles = (
+const particles = (
   <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
     {[...Array(20)].map((_, i) => <div key={i} style={{ position: "absolute", width: randomInt(1, 3), height: randomInt(1, 3), background: `rgba(${randomInt(100, 200)},${randomInt(120, 220)},${randomInt(180, 255)},${(randomInt(10, 25) / 100).toFixed(2)})`, borderRadius: "50%", left: `${randomInt(0, 100)}%`, top: `${randomInt(0, 100)}%`, animation: `float ${randomInt(8, 22)}s ease-in-out infinite ${randomInt(0, 10)}s` }} />)}
     <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 20% 80%,rgba(99,102,241,.04) 0%,transparent 60%)", animation: "breathe 8s ease-in-out infinite" }} />
@@ -75,7 +75,7 @@ function GameInner() {
   }, []);
 
   const { state, dispatch, contextValue } = useGameOrchestrator();
-  const { meta, updateMeta, resetMeta, loaded } = usePersistenceSync(Storage);
+  const { meta, updateMeta, resetMeta, loaded } = usePersistenceSync(storage);
 
   // オーディオ設定
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(loadAudioSettings);
@@ -123,7 +123,7 @@ function GameInner() {
     sfxEnabled: audioSettings.sfxEnabled,
     bgmEnabled: audioSettings.bgmEnabled,
     bgmVolume: audioSettings.bgmVolume,
-    audioEngine: AudioEngine,
+    audioEngine,
   });
 
   // SFX ヘルパー
@@ -133,8 +133,8 @@ function GameInner() {
   const handleAudioSettingsChange = useCallback((next: AudioSettings) => {
     setAudioSettings(next);
     saveAudioSettings(next);
-    if (next.bgmEnabled || next.sfxEnabled) { AudioEngine.init(); AudioEngine.resume(); }
-    AudioEngine.bgm.setBgmVolume(next.bgmEnabled ? next.bgmVolume : 0);
+    if (next.bgmEnabled || next.sfxEnabled) { audioEngine.init(); audioEngine.resume(); }
+    audioEngine.bgm.setBgmVolume(next.bgmEnabled ? next.bgmVolume : 0);
   }, []);
   const enableAudio = useCallback(() => {
     const next = { ...audioSettings, sfxEnabled: true, bgmEnabled: true };
@@ -151,7 +151,7 @@ function GameInner() {
   const { handleChoice, proceed, doUnlock, finaleEscape, finaleAdvance, finaleDecide } = useGameActions({
     state, dispatch, fx: activeFx, meta, events: EVENTS,
     sfx, safeTimeout, doShake, flash, updateMeta,
-    audioSfx: AudioEngine.sfx,
+    audioSfx: audioEngine.sfx,
   });
 
   const startRun = useCallback(() => { enableAudio(); dispatch({ type: 'START_RUN' }); }, [enableAudio, dispatch]);
@@ -169,8 +169,8 @@ function GameInner() {
   }, [baseFx, enableAudio, dispatch, updateMeta]);
 
   const enterFloor = useCallback(() => {
-    sfx(AudioEngine.sfx.floor);
-    safeTimeout(() => sfx(() => AudioEngine.sfx.ambient(state.floor)), 500);
+    sfx(audioEngine.sfx.floor);
+    safeTimeout(() => sfx(() => audioEngine.sfx.ambient(state.floor)), 500);
     if (state.chainNext) {
       const chainEvent = findChainEvent(EVENTS, state.chainNext);
       if (chainEvent) { dispatch({ type: 'SET_EVENT', event: chainEvent }); return; }
@@ -194,7 +194,7 @@ function GameInner() {
   }, [dispatch]);
 
   // ローディング画面
-  if (!loaded) return <LoadingScreen Particles={Particles} />;
+  if (!loaded) return <LoadingScreen particles={particles} />;
 
   return (
     <GameContext.Provider value={contextValue}>
@@ -259,7 +259,7 @@ function GameInner() {
           finaleAdvance,
           finaleDecide,
         }}
-        Particles={Particles}
+        particles={particles}
         eventCount={EV.length}
       />
     </GameContext.Provider>

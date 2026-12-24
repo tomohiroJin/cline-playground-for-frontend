@@ -21,7 +21,7 @@ const veteranMeta = createTestMeta({
 /** 共通 props ファクトリ */
 const makeProps = (overrides: Partial<Parameters<typeof TitleScreen>[0]> = {}) => ({
   meta: freshMeta,
-  Particles: <div data-testid="particles" />,
+  particles: <div data-testid="particles" />,
   startRun: jest.fn(),
   enableAudio: jest.fn(),
   setPhase: jest.fn(),
