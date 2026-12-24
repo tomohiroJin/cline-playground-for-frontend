@@ -24,7 +24,10 @@ export interface GameManifest {
     readonly hasFlashing: boolean;
     readonly recommendedDevice: 'pc' | 'both';
   };
-  /** Google Fonts の family 指定。使うゲームだけ持つ */
+  /**
+   * Google Fonts の family 指定。使うゲームだけ持つ
+   * 書いただけでは読み込まれない。ページ側で useGameFont('<id>') を呼んで初めて読み込まれる
+   */
   readonly font?: string;
   /** sitemap の lastmod */
   readonly lastModified: string;
