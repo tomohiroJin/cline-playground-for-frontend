@@ -3,7 +3,9 @@
     "target": "ES2022",
     "module": "commonjs",
     "moduleResolution": "bundler",
-    "rootDir": ".",
+    "rootDir": "..",
+    "jsx": "react-jsx",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
@@ -12,7 +14,7 @@
     "resolveJsonModule": true,
     "isolatedModules": false
   },
-  "include": ["./**/*.ts"],
+  "include": ["./**/*.ts", "../src/**/*.d.ts"],
   "exclude": ["__tests__", "node_modules"],
   "ts-node": {
     "transpileOnly": true,
