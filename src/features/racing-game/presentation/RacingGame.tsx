@@ -1,4 +1,4 @@
-// Racing Game メインコンポーネント
+// 自由対戦（ソロ・2人・CPU）の画面とゲームループ。キャンペーンへの切り替えも行う
 
 import React, { useEffect, useRef, useState } from 'react';
 import { saveScore, getHighScore } from '../../../shared/storage/score-storage';
@@ -17,38 +17,55 @@ import {
   TouchButton,
 } from './RacingGamePage.styles';
 
-import type { Particle, Spark, Confetti, DeckState, HighlightEvent, HighlightType } from '../types';
-import { Config, Colors, Options, Courses } from '../constants';
-import { Utils } from '../utils';
-import { SoundEngine } from '../infrastructure/audio/sound-engine';
-import { Entity } from '../infrastructure/renderer/effect-factory';
-import { Track } from '../track';
-import { Render, renderDecos } from '../infrastructure/renderer/canvas-drawing';
-import { Logic } from '../game-logic';
-import { updateHeat, getHeatBoost } from '../domain/player/heat';
-import { getCourseEffect, getSegmentFriction, getSegmentSpeedModifier } from '../domain/track/course-effect';
-import { DraftCards } from '../draft-cards';
-import { createTracker as createHighlightTracker, getSummary as getHighlightSummary } from '../domain/highlight/highlight';
+import type { DeckState } from '../domain/card/types';
+import type { HighlightEvent, HighlightType } from '../domain/highlight/types';
+import type { Particle, Spark, Confetti } from '../domain/effect/types';
 import type { HighlightTrackerState } from '../domain/highlight/highlight';
-import { detectDriftBonus, detectHeatBoost, detectNearMiss, detectOvertake, detectFastestLap, detectPhotoFinish } from '../domain/highlight/event-detector';
-import { HIGHLIGHT_COLORS } from './highlight-display';
+import { GAME, RACE_TIMING } from '../domain/race/constants';
+import { COURSES } from '../domain/track/course';
+import { clamp, distance, formatTime, min, randomInt, safeIndex } from '../domain/shared/math-utils';
+import { createPlayers } from '../domain/player/player-factory';
+import { movePlayer } from '../domain/player/player';
+import { updateHeat, getHeatBoost } from '../domain/player/heat';
+import { calculateStartLine, getTrackInfo } from '../domain/track/track';
+import { getCourseEffect, getSegmentFriction, getSegmentSpeedModifier } from '../domain/track/course-effect';
+import { allCheckpointsPassed, updateCheckpoints } from '../domain/race/checkpoint';
+import { handleCollision } from '../domain/race/collision';
 import { computeAllCardEffects } from '../domain/card/card-effect';
-import { collectPlayerInputs, updateParticles, updateSparks, updateConfetti } from '../game-update';
-import { drawHUD, drawCountdown, drawCpuNotification } from '../infrastructure/renderer/hud-drawing';
+import { clearActiveEffects, cpuSelectCard, createDeck, drawCards, selectCard } from '../domain/card/deck';
+import { createTracker as createHighlightTracker, getSummary as getHighlightSummary } from '../domain/highlight/highlight';
+import { detectDriftBonus, detectHeatBoost, detectNearMiss, detectOvertake, detectFastestLap, detectPhotoFinish } from '../domain/highlight/event-detector';
+import { updateParticles, updateSparks, updateConfetti } from '../domain/effect/effect-update';
+import { collectPlayerInputs } from '../application/collect-player-inputs';
+import { applyDraftResults, createIdleDraft, moveCursor, startDraft, updateDraftTimer } from '../application/draft-processor';
+import { CANVAS, COLORS, RENDER } from '../infrastructure/renderer/constants';
+import { AUDIO } from '../infrastructure/audio/constants';
+import { soundEngine } from '../infrastructure/audio/sound-engine';
+import { clearDraftKeys, mapDraftInput } from '../infrastructure/input/draft-keys';
+import { createConfetti, createDecoration, createDriftSmoke, createParticle, createSpark } from '../infrastructure/renderer/effect-factory';
 import {
-  initDraftState,
-  updateDraftTimer,
-  moveDraftCursor,
-  mapDraftInput,
-  clearDraftKeys,
-  applyDraftResults,
-} from '../draft-ui-logic';
-import type { DraftState } from '../draft-ui-logic';
-import { useInput, useIdle } from './hooks/use-input';
-import { VolumeCtrl } from './components/VolumeControl';
+  drawBackground,
+  drawDecos,
+  drawTrack,
+  drawCourseEffect,
+  drawStartLine,
+  drawCheckpoints,
+  drawParticles,
+  drawKart,
+  drawDraftUI,
+  drawConfetti,
+  drawFireworks,
+  drawHighlightBanner,
+} from '../infrastructure/renderer/canvas-drawing';
+import { drawHUD, drawCountdown, drawCpuNotification } from '../infrastructure/renderer/hud-drawing';
+import { OPTIONS } from './constants';
+import { HIGHLIGHT_COLORS } from './highlight-display';
+import { useInput } from './hooks/use-input';
+import { useIdle } from './hooks/use-idle';
+import { VolumeControl } from './components/VolumeControl';
 import { MenuPanel } from './components/MenuPanel';
-import RacingGameCampaign from './RacingGameCampaign';
 import { ResultPanel } from './components/ResultPanel';
+import RacingGameCampaign from './RacingGameCampaign';
 
 export default function RacingGame() {
   const [campaignActive, setCampaignActive] = useState(false);
@@ -75,7 +92,7 @@ export default function RacingGame() {
 
   const [bests, setBests] = useState<Record<string, number>>({});
   const [paused, setPaused] = useState(false);
-  const [vol, setVol] = useState(Config.audio.defaultVolume);
+  const [vol, setVol] = useState(AUDIO.defaultVolume);
   const [muted, setMuted] = useState(false);
   const [cardsEnabled, setCardsEnabled] = useState(true);
   const cardsEnabledRef = useRef(true);
@@ -87,7 +104,7 @@ export default function RacingGame() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { keys, touch, setTouch, onKeyDown } = useInput();
-  const [demo, setDemo] = useIdle(state === 'menu', Config.timing.idle);
+  const [demo, setDemo] = useIdle(state === 'menu', RACE_TIMING.IDLE);
 
   useEffect(() => { pausedRef.current = paused; }, [paused]);
   useEffect(() => { cardsEnabledRef.current = cardsEnabled; }, [cardsEnabled]);
@@ -117,8 +134,8 @@ export default function RacingGame() {
   useEffect(() => {
     const loadBests = async () => {
       const newBests: Record<string, number> = {};
-      for (let c = 0; c < Courses.length; c++) {
-        for (const l of Options.laps) {
+      for (let c = 0; c < COURSES.length; c++) {
+        for (const l of OPTIONS.laps) {
           const key = `c${c}-l${l}`;
           const time = await getHighScore('racing', key, 'asc');
           if (time > 0) newBests[key] = time;
@@ -127,7 +144,7 @@ export default function RacingGame() {
       setBests(newBests);
     };
     loadBests();
-    return () => SoundEngine.cleanup();
+    return () => soundEngine.cleanup();
   }, []);
 
   useEffect(() => {
@@ -136,7 +153,7 @@ export default function RacingGame() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const { width, height } = Config.canvas;
+    const { WIDTH: width, HEIGHT: height } = CANVAS;
     canvas.width = width;
     canvas.height = height;
 
@@ -145,27 +162,30 @@ export default function RacingGame() {
       setState(phase);
     };
 
-    const cIdx = demo ? Utils.randInt(Courses.length) : Utils.clamp(course, 0, Courses.length - 1);
-    const cur = Courses[cIdx] || Courses[0];
+    const cIdx = demo ? randomInt(COURSES.length) : clamp(course, 0, COURSES.length - 1);
+    const cur = COURSES[cIdx] || COURSES[0];
     if (!cur) return;
     const pts = cur.points;
     const cpCoords = cur.checkpointCoords;
-    const baseSpd = Utils.safeIndex(Options.speed, speed, Options.speed[1]).value;
-    const cpuCfg = Utils.safeIndex(Options.cpu, cpu, Options.cpu[1]);
+    const baseSpd = safeIndex(OPTIONS.speed, speed, OPTIONS.speed[1]).value;
+    const cpuCfg = safeIndex(OPTIONS.cpu, cpu, OPTIONS.cpu[1]);
     const maxLaps = laps;
-    const sl = Track.startLine(pts);
+    const sl = calculateStartLine(pts, GAME.TRACK_WIDTH);
 
     const sAngle = pts.length >= 2 ? Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) : 0;
-    const pAngle = sAngle + Math.PI / 2;
-    const col1 = Colors.car[demo ? Utils.randInt(6) : Utils.clamp(c1, 0, 5)];
-    const col2 = Colors.car[demo ? Utils.randInt(6) : Utils.clamp(c2, 0, 5)];
+    const col1 = COLORS.car[demo ? randomInt(6) : clamp(c1, 0, 5)];
+    const col2 = COLORS.car[demo ? randomInt(6) : clamp(c2, 0, 5)];
 
-    let players = mode === 'solo' && !demo
-      ? [Entity.player(pts[0].x, pts[0].y - 30, sAngle, col1, 'P1', false)]
-      : [
-          Entity.player(pts[0].x + Math.cos(pAngle) * 18, pts[0].y + Math.sin(pAngle) * 18 - 30, sAngle, col1, 'P1', demo),
-          Entity.player(pts[0].x - Math.cos(pAngle) * 18, pts[0].y - Math.sin(pAngle) * 18 - 30, sAngle, col2, demo || mode === 'cpu' ? 'CPU' : 'P2', demo || mode === 'cpu'),
-        ];
+    const isCpuRival = demo || mode === 'cpu';
+    let players = createPlayers(
+      mode === 'solo' && !demo ? 'solo' : isCpuRival ? 'cpu' : '2p',
+      pts[0],
+      sAngle,
+      [col1, col2],
+      ['P1', isCpuRival ? 'CPU' : 'P2'],
+    );
+    // デモ走行は2台とも CPU が運転する
+    if (demo) players = players.map(p => ({ ...p, isCpu: true }));
 
     const cdStart = Date.now();
     let raceStart = 0;
@@ -181,11 +201,8 @@ export default function RacingGame() {
     const demoStart = demo ? Date.now() : 0;
 
     // ドラフトカード状態
-    let decks: DeckState[] = [DraftCards.createDeck(), DraftCards.createDeck()];
-    let draftSt: DraftState = {
-      active: false, currentPlayer: 0, triggerPlayer: 0, selectedIndex: 0, confirmed: false,
-      timer: 15, lastTick: 0, animStart: 0, completedLap: 0, pendingResume: false,
-    };
+    let decks: DeckState[] = [createDeck(), createDeck()];
+    let draftSt = createIdleDraft();
     const draftedLaps = new Set<string>();
     const pendingDraftQueue: { playerIndex: number; lap: number }[] = [];
 
@@ -199,19 +216,19 @@ export default function RacingGame() {
 
     // デコレーション
     const decos: { x: number; y: number; variant: number }[] = [];
-    for (let i = 0; i < Config.game.decoCount; i++) {
+    for (let i = 0; i < RENDER.decoCount; i++) {
       let x = 0, y = 0, ok = false, att = 0;
       while (!ok && att++ < 50) {
         x = Math.random() * 860 + 20;
         y = Math.random() * 660 + 20;
-        ok = Track.getInfo(x, y, pts).dist > Config.game.trackWidth + 30;
+        ok = getTrackInfo(x, y, pts, GAME.TRACK_WIDTH).dist > GAME.TRACK_WIDTH + 30;
       }
-      if (ok) decos.push(Entity.decoration(x, y));
+      if (ok) decos.push(createDecoration(x, y));
     }
 
     const addParts = (x: number, y: number) => {
-      for (let i = 0; i < Config.game.particleCount; i++) particles.push(Entity.particle(x, y, i));
-      particles = particles.slice(-Config.game.maxParticles);
+      for (let i = 0; i < RENDER.particleCount; i++) particles.push(createParticle(x, y, i));
+      particles = particles.slice(-RENDER.maxParticles);
       shake = 5;
     };
 
@@ -221,11 +238,11 @@ export default function RacingGame() {
     };
 
     /** ドラフト開始処理 */
-    const startDraft = (completedLap: number, playerIndex: number) => {
+    const beginDraft = (completedLap: number, playerIndex: number) => {
       draftedLaps.add(`${playerIndex}-${completedLap}`);
-      decks = decks.map((d, i) => i === playerIndex ? DraftCards.drawCards(d, 3) : d);
-      draftSt = initDraftState(completedLap, Date.now(), playerIndex);
-      SoundEngine.stopEngine();
+      decks = decks.map((d, i) => i === playerIndex ? drawCards(d, 3) : d);
+      draftSt = startDraft(completedLap, playerIndex, Date.now());
+      soundEngine.stopEngine();
       engineOn = false;
       setPhase('draft');
     };
@@ -233,8 +250,8 @@ export default function RacingGame() {
     /** CPUドラフト処理（UIを表示せずバックグラウンドで実行） */
     const handleCpuDraft = (completedLap: number) => {
       draftedLaps.add(`1-${completedLap}`);
-      decks[1] = DraftCards.drawCards(decks[1], 3);
-      decks[1] = DraftCards.cpuSelectCard(decks[1], cpuCfg.skill);
+      decks[1] = drawCards(decks[1], 3);
+      decks[1] = cpuSelectCard(decks[1], cpuCfg.skill);
       const selectedCard = decks[1].history[decks[1].history.length - 1];
       if (selectedCard) {
         cpuCardNotification = { cardName: selectedCard.name, cardIcon: selectedCard.icon, startTime: Date.now() };
@@ -251,7 +268,7 @@ export default function RacingGame() {
       if (hand.length === 0) return;
 
       const selectedCard = hand[draftSt.selectedIndex] || hand[0];
-      decks[pi] = DraftCards.selectCard(decks[pi], selectedCard.id);
+      decks[pi] = selectCard(decks[pi], selectedCard.id);
       draftSt.confirmed = true;
 
       setTimeout(() => {
@@ -262,7 +279,7 @@ export default function RacingGame() {
 
         if (pendingDraftQueue.length > 0) {
           const next = pendingDraftQueue.shift()!;
-          startDraft(next.lap, next.playerIndex);
+          beginDraft(next.lap, next.playerIndex);
         } else {
           setPhase('race');
         }
@@ -271,7 +288,7 @@ export default function RacingGame() {
 
     const update = () => {
       if (pausedRef.current || !isRunning) return;
-      if (demo && Date.now() - demoStart > Config.timing.demo) {
+      if (demo && Date.now() - demoStart > RACE_TIMING.DEMO) {
         setDemo(false);
         return;
       }
@@ -291,11 +308,11 @@ export default function RacingGame() {
         if (!draftSt.confirmed && hand.length > 0) {
           const input = mapDraftInput(keys.current, pi, mode);
           if (input.left) {
-            draftSt.selectedIndex = moveDraftCursor(draftSt.selectedIndex, 'left', hand.length);
+            draftSt.selectedIndex = moveCursor(draftSt.selectedIndex, 'left', hand.length);
             clearDraftKeys(keys.current, pi, mode, 'left');
           }
           if (input.right) {
-            draftSt.selectedIndex = moveDraftCursor(draftSt.selectedIndex, 'right', hand.length);
+            draftSt.selectedIndex = moveCursor(draftSt.selectedIndex, 'right', hand.length);
             clearDraftKeys(keys.current, pi, mode, 'right');
           }
           if (input.confirm) {
@@ -309,10 +326,10 @@ export default function RacingGame() {
       // カウントダウン → レース遷移
       if (gamePhaseRef.current === 'countdown' && !demo) {
         const el = Date.now() - cdStart;
-        if (el >= Config.timing.countdown && raceStart === 0) {
+        if (el >= RACE_TIMING.COUNTDOWN && raceStart === 0) {
           raceStart = Date.now();
           setPhase('race');
-          SoundEngine.go();
+          soundEngine.go();
           players = players.map(p => ({ ...p, lapStart: Date.now() }));
         }
         return; // カウントダウン中はレースロジックを実行しない
@@ -320,7 +337,7 @@ export default function RacingGame() {
 
       // プレイヤー入力収集
       const playerInputs = collectPlayerInputs(
-        players, keys.current, touch.current, mode, demo, cpuCfg.skill, cpuCfg.miss, pts
+        players, keys.current, touch.current, mode, demo, cpuCfg.skill, pts
       );
 
       players = players.map((p, i) => ({
@@ -334,22 +351,22 @@ export default function RacingGame() {
 
       if (gamePhaseRef.current === 'race' || demo) {
         if (!demo && !engineOn) {
-          SoundEngine.startEngine();
+          soundEngine.startEngine();
           engineOn = true;
         }
         if (!demo) {
           const avgSpeed = players.length >= 2
             ? (players[0].speed + players[1].speed) / 2
             : players[0].speed;
-          SoundEngine.updateEngine(avgSpeed);
+          soundEngine.updateEngine(avgSpeed);
         }
 
         const courseEffect = getCourseEffect(cur.deco);
 
         players = players.map((p, i) => {
-          const trackInfo = Track.getInfo(p.x, p.y, pts);
+          const trackInfo = getTrackInfo(p.x, p.y, pts, GAME.TRACK_WIDTH);
           const friction = getSegmentFriction(
-            courseEffect, trackInfo.seg, pts.length, trackInfo.dist, Config.game.trackWidth
+            courseEffect, trackInfo.seg, pts.length, trackInfo.dist, GAME.TRACK_WIDTH
           );
           const spdMod = getSegmentSpeedModifier(courseEffect, trackInfo.seg, pts.length);
 
@@ -359,12 +376,13 @@ export default function RacingGame() {
 
           const input = playerInputs[i];
           // eslint-disable-next-line prefer-const
-          let { p: np, info, hit, wallStage } = Logic.movePlayer(
-            p, effectiveBaseSpd, pts, input.handbrake, input.rot, ce.accelMul, ce.driftBoostMul
+          let { player: np, trackInfo: info, wallHit: hit, wallStage } = movePlayer(
+            p, effectiveBaseSpd, pts, GAME.TRACK_WIDTH,
+            { handbrake: input.handbrake, steering: input.rot, accelMultiplier: ce.accelMul, driftBoostMultiplier: ce.driftBoostMul }
           );
 
           if (hit) {
-            if (!demo) SoundEngine.wallStaged(wallStage);
+            if (!demo) soundEngine.wallStaged(wallStage);
             addParts(np.x, np.y);
             shake = wallStage === 1 ? 1 : wallStage === 2 ? 2 : 4;
           }
@@ -372,15 +390,15 @@ export default function RacingGame() {
           // ドリフトスモーク
           if (np.drift.active) {
             for (let s = 0; s < 2; s++) {
-              particles.push(Entity.driftSmoke(np.x, np.y, np.angle));
+              particles.push(createDriftSmoke(np.x, np.y, np.angle));
             }
-            particles = particles.slice(-Config.game.maxParticles);
+            particles = particles.slice(-RENDER.maxParticles);
           }
 
           // HEAT 計算
           const otherPlayer = players.length >= 2 ? players[1 - i] : undefined;
-          const carDist = otherPlayer ? Utils.dist(np.x, np.y, otherPlayer.x, otherPlayer.y) : Infinity;
-          const newHeat = updateHeat(np.heat, info.dist, carDist, 1 / 60, ce.heatGainMul, Config.game.trackWidth, Config.game.collisionDist);
+          const carDist = otherPlayer ? distance(np.x, np.y, otherPlayer.x, otherPlayer.y) : Infinity;
+          const newHeat = updateHeat(np.heat, info.dist, carDist, 1 / 60, ce.heatGainMul, GAME.TRACK_WIDTH, GAME.COLLISION_DIST);
 
           const heatBoost = getHeatBoost(newHeat);
           if (heatBoost > 0) {
@@ -399,24 +417,26 @@ export default function RacingGame() {
             if (heatResult.event) pushNotification(heatResult.event);
 
             const nearResult = detectNearMiss(
-              hlTracker, info.dist, Config.game.trackWidth, 1 / 60, i, np.lap, raceTime
+              hlTracker, info.dist, GAME.TRACK_WIDTH, 1 / 60, i, np.lap, raceTime
             );
             hlTracker = nearResult.tracker;
             if (nearResult.event) pushNotification(nearResult.event);
           }
 
           // チェックポイント判定
-          np = Logic.updateCheckpoints(np, cpCoords, !p.isCpu && !demo ? SoundEngine.checkpoint : undefined);
+          const cpResult = updateCheckpoints(np, cpCoords, GAME.CHECKPOINT_RADIUS);
+          np = cpResult.player;
+          if (cpResult.newCheckpointPassed && !p.isCpu && !demo) soundEngine.checkpoint();
 
           // 周回・進行度
           if (info.seg !== p.lastSeg) {
             if (
               info.seg === 0 &&
               p.lastSeg > pts.length - 5 &&
-              Logic.allCheckpointsPassed(p.checkpointFlags, cpCoords.length)
+              allCheckpointsPassed(p.checkpointFlags, cpCoords.length)
             ) {
               if (!demo && !p.isCpu) {
-                SoundEngine.lap();
+                soundEngine.lap();
                 lapAnn = 'LAP ' + (p.lap + 1);
                 lapAnnT = Date.now();
               }
@@ -432,7 +452,7 @@ export default function RacingGame() {
                 if (flResult.event) pushNotification(flResult.event);
               }
 
-              decks[i] = DraftCards.clearActiveEffects(decks[i]);
+              decks[i] = clearActiveEffects(decks[i]);
               np = { ...np, activeCards: [], shieldCount: 0 };
 
               if (np.lap > maxLaps) {
@@ -440,8 +460,8 @@ export default function RacingGame() {
                   winnerRef.current = p.name;
                   setWinner(p.name);
                   finished = true;
-                  SoundEngine.stopEngine();
-                  SoundEngine.finish();
+                  soundEngine.stopEngine();
+                  soundEngine.finish();
                 }
                 return np;
               }
@@ -450,7 +470,7 @@ export default function RacingGame() {
                 draftTriggers.push({ playerIndex: i, lap: np.lap - 1 });
               }
 
-              if (np.lap === maxLaps && !demo && !p.isCpu) SoundEngine.finalLap();
+              if (np.lap === maxLaps && !demo && !p.isCpu) soundEngine.finalLap();
             }
             np.lastSeg = info.seg;
           }
@@ -470,15 +490,15 @@ export default function RacingGame() {
 
         // 衝突判定
         if ((gamePhaseRef.current === 'race' || demo) && players.length >= 2) {
-          const col = Logic.handleCollision(players[0], players[1]);
+          const col = handleCollision(players[0], players[1], GAME.COLLISION_DIST);
           if (col) {
-            if (!demo) SoundEngine.collision();
-            players[0] = col.p1;
-            players[1] = col.p2;
+            if (!demo) soundEngine.collision();
+            players[0] = col.player1;
+            players[1] = col.player2;
             sparks.push(
-              Entity.spark(col.pt.x, col.pt.y, Math.atan2(players[1].y - players[0].y, players[1].x - players[0].x), '#fff')
+              createSpark(col.contactPoint.x, col.contactPoint.y, Math.atan2(players[1].y - players[0].y, players[1].x - players[0].x), '#fff')
             );
-            addParts(col.pt.x, col.pt.y);
+            addParts(col.contactPoint.x, col.contactPoint.y);
           }
         }
       }
@@ -508,7 +528,7 @@ export default function RacingGame() {
         }
         if (pendingDraftQueue.length > 0) {
           const next = pendingDraftQueue.shift()!;
-          startDraft(next.lap, next.playerIndex);
+          beginDraft(next.lap, next.playerIndex);
           return;
         }
       }
@@ -536,7 +556,7 @@ export default function RacingGame() {
           winnerName: winName,
           winnerColor: players.find(p => p.name === winName)?.color || '#fff',
           times: { p1: p1Time, p2: p2Time },
-          fastest: Utils.min(allLapTimes),
+          fastest: min(allLapTimes),
           lapTimes: winner ? [...winner.lapTimes] : [...players[0].lapTimes],
         });
 
@@ -561,24 +581,24 @@ export default function RacingGame() {
       ctx.save();
       ctx.translate(sx, sy);
 
-      Render.background(ctx, cur);
-      renderDecos(ctx, decos, cur.deco);
-      Render.track(ctx, pts);
+      drawBackground(ctx, cur);
+      drawDecos(ctx, decos, cur.deco);
+      drawTrack(ctx, pts);
 
       const courseVisual = getCourseEffect(cur.deco).visualEffect;
-      if (courseVisual !== 'none') Render.courseEffect(ctx, courseVisual, Date.now());
-      Render.startLine(ctx, sl);
-      Render.checkpoints(ctx, cpCoords);
-      Render.particles(ctx, particles, sparks);
+      if (courseVisual !== 'none') drawCourseEffect(ctx, courseVisual, Date.now());
+      drawStartLine(ctx, sl);
+      drawCheckpoints(ctx, cpCoords);
+      drawParticles(ctx, particles, sparks);
 
-      players.slice().sort((a, b) => a.y - b.y).forEach(p => Render.kart(ctx, p));
+      players.slice().sort((a, b) => a.y - b.y).forEach(p => drawKart(ctx, p));
 
       // カウントダウン
       if (gamePhaseRef.current === 'countdown' && !demo) {
         const el = Date.now() - cdStart;
-        const count = Math.ceil((Config.timing.countdown - el) / 1000);
+        const count = Math.ceil((RACE_TIMING.COUNTDOWN - el) / 1000);
         if (count !== lastCd && count > 0 && count <= 3) {
-          SoundEngine.countdown();
+          soundEngine.countdown();
           lastCd = count;
         }
         drawCountdown(ctx, el, width, height);
@@ -599,19 +619,19 @@ export default function RacingGame() {
         const pi = draftSt.currentPlayer;
         const hand = decks[pi].hand;
         const animProgress = Math.min(1, (Date.now() - draftSt.animStart) / 800);
-        Render.draftUI(ctx, hand, draftSt.selectedIndex, draftSt.timer, 15, players[pi].name, draftSt.completedLap, draftSt.confirmed, animProgress);
+        drawDraftUI(ctx, hand, draftSt.selectedIndex, draftSt.timer, 15, players[pi].name, draftSt.completedLap, draftSt.confirmed, animProgress);
       }
 
       if (gamePhaseRef.current === 'result') {
-        Render.confetti(ctx, confetti);
-        Render.fireworks(ctx, Date.now());
+        drawConfetti(ctx, confetti);
+        drawFireworks(ctx, Date.now());
       }
 
       // HUD
       if (gamePhaseRef.current === 'race' || gamePhaseRef.current === 'draft' || demo) {
         drawHUD(ctx, players, cur.name, maxLaps, raceStart);
 
-        if (lapAnn && Date.now() - lapAnnT < Config.timing.lapAnnounce) {
+        if (lapAnn && Date.now() - lapAnnT < RACE_TIMING.LAP_ANNOUNCE) {
           ctx.fillStyle = '#ffeb3b';
           ctx.font = 'bold 60px Arial';
           ctx.textAlign = 'center';
@@ -623,7 +643,7 @@ export default function RacingGame() {
       // ハイライト通知バナー
       if (gamePhaseRef.current === 'race' || gamePhaseRef.current === 'draft') {
         hlNotifications.forEach((notif, index) => {
-          Render.highlightBanner(ctx, notif, HIGHLIGHT_COLORS, index);
+          drawHighlightBanner(ctx, notif, HIGHLIGHT_COLORS, index);
         });
       }
 
@@ -644,7 +664,7 @@ export default function RacingGame() {
     };
 
     if (state === 'result') {
-      for (let i = 0; i < Config.game.confettiCount; i++) confetti.push(Entity.confetti());
+      for (let i = 0; i < RENDER.confettiCount; i++) confetti.push(createConfetti());
     }
 
     try {
@@ -654,8 +674,8 @@ export default function RacingGame() {
     }
     return () => {
       isRunning = false;
-      SoundEngine.stopEngine();
-      SoundEngine.cleanup();
+      soundEngine.stopEngine();
+      soundEngine.cleanup();
     };
     // campaignActive: キャンペーンから戻ると Canvas が再マウントされるため、
     // この effect を再実行して新ノードに内部解像度を設定しゲームループを張り直す
@@ -683,7 +703,7 @@ export default function RacingGame() {
   };
 
   const bestTimeStr = bests[`c${course}-l${laps}`]
-    ? Utils.formatTime(bests[`c${course}-l${laps}`])
+    ? formatTime(bests[`c${course}-l${laps}`])
     : '--:--.-';
 
   if (campaignActive) {
@@ -695,7 +715,7 @@ export default function RacingGame() {
       <GameContainer>
         <div style={{ textAlign: 'center' }}>
           <Title>Racing Game</Title>
-          <SubTitle>{Courses[Utils.clamp(course, 0, Courses.length - 1)]?.name || ''}</SubTitle>
+          <SubTitle>{COURSES[clamp(course, 0, COURSES.length - 1)]?.name || ''}</SubTitle>
           <div style={{ color: '#fbbf24', fontSize: '1rem', marginTop: '0.5rem' }}>
             Best: {bestTimeStr}
           </div>
@@ -759,7 +779,7 @@ export default function RacingGame() {
         </MobileControls>
 
         <div style={{ marginTop: '1rem', textAlign: 'center' }}>
-          <VolumeCtrl vol={vol} setVol={setVol} muted={muted} setMuted={setMuted} />
+          <VolumeControl vol={vol} setVol={setVol} muted={muted} setMuted={setMuted} />
           <p style={{ color: '#9ca3af', fontSize: '0.75rem', marginTop: '0.5rem' }}>
             P1:A/D{mode !== 'solo' ? ' P2:←/→' : ''} ドリフト:{mode === '2p' ? 'Shift' : 'Space'}+左右 P:ポーズ ESC:終了
           </p>

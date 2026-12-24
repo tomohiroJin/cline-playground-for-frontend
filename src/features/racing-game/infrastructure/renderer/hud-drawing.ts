@@ -1,9 +1,9 @@
 // ゲームループ内の描画ロジック（HUD/カウントダウン/通知）
 
-import type { Player } from '../../types';
-import { Config } from '../../constants';
-import { Utils } from '../../utils';
-import { Render } from './canvas-drawing';
+import type { Player } from '../../domain/player/types';
+import { RACE_TIMING } from '../../domain/race/constants';
+import { formatTime } from '../../domain/shared/math-utils';
+import { drawHeatGauge, drawDriftIndicator } from './canvas-drawing';
 
 /** HUD描画（コース名、ラップ表示、HEATゲージ、ドリフトインジケータ、ラップタイム） */
 export const drawHUD = (
@@ -25,21 +25,21 @@ export const drawHUD = (
     ctx.fillText(`${p.name}: LAP ${Math.min(p.lap, maxLaps)}/${maxLaps}`, 20, y);
 
     // HEAT ゲージ
-    Render.heatGauge(ctx, p.heat, 250, y + 2);
+    drawHeatGauge(ctx, p.heat, 250, y + 2);
 
     // ドリフトインジケータ
-    Render.driftIndicator(ctx, p);
+    drawDriftIndicator(ctx, p);
 
     // ラップタイム表示
     if (raceStart > 0) {
       ctx.font = '14px Arial';
       ctx.fillStyle = '#ccc';
       const currentLapTime = Date.now() - p.lapStart;
-      ctx.fillText(`⏱ ${Utils.formatTime(currentLapTime)}`, 20, y + 24);
+      ctx.fillText(`⏱ ${formatTime(currentLapTime)}`, 20, y + 24);
       if (p.lapTimes.length > 0) {
         const lastLap = p.lapTimes[p.lapTimes.length - 1];
         ctx.fillStyle = '#999';
-        ctx.fillText(`前: ${Utils.formatTime(lastLap)}`, 150, y + 24);
+        ctx.fillText(`前: ${formatTime(lastLap)}`, 150, y + 24);
       }
       ctx.font = 'bold 20px Arial';
     }
@@ -55,7 +55,7 @@ export const drawCountdown = (
 ): void => {
   // COUNTDOWN=3500ms だと開始直後に ceil で「4」が一瞬出るため、3 にクランプして
   // 「3, 2, 1」に揃える。
-  const count = Math.min(3, Math.ceil((Config.timing.countdown - elapsed) / 1000));
+  const count = Math.min(3, Math.ceil((RACE_TIMING.COUNTDOWN - elapsed) / 1000));
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = '#fff';
@@ -63,7 +63,7 @@ export const drawCountdown = (
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  if (elapsed < Config.timing.countdown) {
+  if (elapsed < RACE_TIMING.COUNTDOWN) {
     ctx.fillText(String(count), width / 2, height / 2);
   }
 };

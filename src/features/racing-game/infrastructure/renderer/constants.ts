@@ -14,10 +14,8 @@ export const COLORS = Object.freeze({
 
 export const RENDER = Object.freeze({
   startLine: { width: 12, squares: 6 },
-  sparkThreshold: 1.5,
   particleCount: 8,
   decoCount: 35,
   confettiCount: 100,
   maxParticles: 200,
-  maxSparks: 100,
 });

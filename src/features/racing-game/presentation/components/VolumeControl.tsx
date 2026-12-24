@@ -1,10 +1,10 @@
 // Racing Game 音量調節UIコンポーネント
 
 import React, { memo } from 'react';
-import { SoundEngine } from '../../infrastructure/audio/sound-engine';
+import { soundEngine } from '../../infrastructure/audio/sound-engine';
 import { ControlGroup, Button } from '../RacingGamePage.styles';
 
-export const VolumeCtrl = memo(function VolumeCtrl({
+export const VolumeControl = memo(function VolumeControl({
   vol,
   setVol,
   muted,
@@ -17,7 +17,7 @@ export const VolumeCtrl = memo(function VolumeCtrl({
 }) {
   return (
     <ControlGroup>
-      <Button onClick={() => setMuted(SoundEngine.toggleMute())}>
+      <Button onClick={() => setMuted(soundEngine.toggleMute())}>
         {muted ? '🔇' : vol > 0.5 ? '🔊' : vol > 0 ? '🔉' : '🔈'}
       </Button>
       <input
@@ -29,7 +29,7 @@ export const VolumeCtrl = memo(function VolumeCtrl({
         onChange={e => {
           const v = +e.target.value;
           setVol(v);
-          SoundEngine.setVolume(v);
+          soundEngine.setVolume(v);
         }}
         style={{
           width: '80px',

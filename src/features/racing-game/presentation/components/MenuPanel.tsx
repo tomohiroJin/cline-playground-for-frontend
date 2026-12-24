@@ -11,7 +11,9 @@ import {
   Btn,
   ColorBtn,
 } from '../RacingGamePage.styles';
-import { Colors, Options, Courses } from '../../constants';
+import { COLORS } from '../../infrastructure/renderer/constants';
+import { OPTIONS } from '../constants';
+import { COURSES } from '../../domain/track/course';
 
 export interface MenuPanelProps {
   mode: string;
@@ -77,7 +79,7 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
     {mode === 'cpu' && (
       <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
         <Label style={{ fontSize: '0.8rem' }}>CPU Level</Label>
-        {Options.cpu.map((c, i) => (
+        {OPTIONS.cpu.map((c, i) => (
           <Btn key={i} $sel={cpu === i} onClick={() => setCpu(i)} $color="#f97316">
             {c.label.split(' ')[0]}
           </Btn>
@@ -88,7 +90,7 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
     <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
       <Label style={{ fontSize: '0.8rem' }}>P1 Color</Label>
       <div style={{ display: 'flex', gap: '4px' }}>
-        {Colors.car.map((c, i) => (
+        {COLORS.car.map((c, i) => (
           <ColorBtn
             key={i}
             $color={c}
@@ -104,7 +106,7 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
       <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
         <Label style={{ fontSize: '0.8rem' }}>{mode === 'cpu' ? 'CPU' : 'P2'} Color</Label>
         <div style={{ display: 'flex', gap: '4px' }}>
-          {Colors.car.map((c, i) => (
+          {COLORS.car.map((c, i) => (
             <ColorBtn
               key={i}
               $color={c}
@@ -126,7 +128,7 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
       }}
     >
       <Label style={{ fontSize: '0.8rem' }}>Course</Label>
-      {Courses.map((c, i) => (
+      {COURSES.map((c, i) => (
         <Button
           key={i}
           $active={course === i}
@@ -146,7 +148,7 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
 
     <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
       <Label style={{ fontSize: '0.8rem' }}>Speed</Label>
-      {Options.speed.map((s, i) => (
+      {OPTIONS.speed.map((s, i) => (
         <Btn key={i} $sel={speed === i} onClick={() => setSpeed(i)} $color="#3b82f6">
           {s.label.split(' ')[0]}
         </Btn>
@@ -155,7 +157,7 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
 
     <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
       <Label style={{ fontSize: '0.8rem' }}>Laps</Label>
-      {Options.laps.map(l => (
+      {OPTIONS.laps.map(l => (
         <Btn key={l} $sel={laps === l} onClick={() => setLaps(l)} $color="#ec4899">
           {l}周
         </Btn>

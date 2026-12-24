@@ -1,12 +1,12 @@
-// Racing Game サウンドエンジン
+// 効果音とエンジン音の生成（Web Audio）
 
-import { Config } from '../../constants';
-import { Utils } from '../../utils';
+import { AUDIO } from './constants';
+import { clamp } from '../../domain/shared/math-utils';
 
-export const SoundEngine = (() => {
+export const soundEngine = (() => {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
-  let volume = Config.audio.defaultVolume;
+  let volume = AUDIO.defaultVolume;
   let muted = false;
   let engineOsc: OscillatorNode | null = null;
   let engineGain: GainNode | null = null;
@@ -39,8 +39,8 @@ export const SoundEngine = (() => {
       const o = c.createOscillator();
       const g = c.createGain();
       o.type = type;
-      o.frequency.value = Utils.clamp(freq, 20, 20000);
-      g.gain.value = Utils.clamp(volume * vol, 0, 1);
+      o.frequency.value = clamp(freq, 20, 20000);
+      g.gain.value = clamp(volume * vol, 0, 1);
       g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
       o.connect(g);
       g!.connect(master!);
@@ -83,7 +83,7 @@ export const SoundEngine = (() => {
       f.type = 'lowpass';
       f.frequency.value = 500;
       src.buffer = buf;
-      g.gain.value = Utils.clamp(volume * vol, 0, 1);
+      g.gain.value = clamp(volume * vol, 0, 1);
       g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
       src.connect(f);
       f.connect(g);
@@ -92,17 +92,13 @@ export const SoundEngine = (() => {
     } catch {}
   };
 
-  const F = Config.audio.freq;
+  const F = AUDIO.freq;
 
   return {
     collision: () => {
       tone(F.collision[0], 0.1, 'sawtooth', 0.4);
       setTimeout(() => tone(F.collision[1], 0.15, 'sawtooth', 0.3), 50);
       noise(0.15, 0.2);
-    },
-    wall: () => {
-      tone(F.wall[0], 0.08, 'square', 0.3);
-      noise(0.1, 0.15);
     },
     lap: () => sequence(F.lap, 0.12, 'sine', 0.5),
     finalLap: () => {
@@ -157,8 +153,8 @@ export const SoundEngine = (() => {
 
     updateEngine: (spd: number) => {
       if (engineOsc && engineGain) {
-        engineOsc.frequency.value = F.engine[0] + Utils.clamp(spd, 0, 2) * 60;
-        engineGain.gain.value = volume * (0.05 + Utils.clamp(spd, 0, 2) * 0.05);
+        engineOsc.frequency.value = F.engine[0] + clamp(spd, 0, 2) * 60;
+        engineGain.gain.value = volume * (0.05 + clamp(spd, 0, 2) * 0.05);
       }
     },
 
@@ -171,18 +167,16 @@ export const SoundEngine = (() => {
     },
 
     setVolume: (v: number) => {
-      volume = Utils.clamp(v, Config.audio.minVolume, Config.audio.maxVolume);
+      volume = clamp(v, AUDIO.minVolume, AUDIO.maxVolume);
       if (master) master.gain.value = muted ? 0 : volume;
       if (engineGain) engineGain.gain.value = volume * 0.08;
     },
 
-    getVolume: () => volume,
     toggleMute: () => {
       muted = !muted;
       if (master) master.gain.value = muted ? 0 : volume;
       return muted;
     },
-    isMuted: () => muted,
 
     cleanup: () => {
       pendingTimeouts.forEach(id => clearTimeout(id));

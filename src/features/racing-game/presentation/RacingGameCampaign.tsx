@@ -7,7 +7,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PageContainer, GameContainer, Title, CanvasContainer, Canvas,
 } from './RacingGamePage.styles';
-import { Config, Colors, Courses } from '../constants';
+import { CANVAS, COLORS } from '../infrastructure/renderer/constants';
+import { COURSES } from '../domain/track/course';
 import { useInput } from './hooks/use-input';
 import { useCampaignSession } from './hooks/use-campaign-session';
 import { useCampaignGameLoop } from './hooks/use-campaign-game-loop';
@@ -92,7 +93,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
     const ctx = canvasRef.current.getContext('2d');
     if (!ctx) return;
 
-    const { width, height } = Config.canvas;
+    const { WIDTH: width, HEIGHT: height } = CANVAS;
     canvasRef.current.width = width;
     canvasRef.current.height = height;
 
@@ -103,7 +104,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
       baseSpeed: CAMPAIGN_BASE_SPEED,
     });
     const courseIdx = raceConfig.courseIndex;
-    const cur = Courses[courseIdx];
+    const cur = COURSES[courseIdx];
 
     setOrchConfig({
       renderer: createCanvasRenderer(ctx, width, height),
@@ -112,7 +113,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
       input: createKeyboardAdapter(keys, touch, 'solo'),
       raceConfig,
       course: cur,
-      playerColors: [Colors.car[0], Colors.car[1]],
+      playerColors: [COLORS.car[0], COLORS.car[1]],
       playerNames: ['P1', '—'],
     });
   }, [session.phase, session.currentStage, session.livesRemaining, keys, touch, showingIntro]);

@@ -1,9 +1,8 @@
 // DraftProcessor のテスト
 
-import { startDraft, updateDraftTimer, moveCursor, confirmSelection } from './draft-processor';
-import type { DraftProcessorState } from './draft-processor';
-import { createDeck, drawCards } from '../domain/card/deck';
-import { createTestPlayer } from '../__tests__/helpers/test-factories';
+import { startDraft, updateDraftTimer, moveCursor, applyDraftResults } from './draft-processor';
+import { createDeck, selectCard } from '../domain/card/deck';
+import { createTestCard, createTestDeck, createTestPlayer } from '../__tests__/helpers/test-factories';
 
 describe('DraftProcessor', () => {
   describe('startDraft', () => {
@@ -50,23 +49,21 @@ describe('DraftProcessor', () => {
     });
   });
 
-  describe('confirmSelection', () => {
-    it('選択したカードがデッキに反映される', () => {
-      // Arrange
-      const state: DraftProcessorState = {
-        active: true, currentPlayer: 0, triggerPlayer: 0,
-        selectedIndex: 0, confirmed: false, timer: 10,
-        lastTick: 0, animStart: 0, completedLap: 1, pendingResume: false,
-      };
-      const deck = drawCards(createDeck(), 3);
+  describe('applyDraftResults', () => {
+    it('選んだカードの効果が、対象のプレイヤーだけに反映される', () => {
+      // Arrange: シールドを1枚選んだデッキ
+      const shield = createTestCard({ id: 'DEF_02', effect: { shieldCount: 1 } });
+      const deck = selectCard(createTestDeck({ hand: [shield] }), 'DEF_02');
       const players = [createTestPlayer(), createTestPlayer({ isCpu: true, name: 'CPU' })];
 
       // Act
-      const result = confirmSelection(state, [deck, createDeck()], players);
+      const [p1, cpu] = applyDraftResults(players, [deck, createDeck()], 0);
 
       // Assert
-      expect(result.state.confirmed).toBe(true);
-      expect(result.decks[0].history).toHaveLength(1);
+      expect(deck.history).toHaveLength(1);
+      expect(p1.activeCards).toEqual([{ shieldCount: 1 }]);
+      expect(p1.shieldCount).toBe(players[0].shieldCount + 1);
+      expect(cpu).toBe(players[1]);
     });
   });
 });

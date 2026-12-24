@@ -1,30 +1,30 @@
-// AudioPort の Web Audio API 実装（既存 SoundEngine のアダプター）
+// AudioPort の Web Audio API 実装（soundEngine のアダプター）
 
 import type { AudioPort, SfxType, WallStage } from '../../application/ports/audio-port';
-import { SoundEngine } from './sound-engine';
+import { soundEngine } from './sound-engine';
 
-/** SfxType → SoundEngine メソッドのマッピング */
+/** SfxType → soundEngine メソッドのマッピング */
 const SFX_MAP: Record<SfxType, () => void> = {
-  collision: () => SoundEngine.collision(),
-  lap: () => SoundEngine.lap(),
-  countdown: () => SoundEngine.countdown(),
-  go: () => SoundEngine.go(),
-  finish: () => SoundEngine.finish(),
-  finalLap: () => SoundEngine.finalLap(),
-  checkpoint: () => SoundEngine.checkpoint(),
-  driftStart: () => SoundEngine.driftStart(),
-  driftBoost: () => SoundEngine.driftBoost(),
-  heatMax: () => SoundEngine.heatMax(),
-  heatBoost: () => SoundEngine.heatBoost(),
-  cardSelect: () => {}, // 旧コードにはカード選択音がないため no-op
+  collision: () => soundEngine.collision(),
+  lap: () => soundEngine.lap(),
+  countdown: () => soundEngine.countdown(),
+  go: () => soundEngine.go(),
+  finish: () => soundEngine.finish(),
+  finalLap: () => soundEngine.finalLap(),
+  checkpoint: () => soundEngine.checkpoint(),
+  driftStart: () => soundEngine.driftStart(),
+  driftBoost: () => soundEngine.driftBoost(),
+  heatMax: () => soundEngine.heatMax(),
+  heatBoost: () => soundEngine.heatBoost(),
+  cardSelect: () => {}, // カード選択音は用意していない
 };
 
-/** 既存 SoundEngine を AudioPort として公開するアダプター */
+/** soundEngine を AudioPort として公開するアダプター */
 export const createWebAudioEngine = (): AudioPort => ({
-  startEngine: () => SoundEngine.startEngine(),
-  updateEngine: (speed: number) => SoundEngine.updateEngine(speed),
-  stopEngine: () => SoundEngine.stopEngine(),
+  startEngine: () => soundEngine.startEngine(),
+  updateEngine: (speed: number) => soundEngine.updateEngine(speed),
+  stopEngine: () => soundEngine.stopEngine(),
   playSfx: (type: SfxType) => SFX_MAP[type](),
-  playWallHit: (stage: WallStage) => SoundEngine.wallStaged(stage),
-  cleanup: () => SoundEngine.cleanup(),
+  playWallHit: (stage: WallStage) => soundEngine.wallStaged(stage),
+  cleanup: () => soundEngine.cleanup(),
 });

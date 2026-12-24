@@ -5,7 +5,7 @@ import type { Point } from '../../domain/shared/types';
 import type { Course } from '../../domain/track/types';
 import type { Card } from '../../domain/card/types';
 import type { HighlightEvent } from '../../domain/highlight/types';
-import type { Particle, Spark, Confetti } from '../../types';
+import type { Particle, Spark, Confetti } from '../../domain/effect/types';
 
 export interface RendererPort {
   /** 背景描画 */

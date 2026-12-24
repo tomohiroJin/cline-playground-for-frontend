@@ -9,9 +9,9 @@ import {
   ResultRow,
   ActionButton,
 } from '../RacingGamePage.styles';
-import { Utils } from '../../utils';
+import type { HighlightType } from '../../domain/highlight/types';
+import { formatTime } from '../../domain/shared/math-utils';
 import { HIGHLIGHT_LABELS } from '../highlight-display';
-import type { HighlightType } from '../../types';
 
 export interface ResultPanelProps {
   mode: string;
@@ -46,10 +46,10 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
     )}
     <ResultCard>
       <ResultRow>
-        <span>Total Time:</span> <span>{Utils.formatTime(results.times.p1)}</span>
+        <span>Total Time:</span> <span>{formatTime(results.times.p1)}</span>
       </ResultRow>
       <ResultRow>
-        <span>Fastest Lap:</span> <span>{Utils.formatTime(results.fastest)}</span>
+        <span>Fastest Lap:</span> <span>{formatTime(results.fastest)}</span>
       </ResultRow>
     </ResultCard>
 
@@ -64,7 +64,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
             <ResultRow key={i}>
               <span>{isFastest ? '★ ' : ''}Lap {i + 1}:</span>
               <span style={isFastest ? { color: '#fbbf24', fontWeight: 'bold' } : {}}>
-                {Utils.formatTime(lt)}
+                {formatTime(lt)}
               </span>
             </ResultRow>
           );
@@ -94,7 +94,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
     </div>
     <div style={{ display: 'flex', justifyContent: 'center' }}>
       <ShareButton
-        text={`Racing Gameで${Utils.formatTime(results.times.p1)}のタイムを出しました！`}
+        text={`Racing Gameで${formatTime(results.times.p1)}のタイムを出しました！`}
         hashtags={['RacingGame', 'GamePlatform']}
       />
     </div>

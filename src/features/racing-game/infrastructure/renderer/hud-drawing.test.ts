@@ -1,11 +1,11 @@
-// game-draw.ts のカウントダウン/GO! 描画テスト。
+// hud-drawing.ts のカウントダウン/GO! 描画テスト。
 //
 // フィードバック「スタート時にカウントダウンが無く突然始まる」対応で、
 // キャンペーンの canvas-renderer から呼ばれる drawCountdown / drawGo の
 // 描画内容（特にカウント値のクランプ）を保証する。
 
 import { drawCountdown, drawGo } from './hud-drawing';
-import { Config } from '../../constants';
+import { RACE_TIMING } from '../../domain/race/constants';
 
 /** fillText の呼び出し引数だけを記録する軽量モック ctx */
 const createMockCtx = () => {
@@ -25,7 +25,7 @@ const createMockCtx = () => {
 
 const WIDTH = 900;
 const HEIGHT = 700;
-const COUNTDOWN = Config.timing.countdown; // 3500ms
+const COUNTDOWN = RACE_TIMING.COUNTDOWN; // 3500ms
 
 describe('drawCountdown', () => {
   it('開始直後（elapsed=0）は "4" ではなく "3" を表示する（クランプ）', () => {
