@@ -1,6 +1,7 @@
 /**
  * 依存の規則と、入口から届かないファイルの検査
  */
+import { CARD_IMAGE_EXTENSIONS } from '../card-image';
 import { isTestFile, SOURCE_FILE_PATTERN, type ImportEdge, type ImportGraph } from './import-graph';
 
 export type RuleId =
@@ -30,7 +31,9 @@ type EdgeRule = (edge: ImportEdge, from: Location, to: Location) => boolean;
 const ENTRY_FILE = 'index.tsx';
 const REGISTRY_FILE = 'games.ts';
 const MANIFEST_PATTERN = /^features\/[^/]+\/manifest\.ts$/;
-const CARD_IMAGE_PATTERN = /^features\/[^/]+\/assets\/.+\.(webp|png|jpe?g|svg)$/;
+const CARD_IMAGE_PATTERN = new RegExp(
+  `^features/[^/]+/assets/.+\\.(${CARD_IMAGE_EXTENSIONS.join('|')})$`
+);
 
 const LAYERS: readonly string[] = ['domain', 'application', 'infrastructure', 'presentation'];
 const INNER_LAYERS: readonly string[] = ['domain', 'application'];
