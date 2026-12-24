@@ -2,8 +2,8 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import type { GameState, Item } from '../../types';
-import { CONTENT } from '../../constants';
+import type { GameState, Item } from '../../domain/types';
+import { CONTENT } from '../../domain/content';
 
 /** アイテムタイプごとの固有形状。色だけでは種類が判別できないという実機FBへの対応 */
 function ItemGeometry({ type }: { type: Item['type'] }) {

@@ -1,4 +1,4 @@
-import { MazeService } from '../../maze-service';
+import { mazeService } from './maze-service';
 
 /** ノックバックの判定刻み（この間隔で歩けるか確認しながら押し戻す） */
 const KNOCKBACK_STEP = 0.1;
@@ -31,7 +31,7 @@ export const resolveKnockback = (
   for (let t = KNOCKBACK_STEP; t <= distance + 1e-9; t += KNOCKBACK_STEP) {
     const nx = fromX + ux * t;
     const ny = fromY + uy * t;
-    if (!MazeService.isWalkable(maze, nx, ny)) break;
+    if (!mazeService.isWalkable(maze, nx, ny)) break;
     best = { x: nx, y: ny };
   }
   return best;

@@ -2,7 +2,7 @@
  * 衝突判定サービス
  * プレイヤーとアイテム・出口・敵の衝突を判定する純粋関数群
  */
-import { distance } from '../../utils';
+import { distance } from '../../../../shared/utils/math-utils';
 import { GAME_BALANCE } from '../constants';
 
 const { ITEM_PICKUP_DISTANCE, EXIT_DISTANCE, ENEMY_COLLISION_DISTANCE } = GAME_BALANCE.collision;

@@ -2,7 +2,7 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import type { GameState } from '../../types';
+import type { GameState } from '../../domain/types';
 import { GAME_BALANCE } from '../../domain/constants';
 
 const THROW_HEIGHT = 0.9;
