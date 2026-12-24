@@ -3,7 +3,7 @@
 import React from 'react';
 import type { PowerType } from '../types';
 import { POWER_TYPES } from '../constants';
-import { CellWrapper } from '../../../pages/FallingShooterPage.styles';
+import { CellWrapper } from '../presentation/FalldownShooterPage.styles';
 
 interface CellProps {
   x: number;

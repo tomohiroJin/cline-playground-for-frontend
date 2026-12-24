@@ -153,7 +153,7 @@ src/features/racing-game/
   index.ts                # barrel export
   types.ts / constants.ts / entities.ts / game-logic.ts /
   renderer.ts / audio.ts / track.ts / utils.ts 等   # 旧フラット構成（後方互換で残存）
-src/pages/RacingGamePage.tsx  # ページコンポーネント（薄いラッパー）
+src/features/racing-game/presentation/RacingGamePage.tsx  # ページコンポーネント（薄いラッパー）
 ```
 
 ### 状態管理

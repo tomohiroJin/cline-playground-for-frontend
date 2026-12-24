@@ -2,8 +2,8 @@
 // Deep Sea Interceptor - ページラッパー
 // ============================================================================
 
-import { DeepSeaInterceptorGame } from '../features/deep-sea-interceptor';
+import { DeepSeaInterceptorGame } from '..';
 
-export default function DeepSeaShooterPage() {
+export default function DeepSeaInterceptorPage() {
   return <DeepSeaInterceptorGame />;
 }

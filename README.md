@@ -77,14 +77,14 @@ npm run test:coverage
 
 ```text
 src/
-  ├── assets/                    # ゲームで使う画像・動画（カード画像は features/<id>/assets/）
+  ├── assets/                    # サイト共通の画像（ゲームの画像は features/<id>/assets/）
   ├── components/                # サイト共通の画面部品
   │   ├── atoms/
   │   ├── molecules/
   │   └── organisms/
   ├── features/                  # ゲームごとのモジュール（manifest.ts・カード画像・実装）
   ├── hooks/                     # サイト共通のフック（SEO など）
-  ├── pages/                     # 一覧・情報ページ（移行前のゲームページも残る）
+  ├── pages/                     # 一覧・情報ページ
   ├── shared/                    # ゲームも使う共通コード
   ├── styles/                    # GlobalStyle など共通スタイル
   ├── utils/                     # サイト共通のユーティリティ
@@ -101,7 +101,7 @@ src/
 
 #### 追加
 
-1. `src/features/<id>/` に Clean Architecture 層と `manifest.ts`・`assets/card.webp` を置く。ページも `src/features/<id>/presentation/` に置き、`manifest.ts` の `loadPage` から `() => import('./presentation/<ページ名>')` で読む（`src/pages/` には置かない）
+1. `src/features/<id>/` に Clean Architecture 層と `manifest.ts`・`assets/card.webp` を置く。ページも `src/features/<id>/presentation/` に置き、`manifest.ts` の `loadPage` から `() => import('./presentation/<ページ名>')` で読む
 2. `src/games.ts` に import と配列の行を足す
 3. `npm run generate:site` を実行する（`public/` の `sitemap.xml`・`llms.txt`・`index.html`・`manifest.json` を登録表から更新する。ずれは `npm run check:site` で検出でき、CI でも確認する）。この README のゲーム一覧の行は手で足す（詳細は `src/features/<id>/README.md`）
 4. テストを先に書いて実装する（TDD）
@@ -122,7 +122,7 @@ src/
 1. `src/games.ts` の import と配列の行を消す
 2. `npm run generate:site` を実行し、この README のゲーム一覧の行を消す
 3. `src/features/<id>/` を消す
-4. `src/pages/` に残っているページ（とそのテスト・スタイル）と `e2e/<id>/` を消す
+4. `e2e/<id>/` を消す
 5. `npm run check:architecture -- --prune` で、消したゲームの行を例外表から消す。このゲームだけが使っていた共通のファイルは「例外表に無い違反」の `unreachable` に出るので、消す
 6. `git grep -nE '<id>|<パス>|<題名>' -- src public e2e scripts '*.js' '*.json' ':!docs'` で残りを探して消し（下の表も確認。コメント内の例は残してよい）、`npm run check:site`・`npm run check:architecture`・`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage`・`npm run test:scripts` を通す
 
@@ -134,9 +134,9 @@ src/
 | `air-hockey` | `e2e/air-hockey-*.spec.ts`（スナップショット含む）・`e2e/s6-8-smoke.spec.ts`、`public/assets/`、`scripts/air-hockey/`・`scripts/__tests__/audit-portrait-fringe.test.ts`、`package.json` の `audit:portrait`・`test:e2e:perf`、`src/hooks/` の `useFullScreenRoute` のテスト |
 | `racing-game` | `src/setupTests.ts` の import と呼び出し |
 | `labyrinth-of-shadows` | `useFullScreenRoute` のテスト |
-| `ipne` | `src/assets/images/ipne_*`・`src/assets/videos/ipne_*`、`useDocumentTitle`・`useFullScreenRoute` のテスト |
-| `agile-quiz-sugoroku` | `src/assets/images/aqs_*`、`e2e/helpers/aqs-helper.ts` |
-| `labyrinth-echo` | `src/assets/images/le_*`、`package.json` の `sim:labyrinth-echo`、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
+| `ipne` | `useDocumentTitle`・`useFullScreenRoute` のテスト |
+| `agile-quiz-sugoroku` | `e2e/helpers/aqs-helper.ts` |
+| `labyrinth-echo` | `package.json` の `sim:labyrinth-echo`、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
 | `risk-lcd` | `jest.config.js` の `coverageThreshold`、`useFullScreenRoute` のテスト |
 | `keys-and-arms` | `src/App.keys-and-arms-route.test.tsx`、`GameListPage` のテスト |
 | `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |

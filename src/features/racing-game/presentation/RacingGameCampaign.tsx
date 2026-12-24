@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PageContainer, GameContainer, Title, CanvasContainer, Canvas,
-} from '../../../pages/RacingGamePage.styles';
+} from './RacingGamePage.styles';
 import { Config, Colors, Courses } from '../constants';
 import { useInput } from '../hooks';
 import { useCampaignSession } from './hooks/useCampaignSession';

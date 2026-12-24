@@ -17,7 +17,7 @@ import {
   ResultVideo,
   NewBestBadge,
   VideoPlayButton,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import { RatingValue } from '../../types';
 import {
   getEpilogueText,

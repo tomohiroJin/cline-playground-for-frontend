@@ -16,7 +16,7 @@ import {
   ResultVideo,
   NewBestBadge,
   VideoPlayButton,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import { RatingValue } from '../../types';
 import { getRatingColor } from '../../domain/services/endingService';
 import { getEndingImage, getEndingVideo } from '../services/endingAssetProvider';

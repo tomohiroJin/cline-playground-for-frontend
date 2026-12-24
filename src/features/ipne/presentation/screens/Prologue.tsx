@@ -7,11 +7,11 @@ import {
   Overlay,
   StoryText,
   SkipButton,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import { getPrologueStory } from '../../domain/config/story';
 import { getStoryImage } from '../services/storyImages';
-import prologueBg from '../../../../assets/images/ipne_prologue_bg.webp';
-import prologueBgMobile from '../../../../assets/images/ipne_prologue_bg_mobile.webp';
+import prologueBg from '../../assets/images/ipne_prologue_bg.webp';
+import prologueBgMobile from '../../assets/images/ipne_prologue_bg_mobile.webp';
 
 const PROLOGUE_AUTO_ADVANCE_MS = 2000;
 const PROLOGUE_SLIDE_ADVANCE_MS = 3000;

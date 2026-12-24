@@ -5,13 +5,13 @@
 import { Rating, RatingValue } from '../../types';
 
 // エンディング画像をimportで読み込み（Webpackでバンドルされる）
-import endingImageS from '../../../../assets/images/ipne_ending_s.webp';
-import endingImageA from '../../../../assets/images/ipne_ending_a.webp';
-import endingImageB from '../../../../assets/images/ipne_ending_b.webp';
-import endingImageC from '../../../../assets/images/ipne_ending_c.webp';
-import endingImageD from '../../../../assets/images/ipne_ending_d.webp';
-import gameOverImage from '../../../../assets/images/ipne_game_over.webp';
-import endingVideoS from '../../../../assets/videos/ipne_ending_s.mp4';
+import endingImageS from '../../assets/images/ipne_ending_s.webp';
+import endingImageA from '../../assets/images/ipne_ending_a.webp';
+import endingImageB from '../../assets/images/ipne_ending_b.webp';
+import endingImageC from '../../assets/images/ipne_ending_c.webp';
+import endingImageD from '../../assets/images/ipne_ending_d.webp';
+import gameOverImage from '../../assets/images/ipne_game_over.webp';
+import endingVideoS from '../../assets/videos/ipne_ending_s.mp4';
 
 // エンディング画像パス（importでWebpackにバンドルされる）
 const ENDING_IMAGES: Record<RatingValue, string> = {

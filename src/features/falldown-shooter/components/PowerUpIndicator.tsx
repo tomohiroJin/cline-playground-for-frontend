@@ -3,7 +3,7 @@
 import React from 'react';
 import type { Powers, PowerType } from '../types';
 import { POWER_TYPES } from '../constants';
-import { PowerIndicator, PowerBadge } from '../../../pages/FallingShooterPage.styles';
+import { PowerIndicator, PowerBadge } from '../presentation/FalldownShooterPage.styles';
 
 export const PowerUpIndicator: React.FC<{ powers: Powers }> = React.memo(({ powers }) => {
   const active = (Object.entries(powers) as [PowerType, boolean][]).filter(

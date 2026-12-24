@@ -85,7 +85,7 @@ src/features/labyrinth-of-shadows/
     renderer.test.ts
     audio.test.ts
     utils.test.ts
-src/pages/MazeHorrorPage.tsx  # ページコンポーネント（薄いラッパー）
+src/features/labyrinth-of-shadows/presentation/LabyrinthOfShadowsPage.tsx  # ページコンポーネント（薄いラッパー）
 ```
 
 ### 状態管理

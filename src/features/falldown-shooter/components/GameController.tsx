@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, CrosshairIcon } from './ControllerIcons';
-import { ControlsContainer, ControlBtn } from '../../../pages/FallingShooterPage.styles';
+import { ControlsContainer, ControlBtn } from '../presentation/FalldownShooterPage.styles';
 
 interface GameControllerProps {
   onMoveLeft: () => void;

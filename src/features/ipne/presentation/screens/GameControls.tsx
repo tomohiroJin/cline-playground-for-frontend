@@ -8,7 +8,7 @@ import {
   DPadContainer,
   DPadButton,
   AttackButton,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import {
   Direction,
   Player,

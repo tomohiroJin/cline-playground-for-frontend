@@ -8,7 +8,7 @@ import { CellComponent } from './CellView';
 import { BulletView } from './BulletView';
 import { PlayerShip } from './PlayerShip';
 import { LaserEffectComponent, ExplosionEffectComponent, BlastEffectComponent } from './Effects';
-import { GameArea, DangerLine } from '../../../pages/FallingShooterPage.styles';
+import { GameArea, DangerLine } from '../presentation/FalldownShooterPage.styles';
 
 interface GameBoardProps {
   state: GameState;

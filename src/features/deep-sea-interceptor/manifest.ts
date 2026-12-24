@@ -12,5 +12,5 @@ export const manifest: GameManifest = {
   cardImage,
   notice: { hasAudio: false, hasFlashing: true, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
-  loadPage: () => import(/* webpackChunkName: "DeepSeaShooterPage" */ '../../pages/DeepSeaShooterPage'),
+  loadPage: () => import(/* webpackChunkName: "DeepSeaInterceptorPage" */ './presentation/DeepSeaInterceptorPage'),
 };

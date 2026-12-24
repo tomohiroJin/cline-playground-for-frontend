@@ -11,7 +11,7 @@ import type {
   Difficulty,
   AchievementDefinition,
   ReviewSource,
-} from '../features/agile-quiz-sugoroku';
+} from '..';
 import {
   CONFIG,
   getDifficultyConfig,
@@ -52,7 +52,7 @@ import {
   ChallengeResultScreen,
   DailyQuizScreen,
   ReviewSelectScreen,
-} from '../features/agile-quiz-sugoroku';
+} from '..';
 
 /** 有効な難易度値 */
 const VALID_DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard', 'extreme'] as const;

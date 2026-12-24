@@ -10,7 +10,7 @@ import {
   ActionButton,
   Btn,
   ColorBtn,
-} from '../../../pages/RacingGamePage.styles';
+} from '../presentation/RacingGamePage.styles';
 import { Colors, Options, Courses } from '../constants';
 
 export interface MenuPanelProps {

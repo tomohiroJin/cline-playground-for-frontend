@@ -220,20 +220,12 @@ describe('アーキテクチャ: 構造統一(2026-06 リファクタリング)'
     expect(violations).toEqual([]);
   });
 
-  it('ページから Feature 内部への深いインポートが存在しないこと', () => {
-    const pagePath = path.resolve(FEATURE_ROOT, '../../pages/AgileQuizSugorokuPage.tsx');
-    const violations = extractImportPaths(pagePath)
-      .filter(({ importPath }) => importPath.includes('features/agile-quiz-sugoroku/'))
-      .map(({ line, importPath }) => `${line}: ${importPath}`);
-    expect(violations).toEqual([]);
-  });
-
-  it('presentation/ 直下が components / hooks / styles のみであること', () => {
+  it('presentation/ 直下がページと components / hooks / styles のみであること', () => {
     const presentationRoot = path.join(FEATURE_ROOT, 'presentation');
-    const ALLOWED = ['components', 'hooks', 'styles'];
+    const ALLOWED = ['AgileQuizSugorokuPage.tsx', 'components', 'hooks', 'styles'];
     const violations: string[] = [];
     for (const entry of fs.readdirSync(presentationRoot, { withFileTypes: true })) {
-      if (!entry.isDirectory() || !ALLOWED.includes(entry.name)) {
+      if (!ALLOWED.includes(entry.name)) {
         violations.push(entry.isDirectory() ? `${entry.name}/` : entry.name);
       }
     }

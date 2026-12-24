@@ -71,7 +71,7 @@ src/features/ashen-rampart/
 ├── infrastructure/        # シード付き乱数・localStorage 行動ログ
 └── presentation/          # ゲームループ（useAshenRampartGame）・盤面・手札・状態表示・凡例
 
-src/pages/AshenRampartPage.tsx   # ページコンポーネント（薄いラッパー）
+src/features/ashen-rampart/presentation/AshenRampartPage.tsx   # ページコンポーネント（薄いラッパー）
 ```
 
 - **戦闘は決定的純粋関数**: `stepTick(state, actions, map) → state` を乱数なしで1 tick 進める。

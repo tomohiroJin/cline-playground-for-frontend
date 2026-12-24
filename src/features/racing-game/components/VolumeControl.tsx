@@ -2,7 +2,7 @@
 
 import React, { memo } from 'react';
 import { SoundEngine } from '../audio';
-import { ControlGroup, Button } from '../../../pages/RacingGamePage.styles';
+import { ControlGroup, Button } from '../presentation/RacingGamePage.styles';
 
 export const VolumeCtrl = memo(function VolumeCtrl({
   vol,

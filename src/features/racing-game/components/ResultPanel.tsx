@@ -8,7 +8,7 @@ import {
   ResultTitle,
   ResultRow,
   ActionButton,
-} from '../../../pages/RacingGamePage.styles';
+} from '../presentation/RacingGamePage.styles';
 import { Utils } from '../utils';
 import { HIGHLIGHT_LABELS } from '../highlight';
 import type { HighlightType } from '../types';

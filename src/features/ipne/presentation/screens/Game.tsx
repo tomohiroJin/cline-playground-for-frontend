@@ -6,7 +6,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useGameRender } from './useGameRender';
 import {
   GameRegion,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import {
   Direction,
   GameMap,

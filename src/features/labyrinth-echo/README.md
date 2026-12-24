@@ -74,7 +74,7 @@ src/features/labyrinth-echo/
     TitleScreen.tsx     # タイトル画面（3層マウスパララックス）
   __tests__/            # ユニットテスト（domain / events / infrastructure /
                         #   presentation / simulation 等、実装と同じ階層構成）
-src/pages/LabyrinthEchoPage.tsx  # ページコンポーネント（薄いラッパー）
+src/features/labyrinth-echo/presentation/LabyrinthEchoPage.tsx  # ページコンポーネント（薄いラッパー）
 ```
 
 ### 状態管理

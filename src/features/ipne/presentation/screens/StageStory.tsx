@@ -6,7 +6,7 @@ import styled from 'styled-components';
 import {
   Overlay,
   SkipButton,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import { StoryScene } from '../../types';
 import { getStoryImage } from '../services/storyImages';
 

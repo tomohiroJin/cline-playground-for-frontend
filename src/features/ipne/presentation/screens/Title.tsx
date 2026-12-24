@@ -16,10 +16,10 @@ import {
   VolumeSlider,
   MuteButton,
   TapToStartMessage,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import { AudioSettings } from '../../types';
-import titleBg from '../../../../assets/images/ipne_title_bg.webp';
-import titleBgMobile from '../../../../assets/images/ipne_title_bg_mobile.webp';
+import titleBg from '../../assets/images/ipne_title_bg.webp';
+import titleBgMobile from '../../assets/images/ipne_title_bg_mobile.webp';
 
 /**
  * 音声設定コンポーネント（MVP5）

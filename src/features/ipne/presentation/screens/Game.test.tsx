@@ -97,8 +97,8 @@ jest.mock('../sprites', () => ({
 }));
 
 // アセットのモック
-jest.mock('../../../../assets/images/ipne_class_warrior.webp', () => 'warrior.webp');
-jest.mock('../../../../assets/images/ipne_class_thief.webp', () => 'thief.webp');
+jest.mock('../../assets/images/ipne_class_warrior.webp', () => 'warrior.webp');
+jest.mock('../../assets/images/ipne_class_thief.webp', () => 'thief.webp');
 
 import { GameScreen } from './Game';
 import { PlayerClass, ExplorationState, TimerState } from '../../types';

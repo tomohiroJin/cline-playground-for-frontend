@@ -13,5 +13,5 @@ export const manifest: GameManifest = {
   notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'both' },
   font: 'Press+Start+2P',
   lastModified: '2026-03-23',
-  loadPage: () => import(/* webpackChunkName: "KeysAndArmsPage" */ '../../pages/KeysAndArmsPage'),
+  loadPage: () => import(/* webpackChunkName: "KeysAndArmsPage" */ './presentation/KeysAndArmsPage'),
 };

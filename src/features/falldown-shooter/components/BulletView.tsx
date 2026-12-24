@@ -2,7 +2,7 @@
 
 import React from 'react';
 import type { BulletData } from '../types';
-import { BulletWrapper } from '../../../pages/FallingShooterPage.styles';
+import { BulletWrapper } from '../presentation/FalldownShooterPage.styles';
 
 interface BulletViewProps {
   bullet: BulletData;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AirHockeyGame } from '../features/air-hockey';
+import { AirHockeyGame } from '..';
 
 const AirHockeyPage: React.FC = () => <AirHockeyGame />;
 

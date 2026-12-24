@@ -62,7 +62,7 @@ src/features/deep-sea-interceptor/
     entities.test.ts
     game-logic.test.ts
     movement.test.ts
-src/pages/DeepSeaShooterPage.tsx  # ページコンポーネント（薄いラッパー）
+src/features/deep-sea-interceptor/presentation/DeepSeaInterceptorPage.tsx  # ページコンポーネント（薄いラッパー）
 ```
 
 ### 状態管理

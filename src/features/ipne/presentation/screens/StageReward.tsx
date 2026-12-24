@@ -5,7 +5,7 @@ import React from 'react';
 import styled from 'styled-components';
 import {
   Overlay,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import { StageRewardType } from '../../types';
 import { STAGE_REWARD_CHOICES } from '../../domain/config/story';
 

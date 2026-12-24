@@ -12,5 +12,5 @@ export const manifest: GameManifest = {
   cardImage,
   notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'pc' },
   lastModified: '2026-03-23',
-  loadPage: () => import('../../pages/MazeHorrorPage'),
+  loadPage: () => import('./presentation/LabyrinthOfShadowsPage'),
 };

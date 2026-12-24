@@ -25,19 +25,19 @@ import {
   incrementKillCount,
   processLevelUp,
   StatTypeValue,
-} from '../features/ipne';
+} from '..';
 import { PageContainer } from './IpnePage.styles';
 import {
   stopTimer,
   pauseTimer,
   getElapsedTime,
-} from '../features/ipne/application/services/timerService';
+} from '../application/services/timerService';
 import {
   createRecord,
   saveRecord,
-} from '../features/ipne/infrastructure/storage/recordStorage';
-import { calculateRating } from '../features/ipne/domain/services/endingService';
-import { resolvePlayerDamage } from '../features/ipne/application';
+} from '../infrastructure/storage/recordStorage';
+import { calculateRating } from '../domain/services/endingService';
+import { resolvePlayerDamage } from '../application';
 import {
   playPlayerDamageSound,
   playEnemyKillSoundWithPitch,
@@ -50,31 +50,31 @@ import {
   playEnemyDamageSound,
   playDoorOpenSound,
   playWallBreakSound,
-} from '../features/ipne/audio';
+} from '../audio';
 
 // 画面コンポーネント
-import { TitleScreen } from '../features/ipne/presentation/screens/Title';
-import { PrologueScreen } from '../features/ipne/presentation/screens/Prologue';
-import { GameScreen, ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from '../features/ipne/presentation/screens/Game';
-import { EffectType, FloatingTextManager, FloatingTextType } from '../features/ipne/presentation/effects';
-import { ComboState, createComboState, registerKill, getComboMultiplier } from '../features/ipne/domain/services/comboService';
-import { GameOverScreen } from '../features/ipne/presentation/screens/Clear';
-import { StageClearScreen } from '../features/ipne/presentation/screens/StageClear';
-import { StageStoryScreen } from '../features/ipne/presentation/screens/StageStory';
-import { StageRewardScreen } from '../features/ipne/presentation/screens/StageReward';
-import { FinalClearScreen } from '../features/ipne/presentation/screens/FinalClear';
-import { getStageStory } from '../features/ipne/domain/config/story';
-import { isFinalStage } from '../features/ipne/domain/config/stageConfig';
+import { TitleScreen } from './screens/Title';
+import { PrologueScreen } from './screens/Prologue';
+import { GameScreen, ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from './screens/Game';
+import { EffectType, FloatingTextManager, FloatingTextType } from './effects';
+import { ComboState, createComboState, registerKill, getComboMultiplier } from '../domain/services/comboService';
+import { GameOverScreen } from './screens/Clear';
+import { StageClearScreen } from './screens/StageClear';
+import { StageStoryScreen } from './screens/StageStory';
+import { StageRewardScreen } from './screens/StageReward';
+import { FinalClearScreen } from './screens/FinalClear';
+import { getStageStory } from '../domain/config/story';
+import { isFinalStage } from '../domain/config/stageConfig';
 
 // カスタムフック
-import { useGameState } from '../features/ipne/presentation/hooks/useGameState';
-import { useGameLoop } from '../features/ipne/presentation/hooks/useGameLoop';
-import { SequentialIdGenerator } from '../features/ipne/infrastructure/id/SequentialIdGenerator';
+import { useGameState } from './hooks/useGameState';
+import { useGameLoop } from './hooks/useGameLoop';
+import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
 
 const idGenerator = new SequentialIdGenerator();
 
 // テスト互換性のために ClearScreen を re-export
-export { ClearScreen } from '../features/ipne/presentation/screens/Clear';
+export { ClearScreen } from './screens/Clear';
 
 /**
  * IPNE メインページコンポーネント

@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import MazeHorrorPage from './MazeHorrorPage';
+import LabyrinthOfShadowsPage from './LabyrinthOfShadowsPage';
 
 // モジュールのモック
 jest.mock('react-router-dom', () => ({
@@ -17,24 +17,24 @@ beforeAll(() => {
 afterAll(() => {
   jest.restoreAllMocks();
 });
-describe('MazeHorrorPage', () => {
+describe('LabyrinthOfShadowsPage', () => {
   test('タイトル画面が正しく表示されること', () => {
     // タイトル画面で開始するため、タイトルのテキストを探す
-    render(<MazeHorrorPage />);
+    render(<LabyrinthOfShadowsPage />);
     expect(screen.getByText('LABYRINTH')).toBeInTheDocument();
     expect(screen.getByText('OF SHADOWS')).toBeInTheDocument();
     expect(screen.getByText('〜 影の迷宮 〜')).toBeInTheDocument();
   });
 
   test('難易度選択ボタンが表示されていること', () => {
-    render(<MazeHorrorPage />);
+    render(<LabyrinthOfShadowsPage />);
     expect(screen.getByText('初級')).toBeInTheDocument();
     expect(screen.getByText('中級')).toBeInTheDocument();
     expect(screen.getByText('上級')).toBeInTheDocument();
   });
 
   test('難易度ボタンをクリックするとゲームが開始すること', async () => {
-    render(<MazeHorrorPage />);
+    render(<LabyrinthOfShadowsPage />);
     const easyButton = screen.getByText('初級');
     fireEvent.click(easyButton);
 

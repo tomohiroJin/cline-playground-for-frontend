@@ -212,7 +212,7 @@ src/features/risk-lcd/
     ResultScreen.tsx              # リザルト画面（共有ボタン/モード別表示）
     RiskLcdGame.tsx               # 全画面統合メインコンポーネント
     RiskLcdGame.test.tsx          # 基本レンダリングテスト
-src/pages/RiskLcdPage.tsx         # ページラッパー
+src/features/risk-lcd/presentation/RiskLcdPage.tsx         # ページラッパー
 ```
 
 ### 状態管理

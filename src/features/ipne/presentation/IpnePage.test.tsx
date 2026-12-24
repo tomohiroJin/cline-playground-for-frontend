@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import IpnePage, { ClearScreen } from './IpnePage';
 
 // Audio APIのモック
-jest.mock('../features/ipne/audio', () => ({
+jest.mock('../audio', () => ({
   enableAudio: jest.fn().mockResolvedValue(true),
   isAudioInitialized: jest.fn().mockReturnValue(true),
   initializeAudioSettings: jest.fn().mockReturnValue({

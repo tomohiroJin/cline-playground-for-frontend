@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import FallingShooterPage from './FallingShooterPage';
+import FalldownShooterPage from './FalldownShooterPage';
 
 // モジュールのモック
 jest.mock('react-router-dom', () => ({
@@ -18,21 +18,21 @@ afterAll(() => {
   jest.restoreAllMocks();
 });
 
-describe('FallingShooterPage', () => {
+describe('FalldownShooterPage', () => {
   test('タイトルが正しく表示されること', () => {
-    render(<FallingShooterPage />);
+    render(<FalldownShooterPage />);
     const titles = screen.getAllByText('落ち物シューティング');
     expect(titles.length).toBeGreaterThan(0);
   });
 
   test('ゲーム領域がアクセシビリティ属性を持っていること', () => {
-    render(<FallingShooterPage />);
+    render(<FalldownShooterPage />);
     const gameArea = screen.getByRole('region', { name: /シューティングパズルゲーム画面/i });
     expect(gameArea).toBeInTheDocument();
   });
 
   test('必要なUI要素が表示されていること', () => {
-    render(<FallingShooterPage />);
+    render(<FalldownShooterPage />);
     // ヘッダーアイコン
     expect(screen.getByText('🔊')).toBeInTheDocument(); // Sound enabled by default
     expect(screen.getByText('❓')).toBeInTheDocument(); // Help button
@@ -43,7 +43,7 @@ describe('FallingShooterPage', () => {
   });
 
   test('スタートボタンをクリックするとゲームが開始すること', async () => {
-    render(<FallingShooterPage />);
+    render(<FalldownShooterPage />);
     // スタートボタン（"Start"）を探してクリック
     // 初期状態は 'idle' で StartScreen が表示されているはず
     const startButton = screen.getByText('Start');

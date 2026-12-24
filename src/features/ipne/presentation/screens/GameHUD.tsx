@@ -28,7 +28,7 @@ import {
   TopRightControls,
   TopLeftStatus,
   TopRightStatus,
-} from '../../../../pages/IpnePage.styles';
+} from '../IpnePage.styles';
 import {
   Player,
   KILL_COUNT_TABLE,
