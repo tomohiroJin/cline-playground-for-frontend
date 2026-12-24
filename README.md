@@ -113,7 +113,7 @@ src/
 2. 手書きの一覧から消す: `public/sitemap.xml` の `<url>`、`public/llms.txt` の行、`public/index.html` の `keywords`、この README のゲーム一覧の行
 3. `src/features/<id>/` を消す
 4. `src/pages/` に残っているページ（とそのテスト・スタイル）と `e2e/<id>/` を消す
-5. `git grep` で id・パス・題名の残りを探して消し（下の表も確認）、`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage` を通す
+5. `git grep -nE '<id>|<パス>|<題名>' -- src public e2e scripts '*.js' '*.json'` で残りを探して消し（下の表も確認。コメント内の例は残してよい）、`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage` を通す
 
 次のゲームは、ほかの場所にもゲーム固有の記述があります（各ゲームを整理するまでの一時的な一覧です）。
 
