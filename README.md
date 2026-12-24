@@ -138,7 +138,7 @@ src/
 | `labyrinth-echo` | `package.json` の `sim:labyrinth-echo`、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
 | `risk-lcd` | `jest.config.js` の `coverageThreshold`、`useFullScreenRoute` のテスト |
 | `keys-and-arms` | `src/App.keys-and-arms-route.test.tsx`、`GameListPage` のテスト |
-| `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |
+| `primal-path` | `jest.config.js` の `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |
 
 `manifest.ts` が静的に import してよいのは型とカード画像だけです。ページは `loadPage` の `import()` で読みます（最初の読み込みにゲーム本体を含めないためです）。
 

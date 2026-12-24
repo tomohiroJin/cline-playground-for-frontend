@@ -3,9 +3,9 @@
  */
 import './jest-matchers';
 import { RunStateBuilder } from './run-state-builder';
-import type { Enemy } from '../../types/units';
+import type { Enemy } from '../../domain/types/units';
 
-const mockEnemy: Enemy = {
+const MOCK_ENEMY: Enemy = {
   n: 'テスト敵', hp: 50, mhp: 50, atk: 5, def: 0, bone: 10,
 };
 
@@ -65,7 +65,7 @@ describe('カスタムマッチャー', () => {
   describe('toBeBattleActive', () => {
     it('敵が存在する場合にパスする', () => {
       const run = RunStateBuilder.create()
-        .withBattle({ en: mockEnemy })
+        .withBattle({ en: MOCK_ENEMY })
         .build();
 
       expect(run).toBeBattleActive();

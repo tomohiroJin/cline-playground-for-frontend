@@ -5,7 +5,7 @@
  * バランスそのものの定量レポートは balance-report.test.ts（手動実行）で行う。
  */
 import { simulateRun, type SimConfig } from './run-simulator';
-import { TOTEMS } from '../constants';
+import { TOTEMS } from '../domain/constants/totem';
 
 const BASE: Omit<SimConfig, 'totemId' | 'seed'> = {
   di: 0,

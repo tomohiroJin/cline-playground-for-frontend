@@ -5,7 +5,7 @@
  * 最悪ケース背景＝ゲームシェル背景 #12121e に対して評価する（#0a0a12 はより暗く高コントラスト）。
  */
 import { contrastRatio } from './helpers/contrast';
-import { SYNERGY_TAG_INFO } from '../constants';
+import { SYNERGY_TAG_INFO } from '../domain/constants/evolution';
 
 /** 最悪ケースのテキスト背景（ゲームシェル） */
 const SHELL_BG = '#12121e';
@@ -22,12 +22,12 @@ describe('可読性ガードレール — テキスト色の WCAG AA', () => {
 
   describe('主要テキスト色', () => {
     // 低コントラストとして報告された色（是正後は AA を満たすこと）
-    const TEXT_COLORS: Readonly<Record<string, string>> = {
+    const textColors: Readonly<Record<string, string>> = {
       textDim: '#988070',   // ← Task2 で AA 準拠値へ更新
       civTech: '#f08050',   // ← Task2 で更新
       civBal: '#e0c060',    // ← Task2 で更新
     };
-    for (const [name, hex] of Object.entries(TEXT_COLORS)) {
+    for (const [name, hex] of Object.entries(textColors)) {
       it(`${name}(${hex}) が ${AA}:1 以上`, () => {
         expect(contrastRatio(hex, SHELL_BG)).toBeGreaterThanOrEqual(AA);
       });

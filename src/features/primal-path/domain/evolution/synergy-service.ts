@@ -3,8 +3,8 @@
  *
  * 進化のタグからシナジーの発動判定とボーナス集計を行う。
  */
-import type { Evolution, ActiveSynergy, SynergyTag, SynergyEffect } from '../../types';
-import { SYNERGY_BONUSES } from '../../constants';
+import type { Evolution, ActiveSynergy, SynergyTag, SynergyEffect } from '../types/evolution';
+import { SYNERGY_BONUSES } from '../constants/evolution';
 
 /** シナジーボーナス適用結果 */
 export interface SynergyBonusResult {

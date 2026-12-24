@@ -6,7 +6,7 @@
  * このレジストリに登録するだけで拡張可能（OCP準拠）。
  */
 import type { AchievementChecker } from './achievement-checker';
-import type { AchievementCondition } from '../../types';
+import type { AchievementCondition } from '../types/achievement';
 import {
   firstClearChecker,
   clearCountChecker,
@@ -23,7 +23,7 @@ import {
   speedClearChecker,
   boneHoarderChecker,
   fullTreeChecker,
-} from './checkers';
+} from './achievement-checkers';
 
 /** 実績チェッカーレジストリ */
 export const achievementRegistry: ReadonlyMap<AchievementCondition['type'], AchievementChecker> = new Map<AchievementCondition['type'], AchievementChecker>([

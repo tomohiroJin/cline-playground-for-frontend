@@ -3,7 +3,8 @@
  *
  * チャレンジ修飾子のランステートへの適用を担当する。
  */
-import type { RunState, ChallengeDef } from '../../types';
+import type { RunState } from '../types/game-state';
+import type { ChallengeDef } from '../types/challenge';
 import { deepCloneRun } from '../shared/utils';
 
 /** チャレンジ修飾子をランステートに適用する */

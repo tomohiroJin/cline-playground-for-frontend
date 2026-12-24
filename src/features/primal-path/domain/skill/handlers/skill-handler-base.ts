@@ -4,7 +4,9 @@
  * deepCloneRun + 型ガードのボイラープレートを共通化する。
  */
 import type { SkillResult } from '../skill-handler';
-import type { RunState, ASkillDef, SkillFx, TickEvent } from '../../../types';
+import type { RunState } from '../../types/game-state';
+import type { ASkillDef, SkillFx } from '../../types/skill';
+import type { TickEvent } from '../../types/tick';
 import { deepCloneRun } from '../../shared/utils';
 
 /**
