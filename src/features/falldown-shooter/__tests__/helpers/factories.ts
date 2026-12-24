@@ -1,7 +1,7 @@
 // テスト用ファクトリ関数 — 共通テストヘルパー
 
-import type { BlockData, BulletData, GameState } from '../../types';
-import { Grid } from '../../grid';
+import type { BlockData, BulletData, GameState } from '../../domain/types';
+import { Grid } from '../../domain/grid';
 
 /** テスト用ブロックを生成する */
 export const createBlock = (overrides: Partial<BlockData> = {}): BlockData => ({
