@@ -2,9 +2,9 @@
  * TeamSetupScreen のスタイル定義
  * コンポーネントロジックから分離して保守性を向上
  */
-import { screenLayout } from './screen-layout';
+import { SCREEN_LAYOUT } from './screen-layout';
 
-export const teamSetupStyles = {
+export const TEAM_SETUP_STYLES = {
   scrollArea: {
     flex: 1,
     overflowY: 'auto' as const,
@@ -133,7 +133,7 @@ export const teamSetupStyles = {
   }),
   // 開始ボタン
   startButton: {
-    ...screenLayout.actionButton,
+    ...SCREEN_LAYOUT.actionButton,
     background: 'linear-gradient(135deg, #27ae60, #2ecc71)',
     marginTop: '12px',
   },

@@ -2,7 +2,7 @@
  * useStoryScreen のテスト
  */
 import { renderHook } from '@testing-library/react';
-import { useStoryScreen } from './useStoryScreen';
+import { useStoryScreen } from './use-story-screen';
 import { CHAPTER_1_STAGES, ALL_STAGES } from '../../domain/dialogue-data';
 import { CHAPTER_2_STAGES } from '../../domain/chapter2-dialogue-data';
 

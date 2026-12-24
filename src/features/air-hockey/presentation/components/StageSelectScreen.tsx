@@ -81,7 +81,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
       {[...chapters.entries()].map(([chapter, chapterStages]) => (
         <div key={chapter} style={{ width: '100%', marginBottom: '20px' }}>
           {/* チャプタータイトル */}
-          <h4 style={chapterTitleStyle}>
+          <h4 style={CHAPTER_TITLE_STYLE}>
             {CHAPTER_TITLES[chapter] ?? `第${chapter}章`}
           </h4>
 
@@ -159,7 +159,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
 
 // ── スタイル定義 ────────────────
 
-const chapterTitleStyle: React.CSSProperties = {
+const CHAPTER_TITLE_STYLE: React.CSSProperties = {
   color: '#e67e22',
   fontSize: '16px',
   fontWeight: 'bold',

@@ -4,7 +4,7 @@
  */
 import React, { useState, useCallback } from 'react';
 import type { Character, PlayerSlot, TwoPlayerConfig } from '../../domain/types';
-import { screenLayout } from './screen-layout';
+import { SCREEN_LAYOUT } from './screen-layout';
 
 /** キャラクター選択画面の Props */
 type CharacterSelectScreenProps = {
@@ -18,7 +18,7 @@ const PANEL_ICON_SIZE = 48;
 const CARD_ICON_SIZE = 42;
 const GRID_GAP = 10;
 
-const styles = {
+const STYLES = {
   vsPanel: {
     display: 'flex',
     alignItems: 'center',
@@ -99,7 +99,7 @@ const styles = {
     textAlign: 'center' as const,
   },
   startButton: {
-    ...screenLayout.actionButton,
+    ...SCREEN_LAYOUT.actionButton,
     background: 'linear-gradient(135deg, #e67e22, #d35400)',
     marginTop: 'auto',
   },
@@ -139,62 +139,62 @@ export function CharacterSelectScreen({
   };
 
   return (
-    <div style={screenLayout.container}>
+    <div style={SCREEN_LAYOUT.container}>
       {/* ヘッダー */}
-      <div style={screenLayout.header}>
-        <button style={screenLayout.backButton} onClick={onBack}>
+      <div style={SCREEN_LAYOUT.header}>
+        <button style={SCREEN_LAYOUT.backButton} onClick={onBack}>
           ← 戻る
         </button>
-        <span style={screenLayout.title}>2P 対戦</span>
-        <div style={screenLayout.spacer} />
+        <span style={SCREEN_LAYOUT.title}>2P 対戦</span>
+        <div style={SCREEN_LAYOUT.spacer} />
       </div>
 
       {/* 1P vs 2P パネル */}
-      <div style={styles.vsPanel}>
+      <div style={STYLES.vsPanel}>
         <div
-          style={styles.playerPanel(activeSlot === 'player1', player1.color)}
+          style={STYLES.playerPanel(activeSlot === 'player1', player1.color)}
           onClick={() => setActiveSlot('player1')}
           role="button"
           tabIndex={0}
         >
-          <span style={styles.playerLabel}>1P</span>
+          <span style={STYLES.playerLabel}>1P</span>
           <img
             src={player1.icon}
             alt={player1.name}
             width={PANEL_ICON_SIZE}
             height={PANEL_ICON_SIZE}
-            style={styles.playerIcon}
+            style={STYLES.playerIcon}
           />
-          <span style={styles.playerName}>{player1.name}</span>
+          <span style={STYLES.playerName}>{player1.name}</span>
         </div>
 
-        <span style={styles.vsText}>VS</span>
+        <span style={STYLES.vsText}>VS</span>
 
         <div
-          style={styles.playerPanel(activeSlot === 'player2', player2.color)}
+          style={STYLES.playerPanel(activeSlot === 'player2', player2.color)}
           onClick={() => setActiveSlot('player2')}
           role="button"
           tabIndex={0}
         >
-          <span style={styles.playerLabel}>2P</span>
+          <span style={STYLES.playerLabel}>2P</span>
           <img
             src={player2.icon}
             alt={player2.name}
             width={PANEL_ICON_SIZE}
             height={PANEL_ICON_SIZE}
-            style={styles.playerIcon}
+            style={STYLES.playerIcon}
           />
-          <span style={styles.playerName}>{player2.name}</span>
+          <span style={STYLES.playerName}>{player2.name}</span>
         </div>
       </div>
 
       {/* キャラクターグリッド */}
-      <div style={styles.sectionTitle}>キャラクター選択</div>
-      <div style={styles.grid}>
+      <div style={STYLES.sectionTitle}>キャラクター選択</div>
+      <div style={STYLES.grid}>
         {characters.map(character => (
           <div
             key={character.id}
-            style={styles.card(isCharacterSelected(character), character.color)}
+            style={STYLES.card(isCharacterSelected(character), character.color)}
             onClick={() => handleCharacterSelect(character)}
             role="button"
             tabIndex={0}
@@ -204,15 +204,15 @@ export function CharacterSelectScreen({
               alt={character.name}
               width={CARD_ICON_SIZE}
               height={CARD_ICON_SIZE}
-              style={styles.cardIcon}
+              style={STYLES.cardIcon}
             />
-            <span style={styles.cardName}>{character.name}</span>
+            <span style={STYLES.cardName}>{character.name}</span>
           </div>
         ))}
       </div>
 
       {/* 対戦開始ボタン */}
-      <button style={styles.startButton} onClick={handleStartBattle}>
+      <button style={STYLES.startButton} onClick={handleStartBattle}>
         対戦開始！
       </button>
     </div>

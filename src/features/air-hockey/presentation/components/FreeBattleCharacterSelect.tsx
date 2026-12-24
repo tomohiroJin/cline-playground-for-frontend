@@ -35,7 +35,7 @@ const PANEL_ICON_SIZE = 48;
 const CARD_ICON_SIZE = 42;
 const GRID_GAP = 10;
 
-const styles = {
+const STYLES = {
   container: {
     display: 'flex',
     flexDirection: 'column' as const,
@@ -215,44 +215,44 @@ export const FreeBattleCharacterSelect: React.FC<FreeBattleCharacterSelectProps>
   }, [onConfirm, selected]);
 
   return (
-    <div style={styles.container}>
+    <div style={STYLES.container}>
       {/* ヘッダー */}
-      <div style={styles.header}>
-        <button style={styles.backButton} onClick={onBack}>
+      <div style={STYLES.header}>
+        <button style={STYLES.backButton} onClick={onBack}>
           ← 戻る
         </button>
-        <span style={styles.title}>対戦相手を選べ！</span>
+        <span style={STYLES.title}>対戦相手を選べ！</span>
         <div style={{ width: '60px' }} />
       </div>
 
       {/* プレイヤー vs CPU パネル */}
-      <div style={styles.vsPanel}>
-        <div style={styles.playerPanel(true, PLAYER_CHARACTER.color)}>
-          <span style={styles.playerLabel}>あなた</span>
+      <div style={STYLES.vsPanel}>
+        <div style={STYLES.playerPanel(true, PLAYER_CHARACTER.color)}>
+          <span style={STYLES.playerLabel}>あなた</span>
           <img
             src={PLAYER_CHARACTER.icon}
             alt={PLAYER_CHARACTER.name}
-            style={styles.playerIcon}
+            style={STYLES.playerIcon}
           />
-          <span style={styles.playerName}>{PLAYER_CHARACTER.name}</span>
+          <span style={STYLES.playerName}>{PLAYER_CHARACTER.name}</span>
         </div>
 
-        <span style={styles.vsText}>VS</span>
+        <span style={STYLES.vsText}>VS</span>
 
-        <div style={styles.playerPanel(true, selected.color)}>
-          <span style={styles.playerLabel}>CPU</span>
+        <div style={STYLES.playerPanel(true, selected.color)}>
+          <span style={STYLES.playerLabel}>CPU</span>
           <img
             src={selected.icon}
             alt={selected.name}
-            style={styles.playerIcon}
+            style={STYLES.playerIcon}
           />
-          <span style={styles.playerName}>{selected.name}</span>
+          <span style={STYLES.playerName}>{selected.name}</span>
         </div>
       </div>
 
       {/* キャラクターグリッド */}
-      <div style={styles.sectionTitle}>キャラクター選択</div>
-      <div style={styles.grid}>
+      <div style={STYLES.sectionTitle}>キャラクター選択</div>
+      <div style={STYLES.grid}>
         {characters.map(character => {
           const locked = !isUnlocked(character);
           const isSelected = selected.id === character.id;
@@ -260,25 +260,25 @@ export const FreeBattleCharacterSelect: React.FC<FreeBattleCharacterSelectProps>
           return (
             <button
               key={character.id}
-              style={styles.card(isSelected, locked, character.color)}
+              style={STYLES.card(isSelected, locked, character.color)}
               onClick={() => handleSelect(character)}
               disabled={locked}
             >
               <img
                 src={character.icon}
                 alt={character.name}
-                style={styles.cardIcon(locked)}
+                style={STYLES.cardIcon(locked)}
               />
-              {difficultyBadge && <span style={styles.difficultyBadge}>{difficultyBadge}</span>}
-              {locked && <span style={styles.lockOverlay}>🔒</span>}
-              <span style={styles.cardName}>{character.name}</span>
+              {difficultyBadge && <span style={STYLES.difficultyBadge}>{difficultyBadge}</span>}
+              {locked && <span style={STYLES.lockOverlay}>🔒</span>}
+              <span style={STYLES.cardName}>{character.name}</span>
             </button>
           );
         })}
       </div>
 
       {/* 対戦開始ボタン */}
-      <button style={styles.startButton} onClick={handleConfirm} data-testid="btn-free-battle-confirm">
+      <button style={STYLES.startButton} onClick={handleConfirm} data-testid="btn-free-battle-confirm">
         対戦開始！
       </button>
     </div>

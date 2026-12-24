@@ -22,8 +22,8 @@ import { getUnlockState, saveUnlockState } from '../../infrastructure/storage/un
 import { loadStoryProgress, saveStoryProgress } from '../../infrastructure/storage/story-progress-storage';
 import { saveDailyChallengeResult } from '../../infrastructure/storage/daily-challenge-storage';
 import { getDexEntryById } from '../../domain/dex-data';
-import type { UseCharacterDexReturn } from './useCharacterDex';
-import type { UseGameModeReturn } from './useGameMode';
+import type { UseCharacterDexReturn } from './use-character-dex';
+import type { UseGameModeReturn } from './use-game-mode';
 
 /** リザルト処理フックのパラメータ */
 export type UseResultProcessingParams = {

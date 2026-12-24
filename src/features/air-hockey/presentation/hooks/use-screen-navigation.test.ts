@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { useScreenNavigation } from './useScreenNavigation';
+import { useScreenNavigation } from './use-screen-navigation';
 
 describe('useScreenNavigation', () => {
   describe('初期状態', () => {

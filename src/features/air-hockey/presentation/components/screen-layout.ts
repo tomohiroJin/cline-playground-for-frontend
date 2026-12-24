@@ -6,7 +6,7 @@
 /** ヘッダー右側のスペーサー幅（戻るボタンとバランスを取る） */
 const SPACER_WIDTH = '60px';
 
-export const screenLayout = {
+export const SCREEN_LAYOUT = {
   /** フルスクリーンのフレックスコンテナ */
   container: {
     display: 'flex',

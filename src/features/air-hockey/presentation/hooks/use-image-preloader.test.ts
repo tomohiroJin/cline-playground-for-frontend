@@ -3,7 +3,7 @@
  * 画像のプリロード処理を管理するフック
  */
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { useImagePreloader } from './useImagePreloader';
+import { useImagePreloader } from './use-image-preloader';
 
 // Image オブジェクトのモック
 type MockImage = {

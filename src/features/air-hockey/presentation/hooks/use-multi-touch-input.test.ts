@@ -2,7 +2,7 @@
  * マルチタッチ入力フックのテスト
  */
 import { renderHook } from '@testing-library/react';
-import { useMultiTouchInput } from './useMultiTouchInput';
+import { useMultiTouchInput } from './use-multi-touch-input';
 
 describe('useMultiTouchInput', () => {
   const createMockCanvasRef = () => {

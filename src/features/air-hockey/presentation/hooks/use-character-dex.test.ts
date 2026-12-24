@@ -3,7 +3,7 @@
  * P2-02: カスタムフックの検証
  */
 import { renderHook, act } from '@testing-library/react';
-import { useCharacterDex } from './useCharacterDex';
+import { useCharacterDex } from './use-character-dex';
 import { DEFAULT_DEX_PROGRESS } from '../../domain/dex';
 import { DEX_STORAGE_KEY } from '../../infrastructure/storage/dex-progress-storage';
 import type { DexProgress } from '../../domain/types';

@@ -35,7 +35,7 @@ import type {
   SlowMotionState,
   GamepadToast,
 } from '../../domain/types';
-import { applyKeyboardMovement } from './useKeyboardInput';
+import { applyKeyboardMovement } from './use-keyboard-input';
 import type { KeyboardState } from '../../domain/keyboard';
 import { calculateKeyboardMovement, KEYBOARD_MOVE_SPEED } from '../../domain/keyboard';
 import { computeImpact } from '../../domain/impact';
@@ -97,7 +97,7 @@ export type GameLoopRefs = {
   matchStartRef: React.MutableRefObject<number>;
   keysRef?: React.MutableRefObject<KeyboardState>;
   /** マウス/タッチ入力の目標位置 Ref（フレーム同期用） */
-  playerTargetRef?: React.MutableRefObject<import('./useInput').PlayerTargetPosition>;
+  playerTargetRef?: React.MutableRefObject<import('./use-input').PlayerTargetPosition>;
   player2KeysRef?: React.MutableRefObject<KeyboardState>;
   /** マルチタッチ状態の Ref（2P タッチ入力用） */
   multiTouchRef?: React.RefObject<import('../../domain/multi-touch').MultiTouchState>;

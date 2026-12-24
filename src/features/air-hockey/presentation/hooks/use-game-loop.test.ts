@@ -5,7 +5,7 @@
  * - screen が 'game' 以外のとき rAF がキャンセルされること
  */
 import { renderHook } from '@testing-library/react';
-import { useGameLoop, type GameLoopConfig, type GameLoopRefs, type GameLoopCallbacks } from './useGameLoop';
+import { useGameLoop, type GameLoopConfig, type GameLoopRefs, type GameLoopCallbacks } from './use-game-loop';
 import type { MatchStats, GamePhase } from '../../domain/types';
 import type { SoundSystem } from '../../domain/types';
 import { FIELDS } from '../../domain/config';

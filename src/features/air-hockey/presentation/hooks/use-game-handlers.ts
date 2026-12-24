@@ -14,10 +14,10 @@ import { ALL_STAGES } from '../../domain/dialogue-data';
 import { generateDailyChallenge } from '../../domain/daily-challenge';
 import { getStageAssetUrls } from '../../domain/get-stage-asset-urls';
 import { saveStreakRecord } from '../../infrastructure/storage/streak-record-storage';
-import type { UseGameModeReturn } from './useGameMode';
-import type { UseScreenNavigationReturn } from './useScreenNavigation';
-import type { UseUIOverlayStateReturn } from './useUIOverlayState';
-import type { UseAudioManagerReturn } from './useAudioManager';
+import type { UseGameModeReturn } from './use-game-mode';
+import type { UseScreenNavigationReturn } from './use-screen-navigation';
+import type { UseUIOverlayStateReturn } from './use-ui-overlay-state';
+import type { UseAudioManagerReturn } from './use-audio-manager';
 
 type UseGameHandlersParams = {
   mode: UseGameModeReturn;

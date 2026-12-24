@@ -16,7 +16,7 @@ import styled from 'styled-components';
 import type { Character } from '../../domain/types';
 import { AH_STRINGS } from '../i18n-strings';
 import { AH_TOKENS } from '../design-tokens';
-import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useReducedMotion } from '../hooks/use-reduced-motion';
 
 /** アニメーションタイミング定数 */
 const CHAR_SLIDE_START_MS = 200;

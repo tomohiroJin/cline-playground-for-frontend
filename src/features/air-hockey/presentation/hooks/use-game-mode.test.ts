@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { useGameMode } from './useGameMode';
+import { useGameMode } from './use-game-mode';
 import { FIELDS } from '../../domain/config';
 
 describe('useGameMode', () => {

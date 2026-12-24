@@ -43,7 +43,7 @@ const COMEBACK_THRESHOLD = 3;
 // 各実績の判定関数
 type AchievementChecker = (ctx: AchievementCheckContext) => boolean;
 
-const checkers: Record<string, AchievementChecker> = {
+const ACHIEVEMENT_CHECKERS: Record<string, AchievementChecker> = {
   first_win: (ctx) => ctx.winner === 'player',
   perfect: (ctx) => ctx.winner === 'player' && ctx.scores.c === 0,
   streak_3: (ctx) => ctx.winner === 'player' && ctx.winStreak >= 3,
@@ -64,7 +64,7 @@ export const checkAchievements = (
 ): Achievement[] => {
   return ACHIEVEMENTS.filter(a => {
     if (alreadyUnlocked.includes(a.id)) return false;
-    const checker = checkers[a.id];
+    const checker = ACHIEVEMENT_CHECKERS[a.id];
     return checker ? checker(ctx) : false;
   });
 };

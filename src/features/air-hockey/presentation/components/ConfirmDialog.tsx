@@ -115,14 +115,14 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const transitionDuration = prefersReducedMotion ? 0 : (isClosing ? CLOSING_DURATION : OPENING_DURATION);
 
   const currentOverlayStyle: React.CSSProperties = {
-    ...overlayStyle,
+    ...OVERLAY_STYLE,
     opacity: isVisible ? 1 : 0,
     transition: `opacity ${transitionDuration}ms ${isClosing ? 'ease-in' : 'ease-out'}`,
     pointerEvents: isClosing ? 'none' : 'auto',
   };
 
   const currentDialogStyle: React.CSSProperties = {
-    ...dialogStyle,
+    ...DIALOG_STYLE,
     opacity: isVisible ? 1 : 0,
     transform: isVisible ? 'scale(1)' : 'scale(0.95)',
     transition: `opacity ${transitionDuration}ms ${isClosing ? 'ease-in' : 'ease-out'}, transform ${transitionDuration}ms ${isClosing ? 'ease-in' : 'ease-out'}`,
@@ -131,13 +131,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   return (
     <div style={currentOverlayStyle} data-testid="confirm-dialog-overlay" onClick={isClosing ? undefined : onCancel} onTransitionEnd={handleTransitionEnd}>
       <div style={currentDialogStyle} role="dialog" aria-modal="true" aria-labelledby="confirm-title" onClick={(e) => e.stopPropagation()}>
-        <h3 id="confirm-title" style={titleStyle}>{title}</h3>
-        <p style={messageStyle}>{message}</p>
-        <div style={buttonContainerStyle}>
-          <button ref={cancelRef} onClick={isClosing ? undefined : onCancel} style={cancelButtonStyle} onFocus={handleFocus} onBlur={handleBlur}>
+        <h3 id="confirm-title" style={TITLE_STYLE}>{title}</h3>
+        <p style={MESSAGE_STYLE}>{message}</p>
+        <div style={BUTTON_CONTAINER_STYLE}>
+          <button ref={cancelRef} onClick={isClosing ? undefined : onCancel} style={CANCEL_BUTTON_STYLE} onFocus={handleFocus} onBlur={handleBlur}>
             {cancelLabel}
           </button>
-          <button ref={confirmRef} onClick={isClosing ? undefined : onConfirm} style={confirmButtonStyle} onFocus={handleFocus} onBlur={handleBlur}>
+          <button ref={confirmRef} onClick={isClosing ? undefined : onConfirm} style={CONFIRM_BUTTON_STYLE} onFocus={handleFocus} onBlur={handleBlur}>
             {confirmLabel}
           </button>
         </div>
@@ -148,7 +148,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
 // ── スタイル定義 ────────────────
 
-const overlayStyle: React.CSSProperties = {
+const OVERLAY_STYLE: React.CSSProperties = {
   position: 'fixed',
   top: 0, left: 0, right: 0, bottom: 0,
   background: 'rgba(0, 0, 0, 0.7)',
@@ -158,7 +158,7 @@ const overlayStyle: React.CSSProperties = {
   zIndex: 1000,
 };
 
-const dialogStyle: React.CSSProperties = {
+const DIALOG_STYLE: React.CSSProperties = {
   background: '#2c3e50',
   borderRadius: '12px',
   padding: '24px 32px',
@@ -167,26 +167,26 @@ const dialogStyle: React.CSSProperties = {
   textAlign: 'center',
 };
 
-const titleStyle: React.CSSProperties = {
+const TITLE_STYLE: React.CSSProperties = {
   color: '#fff',
   fontSize: '18px',
   fontWeight: 'bold',
   margin: '0 0 8px 0',
 };
 
-const messageStyle: React.CSSProperties = {
+const MESSAGE_STYLE: React.CSSProperties = {
   color: '#aaa',
   fontSize: '14px',
   margin: '0 0 24px 0',
 };
 
-const buttonContainerStyle: React.CSSProperties = {
+const BUTTON_CONTAINER_STYLE: React.CSSProperties = {
   display: 'flex',
   gap: '12px',
   justifyContent: 'center',
 };
 
-const baseButtonStyle: React.CSSProperties = {
+const BASE_BUTTON_STYLE: React.CSSProperties = {
   minHeight: '44px',
   minWidth: '120px',
   borderRadius: '8px',
@@ -199,15 +199,15 @@ const baseButtonStyle: React.CSSProperties = {
 };
 
 /** 安全な操作（続ける）— 視覚的に目立たせる */
-const cancelButtonStyle: React.CSSProperties = {
-  ...baseButtonStyle,
+const CANCEL_BUTTON_STYLE: React.CSSProperties = {
+  ...BASE_BUTTON_STYLE,
   background: '#3498db',
   color: '#fff',
 };
 
 /** 破壊的操作（メニューに戻る）— ゴーストスタイルで視覚的重みを下げる */
-const confirmButtonStyle: React.CSSProperties = {
-  ...baseButtonStyle,
+const CONFIRM_BUTTON_STYLE: React.CSSProperties = {
+  ...BASE_BUTTON_STYLE,
   background: 'transparent',
   border: '1px solid #e74c3c',
   color: '#e74c3c',

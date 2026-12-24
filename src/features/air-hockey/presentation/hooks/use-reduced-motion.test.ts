@@ -5,7 +5,7 @@
  * - matchMedia の change イベントで再レンダリングされる
  */
 import { renderHook, act } from '@testing-library/react';
-import { useReducedMotion } from './useReducedMotion';
+import { useReducedMotion } from './use-reduced-motion';
 
 type MqlListener = (e: MediaQueryListEvent) => void;
 

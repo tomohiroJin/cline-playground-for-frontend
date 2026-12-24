@@ -41,7 +41,7 @@ HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
 })) as jest.Mock;
 
 // ゲームループを無効化
-jest.mock('./hooks/useGameLoop', () => ({
+jest.mock('./hooks/use-game-loop', () => ({
   useGameLoop: jest.fn(),
 }));
 
@@ -64,7 +64,7 @@ jest.mock('../../../shared/storage/score-storage', () => ({
 }));
 
 // 画像プリローダーをモック
-jest.mock('./hooks/useImagePreloader', () => ({
+jest.mock('./hooks/use-image-preloader', () => ({
   useImagePreloader: jest.fn(),
 }));
 

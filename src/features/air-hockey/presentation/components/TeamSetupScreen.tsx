@@ -10,8 +10,8 @@ import type { TeamRole } from '../../domain/character-ai-profiles';
 import { getCharacterAiProfile } from '../../domain/character-ai-profiles';
 import { ALWAYS_UNLOCKED_IDS } from '../../domain/characters';
 import { AH_TOKENS } from '../design-tokens';
-import { screenLayout } from './screen-layout';
-import { teamSetupStyles as styles } from './team-setup-screen-styles';
+import { SCREEN_LAYOUT } from './screen-layout';
+import { TEAM_SETUP_STYLES as styles } from './team-setup-screen-styles';
 
 /** teamRole → バッジ表示のマッピング */
 const ROLE_BADGE: Record<TeamRole, { icon: string; color: string; label: string }> = {
@@ -215,14 +215,14 @@ export const TeamSetupScreen: React.FC<TeamSetupScreenProps> = ({
   }, [onAllyChange, onEnemy1Change, onEnemy2Change]);
 
   return (
-    <div style={screenLayout.container}>
+    <div style={SCREEN_LAYOUT.container}>
       {/* ヘッダー */}
-      <div style={screenLayout.header}>
-        <button style={screenLayout.backButton} onClick={onBack}>
+      <div style={SCREEN_LAYOUT.header}>
+        <button style={SCREEN_LAYOUT.backButton} onClick={onBack}>
           ← 戻る
         </button>
-        <span style={screenLayout.title}>ペアマッチ設定</span>
-        <div style={screenLayout.spacer} />
+        <span style={SCREEN_LAYOUT.title}>ペアマッチ設定</span>
+        <div style={SCREEN_LAYOUT.spacer} />
       </div>
 
       {/* スクロールエリア */}
