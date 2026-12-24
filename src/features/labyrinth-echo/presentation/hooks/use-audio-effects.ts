@@ -20,7 +20,7 @@ export interface ChoiceFeedback {
   readonly resultText: string;
 }
 
-/** AudioEngine のインターフェース（テスト時にモック可能） */
+/** audioEngine のインターフェース（テスト時にモック可能） */
 export interface AudioEngineInterface {
   init: () => void;
   resume: () => void;

@@ -2,7 +2,6 @@
  * 迷宮の残響 - CombatService（戦闘計算サービス）
  *
  * ダメージ計算・回復・ドレイン等の純粋関数群。
- * game-logic.ts から抽出。
  */
 import { clamp } from '../../../../shared/utils/math-utils';
 import { CFG } from '../constants/config';

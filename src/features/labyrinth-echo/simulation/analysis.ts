@@ -8,7 +8,7 @@
 import { simulateRun } from './run-simulator';
 import { simulateCareer } from './career-simulator';
 import type { CareerResult } from './career-simulator';
-import { CAREFUL_POLICY, RANDOM_POLICY, LORE_POLICY, RECKLESS_POLICY } from './policies';
+import { carefulPolicy, randomPolicy, lorePolicy, recklessPolicy } from './policies';
 import type { RunPolicy } from './run-simulator';
 import { checkCareer, checkRun, checkSurvivalMonotonic, checkEndingCoverage } from './invariants';
 import type { Violation } from './invariants';
@@ -20,9 +20,9 @@ import { TRUE_ENDINGS } from '../domain/constants/true-ending-defs';
 import { computeFx } from '../domain/services/unlock-service';
 import type { FxState } from '../domain/models/unlock';
 import { SeededRandomSource } from '../domain/events/random';
-import { EV } from '../events/event-data';
-import { ECHO_EVENTS } from '../events/echo-events';
-import { REVENANT_EVENTS } from '../events/revenant-events';
+import { EV } from '../domain/events/event-data';
+import { ECHO_EVENTS } from '../domain/events/echo-events';
+import { REVENANT_EVENTS } from '../domain/events/revenant-events';
 import type { EchoLegacy } from '../domain/models/echo';
 
 /** 全イベントを結合したマスターリスト */
@@ -85,8 +85,8 @@ const buildSurvival = (seeds: number): SurvivalMatrix => {
       cells.push({
         difficultyId: id,
         pressure: p,
-        careful: survivalRate(id, p, CAREFUL_POLICY, seeds),
-        random: survivalRate(id, p, RANDOM_POLICY, seeds),
+        careful: survivalRate(id, p, carefulPolicy, seeds),
+        random: survivalRate(id, p, randomPolicy, seeds),
       });
     }
   }
@@ -112,13 +112,13 @@ const buildBestLegacyMatrix = (seeds: number, fx: FxState, noLegacyRate: (id: st
   const cells: PoweredSurvivalCell[] = [];
   for (const id of DIFFICULTY_IDS) {
     for (const p of PRESSURES) {
-      const baseline = survivalRate(id, p, CAREFUL_POLICY, seeds); // 無補助（①）
+      const baseline = survivalRate(id, p, carefulPolicy, seeds); // 無補助（①）
       let best = baseline;
       let bestLegacyId = 'none';
       const none = noLegacyRate(id, p);
       if (none > best) { best = none; bestLegacyId = 'none'; }
       for (const l of LEGACIES) {
-        const rate = survivalRate(id, p, CAREFUL_POLICY, seeds, l, fx);
+        const rate = survivalRate(id, p, carefulPolicy, seeds, l, fx);
         if (rate > best) { best = rate; bestLegacyId = l.id; }
       }
       cells.push({ difficultyId: id, pressure: p, baseline, best, bestLegacyId, delta: best - baseline });
@@ -129,18 +129,18 @@ const buildBestLegacyMatrix = (seeds: number, fx: FxState, noLegacyRate: (id: st
 
 /** ①-b 継承パワーアップ後（アンロックなし＋ベストレガシー）。baseline=無補助、best=max(無補助, 各レガシー) */
 const buildPoweredSurvival = (seeds: number): PoweredSurvivalMatrix =>
-  buildBestLegacyMatrix(seeds, BASE_FX, (id, p) => survivalRate(id, p, CAREFUL_POLICY, seeds));
+  buildBestLegacyMatrix(seeds, BASE_FX, (id, p) => survivalRate(id, p, carefulPolicy, seeds));
 
 /** ①-c フル強化（全アンロック＋ベストレガシー）。baseline=無補助(①)、best=max(無補助, フル無継承, フル各レガシー)。Δ=素からの総上げ幅 */
 const buildFullPowerSurvival = (seeds: number): PoweredSurvivalMatrix =>
-  buildBestLegacyMatrix(seeds, FULL_FX, (id, p) => survivalRate(id, p, CAREFUL_POLICY, seeds, null, FULL_FX));
+  buildBestLegacyMatrix(seeds, FULL_FX, (id, p) => survivalRate(id, p, carefulPolicy, seeds, null, FULL_FX));
 
 /** キャリア条件定義（難易度×ポリシーの組み合わせ） */
 const CAREER_CONDS: { label: string; difficultyId: string; policyName: string; policy: RunPolicy }[] = [
-  { label: 'easy × careful', difficultyId: 'easy', policyName: 'careful', policy: CAREFUL_POLICY },
-  { label: 'easy × lorehunter', difficultyId: 'easy', policyName: 'lorehunter', policy: LORE_POLICY },
-  { label: 'normal × careful', difficultyId: 'normal', policyName: 'careful', policy: CAREFUL_POLICY },
-  { label: 'normal × lorehunter', difficultyId: 'normal', policyName: 'lorehunter', policy: LORE_POLICY },
+  { label: 'easy × careful', difficultyId: 'easy', policyName: 'careful', policy: carefulPolicy },
+  { label: 'easy × lorehunter', difficultyId: 'easy', policyName: 'lorehunter', policy: lorePolicy },
+  { label: 'normal × careful', difficultyId: 'normal', policyName: 'careful', policy: carefulPolicy },
+  { label: 'normal × lorehunter', difficultyId: 'normal', policyName: 'lorehunter', policy: lorePolicy },
 ];
 
 /** ② 周回キャリアサマリー（条件別）と全 CareerResult を返す */
@@ -181,21 +181,21 @@ const buildLegacies = (seeds: number, maxRuns: number): LegacyAnalysis => {
   const sample = simulateCareer({
     difficulty: d('easy'),
     fx: BASE_FX,
-    policy: LORE_POLICY,
+    policy: lorePolicy,
     events: EVENTS,
     careerSeed: 1,
     maxRuns,
   });
   const effects = LEGACIES.map(l => ({
     legacyId: l.id,
-    survivalP0: survivalRate('normal', 0, CAREFUL_POLICY, seeds, l),
-    survivalP3: survivalRate('normal', 3, CAREFUL_POLICY, seeds, l),
+    survivalP0: survivalRate('normal', 0, carefulPolicy, seeds, l),
+    survivalP3: survivalRate('normal', 3, carefulPolicy, seeds, l),
   }));
   return {
     unlockTimeline: sample.legacyUnlocks.map(u => ({ legacyId: u.legacyId, runIndex: u.runIndex })),
     effects,
-    baselineP0: survivalRate('normal', 0, CAREFUL_POLICY, seeds),
-    baselineP3: survivalRate('normal', 3, CAREFUL_POLICY, seeds),
+    baselineP0: survivalRate('normal', 0, carefulPolicy, seeds),
+    baselineP3: survivalRate('normal', 3, carefulPolicy, seeds),
   };
 };
 
@@ -218,7 +218,7 @@ const buildEndings = (seeds: number): EndingDistribution => {
         difficulty: d(cond.difficultyId),
         fx: BASE_FX,
         rng: new SeededRandomSource(s),
-        policy: CAREFUL_POLICY,
+        policy: carefulPolicy,
         events: EVENTS,
         pressure: cond.pressure,
       });
@@ -235,9 +235,9 @@ const buildEndings = (seeds: number): EndingDistribution => {
 
 /** ④-b エンディング到達性センサスの掃引条件（policy × fx の組合せ） */
 const CENSUS_POLICIES: { name: string; policy: RunPolicy }[] = [
-  { name: 'careful', policy: CAREFUL_POLICY },
-  { name: 'random', policy: RANDOM_POLICY },
-  { name: 'reckless', policy: RECKLESS_POLICY },
+  { name: 'careful', policy: carefulPolicy },
+  { name: 'random', policy: randomPolicy },
+  { name: 'reckless', policy: recklessPolicy },
 ];
 const CENSUS_FXS: { name: string; fx: FxState }[] = [
   { name: '無補助', fx: BASE_FX },
@@ -305,7 +305,7 @@ export const aggregateAll = (cfg: { seeds: number; careers: number; maxRuns: num
       difficulty: d(id),
       fx: BASE_FX,
       rng: new SeededRandomSource(1),
-      policy: CAREFUL_POLICY,
+      policy: carefulPolicy,
       events: EVENTS,
     });
     violations.push(...checkRun(r));
