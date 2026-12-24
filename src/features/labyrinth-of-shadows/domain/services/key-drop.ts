@@ -1,5 +1,5 @@
-import { MazeService } from '../../maze-service';
-import type { Item } from '../../types';
+import { mazeService } from './maze-service';
+import type { Item } from '../types';
 
 /** 4近傍（上下左右）のオフセット */
 const NEIGHBORS: ReadonlyArray<readonly [number, number]> = [
@@ -36,7 +36,7 @@ export const chooseDropCell = (
   for (const [dx, dy] of NEIGHBORS) {
     const nx = pcx + dx;
     const ny = pcy + dy;
-    if (!MazeService.isWalkable(maze, nx, ny)) continue;
+    if (!mazeService.isWalkable(maze, nx, ny)) continue;
     if (isOccupied(nx, ny)) continue;
     // セル中心 (nx+0.5, ny+0.5) と敵の距離が最大＝最も敵から遠い方向
     const cx = nx + 0.5;

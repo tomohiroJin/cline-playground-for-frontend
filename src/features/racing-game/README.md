@@ -23,7 +23,7 @@
 - **タイムシステム**: 初期持ち時間からのカウントダウン。チェックポイント通過でタイムボーナスが加算され、時間切れでミス
 - **残機制**: 初期残機3。セッション内で引き継がれる
 - **ランク判定**: クリアタイムに応じて GOLD / SILVER / BRONZE を判定
-- **分岐ルート**: 一部のステージ（3 / 5 / 8）は2つのルートから選択できる（BranchSelectScreen）
+- **分岐ルート**: 一部のステージ（3 / 5 / 8）は2つのルートを持つ。選択画面（BranchSelectScreen）は未接続で、今は1つ目のルートを走る（#264）
 - **進捗の永続化**: ベストタイム・ランク・解放ステージを localStorage に保存
 - **専用 UI**: ステージセレクト画面、ステージイントロ、クリア / ゲームオーバー演出、エンディング画面
 
@@ -118,43 +118,47 @@
 
 ### ファイル構成
 
-レイヤードアーキテクチャ（domain / application / infrastructure / presentation）で構成:
+4つの層（domain / application / infrastructure / presentation）で構成:
 
 ```
 src/features/racing-game/
-  domain/                 # ドメイン層（純粋関数、外部依存なし）
-    player/               #   プレイヤー（player, drift, heat, cpu-strategy）
-    race/                 #   レース進行（checkpoint, lap-counter, collision, rank,
-                          #   lives, time-limit, stage, stage-catalog, campaign-progress 等）
+  manifest.ts             # 登録情報（パス・題名・カード画像・ページの読み込み）
+  assets/                 # 一覧のカード画像
+  domain/                 # ドメイン層（純粋関数と定数、外部依存なし）
+    player/               #   プレイヤー（player, player-factory, drift, heat, cpu-strategy）
+    race/                 #   レース進行（checkpoint, lap-counter, collision, rank, lives, time-limit,
+                          #   stage, stage-catalog, stage-progress, campaign-progress, difficulty 等）
     track/                #   トラック（course, course-effect, track, wall-physics）
     card/                 #   ドラフトカード（card-catalog, card-effect, deck）
     highlight/            #   ハイライト検出（event-detector, highlight）
+    effect/               #   粒子・火花・紙吹雪の型と1フレーム更新
     shared/               #   共通ユーティリティ（math-utils, random, assertions）
   application/            # アプリケーション層
-    game-orchestrator.ts  #   ゲーム全体のオーケストレーション
-    campaign-runtime.ts   #   キャンペーンのセッション内状態
+    collect-player-inputs.ts #  自由対戦の入力収集
+    draft-processor.ts    #   自由対戦のカード選択
+    game-orchestrator.ts  #   キャンペーンの進行（race-handler, draft-handler, input-processor, orchestrator-state）
+    campaign-runtime.ts   #   キャンペーンのステージ内の状態
     ports/                #   外部依存の抽象（renderer, audio, input, storage, campaign-progress）
-    use-cases/            #   ユースケース（campaign-tick, handle-stage-clear 等）
-  infrastructure/         # インフラ層（ポート実装）
-    renderer/             #   Canvas 描画（canvas-renderer + 分割レンダラー群）
-    audio/                #   Web Audio 実装（sound-engine）
-    input/                #   キーボード / タッチアダプタ
+    use-cases/            #   キャンペーンのユースケース（campaign-tick, handle-stage-clear 等）
+  infrastructure/         # インフラ層
+    renderer/             #   Canvas 描画（canvas-drawing, hud-drawing, effect-factory, canvas-renderer）
+    audio/                #   Web Audio（sound-engine, web-audio-engine, campaign-se-engine）
+    input/                #   キー入力（keyboard-adapter, draft-keys）
     storage/              #   localStorage（score-repository, campaign-progress-repository）
   presentation/           # プレゼンテーション層
-    RacingGameNew.tsx     #   通常レース画面
-    RacingGameCampaign.tsx#   キャンペーンモード画面
-    hooks/                #   useGameLoop, useCampaignSession, useCampaignGameLoop 等
+    RacingGamePage.tsx    #   ページ（manifest.ts から読み込まれる入口）
+    RacingGame.tsx        #   自由対戦の画面とゲームループ。キャンペーンへの切り替えも行う
+    RacingGameCampaign.tsx#   キャンペーンの画面
+    hooks/                #   use-input, use-idle, use-campaign-session, use-campaign-game-loop
     components/           #   MenuPanel, ResultPanel, VolumeControl
-  components/
-    campaign/             # キャンペーン用 UI（StageSelectScreen, BranchSelectScreen,
-                          #   EndingScreen, StageHud, 各種オーバーレイ）
-  __tests__/              # 層別ユニットテスト + integration/（レース・ドラフト・キャンペーンフロー）
-  RacingGame.tsx          # エントリコンポーネント（モード切替）
-  index.ts                # barrel export
-  types.ts / constants.ts / entities.ts / game-logic.ts /
-  renderer.ts / audio.ts / track.ts / utils.ts 等   # 旧フラット構成（後方互換で残存）
-src/features/racing-game/presentation/RacingGamePage.tsx  # ページコンポーネント（薄いラッパー）
+      campaign/           #   キャンペーンの画面部品（StageSelectScreen, StageHud, EndingScreen 等）
+  __tests__/              # 層をまたぐテスト（integration/）とテスト用の補助（helpers/）
+                          # 単体テストは対象のファイルの隣に置く
 ```
+
+ゲームループは2つあります。自由対戦は `RacingGame.tsx` のループ、キャンペーンは `game-orchestrator.ts` です。車の動き・壁・HEAT・カードなどの計算は、どちらも `domain/` の同じ関数を使います。CPU のドリフト中の舵・ラップの判定・画面の揺れ方などは、2つのループで違います。
+
+次のファイルは作成済みですが、まだ画面につながっていません（#264）: `BranchSelectScreen.tsx`・`CrtOverlay.tsx`・`EndingScreenFull.tsx`・`domain/race/difficulty.ts`。
 
 ### 状態管理
 

@@ -23,7 +23,7 @@ const getAudioContextConstructor = (): typeof AudioContext | undefined => {
 };
 
 /** 効果音の設定 */
-const sounds: Record<string, SoundConfig> = {
+const SOUNDS: Record<string, SoundConfig> = {
   jump: { freq: 440, type: 'square', dur: 0.1, gain: 0.15 },
   score: { freq: 880, type: 'sine', dur: 0.15, gain: 0.12 },
   hit: { freq: 220, type: 'sawtooth', dur: 0.2, gain: 0.15 },
@@ -38,7 +38,7 @@ const sounds: Record<string, SoundConfig> = {
 };
 
 /** メロディの定義 */
-const melodies: Record<string, MelodyNote[]> = {
+const MELODIES: Record<string, MelodyNote[]> = {
   clear: [
     [523, 0.15],
     [587, 0.15],
@@ -163,7 +163,7 @@ export const createWebAudioAdapter = (): AudioPort => {
       try {
         const context = getCtx();
         if (!context) return;
-        const sound = sounds[type] ?? sounds.hit;
+        const sound = SOUNDS[type] ?? SOUNDS.hit;
         const osc = context.createOscillator();
         const g = context.createGain();
         osc.connect(g);
@@ -191,7 +191,7 @@ export const createWebAudioAdapter = (): AudioPort => {
       try {
         const context = getCtx();
         if (!context) return;
-        const melody = melodies[name];
+        const melody = MELODIES[name];
         if (!melody) return;
         let time = context.currentTime;
         melody.forEach(([note, duration]) => {

@@ -16,16 +16,3 @@ export interface HighlightEvent {
   score: number;
   message: string;
 }
-
-export interface PlayerHighlightState {
-  wasDrifting: boolean;
-  nearMissTime: number;
-  lastPosition: number;
-  wasHeatBoosting: boolean;
-  fastestLapTime: number;
-}
-
-export interface HighlightTracker {
-  events: HighlightEvent[];
-  playerStates: PlayerHighlightState[];
-}

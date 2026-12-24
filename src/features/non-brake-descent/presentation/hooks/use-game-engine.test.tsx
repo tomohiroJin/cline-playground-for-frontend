@@ -10,8 +10,8 @@
 // ── モック設定（テストファイル冒頭） ────────────────────────────────────────
 
 // Audio シングルトンをモック（呼び出し検証用）
-jest.mock('../../audio', () => ({
-  Audio: {
+jest.mock('../../infrastructure/audio/game-audio', () => ({
+  audio: {
     init: jest.fn(),
     play: jest.fn(),
     playMelody: jest.fn(),
@@ -30,10 +30,15 @@ jest.mock('../../../../shared/storage/score-storage', () => ({
 }));
 
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { Audio } from '../../audio';
-import { Config } from '../../config';
-import { GameState } from '../../constants';
+import { audio } from '../../infrastructure/audio/game-audio';
+import { CONFIG } from '../../domain/config';
+import { GAME_STATE } from '../../domain/constants';
 import { useGameEngine } from './use-game-engine';
+import { buildObstacle, buildPlayer, buildRamp } from '../../__tests__/helpers/test-factories';
+import { OBSTACLE_TYPE } from '../../domain/constants';
+import { rampGen } from '../../domain/services/generator-service';
+import type { Obstacle } from '../../domain/types';
+import { getHighScore, saveScore } from '../../../../shared/storage/score-storage';
 
 // ── matchMedia をモックするヘルパー ──────────────────────────────────────────
 
@@ -82,7 +87,7 @@ describe('useGameEngine 統合テスト', () => {
       });
 
       // Assert
-      expect(result.current.gameState).toBe(GameState.TITLE);
+      expect(result.current.gameState).toBe(GAME_STATE.TITLE);
     });
 
     it('startCountdown() 呼び出しで COUNTDOWN に遷移し、カウントダウンが 3・Audio が正しく呼ばれること', async () => {
@@ -98,20 +103,20 @@ describe('useGameEngine 統合テスト', () => {
       });
 
       // Assert: 状態
-      expect(result.current.gameState).toBe(GameState.COUNTDOWN);
+      expect(result.current.gameState).toBe(GAME_STATE.COUNTDOWN);
       expect(result.current.countdown).toBe(3);
 
       // Assert: Audio が呼ばれていること
-      expect(Audio.playMelody).toHaveBeenCalledWith('start');
-      // resetGameState 内で Audio.setSpeedRank(0) が呼ばれる
-      expect(Audio.setSpeedRank).toHaveBeenCalledWith(0);
+      expect(audio.playMelody).toHaveBeenCalledWith('start');
+      // resetGameState 内で audio.setSpeedRank(0) が呼ばれる
+      expect(audio.setSpeedRank).toHaveBeenCalledWith(0);
 
       // Assert: speedLines / playerTrail が空配列
       expect(result.current.speedLines).toEqual([]);
       expect(result.current.playerTrail).toEqual([]);
     });
 
-    it('カウントダウンを 3 回進めると PLAY に遷移し、Audio.startBGM が呼ばれること', async () => {
+    it('カウントダウンを 3 回進めると PLAY に遷移し、audio.startBGM が呼ばれること', async () => {
       // Arrange
       const { result } = renderHook(() => useGameEngine());
       await act(async () => {
@@ -120,19 +125,19 @@ describe('useGameEngine 統合テスト', () => {
       act(() => {
         result.current.startCountdown();
       });
-      expect(result.current.gameState).toBe(GameState.COUNTDOWN);
+      expect(result.current.gameState).toBe(GAME_STATE.COUNTDOWN);
 
       // Act: countdownInterval * 3 だけ進める（カウント 3→2→1→0 + startGame）
       act(() => {
-        jest.advanceTimersByTime(Config.animation.countdownInterval * 3);
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
       });
 
       // Assert: PLAY に遷移していること
-      expect(result.current.gameState).toBe(GameState.PLAY);
-      expect(Audio.startBGM).toHaveBeenCalledTimes(1);
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
+      expect(audio.startBGM).toHaveBeenCalledTimes(1);
     });
 
-    it('PLAY 中に goToTitle() を呼ぶと TITLE に戻り、Audio.stopBGM が呼ばれること', async () => {
+    it('PLAY 中に goToTitle() を呼ぶと TITLE に戻り、audio.stopBGM が呼ばれること', async () => {
       // Arrange: PLAY 状態まで進める
       const { result } = renderHook(() => useGameEngine());
       await act(async () => {
@@ -142,9 +147,9 @@ describe('useGameEngine 統合テスト', () => {
         result.current.startCountdown();
       });
       act(() => {
-        jest.advanceTimersByTime(Config.animation.countdownInterval * 3);
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
       });
-      expect(result.current.gameState).toBe(GameState.PLAY);
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
 
       // Act: タイトルへ戻る
       act(() => {
@@ -152,14 +157,14 @@ describe('useGameEngine 統合テスト', () => {
       });
 
       // Assert
-      expect(result.current.gameState).toBe(GameState.TITLE);
-      expect(Audio.stopBGM).toHaveBeenCalled();
+      expect(result.current.gameState).toBe(GAME_STATE.TITLE);
+      expect(audio.stopBGM).toHaveBeenCalled();
     });
   });
 
   // ────────────────────────────────────────────────────────────────────────────
   describe('正常系: ゲームループの安定性（不変条件）', () => {
-    it('PLAY 状態で多数フレームを進めても例外が出ず、speed >= Config.speed.min かつ score >= 0 を維持すること', async () => {
+    it('PLAY 状態で多数フレームを進めても例外が出ず、speed >= CONFIG.speed.min かつ score >= 0 を維持すること', async () => {
       // Arrange: PLAY まで遷移
       const { result } = renderHook(() => useGameEngine());
       await act(async () => {
@@ -169,9 +174,9 @@ describe('useGameEngine 統合テスト', () => {
         result.current.startCountdown();
       });
       act(() => {
-        jest.advanceTimersByTime(Config.animation.countdownInterval * 3);
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
       });
-      expect(result.current.gameState).toBe(GameState.PLAY);
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
 
       // Act: 約 1 秒（60 フレーム相当）進める
       act(() => {
@@ -179,7 +184,7 @@ describe('useGameEngine 統合テスト', () => {
       });
 
       // Assert: 不変条件が維持されていること
-      expect(result.current.speed).toBeGreaterThanOrEqual(Config.speed.min);
+      expect(result.current.speed).toBeGreaterThanOrEqual(CONFIG.speed.min);
       expect(result.current.score).toBeGreaterThanOrEqual(0);
     });
   });
@@ -196,9 +201,9 @@ describe('useGameEngine 統合テスト', () => {
         result.current.startCountdown();
       });
       act(() => {
-        jest.advanceTimersByTime(Config.animation.countdownInterval * 3);
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
       });
-      expect(result.current.gameState).toBe(GameState.PLAY);
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
 
       // 遷移直後の速度を記録
       const speedAtStart = result.current.speed;
@@ -209,7 +214,7 @@ describe('useGameEngine 統合テスト', () => {
       });
 
       // Act: 1 フレーム分（約 17ms）進める
-      // ゲームループは setSpeed(current => SpeedDomain.accelerate(current, input.accel)) で
+      // ゲームループは setSpeed(current => speedDomain.accelerate(current, input.accel)) で
       // functional update を使うため、1 フレームごとに速度が増加する。
       act(() => {
         jest.advanceTimersByTime(100);
@@ -229,9 +234,9 @@ describe('useGameEngine 統合テスト', () => {
         result.current.startCountdown();
       });
       act(() => {
-        jest.advanceTimersByTime(Config.animation.countdownInterval * 3);
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
       });
-      expect(result.current.gameState).toBe(GameState.PLAY);
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
 
       // Act: KeyZ を押下し続けて十分なフレームを進める
       // min=3.5 から MID 境界(6) まで: (6 - 3.5) / 0.12 ≈ 21 フレーム ≈ 350ms
@@ -246,10 +251,10 @@ describe('useGameEngine 統合テスト', () => {
       // Assert: 速度が MID ランク境界(6)以上に到達していること
       // ゲームループのクロージャ内 speed は依存配列で再登録されるため、
       // フレームを重ねるにつれて速度が上昇する
-      expect(result.current.speed).toBeGreaterThan(Config.speed.min);
+      expect(result.current.speed).toBeGreaterThan(CONFIG.speed.min);
     });
 
-    it('startCountdown 時に Audio.setSpeedRank(0) が呼ばれること（リセット確認）', async () => {
+    it('startCountdown 時に audio.setSpeedRank(0) が呼ばれること（リセット確認）', async () => {
       // Arrange & Act
       const { result } = renderHook(() => useGameEngine());
       await act(async () => {
@@ -261,10 +266,10 @@ describe('useGameEngine 統合テスト', () => {
       });
 
       // Assert: resetGameState 内で setSpeedRank(0) が呼ばれること
-      expect(Audio.setSpeedRank).toHaveBeenCalledWith(0);
+      expect(audio.setSpeedRank).toHaveBeenCalledWith(0);
     });
 
-    it('【real timer】加速キー(KeyZ)を押し続けると速度ランクが上昇し Audio.setSpeedRank(rank>=1) が呼ばれること', async () => {
+    it('【real timer】加速キー(KeyZ)を押し続けると速度ランクが上昇し audio.setSpeedRank(rank>=1) が呼ばれること', async () => {
       // このテストのみ real timer を使用する。
       // fake timer では useEffect の再登録 churn（依存配列に speed を含む）と
       // setInterval のネストが絡み、advanceTimersByTime ではランク変化の
@@ -298,13 +303,13 @@ describe('useGameEngine 統合テスト', () => {
 
         // countdownInterval(800ms) × 3 = 2400ms 待機して PLAY に遷移させる
         await act(async () => {
-          await new Promise(resolve => setTimeout(resolve, Config.animation.countdownInterval * 3 + 200));
+          await new Promise(resolve => setTimeout(resolve, CONFIG.animation.countdownInterval * 3 + 200));
         });
 
-        expect(result.current.gameState).toBe(GameState.PLAY);
+        expect(result.current.gameState).toBe(GAME_STATE.PLAY);
 
         // setSpeedRank のモック呼び出しをリセット（リセット時の(0)呼び出し分をクリア）
-        (Audio.setSpeedRank as jest.Mock).mockClear();
+        (audio.setSpeedRank as jest.Mock).mockClear();
 
         // Act: 加速キー KeyZ を押下（ゲームループが input.accel=true を読む）
         window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' }));
@@ -314,7 +319,7 @@ describe('useGameEngine 統合テスト', () => {
         // setSpeedRank(1) が呼ばれる。waitFor が 50ms 間隔で最大 4000ms ポーリングする。
         await waitFor(
           () => {
-            const calls = (Audio.setSpeedRank as jest.Mock).mock.calls;
+            const calls = (audio.setSpeedRank as jest.Mock).mock.calls;
             const hasRankUp = calls.some((c: unknown[]) => (c[0] as number) >= 1);
             expect(hasRankUp).toBe(true);
           },
@@ -343,9 +348,9 @@ describe('useGameEngine 統合テスト', () => {
         result.current.startCountdown();
       });
       act(() => {
-        jest.advanceTimersByTime(Config.animation.countdownInterval * 3);
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
       });
-      expect(result.current.gameState).toBe(GameState.PLAY);
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
 
       // Act: 加速キーを押しながら十分なフレームを進める
       act(() => {
@@ -357,6 +362,141 @@ describe('useGameEngine 統合テスト', () => {
 
       // Assert: reduced-motion が有効なので speedLines は空のまま
       expect(result.current.speedLines).toHaveLength(0);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('正常系: 保存と初期化', () => {
+    it('ハイスコアを決まったキーで読み込むこと', async () => {
+      renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(getHighScore).toHaveBeenCalledWith('non_brake_descent');
+    });
+
+    it('startCountdown() で状態が初期値になること', async () => {
+      const { result } = renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      act(() => {
+        result.current.startCountdown();
+      });
+
+      expect(result.current).toMatchObject({
+        player: buildPlayer(),
+        speed: CONFIG.speed.min,
+        camY: 0,
+        score: 0,
+        speedBonus: 0,
+        combo: 0,
+        comboTimer: 0,
+        effect: { type: undefined, timer: 0 },
+        nearMissCount: 0,
+        dangerLevel: 0,
+        particles: [],
+        jetParticles: [],
+        scorePopups: [],
+        nearMissEffects: [],
+        shake: 0,
+        transitionEffect: 0,
+      });
+      expect(result.current.clouds).toHaveLength(6);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('正常系: 障害物との衝突', () => {
+    /** 最初の坂に障害物を1つ置いて PLAY まで進める */
+    const startWith = async (obstacle: Obstacle, godMode = false) => {
+      jest
+        .spyOn(rampGen, 'generate')
+        .mockReturnValue([buildRamp({ obs: [obstacle] }), buildRamp({ dir: -1 }), buildRamp()]);
+      const { result } = renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+      if (godMode) {
+        for (const key of 'jinjinjin') {
+          act(() => {
+            window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+          });
+        }
+        expect(result.current.godMode).toBe(true);
+      }
+      act(() => {
+        result.current.startCountdown();
+      });
+      act(() => {
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
+      });
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
+      return result;
+    };
+
+    /** 1 tick ずつ描画を挟みながら進める（条件を満たしたら止める） */
+    const advanceUntil = (isDone: () => boolean, maxTicks = 100): void => {
+      for (let tick = 0; tick < maxTicks && !isDone(); tick++) {
+        act(() => {
+          jest.advanceTimersByTime(17);
+        });
+      }
+      expect(isDone()).toBe(true);
+    };
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('岩のそばを通るとニアミスを1回だけ数えて加点し、神モードでは当たっても死なないこと', async () => {
+      const result = await startWith(buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 }), true);
+
+      // 岩（x=200）の両側のニアミス範囲を通り抜けるまで進める
+      advanceUntil(() => result.current.player.x > 250);
+
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
+      expect(result.current.nearMissCount).toBe(1);
+      expect(result.current.score).toBe(CONFIG.score.nearMiss);
+    });
+
+    it('岩に当たると DYING になり、スコアを決まったキーで保存すること', async () => {
+      const result = await startWith(buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 }));
+
+      advanceUntil(() => result.current.gameState === GAME_STATE.DYING);
+
+      expect(result.current.death?.type).toBe('rock');
+      expect(saveScore).toHaveBeenCalledWith('non_brake_descent', CONFIG.score.nearMiss);
+    });
+
+    it('スコアアイテムを取ると取得済みになり加点されること', async () => {
+      const result = await startWith(buildObstacle({ t: OBSTACLE_TYPE.SCORE, pos: 0.5 }));
+
+      advanceUntil(() => result.current.player.x > 250);
+
+      expect(result.current.ramps[0].obs[0].t).toBe(OBSTACLE_TYPE.TAKEN);
+      expect(result.current.score).toBe(CONFIG.score.item);
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
+    });
+
+    it('MID ランクで敵に当たると倒して加点し、減速すること', async () => {
+      const result = await startWith(buildObstacle({ t: OBSTACLE_TYPE.ENEMY, pos: 0.8 }));
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' }));
+      });
+
+      let speedBefore = result.current.speed;
+      advanceUntil(() => {
+        const isKilled = result.current.ramps[0].obs[0].t === OBSTACLE_TYPE.DEAD;
+        if (!isKilled) speedBefore = result.current.speed;
+        return isKilled;
+      });
+
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
+      expect(result.current.score).toBe(CONFIG.score.nearMiss + CONFIG.score.enemy);
+      expect(result.current.speed).toBeLessThan(speedBefore);
     });
   });
 });

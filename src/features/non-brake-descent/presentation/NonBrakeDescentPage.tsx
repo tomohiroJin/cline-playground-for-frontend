@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import styled from 'styled-components';
-import { NonBrakeDescentGame } from '../NonBrakeDescentGame';
+import { NonBrakeDescentGame } from './NonBrakeDescentGame';
 import { ShareButton } from '../../../shared/components/ShareButton';
 
 const PageContainer = styled.div`
