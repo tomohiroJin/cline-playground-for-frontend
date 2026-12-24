@@ -166,7 +166,6 @@
 {"rule":"feature-to-root","from":"features/labyrinth-echo/manifest.ts","to":"pages/LabyrinthEchoPage.tsx"},
 {"rule":"feature-to-root","from":"features/labyrinth-of-shadows/manifest.ts","to":"pages/MazeHorrorPage.tsx"},
 {"rule":"feature-to-root","from":"features/non-brake-descent/manifest.ts","to":"pages/NonBrakeDescentPage.tsx"},
-{"rule":"feature-to-root","from":"features/picture-puzzle/manifest.ts","to":"pages/PuzzlePage.tsx"},
 {"rule":"feature-to-root","from":"features/primal-path/manifest.ts","to":"pages/PrimalPathPage.tsx"},
 {"rule":"feature-to-root","from":"features/racing-game/RacingGame.tsx","to":"pages/RacingGamePage.styles.ts"},
 {"rule":"feature-to-root","from":"features/racing-game/components/MenuPanel.tsx","to":"pages/RacingGamePage.styles.ts"},

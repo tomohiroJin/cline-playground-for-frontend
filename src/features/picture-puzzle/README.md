@@ -95,52 +95,45 @@
 ### ファイル構成
 
 ```
-src/
-  pages/PuzzlePage.tsx                    # ページコンポーネント
-  pages/PuzzlePage.styles.ts             # ページスタイル
-  components/TitleScreen.tsx              # タイトル画面
-  components/PuzzleSections.tsx           # セットアップ・ゲーム画面
-  components/organisms/
-    PuzzleBoard.tsx                       # パズルボード（メインゲーム画面）
-    PuzzleBoard.styles.ts                # ボードスタイル・アニメーション
-  components/molecules/
-    PuzzlePiece.tsx                       # パズルピース
-    PuzzlePiece.styles.ts               # ピーススタイル・アニメーション
-    ThemeSelector.tsx                     # テーマ選択 UI
-    DifficultySelector.tsx               # 難易度選択 UI
-    ResultScreen.tsx                      # リザルト画面
-    ClearHistoryList.tsx                  # クリア履歴表示
-    ShareButton.tsx                       # SNS シェアボタン
-  domain/puzzle/                          # パズルドメイン（DDD）
-    aggregates/puzzle-board.ts            # パズルボード集約
-    entities/puzzle-piece.ts              # ピースエンティティ
-    services/shuffle-service.ts           # シャッフルサービス
-    value-objects/                        # division / grid-position
-  application/use-cases/                  # ユースケース（initialize / move / complete / reset）
+src/features/picture-puzzle/
+  manifest.ts                 # 登録情報
+  assets/card.webp            # 一覧のカード画像
+  domain/                     # 純粋なルール（外部依存なし）
+    types.ts / geometry.ts / constants.ts
+    puzzle/                   # 盤面（aggregates / entities / services / value-objects）
+    scoring/                  # スコア計算・ランク判定
+    theme/                    # テーマと画像のデータ、解放条件
+    collection/               # 収蔵目録
+  application/
+    ports/storage-port.ts     # 保存の窓口
+    use-cases/                # initialize / move / complete / select-daily
+  infrastructure/
+    storage/                  # localStorage への保存（記録・累計クリア数・クリア履歴と旧形式からの移行）
+    image/                    # 画像サイズの取得
   presentation/
-    hooks/
-      useGameFlow.ts                      # ゲーム進行（フェーズ遷移）管理
-      usePuzzleGame.ts                    # パズル操作（移動・完成判定）
-      useHintMode.ts                      # ヒントモード
-      useKeyboard.ts                      # キーボード操作
-      useSwipe.ts                         # スワイプ操作
-      useCompletionOverlay.ts             # リザルトオーバーレイ
-      useVideoPlayback.ts                 # 動画再生
-    store/                                # Jotai アトム（game / puzzle / ui）
-  store/atoms.ts                          # Jotai アトム（状態管理）
-  types/puzzle.ts                         # 型定義
-  data/themes.ts                          # テーマ・画像データ
-  utils/
-    puzzle-utils.ts                       # パズルユーティリティ
-    storage-utils.ts                      # ストレージユーティリティ
-    score-utils.ts                        # スコア計算・ランク判定
+    PuzzlePage.tsx            # ページ
+    components/               # タイトル・設定・盤面・結果などの画面部品
+    hooks/                    # use-game-flow（進行）/ use-puzzle-game（操作）/ 入力・動画
+    store/                    # Jotai アトム（game / puzzle / ui）
+    utils/                    # 表示用の整形
 ```
+
+画像と動画は `public/images/default/`・`public/videos/default/` にあります。
+
+### 保存データ（localStorage）
+
+| キー | 中身 |
+|------|------|
+| `puzzle_records` | 画像×難易度ごとのベスト記録 |
+| `puzzle_total_clears` | 累計クリア数 |
+| `puzzle_clear_history` | クリア履歴 |
+| `puzzle_migration_v1` | 旧形式のクリア履歴を記録へ移したかどうか |
 
 ### 状態管理
 
 - **Jotai** によるアトムベースの状態管理（`presentation/store/` の game / puzzle / ui アトム）
-- `useGameFlow` でゲームフェーズ（タイトル → セットアップ → プレイ → クリア）を管理
-- `usePuzzleGame` がパズルロジック（`domain/puzzle/` のシャッフル・移動判定・完成判定）と
+- `use-game-flow` でゲームフェーズ（タイトル → セットアップ → プレイ → クリア）を管理
+- `use-puzzle-game` がパズルロジック（`domain/puzzle/` のシャッフル・移動判定・完成判定）と
   ユースケース（`application/use-cases/`）を仲介
 
 ### 使用技術

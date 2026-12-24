@@ -78,17 +78,16 @@ npm run test:coverage
 ```text
 src/
   ├── assets/                    # ゲームで使う画像・動画（カード画像は features/<id>/assets/）
-  ├── components/                # UIコンポーネント
+  ├── components/                # サイト共通の画面部品
   │   ├── atoms/
   │   ├── molecules/
   │   └── organisms/
   ├── features/                  # ゲームごとのモジュール（manifest.ts・カード画像・実装）
-  ├── hooks/                     # カスタムフック
-  ├── pages/                     # 各ゲームページ
-  ├── store/                     # Jotai アトム
+  ├── hooks/                     # サイト共通のフック（SEO など）
+  ├── pages/                     # 一覧・情報ページ（移行前のゲームページも残る）
+  ├── shared/                    # ゲームも使う共通コード
   ├── styles/                    # GlobalStyle など共通スタイル
-  ├── types/                     # TypeScript 型定義
-  ├── utils/                     # ストレージ・共有・math-utils などのユーティリティ
+  ├── utils/                     # サイト共通のユーティリティ
   ├── games.ts                   # ゲームの登録表
   ├── App.tsx                    # ルート
   └── index.tsx                  # エントリーポイント
@@ -131,7 +130,7 @@ src/
 
 | id | 残る記述 |
 |----|----------|
-| `picture-puzzle` | 実装の多くが `src/` 直下の共通ディレクトリ（`domain/`・`application/`・`components/` など）、`public/images/default/`、`public/videos/default/` にある。多くのテストが `/puzzle` を例に使う |
+| `picture-puzzle` | `public/images/default/`・`public/videos/default/`。サイト共通の多くのテストが `/puzzle` を例に使う |
 | `air-hockey` | `e2e/air-hockey-*.spec.ts`（スナップショット含む）・`e2e/s6-8-smoke.spec.ts`、`public/assets/`、`scripts/air-hockey/`・`scripts/__tests__/audit-portrait-fringe.test.ts`、`package.json` の `audit:portrait`・`test:e2e:perf`、`src/hooks/` の `useFullScreenRoute` のテスト |
 | `racing-game` | `src/setupTests.ts` の import と呼び出し |
 | `labyrinth-of-shadows` | `useFullScreenRoute` のテスト |
