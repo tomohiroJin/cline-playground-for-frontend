@@ -1,4 +1,5 @@
 import { MazeService } from '../maze-service';
+import { bfsPath } from '../domain/services/pathfinding';
 
 describe('labyrinth-of-shadows/maze-service', () => {
   describe('create', () => {
@@ -94,34 +95,6 @@ describe('labyrinth-of-shadows/maze-service', () => {
     });
   });
 
-  describe('bfsPath', () => {
-    test('同じ位置へのパスは空配列を返す', () => {
-      const maze = MazeService.create(9);
-      const path = MazeService.bfsPath(maze, 1.5, 1.5, 1.5, 1.5);
-      expect(path).toEqual([]);
-    });
-
-    test('到達可能な位置へのパスを返す', () => {
-      const maze = MazeService.create(9);
-      const cells = MazeService.getEmptyCells(maze);
-      if (cells.length >= 2) {
-        const start = cells[0];
-        const end = cells[cells.length - 1];
-        const path = MazeService.bfsPath(maze, start.x + 0.5, start.y + 0.5, end.x + 0.5, end.y + 0.5);
-        // パスが存在するか空（同一セルの場合）
-        expect(Array.isArray(path)).toBe(true);
-      }
-    });
-
-    test('パスの各ポイントは通路上にある', () => {
-      const maze = MazeService.create(9);
-      const path = MazeService.bfsPath(maze, 1.5, 1.5, 3.5, 1.5);
-      for (const p of path) {
-        expect(MazeService.isWalkable(maze, p.x, p.y)).toBe(true);
-      }
-    });
-  });
-
   describe('expand（通路2セル幅化）', () => {
     test('各セルが factor×factor に拡大される', () => {
       // Arrange
@@ -153,7 +126,7 @@ describe('labyrinth-of-shadows/maze-service', () => {
       // Act: 最初と最後の通路セル間の BFS パス
       const start = cells[0];
       const end = cells[cells.length - 1];
-      const path = MazeService.bfsPath(maze, start.x + 0.5, start.y + 0.5, end.x + 0.5, end.y + 0.5);
+      const path = bfsPath(maze, start.x + 0.5, start.y + 0.5, end.x + 0.5, end.y + 0.5);
 
       // Assert: 到達可能（開始と終了が同一セルでなければパスがある）
       expect(path.length).toBeGreaterThan(0);

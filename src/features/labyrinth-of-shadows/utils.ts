@@ -10,8 +10,6 @@ export const normAngle = (a: number) => {
   return a;
 };
 
-export const toHex = (n: number) => Math.floor(n).toString(16).padStart(2, '0').slice(-2);
-
 export const formatTime = (sec: number) =>
   Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 

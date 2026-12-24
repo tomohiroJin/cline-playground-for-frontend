@@ -52,19 +52,6 @@ export interface Item extends Entity {
   dropped?: boolean;
 }
 
-export interface Sprite extends Entity {
-  type: string;
-  emoji: string;
-  name: string;
-  color: string;
-  bgColor: string;
-  sc?: number;
-  glow?: boolean;
-  bob?: boolean;
-  pulse?: boolean;
-  isEnemy?: boolean;
-}
-
 export interface GameState {
   maze: number[][];
   items: Item[];

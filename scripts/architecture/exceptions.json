@@ -1,5 +1,4 @@
 [
-{"rule":"domain-direction","from":"features/labyrinth-of-shadows/domain/models/item.ts","to":"features/labyrinth-of-shadows/application/game-events.ts"},
 {"rule":"domain-direction","from":"features/labyrinth-of-shadows/domain/services/enemy-strategy.ts","to":"features/labyrinth-of-shadows/application/game-events.ts"},
 {"rule":"layer-escape","from":"features/agile-quiz-sugoroku/domain/game/event-generator.ts","to":"features/agile-quiz-sugoroku/constants/index.ts"},
 {"rule":"layer-escape","from":"features/agile-quiz-sugoroku/domain/quiz/answer-evaluator.ts","to":"features/agile-quiz-sugoroku/constants/index.ts"},
@@ -287,8 +286,6 @@
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/report/report-data.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/run-cause.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/run-simulator.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/labyrinth-of-shadows/domain/models/item.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/labyrinth-of-shadows/presentation/hooks/use-audio.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/non-brake-descent/application/collision/collision-processor.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/non-brake-descent/application/generators/background-generator.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/non-brake-descent/application/generators/index.ts","reason":"dead"},

@@ -1,4 +1,4 @@
-import { manhattan, normAngle, toHex, formatTime, clamp, distance } from '../utils';
+import { manhattan, normAngle, formatTime, clamp, distance } from '../utils';
 
 describe('labyrinth-of-shadows/utils', () => {
   describe('manhattan', () => {
@@ -30,20 +30,6 @@ describe('labyrinth-of-shadows/utils', () => {
     test('-PI未満の角度を正規化する', () => {
       const result = normAngle(-Math.PI - 1);
       expect(result).toBeCloseTo(Math.PI - 1);
-    });
-  });
-
-  describe('toHex', () => {
-    test('0を正しく変換する', () => {
-      expect(toHex(0)).toBe('00');
-    });
-
-    test('255を正しく変換する', () => {
-      expect(toHex(255)).toBe('ff');
-    });
-
-    test('小数点を切り捨てる', () => {
-      expect(toHex(15.9)).toBe('0f');
     });
   });
 

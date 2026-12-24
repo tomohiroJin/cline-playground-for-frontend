@@ -1,12 +1,12 @@
 // ==================== CONFIG ====================
 export const CONFIG = {
-  render: { fov: Math.PI / 3, rayCount: 100, maxDepth: 18, width: 900, height: 560 },
+  render: { maxDepth: 18, width: 900, height: 560 },
   player: { rotSpeed: 0.003, moveSpeed: 0.0024, radius: 0.2, sprintMult: 1.5 },
   hiding: { drainRate: 0.02, rechargeRate: 0.016, minEnergy: 5 },
   stamina: { drainRate: 0.022, rechargeRate: 0.014 },
-  enemy: { chaseRange: 8, minSpawnDist: 10 },  // 迷路2倍拡大に合わせてセル基準の距離も2倍
+  enemy: { minSpawnDist: 10 },  // 迷路2倍拡大に合わせてセル基準の距離も2倍
   timing: { invinceDuration: 2500, msgDuration: 2000 },
-  score: { keyBase: 100, victoryBonus: 500, damagePenalty: 50 },
+  score: { damagePenalty: 50 },
   items: {
     speedBoostMult: 1.3,
     mapRevealRadius: 10,  // 迷路2倍拡大に合わせて2倍
@@ -21,7 +21,6 @@ export const CONFIG = {
       maps: 1,
       time: 200,
       enemySpeed: 0.0014,
-      enemyCount: 1,
       wanderers: 1,
       chasers: 0,
       teleporters: 0,
@@ -41,7 +40,6 @@ export const CONFIG = {
       maps: 1,
       time: 170,
       enemySpeed: 0.0018,
-      enemyCount: 2,
       wanderers: 1,
       chasers: 1,
       teleporters: 0,
@@ -61,7 +59,6 @@ export const CONFIG = {
       maps: 0,
       time: 140,
       enemySpeed: 0.00216,
-      enemyCount: 4,
       wanderers: 1,
       chasers: 2,
       teleporters: 1,
