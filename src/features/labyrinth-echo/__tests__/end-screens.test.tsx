@@ -6,7 +6,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GameOverScreen, VictoryScreen } from '../components/EndScreens';
-import { ENDINGS } from '../domain/constants/ending-defs';
+import { ENDINGS, DEATH_FLAVORS, DEATH_TIPS } from '../domain/constants/ending-defs';
 import { DIFFICULTY } from '../domain/constants/difficulty-defs';
 import { FLOOR_META } from '../domain/constants/floor-meta';
 import type { LogEntry } from '../domain/models/game-state';
@@ -129,6 +129,47 @@ describe('GameOverScreen', () => {
 
     // Assert
     expect(screen.getByText(/二度目の命/)).toBeInTheDocument();
+  });
+
+  const mentalDeadPlayer = createTestPlayer({ hp: 50, maxHp: 100, mn: 0, maxMn: 80 });
+
+  it.each([
+    ['体力消耗', deadPlayer, 0, 0],
+    ['体力消耗', deadPlayer, 1, 1],
+    ['体力消耗', deadPlayer, 2, 2],
+    ['精神崩壊', mentalDeadPlayer, 0, 0],
+    ['精神崩壊', mentalDeadPlayer, 3, 0],
+  ] as const)('死因「%s」の文章は探索回数で順に回る（%#）', (cause, player, runs, index) => {
+    // Arrange & Act
+    render(<GameOverScreen {...makeProps({ player, meta: { ...baseMeta, runs } })} />);
+
+    // Assert
+    expect(screen.getByText(DEATH_FLAVORS[cause][index])).toBeInTheDocument();
+  });
+
+  it.each([
+    ['体力消耗', deadPlayer, 1, 1],
+    ['体力消耗', deadPlayer, 4, 0],
+    ['精神崩壊', mentalDeadPlayer, 2, 2],
+  ] as const)('死因「%s」の助言は探索回数で順に回る（%#）', (cause, player, runs, index) => {
+    // Arrange & Act
+    render(<GameOverScreen {...makeProps({ player, meta: { ...baseMeta, runs } })} />);
+
+    // Assert
+    expect(screen.getByText(DEATH_TIPS[cause][index])).toBeInTheDocument();
+  });
+
+  it.each([
+    [2, DEATH_TIPS.early],
+    [3, DEATH_TIPS.mid],
+    [4, DEATH_TIPS.mid],
+    [5, DEATH_TIPS.late],
+  ])('第%i層で倒れるとその深さの助言が表示される', (floor, tip) => {
+    // Arrange & Act
+    render(<GameOverScreen {...makeProps({ floor })} />);
+
+    // Assert
+    expect(screen.getByText(tip)).toBeInTheDocument();
   });
 });
 

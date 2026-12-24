@@ -1,26 +1,17 @@
 /**
  * 迷宮の残響 - LocalStorageAdapter
  *
- * StoragePort の実装。localStorage を使ったメタデータ・オーディオ設定の永続化を担当する。
+ * StoragePort の実装。localStorage を使ったメタデータの永続化を担当する。
  * localStorage 利用不可時は静かに失敗し、アプリケーションの動作を妨げない。
  */
 import type { StoragePort } from '../../application/ports/storage-port';
 import type { MetaState } from '../../domain/models/meta-state';
-import type { AudioSettings } from '../../domain/models/audio-settings';
 
 /** メタデータの localStorage キー */
 export const META_KEY = 'labyrinth-echo-save';
 
 /** オーディオ設定の localStorage キー */
 export const AUDIO_SETTINGS_KEY = 'labyrinth-echo-audio-settings';
-
-/** デフォルトのオーディオ設定 */
-export const DEFAULT_AUDIO_SETTINGS: Readonly<AudioSettings> = Object.freeze({
-  bgmVolume: 0.5,
-  sfxVolume: 0.7,
-  bgmEnabled: true,
-  sfxEnabled: true,
-});
 
 /**
  * MetaState のスキーマバリデーション
@@ -71,67 +62,6 @@ export class LocalStorageAdapter implements StoragePort {
       const msg = e instanceof Error ? e.message : String(e);
       console.error('[LocalStorageAdapter.loadMeta]', msg);
       return null;
-    }
-  }
-
-  /** メタデータを削除する */
-  async resetMeta(): Promise<void> {
-    try {
-      localStorage.removeItem(META_KEY);
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error('[LocalStorageAdapter.resetMeta]', msg);
-    }
-  }
-
-  /** オーディオ設定を保存する */
-  saveAudioSettings(settings: AudioSettings): void {
-    try {
-      localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(settings));
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error('[LocalStorageAdapter.saveAudioSettings]', msg);
-    }
-  }
-
-  /** オーディオ設定を読み込む。データがない場合はデフォルト値を返す */
-  loadAudioSettings(): AudioSettings {
-    try {
-      const raw = localStorage.getItem(AUDIO_SETTINGS_KEY);
-      if (!raw) return { ...DEFAULT_AUDIO_SETTINGS };
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed !== 'object' || parsed === null) {
-        return { ...DEFAULT_AUDIO_SETTINGS };
-      }
-      const obj = parsed as Record<string, unknown>;
-      // 各フィールドを個別に検証し、不正値・範囲外はデフォルト値でフォールバック
-      const validated: AudioSettings = {
-        bgmVolume:
-          typeof obj.bgmVolume === 'number' &&
-          obj.bgmVolume >= 0 &&
-          obj.bgmVolume <= 1
-            ? obj.bgmVolume
-            : DEFAULT_AUDIO_SETTINGS.bgmVolume,
-        sfxVolume:
-          typeof obj.sfxVolume === 'number' &&
-          obj.sfxVolume >= 0 &&
-          obj.sfxVolume <= 1
-            ? obj.sfxVolume
-            : DEFAULT_AUDIO_SETTINGS.sfxVolume,
-        bgmEnabled:
-          typeof obj.bgmEnabled === 'boolean'
-            ? obj.bgmEnabled
-            : DEFAULT_AUDIO_SETTINGS.bgmEnabled,
-        sfxEnabled:
-          typeof obj.sfxEnabled === 'boolean'
-            ? obj.sfxEnabled
-            : DEFAULT_AUDIO_SETTINGS.sfxEnabled,
-      };
-      return validated;
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error('[LocalStorageAdapter.loadAudioSettings]', msg);
-      return { ...DEFAULT_AUDIO_SETTINGS };
     }
   }
 }

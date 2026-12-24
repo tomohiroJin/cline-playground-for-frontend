@@ -183,6 +183,38 @@ describe('usePersistenceSync', () => {
     });
   });
 
+  describe('トロフィーと実績の自動解放', () => {
+    const loadWith = async (overrides: Parameters<typeof createTestMeta>[0]) => {
+      mockStorage.load.mockResolvedValue(createTestMeta(overrides));
+      const { result } = renderHook(() => usePersistenceSync(mockStorage));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      return result.current.meta.unlocked;
+    };
+
+    it('難易度をクリア済みならトロフィーが解放される', async () => {
+      expect(await loadWith({ clearedDifficulties: ['easy'], unlocked: [] })).toContain('u31');
+    });
+
+    it('abyss_perfect エンディングに到達済みならトロフィーが解放される', async () => {
+      expect(await loadWith({ endings: ['abyss_perfect'], unlocked: [] })).toContain('u35');
+    });
+
+    it('実績の条件を満たすと解放される', async () => {
+      expect(await loadWith({ runs: 25, unlocked: [] })).toContain('u36');
+    });
+
+    it('条件を満たさないものは解放されない', async () => {
+      expect(await loadWith({ runs: 1, unlocked: [], clearedDifficulties: [], endings: [] })).toEqual([]);
+    });
+
+    it('解放済みのものは重複して追加されない', async () => {
+      const unlocked = await loadWith({ clearedDifficulties: ['easy'], unlocked: ['u31'] });
+      expect(unlocked.filter(id => id === 'u31')).toHaveLength(1);
+    });
+  });
+
   describe('リセット', () => {
     it('resetMeta で全データを初期化する', async () => {
       // Arrange

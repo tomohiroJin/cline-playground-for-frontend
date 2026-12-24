@@ -149,3 +149,17 @@ describe('shuffleWith', () => {
     expect(array).toEqual(originalCopy);
   });
 });
+
+describe('shuffleWith デフォルト引数', () => {
+  it('rng未指定で動作する（DefaultRandomSourceが使用される）', () => {
+    // Arrange
+    const array = [1, 2, 3, 4, 5];
+
+    // Act
+    const result = shuffleWith(array);
+
+    // Assert — 全要素が保持される
+    expect(result).toHaveLength(5);
+    expect(result.sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+  });
+});

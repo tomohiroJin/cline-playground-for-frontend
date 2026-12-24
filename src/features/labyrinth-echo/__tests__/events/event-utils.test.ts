@@ -1,11 +1,11 @@
 /**
  * イベント選択の決定論的テスト
  */
-import { pickEvent, findChainEvent } from '../../../domain/events/event-selector';
-import { SeededRandomSource } from '../../../domain/events/random';
-import { createTestEvent, createTestFx } from '../../helpers/factories';
-import { createMetaState } from '../../../domain/models/meta-state';
-import type { GameEvent } from '../../../domain/events/game-event';
+import { pickEvent, findChainEvent } from '../../events/event-utils';
+import { SeededRandomSource } from '../../domain/events/random';
+import { createTestEvent, createTestFx } from '../helpers/factories';
+import { createMetaState } from '../../domain/models/meta-state';
+import type { GameEvent } from '../../events/event-utils';
 
 describe('pickEvent', () => {
   describe('決定論的選出', () => {
@@ -22,8 +22,8 @@ describe('pickEvent', () => {
       // Act
       const rng1 = new SeededRandomSource(42);
       const rng2 = new SeededRandomSource(42);
-      const result1 = pickEvent(events, 1, [], meta, fx, rng1);
-      const result2 = pickEvent(events, 1, [], meta, fx, rng2);
+      const result1 = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng: rng1 });
+      const result2 = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng: rng2 });
 
       // Assert
       expect(result1).not.toBeNull();
@@ -42,7 +42,7 @@ describe('pickEvent', () => {
       const rng = new SeededRandomSource(42);
 
       // Act
-      const result = pickEvent(events, 1, [], meta, fx, rng);
+      const result = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng });
 
       // Assert
       expect(result).toBeNull();
@@ -58,7 +58,7 @@ describe('pickEvent', () => {
       const rng = new SeededRandomSource(42);
 
       // Act
-      const result = pickEvent(events, 1, ['e001'], meta, fx, rng);
+      const result = pickEvent({ events, floor: 1, usedIds: ['e001'], meta, fx, rng });
 
       // Assert
       expect(result).toBeNull();
@@ -74,7 +74,7 @@ describe('pickEvent', () => {
       const rng = new SeededRandomSource(42);
 
       // Act
-      const result = pickEvent(events, 1, [], meta, fx, rng);
+      const result = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng });
 
       // Assert
       expect(result).toBeNull();
@@ -90,7 +90,7 @@ describe('pickEvent', () => {
       const rng = new SeededRandomSource(42);
 
       // Act
-      const result = pickEvent(events, 1, [], meta, fx, rng);
+      const result = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng });
 
       // Assert
       expect(result).toBeNull();
@@ -106,7 +106,7 @@ describe('pickEvent', () => {
       const rng = new SeededRandomSource(42);
 
       // Act
-      const result = pickEvent(events, 1, [], meta, fx, rng);
+      const result = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng });
 
       // Assert
       expect(result).not.toBeNull();
@@ -129,7 +129,7 @@ describe('pickEvent', () => {
       const counts: Record<string, number> = { e001: 0, e002: 0 };
       for (let i = 1; i <= 100; i++) {
         const rng = new SeededRandomSource(i);
-        const result = pickEvent(events, 1, [], meta, fx, rng);
+        const result = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng });
         if (result) counts[result.id]++;
       }
 
@@ -150,7 +150,7 @@ describe('pickEvent', () => {
       const counts: Record<string, number> = { e001: 0, e002: 0 };
       for (let i = 1; i <= 100; i++) {
         const rng = new SeededRandomSource(i);
-        const result = pickEvent(events, 1, [], meta, fx, rng);
+        const result = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng });
         if (result) counts[result.id]++;
       }
 
@@ -168,7 +168,7 @@ describe('pickEvent', () => {
       const rng = new SeededRandomSource(42);
 
       // Act
-      const result = pickEvent(events, 1, [], meta, fx, rng);
+      const result = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng });
 
       // Assert
       expect(result).toBeNull();
@@ -184,7 +184,7 @@ describe('pickEvent', () => {
       const rng = new SeededRandomSource(42);
 
       // Act
-      const result = pickEvent(events, 1, [], meta, fx, rng);
+      const result = pickEvent({ events, floor: 1, usedIds: [], meta, fx, rng });
 
       // Assert
       expect(result!.id).toBe('e001');

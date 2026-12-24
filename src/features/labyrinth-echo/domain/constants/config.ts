@@ -62,6 +62,3 @@ export const CFG = Object.freeze({
   /** veteran エンディング: 最低ログ数 */
   ENDING_VETERAN_LOG_MIN: 13,
 });
-
-// FRESH_META は models/meta-state.ts で定義（DRY の単一ソース）
-export { FRESH_META } from '../models/meta-state';

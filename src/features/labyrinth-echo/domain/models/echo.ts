@@ -38,19 +38,6 @@ export interface Predecessor {
   readonly truthLayer: number;
 }
 
-/** EchoFragment の型ガード */
-export const isEchoFragment = (v: unknown): v is EchoFragment => {
-  if (typeof v !== 'object' || v === null) return false;
-  const f = v as Record<string, unknown>;
-  return typeof f.id === 'string'
-    && typeof f.predecessorId === 'string'
-    && typeof f.order === 'number'
-    && typeof f.depthGate === 'number'
-    && Array.isArray(f.floors)
-    && typeof f.title === 'string'
-    && typeof f.body === 'string';
-};
-
 /** 残響継承（先人レガシー）— トレードオフ型のビルド効果 */
 export interface EchoLegacy {
   /** 一意ID（例 "lg_lian"） */

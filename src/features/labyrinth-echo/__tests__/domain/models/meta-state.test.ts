@@ -3,7 +3,7 @@
  */
 import { createMetaState } from '../../../domain/models/meta-state';
 import type { LastRunInfo } from '../../../domain/models/meta-state';
-import { FRESH_META } from '../../../domain/constants/config';
+import { FRESH_META } from '../../../domain/models/meta-state';
 
 describe('MetaState', () => {
   describe('createMetaState', () => {

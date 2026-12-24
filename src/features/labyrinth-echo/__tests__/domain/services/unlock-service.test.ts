@@ -1,14 +1,8 @@
 /**
  * UnlockService（アンロック計算サービス）のテスト
  */
-import {
-  computeFx,
-  createNewPlayer,
-  canPurchaseUnlock,
-  checkAutoUnlocks,
-} from '../../../domain/services/unlock-service';
+import { computeFx, createNewPlayer } from '../../../domain/services/unlock-service';
 import { createTestFx, createDomainTestDifficulty } from '../../helpers/factories';
-import { createMetaState } from '../../../domain/models/meta-state';
 import { FX_DEFAULTS } from '../../../domain/models/unlock';
 
 describe('UnlockService', () => {
@@ -156,110 +150,6 @@ describe('UnlockService', () => {
         expect(player.hp).toBe(1);
         expect(player.maxHp).toBe(1);
       });
-    });
-  });
-
-  describe('canPurchaseUnlock', () => {
-    describe('正常系', () => {
-      it('KPが十分で未購入なら購入可能', () => {
-        // Arrange
-        const meta = createMetaState({ kp: 10, unlocked: [] });
-
-        // Act
-        const result = canPurchaseUnlock('u1', meta);
-
-        // Assert
-        expect(result.purchasable).toBe(true);
-      });
-
-      it('KP不足の場合は購入不可', () => {
-        // Arrange
-        const meta = createMetaState({ kp: 1, unlocked: [] });
-
-        // Act
-        const result = canPurchaseUnlock('u1', meta); // cost: 3
-
-        // Assert
-        expect(result.purchasable).toBe(false);
-        expect(result.reason).toBeDefined();
-      });
-
-      it('既に購入済みの場合は購入不可', () => {
-        // Arrange
-        const meta = createMetaState({ kp: 100, unlocked: ['u1'] });
-
-        // Act
-        const result = canPurchaseUnlock('u1', meta);
-
-        // Assert
-        expect(result.purchasable).toBe(false);
-      });
-
-      it('ゲート制限（修羅クリア必須）が未達の場合は購入不可', () => {
-        // Arrange
-        const meta = createMetaState({ kp: 100, unlocked: [], clearedDifficulties: [] });
-
-        // Act
-        const result = canPurchaseUnlock('u21', meta); // gate: "abyss"
-
-        // Assert
-        expect(result.purchasable).toBe(false);
-      });
-
-      it('ゲート制限が達成済みなら購入可能', () => {
-        // Arrange
-        const meta = createMetaState({ kp: 100, unlocked: [], clearedDifficulties: ['abyss'] });
-
-        // Act
-        const result = canPurchaseUnlock('u21', meta);
-
-        // Assert
-        expect(result.purchasable).toBe(true);
-      });
-    });
-  });
-
-  describe('checkAutoUnlocks', () => {
-    it('トロフィー条件を満たすアンロックが返される', () => {
-      // Arrange — u31: req: "easy"
-      const meta = createMetaState({
-        clearedDifficulties: ['easy'],
-        unlocked: [],
-      });
-
-      // Act
-      const newUnlocks = checkAutoUnlocks(meta);
-
-      // Assert
-      expect(newUnlocks).toContain('u31');
-    });
-
-    it('実績条件を満たすアンロックが返される', () => {
-      // Arrange — u36: runs >= 20
-      const meta = createMetaState({
-        runs: 25,
-        unlocked: [],
-      });
-
-      // Act
-      const newUnlocks = checkAutoUnlocks(meta);
-
-      // Assert
-      expect(newUnlocks).toContain('u36');
-    });
-
-    it('既にアンロック済みのものは含まれない', () => {
-      // Arrange
-      const meta = createMetaState({
-        clearedDifficulties: ['easy'],
-        unlocked: ['u31'],
-      });
-
-      // Act
-      const newUnlocks = checkAutoUnlocks(meta);
-
-      // Assert
-      expect(newUnlocks).not.toContain('u31');
     });
   });
 });

@@ -22,5 +22,3 @@ export const getActiveTitle = (meta: MetaState): TitleDef => {
   // TITLES は定数配列のため空になることはないが、型安全のため非アサーション演算子を使用
   return unlocked.at(-1) ?? TITLES.at(0)!;
 };
-
-export type { TitleDef };

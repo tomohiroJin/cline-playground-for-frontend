@@ -1,12 +1,9 @@
 /**
  * EndingService（エンディング判定サービス）のテスト
  */
-import {
-  determineEnding,
-  getDeathFlavor,
-  getDeathTip,
-} from '../../../domain/services/ending-service';
+import { determineEnding } from '../../../domain/services/ending-service';
 import { createTestPlayer, createTestDifficulty } from '../../helpers/factories';
+import type { Player } from '../../../domain/models/player';
 
 describe('EndingService', () => {
   describe('determineEnding', () => {
@@ -112,40 +109,82 @@ describe('EndingService', () => {
       });
     });
   });
+});
 
-  describe('getDeathFlavor', () => {
-    it('体力消耗のフレーバーテキストを返す', () => {
+// ヘルパー
+const makePlayer = (overrides: Partial<Player> = {}): Player => ({
+  hp: 50,
+  maxHp: 100,
+  mn: 30,
+  maxMn: 60,
+  inf: 10,
+  statuses: [],
+  ...overrides,
+});
+
+describe('EndingService 補完', () => {
+  describe('determineEnding', () => {
+    it('MN低下時にmadnessを返す', () => {
+      // Arrange
+      const player = makePlayer({ hp: 80, maxHp: 100, mn: 10, maxMn: 60, inf: 5, statuses: [] });
+
       // Act
-      const flavor = getDeathFlavor('体力消耗', 0);
+      const ending = determineEnding(player, [], createTestDifficulty({ id: 'normal' }));
 
       // Assert
-      expect(flavor).toBeTruthy();
-      expect(typeof flavor).toBe('string');
+      expect(ending.id).toBe('madness');
     });
 
-    it('精神崩壊のフレーバーテキストを返す', () => {
-      const flavor = getDeathFlavor('精神崩壊', 0);
-      expect(flavor).toBeTruthy();
+    it('呪い状態でcursedを返す', () => {
+      // Arrange
+      const player = makePlayer({ hp: 40, maxHp: 100, mn: 30, maxMn: 60, inf: 5, statuses: ['呪い'] });
+
+      // Act
+      const ending = determineEnding(player, [], createTestDifficulty({ id: 'normal' }));
+
+      // Assert
+      expect(ending.id).toBe('cursed');
     });
 
-    it('ラン数でテキストが回転する', () => {
-      // Arrange & Act
-      const flavors = [0, 1, 2].map(i => getDeathFlavor('体力消耗', i));
+    it('出血+恐怖状態でcursedを返す', () => {
+      // Arrange
+      const player = makePlayer({ hp: 40, maxHp: 100, mn: 30, maxMn: 60, inf: 5, statuses: ['出血', '恐怖'] });
 
-      // Assert — 少なくとも3種類のテキストがある
-      expect(new Set(flavors).size).toBe(3);
-    });
-  });
+      // Act
+      const ending = determineEnding(player, [], createTestDifficulty({ id: 'normal' }));
 
-  describe('getDeathTip', () => {
-    it('体力消耗のヒントを返す', () => {
-      const tip = getDeathTip('体力消耗', 1);
-      expect(tip).toBeTruthy();
+      // Assert
+      expect(ending.id).toBe('cursed');
     });
 
-    it('精神崩壊のヒントを返す', () => {
-      const tip = getDeathTip('精神崩壊', 1);
-      expect(tip).toBeTruthy();
+    it('ironエンディング: HP50%超+ステータス異常ありの場合', () => {
+      // Arrange
+      const player = makePlayer({ hp: 60, maxHp: 100, mn: 30, maxMn: 60, inf: 5, statuses: ['負傷'] });
+
+      // Act
+      const ending = determineEnding(player, [], createTestDifficulty({ id: 'normal' }));
+
+      // Assert
+      expect(ending.id).toBe('iron');
+    });
+
+    it('veteranエンディング: ログ13件以上', () => {
+      // Arrange
+      const player = makePlayer({ hp: 40, maxHp: 100, mn: 30, maxMn: 60, inf: 5, statuses: [] });
+      const log = Array.from({ length: 15 }, (_, i) => ({
+        fl: 1,
+        step: i,
+        ch: `選択肢${i}`,
+        hp: -5,
+        mn: -3,
+        inf: 2,
+      }));
+
+      // Act
+      const ending = determineEnding(player, log, createTestDifficulty({ id: 'normal' }));
+
+      // Assert
+      expect(ending.id).toBe('veteran');
     });
   });
 });

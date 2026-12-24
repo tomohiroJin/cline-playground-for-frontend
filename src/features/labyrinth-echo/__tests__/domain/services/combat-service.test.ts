@@ -458,3 +458,108 @@ describe('CombatService', () => {
     });
   });
 });
+
+describe('CombatService 補完', () => {
+  describe('applyModifiers', () => {
+    it('回復にdmgMultが適用されない（正の値は乗算対象外）', () => {
+      // Arrange
+      const outcome = createTestOutcome({ hp: 10 });
+      const fx = createTestFx();
+      const diff = createDomainTestDifficulty({ modifiers: { dmgMult: 2 } });
+
+      // Act
+      const result = applyModifiers(outcome, fx, diff, []);
+
+      // Assert — dmgMultは負の値のみに適用
+      expect(result.hp).toBe(10);
+    });
+
+    it('MN回復にmnReduceは適用されない', () => {
+      // Arrange
+      const outcome = createTestOutcome({ mn: 10 });
+      const fx = createTestFx({ mnReduce: 0.5 });
+
+      // Act
+      const result = applyModifiers(outcome, fx, null, []);
+
+      // Assert — mnReduceは負の値のみに適用
+      expect(result.mn).toBe(10);
+    });
+
+    it('情報値が負の場合infoMultは適用されない', () => {
+      // Arrange
+      const outcome = createTestOutcome({ inf: -5 });
+      const fx = createTestFx({ infoMult: 2 });
+
+      // Act
+      const result = applyModifiers(outcome, fx, null, []);
+
+      // Assert
+      expect(result.inf).toBe(-5);
+    });
+  });
+
+  describe('applyChangesToPlayer', () => {
+    it('同じステータスの重複追加を防ぐ', () => {
+      // Arrange
+      const player = createDomainTestPlayer({ statuses: ['負傷'] });
+
+      // Act
+      const result = applyChangesToPlayer(player, { hp: 0, mn: 0, inf: 0 }, 'add:負傷');
+
+      // Assert
+      expect(result.statuses.filter((s: string) => s === '負傷')).toHaveLength(1);
+    });
+
+    it('存在しないステータスのremoveはエラーにならない', () => {
+      // Arrange
+      const player = createDomainTestPlayer({ statuses: ['負傷'] });
+
+      // Act
+      const result = applyChangesToPlayer(player, { hp: 0, mn: 0, inf: 0 }, 'remove:混乱');
+
+      // Assert
+      expect(result.statuses).toContain('負傷');
+    });
+
+    it('flagがnullの場合はステータス変更なし', () => {
+      // Arrange
+      const player = createDomainTestPlayer({ statuses: ['負傷'] });
+
+      // Act
+      const result = applyChangesToPlayer(player, { hp: 0, mn: 0, inf: 0 }, null);
+
+      // Assert
+      expect(result.statuses).toEqual(['負傷']);
+    });
+  });
+
+  describe('computeDrain', () => {
+    it('難易度のdrainModが適用される', () => {
+      // Arrange
+      const player = createDomainTestPlayer({ hp: 50, maxHp: 55, mn: 30, maxMn: 35, statuses: [] });
+      const fx = createTestFx({ drainImmune: false });
+      const diff = createDomainTestDifficulty({ modifiers: { drainMod: -3 } });
+
+      // Act
+      const result = computeDrain(player, fx, diff);
+
+      // Assert
+      expect(result.drain).not.toBeNull();
+      expect(result.drain!.mn).toBe(-3);
+    });
+
+    it('ステータス効果のtickがない場合（恐怖にはtickがある）', () => {
+      // Arrange
+      const player = createDomainTestPlayer({ hp: 50, maxHp: 55, mn: 30, maxMn: 35, statuses: ['恐怖'] });
+      const fx = createTestFx({ drainImmune: true });
+
+      // Act
+      const result = computeDrain(player, fx, null);
+
+      // Assert
+      expect(result.drain).not.toBeNull();
+      expect(result.drain!.mn).toBeLessThan(0);
+    });
+  });
+});

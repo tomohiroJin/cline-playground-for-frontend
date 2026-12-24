@@ -2,12 +2,8 @@
  * 迷宮の残響 - エラーハンドリング
  *
  * React ErrorBoundary を提供する。
- * safeSync / safeAsync は domain/contracts/invariants.ts に一元化。
  */
 import { Component, type ErrorInfo, type ReactNode } from "react";
-
-// 一元化された safeSync / safeAsync を re-export（後方互換）
-export { safeSync, safeAsync } from './domain/contracts/invariants';
 
 interface ErrorBoundaryProps {
   children: ReactNode;

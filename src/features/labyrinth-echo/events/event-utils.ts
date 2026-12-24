@@ -15,29 +15,36 @@ import type { DifficultyDef } from '../domain/models/difficulty';
 import type { CSSProperties } from 'react';
 import { shuffleWith } from '../domain/events/random';
 import type { RandomSource } from '../domain/events/random';
-
-// ── ドメイン型の再エクスポート（後方互換） ──
-export type { Player } from '../domain/models/player';
-export type { DifficultyDef } from '../domain/models/difficulty';
-
-/** FxState（ドメイン FxState を再エクスポート） */
 import type { FxState } from '../domain/models/unlock';
-export type { FxState };
-
-/** MetaState（ドメイン MetaState を再エクスポート） */
 import type { MetaState } from '../domain/models/meta-state';
-export type { MetaState };
+import type { EventTypeDef } from '../domain/constants/event-type-defs';
 
-/** 旧アウトカム */
+/**
+ * アウトカム（イベント結果）
+ *
+ * イベントデータで頻繁に使用されるため、
+ * プロパティ名はデータサイズ削減を目的に短縮形を採用している。
+ */
 export interface Outcome {
-  c: string; r: string;
-  hp?: number; mn?: number; inf?: number;
+  /** condition — アウトカム適用条件（"default" | "hp>30" | "status:負傷" 等） */
+  c: string;
+  /** result — 結果テキスト */
+  r: string;
+  /** HP変化量（正:回復、負:ダメージ） */
+  hp?: number;
+  /** MN(精神力)変化量 */
+  mn?: number;
+  /** INF(情報値)変化量 */
+  inf?: number;
+  /** flag — フラグ文字列（"chain:xxx" | "add:負傷" 等） */
   fl?: string;
 }
 
-/** 旧選択肢 */
+/** 選択肢 */
 export interface Choice {
+  /** text — 選択肢の表示テキスト */
   t: string;
+  /** outcomes — アウトカム配列（条件分岐対応） */
   o: Outcome[];
 }
 
@@ -55,20 +62,20 @@ const resolveOutcome = (choice: Choice, player: Player, fx: FxState): Outcome =>
 /** イベント定義 */
 export interface GameEvent {
   id: string;
+  /** floors — 出現フロア番号の配列 */
   fl: number[];
+  /** type — イベント種別（EVENT_TYPE のキー） */
   tp: string;
+  /** situation — シーン説明テキスト */
   sit: string;
+  /** choices — 選択肢の配列 */
   ch: Choice[];
+  /** チェイン専用イベントかどうか（通常選出の対象外） */
   chainOnly?: boolean;
+  /** メタ状態に基づく出現条件 */
   metaCond?: (meta: MetaState) => boolean;
   /** この残響圧以上で出現可能（亡霊イベント用） */
   minPressure?: number;
-}
-
-/** イベント種別定義 */
-export interface EventTypeDef {
-  label: string;
-  colors: readonly string[];
 }
 
 /** ビネット視覚効果をプレイヤーのHPから計算 */

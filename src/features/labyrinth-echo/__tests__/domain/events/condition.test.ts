@@ -344,3 +344,60 @@ describe('evalCondCompat', () => {
     );
   });
 });
+
+describe('条件評価 >= / <= 演算子', () => {
+  describe('parseCondition', () => {
+    it('"hp>=50" をパースできる', () => {
+      const result = parseCondition('hp>=50');
+      expect(result).toEqual({ type: 'hp', op: '>=', value: 50 });
+    });
+
+    it('"mn<=20" をパースできる', () => {
+      const result = parseCondition('mn<=20');
+      expect(result).toEqual({ type: 'mn', op: '<=', value: 20 });
+    });
+
+    it('"inf>=10" をパースできる', () => {
+      const result = parseCondition('inf>=10');
+      expect(result).toEqual({ type: 'inf', op: '>=', value: 10 });
+    });
+  });
+
+  describe('evaluateCondition', () => {
+    it('hp >= threshold（境界値一致）でtrueを返す', () => {
+      const condition: Condition = { type: 'hp', op: '>=', value: 50 };
+      const player = makePlayer({ hp: 50 });
+      expect(evaluateCondition(condition, player, makeFx())).toBe(true);
+    });
+
+    it('hp >= threshold（未満）でfalseを返す', () => {
+      const condition: Condition = { type: 'hp', op: '>=', value: 50 };
+      const player = makePlayer({ hp: 49 });
+      expect(evaluateCondition(condition, player, makeFx())).toBe(false);
+    });
+
+    it('mn <= threshold（境界値一致）でtrueを返す', () => {
+      const condition: Condition = { type: 'mn', op: '<=', value: 30 };
+      const player = makePlayer({ mn: 30 });
+      expect(evaluateCondition(condition, player, makeFx())).toBe(true);
+    });
+
+    it('mn <= threshold（超過）でfalseを返す', () => {
+      const condition: Condition = { type: 'mn', op: '<=', value: 30 };
+      const player = makePlayer({ mn: 31 });
+      expect(evaluateCondition(condition, player, makeFx())).toBe(false);
+    });
+
+    it('inf >= threshold でtrueを返す', () => {
+      const condition: Condition = { type: 'inf', op: '>=', value: 10 };
+      const player = makePlayer({ inf: 10 });
+      expect(evaluateCondition(condition, player, makeFx())).toBe(true);
+    });
+
+    it('inf <= threshold でtrueを返す', () => {
+      const condition: Condition = { type: 'inf', op: '<=', value: 10 };
+      const player = makePlayer({ inf: 10 });
+      expect(evaluateCondition(condition, player, makeFx())).toBe(true);
+    });
+  });
+});
