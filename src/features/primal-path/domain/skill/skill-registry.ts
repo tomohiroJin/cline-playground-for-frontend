@@ -6,7 +6,7 @@
  * このレジストリに登録するだけで拡張可能（OCP準拠）。
  */
 import type { SkillHandler } from './skill-handler';
-import type { SkillFx } from '../../types';
+import type { SkillFx } from '../types/skill';
 import { dmgAllHandler } from './handlers/dmg-all-handler';
 import { healAllHandler } from './handlers/heal-all-handler';
 import { buffAtkHandler } from './handlers/buff-atk-handler';

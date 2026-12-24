@@ -12,13 +12,18 @@
  * - 戦闘ループは `use-battle.ts` と同じイベント判定（enemy_killed → AFTER_BATTLE
  *   等）を同期的に再現する。setInterval は演出ペーシングに過ぎずロジックは同期。
  */
-import type {
-  GameState, RunState, Evolution, TotemId, KeystoneId, EventChoice,
-} from '../types';
-import { initialState } from '../hooks/use-game-state';
-import { gameReducer } from '../hooks/reducers/game-reducer';
-import { tick, simEvo, pickBiomeAuto, aliveAllies } from '../game-logic';
-import { TREE } from '../constants';
+import type { GameState, RunState } from '../domain/types/game-state';
+import type { Evolution } from '../domain/types/evolution';
+import type { TotemId } from '../domain/types/totem';
+import type { KeystoneId } from '../domain/types/keystone';
+import type { EventChoice } from '../domain/types/event';
+import { initialState } from '../presentation/hooks/use-game-state';
+import { gameReducer } from '../presentation/hooks/reducers/game-reducer';
+import { tick } from '../domain/battle/tick-phases';
+import { simEvo } from '../domain/evolution/evolution-service';
+import { pickBiomeAuto } from '../domain/progression/biome-service';
+import { aliveAllies } from '../domain/battle/combat-calculator';
+import { TREE } from '../domain/constants/tree';
 
 /** 全ツリーノードを解放した「フル強化」状態（メタ進行の上限ケース） */
 export const FULL_TREE: Readonly<Record<string, number>> =
@@ -250,8 +255,8 @@ function drive(config: SimConfig): SimResult {
         inBattle = false;
         const picks = s.keystonePicks ?? [];
         // 実プレイの最適選択を近似: ATK バースト系を優先（狂血>原始の咆哮>狩人の蓄積）、無ければ先頭。
-        const PRIORITY = ['madblood', 'primal_roar', 'hunter_stack'];
-        const best = PRIORITY.map(id => picks.find(p => p.id === id)).find(Boolean) ?? picks[0];
+        const priority = ['madblood', 'primal_roar', 'hunter_stack'];
+        const best = priority.map(id => picks.find(p => p.id === id)).find(Boolean) ?? picks[0];
         s = gameReducer(s, { type: 'SELECT_KEYSTONE', id: best.id });
         break;
       }

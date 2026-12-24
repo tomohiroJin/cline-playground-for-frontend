@@ -9,11 +9,10 @@
  * メタ進行（ツリー）の有無で体験が大きく変わるため、無強化(下限)とフル強化(上限)を
  * 対比する。CI では重いためスキップされる（health check は run-simulator.test.ts）。
  */
-import {
-  simulateRun, FULL_TREE, type SimResult, type EvoStrategy, type SimConfig,
-} from './run-simulator';
-import { TOTEMS, TREE } from '../constants';
-import type { TotemId } from '../types';
+import { simulateRun, FULL_TREE, type SimResult, type EvoStrategy, type SimConfig } from './run-simulator';
+import { TOTEMS } from '../domain/constants/totem';
+import { TREE } from '../domain/constants/tree';
+import type { TotemId } from '../domain/types/totem';
 
 /** Tier maxTier 以下のツリーノードを全解放した部分メタ進行状態 */
 const treeUpToTier = (maxTier: number): Record<string, number> =>

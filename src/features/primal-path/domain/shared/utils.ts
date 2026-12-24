@@ -4,14 +4,13 @@
  * 数値クランプ、ポップアップ管理、ステータススナップショット等の
  * ドメイン横断的なユーティリティを提供する。
  */
-import type { StatSnapshot, EvoEffect, RunState, DmgPopup } from '../../types';
+import type { StatSnapshot, DmgPopup } from '../types/common';
+import type { EvoEffect } from '../types/evolution';
+import type { RunState } from '../types/game-state';
 
 /* ===== 定数 ===== */
 
 const POPUP_LIFETIME = 8;
-const MAX_POPUPS = 5;
-const POPUP_DY = 3;
-
 const SNAP_KEYS: (keyof StatSnapshot)[] = ['atk', 'mhp', 'hp', 'def', 'cr', 'aM', 'burn', 'bb'];
 
 /* ===== 数値ユーティリティ ===== */
@@ -28,14 +27,6 @@ export function mkPopup(v: number, crit: boolean, heal: boolean): DmgPopup {
   const cl = heal ? '#50ff90' : crit ? '#ff3030' : '#ffffff';
   const fs = heal ? 16 : crit ? 24 : 15;
   return { v, x: 0.5, y: 0, cl, fs, a: 1, lt: POPUP_LIFETIME };
-}
-
-/** ポップアップ毎tick更新（純粋関数） */
-export function updatePopups(popups: DmgPopup[]): DmgPopup[] {
-  return popups
-    .map(p => ({ ...p, y: p.y - POPUP_DY, lt: p.lt - 1, a: Math.max(0, (p.lt - 1) / POPUP_LIFETIME) }))
-    .filter(p => p.lt > 0)
-    .slice(-MAX_POPUPS);
 }
 
 /* ===== ステータススナップショット ===== */

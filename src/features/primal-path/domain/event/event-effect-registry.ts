@@ -6,7 +6,7 @@
  * このレジストリに登録するだけで拡張可能（OCP準拠）。
  */
 import type { EventEffectHandler } from './event-effect-handler';
-import type { EventEffect } from '../../types';
+import type { EventEffect } from '../types/event';
 import { statChangeHandler } from './handlers/stat-change-handler';
 import { healHandler } from './handlers/heal-handler';
 import { damageHandler } from './handlers/damage-handler';

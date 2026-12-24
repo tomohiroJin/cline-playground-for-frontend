@@ -4,11 +4,13 @@
  * アクティブスキルの解放判定、発動、バフ管理を担当する。
  * スキル効果は SkillHandler レジストリにより拡張可能（OCP準拠）。
  */
-import type { RunState, ASkillId, SkillSt, TickEvent } from '../../types';
-import { A_SKILLS } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { ASkillId, SkillSt } from '../types/skill';
+import type { TickEvent } from '../types/tick';
+import { A_SKILLS } from '../constants/skill';
 import { civLvs } from '../shared/civ-utils';
 import { skillRegistry } from './skill-registry';
-import { requireValidPlayer } from '../../contracts/player-contracts';
+import { requireValidPlayer } from '../contracts/player-contracts';
 
 /** 文明レベルからスキル解放判定 */
 export function calcAvlSkills(r: RunState): ASkillId[] {

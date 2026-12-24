@@ -1,36 +1,37 @@
 // キャンペーンモードのメイン Presentation
 //
-// 既存 RacingGameNew.tsx と並列に動く独立コンポーネント。
-// 起動条件: ユーザーがメニューで CAMPAIGN を選択したとき（pages 側で切替）。
+// 自由対戦（RacingGame.tsx）とは別に動く独立コンポーネント。
+// 起動条件: ユーザーがメニューで CAMPAIGN を選択したとき（RacingGame.tsx が切り替える）。
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PageContainer, GameContainer, Title, CanvasContainer, Canvas,
 } from './RacingGamePage.styles';
-import { Config, Colors, Courses } from '../constants';
-import { useInput } from '../hooks';
-import { useCampaignSession } from './hooks/useCampaignSession';
-import { useCampaignGameLoop } from './hooks/useCampaignGameLoop';
+import { CANVAS, COLORS } from '../infrastructure/renderer/constants';
+import { COURSES } from '../domain/track/course';
+import { useInput } from './hooks/use-input';
+import { useCampaignSession } from './hooks/use-campaign-session';
+import { useCampaignGameLoop } from './hooks/use-campaign-game-loop';
 import { createCanvasRenderer } from '../infrastructure/renderer/canvas-renderer';
-import { createWebAudioEngine } from '../infrastructure/audio/sound-engine';
+import { createWebAudioEngine } from '../infrastructure/audio/web-audio-engine';
 import { createLocalStorageRepository } from '../infrastructure/storage/score-repository';
 import { createKeyboardAdapter } from '../infrastructure/input/keyboard-adapter';
 import { createCampaignProgressRepository } from '../infrastructure/storage/campaign-progress-repository';
 import { startCampaignStage } from '../application/use-cases/start-campaign-stage';
 import { getAllStages } from '../domain/race/stage-catalog';
 import type { GameOrchestratorConfig } from '../application/game-orchestrator';
-import { ReducedMotionGlobalStyle } from '../components/campaign/campaign-styles';
-import { StageSelectScreen } from '../components/campaign/StageSelectScreen';
-import { OptionsModal, DEFAULT_VOLUME_SETTINGS } from '../components/campaign/OptionsModal';
-import type { VolumeSettings } from '../components/campaign/OptionsModal';
-import { StageHud } from '../components/campaign/StageHud';
-import { CheckpointBonusToast } from '../components/campaign/CheckpointBonusToast';
-import { StageClearOverlay } from '../components/campaign/StageClearOverlay';
-import { GameOverOverlay } from '../components/campaign/GameOverOverlay';
-import { RetryConfirmOverlay } from '../components/campaign/RetryConfirmOverlay';
-import { EndingScreen } from '../components/campaign/EndingScreen';
-import { StageIntroOverlay } from '../components/campaign/StageIntroOverlay';
-import { createCampaignSeEngine } from '../components/campaign/campaign-se-engine';
+import { ReducedMotionGlobalStyle } from './components/campaign/campaign-styles';
+import { StageSelectScreen } from './components/campaign/StageSelectScreen';
+import { OptionsModal, DEFAULT_VOLUME_SETTINGS } from './components/campaign/OptionsModal';
+import type { VolumeSettings } from './components/campaign/OptionsModal';
+import { StageHud } from './components/campaign/StageHud';
+import { CheckpointBonusToast } from './components/campaign/CheckpointBonusToast';
+import { StageClearOverlay } from './components/campaign/StageClearOverlay';
+import { GameOverOverlay } from './components/campaign/GameOverOverlay';
+import { RetryConfirmOverlay } from './components/campaign/RetryConfirmOverlay';
+import { EndingScreen } from './components/campaign/EndingScreen';
+import { StageIntroOverlay } from './components/campaign/StageIntroOverlay';
+import { createCampaignSeEngine } from '../infrastructure/audio/campaign-se-engine';
 
 const CAMPAIGN_BASE_SPEED = 3.2;
 
@@ -92,7 +93,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
     const ctx = canvasRef.current.getContext('2d');
     if (!ctx) return;
 
-    const { width, height } = Config.canvas;
+    const { WIDTH: width, HEIGHT: height } = CANVAS;
     canvasRef.current.width = width;
     canvasRef.current.height = height;
 
@@ -103,7 +104,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
       baseSpeed: CAMPAIGN_BASE_SPEED,
     });
     const courseIdx = raceConfig.courseIndex;
-    const cur = Courses[courseIdx];
+    const cur = COURSES[courseIdx];
 
     setOrchConfig({
       renderer: createCanvasRenderer(ctx, width, height),
@@ -112,7 +113,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
       input: createKeyboardAdapter(keys, touch, 'solo'),
       raceConfig,
       course: cur,
-      playerColors: [Colors.car[0], Colors.car[1]],
+      playerColors: [COLORS.car[0], COLORS.car[1]],
       playerNames: ['P1', '—'],
     });
   }, [session.phase, session.currentStage, session.livesRemaining, keys, touch, showingIntro]);

@@ -1,0 +1,220 @@
+/**
+ * キャラクター選択画面
+ * 2P 対戦時に各プレイヤーがキャラクターを選択する
+ */
+import React, { useState, useCallback } from 'react';
+import type { Character, PlayerSlot, TwoPlayerConfig } from '../../domain/types';
+import { SCREEN_LAYOUT } from './screen-layout';
+
+/** キャラクター選択画面の Props */
+type CharacterSelectScreenProps = {
+  characters: Character[];
+  onStartBattle: (config: TwoPlayerConfig) => void;
+  onBack: () => void;
+};
+
+// ── スタイル定数 ─────────────────────────────
+const PANEL_ICON_SIZE = 48;
+const CARD_ICON_SIZE = 42;
+const GRID_GAP = 10;
+
+const STYLES = {
+  vsPanel: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '16px',
+    marginBottom: '16px',
+  },
+  playerPanel: (isActive: boolean, color: string) => ({
+    display: 'flex',
+    flexDirection: 'column' as const,
+    alignItems: 'center',
+    padding: '8px 16px',
+    borderRadius: '8px',
+    border: isActive ? `3px solid ${color}` : '3px solid #333',
+    backgroundColor: isActive ? 'rgba(255,255,255,0.05)' : 'transparent',
+    cursor: 'pointer',
+    minWidth: '120px',
+    transition: 'border-color 0.2s',
+  }),
+  playerLabel: {
+    fontSize: '14px',
+    fontWeight: 'bold' as const,
+    marginBottom: '4px',
+  },
+  playerIcon: {
+    width: `${PANEL_ICON_SIZE}px`,
+    height: `${PANEL_ICON_SIZE}px`,
+    borderRadius: '50%',
+    objectFit: 'cover' as const,
+    marginBottom: '4px',
+  },
+  playerName: {
+    fontSize: '12px',
+    color: '#ccc',
+  },
+  vsText: {
+    fontSize: '24px',
+    fontWeight: 'bold' as const,
+    color: '#e74c3c',
+  },
+  sectionTitle: {
+    fontSize: '14px',
+    color: '#888',
+    marginBottom: '8px',
+    borderBottom: '1px solid #333',
+    paddingBottom: '4px',
+  },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: `repeat(4, min(90px, calc((100vw - 64px) / 4)))`,
+    gap: `${GRID_GAP}px`,
+    justifyContent: 'center',
+    marginBottom: '16px',
+  },
+  card: (isSelected: boolean, color: string) => ({
+    display: 'flex',
+    flexDirection: 'column' as const,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '8px',
+    borderRadius: '8px',
+    border: isSelected ? `2px solid ${color}` : '2px solid #444',
+    backgroundColor: isSelected ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.02)',
+    cursor: 'pointer',
+    transition: 'transform 0.1s, border-color 0.2s',
+    aspectRatio: '1',
+  }),
+  cardIcon: {
+    width: `${CARD_ICON_SIZE}px`,
+    height: `${CARD_ICON_SIZE}px`,
+    borderRadius: '50%',
+    objectFit: 'cover' as const,
+    marginBottom: '4px',
+  },
+  cardName: {
+    fontSize: '10px',
+    color: '#ddd',
+    textAlign: 'center' as const,
+  },
+  startButton: {
+    ...SCREEN_LAYOUT.actionButton,
+    background: 'linear-gradient(135deg, #e67e22, #d35400)',
+    marginTop: 'auto',
+  },
+};
+
+export function CharacterSelectScreen({
+  characters,
+  onStartBattle,
+  onBack,
+}: CharacterSelectScreenProps) {
+  // 選択状態
+  const [player1, setPlayer1] = useState<Character>(characters[0]);
+  const [player2, setPlayer2] = useState<Character>(characters[1] ?? characters[0]);
+  const [activeSlot, setActiveSlot] = useState<PlayerSlot>('player1');
+
+  // キャラクター選択ハンドラ
+  const handleCharacterSelect = useCallback((character: Character) => {
+    if (activeSlot === 'player1') {
+      setPlayer1(character);
+    } else {
+      setPlayer2(character);
+    }
+  }, [activeSlot]);
+
+  // 対戦開始ハンドラ
+  const handleStartBattle = useCallback(() => {
+    onStartBattle({
+      player1Character: player1,
+      player2Character: player2,
+    });
+  }, [onStartBattle, player1, player2]);
+
+  // キャラクターが選択中か判定
+  const isCharacterSelected = (character: Character) => {
+    if (activeSlot === 'player1') return character.id === player1.id;
+    return character.id === player2.id;
+  };
+
+  return (
+    <div style={SCREEN_LAYOUT.container}>
+      {/* ヘッダー */}
+      <div style={SCREEN_LAYOUT.header}>
+        <button style={SCREEN_LAYOUT.backButton} onClick={onBack}>
+          ← 戻る
+        </button>
+        <span style={SCREEN_LAYOUT.title}>2P 対戦</span>
+        <div style={SCREEN_LAYOUT.spacer} />
+      </div>
+
+      {/* 1P vs 2P パネル */}
+      <div style={STYLES.vsPanel}>
+        <div
+          style={STYLES.playerPanel(activeSlot === 'player1', player1.color)}
+          onClick={() => setActiveSlot('player1')}
+          role="button"
+          tabIndex={0}
+        >
+          <span style={STYLES.playerLabel}>1P</span>
+          <img
+            src={player1.icon}
+            alt={player1.name}
+            width={PANEL_ICON_SIZE}
+            height={PANEL_ICON_SIZE}
+            style={STYLES.playerIcon}
+          />
+          <span style={STYLES.playerName}>{player1.name}</span>
+        </div>
+
+        <span style={STYLES.vsText}>VS</span>
+
+        <div
+          style={STYLES.playerPanel(activeSlot === 'player2', player2.color)}
+          onClick={() => setActiveSlot('player2')}
+          role="button"
+          tabIndex={0}
+        >
+          <span style={STYLES.playerLabel}>2P</span>
+          <img
+            src={player2.icon}
+            alt={player2.name}
+            width={PANEL_ICON_SIZE}
+            height={PANEL_ICON_SIZE}
+            style={STYLES.playerIcon}
+          />
+          <span style={STYLES.playerName}>{player2.name}</span>
+        </div>
+      </div>
+
+      {/* キャラクターグリッド */}
+      <div style={STYLES.sectionTitle}>キャラクター選択</div>
+      <div style={STYLES.grid}>
+        {characters.map(character => (
+          <div
+            key={character.id}
+            style={STYLES.card(isCharacterSelected(character), character.color)}
+            onClick={() => handleCharacterSelect(character)}
+            role="button"
+            tabIndex={0}
+          >
+            <img
+              src={character.icon}
+              alt={character.name}
+              width={CARD_ICON_SIZE}
+              height={CARD_ICON_SIZE}
+              style={STYLES.cardIcon}
+            />
+            <span style={STYLES.cardName}>{character.name}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* 対戦開始ボタン */}
+      <button style={STYLES.startButton} onClick={handleStartBattle}>
+        対戦開始！
+      </button>
+    </div>
+  );
+}

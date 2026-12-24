@@ -20,7 +20,7 @@
 | `src/shared/styles/tokens/typography.ts` | `--font-size-xs ... --font-size-3xl`（clamp 済の流動スケール 8 段階） |
 | `src/shared/styles/tokens/spacing.ts` | `--space-1 ... --space-16`（8px ベース） |
 
-上記でカバーできない **ゲーム固有の意味論のみ** を `src/features/air-hockey/core/design-tokens.ts`（`AH_TOKENS`）に追加する。重複定義は PR でブロック対象。
+上記でカバーできない **ゲーム固有の意味論のみ** を `src/features/air-hockey/presentation/design-tokens.ts`（`AH_TOKENS`）に追加する。重複定義は PR でブロック対象。
 
 ## AH_TOKENS の中身（v4 時点）
 
@@ -75,17 +75,17 @@ AH_TOKENS = {
 - `mystery` (紫): 隠し要素・神秘
 
 ### Canvas フォント統一（S9-V-4 実施済み）
-- `renderer.ts` / `ui-renderer.ts` の全 `ctx.font` は `core/canvas-fonts.ts` 経由
+- `presentation/renderer/renderer.ts` / `presentation/renderer/toast-renderer.ts` の全 `ctx.font` は `presentation/renderer/canvas-fonts.ts` 経由
 - 本文系: `FONT_STACK_BODY`（Inter + Noto Sans JP + emoji フォールバック）
 - 見出し系: `FONT_STACK_HEADING`（Orbitron 優先）
 - DOM と Canvas で書体を揃え、日本語混在時の違和感を解消
 
 ### i18n 準備（S9-V-3 実施済み）
-- Canvas 描画される日本語・英語文字列は `core/i18n-strings.ts` の `AH_STRINGS` 経由
+- Canvas 描画される日本語・英語文字列は `presentation/i18n-strings.ts` の `AH_STRINGS` 経由
 - 現状は日本語のみ。実翻訳は別フェーズ
 
 ### `prefers-reduced-motion` 対応
-- `useReducedMotion` フック（`hooks/useReducedMotion.ts`）を使う
+- `useReducedMotion` フック（`presentation/hooks/use-reduced-motion.ts`）を使う
 - 各コンポーネントで個別に `matchMedia` を呼ばない
 
 ## 新規コンポーネント追加時のチェックリスト
