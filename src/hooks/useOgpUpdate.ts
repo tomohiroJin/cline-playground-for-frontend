@@ -1,11 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import {
-  GAME_SEO_DATA,
-  META_DESCRIPTIONS,
-  SITE_BASE_URL,
-  SITE_NAME,
-} from '../constants/game-seo-data';
+import { META_DESCRIPTIONS, SITE_BASE_URL, SITE_NAME } from '../constants/site-seo-data';
+import { GAMES } from '../games';
+import { findGameByPath } from '../shared/game-manifest';
 
 /** 保存する元の OGP 値 */
 interface OriginalOgp {
@@ -52,15 +49,15 @@ export const useOgpUpdate = (): void => {
       };
     }
 
-    const gameData = GAME_SEO_DATA[pathname];
+    const game = findGameByPath(GAMES, pathname);
     const pageTitle = PAGE_OGP_TITLES[pathname];
     const description = META_DESCRIPTIONS[pathname];
 
-    if (gameData) {
+    if (game) {
       // ゲームページ
-      setOgContent('og:title', `${gameData.name} - ${SITE_NAME}`);
-      setOgContent('og:description', gameData.description);
-      setOgContent('og:url', `${SITE_BASE_URL}${gameData.path}`);
+      setOgContent('og:title', `${game.title} - ${SITE_NAME}`);
+      setOgContent('og:description', game.seoDescription);
+      setOgContent('og:url', `${SITE_BASE_URL}${game.path}`);
     } else if (pageTitle && description) {
       // 情報ページ（about, privacy-policy, terms, contact）
       setOgContent('og:title', pageTitle);

@@ -58,5 +58,10 @@ describe('useDocumentTitle', () => {
       renderWithRouter(['/unknown-path']);
       expect(document.title).toBe('Game Platform');
     });
+
+    it('末尾にスラッシュが付いたゲームのパスではデフォルトタイトルを設定する', () => {
+      renderWithRouter(['/puzzle/']);
+      expect(document.title).toBe('Game Platform');
+    });
   });
 });

@@ -162,10 +162,12 @@ describe('アーキテクチャ: 依存方向', () => {
 });
 
 describe('アーキテクチャ: 構造統一(2026-06 リファクタリング)', () => {
-  it('Feature 直下に index.ts と README.md 以外のファイルが存在しないこと', () => {
-    const ALLOWED_FILES = ['index.ts', 'README.md'];
+  it('Feature 直下に許可したファイルとフォルダ以外が存在しないこと', () => {
+    // manifest.ts と assets/（カード画像）は全ゲーム共通の登録情報
+    const ALLOWED_FILES = ['index.ts', 'manifest.ts', 'README.md'];
     const ALLOWED_DIRS = [
       '__tests__',
+      'assets',
       'constants',
       'data',
       'doc',

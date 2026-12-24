@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
-import { GAME_SEO_DATA, SITE_BASE_URL } from '../constants/game-seo-data';
+import { SITE_BASE_URL } from '../constants/site-seo-data';
+import { GAMES } from '../games';
+import { findGameByPath } from '../shared/game-manifest';
 import { useStructuredData } from './useStructuredData';
 
 /**
@@ -9,28 +11,28 @@ import { useStructuredData } from './useStructuredData';
  */
 export const useGameStructuredData = (): void => {
   const { pathname } = useLocation();
-  const gameData = GAME_SEO_DATA[pathname];
-  const isGamePage = gameData !== undefined;
+  const game = findGameByPath(GAMES, pathname);
+  const isGamePage = game !== undefined;
 
   const videoGameData = useMemo(
     () => ({
-      name: gameData?.name ?? '',
-      description: gameData?.description ?? '',
-      url: gameData ? `${SITE_BASE_URL}${gameData.path}` : '',
+      name: game?.title ?? '',
+      description: game?.seoDescription ?? '',
+      url: game ? `${SITE_BASE_URL}${game.path}` : '',
     }),
-    [gameData]
+    [game]
   );
 
   const breadcrumbData = useMemo(
     () => ({
-      items: gameData
+      items: game
         ? [
             { name: 'ホーム', url: `${SITE_BASE_URL}/` },
-            { name: gameData.name, url: `${SITE_BASE_URL}${gameData.path}` },
+            { name: game.title, url: `${SITE_BASE_URL}${game.path}` },
           ]
         : [],
     }),
-    [gameData]
+    [game]
   );
 
   // VideoGame スキーマ

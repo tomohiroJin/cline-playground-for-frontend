@@ -1,6 +1,7 @@
 # GitHub Copilot 用指示書
 
-React 19 + TypeScript + Jotai の Web ブラウザゲームプラットフォーム（14タイトル）。
+React 19 + TypeScript + Jotai の Web ブラウザゲームプラットフォーム。
+搭載ゲームの一覧は `src/games.ts`（登録表）を参照。
 設計原則: Clean Architecture, DDD, TDD, SOLID, DRY, DbC, Clean Code。
 
 ## 言語

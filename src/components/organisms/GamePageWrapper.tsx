@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { GAME_NOTICES } from '../../constants/game-notices';
+import { GAMES } from '../../games';
+import { findGameByPath } from '../../shared/game-manifest';
 import { GameNotice } from '../molecules/GameNotice';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { stopAllAudio } from '../../utils/audio-cleanup';
@@ -27,14 +28,14 @@ interface GamePageWrapperProps {
  */
 export const GamePageWrapper: React.FC<GamePageWrapperProps> = ({ children }) => {
   const { pathname } = useLocation();
-  const notice = GAME_NOTICES[pathname];
+  const game = findGameByPath(GAMES, pathname);
 
   // ゲーム構造化データ（JSON-LD）を動的に挿入
   useGameStructuredData();
   const storageKey = `${NOTICE_ACCEPTED_PREFIX}${pathname}`;
 
   const [isAccepted, setIsAccepted] = useState(() => {
-    if (!notice) return true;
+    if (!game) return true;
     // E2E テストモードでは注意書きモーダルをスキップ
     if (isE2ETestMode()) return true;
     return localStorage.getItem(storageKey) === 'true';
@@ -49,7 +50,7 @@ export const GamePageWrapper: React.FC<GamePageWrapperProps> = ({ children }) =>
 
   // パス変更時に受諾状態をリセット
   useEffect(() => {
-    if (!notice) {
+    if (!game) {
       setIsAccepted(true);
       return;
     }
@@ -58,17 +59,17 @@ export const GamePageWrapper: React.FC<GamePageWrapperProps> = ({ children }) =>
       return;
     }
     setIsAccepted(localStorage.getItem(storageKey) === 'true');
-  }, [pathname, notice, storageKey]);
+  }, [pathname, game, storageKey]);
 
   const handleAccept = useCallback(() => {
     localStorage.setItem(storageKey, 'true');
     setIsAccepted(true);
   }, [storageKey]);
 
-  // 注意事項がないルートか、既に受諾済みの場合はErrorBoundaryでラップして表示
-  if (isAccepted) {
+  // 登録表にないパスか、既に受諾済みの場合はErrorBoundaryでラップして表示
+  if (!game || isAccepted) {
     return <ErrorBoundary>{children}</ErrorBoundary>;
   }
 
-  return <GameNotice notice={notice} onAccept={handleAccept} />;
+  return <GameNotice title={game.title} notice={game.notice} onAccept={handleAccept} />;
 };

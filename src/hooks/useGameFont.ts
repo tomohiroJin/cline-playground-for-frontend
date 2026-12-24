@@ -1,10 +1,6 @@
 import { useEffect, useRef } from 'react';
-
-/** ゲーム専用フォントの定義 */
-const GAME_FONTS: Record<string, string> = {
-  'risk-lcd': 'family=Silkscreen:wght@400;700',
-  'keys-and-arms': 'family=Press+Start+2P',
-};
+import { GAMES } from '../games';
+import { findGameById } from '../shared/game-manifest';
 
 /**
  * ゲーム専用フォントを動的に読み込むフック
@@ -15,10 +11,10 @@ export const useGameFont = (gameId: string): void => {
   const linkRef = useRef<HTMLLinkElement | null>(null);
 
   useEffect(() => {
-    const fontParam = GAME_FONTS[gameId];
-    if (!fontParam) return;
+    const font = findGameById(GAMES, gameId)?.font;
+    if (!font) return;
 
-    const href = `https://fonts.googleapis.com/css2?${fontParam}&display=swap`;
+    const href = `https://fonts.googleapis.com/css2?family=${font}&display=swap`;
 
     // 既に同じフォントが読み込まれている場合はスキップ
     const existing = document.querySelector(`link[href="${href}"]`);

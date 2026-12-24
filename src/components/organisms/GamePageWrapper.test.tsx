@@ -70,6 +70,12 @@ describe('GamePageWrapper', () => {
       renderWithRouter('/');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+
+    it('末尾にスラッシュが付いたパスではモーダルを表示せずゲーム画面を表示する', () => {
+      renderWithRouter('/puzzle/');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText('ゲーム画面')).toBeInTheDocument();
+    });
   });
 
   describe('ErrorBoundary によるゲームエラーの隔離', () => {

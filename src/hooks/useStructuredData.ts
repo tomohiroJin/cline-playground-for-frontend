@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { SITE_BASE_URL } from '../constants/game-seo-data';
+import { SITE_BASE_URL } from '../constants/site-seo-data';
 
 /** VideoGame スキーマ用データ */
 interface VideoGameData {

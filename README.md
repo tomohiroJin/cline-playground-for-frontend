@@ -77,23 +77,62 @@ npm run test:coverage
 
 ```text
 src/
-  ├── assets/                    # 画像・音声などのアセット
+  ├── assets/                    # ゲームで使う画像・動画（カード画像は features/<id>/assets/）
   ├── components/                # UIコンポーネント
   │   ├── atoms/
   │   ├── molecules/
   │   └── organisms/
-  ├── features/                  # ゲームごとのモジュール分割済み実装
+  ├── features/                  # ゲームごとのモジュール（manifest.ts・カード画像・実装）
   ├── hooks/                     # カスタムフック
   ├── pages/                     # 各ゲームページ
   ├── store/                     # Jotai アトム
   ├── styles/                    # GlobalStyle など共通スタイル
   ├── types/                     # TypeScript 型定義
   ├── utils/                     # ストレージ・共有・math-utils などのユーティリティ
+  ├── games.ts                   # ゲームの登録表
   ├── App.tsx                    # ルート
   └── index.tsx                  # エントリーポイント
 ```
 
 ## 開発者向け情報
+
+### ゲームの追加・取り外し
+
+ゲームは `src/games.ts`（登録表）で管理しています。一覧・ルート・SEO・注意書き・フォントは登録表から作られます。
+
+#### 追加
+
+1. `src/features/<id>/` に Clean Architecture 層と `manifest.ts`・`assets/card.webp` を置く（ページは `src/pages/`）
+2. `src/games.ts` に1行足す
+3. 手書きの一覧に足す: `public/sitemap.xml` の URL、`public/llms.txt` の行、`public/index.html` の `keywords`、この README のゲーム一覧の行（詳細は `src/features/<id>/README.md`）
+4. テストを先に書いて実装する（TDD）
+
+#### 取り外し
+
+1. `src/games.ts` の import と配列の行を消す
+2. 手書きの一覧から消す: `public/sitemap.xml` の `<url>`、`public/llms.txt` の行、`public/index.html` の `keywords`、この README のゲーム一覧の行
+3. `src/features/<id>/` を消す
+4. `src/pages/` に残っているページ（とそのテスト・スタイル）と `e2e/<id>/` を消す
+5. `git grep -nE '<id>|<パス>|<題名>' -- src public e2e scripts '*.js' '*.json'` で残りを探して消し（下の表も確認。コメント内の例は残してよい）、`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage` を通す
+
+次のゲームは、ほかの場所にもゲーム固有の記述があります（各ゲームを整理するまでの一時的な一覧です）。
+
+| id | 残る記述 |
+|----|----------|
+| `picture-puzzle` | 実装の多くが `src/` 直下の共通ディレクトリ（`domain/`・`application/`・`components/` など）、`public/images/default/`、`public/videos/default/` にある。多くのテストが `/puzzle` を例に使う |
+| `air-hockey` | `e2e/air-hockey-*.spec.ts`（スナップショット含む）・`e2e/s6-8-smoke.spec.ts`、`public/assets/`、`scripts/air-hockey/`・`scripts/__tests__/audit-portrait-fringe.test.ts`、`package.json` の `audit:portrait`・`test:e2e:perf`、`src/hooks/` の `useFullScreenRoute`・`useGameFont` のテスト |
+| `racing-game` | `src/setupTests.ts` の import と呼び出し |
+| `labyrinth-of-shadows` | `useFullScreenRoute` のテスト |
+| `ipne` | `src/assets/images/ipne_*`・`src/assets/videos/ipne_*`、`useDocumentTitle`・`useFullScreenRoute` のテスト |
+| `agile-quiz-sugoroku` | `src/assets/images/aqs_*`、`e2e/helpers/aqs-helper.ts` |
+| `labyrinth-echo` | `src/assets/images/le_*`、`package.json` の `sim:labyrinth-echo`、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
+| `risk-lcd` | `jest.config.js` の `coverageThreshold`、`useGameFont`・`useFullScreenRoute` のテスト |
+| `keys-and-arms` | `src/App.keys-and-arms-route.test.tsx`、`useGameFont`・`GameListPage` のテスト |
+| `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute` のテスト |
+
+`manifest.ts` が静的に import してよいのは型とカード画像だけです。ページは `loadPage` の `import()` で読みます（最初の読み込みにゲーム本体を含めないためです）。
+
+`manifest.ts` の `font`（Google Fonts の指定）は、書いただけでは読み込まれません。ページ側で `useGameFont('<id>')`（`src/hooks/useGameFont.ts`）を呼んで初めて読み込まれます。
 
 ### シミュレーション・レポート基盤（迷宮の残響）
 
