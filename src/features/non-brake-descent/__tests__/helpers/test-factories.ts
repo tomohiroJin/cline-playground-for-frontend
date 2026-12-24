@@ -4,7 +4,7 @@
  * 各ビルダー関数は Partial<T> のオーバーライドを受け取り、
  * デフォルト値とマージしたオブジェクトを返す。
  */
-import { ObstacleType, RampType } from '../../constants';
+import { OBSTACLE_TYPE, RAMP_TYPE } from '../../domain/constants';
 import type {
   Player,
   Obstacle,
@@ -14,8 +14,7 @@ import type {
   NearMissEffect,
   CollisionCheckResult,
   InputState,
-  EffectState,
-} from '../../types';
+} from '../../domain/types';
 
 /** テスト用 Player オブジェクトを生成する */
 export const buildPlayer = (overrides?: Partial<Player>): Player => ({
@@ -32,7 +31,7 @@ export const buildPlayer = (overrides?: Partial<Player>): Player => ({
 
 /** テスト用 Obstacle オブジェクトを生成する */
 export const buildObstacle = (overrides?: Partial<Obstacle>): Obstacle => ({
-  t: ObstacleType.ROCK,
+  t: OBSTACLE_TYPE.ROCK,
   pos: 0.5,
   passed: false,
   ...overrides,
@@ -42,7 +41,7 @@ export const buildObstacle = (overrides?: Partial<Obstacle>): Obstacle => ({
 export const buildRamp = (overrides?: Partial<Ramp>): Ramp => ({
   dir: 1,
   obs: [],
-  type: RampType.NORMAL,
+  type: RAMP_TYPE.NORMAL,
   isGoal: false,
   ...overrides,
 });
@@ -102,14 +101,5 @@ export const buildInputState = (
   right: false,
   accel: false,
   jump: false,
-  ...overrides,
-});
-
-/** テスト用 EffectState オブジェクトを生成する */
-export const buildEffectState = (
-  overrides?: Partial<EffectState>
-): EffectState => ({
-  type: undefined,
-  timer: 0,
   ...overrides,
 });

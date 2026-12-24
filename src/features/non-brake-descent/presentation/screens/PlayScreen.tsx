@@ -4,25 +4,16 @@
  * SVG 描画、HUD、エフェクトを含むゲームプレイ画面。
  */
 import React from 'react';
-import { Config } from '../../config';
-import { GameState } from '../../constants';
-import { GeometryDomain } from '../../domains/geometry-domain';
-import {
-  BuildingRenderer,
-  CloudRenderer,
-  CountdownOverlay,
-  DangerVignette,
-  EntityFilterDefs,
-  NearMissRenderer,
-  ParticlesRenderer,
-  PlayerRenderer,
-  RampRenderer,
-  ScorePopupsRenderer,
-  UIOverlay,
-} from '../../renderers';
-import { SpeedLinesRenderer } from '../../renderers/effects/speed-lines-renderer';
-import { PlayerTrailRenderer } from '../../renderers/effects/player-trail-renderer';
-import { ComboTintRenderer } from '../../renderers/effects/combo-tint-renderer';
+import { CONFIG } from '../../domain/config';
+import { GAME_STATE } from '../../domain/constants';
+import { geometryDomain } from '../../domain/services/geometry-service';
+import { DangerVignette, NearMissRenderer, ParticlesRenderer, ScorePopupsRenderer } from '../renderers/EffectRenderers';
+import { EntityFilterDefs, PlayerRenderer, RampRenderer } from '../renderers/EntityRenderers';
+import { BuildingRenderer, CloudRenderer } from '../renderers/EnvironmentRenderers';
+import { CountdownOverlay, UIOverlay } from '../renderers/UiOverlays';
+import { SpeedLinesRenderer } from '../renderers/SpeedLinesRenderer';
+import { PlayerTrailRenderer } from '../renderers/PlayerTrailRenderer';
+import { ComboTintRenderer } from '../renderers/ComboTintRenderer';
 import { cameraZoomForSpeed } from '../../domain/services/camera-zoom-service';
 import { comboTintIntensity } from '../../domain/services/combo-tint-service';
 import { squashStretch } from '../../domain/services/squash-stretch-service';
@@ -39,7 +30,7 @@ import type {
   Player,
   Ramp,
   ScorePopup,
-} from '../../types';
+} from '../../domain/types';
 
 interface PlayScreenProps {
   readonly state: GameStateValue;
@@ -100,24 +91,24 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
   playerTrail,
   reducedMotion,
 }) => {
-  const { width: W, height: H } = Config.screen;
-  const { total: TOTAL, height: RAMP_H } = Config.ramp;
+  const { width: screenWidth, height: screenHeight } = CONFIG.screen;
+  const { total: totalRamps, height: rampHeight } = CONFIG.ramp;
   const currentRamp = ramps[player.ramp] as Ramp | undefined;
 
   // 速度に応じたカメラズーム率（reduced-motion 時は 1.0 固定）
-  const zoom = reducedMotion ? 1 : cameraZoomForSpeed(speed, Config.speed.min, Config.speed.max);
+  const zoom = reducedMotion ? 1 : cameraZoomForSpeed(speed, CONFIG.speed.min, CONFIG.speed.max);
   // コンボティント強度（reduced-motion 時は 0 固定）
   const tint = reducedMotion ? 0 : comboTintIntensity(combo, comboTimer);
   // プレイヤーのスクワッシュ＆ストレッチ変形スケール（reduced-motion 時は変形なし）
   const squash = reducedMotion ? { scaleX: 1, scaleY: 1 } : squashStretch(player);
 
   // 中心基準ズーム transform
-  const zoomTransform = `translate(${W / 2} ${H / 2}) scale(${zoom}) translate(${-W / 2} ${-H / 2})`;
+  const zoomTransform = `translate(${screenWidth / 2} ${screenHeight / 2}) scale(${zoom}) translate(${-screenWidth / 2} ${-screenHeight / 2})`;
 
   return (
     <>
-      {state === GameState.COUNTDOWN ? <CountdownOverlay count={countdown} /> : undefined}
-      <svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', top: 0, left: 0 }}>
+      {state === GAME_STATE.COUNTDOWN ? <CountdownOverlay count={countdown} /> : undefined}
+      <svg width="100%" height="100%" viewBox={`0 0 ${screenWidth} ${screenHeight}`} style={{ position: 'absolute', top: 0, left: 0 }}>
         <defs>
           <linearGradient id="jetGrad" x1="0%" y1="50%" x2="100%" y2="50%">
             <stop offset="0%" stopColor="#fff" />
@@ -133,8 +124,8 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
           <BuildingRenderer buildings={buildings} camY={camY} />
           <CloudRenderer clouds={clouds} />
           {ramps.reduce<React.ReactElement[]>((acc, ramp, index) => {
-            const ry = index * RAMP_H - camY;
-            if (GeometryDomain.isInViewport(ry, RAMP_H, H)) {
+            const ry = index * rampHeight - camY;
+            if (geometryDomain.isInViewport(ry, rampHeight, screenHeight)) {
               acc.push(
                 <RampRenderer
                   key={index}
@@ -142,8 +133,8 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
                   index={index}
                   camY={camY}
                   frame={frameCount}
-                  width={W}
-                  height={RAMP_H}
+                  width={screenWidth}
+                  height={rampHeight}
                   transitionEffect={index === player.ramp ? transitionEffect : 0}
                 />
               );
@@ -158,8 +149,8 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
             camY={camY}
             speed={speed}
             death={death}
-            width={W}
-            height={RAMP_H}
+            width={screenWidth}
+            height={rampHeight}
             jetParticles={jetParticles}
             dangerLevel={dangerLevel}
             squash={squash}
@@ -171,14 +162,14 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
         {/* 速度線はズームグループの外（画面端エフェクトのため screen 座標） */}
         <SpeedLinesRenderer lines={speedLines} />
       </svg>
-      {state === GameState.PLAY ? (
+      {state === GAME_STATE.PLAY ? (
         <>
           <UIOverlay
             score={score}
             speed={speed}
             player={player}
             effect={effect}
-            total={TOTAL}
+            total={totalRamps}
             speedBonus={speedBonus}
             combo={combo}
             comboTimer={comboTimer}

@@ -3,7 +3,7 @@
  * スピードライン（高速時の速度線エフェクト）のロジックを検証する
  */
 
-import { SpeedRank } from '../../constants';
+import { SPEED_RANK } from '../constants';
 import {
   spawnSpeedLines,
   updateSpeedLines,
@@ -28,7 +28,7 @@ describe('spawnSpeedLines', () => {
       const existing: SpeedLine[] = [];
 
       // Act
-      const result = spawnSpeedLines(existing, SpeedRank.HIGH, 400, 600);
+      const result = spawnSpeedLines(existing, SPEED_RANK.HIGH, 400, 600);
 
       // Assert
       expect(result.length).toBeGreaterThan(0);
@@ -40,7 +40,7 @@ describe('spawnSpeedLines', () => {
       const existing: SpeedLine[] = [];
 
       // Act
-      const result = spawnSpeedLines(existing, SpeedRank.HIGH, 400, 600);
+      const result = spawnSpeedLines(existing, SPEED_RANK.HIGH, 400, 600);
 
       // Assert
       result.forEach((line) => {
@@ -54,7 +54,7 @@ describe('spawnSpeedLines', () => {
       const existing: SpeedLine[] = [];
 
       // Act
-      const result = spawnSpeedLines(existing, SpeedRank.HIGH, 400, 600);
+      const result = spawnSpeedLines(existing, SPEED_RANK.HIGH, 400, 600);
 
       // Assert
       result.forEach((line) => {
@@ -70,7 +70,7 @@ describe('spawnSpeedLines', () => {
       const w = 400;
 
       // Act
-      const result = spawnSpeedLines([], SpeedRank.HIGH, w, 600);
+      const result = spawnSpeedLines([], SPEED_RANK.HIGH, w, 600);
 
       // Assert: left ラインは x が 画面左側（w/2 未満）に配置される
       const leftLines = result.filter((l) => l.side === 'left');
@@ -85,7 +85,7 @@ describe('spawnSpeedLines', () => {
       const w = 400;
 
       // Act
-      const result = spawnSpeedLines([], SpeedRank.HIGH, w, 600);
+      const result = spawnSpeedLines([], SPEED_RANK.HIGH, w, 600);
 
       // Assert: right ラインは x が 画面右側（w/2 以上）に配置される
       const rightLines = result.filter((l) => l.side === 'right');
@@ -102,7 +102,7 @@ describe('spawnSpeedLines', () => {
       const existing: SpeedLine[] = [];
 
       // Act
-      const result = spawnSpeedLines(existing, SpeedRank.LOW, 400, 600);
+      const result = spawnSpeedLines(existing, SPEED_RANK.LOW, 400, 600);
 
       // Assert: LOW ランクでは生成されない
       expect(result.length).toBe(0);
@@ -114,7 +114,7 @@ describe('spawnSpeedLines', () => {
       const existing: SpeedLine[] = [];
 
       // Act
-      const result = spawnSpeedLines(existing, SpeedRank.MID, 400, 600);
+      const result = spawnSpeedLines(existing, SPEED_RANK.MID, 400, 600);
 
       // Assert: MID ランクでは生成されない
       expect(result.length).toBe(0);
@@ -135,7 +135,7 @@ describe('spawnSpeedLines', () => {
       mockRandom([0.0, 0.5]);
 
       // Act
-      const result = spawnSpeedLines(fullLines, SpeedRank.HIGH, 400, 600);
+      const result = spawnSpeedLines(fullLines, SPEED_RANK.HIGH, 400, 600);
 
       // Assert: 上限に達しているので追加されず、本数が変わらない
       expect(result.length).toBe(MAX_SPEED_LINES);
@@ -146,7 +146,7 @@ describe('spawnSpeedLines', () => {
       mockRandom([0.0, 0.5, 0.0]);
 
       // Act & Assert: エラーが発生しない
-      expect(() => spawnSpeedLines([], SpeedRank.HIGH, 400, 600)).not.toThrow();
+      expect(() => spawnSpeedLines([], SPEED_RANK.HIGH, 400, 600)).not.toThrow();
     });
   });
 });

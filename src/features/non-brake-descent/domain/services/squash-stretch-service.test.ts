@@ -1,5 +1,5 @@
 import { squashStretch } from './squash-stretch-service';
-import type { Player } from '../../types';
+import type { Player } from '../types';
 
 /** テスト用プレイヤーファクトリ（デフォルトは地上静止状態） */
 const makePlayer = (overrides: Partial<Player> = {}): Player => ({
