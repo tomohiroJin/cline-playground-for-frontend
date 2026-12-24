@@ -8,7 +8,7 @@ import { deadAllies } from '../../../domain/battle/combat-calculator';
 import { applyEndlessLoop, applyFirstBiome } from '../../../domain/progression/biome-service';
 import { FRESH_SAVE } from '../../../domain/constants/save';
 import { TREE as TREE_DATA } from '../../../domain/constants/tree';
-import { MetaStorage } from '../../../infrastructure/storage';
+import { metaStorage } from '../../../infrastructure/storage';
 import {
   transitionAfterBiome,
   transitionToEvoPicks,
@@ -54,9 +54,9 @@ export function metaReducer(state: GameState, action: MetaAction): GameState {
       return { ...state, save: { ...FRESH_SAVE } };
 
     case 'LOAD_META': {
-      const runStats = MetaStorage.loadRunStats();
-      const aggregate = MetaStorage.loadAggregate();
-      const achievementStates = MetaStorage.loadAchievements();
+      const runStats = metaStorage.loadRunStats();
+      const aggregate = metaStorage.loadAggregate();
+      const achievementStates = metaStorage.loadAchievements();
       return { ...state, runStats, aggregate, achievementStates };
     }
 

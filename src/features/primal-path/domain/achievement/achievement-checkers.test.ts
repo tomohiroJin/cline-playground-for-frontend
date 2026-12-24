@@ -7,7 +7,7 @@ import type { AggregateStats, RunStats } from '../types/stats';
 
 type ConditionType = AchievementCondition['type'];
 
-const baseStats: AggregateStats = {
+const BASE_STATS: AggregateStats = {
   totalRuns: 0,
   totalClears: 0,
   totalKills: 0,
@@ -22,7 +22,7 @@ const baseStats: AggregateStats = {
   treeCompletionRate: 0,
 };
 
-const baseRun: RunStats = {
+const BASE_RUN: RunStats = {
   id: 'test', date: '2025-01-01', result: 'victory', difficulty: 0,
   biomeCount: 3, totalKills: 10, maxDamage: 100, totalDamageDealt: 500,
   totalDamageTaken: 200, totalHealing: 50, evolutionCount: 5, synergyCount: 2,
@@ -31,7 +31,7 @@ const baseRun: RunStats = {
 };
 
 /** ヘルパー: 条件を直接チェック */
-function check(condition: AchievementCondition, stats = baseStats, run = baseRun): boolean {
+function check(condition: AchievementCondition, stats = BASE_STATS, run = BASE_RUN): boolean {
   const checker = achievementRegistry.get(condition.type);
   expect(checker).toBeDefined();
   return checker!.check(condition, stats, run);
@@ -52,27 +52,27 @@ describe('achievementRegistry', () => {
 describe('個別チェッカー', () => {
   it('first_clear: 勝利時にtrue', () => {
     expect(check({ type: 'first_clear' })).toBe(true);
-    expect(check({ type: 'first_clear' }, baseStats, { ...baseRun, result: 'defeat' })).toBe(false);
+    expect(check({ type: 'first_clear' }, BASE_STATS, { ...BASE_RUN, result: 'defeat' })).toBe(false);
   });
 
   it('clear_count: クリア回数達成でtrue', () => {
-    expect(check({ type: 'clear_count', count: 5 }, { ...baseStats, totalClears: 5 })).toBe(true);
-    expect(check({ type: 'clear_count', count: 5 }, { ...baseStats, totalClears: 4 })).toBe(false);
+    expect(check({ type: 'clear_count', count: 5 }, { ...BASE_STATS, totalClears: 5 })).toBe(true);
+    expect(check({ type: 'clear_count', count: 5 }, { ...BASE_STATS, totalClears: 4 })).toBe(false);
   });
 
   it('clear_difficulty: 難易度クリア済みでtrue', () => {
-    expect(check({ type: 'clear_difficulty', difficulty: 2 }, { ...baseStats, clearedDifficulties: [0, 1, 2] })).toBe(true);
-    expect(check({ type: 'clear_difficulty', difficulty: 3 }, { ...baseStats, clearedDifficulties: [0, 1, 2] })).toBe(false);
+    expect(check({ type: 'clear_difficulty', difficulty: 2 }, { ...BASE_STATS, clearedDifficulties: [0, 1, 2] })).toBe(true);
+    expect(check({ type: 'clear_difficulty', difficulty: 3 }, { ...BASE_STATS, clearedDifficulties: [0, 1, 2] })).toBe(false);
   });
 
   it('all_difficulties_cleared: 4種以上クリアでtrue', () => {
-    expect(check({ type: 'all_difficulties_cleared' }, { ...baseStats, clearedDifficulties: [0, 1, 2, 3] })).toBe(true);
-    expect(check({ type: 'all_difficulties_cleared' }, { ...baseStats, clearedDifficulties: [0, 1, 2] })).toBe(false);
+    expect(check({ type: 'all_difficulties_cleared' }, { ...BASE_STATS, clearedDifficulties: [0, 1, 2, 3] })).toBe(true);
+    expect(check({ type: 'all_difficulties_cleared' }, { ...BASE_STATS, clearedDifficulties: [0, 1, 2] })).toBe(false);
   });
 
   it('all_awakenings: 4種以上覚醒でtrue', () => {
-    expect(check({ type: 'all_awakenings' }, { ...baseStats, achievedAwakenings: ['a', 'b', 'c', 'd'] })).toBe(true);
-    expect(check({ type: 'all_awakenings' }, { ...baseStats, achievedAwakenings: ['a', 'b'] })).toBe(false);
+    expect(check({ type: 'all_awakenings' }, { ...BASE_STATS, achievedAwakenings: ['a', 'b', 'c', 'd'] })).toBe(true);
+    expect(check({ type: 'all_awakenings' }, { ...BASE_STATS, achievedAwakenings: ['a', 'b'] })).toBe(false);
   });
 
   it('max_damage: 閾値以上でtrue', () => {
@@ -81,29 +81,29 @@ describe('個別チェッカー', () => {
   });
 
   it('total_kills: キル数達成でtrue', () => {
-    expect(check({ type: 'total_kills', count: 50 }, { ...baseStats, totalKills: 50 })).toBe(true);
-    expect(check({ type: 'total_kills', count: 100 }, { ...baseStats, totalKills: 50 })).toBe(false);
+    expect(check({ type: 'total_kills', count: 50 }, { ...BASE_STATS, totalKills: 50 })).toBe(true);
+    expect(check({ type: 'total_kills', count: 100 }, { ...BASE_STATS, totalKills: 50 })).toBe(false);
   });
 
   it('synergy_tier2: 指定シナジー達成でtrue', () => {
-    expect(check({ type: 'synergy_tier2', tag: 'flame' as never }, { ...baseStats, achievedSynergiesTier2: ['flame' as never] })).toBe(true);
+    expect(check({ type: 'synergy_tier2', tag: 'flame' as never }, { ...BASE_STATS, achievedSynergiesTier2: ['flame' as never] })).toBe(true);
     expect(check({ type: 'synergy_tier2', tag: 'flame' as never })).toBe(false);
   });
 
   it('event_count: イベント数達成でtrue', () => {
-    expect(check({ type: 'event_count', count: 10 }, { ...baseStats, totalEvents: 10 })).toBe(true);
-    expect(check({ type: 'event_count', count: 10 }, { ...baseStats, totalEvents: 5 })).toBe(false);
+    expect(check({ type: 'event_count', count: 10 }, { ...BASE_STATS, totalEvents: 10 })).toBe(true);
+    expect(check({ type: 'event_count', count: 10 }, { ...BASE_STATS, totalEvents: 5 })).toBe(false);
   });
 
   it('challenge_clear: チャレンジ達成でtrue', () => {
-    expect(check({ type: 'challenge_clear', challengeId: 'c1' }, { ...baseStats, clearedChallenges: ['c1'] })).toBe(true);
+    expect(check({ type: 'challenge_clear', challengeId: 'c1' }, { ...BASE_STATS, clearedChallenges: ['c1'] })).toBe(true);
     expect(check({ type: 'challenge_clear', challengeId: 'c2' })).toBe(false);
   });
 
   it('no_damage_boss: 勝利かつボスダメージ0でtrue', () => {
-    expect(check({ type: 'no_damage_boss' }, { ...baseStats, lastBossDamageTaken: 0 })).toBe(true);
-    expect(check({ type: 'no_damage_boss' }, { ...baseStats, lastBossDamageTaken: 10 })).toBe(false);
-    expect(check({ type: 'no_damage_boss' }, { ...baseStats, lastBossDamageTaken: 0 }, { ...baseRun, result: 'defeat' })).toBe(false);
+    expect(check({ type: 'no_damage_boss' }, { ...BASE_STATS, lastBossDamageTaken: 0 })).toBe(true);
+    expect(check({ type: 'no_damage_boss' }, { ...BASE_STATS, lastBossDamageTaken: 10 })).toBe(false);
+    expect(check({ type: 'no_damage_boss' }, { ...BASE_STATS, lastBossDamageTaken: 0 }, { ...BASE_RUN, result: 'defeat' })).toBe(false);
   });
 
   it('speed_clear: 勝利かつ時間内でtrue', () => {
@@ -112,12 +112,12 @@ describe('個別チェッカー', () => {
   });
 
   it('bone_hoarder: 骨合計達成でtrue', () => {
-    expect(check({ type: 'bone_hoarder', amount: 100 }, { ...baseStats, totalBoneEarned: 100 })).toBe(true);
+    expect(check({ type: 'bone_hoarder', amount: 100 }, { ...BASE_STATS, totalBoneEarned: 100 })).toBe(true);
     expect(check({ type: 'bone_hoarder', amount: 200 })).toBe(false);
   });
 
   it('full_tree: ツリー完成率1.0でtrue', () => {
-    expect(check({ type: 'full_tree' }, { ...baseStats, treeCompletionRate: 1.0 })).toBe(true);
-    expect(check({ type: 'full_tree' }, { ...baseStats, treeCompletionRate: 0.9 })).toBe(false);
+    expect(check({ type: 'full_tree' }, { ...BASE_STATS, treeCompletionRate: 1.0 })).toBe(true);
+    expect(check({ type: 'full_tree' }, { ...BASE_STATS, treeCompletionRate: 0.9 })).toBe(false);
   });
 });

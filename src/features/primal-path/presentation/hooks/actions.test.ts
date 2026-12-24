@@ -5,7 +5,7 @@ import { isBattleAction, isEvolutionAction, isEventAction, isProgressionAction }
 import type { GameAction } from './actions';
 
 /** gameReducer は、ほかのどのグループにも属さないアクションを metaReducer へ渡す */
-const metaTypes = [
+const META_TYPES = [
   'GAME_OVER',
   'RETURN_TO_TITLE',
   'BUY_TREE_NODE',
@@ -117,7 +117,7 @@ describe('アクション型ガード', () => {
   });
 
   describe('メタアクション', () => {
-    it.each(metaTypes)('%s はほかのどのグループにも属さない', (type) => {
+    it.each(META_TYPES)('%s はほかのどのグループにも属さない', (type) => {
       expect(isNonMetaAction({ type } as GameAction)).toBe(false);
     });
   });
@@ -140,7 +140,7 @@ describe('アクション型ガード', () => {
 
       for (const type of allTypes) {
         const action = { type } as GameAction;
-        const isMeta = (metaTypes as readonly string[]).includes(type);
+        const isMeta = (META_TYPES as readonly string[]).includes(type);
         expect(isNonMetaAction(action)).toBe(!isMeta);
       }
     });

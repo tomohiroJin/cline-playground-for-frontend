@@ -6,13 +6,13 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { TotemSelectScreen } from './TotemSelectScreen';
 import { FRESH_SAVE } from '../../domain/constants/save';
 
-const baseSave = { ...FRESH_SAVE, tree: {}, best: {} };
+const BASE_SAVE = { ...FRESH_SAVE, tree: {}, best: {} };
 
 describe('TotemSelectScreen', () => {
   it('解放済みトーテム（基本3種）を表示する', () => {
     render(
       <TotemSelectScreen
-        save={baseSave}
+        save={BASE_SAVE}
         pendingStart={{ di: 0, loopOverride: 0 }}
         dispatch={jest.fn()}
         playSfx={jest.fn()}
@@ -27,7 +27,7 @@ describe('TotemSelectScreen', () => {
     const dispatch = jest.fn();
     render(
       <TotemSelectScreen
-        save={baseSave}
+        save={BASE_SAVE}
         pendingStart={{ di: 2, loopOverride: 1 }}
         dispatch={dispatch}
         playSfx={jest.fn()}
@@ -43,7 +43,7 @@ describe('TotemSelectScreen', () => {
     const dispatch = jest.fn();
     render(
       <TotemSelectScreen
-        save={baseSave}
+        save={BASE_SAVE}
         pendingStart={{ di: 0, loopOverride: 0, challengeId: 'hp_half' }}
         dispatch={dispatch}
         playSfx={jest.fn()}

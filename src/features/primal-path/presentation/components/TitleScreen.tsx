@@ -4,7 +4,7 @@ import type { SfxType } from '../../domain/types/common';
 import type { GameAction } from '../hooks/actions';
 import { bestDiffLabel } from '../../domain/progression/tree-service';
 import { drawTitle } from '../sprites';
-import { BgmEngine, AudioEngine } from '../../infrastructure/audio';
+import { bgmEngine, audioEngine } from '../../infrastructure/audio';
 import { Screen, Title, Divider, GameButton, Gc } from '../styles';
 
 interface Props {
@@ -27,8 +27,8 @@ function volumeIcon(v: number): string {
 export const TitleScreen: React.FC<Props> = ({ save, dispatch, playSfx }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bd = bestDiffLabel(save);
-  const [bgmVol, setBgmVol] = useState(BgmEngine.getVolume());
-  const [sfxVol, setSfxVol] = useState(AudioEngine.getSfxVolume());
+  const [bgmVol, setBgmVol] = useState(bgmEngine.getVolume());
+  const [sfxVol, setSfxVol] = useState(audioEngine.getSfxVolume());
 
   useEffect(() => {
     if (canvasRef.current) drawTitle(canvasRef.current);
@@ -69,7 +69,7 @@ export const TitleScreen: React.FC<Props> = ({ save, dispatch, playSfx }) => {
           onClick={() => {
             const idx = VOLUME_STEPS.indexOf(bgmVol);
             const next = VOLUME_STEPS[(idx + 1) % VOLUME_STEPS.length];
-            BgmEngine.setVolume(next);
+            bgmEngine.setVolume(next);
             setBgmVol(next);
           }}
         >
@@ -80,7 +80,7 @@ export const TitleScreen: React.FC<Props> = ({ save, dispatch, playSfx }) => {
           onClick={() => {
             const idx = VOLUME_STEPS.indexOf(sfxVol);
             const nextVal = VOLUME_STEPS[(idx + 1) % VOLUME_STEPS.length];
-            AudioEngine.setSfxVolume(nextVal);
+            audioEngine.setSfxVolume(nextVal);
             setSfxVol(nextVal);
             if (nextVal > 0) playSfx('click');
           }}

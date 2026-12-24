@@ -16,7 +16,7 @@ import type { BgmType } from '../infrastructure/sound-data';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { pickBiomeAuto } from '../domain/progression/biome-service';
 import { formatEventResult, computeEventResult } from '../domain/event/event-service';
-import { MetaStorage } from '../infrastructure/storage';
+import { metaStorage } from '../infrastructure/storage';
 
 import { GameContainer, GameShell } from './styles';
 import { Overlay } from './components/Overlay';
@@ -135,9 +135,9 @@ function GameInner() {
     });
     if (key !== prevMetaRef.current) {
       prevMetaRef.current = key;
-      MetaStorage.saveRunStats(state.runStats);
-      MetaStorage.saveAggregate(state.aggregate);
-      MetaStorage.saveAchievements(state.achievementStates);
+      metaStorage.saveRunStats(state.runStats);
+      metaStorage.saveAggregate(state.aggregate);
+      metaStorage.saveAchievements(state.achievementStates);
     }
   }, [state.runStats, state.aggregate, state.achievementStates, loaded]);
 

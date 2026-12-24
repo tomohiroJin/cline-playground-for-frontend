@@ -3,7 +3,7 @@
  */
 import type { RunStats, AggregateStats } from '../domain/types/stats';
 import { STATS_KEY, ACHIEVEMENTS_KEY, AGGREGATE_KEY, SAVE_KEY } from './storage-constants';
-import { MetaStorage, Storage } from './storage';
+import { metaStorage, saveStorage } from './storage';
 import type { SaveData } from '../domain/types/save';
 
 function makeAggregateStats(overrides: Partial<AggregateStats> = {}): AggregateStats {
@@ -24,7 +24,7 @@ function makeAggregateStats(overrides: Partial<AggregateStats> = {}): AggregateS
   };
 }
 
-describe('MetaStorage', () => {
+describe('metaStorage', () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -40,13 +40,13 @@ describe('MetaStorage', () => {
         playtimeSeconds: 180, awakening: 'tech', challengeId: undefined,
         endlessWave: undefined,
       }];
-      MetaStorage.saveRunStats(stats);
-      const loaded = MetaStorage.loadRunStats();
+      metaStorage.saveRunStats(stats);
+      const loaded = metaStorage.loadRunStats();
       expect(loaded).toEqual(stats);
     });
 
     it('データがない場合は空配列を返す', () => {
-      expect(MetaStorage.loadRunStats()).toEqual([]);
+      expect(metaStorage.loadRunStats()).toEqual([]);
     });
 
     it('最新50件のみ保持される', () => {
@@ -59,8 +59,8 @@ describe('MetaStorage', () => {
         playtimeSeconds: 180, awakening: undefined, challengeId: undefined,
         endlessWave: undefined,
       }));
-      MetaStorage.saveRunStats(stats);
-      const loaded = MetaStorage.loadRunStats();
+      metaStorage.saveRunStats(stats);
+      const loaded = metaStorage.loadRunStats();
       expect(loaded).toHaveLength(50);
       // 最新50件（末尾から50件）が保持される
       expect(loaded[0].id).toBe('10');
@@ -73,26 +73,26 @@ describe('MetaStorage', () => {
         { id: 'first_clear', unlocked: true, unlockedDate: '2026-01-01' },
         { id: 'clear_10', unlocked: false, unlockedDate: undefined },
       ];
-      MetaStorage.saveAchievements(states);
-      const loaded = MetaStorage.loadAchievements();
+      metaStorage.saveAchievements(states);
+      const loaded = metaStorage.loadAchievements();
       expect(loaded).toEqual(states);
     });
 
     it('データがない場合は空配列を返す', () => {
-      expect(MetaStorage.loadAchievements()).toEqual([]);
+      expect(metaStorage.loadAchievements()).toEqual([]);
     });
   });
 
   describe('AggregateStats', () => {
     it('保存・読込のラウンドトリップが正しく動作する', () => {
       const stats = makeAggregateStats({ totalRuns: 42, totalClears: 28 });
-      MetaStorage.saveAggregate(stats);
-      const loaded = MetaStorage.loadAggregate();
+      metaStorage.saveAggregate(stats);
+      const loaded = metaStorage.loadAggregate();
       expect(loaded).toEqual(stats);
     });
 
     it('データがない場合は初期値を返す', () => {
-      const loaded = MetaStorage.loadAggregate();
+      const loaded = metaStorage.loadAggregate();
       expect(loaded.totalRuns).toBe(0);
       expect(loaded.totalClears).toBe(0);
       expect(loaded.clearedDifficulties).toEqual([]);
@@ -108,36 +108,36 @@ describe('MetaStorage', () => {
   });
 });
 
-describe('Storage', () => {
+describe('saveStorage', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
   it('save/loadのラウンドトリップが正しく動作する', () => {
     const data: SaveData = { bones: 100, tree: { atk1: 1 }, clears: 2, runs: 5, best: { 0: 1 }, loopCount: 0 };
-    Storage.save(data);
-    const loaded = Storage.load();
+    saveStorage.save(data);
+    const loaded = saveStorage.load();
     expect(loaded).toEqual(data);
   });
 
   it('データがない場合nullを返す', () => {
-    expect(Storage.load()).toBeNull();
+    expect(saveStorage.load()).toBeNull();
   });
 
   it('正しいキーで保存する', () => {
     const data: SaveData = { bones: 0, tree: {}, clears: 0, runs: 0, best: {}, loopCount: 0 };
-    Storage.save(data);
+    saveStorage.save(data);
     expect(localStorage.getItem(SAVE_KEY)).not.toBeNull();
   });
 
   it('fresh()は新しいセーブデータを返す', () => {
-    const f = Storage.fresh();
+    const f = saveStorage.fresh();
     expect(f.bones).toBe(0);
     expect(f.clears).toBe(0);
   });
 
   it('不正なJSONでもnullを返す', () => {
     localStorage.setItem(SAVE_KEY, '{invalid json');
-    expect(Storage.load()).toBeNull();
+    expect(saveStorage.load()).toBeNull();
   });
 });

@@ -255,8 +255,8 @@ function drive(config: SimConfig): SimResult {
         inBattle = false;
         const picks = s.keystonePicks ?? [];
         // 実プレイの最適選択を近似: ATK バースト系を優先（狂血>原始の咆哮>狩人の蓄積）、無ければ先頭。
-        const PRIORITY = ['madblood', 'primal_roar', 'hunter_stack'];
-        const best = PRIORITY.map(id => picks.find(p => p.id === id)).find(Boolean) ?? picks[0];
+        const priority = ['madblood', 'primal_roar', 'hunter_stack'];
+        const best = priority.map(id => picks.find(p => p.id === id)).find(Boolean) ?? picks[0];
         s = gameReducer(s, { type: 'SELECT_KEYSTONE', id: best.id });
         break;
       }

@@ -13,7 +13,7 @@ import type { GameAction } from '../hooks/actions';
 import { KEYSTONES } from '../../domain/constants/keystone';
 
 /** タグ付き進化を3件取得（fire, regen, hunt タグ付き） */
-const testEvoPicks: Evolution[] = [
+const TEST_EVO_PICKS: Evolution[] = [
   EVOS[0],  // 火おこし: ATK+3, tags: ['fire']
   EVOS[8],  // 薬草知識: HP+12, tags: ['regen']
   EVOS[1],  // 投石術: ATK+2 会心+3%, tags: ['hunt']
@@ -35,7 +35,7 @@ describe('EvolutionScreen', () => {
 
       // Act
       render(
-        <EvolutionScreen run={run} evoPicks={testEvoPicks} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
+        <EvolutionScreen run={run} evoPicks={TEST_EVO_PICKS} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
       );
 
       // Assert
@@ -48,7 +48,7 @@ describe('EvolutionScreen', () => {
 
       // Act
       render(
-        <EvolutionScreen run={run} evoPicks={testEvoPicks} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
+        <EvolutionScreen run={run} evoPicks={TEST_EVO_PICKS} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
       );
 
       // Assert: 各進化名が表示される
@@ -63,7 +63,7 @@ describe('EvolutionScreen', () => {
 
       // Act
       render(
-        <EvolutionScreen run={run} evoPicks={testEvoPicks} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
+        <EvolutionScreen run={run} evoPicks={TEST_EVO_PICKS} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
       );
 
       // Assert: 説明文も表示される
@@ -79,7 +79,7 @@ describe('EvolutionScreen', () => {
 
       // Act
       render(
-        <EvolutionScreen run={run} evoPicks={testEvoPicks} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
+        <EvolutionScreen run={run} evoPicks={TEST_EVO_PICKS} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
       );
 
       // Assert: 🔥火 のタグバッジが表示される（SYNERGY_TAG_INFO.fire.ic + nm = "🔥火"）
@@ -95,7 +95,7 @@ describe('EvolutionScreen', () => {
 
       // Act
       render(
-        <EvolutionScreen run={run} evoPicks={testEvoPicks} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
+        <EvolutionScreen run={run} evoPicks={TEST_EVO_PICKS} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
       );
       // 「火おこし」カードをクリック
       fireEvent.click(screen.getByText(/火おこし/).closest('[class]')!);
@@ -112,7 +112,7 @@ describe('EvolutionScreen', () => {
 
       // Act
       render(
-        <EvolutionScreen run={run} evoPicks={testEvoPicks} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
+        <EvolutionScreen run={run} evoPicks={TEST_EVO_PICKS} dispatch={mockDispatch} playSfx={mockPlaySfx} battleSpd={750} />,
       );
       fireEvent.click(screen.getByText(/薬草知識/).closest('[class]')!);
 

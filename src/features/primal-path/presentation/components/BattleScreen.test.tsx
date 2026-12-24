@@ -12,7 +12,7 @@ import { TB_DEFAULTS } from '../../domain/constants/tree';
 import type { GameAction } from '../hooks/actions';
 
 /** テスト用: TB_DEFAULTS のミュータブルコピーを返す */
-function run_tb_defaults(): TreeBonus {
+function makeTreeBonus(): TreeBonus {
   return { ...TB_DEFAULTS };
 }
 
@@ -164,7 +164,7 @@ describe('BattleScreen', () => {
       // Arrange: ツリーボーナスで ATK+5, HP+10 を付与
       const run = makeRun({
         en: makeEnemy(),
-        tb: { ...run_tb_defaults(), bA: 5, bH: 10 },
+        tb: { ...makeTreeBonus(), bA: 5, bH: 10 },
       });
 
       // Act

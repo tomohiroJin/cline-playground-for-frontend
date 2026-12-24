@@ -1,12 +1,12 @@
 /**
  * 原始進化録 - PRIMAL PATH - useAudio フック
  *
- * AudioEngine + BgmEngine のライフサイクル管理
+ * audioEngine + bgmEngine のライフサイクル管理
  */
 import { useRef, useCallback } from 'react';
 import type { SfxType } from '../../domain/types/common';
 import type { BgmType } from '../../infrastructure/sound-data';
-import { AudioEngine, BgmEngine } from '../../infrastructure/audio';
+import { audioEngine, bgmEngine } from '../../infrastructure/audio';
 
 /** オーディオ管理フック */
 export function useAudio() {
@@ -14,33 +14,33 @@ export function useAudio() {
 
   const init = useCallback(() => {
     if (!initialized.current) {
-      AudioEngine.init();
+      audioEngine.init();
       initialized.current = true;
     }
   }, []);
 
   const playSfx = useCallback((type: SfxType) => {
-    AudioEngine.play(type);
+    audioEngine.play(type);
   }, []);
 
   const playBgm = useCallback((type: BgmType) => {
-    BgmEngine.play(type);
+    bgmEngine.play(type);
   }, []);
 
   const stopBgm = useCallback(() => {
-    BgmEngine.stop();
+    bgmEngine.stop();
   }, []);
 
   const setBgmVolume = useCallback((v: number) => {
-    BgmEngine.setVolume(v);
+    bgmEngine.setVolume(v);
   }, []);
 
   const setSfxVolume = useCallback((v: number) => {
-    AudioEngine.setSfxVolume(v);
+    audioEngine.setSfxVolume(v);
   }, []);
 
   const cleanup = useCallback(() => {
-    AudioEngine.cleanup();
+    audioEngine.cleanup();
   }, []);
 
   return { init, playSfx, playBgm, stopBgm, setBgmVolume, setSfxVolume, cleanup };

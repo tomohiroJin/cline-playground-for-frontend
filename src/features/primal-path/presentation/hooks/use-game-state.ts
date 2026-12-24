@@ -6,7 +6,7 @@
 import { useReducer } from 'react';
 import type { GameState } from '../../domain/types/game-state';
 import { FRESH_SAVE } from '../../domain/constants/save';
-import { MetaStorage } from '../../infrastructure/storage';
+import { metaStorage } from '../../infrastructure/storage';
 import { gameReducer } from './reducers/game-reducer';
 
 /** 初期状態を生成する */
@@ -23,7 +23,7 @@ export function initialState(): GameState {
     gameResult: null,
     currentEvent: undefined,
     runStats: [],
-    aggregate: MetaStorage.loadAggregate(),
+    aggregate: metaStorage.loadAggregate(),
     achievementStates: [],
     newAchievements: [],
     pendingStart: null,

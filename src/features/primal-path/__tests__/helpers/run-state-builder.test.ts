@@ -9,7 +9,7 @@ import { DIFFS } from '../../domain/constants/difficulty';
 import type { Enemy } from '../../domain/types/units';
 
 /** テスト用の敵モック */
-const mockEnemy: Enemy = {
+const MOCK_ENEMY: Enemy = {
   n: 'テスト敵',
   hp: 50,
   mhp: 50,
@@ -97,10 +97,10 @@ describe('RunStateBuilder', () => {
   describe('withBattle', () => {
     it('戦闘ステートを部分的にオーバーライドする', () => {
       const run = RunStateBuilder.create()
-        .withBattle({ en: mockEnemy, turn: 5 })
+        .withBattle({ en: MOCK_ENEMY, turn: 5 })
         .build();
 
-      expect(run.en).toEqual(mockEnemy);
+      expect(run.en).toEqual(MOCK_ENEMY);
       expect(run.turn).toBe(5);
       expect(run.cW).toBe(1); // デフォルト値
     });
@@ -203,7 +203,7 @@ describe('RunStateBuilder', () => {
     it('複数のサブステートを組み合わせて設定できる', () => {
       const run = RunStateBuilder.create()
         .withPlayer({ hp: 50, mhp: 100, atk: 20 })
-        .withBattle({ en: mockEnemy, turn: 3 })
+        .withBattle({ en: MOCK_ENEMY, turn: 3 })
         .withProgression({ di: 1, bc: 2 })
         .withStats({ kills: 15 })
         .build();
@@ -211,7 +211,7 @@ describe('RunStateBuilder', () => {
       expect(run.hp).toBe(50);
       expect(run.mhp).toBe(100);
       expect(run.atk).toBe(20);
-      expect(run.en).toEqual(mockEnemy);
+      expect(run.en).toEqual(MOCK_ENEMY);
       expect(run.turn).toBe(3);
       expect(run.di).toBe(1);
       expect(run.bc).toBe(2);

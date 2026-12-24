@@ -6,17 +6,17 @@ import type { BgmType } from './sound-data';
 import type { SfxType } from '../domain/types/common';
 
 describe('BGM_PATTERNS 定数', () => {
-  const BGM_TYPES: BgmType[] = ['title', 'grassland', 'glacier', 'volcano'];
+  const bgmTypes: BgmType[] = ['title', 'grassland', 'glacier', 'volcano'];
 
   it('4種類のBGMパターンが定義されている', () => {
     expect(Object.keys(BGM_PATTERNS)).toHaveLength(4);
   });
 
-  it.each(BGM_TYPES)('"%s" パターンが存在する', (type) => {
+  it.each(bgmTypes)('"%s" パターンが存在する', (type) => {
     expect(BGM_PATTERNS[type]).toBeDefined();
   });
 
-  it.each(BGM_TYPES)('"%s" パターンに必要なプロパティがある', (type) => {
+  it.each(bgmTypes)('"%s" パターンに必要なプロパティがある', (type) => {
     const pattern = BGM_PATTERNS[type];
     // 周波数配列
     expect(Array.isArray(pattern.notes)).toBe(true);
@@ -47,7 +47,7 @@ describe('BGM_PATTERNS 定数', () => {
 });
 
 describe('SFX_DEFS 定数', () => {
-  const EXPECTED_SFX: SfxType[] = [
+  const expectedSfx: SfxType[] = [
     'hit', 'crit', 'kill', 'heal', 'evo', 'death', 'click', 'boss',
     'win', 'skFire', 'skHeal', 'skRage', 'skShield', 'synergy', 'event', 'achv',
     'plDmg', 'allyJoin', 'civUp', 'envDmg',
@@ -58,11 +58,11 @@ describe('SFX_DEFS 定数', () => {
     expect(Object.keys(SFX_DEFS)).toHaveLength(20);
   });
 
-  it.each(EXPECTED_SFX)('"%s" SFX が定義されている', (type) => {
+  it.each(expectedSfx)('"%s" SFX が定義されている', (type) => {
     expect(SFX_DEFS[type]).toBeDefined();
   });
 
-  it.each(EXPECTED_SFX)('"%s" SFX に必要なプロパティがある', (type) => {
+  it.each(expectedSfx)('"%s" SFX に必要なプロパティがある', (type) => {
     const def = SFX_DEFS[type];
     // 周波数配列
     expect(Array.isArray(def.f)).toBe(true);

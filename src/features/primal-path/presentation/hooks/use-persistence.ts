@@ -5,7 +5,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import type { GameState } from '../../domain/types/game-state';
-import { Storage } from '../../infrastructure/storage';
+import { saveStorage } from '../../infrastructure/storage';
 import type { GameAction } from './actions';
 
 /** 永続化管理フック */
@@ -18,7 +18,7 @@ export function usePersistence(
 
   // マウント時にロード
   useEffect(() => {
-    const data = Storage.load();
+    const data = saveStorage.load();
     if (data) {
       dispatch({ type: 'LOAD_SAVE', save: data });
     }
@@ -31,7 +31,7 @@ export function usePersistence(
     const json = JSON.stringify(state.save);
     if (json !== prevSaveRef.current) {
       prevSaveRef.current = json;
-      Storage.save(state.save);
+      saveStorage.save(state.save);
     }
   }, [state.save, loaded]);
 

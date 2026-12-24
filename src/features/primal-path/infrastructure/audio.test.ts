@@ -2,7 +2,7 @@
  * audio のテスト
  */
 
-describe('BgmEngine', () => {
+describe('bgmEngine', () => {
   let mockAudioContext: {
     createOscillator: jest.Mock;
     createGain: jest.Mock;
@@ -50,89 +50,89 @@ describe('BgmEngine', () => {
   });
 
   afterEach(async () => {
-    // BgmEngine の setInterval を確実に停止（Jest がハングしないようにする）
+    // bgmEngine の setInterval を確実に停止（Jest がハングしないようにする）
     try {
-      const { BgmEngine } = await import('./audio');
-      BgmEngine.stop();
+      const { bgmEngine } = await import('./audio');
+      bgmEngine.stop();
     } catch { /* ignore */ }
     jest.restoreAllMocks();
     delete (globalThis as unknown as { AudioContext?: unknown }).AudioContext;
   });
 
-  it('BgmEngine.play(type) でBGMが再生される', async () => {
-    const { BgmEngine } = await import('./audio');
-    BgmEngine.init();
-    BgmEngine.play('grassland');
+  it('bgmEngine.play(type) でBGMが再生される', async () => {
+    const { bgmEngine } = await import('./audio');
+    bgmEngine.init();
+    bgmEngine.play('grassland');
 
     // OscillatorNode が作成されていること
     expect(mockAudioContext.createOscillator).toHaveBeenCalled();
     expect(mockAudioContext.createGain).toHaveBeenCalled();
   });
 
-  it('BgmEngine.stop() でBGMが停止する', async () => {
-    const { BgmEngine } = await import('./audio');
-    BgmEngine.init();
-    BgmEngine.play('grassland');
-    BgmEngine.stop();
+  it('bgmEngine.stop() でBGMが停止する', async () => {
+    const { bgmEngine } = await import('./audio');
+    bgmEngine.init();
+    bgmEngine.play('grassland');
+    bgmEngine.stop();
 
     // 停止後は isPlaying が false
-    expect(BgmEngine.isPlaying()).toBe(false);
+    expect(bgmEngine.isPlaying()).toBe(false);
   });
 
-  it('BgmEngine.setVolume() で音量を変更できる', async () => {
-    const { BgmEngine } = await import('./audio');
-    BgmEngine.init();
-    BgmEngine.setVolume(0.5);
+  it('bgmEngine.setVolume() で音量を変更できる', async () => {
+    const { bgmEngine } = await import('./audio');
+    bgmEngine.init();
+    bgmEngine.setVolume(0.5);
 
     // 音量が 0〜1 の範囲内で設定される
-    expect(BgmEngine.getVolume()).toBe(0.5);
+    expect(bgmEngine.getVolume()).toBe(0.5);
   });
 
-  it('BgmEngine.setVolume() は 0〜1 の範囲にクランプする', async () => {
-    const { BgmEngine } = await import('./audio');
-    BgmEngine.init();
+  it('bgmEngine.setVolume() は 0〜1 の範囲にクランプする', async () => {
+    const { bgmEngine } = await import('./audio');
+    bgmEngine.init();
 
-    BgmEngine.setVolume(-0.5);
-    expect(BgmEngine.getVolume()).toBe(0);
+    bgmEngine.setVolume(-0.5);
+    expect(bgmEngine.getVolume()).toBe(0);
 
-    BgmEngine.setVolume(1.5);
-    expect(BgmEngine.getVolume()).toBe(1);
+    bgmEngine.setVolume(1.5);
+    expect(bgmEngine.getVolume()).toBe(1);
   });
 
   it('バイオーム切替時に play() を再度呼ぶと BGM が切り替わる', async () => {
-    const { BgmEngine } = await import('./audio');
-    BgmEngine.init();
-    BgmEngine.play('grassland');
-    BgmEngine.play('glacier');
+    const { bgmEngine } = await import('./audio');
+    bgmEngine.init();
+    bgmEngine.play('grassland');
+    bgmEngine.play('glacier');
 
     // 新しい BGM が再生中
-    expect(BgmEngine.isPlaying()).toBe(true);
+    expect(bgmEngine.isPlaying()).toBe(true);
   });
 
   it('同じBGMタイプで play() を再度呼ぶとスキップされる', async () => {
-    const { BgmEngine } = await import('./audio');
-    BgmEngine.init();
-    BgmEngine.play('grassland');
+    const { bgmEngine } = await import('./audio');
+    bgmEngine.init();
+    bgmEngine.play('grassland');
     const callCount = mockAudioContext.createOscillator.mock.calls.length;
     // 同じタイプで再度再生
-    BgmEngine.play('grassland');
+    bgmEngine.play('grassland');
     // 新しい Oscillator が作成されていないこと
     expect(mockAudioContext.createOscillator.mock.calls.length).toBe(callCount);
   });
 
   it('getCurrentType() で再生中のBGMタイプを取得できる', async () => {
-    const { BgmEngine } = await import('./audio');
-    BgmEngine.init();
+    const { bgmEngine } = await import('./audio');
+    bgmEngine.init();
 
-    expect(BgmEngine.getCurrentType()).toBeNull();
-    BgmEngine.play('volcano');
-    expect(BgmEngine.getCurrentType()).toBe('volcano');
-    BgmEngine.stop();
-    expect(BgmEngine.getCurrentType()).toBeNull();
+    expect(bgmEngine.getCurrentType()).toBeNull();
+    bgmEngine.play('volcano');
+    expect(bgmEngine.getCurrentType()).toBe('volcano');
+    bgmEngine.stop();
+    expect(bgmEngine.getCurrentType()).toBeNull();
   });
 });
 
-describe('AudioEngine', () => {
+describe('audioEngine', () => {
   let mockAudioContext2: {
     createOscillator: jest.Mock;
     createGain: jest.Mock;
@@ -178,10 +178,10 @@ describe('AudioEngine', () => {
     delete (globalThis as unknown as { AudioContext?: unknown }).AudioContext;
   });
 
-  it('AudioEngine.play() で SFX が再生される', async () => {
-    const { AudioEngine } = await import('./audio');
-    AudioEngine.init();
-    AudioEngine.play('hit');
+  it('audioEngine.play() で SFX が再生される', async () => {
+    const { audioEngine } = await import('./audio');
+    audioEngine.init();
+    audioEngine.play('hit');
 
     expect(mockAudioContext2.createOscillator).toHaveBeenCalled();
     expect(mockAudioContext2.createGain).toHaveBeenCalled();
@@ -189,26 +189,26 @@ describe('AudioEngine', () => {
     expect(mockOsc2.stop).toHaveBeenCalled();
   });
 
-  it('AudioEngine.setSfxVolume() で音量を設定・取得できる', async () => {
-    const { AudioEngine } = await import('./audio');
-    AudioEngine.init();
-    AudioEngine.setSfxVolume(0.75);
-    expect(AudioEngine.getSfxVolume()).toBe(0.75);
+  it('audioEngine.setSfxVolume() で音量を設定・取得できる', async () => {
+    const { audioEngine } = await import('./audio');
+    audioEngine.init();
+    audioEngine.setSfxVolume(0.75);
+    expect(audioEngine.getSfxVolume()).toBe(0.75);
   });
 
-  it('AudioEngine.setSfxVolume() は 0〜1 にクランプされる', async () => {
-    const { AudioEngine } = await import('./audio');
-    AudioEngine.init();
+  it('audioEngine.setSfxVolume() は 0〜1 にクランプされる', async () => {
+    const { audioEngine } = await import('./audio');
+    audioEngine.init();
 
-    AudioEngine.setSfxVolume(-1);
-    expect(AudioEngine.getSfxVolume()).toBe(0);
+    audioEngine.setSfxVolume(-1);
+    expect(audioEngine.getSfxVolume()).toBe(0);
 
-    AudioEngine.setSfxVolume(2);
-    expect(AudioEngine.getSfxVolume()).toBe(1);
+    audioEngine.setSfxVolume(2);
+    expect(audioEngine.getSfxVolume()).toBe(1);
   });
 });
 
-describe('AudioEngine.cleanup()', () => {
+describe('audioEngine.cleanup()', () => {
   let mockClose: jest.Mock;
   let mockResume: jest.Mock;
   let mockAudioContext: {
@@ -277,8 +277,8 @@ describe('AudioEngine.cleanup()', () => {
   afterEach(async () => {
     // テスト後の安全な後片付け
     try {
-      const { BgmEngine } = await import('./audio');
-      BgmEngine.stop();
+      const { bgmEngine } = await import('./audio');
+      bgmEngine.stop();
     } catch {
       /* ignore */
     }
@@ -289,27 +289,27 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() 呼び出し後に BGM が停止する', async () => {
     // Arrange: BGM を再生
-    const { AudioEngine, BgmEngine } = await import('./audio');
-    AudioEngine.init();
-    BgmEngine.play('grassland');
-    expect(BgmEngine.isPlaying()).toBe(true);
+    const { audioEngine, bgmEngine } = await import('./audio');
+    audioEngine.init();
+    bgmEngine.play('grassland');
+    expect(bgmEngine.isPlaying()).toBe(true);
 
     // Act: cleanup を実行
-    AudioEngine.cleanup();
+    audioEngine.cleanup();
 
     // Assert: BGM が停止している
-    expect(BgmEngine.isPlaying()).toBe(false);
-    expect(BgmEngine.getCurrentType()).toBeNull();
+    expect(bgmEngine.isPlaying()).toBe(false);
+    expect(bgmEngine.getCurrentType()).toBeNull();
   });
 
   it('cleanup() 呼び出し後に setInterval がクリアされる', async () => {
     // Arrange: BGM を再生（setInterval が動いている状態）
-    const { AudioEngine, BgmEngine } = await import('./audio');
-    AudioEngine.init();
-    BgmEngine.play('grassland');
+    const { audioEngine, bgmEngine } = await import('./audio');
+    audioEngine.init();
+    bgmEngine.play('grassland');
 
     // Act: cleanup を実行
-    AudioEngine.cleanup();
+    audioEngine.cleanup();
 
     // Assert: タイマーを進めても新しい音が再生されない
     const callCountBefore = mockAudioContext.createOscillator.mock.calls.length;
@@ -320,11 +320,11 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() 呼び出し後に AudioContext.close() が呼ばれる', async () => {
     // Arrange: AudioContext を初期化
-    const { AudioEngine } = await import('./audio');
-    AudioEngine.init();
+    const { audioEngine } = await import('./audio');
+    audioEngine.init();
 
     // Act: cleanup を実行
-    AudioEngine.cleanup();
+    audioEngine.cleanup();
 
     // Assert: close() が呼ばれている
     expect(mockClose).toHaveBeenCalledTimes(1);
@@ -332,47 +332,47 @@ describe('AudioEngine.cleanup()', () => {
 
   it('cleanup() を複数回呼んでもエラーにならない', async () => {
     // Arrange: AudioContext を初期化
-    const { AudioEngine } = await import('./audio');
-    AudioEngine.init();
+    const { audioEngine } = await import('./audio');
+    audioEngine.init();
 
     // Act & Assert: 複数回 cleanup を呼んでも例外が発生しない
     expect(() => {
-      AudioEngine.cleanup();
-      AudioEngine.cleanup();
-      AudioEngine.cleanup();
+      audioEngine.cleanup();
+      audioEngine.cleanup();
+      audioEngine.cleanup();
     }).not.toThrow();
   });
 
   it('cleanup() 後に init() で新しい AudioContext が生成される', async () => {
     // Arrange: 初期化して cleanup
-    const { AudioEngine } = await import('./audio');
-    const AudioContextMock = (globalThis as unknown as { AudioContext: jest.Mock }).AudioContext;
-    AudioEngine.init();
-    expect(AudioContextMock).toHaveBeenCalledTimes(1);
+    const { audioEngine } = await import('./audio');
+    const audioContextMock = (globalThis as unknown as { AudioContext: jest.Mock }).AudioContext;
+    audioEngine.init();
+    expect(audioContextMock).toHaveBeenCalledTimes(1);
 
-    AudioEngine.cleanup();
+    audioEngine.cleanup();
 
     // Act: 再度初期化
-    AudioEngine.init();
+    audioEngine.init();
 
     // Assert: 新しい AudioContext が生成されている（コンストラクタが2回目の呼び出し）
-    expect(AudioContextMock).toHaveBeenCalledTimes(2);
+    expect(audioContextMock).toHaveBeenCalledTimes(2);
   });
 
   it('cleanup() 後に再度 BGM を正常に再生できる', async () => {
     // Arrange: BGM を再生して cleanup
-    const { AudioEngine, BgmEngine } = await import('./audio');
-    AudioEngine.init();
-    BgmEngine.play('grassland');
-    AudioEngine.cleanup();
-    expect(BgmEngine.isPlaying()).toBe(false);
+    const { audioEngine, bgmEngine } = await import('./audio');
+    audioEngine.init();
+    bgmEngine.play('grassland');
+    audioEngine.cleanup();
+    expect(bgmEngine.isPlaying()).toBe(false);
 
     // Act: 再度初期化して BGM 再生
-    AudioEngine.init();
-    BgmEngine.play('volcano');
+    audioEngine.init();
+    bgmEngine.play('volcano');
 
     // Assert: BGM が正常に再生されている
-    expect(BgmEngine.isPlaying()).toBe(true);
-    expect(BgmEngine.getCurrentType()).toBe('volcano');
+    expect(bgmEngine.isPlaying()).toBe(true);
+    expect(bgmEngine.getCurrentType()).toBe('volcano');
   });
 });

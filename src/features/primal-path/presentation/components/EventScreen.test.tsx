@@ -8,7 +8,7 @@ import { EventScreen } from './EventScreen';
 import type { RandomEventDef } from '../../domain/types/event';
 import { makeRun } from '../../__tests__/test-helpers';
 
-const mockEvent: RandomEventDef = {
+const MOCK_EVENT: RandomEventDef = {
   id: 'bone_merchant' as const,
   name: '骨の商人',
   description: '奇妙な商人が骨と引き換えに力を分けてくれるという。',
@@ -46,12 +46,12 @@ describe('EventScreen', () => {
 
       // Act
       render(
-        <EventScreen event={mockEvent} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
+        <EventScreen event={MOCK_EVENT} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
       );
 
       // Assert
       expect(screen.getByText('骨の商人')).toBeInTheDocument();
-      expect(screen.getByText(mockEvent.description)).toBeInTheDocument();
+      expect(screen.getByText(MOCK_EVENT.description)).toBeInTheDocument();
       expect(screen.getByText('取引に応じるか？')).toBeInTheDocument();
     });
 
@@ -61,7 +61,7 @@ describe('EventScreen', () => {
 
       // Act
       render(
-        <EventScreen event={mockEvent} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
+        <EventScreen event={MOCK_EVENT} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
       );
 
       // Assert
@@ -77,7 +77,7 @@ describe('EventScreen', () => {
 
       // Act
       const { container } = render(
-        <EventScreen event={mockEvent} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
+        <EventScreen event={MOCK_EVENT} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
       );
 
       // Assert
@@ -93,7 +93,7 @@ describe('EventScreen', () => {
 
       // Act
       render(
-        <EventScreen event={mockEvent} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
+        <EventScreen event={MOCK_EVENT} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
       );
 
       // Assert: stat_change の 📈 が含まれる
@@ -108,7 +108,7 @@ describe('EventScreen', () => {
 
       // Act
       render(
-        <EventScreen event={mockEvent} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
+        <EventScreen event={MOCK_EVENT} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
       );
       fireEvent.click(screen.getByText(/立ち去る/).closest('button')!);
 
@@ -120,12 +120,12 @@ describe('EventScreen', () => {
 
   describe('リスクレベル表示', () => {
     it('safe の選択肢に🟢アイコンが表示される', () => {
-      // Arrange: mockEvent の選択肢は両方 riskLevel: 'safe'
+      // Arrange: MOCK_EVENT の選択肢は両方 riskLevel: 'safe'
       const run = makeRun();
 
       // Act
       render(
-        <EventScreen event={mockEvent} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
+        <EventScreen event={MOCK_EVENT} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
       );
 
       // Assert: 🟢 が safe の選択肢に表示される
@@ -174,7 +174,7 @@ describe('EventScreen', () => {
 
       // Act
       render(
-        <EventScreen event={mockEvent} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
+        <EventScreen event={MOCK_EVENT} run={run} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
       );
 
       // Assert: 「骨30で取引する」ボタンが disabled

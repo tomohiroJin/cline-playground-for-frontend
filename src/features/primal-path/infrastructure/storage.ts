@@ -8,7 +8,7 @@ import { SAVE_KEY, STATS_KEY, ACHIEVEMENTS_KEY, AGGREGATE_KEY, MAX_RUN_STATS } f
 import { FRESH_SAVE } from '../domain/constants/save';
 
 /** セーブデータの読み書き（localStorage ラッパー） */
-export const Storage = Object.freeze({
+export const saveStorage = Object.freeze({
   /** セーブデータを localStorage に保存する */
   save: (data: SaveData): void => {
     try {
@@ -54,7 +54,7 @@ const FRESH_AGGREGATE: AggregateStats = {
 };
 
 /** メタ進行データのストレージ */
-export const MetaStorage = Object.freeze({
+export const metaStorage = Object.freeze({
   /** ラン統計の保存（最新50件に制限） */
   saveRunStats: (stats: RunStats[]): void => {
     try {

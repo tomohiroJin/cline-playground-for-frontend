@@ -5,7 +5,7 @@
  * 全デバイスでフォント最小 11px を保証する。
  */
 
-const fontSize = {
+const FONT_SIZE = {
   title: 'clamp(22px, 4vw, 28px)',
   subtitle: 'clamp(15px, 2.5vw, 18px)',
   button: '15px',
@@ -15,7 +15,7 @@ const fontSize = {
   tiny: '11px',
 } as const;
 
-const fontSizeMobile = {
+const FONT_SIZE_MOBILE = {
   button: '13px',
   body: '13px',
   panel: '12px',
@@ -23,7 +23,7 @@ const fontSizeMobile = {
   tiny: '11px',
 } as const;
 
-const spacing = {
+const SPACING = {
   screenPad: '14px 20px',
   sectionGap: '14px',
   cardPad: '12px',
@@ -31,14 +31,14 @@ const spacing = {
   btnMinW: '110px',
 } as const;
 
-const spacingMobile = {
+const SPACING_MOBILE = {
   screenPad: '10px 14px',
   sectionGap: '10px',
   cardPad: '8px',
   btnPad: '8px 18px',
 } as const;
 
-const colors = {
+const COLORS = {
   /* 基本 UI カラー */
   accent: '#f0c040',
   text: '#e0d8c8',
@@ -68,13 +68,13 @@ const colors = {
   reward: '#f0c040',
 } as const;
 
-const lineHeight = {
+const LINE_HEIGHT = {
   tight: '1.3',
   normal: '1.5',
   relaxed: '1.6',
 } as const;
 
-const gameSize = {
+const GAME_SIZE = {
   width: '720px',
   height: '960px',
 } as const;
@@ -89,56 +89,56 @@ function entriesToCss(entries: readonly CssVarEntry[]): string {
 
 /** PC デフォルトの CSS 変数エントリ */
 const PC_ENTRIES: readonly CssVarEntry[] = [
-  ['--fs-title', fontSize.title],
-  ['--fs-subtitle', fontSize.subtitle],
-  ['--fs-button', fontSize.button],
-  ['--fs-body', fontSize.body],
-  ['--fs-panel', fontSize.panel],
-  ['--fs-small', fontSize.small],
-  ['--fs-tiny', fontSize.tiny],
-  ['--sp-screen-pad', spacing.screenPad],
-  ['--sp-section-gap', spacing.sectionGap],
-  ['--sp-card-pad', spacing.cardPad],
-  ['--sp-btn-pad', spacing.btnPad],
-  ['--sp-btn-min-w', spacing.btnMinW],
-  ['--c-accent', colors.accent],
-  ['--c-text', colors.text],
-  ['--c-text-muted', colors.textMuted],
-  ['--c-text-dim', colors.textDim],
-  ['--c-bg', colors.bg],
-  ['--c-bg-deep', colors.bgDeep],
-  ['--c-border', colors.border],
-  ['--c-border-inner', colors.borderInner],
-  ['--c-civ-tech', colors.civTech],
-  ['--c-civ-life', colors.civLife],
-  ['--c-civ-rit', colors.civRit],
-  ['--c-civ-bal', colors.civBal],
-  ['--c-cat-atk', colors.catAtk],
-  ['--c-cat-hp', colors.catHp],
-  ['--c-cat-def', colors.catDef],
-  ['--c-cat-crit', colors.catCrit],
-  ['--c-danger', colors.danger],
-  ['--c-safe', colors.safe],
-  ['--c-info', colors.info],
-  ['--c-reward', colors.reward],
-  ['--lh-tight', lineHeight.tight],
-  ['--lh-normal', lineHeight.normal],
-  ['--lh-relaxed', lineHeight.relaxed],
-  ['--game-width', gameSize.width],
-  ['--game-height', gameSize.height],
+  ['--fs-title', FONT_SIZE.title],
+  ['--fs-subtitle', FONT_SIZE.subtitle],
+  ['--fs-button', FONT_SIZE.button],
+  ['--fs-body', FONT_SIZE.body],
+  ['--fs-panel', FONT_SIZE.panel],
+  ['--fs-small', FONT_SIZE.small],
+  ['--fs-tiny', FONT_SIZE.tiny],
+  ['--sp-screen-pad', SPACING.screenPad],
+  ['--sp-section-gap', SPACING.sectionGap],
+  ['--sp-card-pad', SPACING.cardPad],
+  ['--sp-btn-pad', SPACING.btnPad],
+  ['--sp-btn-min-w', SPACING.btnMinW],
+  ['--c-accent', COLORS.accent],
+  ['--c-text', COLORS.text],
+  ['--c-text-muted', COLORS.textMuted],
+  ['--c-text-dim', COLORS.textDim],
+  ['--c-bg', COLORS.bg],
+  ['--c-bg-deep', COLORS.bgDeep],
+  ['--c-border', COLORS.border],
+  ['--c-border-inner', COLORS.borderInner],
+  ['--c-civ-tech', COLORS.civTech],
+  ['--c-civ-life', COLORS.civLife],
+  ['--c-civ-rit', COLORS.civRit],
+  ['--c-civ-bal', COLORS.civBal],
+  ['--c-cat-atk', COLORS.catAtk],
+  ['--c-cat-hp', COLORS.catHp],
+  ['--c-cat-def', COLORS.catDef],
+  ['--c-cat-crit', COLORS.catCrit],
+  ['--c-danger', COLORS.danger],
+  ['--c-safe', COLORS.safe],
+  ['--c-info', COLORS.info],
+  ['--c-reward', COLORS.reward],
+  ['--lh-tight', LINE_HEIGHT.tight],
+  ['--lh-normal', LINE_HEIGHT.normal],
+  ['--lh-relaxed', LINE_HEIGHT.relaxed],
+  ['--game-width', GAME_SIZE.width],
+  ['--game-height', GAME_SIZE.height],
 ];
 
 /** モバイル用 CSS 変数エントリ（上書き分のみ） */
 const MOBILE_ENTRIES: readonly CssVarEntry[] = [
-  ['--fs-button', fontSizeMobile.button],
-  ['--fs-body', fontSizeMobile.body],
-  ['--fs-panel', fontSizeMobile.panel],
-  ['--fs-small', fontSizeMobile.small],
-  ['--fs-tiny', fontSizeMobile.tiny],
-  ['--sp-screen-pad', spacingMobile.screenPad],
-  ['--sp-section-gap', spacingMobile.sectionGap],
-  ['--sp-card-pad', spacingMobile.cardPad],
-  ['--sp-btn-pad', spacingMobile.btnPad],
+  ['--fs-button', FONT_SIZE_MOBILE.button],
+  ['--fs-body', FONT_SIZE_MOBILE.body],
+  ['--fs-panel', FONT_SIZE_MOBILE.panel],
+  ['--fs-small', FONT_SIZE_MOBILE.small],
+  ['--fs-tiny', FONT_SIZE_MOBILE.tiny],
+  ['--sp-screen-pad', SPACING_MOBILE.screenPad],
+  ['--sp-section-gap', SPACING_MOBILE.sectionGap],
+  ['--sp-card-pad', SPACING_MOBILE.cardPad],
+  ['--sp-btn-pad', SPACING_MOBILE.btnPad],
   ['--game-width', '100vw'],
   ['--game-height', '100vh'],
 ];
@@ -154,13 +154,13 @@ function generateMobileCssVariables(): string {
 }
 
 export const DESIGN_TOKENS = {
-  fontSize,
-  fontSizeMobile,
-  spacing,
-  spacingMobile,
-  colors,
-  lineHeight,
-  gameSize,
+  fontSize: FONT_SIZE,
+  fontSizeMobile: FONT_SIZE_MOBILE,
+  spacing: SPACING,
+  spacingMobile: SPACING_MOBILE,
+  colors: COLORS,
+  lineHeight: LINE_HEIGHT,
+  gameSize: GAME_SIZE,
   generateCssVariables,
   generateMobileCssVariables,
 } as const;

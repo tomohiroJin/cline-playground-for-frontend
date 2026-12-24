@@ -45,13 +45,13 @@ function saveVolumes(sfx: number, bgm: number): void {
 }
 
 /** 効果音エンジン（Web Audio API） */
-export const AudioEngine = Object.freeze({
+export const audioEngine = Object.freeze({
   /** AudioContext を初期化し、保存済みの音量設定を復元する */
   init: () => {
     const ctx = initAudio();
     const v = loadVolumes();
     sfxVolume = v.sfx;
-    BgmEngine.setVolume(v.bgm);
+    bgmEngine.setVolume(v.bgm);
     return ctx;
   },
   /** 指定タイプの効果音を再生する */
@@ -90,7 +90,7 @@ export const AudioEngine = Object.freeze({
   getSfxVolume: (): number => sfxVolume,
   /** 全音声リソースを解放する（ページ遷移時のクリーンアップ用） */
   cleanup: (): void => {
-    BgmEngine.stop();
+    bgmEngine.stop();
     if (ac) {
       try { ac.close(); } catch { /* 既にクローズ済み */ }
       ac = null;
@@ -138,7 +138,7 @@ function playBgmNote(ctx: AudioContext, freq: number, duration: number, wave: Os
 }
 
 /** BGM エンジン（Web Audio API によるパターン再生） */
-export const BgmEngine = Object.freeze({
+export const bgmEngine = Object.freeze({
   /** AudioContext を初期化する */
   init: () => initAudio(),
 
@@ -148,7 +148,7 @@ export const BgmEngine = Object.freeze({
     if (bgmPlaying && bgmCurrentType === type) return;
 
     // 停止してから新しいBGMを開始
-    BgmEngine.stop();
+    bgmEngine.stop();
 
     const ctx = initAudio();
     if (!ctx) return;
