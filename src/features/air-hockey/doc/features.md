@@ -232,29 +232,29 @@
 
 ### デザイントークン基盤（S9-D）
 
-- `src/features/air-hockey/core/design-tokens.ts` で air-hockey 固有の `AH_TOKENS` を定義
+- `src/features/air-hockey/presentation/design-tokens.ts` で air-hockey 固有の `AH_TOKENS` を定義
 - 既存グローバルトークン（`src/shared/styles/tokens/`）を参照する方針で重複定義を防止
 - アニメーション原則: `enter` (200ms) / `exit` (150ms) / `emphasis` (300ms) の 3 種のみ
-- `hooks/useReducedMotion.ts` で `prefers-reduced-motion` 対応を一元化
+- `presentation/hooks/use-reduced-motion.ts` で `prefers-reduced-motion` 対応を一元化
 
 ### アクセシビリティ強化（S9-V-2）
 
-- `components/CanvasLiveRegion.tsx` を追加
+- `presentation/components/CanvasLiveRegion.tsx` を追加
 - Canvas で描画されるゲーム状態（スコア・ゲームパッドトースト・勝敗）を `aria-live` で DOM に露出
 - スクリーンリーダーでゲーム進行を把握可能
 - スコア変化は `polite`、ゲーム終了は `assertive` で通知
 
 ### i18n 準備（S9-V-3）
 
-- `core/i18n-strings.ts` で Canvas 描画される日本語・英語文字列を一元管理
+- `presentation/i18n-strings.ts` で Canvas 描画される日本語・英語文字列を一元管理
 - `AH_STRINGS.common / player / playerAria / game` の 4 カテゴリ
 - 実翻訳は未実施（将来の Jotai atom 注入に備えた構造のみ）
 
 ### Canvas フォント統一（S9-V-4）
 
-- `core/canvas-fonts.ts` で `FONT_STACK_BODY` / `FONT_STACK_HEADING` / `CANVAS_FONTS` を提供
+- `presentation/renderer/canvas-fonts.ts` で `FONT_STACK_BODY` / `FONT_STACK_HEADING` / `CANVAS_FONTS` を提供
 - DOM と Canvas の書体を統一（Inter + Noto Sans JP + 絵文字フォールバック）
-- `renderer.ts` / `ui-renderer.ts` の Arial ハードコードを全面排除
+- `presentation/renderer/renderer.ts` / `presentation/renderer/toast-renderer.ts` の Arial ハードコードを全面排除
 
 ### VsScreen 2v2 モバイルレスポンシブ（S9-A1）
 
@@ -284,7 +284,7 @@
 
 ### パフォーマンス計測基盤（S9-C1）
 
-- `core/perf-probe.ts` で `physics` / `ai` / `render` / `total` セクション別計測
+- `infrastructure/device/perf-probe.ts` で `physics` / `ai` / `render` / `total` セクション別計測
 - p50 / p95 / p99 + TBT（Total Blocking Time）+ Heap + DPR 集計
 - `?perf=1` URL パラメータで有効化
 - `window.__ahPerfSnapshot` に snapshot を expose（E2E 用）

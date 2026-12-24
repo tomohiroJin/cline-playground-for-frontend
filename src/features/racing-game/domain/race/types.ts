@@ -30,17 +30,3 @@ export interface RaceConfig {
    */
   readonly campaignStage?: Stage;
 }
-
-export interface RaceState {
-  readonly phase: GamePhase;
-  readonly raceStartTime: number;
-  readonly winner: string | null;
-  readonly paused: boolean;
-}
-
-export interface GameResults {
-  winnerName: string;
-  winnerColor: string;
-  times: { p1: number; p2: number };
-  fastest: number;
-}

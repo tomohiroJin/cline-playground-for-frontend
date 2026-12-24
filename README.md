@@ -132,7 +132,6 @@ src/
 |----|----------|
 | `picture-puzzle` | `public/images/default/`・`public/videos/default/`。サイト共通の多くのテストが `/puzzle` を例に使う |
 | `air-hockey` | `e2e/air-hockey-*.spec.ts`（スナップショット含む）・`e2e/s6-8-smoke.spec.ts`、`public/assets/`、`scripts/air-hockey/`・`scripts/__tests__/audit-portrait-fringe.test.ts`、`package.json` の `audit:portrait`・`test:e2e:perf`、`src/hooks/` の `useFullScreenRoute` のテスト |
-| `racing-game` | `src/setupTests.ts` の import と呼び出し |
 | `labyrinth-of-shadows` | `useFullScreenRoute` のテスト |
 | `ipne` | `useDocumentTitle`・`useFullScreenRoute` のテスト |
 | `agile-quiz-sugoroku` | `e2e/helpers/aqs-helper.ts` |

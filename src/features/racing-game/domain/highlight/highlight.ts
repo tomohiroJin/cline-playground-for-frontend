@@ -2,7 +2,7 @@
 
 import type { HighlightType, HighlightEvent } from './types';
 
-/** ハイライトトラッカーの型（旧コードとの互換性を維持） */
+/** ハイライトトラッカーの型 */
 export interface HighlightTrackerState {
   events: HighlightEvent[];
   nearMissTime: number;

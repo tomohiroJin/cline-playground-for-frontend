@@ -2,17 +2,7 @@
  * 入力管理カスタムフック
  * キーボード入力の状態を管理する
  */
-import { useRef, useEffect, useCallback } from 'react';
-
-/** プレイヤー入力の構造体 */
-export interface PlayerInput {
-  readonly left: boolean;
-  readonly right: boolean;
-  readonly forward: boolean;
-  readonly backward: boolean;
-  readonly hide: boolean;
-  readonly sprint: boolean;
-}
+import { useRef, useEffect } from 'react';
 
 /**
  * キーボード入力を管理するカスタムフック
@@ -64,18 +54,5 @@ export const useInput = (
     };
   }, [screen, onEscape]);
 
-  /** 現在のキー状態からプレイヤー入力を生成する */
-  const getPlayerInput = useCallback((): PlayerInput => {
-    const k = keysRef.current;
-    return {
-      left: k['a'] || k['arrowleft'] || false,
-      right: k['d'] || k['arrowright'] || false,
-      forward: k['w'] || k['arrowup'] || false,
-      backward: k['s'] || k['arrowdown'] || false,
-      hide: k[' '] || false,
-      sprint: k['shift'] || false,
-    };
-  }, []);
-
-  return { keysRef, getPlayerInput };
+  return { keysRef };
 };

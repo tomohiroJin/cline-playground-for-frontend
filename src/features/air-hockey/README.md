@@ -53,15 +53,15 @@ CPU対戦型のエアホッケーゲーム。
 - ~~パフォーマンス最適化~~ → **S6-4 + S9-C2 で実装**（quickReject 拡張 / PerfProbe 基盤 / パーティクル上限動的化）
 - ~~VsScreen の P3/P4 操作タイプラベル表示~~ → **S9-A3 で実装済み**（内部語彙 + `aria-label` 併用）
 - ~~ゲームパッド接続/切断トースト通知の Canvas 描画~~ → **S9-A2 で実装済み**（`CanvasLiveRegion` で支援技術にも露出）
-- ~~打撃時の shake / hitStop / 振動が一律で強弱の差が出ない~~ → **打撃感タスクで実装済み**（`core/impact.ts` による衝突速度ベースの階調化、`core/haptics.ts` によるモバイル触覚、`useGameLoop`/`AirHockeyGame.tsx` の `reducedMotion` 対応で shake/hitStop を抑制しつつサウンドは再生）
+- ~~打撃時の shake / hitStop / 振動が一律で強弱の差が出ない~~ → **打撃感タスクで実装済み**（`domain/impact.ts` による衝突速度ベースの階調化、`infrastructure/device/haptics.ts` によるモバイル触覚、`useGameLoop`/`AirHockeyGame.tsx` の `reducedMotion` 対応で shake/hitStop を抑制しつつサウンドは再生）
 
 ### S9 で追加された基盤（2026-04-19）
 
-- **デザイントークン**: `core/design-tokens.ts`（既存 `shared/styles/tokens/` への再エクスポート中心）
-- **アクセシビリティ**: `components/CanvasLiveRegion.tsx`（aria-live で Canvas 状態を露出）
-- **i18n 準備**: `core/i18n-strings.ts`（Canvas 描画文字列の一元化）
-- **Canvas フォント統一**: `core/canvas-fonts.ts`（Inter + Noto Sans JP + 絵文字フォールバック）
-- **パフォーマンス計測**: `core/perf-probe.ts`（`?perf=1` で physics/ai/render 別 p50/p95/p99/TBT/DPR 表示）
+- **デザイントークン**: `presentation/design-tokens.ts`（既存 `shared/styles/tokens/` への再エクスポート中心）
+- **アクセシビリティ**: `presentation/components/CanvasLiveRegion.tsx`（aria-live で Canvas 状態を露出）
+- **i18n 準備**: `presentation/i18n-strings.ts`（Canvas 描画文字列の一元化）
+- **Canvas フォント統一**: `presentation/renderer/canvas-fonts.ts`（Inter + Noto Sans JP + 絵文字フォールバック）
+- **パフォーマンス計測**: `infrastructure/device/perf-probe.ts`（`?perf=1` で physics/ai/render 別 p50/p95/p99/TBT/DPR 表示）
 - **VRT**: `e2e/air-hockey-visual.spec.ts`（4 viewport、reduced-motion 強制）
 - **perf E2E**: `e2e/air-hockey-perf.spec.ts` + `npm run test:e2e:perf`
 - **portrait 監査**: `scripts/air-hockey/audit-portrait-fringe.ts`（白フリンジ/黒ずみ検出）

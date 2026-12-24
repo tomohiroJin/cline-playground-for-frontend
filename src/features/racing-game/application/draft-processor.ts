@@ -2,7 +2,7 @@
 
 import type { Player } from '../domain/player/types';
 import type { DeckState } from '../domain/card/types';
-import { selectCard } from '../domain/card/deck';
+import { applyCardEffectsToPlayer } from './orchestrator-state';
 
 /** ドラフトタイマーの初期値（秒） */
 const DRAFT_TIMER = 15;
@@ -20,6 +20,20 @@ export interface DraftProcessorState {
   completedLap: number;
   pendingResume: boolean;
 }
+
+/** ドラフトが始まる前の状態を生成 */
+export const createIdleDraft = (): DraftProcessorState => ({
+  active: false,
+  currentPlayer: 0,
+  triggerPlayer: 0,
+  selectedIndex: 0,
+  confirmed: false,
+  timer: DRAFT_TIMER,
+  lastTick: 0,
+  animStart: 0,
+  completedLap: 0,
+  pendingResume: false,
+});
 
 /** ドラフトの開始 */
 export const startDraft = (completedLap: number, triggerPlayer: number, now: number): DraftProcessorState => ({
@@ -51,37 +65,10 @@ export const moveCursor = (currentIndex: number, direction: 'left' | 'right', ha
     ? Math.max(0, currentIndex - 1)
     : Math.min(handSize - 1, currentIndex + 1);
 
-/** ドラフト確定処理 */
-export const confirmSelection = (
-  state: DraftProcessorState,
-  decks: readonly DeckState[],
+/** 選んだカードの効果をプレイヤーに適用（triggerPlayer 以外はそのまま返す） */
+export const applyDraftResults = (
   players: readonly Player[],
-): { state: DraftProcessorState; decks: readonly DeckState[]; players: readonly Player[] } => {
-  const pi = state.currentPlayer;
-  const deck = decks[pi];
-  if (deck.hand.length === 0 || state.confirmed) {
-    return { state, decks, players };
-  }
-
-  const cardId = deck.hand[state.selectedIndex]?.id;
-  if (!cardId) return { state, decks, players };
-
-  const newDeck = selectCard(deck, cardId);
-  const newDecks = decks.map((d, i) => (i === pi ? newDeck : d));
-
-  // カード効果をプレイヤーに適用
-  const newPlayers = players.map((p, i) => {
-    if (i !== pi) return p;
-    return {
-      ...p,
-      activeCards: newDeck.active,
-      shieldCount: p.shieldCount + (newDeck.active.reduce((acc, e) => acc + (e.shieldCount ?? 0), 0)),
-    };
-  });
-
-  return {
-    state: { ...state, confirmed: true },
-    decks: newDecks,
-    players: newPlayers,
-  };
-};
+  decks: readonly DeckState[],
+  triggerPlayer: number,
+): Player[] =>
+  players.map((p, i) => (i === triggerPlayer ? applyCardEffectsToPlayer(p, decks[i]) : p));

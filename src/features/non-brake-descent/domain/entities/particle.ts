@@ -1,20 +1,20 @@
-import { Config } from '../../config';
-import { MathUtils } from '../math-utils';
-import { NearMissEffect, Particle, ScorePopup } from '../../types';
+import { CONFIG } from '../config';
+import { mathUtils } from '../math-utils';
+import { NearMissEffect, Particle, ScorePopup } from '../types';
 
-const randomBool = MathUtils.randomBool;
+const randomBool = mathUtils.randomBool;
 
 /** パーティクルを1つ生成する */
 export const createParticle = (
   x: number,
   y: number,
   color: string,
-  lifetime: number = Config.particle.lifetime
+  lifetime: number = CONFIG.particle.lifetime
 ): Particle => ({
   x,
   y,
   color,
-  vx: MathUtils.randomRange(-3, 3),
+  vx: mathUtils.randomRange(-3, 3),
   vy: -Math.random() * 5,
   life: lifetime,
 });
@@ -24,7 +24,7 @@ export const createParticles = (
   x: number,
   y: number,
   color: string,
-  count: number = Config.particle.defaultCount
+  count: number = CONFIG.particle.defaultCount
 ): Particle[] =>
   Array.from({ length: count }, () => createParticle(x, y, color));
 
@@ -34,12 +34,12 @@ export const createJetParticle = (
   y: number,
   dir: number
 ): Particle => ({
-  x: x - dir * 10 + MathUtils.randomRange(-4, 4),
+  x: x - dir * 10 + mathUtils.randomRange(-4, 4),
   y: y + 5,
   color: randomBool() ? '#ff6600' : '#ffaa00',
-  vx: -dir * MathUtils.randomRange(2, 5),
-  vy: MathUtils.randomRange(-1, 1),
-  life: MathUtils.randomRange(15, 25),
+  vx: -dir * mathUtils.randomRange(2, 5),
+  vy: mathUtils.randomRange(-1, 1),
+  life: mathUtils.randomRange(15, 25),
 });
 
 /** スコアポップアップを生成する */

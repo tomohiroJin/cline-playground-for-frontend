@@ -8,10 +8,10 @@
 
 ## 操作方法
 
-- **マウス**: 自機移動
-- **クリック**: 射撃
-- **長押し**: チャージショット
-- **モバイル**: タッチ操作
+- **矢印キー / WASD**: 自機移動
+- **Z**: 射撃
+- **X の長押し**: チャージショット
+- **モバイル**: 画面下の方向ボタンと SHOT・CHARGE ボタン
 
 ## 技術詳細
 
@@ -19,60 +19,51 @@
 
 ```
 src/features/deep-sea-interceptor/
-  types.ts              # 型定義
-  constants.ts          # ゲーム設定定数
-  entities.ts           # エンティティ生成・管理
-  movement.ts           # 移動ロジック
-  collision.ts          # 衝突判定
-  enemy-ai.ts           # 敵AIロジック
-  enemy-visual.ts       # 通常敵の見た目・挙動メタデータ（描画・移動・予兆が共有）
-  weapon.ts             # 武器ロジック（純粋関数）
-  visuals.ts            # 純粋描画ヘルパー（ネオングロー・当たり判定・敵弾コア）
-  achievements.ts       # 実績システム（定義・達成判定・保存）
-  game-logic.ts         # ゲームロジック（純粋関数）
-  audio.ts              # 効果音生成
-  hooks.ts              # カスタムフック
-  styles.ts             # スタイル定義
-  DeepSeaInterceptorGame.tsx  # メインゲームコンポーネント
-  index.ts              # barrel export
-  domain/               # ドメイン層
-    entities/           #   エンティティ（enemy, position）
-    events/             #   ゲームイベント定義
-    services/           #   衝突判定・スコア計算サービス
-    strategies/         #   ストラテジー（enemy-ai, gimmick, movement, weapon）
-  application/          # アプリケーション層
-    achievements/       #   実績達成チェッカー
-  infrastructure/       # インフラ層
-    audio/              #   オーディオシステム
-    input/              #   入力ハンドラ
-    storage/            #   実績・スコアのリポジトリ（localStorage）
-  presentation/         # プレゼンテーション層
-    screens/            #   タイトル・リザルト画面
-  components/
-    BulletSprite.tsx    # 弾描画
-    EnemyBulletSprite.tsx  # 敵弾描画（弾種別の演出）
-    EnemySprite.tsx     # 敵描画
-    HUD.tsx             # ヘッドアップディスプレイ
-    PlayerSprite.tsx    # プレイヤー描画
-    ShockwaveRing.tsx   # 衝撃波リング（ボス撃破演出）
-    TouchControls.tsx   # タッチ操作UI
-  __tests__/            # ユニットテスト
-    collision.test.ts
-    enemy-ai.test.ts
-    entities.test.ts
-    game-logic.test.ts
-    movement.test.ts
-src/features/deep-sea-interceptor/presentation/DeepSeaInterceptorPage.tsx  # ページコンポーネント（薄いラッパー）
+  manifest.ts               # 登録情報（パス・題名・説明・カード画像・注意書き）
+  assets/card.webp          # 一覧のカード画像
+  domain/                   # ゲームのルール（React・DOM・音・保存に触れない）
+    types.ts                #   型定義
+    constants.ts            #   ゲーム設定定数（ステージ・敵・アイテム・難易度・配色）
+    entity-factory.ts       #   弾・敵・アイテム・パーティクル・泡の生成
+    enemy.ts                #   敵の種別判定（ボス・ミッドボス）
+    enemy-ai.ts             #   敵の発射判定と弾幕パターン
+    enemy-visual.ts         #   通常敵の見た目・挙動メタデータ（描画・移動・予兆が共有）
+    movement.ts             #   移動ロジック
+    collision.ts            #   衝突・グレイズ判定
+    weapon.ts               #   武器ごとの弾の生成
+    achievements.ts         #   実績の定義と達成判定
+    test-mode.ts            #   テストモードの入力判定
+    game-logic.ts           #   1フレームの更新・環境ギミック・ランク判定
+  infrastructure/
+    audio.ts                #   効果音（Web Audio API）
+    achievement-storage.ts  #   実績の保存（localStorage）
+  presentation/
+    DeepSeaInterceptorPage.tsx        # ページ（薄いラッパー）
+    DeepSeaInterceptorGame.tsx        # タイトル・プレイ・リザルト画面
+    DeepSeaInterceptorGame.styles.ts  # スタイル定義
+    visuals.ts                        # 描画ヘルパー（ネオングロー・当たり判定半径・敵弾コア）
+    hooks/use-deep-sea-game.ts        # 画面状態・入力・ゲームループ
+    components/
+      BulletSprite.tsx                #   弾描画
+      EnemyBulletSprite.tsx           #   敵弾描画
+      EnemySprite.tsx                 #   敵描画
+      HUD.tsx                         #   ヘッドアップディスプレイ
+      PlayerSprite.tsx                #   プレイヤー描画
+      ShockwaveRing.tsx               #   衝撃波リング（ボス撃破演出）
+      TouchControls.tsx               #   タッチ操作UI
+  test-factories.ts         # テスト用の状態・エンティティの組み立て
 ```
+
+テストは対象と同じフォルダに `*.test.ts(x)` で置く（`game-logic.ts` は `game-logic-*.test.ts` に分けている）。
 
 ### 状態管理
 
-- React Hooks（`useState`, `useRef`, `useReducer`, `useCallback`, `memo`）
-- カスタムフックによるゲーム状態管理
+- `use-deep-sea-game.ts` が、毎フレーム書き換えるゲーム状態を `useRef`、画面に出す状態を `useState` で持つ
+- ハイスコアは共通の `shared/storage/score-storage.ts` に保存する
 
 ### 使用技術
 
-- **Canvas 2D**: 描画・当たり判定
+- **React の要素と SVG**: 描画
 - **Web Audio API**: 効果音生成
 - **エンティティシステム**: 弾、敵、アイテム、パーティクル、背景レイヤーを統一管理
 - **ボス戦**: 専用の行動パターンと体力ゲージ
