@@ -2,8 +2,8 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import type { GameState, Enemy, EnemyType } from '../../types';
-import { CONTENT } from '../../constants';
+import type { GameState, Enemy, EnemyType } from '../../domain/types';
+import { CONTENT } from '../../domain/content';
 
 /** 敵タイプごとの見た目パラメータ */
 const ENEMY_VISUAL: Record<EnemyType, { color: string; opacity: number; emissive: number }> = {

@@ -2,8 +2,9 @@
  * 視線判定サービス
  * 敵の「視野角コーン＋壁遮蔽」による発見判定を純粋関数で提供する
  */
-import { MazeService } from '../../maze-service';
-import { distance, normAngle } from '../../utils';
+import { MazeService } from './maze-service';
+import { normAngle } from './geometry';
+import { distance } from '../../../../shared/utils/math-utils';
 
 /** canSeePlayer のパラメータ */
 export interface CanSeePlayerParams {

@@ -1,4 +1,4 @@
-import LabyrinthOfShadowsGame from '../LabyrinthOfShadowsGame';
+import LabyrinthOfShadowsGame from './LabyrinthOfShadowsGame';
 
 export default function LabyrinthOfShadowsPage() {
   return <LabyrinthOfShadowsGame />;

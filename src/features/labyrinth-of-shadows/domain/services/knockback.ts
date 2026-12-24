@@ -1,4 +1,4 @@
-import { MazeService } from '../../maze-service';
+import { MazeService } from './maze-service';
 
 /** ノックバックの判定刻み（この間隔で歩けるか確認しながら押し戻す） */
 const KNOCKBACK_STEP = 0.1;

@@ -2,11 +2,12 @@
  * 敵 AI Strategy パターン
  * 敵タイプごとの振る舞いを分離する
  */
-import type { Enemy } from '../../types';
-import type { GameEvent } from '../../application/game-events';
-import { createSoundEvent, createEnemyAlertEvent } from '../../application/game-events';
-import { distance, normAngle } from '../../utils';
-import { MazeService } from '../../maze-service';
+import type { Enemy } from '../types';
+import type { GameEvent } from '../game-events';
+import { createSoundEvent, createEnemyAlertEvent } from '../game-events';
+import { normAngle } from './geometry';
+import { distance } from '../../../../shared/utils/math-utils';
+import { MazeService } from './maze-service';
 import { bfsPath } from './pathfinding';
 import { canSeePlayer, hasLineOfSight } from './vision';
 import { GAME_BALANCE } from '../constants';

@@ -2,16 +2,18 @@
 
 ## 概要
 
-疑似3D視点の迷路ホラーゲーム。
+3D視点の迷路ホラーゲーム。
 鍵を集めて敵から逃げながら出口を目指す。
-レイキャスティングによるレトロFPS風の描画が特徴。
+Three.js（React Three Fiber）で描く、暗い石造りの迷宮が特徴。
 
 ## 操作方法
 
-- **WASD / 矢印キー**: 移動
+- **WASD / 矢印キー**: 移動（A・D・←・→ は横移動）
+- **マウス**: 視点（画面をクリックすると操作できる）
 - **Shift**: ダッシュ
 - **Space**: 隠れる
 - **左クリック**: 🪨 小石を投げる（着地音で敵を誘導）
+- **E**: ⚡ 加速を発動
 - **Escape**: ポーズ
 - **モバイル**: タッチボタン操作
 
@@ -48,57 +50,49 @@
 
 ```
 src/features/labyrinth-of-shadows/
-  types.ts              # 型定義
-  constants.ts          # ゲーム設定定数
-  entity-factory.ts     # エンティティ生成
-  maze-service.ts       # 迷路生成サービス（再帰彫刻 + Prim法 + BFS）
-  utils.ts              # ユーティリティ関数
-  game-logic.ts         # ゲームロジック（純粋関数）
-  renderer.ts           # Canvas レイキャスティング描画
-  minimap-renderer.ts   # ミニマップ Canvas 描画
-  audio.ts              # 効果音・BGM生成
-  LabyrinthOfShadowsGame.tsx  # メインゲームコンポーネント
-  index.ts              # barrel export
-  domain/               # ドメイン層
-    models/             #   ドメインモデル（item）
-    services/           #   ドメインサービス（collision, enemy-strategy, pathfinding, scoring）
-    types.ts            #   ドメイン型定義
-    constants.ts        #   ドメイン定数
-  application/          # アプリケーション層
-    game-events.ts      #   ゲームイベント定義
-  infrastructure/       # インフラ層
-    audio/              #   オーディオサービス
-    rendering/          #   描画設定・レンガテクスチャ生成
-  presentation/         # プレゼンテーション層
-    hooks/              #   use-input, use-audio, use-pointer-look（ゲームループは game-tick.ts に分離）
-    styles/             #   ゲーム画面スタイル
-  components/
-    Controls.tsx        # 操作UI
-    HUD.tsx             # ヘッドアップディスプレイ
-    Minimap.tsx         # ミニマップ（Canvas ベース）
-    ResultScreen.tsx    # リザルト画面
-    TitleScreen.tsx     # タイトル画面
-  __tests__/            # ユニットテスト
-    entity-factory.test.ts
-    game-logic.test.ts
-    maze-service.test.ts
-    renderer.test.ts
-    audio.test.ts
-    utils.test.ts
-src/features/labyrinth-of-shadows/presentation/LabyrinthOfShadowsPage.tsx  # ページコンポーネント（薄いラッパー）
+  manifest.ts           # 登録情報
+  assets/card.webp      # 一覧のカード画像
+  domain/               # ルールとデータ（React・画面・音に触れない）
+    types.ts            #   ゲーム状態・敵・アイテムの型
+    config.ts           #   難易度・操作・描画の設定表（CONFIG）
+    constants.ts        #   判定距離・敵 AI・持続時間などの値（GAME_BALANCE）
+    content.ts          #   物語・アイテム・効果音・遊び方の定義表（CONTENT）
+    game-events.ts      #   敵 AI が返すイベント
+    services/           #   迷路生成・経路探索・視線・敵 AI・衝突・得点・石・加速・鍵の落下・押し戻し・座標計算
+  application/          # ゲームの進行
+    game-tick.ts        #   1フレームの進行
+    game-logic.ts       #   移動・アイテム・敵・音の更新
+    entity-factory.ts   #   ゲーム開始時の状態の生成
+    ports/audio-port.ts #   進行中に鳴らす音の口
+  infrastructure/
+    audio-service.ts    # 効果音・BGM（Web Audio API）
+  presentation/         # 画面
+    LabyrinthOfShadowsPage.tsx  # ページ（manifest.ts から読み込む）
+    LabyrinthOfShadowsGame.tsx  # 画面の切り替えとハイスコア
+    components/         #   タイトル・結果・HUD・ミニマップ・操作ボタン・索敵マーカー
+    hooks/              #   キー入力・マウス視点
+    three/              #   3D シーン。GameController.tsx が毎フレーム game-tick を呼ぶ
+    styles/             #   スタイル
+    read-input.ts       #   キーの状態から1フレーム分の入力を作る
+    minimap-renderer.ts #   ミニマップの描画（Canvas 2D）
+    hud-data.ts         #   HUD に渡す値の型
+    format-time.ts      #   残り時間の表記
+  test-helpers/         # テスト用の迷路・状態・音の代役
 ```
+
+テストは対象と同じフォルダに `*.test.ts(x)` で置く。
 
 ### 状態管理
 
 - React Hooks（`useState`, `useRef`, `useCallback`）
-- HUD/MapData の変化検知による最適化
+- ゲームの状態は ref で持ち、HUD は値が変わったときだけ更新する
 
 ### 使用技術
 
-- **Canvas 2D**: 疑似3Dレイキャスティング（レトロFPS風描画）
+- **Three.js / React Three Fiber**: 迷宮・敵・アイテムの3D描画
 - **Web Audio API**: 効果音 + プロシージャルアンビエントBGM + 3D音響
 - **迷路生成アルゴリズム**: 再帰彫刻法 + Prim法
 - **敵AI**: BFSパスファインディング + タイプ別行動パターン
 - **ミニマップ**: Canvas ベースでリアルタイム描画
 - **スタミナ管理**: ダッシュ・隠れるアクションの制限
-- **ポストプロセス**: スキャンライン + ビネット効果
+- **ポストプロセス**: Bloom + ビネット効果

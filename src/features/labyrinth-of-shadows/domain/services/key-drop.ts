@@ -1,5 +1,5 @@
-import { MazeService } from '../../maze-service';
-import type { Item } from '../../types';
+import { MazeService } from './maze-service';
+import type { Item } from '../types';
 
 /** 4近傍（上下左右）のオフセット */
 const NEIGHBORS: ReadonlyArray<readonly [number, number]> = [

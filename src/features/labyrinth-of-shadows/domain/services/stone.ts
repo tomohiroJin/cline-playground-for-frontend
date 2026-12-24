@@ -2,8 +2,8 @@
  * 石投げのドメインロジック
  * 投擲・飛行・着地（音源の発生）を扱う。敵の反応は enemy-strategy 側の noise 処理が担う
  */
-import type { GameState } from '../../types';
-import { MazeService } from '../../maze-service';
+import type { GameState } from '../types';
+import { MazeService } from './maze-service';
 import { GAME_BALANCE } from '../constants';
 import type { NoiseSource } from './enemy-strategy';
 
