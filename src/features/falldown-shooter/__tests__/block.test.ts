@@ -35,6 +35,17 @@ describe('Block', () => {
     });
   });
 
+  describe('getFutureCells', () => {
+    test('指定した行数だけ先の落下先を含めて返すこと', () => {
+      const block = makeBlock({ x: 0, y: 0, shape: [[1]] });
+      expect(Block.getFutureCells(block, 2)).toEqual([
+        { x: 0, y: 0 },
+        { x: 0, y: 1 },
+        { x: 0, y: 2 },
+      ]);
+    });
+  });
+
   describe('toSingleCells', () => {
     test('ブロックを単一セルに分解すること', () => {
       const block = makeBlock({ x: 1, y: 2, shape: [[1, 1]], power: 'triple' });
@@ -57,6 +68,16 @@ describe('Block', () => {
     });
   });
 
+  describe('create（既存ブロックあり）', () => {
+    test('既存ブロックの落下先と重ならない位置に生成すること', () => {
+      const existing = makeBlock({ id: 'b1', x: 5, y: -2, shape: [[1, 1, 1]] });
+      const block = Block.create(12, [existing], 0);
+      const occupied = Block.getFutureCells(existing).map(c => `${c.x},${c.y}`);
+      const future = Block.getFutureCells(block).map(c => `${c.x},${c.y}`);
+      expect(future.filter(key => occupied.includes(key))).toEqual([]);
+    });
+  });
+
   describe('canMoveTo', () => {
     test('空きスペースに移動できること', () => {
       const grid = Grid.create(5, 5);
@@ -75,6 +96,13 @@ describe('Block', () => {
       const grid = Grid.create(5, 5);
       const block = makeBlock({ x: 0, y: 4, shape: [[1]] });
       expect(Block.canMoveTo(block, 5, grid, 5, [])).toBe(false);
+    });
+
+    test('他のブロックがある位置に移動できないこと', () => {
+      const grid = Grid.create(5, 5);
+      const block = makeBlock({ id: 'a', x: 0, y: 0, shape: [[1]] });
+      const other = makeBlock({ id: 'b', x: 0, y: 2, shape: [[1]] });
+      expect(Block.canMoveTo(block, 2, grid, 5, [other])).toBe(false);
     });
   });
 

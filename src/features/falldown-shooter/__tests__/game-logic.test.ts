@@ -77,6 +77,16 @@ describe('GameLogic', () => {
     });
   });
 
+  describe('applyClearBottom（盤面）', () => {
+    test('最下行のセルが空になること', () => {
+      const grid = Grid.create(3, 3);
+      grid[2][0] = 'red';
+      grid[2][1] = 'red';
+      const result = GameLogic.applyClearBottom(grid);
+      expect(result.grid[2]).toEqual([null, null, null]);
+    });
+  });
+
   describe('processBlockFalling', () => {
     test('ブロックを1行下に移動させること', () => {
       const grid = Grid.create(5, 10);
@@ -147,6 +157,20 @@ describe('GameLogic', () => {
       expect(result.grid[3][2]).toBeNull();
       expect(result.grid[4][2]).toBeNull();
       expect(result.score).toBeGreaterThan(0);
+    });
+
+    test('グリッドだけを消した場合はセル数分のスコアになること', () => {
+      const grid = Grid.create(5, 5);
+      grid[3][2] = 'red';
+      grid[4][2] = 'blue';
+      expect(GameLogic.applyLaserColumn(2, [], grid).score).toBe(CONFIG.score.block * 2);
+    });
+
+    test('指定列の落下中ブロックを消してスコアを返すこと', () => {
+      const block = makeBlock({ id: 'b1', x: 2, y: 1, shape: [[1]] });
+      const result = GameLogic.applyLaserColumn(2, [block], Grid.create(5, 5));
+      expect(result.blocks).toEqual([]);
+      expect(result.score).toBe(CONFIG.score.block);
     });
   });
 });

@@ -53,6 +53,12 @@ describe('Bullet', () => {
       expect(moved.x).toBe(6);
       expect(moved.y).toBe(9);
     });
+
+    test('元の弾丸を変更しないこと', () => {
+      const bullet = Bullet.create(5, 10, 1, -1);
+      Bullet.move(bullet);
+      expect(bullet).toMatchObject({ x: 5, y: 10 });
+    });
   });
 
   describe('isValid', () => {
