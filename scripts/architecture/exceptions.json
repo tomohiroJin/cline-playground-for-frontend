@@ -188,7 +188,6 @@
 {"rule":"unreachable","from":"features/falldown-shooter/hooks/index.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/ipne/domain/factories/entityFactory.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/ipne/presentation/hooks/useCanvasSize.ts","reason":"dead"},
-{"rule":"unreachable","from":"features/keys-and-arms/infrastructure/null-audio-service.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/labyrinth-echo/application/ports/audio-port.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/labyrinth-echo/application/ports/random-port.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/labyrinth-echo/infrastructure/audio/audio-adapter.ts","reason":"dead"},

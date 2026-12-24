@@ -18,10 +18,3 @@ export interface RoomNavigation {
   readonly u?: number;
   readonly d?: number;
 }
-
-/** LCD カラーパレット */
-export interface LCDPalette {
-  readonly fg: string;
-  readonly bg: string;
-  readonly scanline: string;
-}

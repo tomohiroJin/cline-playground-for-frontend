@@ -14,7 +14,6 @@ import {
   SHIELD_KILL_INTERVAL,
   BOSS_ARM_COUNT,
   ARM_MAX_STAGE,
-  COMBO_BONUS_POINTS,
 } from '../constants';
 
 describe('GAMEPLAY 定数', () => {
@@ -69,9 +68,6 @@ describe('GAMEPLAY 定数', () => {
     });
     it('腕の最大段階が 6', () => {
       expect(ARM_MAX_STAGE).toBe(6);
-    });
-    it('コンボボーナスが 50 ポイント単位', () => {
-      expect(COMBO_BONUS_POINTS).toBe(50);
     });
   });
 });

@@ -17,7 +17,6 @@ import { createHUD } from '../../core/hud';
 import { createInputHandler } from '../../core/input';
 import type { InputHandler } from '../../core/input';
 import { createInitialGameState } from '../../core/game-state';
-import { createNullAudioService } from '../../infrastructure/null-audio-service';
 import { createInMemoryStorageRepository } from '../../infrastructure/storage-repository';
 import type { GameStorageRepository } from '../../infrastructure/storage-repository';
 import { createCaveStage } from '../../stages/cave/index';
@@ -26,7 +25,7 @@ import { createBossStage } from '../../stages/boss/index';
 import { createTitleScreen } from '../../screens/title';
 import { createHelpScreen } from '../../screens/help';
 import type { Stage } from '../../types/stage';
-import { createMockCanvasContext } from './mock-factories';
+import { createMockAudioModule, createMockCanvasContext } from './mock-factories';
 
 /** テスト用エンジンの設定 */
 export interface TestEngineOptions {
@@ -57,7 +56,7 @@ export class TestEngine {
     const ctx = createMockCanvasContext();
     this.input = createInputHandler();
     this.storage = createInMemoryStorageRepository(options.initialHighScore ?? 0);
-    const audio = createNullAudioService();
+    const audio = createMockAudioModule();
 
     this.G = createInitialGameState(
       this.input.kd,

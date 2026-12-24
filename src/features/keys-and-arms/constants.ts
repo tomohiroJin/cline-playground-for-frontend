@@ -38,8 +38,6 @@ export const SHIELD_KILL_INTERVAL = 5;
 export const BOSS_ARM_COUNT = 6;
 /** 腕の最大段階数 */
 export const ARM_MAX_STAGE = 6;
-/** コンボボーナス倍率（1コンボ追加ごとのポイント） */
-export const COMBO_BONUS_POINTS = 50;
 
 /* ================================================================
    PARTICLE PRESETS — パーティクル生成プリセット
