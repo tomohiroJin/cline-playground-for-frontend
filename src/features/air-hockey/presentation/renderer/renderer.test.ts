@@ -2,11 +2,11 @@
  * Canvas 描画のテスト
  * 何を描くか・描かないかの条件を確かめる（見た目の細部は E2E の画像で確かめる）
  */
-import { Renderer } from './renderer';
+import { renderer } from './renderer';
 import { AH_STRINGS } from '../i18n-strings';
 import { CONSTANTS } from '../../domain/constants';
 import { FIELDS } from '../../domain/config';
-import { EntityFactory } from '../../domain/entities';
+import { entityFactory } from '../../domain/entities';
 import { createMockCanvasContext } from '../../test-helpers/mock-canvas-context';
 import type { HitStopState, ObstacleState } from '../../domain/types';
 
@@ -20,7 +20,7 @@ describe('Renderer', () => {
   });
 
   it('clear は画面全体を塗る', () => {
-    Renderer.clear(canvas.ctx);
+    renderer.clear(canvas.ctx);
     expect(canvas.callsOf('fillRect')[0].args).toEqual([0, 0, W, H]);
   });
 
@@ -28,38 +28,38 @@ describe('Renderer', () => {
     const arcsAt = (x: number, y: number) =>
       canvas.callsOf('arc').filter(r => r.args[0] === x && r.args[1] === y);
     const states = (patch: Partial<ObstacleState>): ObstacleState[] =>
-      EntityFactory.createObstacleStates(fieldOf('fortress')).map(s => ({ ...s, ...patch }));
+      entityFactory.createObstacleStates(fieldOf('fortress')).map(s => ({ ...s, ...patch }));
 
     it('ゴールの幅がフィールドの goalSize になる', () => {
-      Renderer.drawField(canvas.ctx, fieldOf('wide'));
+      renderer.drawField(canvas.ctx, fieldOf('wide'));
       const goals = canvas.callsOf('fillRect').filter(r => r.args[2] === 240);
       expect(goals).toHaveLength(2);
     });
 
     it('障害物を元の半径で描く', () => {
-      Renderer.drawField(canvas.ctx, fieldOf('fortress'), CONSTANTS, states({}));
+      renderer.drawField(canvas.ctx, fieldOf('fortress'), CONSTANTS, states({}));
       expect(arcsAt(220, 120)[0].args[2]).toBe(21);
     });
 
     it('傷ついた障害物は小さくなる', () => {
-      Renderer.drawField(canvas.ctx, fieldOf('fortress'), CONSTANTS, states({ hp: 1 }));
+      renderer.drawField(canvas.ctx, fieldOf('fortress'), CONSTANTS, states({ hp: 1 }));
       expect(arcsAt(220, 120)[0].args[2]).toBeCloseTo(21 * (0.5 + 0.5 / 3));
     });
 
     it('壊れた直後の障害物は描かない', () => {
-      Renderer.drawField(canvas.ctx, fieldOf('fortress'), CONSTANTS, states({ destroyed: true, destroyedAt: 1000 }), 1100);
+      renderer.drawField(canvas.ctx, fieldOf('fortress'), CONSTANTS, states({ destroyed: true, destroyedAt: 1000 }), 1100);
       expect(arcsAt(220, 120)).toHaveLength(0);
     });
   });
 
   describe('drawPuck', () => {
     it('見えているパックを半径どおりに描く', () => {
-      Renderer.drawPuck(canvas.ctx, EntityFactory.createPuck(100, 200));
+      renderer.drawPuck(canvas.ctx, entityFactory.createPuck(100, 200));
       expect(canvas.callsOf('arc').some(r => r.args[0] === 100 && r.args[1] === 200 && r.args[2] === CONSTANTS.SIZES.PUCK)).toBe(true);
     });
 
     it('見えないパックは描かない', () => {
-      Renderer.drawPuck(canvas.ctx, { ...EntityFactory.createPuck(100, 200), visible: false, trail: [{ x: 90, y: 190 }] });
+      renderer.drawPuck(canvas.ctx, { ...entityFactory.createPuck(100, 200), visible: false, trail: [{ x: 90, y: 190 }] });
       expect(canvas.records).toHaveLength(0);
     });
 
@@ -67,7 +67,7 @@ describe('Renderer', () => {
       const trail = Array.from({ length: 16 }, (_, i) => ({ x: i, y: i }));
       const countOf = (vy: number) => {
         const c = createMockCanvasContext();
-        Renderer.drawPuckTrail(c.ctx, { ...EntityFactory.createPuck(100, 200, 0, vy), trail });
+        renderer.drawPuckTrail(c.ctx, { ...entityFactory.createPuck(100, 200, 0, vy), trail });
         return c.callsOf('arc').length;
       };
       expect([countOf(5), countOf(10), countOf(14)]).toEqual([8, 12, 16]);
@@ -75,72 +75,72 @@ describe('Renderer', () => {
   });
 
   it('drawMallet は拡大率をかけた半径で描く', () => {
-    Renderer.drawMallet(canvas.ctx, EntityFactory.createMallet(100, 200), '#3498db', false, CONSTANTS, 1.5);
+    renderer.drawMallet(canvas.ctx, entityFactory.createMallet(100, 200), '#3498db', false, CONSTANTS, 1.5);
     expect(canvas.callsOf('arc').some(r => r.args[2] === CONSTANTS.SIZES.MALLET * 1.5)).toBe(true);
   });
 
   it('drawItem はアイコンをアイテムの位置に描く', () => {
-    const item = { ...EntityFactory.createItem({ id: 'shield', name: 'Shield', color: '#FFD700', icon: '🛡' }, true), x: 50, y: 60 };
-    Renderer.drawItem(canvas.ctx, item, 0);
+    const item = { ...entityFactory.createItem({ id: 'shield', name: 'Shield', color: '#FFD700', icon: '🛡' }, true), x: 50, y: 60 };
+    renderer.drawItem(canvas.ctx, item, 0);
     expect(canvas.callsOf('fillText')[0].args).toEqual(['🛡', 50, 60]);
   });
 
   describe('効果の表示', () => {
     it('スピードが有効な側の半分だけを塗る', () => {
-      const { effects } = EntityFactory.createGameState();
+      const { effects } = entityFactory.createGameState();
       effects.player.speed = { start: 0, duration: 8000 };
-      Renderer.drawEffectZones(canvas.ctx, effects, 100);
+      renderer.drawEffectZones(canvas.ctx, effects, 100);
       expect(canvas.callsOf('fillRect').map(r => r.args[1])).toEqual([H / 2]);
     });
 
     it('時間切れのスピードは塗らない', () => {
-      const { effects } = EntityFactory.createGameState();
+      const { effects } = entityFactory.createGameState();
       effects.player.speed = { start: 0, duration: 8000 };
-      Renderer.drawEffectZones(canvas.ctx, effects, 8000);
+      renderer.drawEffectZones(canvas.ctx, effects, 8000);
       expect(canvas.records).toHaveLength(0);
     });
 
     it('HUD にスピードの残り秒数と透明化の残り回数を出す', () => {
-      const { effects } = EntityFactory.createGameState();
+      const { effects } = entityFactory.createGameState();
       effects.player.speed = { start: 0, duration: 8000 };
       effects.player.invisible = 3;
-      Renderer.drawHUD(canvas.ctx, effects, 2500);
+      renderer.drawHUD(canvas.ctx, effects, 2500);
       expect(canvas.texts()).toEqual(['⚡6s', '👻x3']);
     });
 
     it('HUD は効果が無ければ何も書かない', () => {
-      Renderer.drawHUD(canvas.ctx, EntityFactory.createGameState().effects, 0);
+      renderer.drawHUD(canvas.ctx, entityFactory.createGameState().effects, 0);
       expect(canvas.texts()).toEqual([]);
     });
 
     it('シールドは守る側のゴール前に線を引く', () => {
-      Renderer.drawShield(canvas.ctx, true, 160);
-      Renderer.drawShield(canvas.ctx, false, 160);
+      renderer.drawShield(canvas.ctx, true, 160);
+      renderer.drawShield(canvas.ctx, false, 160);
       expect(canvas.callsOf('moveTo').map(r => r.args)).toEqual([[W / 2 - 80, H - 8], [W / 2 - 80, 8]]);
     });
 
     it('マグネットはマレットを中心に円を描く', () => {
-      Renderer.drawMagnetEffect(canvas.ctx, EntityFactory.createMallet(100, 200), 0);
+      renderer.drawMagnetEffect(canvas.ctx, entityFactory.createMallet(100, 200), 0);
       expect(canvas.callsOf('arc')[0].args.slice(0, 3)).toEqual([100, 200, 80]);
     });
   });
 
   describe('drawFlash', () => {
     it('取ったアイテムの名前を出す', () => {
-      Renderer.drawFlash(canvas.ctx, { type: 'invisible', time: 0 }, 100);
+      renderer.drawFlash(canvas.ctx, { type: 'invisible', time: 0 }, 100);
       expect(canvas.texts()).toEqual(['👻 Hide!']);
     });
 
     it('時間が過ぎたら何も描かない', () => {
-      Renderer.drawFlash(canvas.ctx, { type: 'invisible', time: 0 }, CONSTANTS.TIMING.FLASH);
+      renderer.drawFlash(canvas.ctx, { type: 'invisible', time: 0 }, CONSTANTS.TIMING.FLASH);
       expect(canvas.records).toHaveLength(0);
     });
   });
 
   describe('drawGoalEffect', () => {
     it('上のゴールなら得点、下のゴールなら失点の文字を出す', () => {
-      Renderer.drawGoalEffect(canvas.ctx, { scorer: 'cpu', time: 0 }, 100);
-      Renderer.drawGoalEffect(canvas.ctx, { scorer: 'player', time: 0 }, 100);
+      renderer.drawGoalEffect(canvas.ctx, { scorer: 'cpu', time: 0 }, 100);
+      renderer.drawGoalEffect(canvas.ctx, { scorer: 'player', time: 0 }, 100);
       expect(canvas.texts()).toEqual([
         AH_STRINGS.common.goal, AH_STRINGS.game.goalBonus,
         AH_STRINGS.game.lose, AH_STRINGS.game.goalPenalty,
@@ -148,19 +148,19 @@ describe('Renderer', () => {
     });
 
     it('演出が終わったら何も描かない', () => {
-      Renderer.drawGoalEffect(canvas.ctx, { scorer: 'cpu', time: 0 }, CONSTANTS.TIMING.GOAL_EFFECT);
+      renderer.drawGoalEffect(canvas.ctx, { scorer: 'cpu', time: 0 }, CONSTANTS.TIMING.GOAL_EFFECT);
       expect(canvas.records).toHaveLength(0);
     });
   });
 
   it('カウントダウンは数字を出し、0 で GO! になる', () => {
-    Renderer.drawCountdown(canvas.ctx, 3, 0);
-    Renderer.drawCountdown(canvas.ctx, 0, 3000);
+    renderer.drawCountdown(canvas.ctx, 3, 0);
+    renderer.drawCountdown(canvas.ctx, 0, 3000);
     expect(canvas.texts()).toEqual(['3', 'GO!']);
   });
 
   it('ポーズ中は暗い幕と PAUSED を出す', () => {
-    Renderer.drawPauseOverlay(canvas.ctx);
+    renderer.drawPauseOverlay(canvas.ctx);
     expect(canvas.callsOf('fillRect')[0]).toMatchObject({ args: [0, 0, W, H], fillStyle: 'rgba(0, 0, 0, 0.7)' });
     expect(canvas.texts()).toContain('PAUSED');
   });
@@ -168,7 +168,7 @@ describe('Renderer', () => {
   it('コンボは2以上のときだけ出す', () => {
     const show = (count: number) => {
       const c = createMockCanvasContext();
-      Renderer.drawCombo(c.ctx, { count, lastScorer: 'player' }, 0);
+      renderer.drawCombo(c.ctx, { count, lastScorer: 'player' }, 0);
       return c.texts();
     };
     expect(show(1)).toEqual([]);
@@ -176,20 +176,20 @@ describe('Renderer', () => {
   });
 
   it('フィーバーは有効なときだけ文字を出す', () => {
-    Renderer.drawFeverEffect(canvas.ctx, false, 0);
+    renderer.drawFeverEffect(canvas.ctx, false, 0);
     expect(canvas.records).toHaveLength(0);
-    Renderer.drawFeverEffect(canvas.ctx, true, 0);
+    renderer.drawFeverEffect(canvas.ctx, true, 0);
     expect(canvas.texts()).toEqual([AH_STRINGS.game.feverTime]);
   });
 
   describe('drawParticles', () => {
     it('粒が無ければ何も描かない', () => {
-      Renderer.drawParticles(canvas.ctx, []);
+      renderer.drawParticles(canvas.ctx, []);
       expect(canvas.records).toHaveLength(0);
     });
 
     it('寿命の残りに合わせて小さく薄くなる', () => {
-      Renderer.drawParticles(canvas.ctx, [
+      renderer.drawParticles(canvas.ctx, [
         { x: 1, y: 2, vx: 0, vy: 0, life: 10, maxLife: 20, color: 'rgb(0, 255, 255)', size: 4 },
       ]);
       expect(canvas.callsOf('arc')[0].args.slice(0, 3)).toEqual([1, 2, 2]);
@@ -201,20 +201,20 @@ describe('Renderer', () => {
     const hitStop: HitStopState = {
       active: false, framesRemaining: 3, impactX: 10, impactY: 20, shockwaveRadius: 40, shockwaveMaxRadius: 80,
     };
-    Renderer.drawShockwave(canvas.ctx, hitStop);
+    renderer.drawShockwave(canvas.ctx, hitStop);
     expect(canvas.records).toHaveLength(0);
-    Renderer.drawShockwave(canvas.ctx, { ...hitStop, active: true });
+    renderer.drawShockwave(canvas.ctx, { ...hitStop, active: true });
     expect(canvas.callsOf('arc').map(r => r.args.slice(0, 3))).toEqual([[10, 20, 40], [10, 20, 24]]);
   });
 
   it('ビネットは画面全体を塗る', () => {
-    Renderer.drawVignette(canvas.ctx);
+    renderer.drawVignette(canvas.ctx);
     expect(canvas.callsOf('fillRect')[0].args).toEqual([0, 0, W, H]);
   });
 
   describe('drawHelp', () => {
     it('遊び方と6種類のアイテムを出す', () => {
-      Renderer.drawHelp(canvas.ctx);
+      renderer.drawHelp(canvas.ctx);
       expect(canvas.texts()).toContain(AH_STRINGS.game.howToPlay);
       expect(canvas.texts()).toEqual(expect.arrayContaining(['◆ Split', '⚡ Speed', '👻 Hide', '🛡 Shield', '🧲 Magnet', '⬆ Big']));
     });
@@ -222,7 +222,7 @@ describe('Renderer', () => {
     it('フィールドの特徴を出す', () => {
       const traitsOf = (id: string) => {
         const c = createMockCanvasContext();
-        Renderer.drawHelp(c.ctx, CONSTANTS, fieldOf(id));
+        renderer.drawHelp(c.ctx, CONSTANTS, fieldOf(id));
         return c.texts();
       };
       expect(traitsOf('classic')).toContain('standard');

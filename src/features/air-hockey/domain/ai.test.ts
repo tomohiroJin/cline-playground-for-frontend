@@ -1,6 +1,6 @@
-import { CpuAI, applyAdaptability } from './ai';
+import { cpuAi, applyAdaptability } from './ai';
 import { applyDeflectionBias } from './physics';
-import { EntityFactory } from './entities';
+import { entityFactory } from './entities';
 import { CONSTANTS } from './constants';
 import { AI_BEHAVIOR_PRESETS, type AiBehaviorConfig } from './story-balance';
 import type { AiPlayStyle } from './character-ai-profiles';
@@ -27,9 +27,9 @@ const createConfig = (overrides?: Partial<AiBehaviorConfig>): AiBehaviorConfig =
 
 const { WIDTH: W } = CONSTANTS.CANVAS;
 
-describe('CpuAI Module', () => {
+describe('cpuAi Module', () => {
   it('should target puck when threatening goal', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
     game.pucks[0].x = 100;
@@ -41,7 +41,7 @@ describe('CpuAI Module', () => {
     // sidePreference=0.1 により、ターゲット X はパック位置から右方向にわずかにオフセットされる。
     const now = 0;
 
-    const result = CpuAI.updateWithBehavior(game, AI_BEHAVIOR_PRESETS[diff], now);
+    const result = cpuAi.updateWithBehavior(game, AI_BEHAVIOR_PRESETS[diff], now);
 
     expect(result).not.toBeNull();
     expect(result?.cpuTarget).not.toBeNull();
@@ -51,20 +51,20 @@ describe('CpuAI Module', () => {
   });
 
   it('should return to home position if out of bounds', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.cpu.x = 10;
 
-    const result = CpuAI.updateWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 1000);
+    const result = cpuAi.updateWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 1000);
 
     expect(result).not.toBeNull();
-    const target = CpuAI.calculateTargetWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 1000);
+    const target = cpuAi.calculateTargetWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 1000);
     expect(target.x).toBe(W / 2);
     expect(target.y).toBe(80);
   });
 
   describe('プレイスタイル拡張', () => {
     /** パックが CPU 側に向かっている状態を作るヘルパー */
-    const makePuckComingTowardCpu = (game: ReturnType<typeof EntityFactory.createGameState>) => {
+    const makePuckComingTowardCpu = (game: ReturnType<typeof entityFactory.createGameState>) => {
       game.pucks[0].x = 300;
       game.pucks[0].y = 250;
       game.pucks[0].vy = -5;
@@ -73,14 +73,14 @@ describe('CpuAI Module', () => {
 
     it('playStyle 未設定時は既存動作と同一（後方互換）', () => {
       // Arrange
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       makePuckComingTowardCpu(game);
       const configWithoutStyle = createConfig();
       const configWithStyle = createConfig({ playStyle: createPlayStyle() });
 
       // Act
-      const targetWithout = CpuAI.calculateTargetWithBehavior(game, configWithoutStyle, 1000);
-      const targetWith = CpuAI.calculateTargetWithBehavior(game, configWithStyle, 1000);
+      const targetWithout = cpuAi.calculateTargetWithBehavior(game, configWithoutStyle, 1000);
+      const targetWith = cpuAi.calculateTargetWithBehavior(game, configWithStyle, 1000);
 
       // Assert: プレイスタイルが DEFAULT 相当なら X は同一
       expect(targetWith.x).toBeCloseTo(targetWithout.x, 0);
@@ -88,15 +88,15 @@ describe('CpuAI Module', () => {
 
     it('lateralOscillation > 0 でターゲット X が時間によって変動する', () => {
       // Arrange
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       makePuckComingTowardCpu(game);
       const config = createConfig({
         playStyle: createPlayStyle({ lateralOscillation: 40, lateralPeriod: 2000 }),
       });
 
       // Act: sin の位相が異なる now 値で計算
-      const target1 = CpuAI.calculateTargetWithBehavior(game, config, 0);
-      const target2 = CpuAI.calculateTargetWithBehavior(game, config, 500);
+      const target1 = cpuAi.calculateTargetWithBehavior(game, config, 0);
+      const target2 = cpuAi.calculateTargetWithBehavior(game, config, 500);
 
       // Assert: 異なる時刻で X が異なる（sin(0)=0, sin(π/2)=1）
       expect(target1.x).not.toBeCloseTo(target2.x, 0);
@@ -104,13 +104,13 @@ describe('CpuAI Module', () => {
 
     it('lateralOscillation = 0 でターゲット X が安定している', () => {
       // Arrange
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       makePuckComingTowardCpu(game);
       const config = createConfig({ playStyle: createPlayStyle() });
 
       // Act
-      const target1 = CpuAI.calculateTargetWithBehavior(game, config, 0);
-      const target2 = CpuAI.calculateTargetWithBehavior(game, config, 500);
+      const target1 = cpuAi.calculateTargetWithBehavior(game, config, 0);
+      const target2 = cpuAi.calculateTargetWithBehavior(game, config, 500);
 
       // Assert: 揺さぶりなし → 同じ X
       expect(target1.x).toBe(target2.x);
@@ -118,14 +118,14 @@ describe('CpuAI Module', () => {
 
     it('aggressiveness = 0 でゴール近くに留まる（小さい Y）', () => {
       // Arrange
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       makePuckComingTowardCpu(game);
       const configDefensive = createConfig({
         playStyle: createPlayStyle({ aggressiveness: 0 }),
       });
 
       // Act
-      const target = CpuAI.calculateTargetWithBehavior(game, configDefensive, 1000);
+      const target = cpuAi.calculateTargetWithBehavior(game, configDefensive, 1000);
 
       // Assert: 守備的 → Y が小さい（ゴール近く）
       expect(target.y).toBeLessThan(200);
@@ -133,7 +133,7 @@ describe('CpuAI Module', () => {
 
     it('aggressiveness = 1 で前に出る（大きい Y）', () => {
       // Arrange
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       makePuckComingTowardCpu(game);
       const configAggressive = createConfig({
         playStyle: createPlayStyle({ aggressiveness: 1 }),
@@ -143,8 +143,8 @@ describe('CpuAI Module', () => {
       });
 
       // Act
-      const targetAggressive = CpuAI.calculateTargetWithBehavior(game, configAggressive, 1000);
-      const targetDefensive = CpuAI.calculateTargetWithBehavior(game, configDefensive, 1000);
+      const targetAggressive = cpuAi.calculateTargetWithBehavior(game, configAggressive, 1000);
+      const targetDefensive = cpuAi.calculateTargetWithBehavior(game, configDefensive, 1000);
 
       // Assert: 攻撃的 → 守備的より Y が大きい（前に出ている）
       expect(targetAggressive.y).toBeGreaterThan(targetDefensive.y);
@@ -152,7 +152,7 @@ describe('CpuAI Module', () => {
 
     it('adaptability > 0 でスコア差に応じて maxSpeed が増加する', () => {
       // Arrange
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       makePuckComingTowardCpu(game);
       const config = createConfig({
         maxSpeed: 4.0,
@@ -161,8 +161,8 @@ describe('CpuAI Module', () => {
       });
 
       // Act: scoreDiff = 3（CPU が 3 点負けている）
-      const resultWith = CpuAI.updateWithBehavior(game, config, 1000, CONSTANTS, 3);
-      const resultWithout = CpuAI.updateWithBehavior(game, config, 1000, CONSTANTS, 0);
+      const resultWith = cpuAi.updateWithBehavior(game, config, 1000, CONSTANTS, 3);
+      const resultWithout = cpuAi.updateWithBehavior(game, config, 1000, CONSTANTS, 0);
 
       // Assert: scoreDiff > 0 で速度が増加（上限まで動く距離が長くなる）
       // updateWithBehavior は速度を変えた設定で動作するため、速度ベクトルの大きさを比較
@@ -175,7 +175,7 @@ describe('CpuAI Module', () => {
 
     it('adaptability = 0 でスコア差に関係なく速度が変わらない', () => {
       // Arrange
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       makePuckComingTowardCpu(game);
       const config = createConfig({
         maxSpeed: 4.0,
@@ -183,8 +183,8 @@ describe('CpuAI Module', () => {
       });
 
       // Act
-      const resultWith = CpuAI.updateWithBehavior(game, config, 1000, CONSTANTS, 3);
-      const resultWithout = CpuAI.updateWithBehavior(game, config, 1000, CONSTANTS, 0);
+      const resultWith = cpuAi.updateWithBehavior(game, config, 1000, CONSTANTS, 3);
+      const resultWithout = cpuAi.updateWithBehavior(game, config, 1000, CONSTANTS, 0);
 
       // Assert: adaptability = 0 → 速度変化なし
       expect(resultWith).not.toBeNull();
@@ -196,7 +196,7 @@ describe('CpuAI Module', () => {
 
     it('scoreDiff = 0 で適応が発動しない', () => {
       // Arrange
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       makePuckComingTowardCpu(game);
       const config = createConfig({
         maxSpeed: 4.0,
@@ -204,8 +204,8 @@ describe('CpuAI Module', () => {
       });
 
       // Act
-      const resultZero = CpuAI.updateWithBehavior(game, config, 1000, CONSTANTS, 0);
-      const resultNoArg = CpuAI.updateWithBehavior(game, config, 1000, CONSTANTS);
+      const resultZero = cpuAi.updateWithBehavior(game, config, 1000, CONSTANTS, 0);
+      const resultNoArg = cpuAi.updateWithBehavior(game, config, 1000, CONSTANTS);
 
       // Assert: scoreDiff = 0 でも undefined でも同じ動作
       expect(resultZero).not.toBeNull();
@@ -267,7 +267,7 @@ describe('CpuAI Module', () => {
 
   describe('スタック検出', () => {
     it('移動量が極小だとcpuStuckTimerが記録される', () => {
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       game.cpu.x = 120;
       game.cpu.y = 90;
       game.cpu.vx = 0;
@@ -284,13 +284,13 @@ describe('CpuAI Module', () => {
       const config = createConfig({
         playStyle: createPlayStyle({ sidePreference: 0, aggressiveness: 0.5 }),
       });
-      const result = CpuAI.updateWithBehavior(game, config, 1000);
+      const result = cpuAi.updateWithBehavior(game, config, 1000);
       expect(result).not.toBeNull();
       expect(result!.cpuStuckTimer).toBe(1000);
     });
 
     it('2秒以上スタック後に中央にリセットされる', () => {
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       game.cpu.x = 120;
       game.cpu.y = 90;
       game.cpu.vx = 0;
@@ -307,7 +307,7 @@ describe('CpuAI Module', () => {
       const config = createConfig({
         playStyle: createPlayStyle({ sidePreference: 0, aggressiveness: 0.5 }),
       });
-      const result = CpuAI.updateWithBehavior(game, config, 3100);
+      const result = cpuAi.updateWithBehavior(game, config, 3100);
       expect(result).not.toBeNull();
       if (result) {
         expect(result.cpu.x).toBe(W / 2);
@@ -317,7 +317,7 @@ describe('CpuAI Module', () => {
     });
 
     it('移動中はスタックタイマーがリセットされる', () => {
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       game.cpu.x = 100;
       game.cpu.y = 80;
       game.cpu.vx = 0;
@@ -328,7 +328,7 @@ describe('CpuAI Module', () => {
       game.pucks[0].vy = -5;
       game.pucks[0].vx = 0;
 
-      const result = CpuAI.updateWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 2000);
+      const result = cpuAi.updateWithBehavior(game, AI_BEHAVIOR_PRESETS.normal, 2000);
       expect(result).not.toBeNull();
       expect(result!.cpuStuckTimer).toBe(0);
     });
@@ -339,7 +339,7 @@ describe('CpuAI Module', () => {
 
 describe('sidePreference', () => {
   it('sidePreference > 0 でターゲット X が右にオフセットされる', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
     game.pucks[0].x = W / 2;
@@ -352,14 +352,14 @@ describe('sidePreference', () => {
       playStyle: createPlayStyle({ sidePreference: 0 }),
     });
 
-    const targetRight = CpuAI.calculateTargetWithBehavior(game, configRight, 0);
-    const targetCenter = CpuAI.calculateTargetWithBehavior(game, configCenter, 0);
+    const targetRight = cpuAi.calculateTargetWithBehavior(game, configRight, 0);
+    const targetCenter = cpuAi.calculateTargetWithBehavior(game, configCenter, 0);
 
     expect(targetRight.x).toBeGreaterThan(targetCenter.x);
   });
 
   it('sidePreference < 0 でターゲット X が左にオフセットされる', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
     game.pucks[0].x = W / 2;
@@ -372,14 +372,14 @@ describe('sidePreference', () => {
       playStyle: createPlayStyle({ sidePreference: 0 }),
     });
 
-    const targetLeft = CpuAI.calculateTargetWithBehavior(game, configLeft, 0);
-    const targetCenter = CpuAI.calculateTargetWithBehavior(game, configCenter, 0);
+    const targetLeft = cpuAi.calculateTargetWithBehavior(game, configLeft, 0);
+    const targetCenter = cpuAi.calculateTargetWithBehavior(game, configCenter, 0);
 
     expect(targetLeft.x).toBeLessThan(targetCenter.x);
   });
 
   it('sidePreference = 0 ではオフセットなし', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
     game.pucks[0].x = W / 2;
@@ -389,14 +389,14 @@ describe('sidePreference', () => {
       playStyle: createPlayStyle({ sidePreference: 0 }),
     });
 
-    const target1 = CpuAI.calculateTargetWithBehavior(game, config, 0);
-    const target2 = CpuAI.calculateTargetWithBehavior(game, config, 0);
+    const target1 = cpuAi.calculateTargetWithBehavior(game, config, 0);
+    const target2 = cpuAi.calculateTargetWithBehavior(game, config, 0);
 
     expect(target1.x).toBe(target2.x);
   });
 
   it('sidePreference のオフセットがフィールド外に出ない', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
     game.pucks[0].x = W - 30;
@@ -406,7 +406,7 @@ describe('sidePreference', () => {
       playStyle: createPlayStyle({ sidePreference: 1.0 }),
     });
 
-    const target = CpuAI.calculateTargetWithBehavior(game, config, 0);
+    const target = cpuAi.calculateTargetWithBehavior(game, config, 0);
 
     expect(target.x).toBeLessThanOrEqual(W);
     expect(target.x).toBeGreaterThanOrEqual(0);
@@ -448,7 +448,7 @@ describe('defenseStyle', () => {
   const H = CONSTANTS.CANVAS.HEIGHT;
 
   it('center: パック相手陣地時にゴール中央付近に戻る', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     // パックが相手陣地（下半分）に移動中 → CPU にとっての相手陣地
     game.pucks[0].y = H * 0.75;
     game.pucks[0].vy = 3;
@@ -458,13 +458,13 @@ describe('defenseStyle', () => {
       playStyle: createPlayStyle({ defenseStyle: 'center', aggressiveness: 0.5 }),
     });
 
-    const target = CpuAI.calculateTargetWithBehavior(game, config, 0);
+    const target = cpuAi.calculateTargetWithBehavior(game, config, 0);
     // center: X はフィールド中央付近
     expect(Math.abs(target.x - W / 2)).toBeLessThan(100);
   });
 
   it('aggressive: パック相手陣地時に中盤付近に留まる', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = H * 0.75;
     game.pucks[0].vy = 3;
     game.pucks[0].x = 100;
@@ -473,13 +473,13 @@ describe('defenseStyle', () => {
       playStyle: createPlayStyle({ defenseStyle: 'aggressive', aggressiveness: 0.5 }),
     });
 
-    const target = CpuAI.calculateTargetWithBehavior(game, config, 0);
+    const target = cpuAi.calculateTargetWithBehavior(game, config, 0);
     // aggressive: Y が center よりも前方（H/2 に近い）にいる
     expect(target.y).toBeGreaterThan(60);
   });
 
   it('パック自陣時は defenseStyle ではなく aggressiveness が優先（#6）', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     // パックが CPU 陣地（上半分）に向かっている
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
@@ -492,23 +492,23 @@ describe('defenseStyle', () => {
       playStyle: createPlayStyle({ defenseStyle: 'aggressive', aggressiveness: 0.7 }),
     });
 
-    const targetCenter = CpuAI.calculateTargetWithBehavior(game, configCenter, 0);
-    const targetAggressive = CpuAI.calculateTargetWithBehavior(game, configAggressive, 0);
+    const targetCenter = cpuAi.calculateTargetWithBehavior(game, configCenter, 0);
+    const targetAggressive = cpuAi.calculateTargetWithBehavior(game, configAggressive, 0);
 
     // パック自陣時は aggressiveness が同じなので、defenseStyle の違いは影響しない
     expect(targetCenter.y).toBe(targetAggressive.y);
   });
 });
 
-describe('CpuAI.updateWithBehavior', () => {
+describe('cpuAi.updateWithBehavior', () => {
   it('AiBehaviorConfig を渡して CPU を更新できる', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
     game.pucks[0].x = 200;
 
     const config = AI_BEHAVIOR_PRESETS.normal;
-    const result = CpuAI.updateWithBehavior(game, config, 1000);
+    const result = cpuAi.updateWithBehavior(game, config, 1000);
 
     expect(result).not.toBeNull();
     expect(result?.cpu).toBeDefined();
@@ -518,7 +518,7 @@ describe('CpuAI.updateWithBehavior', () => {
     // skipRate による非決定的な null 返却を防ぐためモック
     const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0.99);
 
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
     game.pucks[0].x = 300;
@@ -526,7 +526,7 @@ describe('CpuAI.updateWithBehavior', () => {
     game.cpu.y = 80;
 
     const balance = getStoryStageBalance('1-1');
-    const result = CpuAI.updateWithBehavior(game, balance.ai, 1000);
+    const result = cpuAi.updateWithBehavior(game, balance.ai, 1000);
 
     expect(result).not.toBeNull();
     if (result) {
@@ -539,18 +539,18 @@ describe('CpuAI.updateWithBehavior', () => {
   });
 
   it('スキップ率が高い設定では null を返すことがある', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     const highSkipConfig: AiBehaviorConfig = {
       ...AI_BEHAVIOR_PRESETS.easy,
       skipRate: 1.0, // 100% スキップ
     };
 
-    const result = CpuAI.updateWithBehavior(game, highSkipConfig, 1000);
+    const result = cpuAi.updateWithBehavior(game, highSkipConfig, 1000);
     expect(result).toBeNull();
   });
 
   it('壁バウンス予測が有効な設定で予測が正確', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     // パックが壁に向かって斜めに進む
     game.pucks[0].x = 400;
     game.pucks[0].y = 300;
@@ -568,10 +568,10 @@ describe('CpuAI.updateWithBehavior', () => {
       predictionFactor: 12,
     };
 
-    const targetWithBounce = CpuAI.calculateTargetWithBehavior(
+    const targetWithBounce = cpuAi.calculateTargetWithBehavior(
       game, withBounce, 1000
     );
-    const _targetWithoutBounce = CpuAI.calculateTargetWithBehavior(
+    const _targetWithoutBounce = cpuAi.calculateTargetWithBehavior(
       game, withoutBounce, 1000
     );
 
@@ -581,7 +581,7 @@ describe('CpuAI.updateWithBehavior', () => {
   });
 
   it('centerWeight が高い設定ではターゲットが中央に寄る', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].x = 50;
     game.pucks[0].y = 300;
     game.pucks[0].vy = -3;
@@ -597,8 +597,8 @@ describe('CpuAI.updateWithBehavior', () => {
       centerWeight: 0,
     };
 
-    const targetHigh = CpuAI.calculateTargetWithBehavior(game, highCenter, 1000);
-    const targetLow = CpuAI.calculateTargetWithBehavior(game, lowCenter, 1000);
+    const targetHigh = cpuAi.calculateTargetWithBehavior(game, highCenter, 1000);
+    const targetLow = cpuAi.calculateTargetWithBehavior(game, lowCenter, 1000);
 
     // 高 centerWeight はターゲットが中央寄り
     const distFromCenterHigh = Math.abs(targetHigh.x - W / 2);
@@ -612,11 +612,11 @@ describe('難易度・ステージごとの AI', () => {
     const difficulties: Difficulty[] = ['easy', 'normal', 'hard'];
 
     for (const diff of difficulties) {
-      const game = EntityFactory.createGameState();
+      const game = entityFactory.createGameState();
       game.pucks[0].y = 200;
       game.pucks[0].vy = -5;
 
-      const target = CpuAI.calculateTargetWithBehavior(game, AI_BEHAVIOR_PRESETS[diff], 1000);
+      const target = cpuAi.calculateTargetWithBehavior(game, AI_BEHAVIOR_PRESETS[diff], 1000);
       expect(target).toBeDefined();
       expect(target.x).toBeDefined();
       expect(target.y).toBeDefined();
@@ -624,7 +624,7 @@ describe('難易度・ステージごとの AI', () => {
   });
 
   it('CPU の移動速度が遅い', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
     game.pucks[0].x = 300;
@@ -632,7 +632,7 @@ describe('難易度・ステージごとの AI', () => {
     game.cpu.y = 80;
 
     const balance = getStoryStageBalance('1-1');
-    const result = CpuAI.updateWithBehavior(game, balance.ai, 1000);
+    const result = cpuAi.updateWithBehavior(game, balance.ai, 1000);
 
     if (result) {
       const speed = Math.sqrt(result.cpu.vx ** 2 + result.cpu.vy ** 2);
@@ -642,24 +642,24 @@ describe('難易度・ステージごとの AI', () => {
 
   it('カスタム定数でゲームループが動作する', () => {
     const consts = createStageConstants('1-1');
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].y = 200;
     game.pucks[0].vy = -5;
 
     const balance = getStoryStageBalance('1-1');
-    const result = CpuAI.updateWithBehavior(game, balance.ai, 1000, consts);
+    const result = cpuAi.updateWithBehavior(game, balance.ai, 1000, consts);
     expect(result).toBeDefined();
   });
 
   it('CPU が壁バウンス予測を使用する', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     game.pucks[0].x = 400;
     game.pucks[0].y = 300;
     game.pucks[0].vx = 5;
     game.pucks[0].vy = -8;
 
     const balance = getStoryStageBalance('1-3');
-    const target = CpuAI.calculateTargetWithBehavior(game, balance.ai, 1000);
+    const target = cpuAi.calculateTargetWithBehavior(game, balance.ai, 1000);
 
     // 壁バウンス予測でフィールド内に収まる
     expect(target.x).toBeGreaterThanOrEqual(20);

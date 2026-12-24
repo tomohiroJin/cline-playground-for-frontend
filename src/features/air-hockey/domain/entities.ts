@@ -124,7 +124,7 @@ export function resolveMalletMalletOverlaps(
   }
 }
 
-export const EntityFactory = {
+export const entityFactory = {
   createMallet: (x: number, y: number): Mallet => ({ x, y, vx: 0, vy: 0 }),
   createPuck: (x: number, y: number, vx = 0, vy = 1.5): Puck => ({
     x,
@@ -173,11 +173,11 @@ export const EntityFactory = {
     const cpuY = is2v2 ? 120 : 70;
 
     return {
-      player: EntityFactory.createMallet(playerX, playerY),
-      cpu: EntityFactory.createMallet(cpuX, cpuY),
-      ally: is2v2 ? EntityFactory.createMallet(W * 3 / 4, H - 120) : undefined,
-      enemy: is2v2 ? EntityFactory.createMallet(W * 3 / 4, 120) : undefined,
-      pucks: [EntityFactory.createPuck(W / 2, H / 2, randomRange(-0.5, 0.5), Math.random() > 0.5 ? 1.5 : -1.5)],
+      player: entityFactory.createMallet(playerX, playerY),
+      cpu: entityFactory.createMallet(cpuX, cpuY),
+      ally: is2v2 ? entityFactory.createMallet(W * 3 / 4, H - 120) : undefined,
+      enemy: is2v2 ? entityFactory.createMallet(W * 3 / 4, 120) : undefined,
+      pucks: [entityFactory.createPuck(W / 2, H / 2, randomRange(-0.5, 0.5), Math.random() > 0.5 ? 1.5 : -1.5)],
       items: [],
       effects: {
         player: defaultEffect(),
@@ -192,7 +192,7 @@ export const EntityFactory = {
       cpuStuckTimer: 0,
       fever: { active: false, lastGoalTime: Date.now(), extraPucks: 0 },
       particles: [],
-      obstacleStates: EntityFactory.createObstacleStates(field),
+      obstacleStates: entityFactory.createObstacleStates(field),
       combo: { count: 0, lastScorer: undefined },
     };
   },

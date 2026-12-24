@@ -10,8 +10,8 @@ import type { MatchStats, GamePhase, GameState } from '../../domain/types';
 import type { SoundSystem } from '../../domain/types';
 import { FIELDS, ITEMS } from '../../domain/config';
 import { CONSTANTS } from '../../domain/constants';
-import { EntityFactory } from '../../domain/entities';
-import { Renderer } from '../renderer/renderer';
+import { entityFactory } from '../../domain/entities';
+import { renderer } from '../renderer/renderer';
 
 // Canvas モック
 HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
@@ -36,7 +36,7 @@ HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
 
 // Renderer モック（Canvas 描画を抑制）
 jest.mock('../renderer/renderer', () => ({
-  Renderer: {
+  renderer: {
     clear: jest.fn(),
     drawField: jest.fn(),
     drawMallet: jest.fn(),
@@ -224,7 +224,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
     ) => {
       const sound = createMockSound();
       const callbacks = createMockCallbacks();
-      const game = EntityFactory.createGameState(CONSTANTS, field);
+      const game = entityFactory.createGameState(CONSTANTS, field);
       const refs: GameLoopRefs = {
         ...createMockRefs(),
         gameRef: { current: game },
@@ -251,9 +251,9 @@ describe('useGameLoop（プレゼンテーション層）', () => {
     };
 
     /** 上（CPU 側）のゴールへ入る直前のパック */
-    const puckAtTopGoal = () => EntityFactory.createPuck(W / 2, 8, 0, -5);
+    const puckAtTopGoal = () => entityFactory.createPuck(W / 2, 8, 0, -5);
     /** 下（プレイヤー側）のゴールへ入る直前のパック */
-    const puckAtBottomGoal = () => EntityFactory.createPuck(W / 2, H - 8, 0, 5);
+    const puckAtBottomGoal = () => entityFactory.createPuck(W / 2, H - 8, 0, 5);
 
     beforeEach(() => {
       jest.useFakeTimers({
@@ -275,7 +275,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         m.frame();
         m.frame(1000);
         m.frame(1000);
-        expect(jest.mocked(Renderer.drawCountdown).mock.calls.map(c => c[1])).toEqual([3, 2, 1]);
+        expect(jest.mocked(renderer.drawCountdown).mock.calls.map(c => c[1])).toEqual([3, 2, 1]);
         expect(m.sound.countdown).toHaveBeenCalledTimes(3);
         expect(m.sound.go).not.toHaveBeenCalled();
 
@@ -295,7 +295,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         const { x, y } = m.game.pucks[0];
         m.frame(16);
         expect(m.game.pucks[0]).toMatchObject({ x, y });
-        expect(Renderer.drawPauseOverlay).toHaveBeenCalled();
+        expect(renderer.drawPauseOverlay).toHaveBeenCalled();
       });
     });
 
@@ -405,7 +405,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
       const shoot = (cpuScore: number) => startMatch({
         config: { winScore: 7 },
         prepare: (g, refs) => {
-          g.pucks = [EntityFactory.createPuck(edgeX, H - 8, 0, 5)];
+          g.pucks = [entityFactory.createPuck(edgeX, H - 8, 0, 5)];
           refs.scoreRef.current = { p: 0, c: cpuScore };
         },
       });
@@ -426,7 +426,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         const m = shoot(3);
         m.frame(16);
         const scaleOf = (mallet: unknown) =>
-          jest.mocked(Renderer.drawMallet).mock.calls.find(c => c[1] === mallet)?.[5];
+          jest.mocked(renderer.drawMallet).mock.calls.find(c => c[1] === mallet)?.[5];
         expect(scaleOf(m.game.player)).toBeCloseTo(1.1);
         expect(scaleOf(m.game.cpu)).toBe(1);
       });
@@ -435,7 +435,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
     describe('壁とマレット', () => {
       it('ゴール前で打ち返すとセーブに数え、最高速度を記録する', () => {
         const m = startMatch({
-          prepare: g => { g.pucks = [EntityFactory.createPuck(g.player.x - 65, g.player.y, 5, 0)]; },
+          prepare: g => { g.pucks = [entityFactory.createPuck(g.player.x - 65, g.player.y, 5, 0)]; },
         });
         m.frame(16);
         expect(m.refs.statsRef.current).toMatchObject({ playerHits: 1, playerSaves: 1, cpuHits: 0, cpuSaves: 0 });
@@ -443,7 +443,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
       });
 
       it('壁に当たると音が鳴って跳ね返る', () => {
-        const m = startMatch({ prepare: g => { g.pucks = [EntityFactory.createPuck(27, 500, -5, 0)]; } });
+        const m = startMatch({ prepare: g => { g.pucks = [entityFactory.createPuck(27, 500, -5, 0)]; } });
         m.frame(16);
         expect(m.sound.wall).toHaveBeenCalledTimes(1);
         expect(m.game.pucks[0].vx).toBeGreaterThan(0);
@@ -451,7 +451,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
 
       it('マレットに当たると打撃音が鳴り、打った数を数える', () => {
         const m = startMatch({
-          prepare: g => { g.pucks = [EntityFactory.createPuck(g.player.x, g.player.y - 65, 0, 5)]; },
+          prepare: g => { g.pucks = [entityFactory.createPuck(g.player.x, g.player.y - 65, 0, 5)]; },
         });
         m.frame(16);
         expect(m.sound.hit).toHaveBeenCalledTimes(1);
@@ -465,7 +465,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         config: { reducedMotion },
         prepare: g => {
           g.player.vy = -10;
-          g.pucks = [EntityFactory.createPuck(g.player.x, g.player.y - 65, 0, 5)];
+          g.pucks = [entityFactory.createPuck(g.player.x, g.player.y - 65, 0, 5)];
         },
       });
 
@@ -497,7 +497,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         field: fieldOf('bastion'),
         prepare: g => {
           g.obstacleStates[3].hp = hp;
-          g.pucks = [EntityFactory.createPuck(300, 600, 0, -5)];
+          g.pucks = [entityFactory.createPuck(300, 600, 0, -5)];
         },
       });
 
@@ -513,7 +513,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         m.frame(16);
         expect(m.game.obstacleStates[3]).toMatchObject({ hp: 0, destroyed: true });
         expect(m.game.particles).toHaveLength(12);
-        m.game.pucks = [EntityFactory.createPuck(100, 700, 0, 2)];
+        m.game.pucks = [entityFactory.createPuck(100, 700, 0, 2)];
         m.frame(4999);
         expect(m.game.obstacleStates[3].destroyed).toBe(true);
         m.frame(1);
@@ -529,7 +529,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         const m = startMatch({
           prepare: g => {
             const shield = ITEMS.find(i => i.id === 'shield')!;
-            g.items = [{ ...EntityFactory.createItem(shield, true), x: W / 2, y, vx: 0, vy }];
+            g.items = [{ ...entityFactory.createItem(shield, true), x: W / 2, y, vx: 0, vy }];
           },
         });
         m.frame(16);

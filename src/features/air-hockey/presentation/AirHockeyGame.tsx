@@ -13,7 +13,7 @@
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import { EntityFactory } from '../domain/entities';
+import { entityFactory } from '../domain/entities';
 import { getExitConfirmMessage } from '../domain/exit-confirm';
 import { CONSTANTS } from '../domain/constants';
 import { FIELDS, PAIR_MATCH_GOAL_SIZES } from '../domain/config';
@@ -91,7 +91,7 @@ const AirHockeyGame: React.FC = () => {
   const phaseRef = useRef<GamePhase>('countdown');
   const countdownStartRef = useRef(0);
   const shakeRef = useRef<ShakeState | null>(null);
-  const statsRef = useRef<MatchStats>(EntityFactory.createMatchStats());
+  const statsRef = useRef<MatchStats>(entityFactory.createMatchStats());
   const matchStartRef = useRef(0);
   const player2KeysRef = useRef(createKeyboardState());
   const playerTargetRef = useRef<import('./hooks/use-input').PlayerTargetPosition>(null);
@@ -136,7 +136,7 @@ const AirHockeyGame: React.FC = () => {
     if (is2v2 && pairGoalSize) {
       mode.setField(activeField);
     }
-    gameRef.current = EntityFactory.createGameState(CONSTANTS, activeField, is2v2);
+    gameRef.current = entityFactory.createGameState(CONSTANTS, activeField, is2v2);
     scoreRef.current = { p: 0, c: 0 };
     setScores({ p: 0, c: 0 });
     setWinner(null);
@@ -145,7 +145,7 @@ const AirHockeyGame: React.FC = () => {
     lastInputRef.current = Date.now();
     phaseRef.current = 'countdown';
     countdownStartRef.current = Date.now();
-    statsRef.current = EntityFactory.createMatchStats();
+    statsRef.current = entityFactory.createMatchStats();
     matchStartRef.current = Date.now();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mode全体を依存に入れるとゲーム開始時に不要な再レンダリングが発生するため、必要な値のみ指定。ui.setShowHelp は useState の setter で安定参照のため省略可
   }, [mode.field, mode.gameMode, mode.setField, navigateWithTransition]);

@@ -1,68 +1,68 @@
 /**
  * Air Hockey - エンティティ生成のテスト
  */
-import { EntityFactory, resolveMalletPuckOverlap } from './entities';
+import { entityFactory, resolveMalletPuckOverlap } from './entities';
 import { CONSTANTS } from './constants';
 import { GameState } from './types';
 
 /** テスト用のゲーム状態を生成 */
 const createTestGameState = (overrides: Partial<GameState> = {}): GameState => ({
-  ...EntityFactory.createGameState(),
+  ...entityFactory.createGameState(),
   ...overrides,
 });
 
 const { WIDTH: W, HEIGHT: H } = CONSTANTS.CANVAS;
 
 describe('Air Hockey - エンティティ生成', () => {
-  // ── EntityFactory.createMallet ───────────────────────
+  // ── entityFactory.createMallet ───────────────────────
 
-  describe('EntityFactory.createMallet - マレット生成', () => {
+  describe('entityFactory.createMallet - マレット生成', () => {
     it('指定座標に生成される', () => {
-      const mallet = EntityFactory.createMallet(100, 200);
+      const mallet = entityFactory.createMallet(100, 200);
       expect(mallet.x).toBe(100);
       expect(mallet.y).toBe(200);
     });
 
     it('初期速度は0', () => {
-      const mallet = EntityFactory.createMallet(100, 200);
+      const mallet = entityFactory.createMallet(100, 200);
       expect(mallet.vx).toBe(0);
       expect(mallet.vy).toBe(0);
     });
   });
 
-  // ── EntityFactory.createPuck ─────────────────────────
+  // ── entityFactory.createPuck ─────────────────────────
 
-  describe('EntityFactory.createPuck - パック生成', () => {
+  describe('entityFactory.createPuck - パック生成', () => {
     it('指定座標に生成される', () => {
-      const puck = EntityFactory.createPuck(150, 300);
+      const puck = entityFactory.createPuck(150, 300);
       expect(puck.x).toBe(150);
       expect(puck.y).toBe(300);
     });
 
     it('デフォルト初期速度 vy=1.5 で生成される', () => {
-      const puck = EntityFactory.createPuck(150, 300);
+      const puck = entityFactory.createPuck(150, 300);
       expect(puck.vx).toBe(0);
       expect(puck.vy).toBe(1.5);
     });
 
     it('カスタム速度で生成できる', () => {
-      const puck = EntityFactory.createPuck(150, 300, 2, -3);
+      const puck = entityFactory.createPuck(150, 300, 2, -3);
       expect(puck.vx).toBe(2);
       expect(puck.vy).toBe(-3);
     });
 
     it('パックは初期状態で可視', () => {
-      const puck = EntityFactory.createPuck(150, 300);
+      const puck = entityFactory.createPuck(150, 300);
       expect(puck.visible).toBe(true);
       expect(puck.invisibleCount).toBe(0);
     });
   });
 
-  // ── EntityFactory.createGameState ────────────────────
+  // ── entityFactory.createGameState ────────────────────
 
-  describe('EntityFactory.createGameState - ゲーム状態初期化', () => {
+  describe('entityFactory.createGameState - ゲーム状態初期化', () => {
     it('プレイヤーとCPUのマレットが正しく配置される', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.player.x).toBe(W / 2);
       expect(state.player.y).toBe(H - 70);
       expect(state.cpu.x).toBe(W / 2);
@@ -70,17 +70,17 @@ describe('Air Hockey - エンティティ生成', () => {
     });
 
     it('パックが1つ生成される', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.pucks).toHaveLength(1);
     });
 
     it('初期アイテムは空', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.items).toEqual([]);
     });
 
     it('初期エフェクトがリセットされている', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.effects.player.speed).toBeNull();
       expect(state.effects.player.invisible).toBe(0);
       expect(state.effects.cpu.speed).toBeNull();
@@ -88,30 +88,30 @@ describe('Air Hockey - エンティティ生成', () => {
     });
 
     it('ゴールエフェクトとフラッシュがnull', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.goalEffect).toBeNull();
       expect(state.flash).toBeNull();
     });
 
     it('cpuStuckTimerが0で初期化される', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.cpuStuckTimer).toBe(0);
     });
 
     it('フィーバー状態が初期化されている', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.fever.active).toBe(false);
       expect(state.fever.extraPucks).toBe(0);
       expect(state.fever.lastGoalTime).toBeGreaterThan(0);
     });
 
     it('パーティクル配列が空で初期化されている', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.particles).toEqual([]);
     });
 
     it('field未指定時はobstacleStatesが空配列', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.obstacleStates).toEqual([]);
     });
 
@@ -128,7 +128,7 @@ describe('Air Hockey - エンティティ生成', () => {
           { x: 200, y: 300, r: 20 },
         ],
       };
-      const state = EntityFactory.createGameState(CONSTANTS, field);
+      const state = entityFactory.createGameState(CONSTANTS, field);
       expect(state.obstacleStates).toHaveLength(2);
       expect(state.obstacleStates[0]).toEqual({ hp: 3, maxHp: 3, destroyed: false, destroyedAt: 0 });
       expect(state.obstacleStates[1]).toEqual({ hp: 3, maxHp: 3, destroyed: false, destroyedAt: 0 });
@@ -142,12 +142,12 @@ describe('Air Hockey - エンティティ生成', () => {
         color: '#fff',
         obstacles: [{ x: 100, y: 200, r: 15 }],
       };
-      const state = EntityFactory.createGameState(CONSTANTS, field);
+      const state = entityFactory.createGameState(CONSTANTS, field);
       expect(state.obstacleStates).toEqual([]);
     });
 
     it('固定解像度でマレットが中央・上下に配置される', () => {
-      const state = EntityFactory.createGameState();
+      const state = entityFactory.createGameState();
       expect(state.player.x).toBe(W / 2);
       expect(state.player.y).toBe(H - 70);
       expect(state.cpu.x).toBe(W / 2);
@@ -164,7 +164,7 @@ describe('resolveMalletPuckOverlap', () => {
   it('重なっている場合にパックをマレット移動方向に押し出し速度を与える', () => {
     // マレットが右に動いてパックと重なった
     const mallet = { x: 100, y: 100, vx: 20, vy: 0 };
-    const puck = EntityFactory.createPuck(110, 100, 0, 0);
+    const puck = entityFactory.createPuck(110, 100, 0, 0);
 
     resolveMalletPuckOverlap(mallet, [puck], MR, PR, MAX_POWER);
 
@@ -176,7 +176,7 @@ describe('resolveMalletPuckOverlap', () => {
 
   it('重なっていない場合はパックを変更しない', () => {
     const mallet = { x: 100, y: 100, vx: 0, vy: 0 };
-    const puck = EntityFactory.createPuck(200, 200, 0, 0);
+    const puck = entityFactory.createPuck(200, 200, 0, 0);
 
     resolveMalletPuckOverlap(mallet, [puck], MR, PR, MAX_POWER);
 
@@ -186,7 +186,7 @@ describe('resolveMalletPuckOverlap', () => {
 
   it('完全重複でもマレット速度があればパックを移動方向に押し出す', () => {
     const mallet = { x: 100, y: 100, vx: 0, vy: -10 };
-    const puck = EntityFactory.createPuck(100, 100, 0, 0);
+    const puck = entityFactory.createPuck(100, 100, 0, 0);
 
     resolveMalletPuckOverlap(mallet, [puck], MR, PR, MAX_POWER);
 
@@ -198,7 +198,7 @@ describe('resolveMalletPuckOverlap', () => {
   it('マレットがパックを飛び越えた深い食い込みでも正しくパックが弾かれる', () => {
     // マレットが上に大きく動き、パックの上を通過した（深い食い込み）
     const mallet = { x: 300, y: 565, vx: 0, vy: -35 };
-    const puck = EntityFactory.createPuck(300, 570, 0, 0);
+    const puck = entityFactory.createPuck(300, 570, 0, 0);
     // 幾何学的法線はマレット→パック=下向き（ny=+1）だが、マレットは上に動いている
 
     resolveMalletPuckOverlap(mallet, [puck], MR, PR, MAX_POWER);
@@ -210,7 +210,7 @@ describe('resolveMalletPuckOverlap', () => {
 
   it('パックの速度が maxPower を超えない', () => {
     const mallet = { x: 100, y: 100, vx: 100, vy: 100 };
-    const puck = EntityFactory.createPuck(110, 100, 0, 0);
+    const puck = entityFactory.createPuck(110, 100, 0, 0);
 
     resolveMalletPuckOverlap(mallet, [puck], MR, PR, MAX_POWER);
 
@@ -229,7 +229,7 @@ describe('コンボと試合統計の初期値', () => {
   });
 
   it('初期 MatchStats が createMatchStats で生成できる', () => {
-    const stats = EntityFactory.createMatchStats();
+    const stats = entityFactory.createMatchStats();
     expect(stats.playerHits).toBe(0);
     expect(stats.cpuHits).toBe(0);
     expect(stats.maxPuckSpeed).toBe(0);
@@ -239,27 +239,27 @@ describe('コンボと試合統計の初期値', () => {
 
 describe('GameState の ally/enemy マレット', () => {
   it('2v2 用 GameState に ally マレットが存在する', () => {
-    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    const state = entityFactory.createGameState(CONSTANTS, undefined, true);
     expect(state.ally).toBeDefined();
     expect(state.ally!.x).toBeGreaterThan(0);
     expect(state.ally!.y).toBeGreaterThan(0);
   });
 
   it('2v2 用 GameState に enemy マレットが存在する', () => {
-    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    const state = entityFactory.createGameState(CONSTANTS, undefined, true);
     expect(state.enemy).toBeDefined();
     expect(state.enemy!.x).toBeGreaterThan(0);
     expect(state.enemy!.y).toBeGreaterThan(0);
   });
 
   it('通常モードでは ally/enemy は undefined', () => {
-    const state = EntityFactory.createGameState(CONSTANTS);
+    const state = entityFactory.createGameState(CONSTANTS);
     expect(state.ally).toBeUndefined();
     expect(state.enemy).toBeUndefined();
   });
 
   it('2v2 用 GameEffects に ally/enemy の EffectState が存在する', () => {
-    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    const state = entityFactory.createGameState(CONSTANTS, undefined, true);
     expect(state.effects.ally).toBeDefined();
     expect(state.effects.ally!.shield).toBe(false);
     expect(state.effects.enemy).toBeDefined();
@@ -267,7 +267,7 @@ describe('GameState の ally/enemy マレット', () => {
   });
 
   it('通常モードでは effects の ally/enemy は undefined', () => {
-    const state = EntityFactory.createGameState(CONSTANTS);
+    const state = entityFactory.createGameState(CONSTANTS);
     expect(state.effects.ally).toBeUndefined();
     expect(state.effects.enemy).toBeUndefined();
   });
@@ -275,31 +275,31 @@ describe('GameState の ally/enemy マレット', () => {
 
 describe('4マレット初期化', () => {
   it('2v2 時の ally 初期位置は右下エリア (3W/4, H-120)', () => {
-    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    const state = entityFactory.createGameState(CONSTANTS, undefined, true);
     expect(state.ally!.x).toBe(W * 3 / 4);
     expect(state.ally!.y).toBe(H - 120);
   });
 
   it('2v2 時の enemy 初期位置は右上エリア (3W/4, 120)', () => {
-    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    const state = entityFactory.createGameState(CONSTANTS, undefined, true);
     expect(state.enemy!.x).toBe(W * 3 / 4);
     expect(state.enemy!.y).toBe(120);
   });
 
   it('2v2 時の player 初期位置は左下 (W/4, H-120)', () => {
-    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    const state = entityFactory.createGameState(CONSTANTS, undefined, true);
     expect(state.player.x).toBe(W / 4);
     expect(state.player.y).toBe(H - 120);
   });
 
   it('2v2 時の cpu 初期位置は左上 (W/4, 120)', () => {
-    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    const state = entityFactory.createGameState(CONSTANTS, undefined, true);
     expect(state.cpu.x).toBe(W / 4);
     expect(state.cpu.y).toBe(120);
   });
 
   it('通常モードでは既存の初期位置が維持される', () => {
-    const state = EntityFactory.createGameState(CONSTANTS);
+    const state = entityFactory.createGameState(CONSTANTS);
     expect(state.player.x).toBe(W / 2);
     expect(state.player.y).toBe(H - 70);
     expect(state.cpu.x).toBe(W / 2);
@@ -307,7 +307,7 @@ describe('4マレット初期化', () => {
   });
 
   it('ally/enemy の初期速度は0', () => {
-    const state = EntityFactory.createGameState(CONSTANTS, undefined, true);
+    const state = entityFactory.createGameState(CONSTANTS, undefined, true);
     expect(state.ally!.vx).toBe(0);
     expect(state.ally!.vy).toBe(0);
     expect(state.enemy!.vx).toBe(0);

@@ -1,4 +1,4 @@
-import { EntityFactory } from './entities';
+import { entityFactory } from './entities';
 import { MatchStats } from './types';
 import { ACHIEVEMENTS, checkAchievements, AchievementCheckContext } from './achievements';
 
@@ -31,7 +31,7 @@ describe('実績判定', () => {
     scores: { p: 3, c: 0 },
     difficulty: 'normal',
     fieldId: 'classic',
-    stats: EntityFactory.createMatchStats(),
+    stats: entityFactory.createMatchStats(),
     winStreak: 0,
     maxScoreDiff: 0,
     fieldsWon: [],
@@ -107,7 +107,7 @@ describe('実績判定', () => {
   });
 
   it('スピードデーモン: パック速度 15 以上で解除', () => {
-    const stats: MatchStats = { ...EntityFactory.createMatchStats(), maxPuckSpeed: 15 };
+    const stats: MatchStats = { ...entityFactory.createMatchStats(), maxPuckSpeed: 15 };
     const ctx: AchievementCheckContext = { ...baseContext, stats };
     const unlocked = checkAchievements(ctx, []);
     expect(unlocked.map(a => a.id)).toContain('speed_demon');

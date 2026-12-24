@@ -34,7 +34,7 @@ export const quickReject = (
   return dx * dx + dy * dy > maxDist * maxDist;
 };
 
-export const Physics = {
+export const physics = {
   detectCollision(ax: number, ay: number, ar: number, bx: number, by: number, br: number) {
     const dx = ax - bx,
       dy = ay - by;

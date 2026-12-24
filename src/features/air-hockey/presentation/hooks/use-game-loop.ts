@@ -7,17 +7,17 @@
  * requestAnimationFrame の管理と React state の同期を担当する。
  */
 import React, { useEffect } from 'react';
-import { Physics, quickReject } from '../../domain/physics';
-import { CpuAI } from '../../domain/ai';
+import { physics, quickReject } from '../../domain/physics';
+import { cpuAi } from '../../domain/ai';
 import { readGamepad, applyNonLinearCurve, GAMEPAD_MOVE_SPEED, GAMEPAD_INDEX } from '../../infrastructure/device/gamepad';
 import { AI_BEHAVIOR_PRESETS, buildFreeBattleAiConfig, buildAllyAiConfig, type AiBehaviorConfig } from '../../domain/story-balance';
-import { EntityFactory, moveMalletTo, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from '../../domain/entities';
+import { entityFactory, moveMalletTo, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from '../../domain/entities';
 import { getAllMallets, updateExtraMalletAI } from '../../domain/pair-match-logic';
 import { applyItemEffect } from '../../domain/items';
 import { CONSTANTS, DEFAULT_PLAYER_MALLET_COLOR, DEFAULT_CPU_MALLET_COLOR, getPlayerZone, type GameConstants } from '../../domain/constants';
 import { ITEMS } from '../../domain/config';
 import { magnitude, randomRange, clamp } from '../../../../shared/utils/math-utils';
-import { Renderer } from '../renderer/renderer';
+import { renderer } from '../renderer/renderer';
 import { PerfProbe } from '../../infrastructure/device/perf-probe';
 import { CANVAS_FONTS } from '../renderer/canvas-fonts';
 import type {
@@ -303,12 +303,12 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         // 衝突判定の早期リターン（S7-3a）
         if (quickReject(obj, mallet, radius + effectiveMR + QUICK_REJECT_MARGIN)) continue;
 
-        const col = Physics.detectCollision(obj.x, obj.y, radius, mallet.x, mallet.y, effectiveMR);
+        const col = physics.detectCollision(obj.x, obj.y, radius, mallet.x, mallet.y, effectiveMR);
         if (col) {
           const speed = magnitude(mallet.vx, mallet.vy);
           const power = Math.min(consts.PHYSICS.MAX_POWER, 5 + speed * 1.2);
 
-          obj = Physics.resolveCollision(obj, col, power, mallet.vx, mallet.vy, 0.4);
+          obj = physics.resolveCollision(obj, col, power, mallet.vx, mallet.vy, 0.4);
 
           if (isPuck && isPlayer && effectState.invisible > 0) {
             (obj as Puck).visible = false;
@@ -380,9 +380,9 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         const hpRatio = obState ? obState.hp / obState.maxHp : 1;
         const effectiveR = ob.r * (0.5 + 0.5 * hpRatio);
 
-        const col = Physics.detectCollision(obj.x, obj.y, radius, ob.x, ob.y, effectiveR);
+        const col = physics.detectCollision(obj.x, obj.y, radius, ob.x, ob.y, effectiveR);
         if (col) {
-          obj = Physics.reflectOffSurface(obj, col);
+          obj = physics.reflectOffSurface(obj, col);
           sound.wall();
 
           if (isPuck && obState) {
@@ -441,10 +441,10 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         scaleFn?: (side: 'player' | 'cpu' | 'ally' | 'enemy') => number
       ): void => {
         const s = (side: 'player' | 'cpu' | 'ally' | 'enemy') => scaleFn ? scaleFn(side) : undefined;
-        Renderer.drawMallet(ctx, game.cpu, cColor, false, consts, s('cpu'));
-        if (game.enemy) Renderer.drawMallet(ctx, game.enemy, cColor, false, consts, s('enemy'));
-        if (game.ally) Renderer.drawMallet(ctx, game.ally, pColor, game.effects.ally?.invisible ? game.effects.ally.invisible > 0 : false, consts, s('ally'));
-        Renderer.drawMallet(ctx, game.player, pColor, game.effects.player.invisible > 0, consts, s('player'));
+        renderer.drawMallet(ctx, game.cpu, cColor, false, consts, s('cpu'));
+        if (game.enemy) renderer.drawMallet(ctx, game.enemy, cColor, false, consts, s('enemy'));
+        if (game.ally) renderer.drawMallet(ctx, game.ally, pColor, game.effects.ally?.invisible ? game.effects.ally.invisible > 0 : false, consts, s('ally'));
+        renderer.drawMallet(ctx, game.player, pColor, game.effects.player.invisible > 0, consts, s('player'));
       };
 
       const now = Date.now();
@@ -456,20 +456,20 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
       if (phaseRef.current === 'countdown') {
         const elapsed = now - countdownStartRef.current;
 
-        Renderer.clear(ctx, consts, now);
-        Renderer.drawField(ctx, field, consts, game.obstacleStates, now);
+        renderer.clear(ctx, consts, now);
+        renderer.drawField(ctx, field, consts, game.obstacleStates, now);
         drawAllMallets();
 
         if (elapsed < COUNTDOWN_DURATION) {
           const countdownValue = 3 - Math.floor(elapsed / 1000);
-          Renderer.drawCountdown(ctx, countdownValue, elapsed, consts);
+          renderer.drawCountdown(ctx, countdownValue, elapsed, consts);
 
           if (countdownValue !== lastCountdownSound) {
             lastCountdownSound = countdownValue;
             sound.countdown();
           }
         } else if (elapsed < COUNTDOWN_DURATION + GO_DISPLAY_DURATION) {
-          Renderer.drawCountdown(ctx, 0, elapsed, consts);
+          renderer.drawCountdown(ctx, 0, elapsed, consts);
           if (lastCountdownSound !== 0) {
             lastCountdownSound = 0;
             sound.go();
@@ -487,13 +487,13 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
       // ポーズフェーズ
       if (phaseRef.current === 'paused') {
-        Renderer.clear(ctx, consts, now);
-        Renderer.drawField(ctx, field, consts, game.obstacleStates, now);
-        Renderer.drawEffectZones(ctx, game.effects, now, consts);
-        game.items.forEach((item: Item) => Renderer.drawItem(ctx, item, now, consts));
-        game.pucks.forEach((puck: Puck) => Renderer.drawPuck(ctx, puck, consts));
+        renderer.clear(ctx, consts, now);
+        renderer.drawField(ctx, field, consts, game.obstacleStates, now);
+        renderer.drawEffectZones(ctx, game.effects, now, consts);
+        game.items.forEach((item: Item) => renderer.drawItem(ctx, item, now, consts));
+        game.pucks.forEach((puck: Puck) => renderer.drawPuck(ctx, puck, consts));
         drawAllMallets();
-        Renderer.drawPauseOverlay(ctx, consts);
+        renderer.drawPauseOverlay(ctx, consts);
         animationRef = requestAnimationFrame(gameLoop);
         return;
       }
@@ -523,14 +523,14 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         if (hitStop.framesRemaining <= 0) {
           hitStop.active = false;
         }
-        Renderer.clear(ctx, consts, now);
-        Renderer.drawField(ctx, field, consts, game.obstacleStates, now);
-        Renderer.drawEffectZones(ctx, game.effects, now, consts);
-        game.items.forEach((item: Item) => Renderer.drawItem(ctx, item, now, consts));
-        game.pucks.forEach((puck: Puck) => Renderer.drawPuck(ctx, puck, consts));
+        renderer.clear(ctx, consts, now);
+        renderer.drawField(ctx, field, consts, game.obstacleStates, now);
+        renderer.drawEffectZones(ctx, game.effects, now, consts);
+        game.items.forEach((item: Item) => renderer.drawItem(ctx, item, now, consts));
+        game.pucks.forEach((puck: Puck) => renderer.drawPuck(ctx, puck, consts));
         drawAllMallets(getMalletScale);
-        Renderer.drawParticles(ctx, game.particles);
-        Renderer.drawShockwave(ctx, hitStop);
+        renderer.drawParticles(ctx, game.particles);
+        renderer.drawShockwave(ctx, hitStop);
         animationRef = requestAnimationFrame(gameLoop);
         return;
       }
@@ -562,10 +562,10 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
       // ゴールエフェクト表示中
       if (game.goalEffect && now - game.goalEffect.time < consts.TIMING.GOAL_EFFECT) {
-        Renderer.clear(ctx, consts, now);
-        Renderer.drawField(ctx, field, consts, game.obstacleStates, now);
-        Renderer.drawParticles(ctx, game.particles);
-        Renderer.drawGoalEffect(ctx, game.goalEffect, now, consts);
+        renderer.clear(ctx, consts, now);
+        renderer.drawField(ctx, field, consts, game.obstacleStates, now);
+        renderer.drawParticles(ctx, game.particles);
+        renderer.drawGoalEffect(ctx, game.goalEffect, now, consts);
         animationRef = requestAnimationFrame(gameLoop);
         return;
       }
@@ -627,7 +627,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         if (isEnemy1Human) {
           applyGamepadToMallet(game.cpu, GAMEPAD_INDEX.P3, 'player3', consts);
         } else {
-          const cpuUpdate = CpuAI.updateWithBehavior(game, cpuAiConfig, now, consts, scoreDiff);
+          const cpuUpdate = cpuAi.updateWithBehavior(game, cpuAiConfig, now, consts, scoreDiff);
           if (cpuUpdate) {
             game.cpu = cpuUpdate.cpu;
             game.cpuTarget = cpuUpdate.cpuTarget;
@@ -638,7 +638,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
         // ally（P2）: CPU 操作時のみ AI で制御（座標反転で下半分に対応）
         if (!isAllyHuman && game.ally) {
-          const updateFn = CpuAI.updateWithBehavior.bind(CpuAI);
+          const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
           const allyAiConfig = allyCharacterId ? buildAllyAiConfig(diff, allyCharacterId) : cpuAiConfig;
           const allyResult = updateExtraMalletAI(
             game, game.ally,
@@ -659,7 +659,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
           if (isEnemyHuman) {
             applyGamepadToMallet(game.enemy, GAMEPAD_INDEX.P4, 'player4', consts);
           } else {
-            const updateFn = CpuAI.updateWithBehavior.bind(CpuAI);
+            const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
             const enemyAiConfig = enemyCharacter2Id ? buildFreeBattleAiConfig(diff, enemyCharacter2Id) : cpuAiConfig;
             const result = updateExtraMalletAI(
               game, game.enemy,
@@ -707,7 +707,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         // ── 1P モード: CPU AI ──
         const scoreDiff = Math.max(0, scoreRef.current.p - scoreRef.current.c);
         const effectiveAiConfig = aiConfig ?? AI_BEHAVIOR_PRESETS[diff];
-        const cpuUpdate = CpuAI.updateWithBehavior(game, effectiveAiConfig, now, consts, scoreDiff);
+        const cpuUpdate = cpuAi.updateWithBehavior(game, effectiveAiConfig, now, consts, scoreDiff);
         if (cpuUpdate) {
           game.cpu = cpuUpdate.cpu;
           game.cpuTarget = cpuUpdate.cpuTarget;
@@ -736,7 +736,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         game.fever.active = true;
         game.fever.extraPucks = 0;
         game.pucks.push(
-          EntityFactory.createPuck(W / 2, H / 2, randomRange(-1, 1), randomRange(-2, 2) || 1.5)
+          entityFactory.createPuck(W / 2, H / 2, randomRange(-1, 1), randomRange(-2, 2) || 1.5)
         );
         game.fever.extraPucks++;
         if (bgmEnabled) {
@@ -753,7 +753,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         );
         while (game.fever.extraPucks < expectedPucks) {
           game.pucks.push(
-            EntityFactory.createPuck(W / 2, H / 2, randomRange(-1, 1), randomRange(-2, 2) || 1.5)
+            entityFactory.createPuck(W / 2, H / 2, randomRange(-1, 1), randomRange(-2, 2) || 1.5)
           );
           game.fever.extraPucks++;
         }
@@ -761,7 +761,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
       // アイテム生成
       if (now - game.lastItemSpawn > consts.TIMING.ITEM_SPAWN && game.items.length < 2) {
-        game.items.push(EntityFactory.createItem(randomChoice(ITEMS), Math.random() > 0.5, consts));
+        game.items.push(entityFactory.createItem(randomChoice(ITEMS), Math.random() > 0.5, consts));
         game.lastItemSpawn = now;
       }
 
@@ -771,7 +771,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         item.x += item.vx;
         item.y += item.vy;
 
-        item = Physics.applyWallBounce(item, IR, goalChecker, sound.wall, consts);
+        item = physics.applyWallBounce(item, IR, goalChecker, sound.wall, consts);
         item = processCollisions(item, IR, game, false, now);
         game.items[i] = item;
 
@@ -859,9 +859,9 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
           if (puck.invisibleCount <= 0) puck.visible = true;
         }
 
-        puck = Physics.applyWallBounce(puck, BR, goalChecker, sound.wall, consts);
+        puck = physics.applyWallBounce(puck, BR, goalChecker, sound.wall, consts);
         puck = processCollisions(puck, BR, game, true, now);
-        puck = Physics.applyFriction(puck, consts);
+        puck = physics.applyFriction(puck, consts);
         game.pucks[i] = puck;
 
         const puckSpeed = magnitude(puck.vx, puck.vy);
@@ -954,7 +954,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
       // パックがなくなったら新規生成
       if (game.pucks.length === 0) {
         game.pucks.push(
-          EntityFactory.createPuck(
+          entityFactory.createPuck(
             W / 2, H / 2,
             randomRange(-0.5, 0.5),
             scored === 'cpu' ? -1.5 : 1.5
@@ -965,39 +965,39 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
       // 物理計算終了 → 描画開始（S9-C1）
       perfProbe?.end('physics');
       perfProbe?.begin('render');
-      Renderer.clear(ctx, consts, now);
-      Renderer.drawField(ctx, field, consts, game.obstacleStates, now);
-      Renderer.drawEffectZones(ctx, game.effects, now, consts);
-      game.items.forEach((item: Item) => Renderer.drawItem(ctx, item, now, consts));
-      game.pucks.forEach((puck: Puck) => Renderer.drawPuck(ctx, puck, consts));
+      renderer.clear(ctx, consts, now);
+      renderer.drawField(ctx, field, consts, game.obstacleStates, now);
+      renderer.drawEffectZones(ctx, game.effects, now, consts);
+      game.items.forEach((item: Item) => renderer.drawItem(ctx, item, now, consts));
+      game.pucks.forEach((puck: Puck) => renderer.drawPuck(ctx, puck, consts));
       drawAllMallets(getMalletScale);
-      Renderer.drawParticles(ctx, game.particles);
-      Renderer.drawHUD(ctx, game.effects, now, consts);
-      Renderer.drawFlash(ctx, game.flash, now, consts);
-      Renderer.drawFeverEffect(ctx, game.fever.active, now, consts);
-      Renderer.drawCombo(ctx, game.combo, now, consts);
+      renderer.drawParticles(ctx, game.particles);
+      renderer.drawHUD(ctx, game.effects, now, consts);
+      renderer.drawFlash(ctx, game.flash, now, consts);
+      renderer.drawFeverEffect(ctx, game.fever.active, now, consts);
+      renderer.drawCombo(ctx, game.combo, now, consts);
 
-      if (game.effects.player.shield || game.effects.ally?.shield) Renderer.drawShield(ctx, true, baseGoalSize, consts);
-      if (game.effects.cpu.shield || game.effects.enemy?.shield) Renderer.drawShield(ctx, false, baseGoalSize, consts);
+      if (game.effects.player.shield || game.effects.ally?.shield) renderer.drawShield(ctx, true, baseGoalSize, consts);
+      if (game.effects.cpu.shield || game.effects.enemy?.shield) renderer.drawShield(ctx, false, baseGoalSize, consts);
 
       for (const { mallet: m, side } of getAllMallets(game)) {
         const eff = game.effects[side];
         if (eff?.magnet && now - eff.magnet.start < eff.magnet.duration) {
-          Renderer.drawMagnetEffect(ctx, m, now);
+          renderer.drawMagnetEffect(ctx, m, now);
         }
       }
 
       if (slowMo.active) {
-        Renderer.drawVignette(ctx, consts, 0.5);
+        renderer.drawVignette(ctx, consts, 0.5);
       }
 
-      Renderer.drawShockwave(ctx, hitStop);
+      renderer.drawShockwave(ctx, hitStop);
 
       // ゲームパッドトースト通知（最前面、ヘルプの下）
-      Renderer.drawToast(ctx, gamepadToastRef?.current, now);
+      renderer.drawToast(ctx, gamepadToastRef?.current, now);
 
       if (showHelp) {
-        Renderer.drawHelp(ctx, consts, field);
+        renderer.drawHelp(ctx, consts, field);
       }
       perfProbe?.end('render');
 

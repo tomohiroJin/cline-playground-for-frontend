@@ -15,7 +15,7 @@ function getEffectState(effects: GameEffects, target: EffectTarget): EffectState
 /**
  * アイテムエフェクト（不変更新パターン）
  */
-export const ItemEffects = {
+export const itemEffects = {
   split: (game: GameState): ItemEffectResult => {
     if (game.pucks.length !== 1) return {};
     const p = game.pucks[0];
@@ -94,7 +94,7 @@ export const applyItemEffect = (
     flash: { type: item.id, time: now },
   };
 
-  const effect = ItemEffects[item.id];
+  const effect = itemEffects[item.id];
   if (effect) {
     let effectResult: ItemEffectResult;
     if (item.id === 'split') {

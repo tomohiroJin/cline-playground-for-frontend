@@ -5,7 +5,7 @@ import { AiBehaviorConfig, type AiPlayStyle } from './story-balance';
 import { DEFAULT_PLAY_STYLE } from './character-ai-profiles';
 
 /**
- * CpuAI.updateWithBehavior の戻り値型
+ * cpuAi.updateWithBehavior の戻り値型
  */
 export type CpuUpdateResult = Pick<GameState, 'cpu' | 'cpuTarget' | 'cpuTargetTime' | 'cpuStuckTimer'>;
 
@@ -145,7 +145,7 @@ const applyDefenseStyle = (
   }
 };
 
-export const CpuAI = {
+export const cpuAi = {
   /**
    * AiBehaviorConfig ベースのターゲット計算
    */

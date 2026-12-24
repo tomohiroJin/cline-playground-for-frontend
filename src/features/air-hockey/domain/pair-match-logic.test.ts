@@ -1,11 +1,11 @@
 /**
  * Phase S4-3: ペアマッチ（2v2）ゲームロジックのテスト
  */
-import { EntityFactory, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from './entities';
+import { entityFactory, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from './entities';
 import { CONSTANTS } from './constants';
 import { getAllMallets, updateExtraMalletAI, getScoreAdjustment } from './pair-match-logic';
 import { applyItemEffect } from './items';
-import { CpuAI } from './ai';
+import { cpuAi } from './ai';
 import { AI_BEHAVIOR_PRESETS } from './story-balance';
 import { DEFAULT_PLAY_STYLE } from './character-ai-profiles';
 import type { GameState } from './types';
@@ -15,7 +15,7 @@ const BR = CONSTANTS.SIZES.PUCK;
 
 /** 2v2 GameState のヘルパー */
 function create2v2State(): GameState {
-  return EntityFactory.createGameState(CONSTANTS, undefined, true);
+  return entityFactory.createGameState(CONSTANTS, undefined, true);
 }
 
 describe('ペアマッチゲームロジック', () => {
@@ -23,7 +23,7 @@ describe('ペアマッチゲームロジック', () => {
 
   describe('getAllMallets ヘルパー', () => {
     it('通常モードでは player と cpu の2つを返す', () => {
-      const state = EntityFactory.createGameState(CONSTANTS);
+      const state = entityFactory.createGameState(CONSTANTS);
       const mallets = getAllMallets(state);
       expect(mallets).toHaveLength(2);
       expect(mallets[0].side).toBe('player');
@@ -107,7 +107,7 @@ describe('ペアマッチゲームロジック', () => {
     });
 
     it('既存の player/cpu エフェクト適用が壊れない', () => {
-      const state = EntityFactory.createGameState(CONSTANTS);
+      const state = entityFactory.createGameState(CONSTANTS);
       const result = applyItemEffect(state, { id: 'shield' }, 'player', Date.now());
       expect(result.effects?.player?.shield).toBe(true);
     });
@@ -124,7 +124,7 @@ describe('ペアマッチゲームロジック', () => {
       state.pucks[0].y = H - 100;
       state.pucks[0].vy = 5;
 
-      const updateFn = CpuAI.updateWithBehavior.bind(CpuAI);
+      const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
       const config = AI_BEHAVIOR_PRESETS.normal;
       const result = updateExtraMalletAI(
         state, state.ally!,
@@ -144,7 +144,7 @@ describe('ペアマッチゲームロジック', () => {
       state.pucks[0].y = 100;
       state.pucks[0].vy = -5;
 
-      const updateFn = CpuAI.updateWithBehavior.bind(CpuAI);
+      const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
       const config = AI_BEHAVIOR_PRESETS.normal;
       const result = updateExtraMalletAI(
         state, state.enemy!,
@@ -216,7 +216,7 @@ describe('updateExtraMalletAI — sidePreference 反転（R-4）', () => {
       playStyle: { ...DEFAULT_PLAY_STYLE, sidePreference: 0 },
     };
 
-    const updateFn = CpuAI.updateWithBehavior.bind(CpuAI);
+    const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
     const aiState = { target: null, targetTime: 0, stuckTimer: 0 };
 
     const resultRight = updateExtraMalletAI(
@@ -252,7 +252,7 @@ describe('updateExtraMalletAI — sidePreference 反転（R-4）', () => {
       playStyle: { ...DEFAULT_PLAY_STYLE, teamRole: 'balanced' as const, aggressiveness: 0.5 },
     };
 
-    const updateFn = CpuAI.updateWithBehavior.bind(CpuAI);
+    const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
     const aiState = { target: null, targetTime: 0, stuckTimer: 0 };
 
     const resultAttacker = updateExtraMalletAI(
@@ -285,7 +285,7 @@ describe('updateExtraMalletAI — sidePreference 反転（R-4）', () => {
       playStyle: { ...DEFAULT_PLAY_STYLE, sidePreference: 0 },
     };
 
-    const updateFn = CpuAI.updateWithBehavior.bind(CpuAI);
+    const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
     const aiState = { target: null, targetTime: 0, stuckTimer: 0 };
 
     const resultRight = updateExtraMalletAI(

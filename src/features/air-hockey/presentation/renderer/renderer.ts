@@ -35,7 +35,7 @@ const BASE_WIDTH = 450;
 const getDrawScale = (consts: GameConstants) => consts.CANVAS.WIDTH / BASE_WIDTH;
 
 // Renderer モジュール - 描画責務のみ
-export const Renderer = {
+export const renderer = {
   // 背景グラデーション（静的）
   clear(ctx: CanvasRenderingContext2D, consts: GameConstants = CONSTANTS, _now = 0) {
     const { WIDTH: W, HEIGHT: H } = consts.CANVAS;

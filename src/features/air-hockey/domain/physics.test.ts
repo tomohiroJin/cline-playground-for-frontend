@@ -1,17 +1,17 @@
-import { Physics, quickReject } from './physics';
+import { physics, quickReject } from './physics';
 import { CONSTANTS } from './constants';
 
 describe('Physics Module', () => {
   describe('detectCollision', () => {
     it('should detect collision when entities overlap', () => {
-      const col = Physics.detectCollision(0, 0, 10, 15, 0, 10);
+      const col = physics.detectCollision(0, 0, 10, 15, 0, 10);
       expect(col).not.toBeNull();
       expect(col?.penetration).toBeCloseTo(5);
       expect(col?.nx).toBeCloseTo(-1);
     });
 
     it('should not detect collision when entities are separate', () => {
-      const col = Physics.detectCollision(0, 0, 10, 30, 0, 10);
+      const col = physics.detectCollision(0, 0, 10, 30, 0, 10);
       expect(col).toBeNull();
     });
   });
@@ -20,7 +20,7 @@ describe('Physics Module', () => {
     it('should push object out of collision and change velocity', () => {
       const obj = { x: 0, y: 0, vx: 10, vy: 0 };
       const col = { nx: -1, ny: 0, penetration: 5 };
-      const res = Physics.resolveCollision(obj, col, 10, 0, 0, 0);
+      const res = physics.resolveCollision(obj, col, 10, 0, 0, 0);
 
       expect(res.x).toBeCloseTo(-6);
       expect(res.vx).toBeCloseTo(-10);
@@ -33,7 +33,7 @@ describe('Physics Module', () => {
 
     it('should bounce off left wall', () => {
       const obj = { x: -10, y: 100, vx: -5, vy: 0 };
-      const res = Physics.applyWallBounce(obj, 10, goalChecker, noOp);
+      const res = physics.applyWallBounce(obj, 10, goalChecker, noOp);
 
       expect(res.x).toBe(15);
       expect(res.vx).toBeGreaterThan(0);
@@ -42,7 +42,7 @@ describe('Physics Module', () => {
     it('右壁バウンスが正しく動作する', () => {
       const W = CONSTANTS.CANVAS.WIDTH;
       const obj = { x: W + 10, y: 100, vx: 5, vy: 0 };
-      const res = Physics.applyWallBounce(obj, 10, goalChecker, noOp);
+      const res = physics.applyWallBounce(obj, 10, goalChecker, noOp);
 
       // W - 10 - 5 = W - 15
       expect(res.x).toBe(W - 15);
@@ -54,7 +54,7 @@ describe('Physics Module', () => {
     it('法線方向に押し出されて速度が反転する', () => {
       const obj = { x: 10, y: 10, vx: 5, vy: 0 };
       const collision = { nx: -1, ny: 0, penetration: 3 };
-      const result = Physics.reflectOffSurface(obj, collision);
+      const result = physics.reflectOffSurface(obj, collision);
 
       expect(result.x).toBeCloseTo(6);
       expect(result.vx).toBeCloseTo(-4.5);
@@ -63,7 +63,7 @@ describe('Physics Module', () => {
     it('元のオブジェクトを変更しない', () => {
       const obj = { x: 10, y: 10, vx: 5, vy: 0 };
       const collision = { nx: -1, ny: 0, penetration: 3 };
-      Physics.reflectOffSurface(obj, collision);
+      physics.reflectOffSurface(obj, collision);
       expect(obj.x).toBe(10);
       expect(obj.vx).toBe(5);
     });
@@ -73,7 +73,7 @@ describe('Physics Module', () => {
       const ny = Math.sqrt(2) / 2;
       const obj = { x: 0, y: 0, vx: 5, vy: 5 };
       const collision = { nx, ny, penetration: 2 };
-      const result = Physics.reflectOffSurface(obj, collision);
+      const result = physics.reflectOffSurface(obj, collision);
       expect(result.x).toBeGreaterThan(obj.x);
       expect(result.y).toBeGreaterThan(obj.y);
     });
@@ -82,28 +82,28 @@ describe('Physics Module', () => {
   describe('applyFriction - 摩擦の適用', () => {
     it('速度に摩擦係数が適用される', () => {
       const obj = { x: 100, y: 100, vx: 10, vy: 10 };
-      const result = Physics.applyFriction(obj);
+      const result = physics.applyFriction(obj);
       expect(result.vx).toBeCloseTo(10 * CONSTANTS.PHYSICS.FRICTION);
       expect(result.vy).toBeCloseTo(10 * CONSTANTS.PHYSICS.FRICTION);
     });
 
     it('位置は変更されない', () => {
       const obj = { x: 100, y: 200, vx: 10, vy: 10 };
-      const result = Physics.applyFriction(obj);
+      const result = physics.applyFriction(obj);
       expect(result.x).toBe(100);
       expect(result.y).toBe(200);
     });
 
     it('最低速度以下にならない', () => {
       const obj = { x: 0, y: 0, vx: 0.5, vy: 0.5 };
-      const result = Physics.applyFriction(obj);
+      const result = physics.applyFriction(obj);
       const speed = Math.sqrt(result.vx ** 2 + result.vy ** 2);
       expect(speed).toBeGreaterThanOrEqual(CONSTANTS.PHYSICS.MIN_SPEED);
     });
 
     it('元のオブジェクトを変更しない', () => {
       const obj = { x: 0, y: 0, vx: 10, vy: 10 };
-      Physics.applyFriction(obj);
+      physics.applyFriction(obj);
       expect(obj.vx).toBe(10);
     });
   });
@@ -127,7 +127,7 @@ describe('quickReject（S-1: 距離の二乗比較）', () => {
 
 describe('重なりの深さ', () => {
   it('物理演算が正常に動作する', () => {
-    const collision = Physics.detectCollision(100, 100, 20, 110, 100, 20);
+    const collision = physics.detectCollision(100, 100, 20, 110, 100, 20);
     expect(collision).not.toBeNull();
     expect(collision?.penetration).toBeGreaterThan(0);
   });
@@ -139,15 +139,15 @@ describe('applyWallBounce の知らせ方とゴール', () => {
 
   it('跳ね返ったときだけ onBounce を呼ぶ', () => {
     const onBounce = jest.fn();
-    Physics.applyWallBounce({ x: 300, y: 600, vx: 1, vy: 1 }, 21, never, onBounce);
+    physics.applyWallBounce({ x: 300, y: 600, vx: 1, vy: 1 }, 21, never, onBounce);
     expect(onBounce).not.toHaveBeenCalled();
-    Physics.applyWallBounce({ x: 10, y: 600, vx: -1, vy: 0 }, 21, never, onBounce);
+    physics.applyWallBounce({ x: 10, y: 600, vx: -1, vy: 0 }, 21, never, onBounce);
     expect(onBounce).toHaveBeenCalledTimes(1);
   });
 
   it('ゴールの範囲では上の壁で跳ね返らない', () => {
     const puck = { x: 300, y: 10, vx: 0, vy: -5 };
-    expect(Physics.applyWallBounce(puck, 21, always, jest.fn())).toEqual(puck);
-    expect(Physics.applyWallBounce(puck, 21, never, jest.fn()).vy).toBeGreaterThan(0);
+    expect(physics.applyWallBounce(puck, 21, always, jest.fn())).toEqual(puck);
+    expect(physics.applyWallBounce(puck, 21, never, jest.fn()).vy).toBeGreaterThan(0);
   });
 });

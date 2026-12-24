@@ -7,7 +7,7 @@ import type { UseGameModeReturn } from './use-game-mode';
 import type { UseCharacterDexReturn } from './use-character-dex';
 import { FIELDS } from '../../domain/config';
 import { CHAPTER_1_STAGES } from '../../domain/dialogue-data';
-import { EntityFactory } from '../../domain/entities';
+import { entityFactory } from '../../domain/entities';
 import { getUnlockedAchievements } from '../../infrastructure/storage/achievement-storage';
 import { getUnlockState, saveUnlockState } from '../../infrastructure/storage/unlock-storage';
 import { getStreakRecord } from '../../infrastructure/storage/streak-record-storage';
@@ -41,7 +41,7 @@ const finishMatch = async (
   const params = {
     winner,
     scoreRef: { current: winner === 'player' ? { p: 3, c: 1 } : { p: 1, c: 3 } },
-    statsRef: { current: EntityFactory.createMatchStats() },
+    statsRef: { current: entityFactory.createMatchStats() },
     mode,
     dex: { checkAndUnlock } as unknown as UseCharacterDexReturn,
   };

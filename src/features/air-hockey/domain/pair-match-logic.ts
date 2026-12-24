@@ -115,7 +115,7 @@ export type ExtraMalletAIParams = {
 
 /**
  * 追加マレット（ally/enemy）の CPU AI を更新する
- * CpuAI.updateWithBehavior は CPU 側（上半分）を前提とするため、
+ * cpuAi.updateWithBehavior は CPU 側（上半分）を前提とするため、
  * ally（player チーム・下半分）の場合は座標を Y 軸反転して渡し、結果を再度反転する
  */
 export function updateExtraMalletAI(

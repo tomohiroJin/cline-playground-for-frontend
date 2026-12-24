@@ -1,31 +1,31 @@
 /**
  * Air Hockey - アイテムエフェクトのテスト
  */
-import { ItemEffects, applyItemEffect } from './items';
+import { itemEffects, applyItemEffect } from './items';
 import { GameState } from './types';
-import { EntityFactory } from './entities';
+import { entityFactory } from './entities';
 
 /** テスト用のゲーム状態を生成 */
 const createTestGameState = (overrides: Partial<GameState> = {}): GameState => ({
-  ...EntityFactory.createGameState(),
+  ...entityFactory.createGameState(),
   ...overrides,
 });
 
 describe('Air Hockey - アイテムエフェクト', () => {
-  // ── ItemEffects.split ────────────────────────────────
+  // ── itemEffects.split ────────────────────────────────
 
-  describe('ItemEffects.split - パック分裂', () => {
+  describe('itemEffects.split - パック分裂', () => {
     it('パック1つの場合は3つに分裂する', () => {
       const game = createTestGameState();
       expect(game.pucks).toHaveLength(1);
-      const result = ItemEffects.split(game);
+      const result = itemEffects.split(game);
       expect(result.pucks).toHaveLength(3);
     });
 
     it('分裂後のパックは元のパック位置付近に生成される', () => {
       const game = createTestGameState();
       const originalX = game.pucks[0].x;
-      const result = ItemEffects.split(game);
+      const result = itemEffects.split(game);
       result.pucks!.forEach((puck) => {
         expect(Math.abs(puck.x - originalX)).toBeLessThanOrEqual(20);
       });
@@ -34,44 +34,44 @@ describe('Air Hockey - アイテムエフェクト', () => {
     it('既に複数パックの場合は分裂しない', () => {
       const game = createTestGameState({
         pucks: [
-          EntityFactory.createPuck(100, 300),
-          EntityFactory.createPuck(200, 300),
+          entityFactory.createPuck(100, 300),
+          entityFactory.createPuck(200, 300),
         ],
       });
-      const result = ItemEffects.split(game);
+      const result = itemEffects.split(game);
       expect(result.pucks).toBeUndefined();
     });
   });
 
-  // ── ItemEffects.speed ────────────────────────────────
+  // ── itemEffects.speed ────────────────────────────────
 
-  describe('ItemEffects.speed - スピードアップ', () => {
+  describe('itemEffects.speed - スピードアップ', () => {
     it('ターゲットのspeedエフェクトが設定される', () => {
       const game = createTestGameState();
-      const result = ItemEffects.speed(game, 'player');
+      const result = itemEffects.speed(game, 'player');
       expect(result.effects!.player.speed).not.toBeNull();
       expect(result.effects!.player.speed!.duration).toBe(8000);
     });
 
     it('cpu側にもスピードエフェクトが設定できる', () => {
       const game = createTestGameState();
-      const result = ItemEffects.speed(game, 'cpu');
+      const result = itemEffects.speed(game, 'cpu');
       expect(result.effects!.cpu.speed).not.toBeNull();
     });
   });
 
-  // ── ItemEffects.invisible ────────────────────────────
+  // ── itemEffects.invisible ────────────────────────────
 
-  describe('ItemEffects.invisible - 透明化', () => {
+  describe('itemEffects.invisible - 透明化', () => {
     it('ターゲットのinvisibleカウントが設定される', () => {
       const game = createTestGameState();
-      const result = ItemEffects.invisible(game, 'player');
+      const result = itemEffects.invisible(game, 'player');
       expect(result.effects!.player.invisible).toBe(5);
     });
 
     it('cpu側にも透明化が設定できる', () => {
       const game = createTestGameState();
-      const result = ItemEffects.invisible(game, 'cpu');
+      const result = itemEffects.invisible(game, 'cpu');
       expect(result.effects!.cpu.invisible).toBe(5);
     });
   });
@@ -108,13 +108,13 @@ describe('Air Hockey - アイテムエフェクト', () => {
 describe('Shield エフェクト', () => {
   it('shield エフェクトがターゲットの shield を有効にする', () => {
     const game = createTestGameState();
-    const result = ItemEffects.shield(game, 'player');
+    const result = itemEffects.shield(game, 'player');
     expect(result.effects!.player.shield).toBe(true);
   });
 
   it('shield エフェクトが cpu 側にも適用できる', () => {
     const game = createTestGameState();
-    const result = ItemEffects.shield(game, 'cpu');
+    const result = itemEffects.shield(game, 'cpu');
     expect(result.effects!.cpu.shield).toBe(true);
   });
 });
@@ -122,14 +122,14 @@ describe('Shield エフェクト', () => {
 describe('Magnet エフェクト', () => {
   it('magnet エフェクトがターゲットの magnet を有効にする', () => {
     const game = createTestGameState();
-    const result = ItemEffects.magnet(game, 'player');
+    const result = itemEffects.magnet(game, 'player');
     expect(result.effects!.player.magnet).not.toBeNull();
     expect(result.effects!.player.magnet!.duration).toBe(5000);
   });
 
   it('magnet エフェクトが cpu 側にも適用できる', () => {
     const game = createTestGameState();
-    const result = ItemEffects.magnet(game, 'cpu');
+    const result = itemEffects.magnet(game, 'cpu');
     expect(result.effects!.cpu.magnet).not.toBeNull();
   });
 });
@@ -137,14 +137,14 @@ describe('Magnet エフェクト', () => {
 describe('Big エフェクト', () => {
   it('big エフェクトがターゲットの big を有効にする', () => {
     const game = createTestGameState();
-    const result = ItemEffects.big(game, 'player');
+    const result = itemEffects.big(game, 'player');
     expect(result.effects!.player.big).not.toBeNull();
     expect(result.effects!.player.big!.duration).toBe(8000);
   });
 
   it('big 発動中にマレット半径が 1.5 倍になる', () => {
     const game = createTestGameState();
-    const result = ItemEffects.big(game, 'player');
+    const result = itemEffects.big(game, 'player');
     expect(result.effects!.player.big!.scale).toBe(1.5);
   });
 });
@@ -177,7 +177,7 @@ describe('applyItemEffect に新アイテムが統合されている', () => {
 
 describe('全アイテム', () => {
   it('全アイテムエフェクトがゲーム状態に適用できる', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     const items = ['split', 'speed', 'invisible', 'shield', 'magnet', 'big'] as const;
 
     for (const itemId of items) {
@@ -190,15 +190,15 @@ describe('全アイテム', () => {
 
 describe('分裂の細かい条件', () => {
   it('止まっているパックは速さ3で左右へ分かれる', () => {
-    const game = EntityFactory.createGameState();
-    game.pucks = [EntityFactory.createPuck(300, 600, 0, 0)];
-    const [, left, right] = ItemEffects.split(game).pucks!;
+    const game = entityFactory.createGameState();
+    game.pucks = [entityFactory.createPuck(300, 600, 0, 0)];
+    const [, left, right] = itemEffects.split(game).pucks!;
     expect(Math.hypot(left.vx, left.vy)).toBeCloseTo(3);
     expect(Math.hypot(right.vx, right.vy)).toBeCloseTo(3);
   });
 
   it('元のゲーム状態を変えない', () => {
-    const game = EntityFactory.createGameState();
+    const game = entityFactory.createGameState();
     const before = JSON.parse(JSON.stringify(game)) as unknown;
     applyItemEffect(game, { id: 'split' }, 'player', 0);
     applyItemEffect(game, { id: 'shield' }, 'cpu', 0);
