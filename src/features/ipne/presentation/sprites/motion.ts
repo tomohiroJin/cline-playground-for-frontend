@@ -3,7 +3,7 @@
  *
  * 描画層から呼ぶアニメーションの数式を集約する。Canvas 非依存・副作用なし。
  */
-import type { Direction } from './playerSprites';
+import type { Direction } from './player-sprites';
 
 /** 歩行フレーム循環順（idle=0 を除き walk1→mid→walk2→mid） */
 const WALK_CYCLE = [1, 2, 3, 2] as const;

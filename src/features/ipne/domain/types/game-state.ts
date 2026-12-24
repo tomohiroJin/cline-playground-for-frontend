@@ -3,11 +3,7 @@
  * 画面状態、ゲーム全体の状態、戦闘状態、評価、記録
  */
 
-import type { GameMap } from './world';
-import { PlayerClass, type Player, type PlayerClassValue } from './player';
-import type { Enemy } from './enemy';
-import type { Trap, Wall } from './gimmicks';
-import type { Item } from './items';
+import { PlayerClass, type PlayerClassValue } from './player';
 
 /** ゲーム画面の状態 */
 export const ScreenState = {
@@ -30,20 +26,6 @@ export type ScreenStateValue = (typeof ScreenState)[keyof typeof ScreenState];
 export interface CombatState {
   lastAttackAt: number;
   lastDamageAt: number;
-}
-
-/** ゲーム全体の状態 */
-export interface GameState {
-  map: GameMap;
-  player: Player;
-  screen: ScreenStateValue;
-  isCleared: boolean;
-  enemies: Enemy[];
-  items: Item[];
-  // MVP3追加
-  traps: Trap[];
-  walls: Wall[];
-  isLevelUpPending: boolean;
 }
 
 /** 評価ランク */

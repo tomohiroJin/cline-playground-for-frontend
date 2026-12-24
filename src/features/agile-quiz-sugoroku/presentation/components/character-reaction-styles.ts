@@ -2,7 +2,8 @@
  * CharacterReaction 用 styled-components
  */
 import styled from 'styled-components';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import { bubbleFadeIn } from '../styles';
 
 export const Container = styled.div`

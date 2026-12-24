@@ -26,7 +26,7 @@ export const armorHitText = (dealt: number, armor: number): string => `-${dealt}
 /** 回復量の表記（例: `+3`） */
 export const healText = (amount: number): string => `+${amount}`;
 
-const textProps = {
+const TEXT_PROPS = {
   fontSize: EFFECT_TEXT_SIZE,
   textAnchor: 'middle',
   stroke: COLORS.dominant,
@@ -40,7 +40,7 @@ export const ArmorMark: React.FC<{ effect: Extract<Effect, { kind: 'armor' }> }>
     x={effect.at.x + CENTER}
     y={effect.at.y + CENTER - TEXT_LIFT}
     fill={COLORS.secondary}
-    {...textProps}
+    {...TEXT_PROPS}
   >
     {armorHitText(effect.dealt, effect.armor)}
   </text>
@@ -56,7 +56,7 @@ export const HealLink: React.FC<{ effect: Extract<Effect, { kind: 'heal' }> }> =
       stroke={COLORS.heal}
       strokeWidth={EFFECT_STROKE_WIDTH.heal}
     />
-    <text x={effect.to.x + CENTER} y={effect.to.y + CENTER - TEXT_LIFT} fill={COLORS.heal} {...textProps}>
+    <text x={effect.to.x + CENTER} y={effect.to.y + CENTER - TEXT_LIFT} fill={COLORS.heal} {...TEXT_PROPS}>
       {healText(effect.amount)}
     </text>
   </g>

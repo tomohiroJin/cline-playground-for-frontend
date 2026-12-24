@@ -4,7 +4,7 @@
  * エンジニア個人の能力診断ではなく、チームとしての成熟段階を判定する。
  */
 import { TeamType, ClassifyStats } from '../types';
-import { COLORS } from '../../constants';
+import { COLORS } from '../constants';
 
 /** チームタイプ定義（6種類） */
 export const TEAM_TYPES: TeamType[] = [

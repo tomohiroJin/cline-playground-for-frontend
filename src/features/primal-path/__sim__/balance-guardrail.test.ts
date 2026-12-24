@@ -9,8 +9,8 @@
  * 重いため CI ではスキップ（health check は run-simulator.test.ts）。
  */
 import { simulateRun, FULL_TREE, type SimResult } from './run-simulator';
-import { TOTEMS } from '../constants';
-import type { TotemId } from '../types';
+import { TOTEMS } from '../domain/constants/totem';
+import type { TotemId } from '../domain/types/totem';
 
 const RUN = process.env.RUN_BALANCE_SIM === '1';
 const d = RUN ? describe : describe.skip;

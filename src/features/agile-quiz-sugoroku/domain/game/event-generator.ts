@@ -5,7 +5,7 @@
  * Math.random の代わりに randomFn を引数で受け取る。
  */
 import { GameEvent } from '../types';
-import { CONFIG, EVENTS, EMERGENCY_EVENT } from '../../constants';
+import { CONFIG, EVENTS, EMERGENCY_EVENT } from '../constants';
 
 /** スプリントイベントを生成（緊急対応の発生判定含む） */
 export function createEvents(

@@ -2,8 +2,9 @@
  * ガイドセクション: スプリント工程・難易度・スコアリング関連
  */
 import React from 'react';
-import { COLORS, FONTS, GRADES, PHASE_GENRE_MAP } from '../../../../constants';
-import { TAG_MAP } from '../../../../data/questions/tag-master';
+import { COLORS, GRADES, PHASE_GENRE_MAP } from '../../../../domain/constants';
+import { FONTS } from '../../../styles/fonts';
+import { TAG_MAP } from '../../../../domain/quiz/questions/tag-master';
 import { SectionBox, SectionTitle } from '../../../styles';
 
 /** フェーズ表示設定 */

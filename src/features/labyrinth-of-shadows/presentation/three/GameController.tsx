@@ -2,13 +2,16 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { GameState, HUDData } from '../../types';
-import { CONTENT } from '../../constants';
-import { advanceGame, TickInput } from '../../game-tick';
+import type { GameState } from '../../domain/types';
+import type { HUDData } from '../hud-data';
+import { CONTENT } from '../../domain/content';
+import { createAdvanceGame } from '../../application/game-tick';
+import { audioService } from '../../infrastructure/audio-service';
+import { readInput } from '../read-input';
 import { cameraYaw, EYE_HEIGHT } from './geometry';
-import { MinimapRenderer } from '../../minimap-renderer';
-import { normAngle } from '../../utils';
-import type { AlertMarker } from '../../components/EnemyIndicators';
+import { minimapRenderer } from '../minimap-renderer';
+import { normAngle } from '../../domain/services/geometry';
+import type { AlertMarker } from '../components/EnemyIndicators';
 import { clampPitch, type LookRef } from '../hooks/use-pointer-look';
 import { MOOD, torchFlicker, torchIntensity } from './lighting-config';
 
@@ -27,25 +30,7 @@ export interface GameControllerProps {
   reducedMotion: boolean;
 }
 
-/**
- * keysRef からティック入力を生成（投擲は throwStone 引数で合成する）。
- * キーボードは移動専用（矢印←→も横移動）。旋回はマウスルックと
- * タッチ◀▶ボタン（turnleft/turnright 仮想キー）のみ
- */
-function readInput(k: Record<string, boolean>, throwStone: boolean, useSpeed: boolean): TickInput {
-  return {
-    left: k['turnleft'] || false,
-    right: k['turnright'] || false,
-    forward: k['w'] || k['arrowup'] || false,
-    backward: k['s'] || k['arrowdown'] || false,
-    strafeLeft: k['a'] || k['arrowleft'] || false,
-    strafeRight: k['d'] || k['arrowright'] || false,
-    hide: k[' '] || false,
-    sprint: k['shift'] || false,
-    throwStone,
-    useSpeed,
-  };
-}
+const advanceGame = createAdvanceGame(audioService);
 
 /** HUDData の浅い比較（旧描画ループ実装と同一） */
 const hudEqual = (a: HUDData, b: HUDData): boolean =>
@@ -136,10 +121,10 @@ export function GameController(props: GameControllerProps) {
       return;
     }
 
-    // ミニマップ更新（既存 MinimapRenderer をそのまま利用）
+    // ミニマップ更新（既存 minimapRenderer をそのまま利用）
     const minimapCtx = minimapCanvasRef.current?.getContext('2d');
     if (minimapCtx) {
-      MinimapRenderer.render(minimapCtx, {
+      minimapRenderer.render(minimapCtx, {
         maze: g.maze, player: g.player, exit: g.exit, items: g.items, enemies: g.enemies,
         keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, time: g.gTime / 1000,
         enemyReveal: g.enemyRevealTimer > 0,

@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { CategoryStats } from '../../domain/types';
-import { CATEGORY_NAMES, getColorByThreshold } from '../../constants';
+import { CATEGORY_NAMES, getColorByThreshold } from '../../domain/constants';
 import {
   CategoryBarContainer,
   CategoryBadge,

@@ -1,5 +1,5 @@
-import type { MergedStyle } from '../types';
-import { STY } from '../constants/game-config';
+import type { MergedStyle } from './types';
+import { STY } from './game-config';
 
 /**
  * 複数スタイルをマージする純粋関数

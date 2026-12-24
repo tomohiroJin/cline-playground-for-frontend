@@ -2,7 +2,8 @@
  * デイリークイズ結果画面コンポーネント
  */
 import React from 'react';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import type { DailyResult } from '../../infrastructure/storage/daily-quiz-service';
 import { ParticleEffect } from './ParticleEffect';
 import {

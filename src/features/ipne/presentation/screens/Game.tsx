@@ -3,46 +3,34 @@
  * GameScreen をメインコンポーネントとして、GameHUD, GameControls, GameCanvas, GameModals を統合
  */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useGameRender } from './useGameRender';
+import { useGameRender } from './use-game-render';
 import {
   GameRegion,
 } from '../IpnePage.styles';
-import {
-  Direction,
-  GameMap,
-  Player,
-  Enemy,
-  Item,
-  AutoMapState,
-  DebugState,
-  Position,
-  MovementState,
-  INITIAL_MOVEMENT_STATE,
-  // MVP3追加
-  Trap,
-  Wall,
-  StageNumber,
-} from '../../index';
-import { GameTimer } from '../../application/services/timerService';
-import {
-  EffectManager, DeathEffect,
-  FloatingTextManager,
-  createBossWarningState,
-} from '../effects';
-import type { BossWarningState } from '../effects';
-import { SpriteRenderer } from '../sprites';
-import { getActiveRewardEffects, AfterImageManager } from '../effects/stageVisual';
-import { HitStopManager } from '../effects/hitStop';
-import { VisualPositionTracker } from './render/visualPosition';
+import { Direction, GameMap, AutoMapState, Position } from '../../domain/types/world';
+import { Player } from '../../domain/types/player';
+import { Enemy } from '../../domain/types/enemy';
+import { Item } from '../../domain/types/items';
+import { DebugState } from '../../infrastructure/debug/debug-service';
+import { MovementState, INITIAL_MOVEMENT_STATE } from '../../domain/services/movement-service';
+import { Trap, Wall } from '../../domain/types/gimmicks';
+import { StageNumber } from '../../domain/types/stage';
+import { GameTimer } from '../../domain/types/feedback';
+import { EffectManager } from '../effects/effect-manager';
+import { DeathEffect } from '../effects/death-effect';
+import { FloatingTextManager } from '../effects/floating-text';
+import { createBossWarningState } from '../effects/boss-effects';
+import type { BossWarningState } from '../effects/boss-effects';
+import { SpriteRenderer } from '../sprites/sprite-renderer';
+import { getActiveRewardEffects, AfterImageManager } from '../effects/stage-visual';
+import { HitStopManager } from '../effects/hit-stop';
+import { VisualPositionTracker } from './render/visual-position';
 
 // 分割コンポーネントのインポート
 import { GameHUD } from './GameHUD';
 import { GameControls } from './GameControls';
 import { GameCanvas } from './GameCanvas';
 
-// re-export（後方互換性維持）
-export { ClassSelectScreen, LevelUpOverlayComponent, HelpOverlayComponent } from './GameModals';
-export type { EffectEvent } from './GameModals';
 
 /**
  * ゲーム画面コンポーネント
@@ -78,14 +66,14 @@ export const GameScreen: React.FC<{
   // フローティングテキスト
   floatingTextManagerRef?: React.MutableRefObject<FloatingTextManager>;
   // コンボ状態
-  comboStateRef?: React.MutableRefObject<import('../../domain/services/comboService').ComboState>;
+  comboStateRef?: React.MutableRefObject<import('../../domain/services/combo-service').ComboState>;
   // 死亡アニメーション中フラグ
   isDying?: boolean;
   // 5ステージ制
   currentStage?: StageNumber;
   maxLevel?: number;
   // ステージ報酬履歴（ステージ進行見た目変化用）
-  stageRewards?: import('../../types').StageRewardHistory[];
+  stageRewards?: import('../../domain/types/stage').StageRewardHistory[];
 }> = ({
   map,
   player,

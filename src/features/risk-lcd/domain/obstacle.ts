@@ -1,4 +1,4 @@
-import type { RuntimeStageConfig } from '../types';
+import type { RuntimeStageConfig } from './types';
 import { wPick } from './scoring';
 
 /** RNG インターフェース（obstacle 用の最小定義） */

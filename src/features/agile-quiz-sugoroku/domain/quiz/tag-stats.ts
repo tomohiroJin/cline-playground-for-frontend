@@ -4,8 +4,8 @@
  * 旧 tag-stats.ts から移動。
  */
 import { TagStats } from '../types';
-import { TAG_MAP } from '../../data/questions/tag-master';
-import { COLORS } from '../../constants';
+import { TAG_MAP } from './questions/tag-master';
+import { COLORS } from '../constants';
 
 export interface TagStatEntry {
   tagId: string;
@@ -58,9 +58,4 @@ export function computeTagStatEntries(tagStats: TagStats): TagStatEntry[] {
 /** 苦手ジャンル（50%以下）を抽出 */
 export function getWeakGenres(tagStats: TagStats): TagStatEntry[] {
   return computeTagStatEntries(tagStats).filter((e) => e.strength === 'weak');
-}
-
-/** 苦手ジャンルIDの配列を返す */
-export function getWeakGenreIds(tagStats: TagStats): string[] {
-  return getWeakGenres(tagStats).map((e) => e.tagId);
 }

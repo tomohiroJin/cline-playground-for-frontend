@@ -2,7 +2,8 @@
  * 実績一覧画面コンポーネント
  */
 import React, { useMemo } from 'react';
-import { COLORS, FONTS } from '../../../constants';
+import { COLORS } from '../../../domain/constants';
+import { FONTS } from '../../styles/fonts';
 import { ACHIEVEMENTS } from '../../../domain/achievement';
 import { AchievementRepository } from '../../../infrastructure/storage/achievement-repository';
 import { LocalStorageAdapter } from '../../../infrastructure/storage/local-storage-adapter';

@@ -3,8 +3,9 @@
  *
  * バイオーム選択、適用、エンドレスモードのスケーリングを担当する。
  */
-import type { RunState, BiomeId } from '../../types';
-import { ENDLESS_LINEAR_SCALE, ENDLESS_EXP_BASE, ENDLESS_AM_REFLECT_RATIO } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { BiomeId } from '../types/common';
+import { ENDLESS_LINEAR_SCALE, ENDLESS_EXP_BASE, ENDLESS_AM_REFLECT_RATIO } from '../constants/scaling';
 import { deepCloneRun } from '../shared/utils';
 
 /** バイオーム選択の自動判定 */

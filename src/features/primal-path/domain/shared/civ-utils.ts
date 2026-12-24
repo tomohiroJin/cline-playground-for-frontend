@@ -3,8 +3,9 @@
  *
  * 文明レベルの取得・比較など、文明に関する共通ロジックを提供する。
  */
-import type { RunState, CivLevels, CivType } from '../../types';
-import { CIV_KEYS } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { CivLevels, CivType } from '../types/common';
+import { CIV_KEYS } from '../constants/civilization';
 
 /** 3文明のレベルをオブジェクトとして取得する */
 export function civLvs(r: RunState): CivLevels {

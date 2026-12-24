@@ -11,8 +11,8 @@ import {
   getInverseColorByThreshold,
   getStrengthText,
   getChallengeText,
-} from '../../../constants';
-import { AQS_IMAGES } from '../../../data/images';
+} from '../../../domain/constants';
+import { AQS_IMAGES } from '../../images';
 import { getNarrativeComment } from '../../../domain/narrative/character-narrative';
 import { ParticleEffect } from '../ParticleEffect';
 import { BarChart } from '../BarChart';

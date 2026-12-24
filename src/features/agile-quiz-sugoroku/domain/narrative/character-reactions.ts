@@ -47,16 +47,6 @@ export const CHARACTER_TAG_MAP: Record<string, string[]> = {
   usagi: ['testing', 'ci-cd', 'sre', 'incident', 'release'],
 };
 
-/** タグに対して得意なキャラIDを返す */
-export const getExpertCharacterForTags = (tags: string[]): string | undefined => {
-  for (const [charId, expertTags] of Object.entries(CHARACTER_TAG_MAP)) {
-    if (tags.some((t) => expertTags.includes(t))) {
-      return charId;
-    }
-  }
-  return undefined;
-};
-
 // ── リアクションコメントデータ ────────────────────────────
 
 /** 状況別 × キャラ別のコメントデータ */
@@ -322,12 +312,4 @@ export const getHintForTags = (
 
   // どのタグにもマッチしなければ汎用ヒント
   return GENERIC_HINTS[Math.floor(Math.random() * GENERIC_HINTS.length)];
-};
-
-/**
- * クイズキャラクターをランダムに1体返す
- */
-export const getRandomCharacter = (): QuizCharacter => {
-  const randomIndex = Math.floor(Math.random() * QUIZ_CHARACTERS.length);
-  return QUIZ_CHARACTERS[randomIndex];
 };

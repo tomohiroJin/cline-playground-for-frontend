@@ -1,7 +1,7 @@
 /**
  * イベントコスト表示のヘルパー
  */
-import type { EventCost } from '../../../types';
+import type { EventCost } from '../../types/event';
 
 /** コスト情報をテキストに付記する（純粋関数） */
 export function withCostText(text: string, cost: EventCost): string {

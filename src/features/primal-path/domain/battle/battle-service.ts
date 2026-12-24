@@ -3,13 +3,14 @@
  *
  * バトルの開始・終了処理を担当する。
  */
-import type { RunState, BiomeId } from '../../types';
-import { ENM, BOSS, BOSS_ARMOR_RATIO, BOSS_CLEAR_HEAL_RATIO } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { BiomeId } from '../types/common';
+import { ENM, BOSS, BOSS_ARMOR_RATIO, BOSS_CLEAR_HEAL_RATIO } from '../constants/battle';
 import { scaleEnemy } from './combat-calculator';
 import { decSkillCds } from '../skill/skill-service';
 import { calcEndlessScaleWithAM } from '../progression/biome-service';
 import { deepCloneRun } from '../shared/utils';
-import { requireValidPlayer } from '../../contracts/player-contracts';
+import { requireValidPlayer } from '../contracts/player-contracts';
 import { resetKeystoneBattleState } from '../keystone/keystone-service';
 import { applyEmberBiomeScale } from '../totem/totem-service';
 

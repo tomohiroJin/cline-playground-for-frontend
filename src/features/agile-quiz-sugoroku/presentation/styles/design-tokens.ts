@@ -4,8 +4,8 @@
  * UI で使用するスタイル定数を一元管理する。
  * カラー、スペーシング、角丸、フォントサイズ、トランジション等を定義。
  */
-import { COLORS } from '../../constants/colors';
-import { FONTS } from '../../constants/game-config';
+import { COLORS } from '../../domain/constants/colors';
+import { FONTS } from './fonts';
 
 /** デザイントークン */
 export const DESIGN_TOKENS = Object.freeze({

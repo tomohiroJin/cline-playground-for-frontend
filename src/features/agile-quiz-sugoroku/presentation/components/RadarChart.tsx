@@ -3,7 +3,8 @@
  */
 import React from 'react';
 import { RadarDataPoint } from '../../domain/types';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import { RadarPolygon } from '../styles';
 
 interface RadarChartProps {

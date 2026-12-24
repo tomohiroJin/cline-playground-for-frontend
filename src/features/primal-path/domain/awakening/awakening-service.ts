@@ -3,8 +3,11 @@
  *
  * 覚醒ルールのチェック、覚醒効果の適用、覚醒情報の取得を担当する。
  */
-import type { RunState, EvoEffect, CivTypeExt, AwakeningRule, AwakeningNext } from '../../types';
-import { CIV_TYPES, TN, TC } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { EvoEffect } from '../types/evolution';
+import type { CivTypeExt } from '../types/common';
+import type { AwakeningRule, AwakeningNext } from '../types/awakening';
+import { CIV_TYPES, TN, TC } from '../constants/civilization';
 import { civLvs, civMin } from '../shared/civ-utils';
 import { applyStatFx, getSnap, writeSnapToRun, deepCloneRun } from '../shared/utils';
 

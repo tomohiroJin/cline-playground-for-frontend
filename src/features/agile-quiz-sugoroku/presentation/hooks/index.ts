@@ -1,15 +1,15 @@
 /**
  * Agile Quiz Sugoroku - フックのエクスポート
  */
-export { useGame } from './useGame';
-export type { UseGameReturn } from './useGame';
-export { gameReducer, createInitialGameState } from './useGameReducer';
-export type { GameState, GameAction } from './useGameReducer';
-export { useCountdown } from './useCountdown';
-export { useFade } from './useFade';
-export { useKeys } from './useKeys';
-export { useStudy } from './useStudy';
-export type { UseStudyReturn } from './useStudy';
-export { useChallenge } from './useChallenge';
-export { useQuizFeedback } from './useQuizFeedback';
-export { useQuizKeys } from './useQuizKeys';
+export { useGame } from './use-game';
+export type { UseGameReturn } from './use-game';
+export { gameReducer, createInitialGameState } from './use-game-reducer';
+export type { GameState, GameAction } from './use-game-reducer';
+export { useCountdown } from './use-countdown';
+export { useFade } from './use-fade';
+export { useKeys } from './use-keys';
+export { useStudy } from './use-study';
+export type { UseStudyReturn } from './use-study';
+export { useChallenge } from './use-challenge';
+export { useQuizFeedback } from './use-quiz-feedback';
+export { useQuizKeys } from './use-quiz-keys';

@@ -3,7 +3,8 @@
  * ゲーム説明の各セクションを表示する再利用可能コンポーネント
  */
 import React from 'react';
-import { COLORS, FONTS, CONFIG } from '../../../../constants';
+import { COLORS, CONFIG } from '../../../../domain/constants';
+import { FONTS } from '../../../styles/fonts';
 import {
   SectionBox,
   SectionTitle,

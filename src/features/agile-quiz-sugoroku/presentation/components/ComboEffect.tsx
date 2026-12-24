@@ -5,7 +5,8 @@
  */
 import React from 'react';
 import styled, { css, keyframes } from 'styled-components';
-import { COLORS, FONTS } from '../../constants';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import {
   fadeSlideIn,
   comboFire,

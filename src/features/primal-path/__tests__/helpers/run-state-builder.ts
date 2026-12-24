@@ -4,18 +4,19 @@
  * ドメイン別のサブステートを個別に設定し、可読性の高いテストデータ構築を実現する。
  * Builder パターンによるメソッドチェーンで直感的にテストデータを組み立てられる。
  */
-import type { RunState } from '../../types';
-import type { PlayerState } from '../../types/player';
-import type { BattleState } from '../../types/battle';
-import type { ProgressState } from '../../types/progression';
-import type { EvolutionState } from '../../types/evolution';
-import type { SkillState } from '../../types/skill';
-import type { AwakeningState } from '../../types/awakening';
-import type { RunStatsState } from '../../types/stats';
-import type { ChallengeState } from '../../types/challenge';
-import type { EndlessState } from '../../types/endless';
-import type { LogEntry, TreeBonus } from '../../types/common';
-import { DIFFS, TB_DEFAULTS } from '../../constants';
+import type { RunState } from '../../domain/types/game-state';
+import type { PlayerState } from '../../domain/types/player';
+import type { BattleState } from '../../domain/types/battle';
+import type { ProgressState } from '../../domain/types/progression';
+import type { EvolutionState } from '../../domain/types/evolution';
+import type { SkillState } from '../../domain/types/skill';
+import type { AwakeningState } from '../../domain/types/awakening';
+import type { RunStatsState } from '../../domain/types/stats';
+import type { ChallengeState } from '../../domain/types/challenge';
+import type { EndlessState } from '../../domain/types/endless';
+import type { LogEntry, TreeBonus } from '../../domain/types/common';
+import { DIFFS } from '../../domain/constants/difficulty';
+import { TB_DEFAULTS } from '../../domain/constants/tree';
 
 /** RunState のメタフィールド（サブステートに含まれないフィールド） */
 interface RunMetaState {

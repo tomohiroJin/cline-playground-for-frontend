@@ -21,19 +21,19 @@
 
 | カテゴリ | ファイル | 問題数 |
 |----------|---------|--------|
-| プランニング | `data/questions/planning.json` | 77問 |
-| 実装1 | `data/questions/impl1.json` | 73問 |
-| 実装2 | `data/questions/impl2.json` | 68問 |
-| テスト1 | `data/questions/test1.json` | 55問 |
-| テスト2 | `data/questions/test2.json` | 55問 |
-| リファインメント | `data/questions/refinement.json` | 55問 |
-| レビュー | `data/questions/review.json` | 47問 |
-| 緊急対応 | `data/questions/emergency.json` | 47問 |
+| プランニング | `domain/quiz/questions/planning.json` | 77問 |
+| 実装1 | `domain/quiz/questions/impl1.json` | 73問 |
+| 実装2 | `domain/quiz/questions/impl2.json` | 68問 |
+| テスト1 | `domain/quiz/questions/test1.json` | 55問 |
+| テスト2 | `domain/quiz/questions/test2.json` | 55問 |
+| リファインメント | `domain/quiz/questions/refinement.json` | 55問 |
+| レビュー | `domain/quiz/questions/review.json` | 47問 |
+| 緊急対応 | `domain/quiz/questions/emergency.json` | 47問 |
 | **合計** | | **477問** |
 
 ## 17ジャンル（タグ）一覧
 
-タグマスタ定義は `data/questions/tag-master.ts` に格納:
+タグマスタ定義は `domain/quiz/questions/tag-master.ts` に格納:
 
 | # | タグ（日本語） | タグキー | 問題数 |
 |---|--------------|---------|--------|

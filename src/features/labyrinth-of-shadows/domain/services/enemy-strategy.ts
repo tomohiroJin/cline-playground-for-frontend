@@ -2,11 +2,12 @@
  * 敵 AI Strategy パターン
  * 敵タイプごとの振る舞いを分離する
  */
-import type { Enemy } from '../../types';
-import type { GameEvent } from '../../application/game-events';
-import { createSoundEvent, createEnemyAlertEvent } from '../../application/game-events';
-import { distance, normAngle } from '../../utils';
-import { MazeService } from '../../maze-service';
+import type { Enemy } from '../types';
+import type { GameEvent } from '../game-events';
+import { createSoundEvent, createEnemyAlertEvent } from '../game-events';
+import { normAngle } from './geometry';
+import { distance } from '../../../../shared/utils/math-utils';
+import { mazeService } from './maze-service';
 import { bfsPath } from './pathfinding';
 import { canSeePlayer, hasLineOfSight } from './vision';
 import { GAME_BALANCE } from '../constants';
@@ -73,7 +74,7 @@ const tryMove = (
 ): boolean => {
   const nx = e.x + Math.cos(e.dir) * speed * dt;
   const ny = e.y + Math.sin(e.dir) * speed * dt;
-  if (MazeService.isWalkable(maze, nx, ny)) {
+  if (mazeService.isWalkable(maze, nx, ny)) {
     e.x = nx;
     e.y = ny;
     return true;
@@ -278,7 +279,7 @@ export class TeleporterStrategy implements EnemyStrategy {
 
     if (e.teleportCooldown <= 0 && !isPlayerHiding) {
       // 注入された randomFn を渡し、テレポート先選定を再現可能にする（Math.random 依存を排除）
-      const emptyCells = MazeService.getEmptyCells(maze, randomFn);
+      const emptyCells = mazeService.getEmptyCells(maze, randomFn);
       const candidate = emptyCells.find(
         (c) =>
           distance(c.x + 0.5, c.y + 0.5, playerX, playerY) > TELEPORT_MIN_DISTANCE &&
@@ -296,7 +297,7 @@ export class TeleporterStrategy implements EnemyStrategy {
       e.dir = Math.atan2(playerY - e.y, playerX - e.x);
       const nx = e.x + Math.cos(e.dir) * enemySpeed * TELEPORTER_CHASE_SPEED_MULTIPLIER * dt;
       const ny = e.y + Math.sin(e.dir) * enemySpeed * TELEPORTER_CHASE_SPEED_MULTIPLIER * dt;
-      if (MazeService.isWalkable(maze, nx, ny)) {
+      if (mazeService.isWalkable(maze, nx, ny)) {
         e.x = nx;
         e.y = ny;
       }
@@ -304,7 +305,7 @@ export class TeleporterStrategy implements EnemyStrategy {
       e.dir += (randomFn() - 0.5) * 0.04;
       const nx = e.x + Math.cos(e.dir) * enemySpeed * TELEPORTER_PATROL_SPEED_MULTIPLIER * dt;
       const ny = e.y + Math.sin(e.dir) * enemySpeed * TELEPORTER_PATROL_SPEED_MULTIPLIER * dt;
-      if (MazeService.isWalkable(maze, nx, ny)) {
+      if (mazeService.isWalkable(maze, nx, ny)) {
         e.x = nx;
         e.y = ny;
       } else {

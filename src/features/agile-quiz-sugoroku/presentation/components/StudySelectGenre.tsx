@@ -2,8 +2,9 @@
  * 勉強会モード - ジャンル選択・問題数選択セクション
  */
 import React from 'react';
-import { TAG_MASTER } from '../../data/questions/tag-master';
-import { COLORS, FONTS } from '../../constants';
+import { TAG_MASTER } from '../../domain/quiz/questions/tag-master';
+import { COLORS } from '../../domain/constants';
+import { FONTS } from '../styles/fonts';
 import { SectionBox, SectionTitle } from '../styles';
 
 /** 問題数の選択肢 */

@@ -11,12 +11,12 @@ import type { DifficultyDef } from '../../../domain/models/difficulty';
 import { EVENT_TYPE } from '../../../domain/constants/event-type-defs';
 import type { FloorMetaDef } from '../../../domain/constants/floor-meta';
 import type { LogEntry as LogEntryDef } from '../../../domain/models/game-state';
-import type { GameEvent } from '../../../events/event-utils';
-import { Page } from '../../../components/Page';
+import type { GameEvent } from '../../../domain/events/event-utils';
+import { Page } from '../shared/Page';
 import {
   TypewriterText,
-} from '../../../components/GameComponents';
-import { LE_IMAGES, getSceneImage } from '../../../images';
+} from '../shared/GameComponents';
+import { LE_IMAGES, getSceneImage } from '../../images';
 import { useKeyboardControl } from '../../hooks/use-keyboard-control';
 import { StatusPanel } from './StatusPanel';
 
@@ -94,7 +94,7 @@ const computeChoiceHints = (
 
 /** EventScreen の Props */
 export interface EventScreenProps {
-  Particles: ReactNode;
+  particles: ReactNode;
   vignette: React.CSSProperties;
   overlay: string | null;
   shake: boolean;
@@ -120,7 +120,7 @@ export interface EventScreenProps {
 }
 
 export const EventScreen = ({
-  Particles, vignette, overlay, shake, player, floor, floorMeta, floorColor,
+  particles, vignette, overlay, shake, player, floor, floorMeta, floorColor,
   diff, step, progressPct, audioOn, toggleAudio, showLog, setShowLog, log,
   event, revealed, done, ready, skip, handleChoice, lowMental,
 }: EventScreenProps) => {
@@ -137,7 +137,7 @@ export const EventScreen = ({
   });
 
   return (
-    <Page particles={Particles} floor={floor}>
+    <Page particles={particles} floor={floor}>
       <div className="vignette" style={vignette} />
       {overlay === "dmg" && <div className="dmg-overlay" />}
       {overlay === "heal" && <div className="heal-overlay" />}

@@ -6,9 +6,12 @@
  * 注: applyKeystone は純粋関数。一方、ティック内フック（resetKeystoneBattleState・
  * onKeystoneKill・keystoneLethalGuard）は deepClone 済みの RunState を破壊的に更新する。
  */
-import type { RunState, KeystoneId, KeystoneDef, PowerCurve } from '../../types';
-import type { SynergyTag } from '../../types/evolution';
-import { KEYSTONES, TOTEMS, DRAFT_KEYSTONE_RATE } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { KeystoneId, KeystoneDef } from '../types/keystone';
+import type { PowerCurve } from '../types/totem';
+import type { SynergyTag } from '../types/evolution';
+import { KEYSTONES, DRAFT_KEYSTONE_RATE } from '../constants/keystone';
+import { TOTEMS } from '../constants/totem';
 import { aliveAllies } from '../battle/combat-calculator';
 
 /** 指定キーストーンを取得済みか */

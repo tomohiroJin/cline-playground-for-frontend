@@ -21,8 +21,10 @@ import {
   applySlowEffect,
   isSlowed,
 } from '../domain/entities/player';
-import { Direction, PlayerClass, StatType } from '../types';
-import { aPlayer, aMap } from './builders';
+import { Direction } from '../domain/types/world';
+import { PlayerClass, StatType } from '../domain/types/player';
+import { aPlayer } from './builders/player-builder';
+import { aMap } from './builders/map-builder';
 
 describe('player', () => {
   describe('createPlayer', () => {

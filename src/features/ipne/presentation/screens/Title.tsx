@@ -17,7 +17,7 @@ import {
   MuteButton,
   TapToStartMessage,
 } from '../IpnePage.styles';
-import { AudioSettings } from '../../types';
+import { AudioSettings } from '../../domain/types/audio';
 import titleBg from '../../assets/images/ipne_title_bg.webp';
 import titleBgMobile from '../../assets/images/ipne_title_bg_mobile.webp';
 

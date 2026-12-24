@@ -1,4 +1,4 @@
-import type { LaneIndex } from '../types';
+import type { LaneIndex } from './types';
 import { comboMult, computePoints, isAdjacentTo } from './scoring';
 
 /** サイクルの判定結果 */

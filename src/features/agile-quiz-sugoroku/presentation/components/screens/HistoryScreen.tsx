@@ -2,7 +2,8 @@
  * 履歴・成長グラフ画面コンポーネント
  */
 import React, { useMemo } from 'react';
-import { COLORS, FONTS } from '../../../constants';
+import { COLORS } from '../../../domain/constants';
+import { FONTS } from '../../styles/fonts';
 import { HistoryRepository } from '../../../infrastructure/storage/history-repository';
 import { LocalStorageAdapter } from '../../../infrastructure/storage/local-storage-adapter';
 import { LineChart } from '../LineChart';

@@ -132,14 +132,13 @@ src/
 |----|----------|
 | `picture-puzzle` | `public/images/default/`・`public/videos/default/`。サイト共通の多くのテストが `/puzzle` を例に使う |
 | `air-hockey` | `e2e/air-hockey-*.spec.ts`（スナップショット含む）・`e2e/s6-8-smoke.spec.ts`、`public/assets/`、`scripts/air-hockey/`・`scripts/__tests__/audit-portrait-fringe.test.ts`、`package.json` の `audit:portrait`・`test:e2e:perf`、`src/hooks/` の `useFullScreenRoute` のテスト |
-| `racing-game` | `src/setupTests.ts` の import と呼び出し |
 | `labyrinth-of-shadows` | `useFullScreenRoute` のテスト |
 | `ipne` | `useDocumentTitle`・`useFullScreenRoute` のテスト |
 | `agile-quiz-sugoroku` | `e2e/helpers/aqs-helper.ts` |
-| `labyrinth-echo` | `package.json` の `sim:labyrinth-echo`、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
+| `labyrinth-echo` | `package.json` の `sim:labyrinth-echo` とこの README の説明、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
 | `risk-lcd` | `jest.config.js` の `coverageThreshold`、`useFullScreenRoute` のテスト |
 | `keys-and-arms` | `src/App.keys-and-arms-route.test.tsx`、`GameListPage` のテスト |
-| `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |
+| `primal-path` | `jest.config.js` の `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |
 
 `manifest.ts` が静的に import してよいのは型とカード画像だけです。ページは `loadPage` の `import()` で読みます（最初の読み込みにゲーム本体を含めないためです）。
 

@@ -7,17 +7,17 @@
  * - ボス撃破時の大量パーティクル生成
  */
 
-import { EffectManager, resetEffectIdCounter } from './effectManager';
-import { EffectType } from './effectTypes';
-import { FloatingTextManager, FloatingTextType } from './floatingText';
+import { EffectManager, resetEffectIdCounter } from './effect-manager';
+import { EffectType } from './effect-types';
+import { FloatingTextManager, FloatingTextType } from './floating-text';
 import {
   createRadialParticles,
   createSpiralParticles,
   createPulseParticles,
   updateParticles,
   drawParticles,
-} from './particleSystem';
-import { createMockCanvasContext } from '../../__tests__/testUtils';
+} from './particle-system';
+import { createMockCanvasContext } from '../../__tests__/test-utils';
 
 describe('パフォーマンス', () => {
   describe('MAX_PARTICLES 上限管理', () => {

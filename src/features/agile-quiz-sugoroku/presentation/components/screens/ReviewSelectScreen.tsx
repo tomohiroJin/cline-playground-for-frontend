@@ -7,7 +7,8 @@
  */
 import React from 'react';
 import { ReviewSource } from '../../../domain/quiz';
-import { COLORS, FONTS } from '../../../constants';
+import { COLORS } from '../../../domain/constants';
+import { FONTS } from '../../styles/fonts';
 import {
   PageWrapper,
   Panel,

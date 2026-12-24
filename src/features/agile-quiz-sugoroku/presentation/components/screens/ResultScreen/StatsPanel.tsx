@@ -7,13 +7,13 @@ import type { DerivedStats, GameStats, SprintSummary, RadarDataPoint, TagStats, 
 import { clamp } from '../../../../../../shared/utils/math-utils';
 import {
   COLORS,
-  FONTS,
   getColorByThreshold,
   getInverseColorByThreshold,
-} from '../../../../constants';
+} from '../../../../domain/constants';
+import { FONTS } from '../../../styles/fonts';
 import { classifyTeamType } from '../../../../domain/team';
 import { getComboColor } from '../../../../domain/quiz';
-import { AQS_IMAGES } from '../../../../data/images';
+import { AQS_IMAGES } from '../../../images';
 import { RadarChart } from '../../RadarChart';
 import { BarChart } from '../../BarChart';
 import {

@@ -28,16 +28,6 @@ const fadeIn = keyframes`
   to { opacity: 1; }
 `;
 
-export const Canvas = styled.canvas`
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
-`;
-
 export const Overlay = styled.div<{ $gradient?: string }>`
   position: absolute;
   inset: 0;
@@ -241,12 +231,6 @@ export const ControlsContainer = styled.div`
   }
 `;
 
-export const DPadGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.25rem;
-`;
-
 export const ControlBtn = styled.button<{
   $active?: boolean;
   $variant?: 'dpad' | 'action' | 'shift';
@@ -291,16 +275,6 @@ export const ControlBtn = styled.button<{
       height: 3.5rem;
       flex-direction: column;
     `}
-`;
-
-export const Modal = styled.div`
-  position: absolute;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.85);
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 `;
 
 export const ModalContent = styled.div`
