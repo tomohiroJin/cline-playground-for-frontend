@@ -35,6 +35,20 @@ describe('daily-quiz', () => {
         expect(val).toBeLessThan(1);
       }
     });
+
+    it('異なるシードから異なる乱数列を返す', () => {
+      const rng1 = seededRandom(1);
+      const rng2 = seededRandom(2);
+      expect([rng1(), rng1(), rng1()]).not.toEqual([rng2(), rng2(), rng2()]);
+    });
+
+    it('シード 0 は 1 と同じ乱数列になる', () => {
+      const rng0 = seededRandom(0);
+      const rng1 = seededRandom(1);
+      const seq0 = [rng0(), rng0(), rng0()];
+      expect(seq0).toEqual([rng1(), rng1(), rng1()]);
+      expect(seq0.every((value) => value > 0 && value < 1)).toBe(true);
+    });
   });
 
   describe('getDailyQuestions', () => {
