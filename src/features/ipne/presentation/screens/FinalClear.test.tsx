@@ -1,0 +1,68 @@
+import React from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { FinalClearScreen } from './FinalClear';
+
+describe('FinalClearScreen', () => {
+  const defaultProps = {
+    onRetry: jest.fn(),
+    onBackToTitle: jest.fn(),
+    clearTime: 180000, // 3分
+    rating: 'b' as const,
+    isNewBest: false,
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('最終クリア画面が正しく表示されること', () => {
+    render(<FinalClearScreen {...defaultProps} />);
+
+    // 評価が表示される
+    expect(screen.getByText('B')).toBeInTheDocument();
+  });
+
+  test('リトライボタンが表示され、クリックでコールバックが呼ばれること', () => {
+    const mockRetry = jest.fn();
+
+    render(<FinalClearScreen {...defaultProps} onRetry={mockRetry} />);
+
+    const retryButton = screen.getByRole('button', { name: /もう一度プレイ/i });
+    expect(retryButton).toBeInTheDocument();
+
+    fireEvent.click(retryButton);
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+  });
+
+  test('タイトルに戻るボタンが表示され、クリックでコールバックが呼ばれること', () => {
+    const mockBackToTitle = jest.fn();
+
+    render(<FinalClearScreen {...defaultProps} onBackToTitle={mockBackToTitle} />);
+
+    const backButton = screen.getByRole('button', { name: /タイトルに戻る/i });
+    expect(backButton).toBeInTheDocument();
+
+    fireEvent.click(backButton);
+    expect(mockBackToTitle).toHaveBeenCalledTimes(1);
+  });
+
+  test('新記録の場合にNEW BESTバッジが表示されること', () => {
+    render(<FinalClearScreen {...defaultProps} isNewBest={true} />);
+
+    expect(screen.getByText(/NEW BEST/i)).toBeInTheDocument();
+  });
+
+  test('各評価ランクが正しく表示されること', () => {
+    const { rerender } = render(<FinalClearScreen {...defaultProps} rating="s" />);
+    expect(screen.getByText('S')).toBeInTheDocument();
+
+    rerender(<FinalClearScreen {...defaultProps} rating="a" />);
+    expect(screen.getByText('A')).toBeInTheDocument();
+
+    rerender(<FinalClearScreen {...defaultProps} rating="c" />);
+    expect(screen.getByText('C')).toBeInTheDocument();
+
+    rerender(<FinalClearScreen {...defaultProps} rating="d" />);
+    expect(screen.getByText('D')).toBeInTheDocument();
+  });
+});

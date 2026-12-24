@@ -6,7 +6,7 @@ import styled from 'styled-components';
 import {
   Overlay,
 } from '../IpnePage.styles';
-import { StageNumber } from '../../types';
+import { StageNumber } from '../../domain/types/stage';
 
 const StageClearContainer = styled.div`
   display: flex;
@@ -25,7 +25,7 @@ const StageClearTitle = styled.h2`
   margin: 0;
 `;
 
-const StageNumber_ = styled.div`
+const StageNumberLabel = styled.div`
   font-size: 1.2rem;
   color: #94a3b8;
 `;
@@ -80,7 +80,7 @@ export const StageClearScreen: React.FC<{
   return (
     <Overlay>
       <StageClearContainer>
-        <StageNumber_>STAGE {stage}</StageNumber_>
+        <StageNumberLabel>STAGE {stage}</StageNumberLabel>
         <StageClearTitle>クリア！</StageClearTitle>
         <StatusSummary>
           <StatusRow>
