@@ -72,9 +72,12 @@ describe('pre-deploy.sh', () => {
       expect(content).toContain('npm run lint:ci');
     });
 
-    it('ステップ 2 で公開ファイルのずれを検査すること', () => {
+    it.each([
+      ['公開ファイルのずれ', 'check:site'],
+      ['構造', 'check:architecture'],
+    ])('ステップ 2 で%sを検査すること', (_name, script) => {
       const lintStep = content.split('ステップ 2/6')[2].split('ステップ 3/6')[0];
-      expect(lintStep).toMatch(/^npm run check:site$/m);
+      expect(lintStep.split('\n')).toContain(`npm run ${script}`);
     });
 
     it('ステップ 3 で npm run typecheck を実行すること', () => {
