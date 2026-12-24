@@ -4,7 +4,7 @@
 
 import React, { memo } from 'react';
 import type { UiState, Enemy } from '../../domain/types';
-import { BossNames } from './EnemySprite';
+import { BOSS_DISPLAY_NAMES } from './EnemySprite';
 
 interface HUDProps {
   uiState: UiState;
@@ -110,7 +110,7 @@ const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMo
           }}
         >
           <div style={{ fontSize: 14, color: '#aac', marginBottom: 4 }}>
-            {BossNames[bossEnemy.enemyType] || 'BOSS'}
+            {BOSS_DISPLAY_NAMES[bossEnemy.enemyType] || 'BOSS'}
           </div>
           <div
             style={{

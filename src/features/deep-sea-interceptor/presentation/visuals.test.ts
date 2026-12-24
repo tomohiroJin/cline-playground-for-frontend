@@ -1,5 +1,5 @@
 import { neonGlow, playerHitboxRadius, enemyBulletCoreSize } from './visuals';
-import { Config, ColorPalette } from '../domain/constants';
+import { CONFIG, COLOR_PALETTE } from '../domain/constants';
 
 describe('visuals', () => {
   describe('neonGlow', () => {
@@ -24,9 +24,9 @@ describe('visuals', () => {
   });
 
   describe('playerHitboxRadius', () => {
-    test('Config の size × hitboxRatio（半径直接）と一致する', () => {
+    test('CONFIG の size × hitboxRatio（半径直接）と一致する', () => {
       expect(playerHitboxRadius()).toBe(
-        Config.player.size * Config.player.hitboxRatio
+        CONFIG.player.size * CONFIG.player.hitboxRatio
       );
     });
   });
@@ -40,14 +40,14 @@ describe('visuals', () => {
   });
 });
 
-describe('ColorPalette.bullet（敵弾の役割色）', () => {
+describe('COLOR_PALETTE.bullet（敵弾の役割色）', () => {
   test('敵弾はコア・グロー・縁の3色を持つ', () => {
-    expect(ColorPalette.bullet.enemyCore).toBeDefined();
-    expect(ColorPalette.bullet.enemyGlow).toBeDefined();
-    expect(ColorPalette.bullet.enemyEdge).toBeDefined();
+    expect(COLOR_PALETTE.bullet.enemyCore).toBeDefined();
+    expect(COLOR_PALETTE.bullet.enemyGlow).toBeDefined();
+    expect(COLOR_PALETTE.bullet.enemyEdge).toBeDefined();
   });
 
   test('敵弾コアは高輝度（白系）で視認性を確保する', () => {
-    expect(ColorPalette.bullet.enemyCore.toLowerCase()).toBe('#ffffff');
+    expect(COLOR_PALETTE.bullet.enemyCore.toLowerCase()).toBe('#ffffff');
   });
 });

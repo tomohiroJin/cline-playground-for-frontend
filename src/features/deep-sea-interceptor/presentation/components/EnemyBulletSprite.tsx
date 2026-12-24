@@ -3,7 +3,7 @@
 // ============================================================================
 
 import React, { memo } from 'react';
-import { ColorPalette } from '../../domain/constants';
+import { COLOR_PALETTE } from '../../domain/constants';
 import { neonGlow, enemyBulletCoreSize } from '../visuals';
 import type { EnemyBullet } from '../../domain/types';
 
@@ -13,7 +13,7 @@ import type { EnemyBullet } from '../../domain/types';
  * 埋もれず「必ず見える弾」にする（見やすさ最優先）。
  */
 const EnemyBulletSprite = memo(function EnemyBulletSprite({ bullet }: { bullet: EnemyBullet }) {
-  const { enemyCore, enemyGlow, enemyEdge } = ColorPalette.bullet;
+  const { enemyCore, enemyGlow, enemyEdge } = COLOR_PALETTE.bullet;
   const size = bullet.size;
   const coreSize = enemyBulletCoreSize(size);
   const coreOffset = (size - coreSize) / 2;

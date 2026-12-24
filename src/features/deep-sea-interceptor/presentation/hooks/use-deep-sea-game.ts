@@ -5,7 +5,7 @@
 import { useState, useEffect, useRef, useCallback, useReducer } from 'react';
 import { getHighScore, saveScore } from '../../../../shared/storage/score-storage';
 import { createAudioSystem } from '../../infrastructure/audio';
-import { Config, DifficultyConfig, WEAPON_COOLDOWN } from '../../domain/constants';
+import { CONFIG, DIFFICULTY_CONFIG, WEAPON_COOLDOWN } from '../../domain/constants';
 import { createInitialGameState, createInitialUiState, updateFrame, calculateRank } from '../../domain/game-logic';
 import { createBulletsForWeapon, createChargedShot } from '../../domain/weapon';
 import { checkNewAchievements } from '../../domain/achievements';
@@ -111,7 +111,7 @@ function handleGameEnd(
     score: resultUiState.score,
     maxCombo: gameData.maxCombo,
     grazeCount: gameData.grazeCount,
-    livesLost: DifficultyConfig[resultUiState.difficulty].initialLives - resultUiState.lives,
+    livesLost: DIFFICULTY_CONFIG[resultUiState.difficulty].initialLives - resultUiState.lives,
     playTime,
     difficulty: resultUiState.difficulty,
     weaponType: resultUiState.weaponType,
@@ -207,7 +207,7 @@ export function useDeepSeaGame() {
   const startGame = useCallback(() => {
     audio.current.init();
     setNewAchievements([]);
-    const diffConfig = DifficultyConfig[selectedDifficulty];
+    const diffConfig = DIFFICULTY_CONFIG[selectedDifficulty];
     gameData.current = createInitialGameState();
     gameData.current.gameStartTime = Date.now();
     const isTestMode = testMode;
@@ -215,10 +215,10 @@ export function useDeepSeaGame() {
       ...p,
       score: 0,
       lives: isTestMode ? 99 : diffConfig.initialLives,
-      power: isTestMode ? Config.player.maxPower : 1,
+      power: isTestMode ? CONFIG.player.maxPower : 1,
       stage: 1,
       shieldEndTime: isTestMode ? Infinity : 0,
-      speedLevel: isTestMode ? Config.player.maxSpeedLevel : 0,
+      speedLevel: isTestMode ? CONFIG.player.maxSpeedLevel : 0,
       spreadTime: isTestMode ? Infinity : 0,
       combo: 0,
       multiplier: 1.0,

@@ -3,13 +3,13 @@
 // ============================================================================
 
 import React, { memo } from 'react';
-import { ColorPalette } from '../../domain/constants';
+import { COLOR_PALETTE } from '../../domain/constants';
 import type { Enemy } from '../../domain/types';
 import { getEnemyVisual, isEnemyTelegraphing, isEnemyHitFlashing, type EnemySilhouette } from '../../domain/enemy-visual';
 import { neonGlow } from '../visuals';
 
 /** ボスの名称マップ */
-const BossNames: Record<string, string> = {
+const BOSS_DISPLAY_NAMES: Record<string, string> = {
   boss: 'アンコウ・ガーディアン',
   boss1: 'アンコウ・ガーディアン',
   boss2: 'マインレイヤー',
@@ -354,7 +354,7 @@ function RegularEnemySvg({ enemy }: { enemy: Enemy }) {
   const visual = getEnemyVisual(enemy.enemyType);
   if (!visual) {
     // 想定外の通常敵: 従来の汎用描画にフォールバック
-    const fallbackColor = ColorPalette.enemy[enemy.enemyType] || ColorPalette.enemy.basic;
+    const fallbackColor = COLOR_PALETTE.enemy[enemy.enemyType] || COLOR_PALETTE.enemy.basic;
     return (
       <svg width={enemy.size} height={enemy.size} viewBox="0 0 40 40">
         <ellipse cx="20" cy="20" rx="16" ry="14" fill={fallbackColor} opacity="0.9" />
@@ -388,7 +388,7 @@ function RegularEnemySvg({ enemy }: { enemy: Enemy }) {
 
 /** 敵キャラクターのスプライト */
 const EnemySprite = memo(function EnemySprite({ enemy }: { enemy: Enemy }) {
-  const color = ColorPalette.enemy[enemy.enemyType] || ColorPalette.enemy.basic;
+  const color = COLOR_PALETTE.enemy[enemy.enemyType] || COLOR_PALETTE.enemy.basic;
   const isBoss = enemy.enemyType === 'boss' || enemy.enemyType.startsWith('boss');
   const isMidboss = enemy.enemyType.startsWith('midboss');
   const isMine = enemy.enemyType === 'mine';
@@ -414,5 +414,5 @@ const EnemySprite = memo(function EnemySprite({ enemy }: { enemy: Enemy }) {
   );
 });
 
-export { BossNames };
+export { BOSS_DISPLAY_NAMES };
 export default EnemySprite;

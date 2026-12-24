@@ -4,7 +4,7 @@
 
 import { updateFrame, calculateRank } from './game-logic';
 import { buildGameState, buildUiState } from '../test-factories';
-import { Config } from './constants';
+import { CONFIG } from './constants';
 
 describe('環境ギミック', () => {
   const mockAudioPlay = jest.fn();
@@ -89,7 +89,7 @@ describe('環境ギミック', () => {
 
       // Assert
       expect(gd.pressureBounds.left).toBeGreaterThan(0);
-      expect(gd.pressureBounds.right).toBeLessThan(Config.canvas.width);
+      expect(gd.pressureBounds.right).toBeLessThan(CONFIG.canvas.width);
     });
 
     it('ボス撃破後に壁が解除されること', () => {
@@ -107,7 +107,7 @@ describe('環境ギミック', () => {
 
       // Assert
       expect(gd.pressureBounds.left).toBe(0);
-      expect(gd.pressureBounds.right).toBe(Config.canvas.width);
+      expect(gd.pressureBounds.right).toBe(CONFIG.canvas.width);
     });
   });
 });

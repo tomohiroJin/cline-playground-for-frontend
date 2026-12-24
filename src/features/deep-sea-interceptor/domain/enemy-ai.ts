@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - 敵AI
 // ============================================================================
 
-import { EntityFactory } from './entity-factory';
+import { entityFactory } from './entity-factory';
 import type { Enemy, EnemyBullet, EnemyType, Position } from './types';
 
 /** ボスタイプのサブセット */
@@ -45,7 +45,7 @@ const createFanBullets = (
 ): EnemyBullet[] =>
   angles.map(a => {
     const rotated = rotateVector(dir, a);
-    return EntityFactory.enemyBullet(boss.x, boss.y, {
+    return entityFactory.enemyBullet(boss.x, boss.y, {
       x: rotated.x * speed,
       y: rotated.y * speed,
     });
@@ -65,7 +65,7 @@ const createRadialBullets = (
   for (let i = 0; i < count; i++) {
     const angle = offsetAngle + (Math.PI * 2 * i) / count;
     bullets.push(
-      EntityFactory.enemyBullet(boss.x, boss.y, {
+      entityFactory.enemyBullet(boss.x, boss.y, {
         x: Math.cos(angle) * speed,
         y: Math.sin(angle) * speed,
       })
@@ -85,7 +85,7 @@ const createAimedBullets = (
 ): EnemyBullet[] => {
   const dir = normalize({ x: target.x - boss.x, y: target.y - boss.y });
   return configs.map(({ offsetX, speed }) =>
-    EntityFactory.enemyBullet(boss.x + offsetX, boss.y, {
+    entityFactory.enemyBullet(boss.x + offsetX, boss.y, {
       x: dir.x * speed,
       y: dir.y * speed,
     })
@@ -93,7 +93,7 @@ const createAimedBullets = (
 };
 
 /** ボス別攻撃パターン */
-export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target: Position) => EnemyBullet[]>> = {
+export const BOSS_PATTERNS: Record<BossType, Record<number, (boss: Enemy, target: Position) => EnemyBullet[]>> = {
   // boss1: アンコウ・ガーディアン
   boss1: {
     // Phase 1: 5発の扇状弾
@@ -125,14 +125,14 @@ export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target:
   boss2: {
     // Phase 1: 機雷設置風（静止弾）+ 直線弾
     1: (boss, _target) => [
-      EntityFactory.enemyBullet(boss.x, boss.y + 40, { x: 0, y: 0.7 }),
-      EntityFactory.enemyBullet(boss.x - 60, boss.y, { x: -2, y: 4 }),
-      EntityFactory.enemyBullet(boss.x + 60, boss.y, { x: 2, y: 4 }),
+      entityFactory.enemyBullet(boss.x, boss.y + 40, { x: 0, y: 0.7 }),
+      entityFactory.enemyBullet(boss.x - 60, boss.y, { x: -2, y: 4 }),
+      entityFactory.enemyBullet(boss.x + 60, boss.y, { x: 2, y: 4 }),
     ],
     // Phase 2: 高速機雷 + 自機狙い弾
     2: (boss, target) => [
-      EntityFactory.enemyBullet(boss.x - 40, boss.y + 20, { x: 0, y: 1.0 }),
-      EntityFactory.enemyBullet(boss.x + 40, boss.y + 20, { x: 0, y: 1.0 }),
+      entityFactory.enemyBullet(boss.x - 40, boss.y + 20, { x: 0, y: 1.0 }),
+      entityFactory.enemyBullet(boss.x + 40, boss.y + 20, { x: 0, y: 1.0 }),
       ...createAimedBullets(boss, target, [
         { offsetX: 0, speed: 5 },
         { offsetX: 0, speed: 4 },
@@ -140,9 +140,9 @@ export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target:
     ],
     // Phase 3: 機雷設置 + 高速自機狙いを同時
     3: (boss, target) => [
-      EntityFactory.enemyBullet(boss.x, boss.y + 40, { x: 0, y: 0.7 }),
-      EntityFactory.enemyBullet(boss.x - 60, boss.y, { x: -2, y: 4 }),
-      EntityFactory.enemyBullet(boss.x + 60, boss.y, { x: 2, y: 4 }),
+      entityFactory.enemyBullet(boss.x, boss.y + 40, { x: 0, y: 0.7 }),
+      entityFactory.enemyBullet(boss.x - 60, boss.y, { x: -2, y: 4 }),
+      entityFactory.enemyBullet(boss.x + 60, boss.y, { x: 2, y: 4 }),
       ...createAimedBullets(boss, target, [
         { offsetX: 0, speed: 5.5 },
         { offsetX: -40, speed: 5 },
@@ -186,7 +186,7 @@ export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target:
       const bullets: EnemyBullet[] = [];
       for (let i = -2; i <= 2; i++) {
         bullets.push(
-          EntityFactory.enemyBullet(boss.x + i * 50, boss.y, {
+          entityFactory.enemyBullet(boss.x + i * 50, boss.y, {
             x: Math.sin(Date.now() / 300 + i) * 2,
             y: 4,
           })
@@ -200,7 +200,7 @@ export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target:
       for (let i = 0; i < 8; i++) {
         const xOffset = (i - 3.5) * 80;
         bullets.push(
-          EntityFactory.enemyBullet(boss.x + xOffset, boss.y, { x: 0, y: 4.5 + Math.random() })
+          entityFactory.enemyBullet(boss.x + xOffset, boss.y, { x: 0, y: 4.5 + Math.random() })
         );
       }
       return bullets;
@@ -210,7 +210,7 @@ export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target:
       const bullets: EnemyBullet[] = [];
       for (let i = -2; i <= 2; i++) {
         bullets.push(
-          EntityFactory.enemyBullet(boss.x + i * 50, boss.y, {
+          entityFactory.enemyBullet(boss.x + i * 50, boss.y, {
             x: Math.sin(Date.now() / 300 + i) * 2.5,
             y: 4.5,
           })
@@ -219,7 +219,7 @@ export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target:
       for (let i = 0; i < 6; i++) {
         const xOffset = (i - 2.5) * 80;
         bullets.push(
-          EntityFactory.enemyBullet(boss.x + xOffset, boss.y, { x: 0, y: 5 + Math.random() })
+          entityFactory.enemyBullet(boss.x + xOffset, boss.y, { x: 0, y: 5 + Math.random() })
         );
       }
       return bullets;
@@ -231,10 +231,10 @@ export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target:
     // Phase 1（外殻）: 他ボスのパターンをランダム選択
     1: (boss, target) => {
       const patterns = [
-        BossPatterns.boss1[1],
-        BossPatterns.boss2[1],
-        BossPatterns.boss3[1],
-        BossPatterns.boss4[1],
+        BOSS_PATTERNS.boss1[1],
+        BOSS_PATTERNS.boss2[1],
+        BOSS_PATTERNS.boss3[1],
+        BOSS_PATTERNS.boss4[1],
       ];
       const idx = Math.floor(Date.now() / 3000) % patterns.length;
       return patterns[idx](boss, target);
@@ -262,7 +262,7 @@ export const BossPatterns: Record<BossType, Record<number, (boss: Enemy, target:
 };
 
 /** ミッドボス別攻撃パターン */
-export const MidbossPatterns: Record<MidbossType, (boss: Enemy, target: Position) => EnemyBullet[]> = {
+export const MIDBOSS_PATTERNS: Record<MidbossType, (boss: Enemy, target: Position) => EnemyBullet[]> = {
   // midboss1: ヤドカリ — 3WAY弾
   midboss1: (boss, target) => {
     const dir = normalize({ x: target.x - boss.x, y: target.y - boss.y });
@@ -270,8 +270,8 @@ export const MidbossPatterns: Record<MidbossType, (boss: Enemy, target: Position
   },
   // midboss2: 双子エイ — 左右交互弾
   midboss2: (boss, _target) => [
-    EntityFactory.enemyBullet(boss.x - 40, boss.y, { x: -2, y: 4 }),
-    EntityFactory.enemyBullet(boss.x + 40, boss.y, { x: 2, y: 4 }),
+    entityFactory.enemyBullet(boss.x - 40, boss.y, { x: -2, y: 4 }),
+    entityFactory.enemyBullet(boss.x + 40, boss.y, { x: 2, y: 4 }),
   ],
   // midboss3: 溶岩カメ — 8方向熱波
   midboss3: (boss, _target) => createRadialBullets(boss, 8, 3.5),
@@ -286,7 +286,7 @@ export const MidbossPatterns: Record<MidbossType, (boss: Enemy, target: Position
 };
 
 /** 敵AIモジュール */
-export const EnemyAI = {
+export const enemyAi = {
   /** 敵が射撃可能か判定 */
   shouldShoot: (e: Enemy, now: number) => e.canShoot && e.y > 0 && now - e.lastShotAt > e.fireRate,
 
@@ -294,14 +294,14 @@ export const EnemyAI = {
   createBullets: (e: Enemy, target: Position) => {
     // ミッドボスパターンへディスパッチ
     const midbossKey = e.enemyType as MidbossType;
-    if (midbossKey in MidbossPatterns) {
-      return MidbossPatterns[midbossKey](e, target);
+    if (midbossKey in MIDBOSS_PATTERNS) {
+      return MIDBOSS_PATTERNS[midbossKey](e, target);
     }
 
     // ボスタイプ別パターンへディスパッチ
     const bossType: BossType = e.enemyType === 'boss' ? 'boss1' : e.enemyType as BossType;
-    if (bossType in BossPatterns) {
-      const pattern = BossPatterns[bossType];
+    if (bossType in BOSS_PATTERNS) {
+      const pattern = BOSS_PATTERNS[bossType];
       const phase = e.bossPhase || 1;
       const phaseFn = pattern[phase] || pattern[1];
       return phaseFn(e, target);
@@ -311,6 +311,6 @@ export const EnemyAI = {
     const dir = normalize({ x: target.x - e.x, y: target.y - e.y });
     const speed = 4.5;
     const baseVel = { x: dir.x * speed, y: dir.y * speed };
-    return [EntityFactory.enemyBullet(e.x, e.y, baseVel)];
+    return [entityFactory.enemyBullet(e.x, e.y, baseVel)];
   },
 };

@@ -5,7 +5,7 @@
 import type { Achievement, PlayStats, SavedAchievementData } from './types';
 
 /** 実績定義（10個） */
-export const AchievementList: Achievement[] = [
+export const ACHIEVEMENT_LIST: Achievement[] = [
   {
     id: 'first_sortie',
     name: '初陣',
@@ -73,7 +73,7 @@ export function checkNewAchievements(
   stats: PlayStats,
   saved: SavedAchievementData
 ): Achievement[] {
-  return AchievementList.filter(
+  return ACHIEVEMENT_LIST.filter(
     a => !saved.unlockedIds.includes(a.id) && a.condition(stats)
   );
 }

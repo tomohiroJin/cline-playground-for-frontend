@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - 実績の定義と判定のテスト
 // ============================================================================
 
-import { checkNewAchievements, AchievementList } from './achievements';
+import { checkNewAchievements, ACHIEVEMENT_LIST } from './achievements';
 import type { PlayStats, SavedAchievementData } from './types';
 
 /** テスト用の基本 PlayStats を構築 */
@@ -21,13 +21,13 @@ function buildPlayStats(overrides: Partial<PlayStats> = {}): PlayStats {
   };
 }
 
-describe('AchievementList', () => {
+describe('ACHIEVEMENT_LIST', () => {
   it('10個の実績が定義されていること', () => {
-    expect(AchievementList).toHaveLength(10);
+    expect(ACHIEVEMENT_LIST).toHaveLength(10);
   });
 
   it('各実績にid, name, description, conditionがあること', () => {
-    AchievementList.forEach(a => {
+    ACHIEVEMENT_LIST.forEach(a => {
       expect(a.id).toBeDefined();
       expect(a.name).toBeDefined();
       expect(a.description).toBeDefined();

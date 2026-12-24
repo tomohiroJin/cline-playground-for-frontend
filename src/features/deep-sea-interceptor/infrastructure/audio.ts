@@ -12,7 +12,7 @@ interface SoundDef {
 }
 
 /** サウンド定義マップ */
-const soundDefs: Record<string, SoundDef> = {
+const SOUND_DEFS: Record<string, SoundDef> = {
   shot: { f: 80, w: 'sine', g: 0.08, d: 0.06 },
   charged: { f: 60, w: 'triangle', g: 0.12, d: 0.2 },
   destroy: { f: 120, w: 'sawtooth', g: 0.07, d: 0.12, ef: 30 },
@@ -46,7 +46,7 @@ export const createAudioSystem = () => {
 
   const play = (name: string) => {
     if (!ctx) return;
-    const d = soundDefs[name];
+    const d = SOUND_DEFS[name];
     if (!d) return;
     try {
       const o = ctx.createOscillator();

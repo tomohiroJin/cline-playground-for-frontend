@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - 純粋描画ヘルパー（発光・当たり判定・敵弾コア）
 // ============================================================================
 
-import { Config } from '../domain/constants';
+import { CONFIG } from '../domain/constants';
 
 /** グロー強度 */
 export type GlowIntensity = 'soft' | 'strong';
@@ -25,7 +25,7 @@ export const neonGlow = (color: string, intensity: GlowIntensity = 'soft'): stri
  * 衝突判定（domain/collision.ts）は size × hitboxRatio を半径として使うため、それに一致させる。
  */
 export const playerHitboxRadius = (): number =>
-  Config.player.size * Config.player.hitboxRatio;
+  CONFIG.player.size * CONFIG.player.hitboxRatio;
 
 /** 敵弾中心の高輝度コアの直径。弾サイズに比例させつつ最小値を保証する */
 export const enemyBulletCoreSize = (bulletSize: number): number =>

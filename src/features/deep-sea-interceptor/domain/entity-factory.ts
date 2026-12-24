@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { randomRange, randomInt as baseRandomInt } from '../../../shared/utils/math-utils';
-import { Config, EnemyConfig } from './constants';
+import { CONFIG, ENEMY_CONFIG } from './constants';
 import { isBossType } from './enemy';
 import type { Bullet, Enemy, EnemyBullet, Item, Particle, Bubble, Position, ItemType, WeaponType, EnemyType } from './types';
 
@@ -19,7 +19,7 @@ export function randomChoice<T>(arr: T[]): T {
 }
 
 /** エンティティファクトリ */
-export const EntityFactory = {
+export const entityFactory = {
   /** プレイヤー弾の生成 */
   bullet: (
     x: number,
@@ -46,7 +46,7 @@ export const EntityFactory = {
       lifespan?: number;
     } = {}
   ): Bullet => {
-    const cfg = Config.bullet;
+    const cfg = CONFIG.bullet;
     return {
       id: uniqueId(),
       x,
@@ -67,7 +67,7 @@ export const EntityFactory = {
 
   /** 敵キャラクターの生成 */
   enemy: (type: EnemyType, x: number, y: number, stage = 1): Enemy => {
-    const cfg = EnemyConfig[type];
+    const cfg = ENEMY_CONFIG[type];
     if (!cfg) throw new Error(`Invalid enemy type: ${type}`);
     const boss = isBossType(type);
     const hp = boss ? cfg.hp + stage * 15 : cfg.hp;
@@ -82,7 +82,7 @@ export const EntityFactory = {
       maxHp: hp,
       speed: cfg.speed,
       points: cfg.points,
-      size: Config.enemy.baseSize * cfg.sizeRatio,
+      size: CONFIG.enemy.baseSize * cfg.sizeRatio,
       canShoot: cfg.canShoot,
       fireRate: cfg.fireRate,
       lastShotAt: 0,
@@ -147,8 +147,8 @@ export const EntityFactory = {
   /** 泡の生成 */
   bubble: (): Bubble => ({
     id: uniqueId(),
-    x: randomRange(0, Config.canvas.width),
-    y: Config.canvas.height + 10,
+    x: randomRange(0, CONFIG.canvas.width),
+    y: CONFIG.canvas.height + 10,
     createdAt: Date.now(),
     size: randomRange(4, 14),
     speed: randomRange(0.5, 1.5),

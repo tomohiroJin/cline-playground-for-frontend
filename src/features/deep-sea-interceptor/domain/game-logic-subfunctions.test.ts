@@ -9,10 +9,10 @@ import {
   checkStageProgression,
   updateBoss5State,
 } from './game-logic';
-import { EntityFactory } from './entity-factory';
-import { MovementStrategies } from './movement';
+import { entityFactory } from './entity-factory';
+import { movementStrategies } from './movement';
 import { buildGameState, buildUiState } from '../test-factories';
-import { DifficultyConfig } from './constants';
+import { DIFFICULTY_CONFIG } from './constants';
 
 describe('resolvePlayerInput', () => {
   test('キーボード入力が優先されること', () => {
@@ -75,37 +75,37 @@ describe('updatePlayerPosition', () => {
 
 describe('getMovementStrategy', () => {
   test('ボスタイプにはboss戦略を返すこと', () => {
-    expect(getMovementStrategy('boss1', 0)).toBe(MovementStrategies.boss);
-    expect(getMovementStrategy('boss3', 1)).toBe(MovementStrategies.boss);
+    expect(getMovementStrategy('boss1', 0)).toBe(movementStrategies.boss);
+    expect(getMovementStrategy('boss3', 1)).toBe(movementStrategies.boss);
   });
 
   test('ミッドボスにはboss戦略を返すこと', () => {
-    expect(getMovementStrategy('midboss1', 0)).toBe(MovementStrategies.boss);
-    expect(getMovementStrategy('midboss3', 2)).toBe(MovementStrategies.boss);
+    expect(getMovementStrategy('midboss1', 0)).toBe(movementStrategies.boss);
+    expect(getMovementStrategy('midboss3', 2)).toBe(movementStrategies.boss);
   });
 
   test('basic は drift 戦略を返す', () => {
-    expect(getMovementStrategy('basic', 0)).toBe(MovementStrategies.drift);
+    expect(getMovementStrategy('basic', 0)).toBe(movementStrategies.drift);
   });
 
   test('fast は weave 戦略を返す', () => {
-    expect(getMovementStrategy('fast', 0)).toBe(MovementStrategies.weave);
+    expect(getMovementStrategy('fast', 0)).toBe(movementStrategies.weave);
   });
 
   test('shooter は sine 戦略を返す', () => {
-    expect(getMovementStrategy('shooter', 0)).toBe(MovementStrategies.sine);
+    expect(getMovementStrategy('shooter', 0)).toBe(movementStrategies.sine);
   });
 
   test('tank は straight 戦略を返す', () => {
-    expect(getMovementStrategy('tank', 0)).toBe(MovementStrategies.straight);
+    expect(getMovementStrategy('tank', 0)).toBe(movementStrategies.straight);
   });
 
   test('通常敵の動きは movementPattern に依存しない（型で決定）', () => {
     expect(getMovementStrategy('basic', 0)).toBe(getMovementStrategy('basic', 2));
   });
 
-  test('EnemyVisual 未定義の通常敵(mine)は movementPattern フォールバック', () => {
-    expect(getMovementStrategy('mine', 1)).toBe(MovementStrategies.sine);
+  test('ENEMY_VISUALS 未定義の通常敵(mine)は movementPattern フォールバック', () => {
+    expect(getMovementStrategy('mine', 1)).toBe(movementStrategies.sine);
   });
 });
 
@@ -114,28 +114,28 @@ describe('processBulletEnemyCollisions', () => {
   const NOW = 1000;
 
   test('弾と敵が衝突するとスコアが増加すること', () => {
-    const bullet = EntityFactory.bullet(100, 100);
-    const enemy = EntityFactory.enemy('basic', 100, 100);
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(100, 100);
+    const enemy = entityFactory.enemy('basic', 100, 100);
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const result = processBulletEnemyCollisions([bullet], [enemy], 0, diffConfig, NOW);
     expect(result.scoreDelta).toBeGreaterThan(0);
     expect(result.audioEvents).toContainEqual({ name: 'destroy' });
   });
 
   test('コンボが加算されること', () => {
-    const bullet = EntityFactory.bullet(100, 100);
-    const enemy = EntityFactory.enemy('basic', 100, 100);
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(100, 100);
+    const enemy = entityFactory.enemy('basic', 100, 100);
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const result = processBulletEnemyCollisions([bullet], [enemy], 0, diffConfig, NOW);
     expect(result.comboState.combo).toBe(1);
     expect(result.comboState.maxCombo).toBe(1);
   });
 
   test('ボス撃破で bossDefeated が true になること', () => {
-    const boss = EntityFactory.enemy('boss1', 100, 100, 1);
+    const boss = entityFactory.enemy('boss1', 100, 100, 1);
     boss.hp = 1;
-    const bullet = EntityFactory.bullet(100, 100, { damage: 10 });
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(100, 100, { damage: 10 });
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const result = processBulletEnemyCollisions([bullet], [boss], 0, diffConfig, NOW);
     expect(result.bossDefeated).toBe(true);
     expect(result.screenShake).toBe(500);
@@ -143,18 +143,18 @@ describe('processBulletEnemyCollisions', () => {
   });
 
   test('貫通弾は衝突後も残ること', () => {
-    const bullet = EntityFactory.bullet(100, 100, { piercing: true, damage: 10 });
-    const enemy = EntityFactory.enemy('basic', 100, 100);
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(100, 100, { piercing: true, damage: 10 });
+    const enemy = entityFactory.enemy('basic', 100, 100);
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const result = processBulletEnemyCollisions([bullet], [enemy], 0, diffConfig, NOW);
     expect(result.bullets.some(b => b.piercing)).toBe(true);
   });
 
   test('ミッドボス撃破で確定アイテムドロップすること', () => {
-    const midboss = EntityFactory.enemy('midboss1', 100, 100, 1);
+    const midboss = entityFactory.enemy('midboss1', 100, 100, 1);
     midboss.hp = 1;
-    const bullet = EntityFactory.bullet(100, 100, { damage: 100 });
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(100, 100, { damage: 100 });
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const result = processBulletEnemyCollisions([bullet], [midboss], 0, diffConfig, NOW);
     expect(result.items.length).toBeGreaterThan(0);
     expect(result.screenShake).toBe(200);
@@ -162,9 +162,9 @@ describe('processBulletEnemyCollisions', () => {
 
   test('通常敵を撃破するとパーティクルバーストが発生する', () => {
     // basic は hp1。damage1 の弾で撃破される
-    const bullet = EntityFactory.bullet(100, 100);
-    const enemy = EntityFactory.enemy('basic', 100, 100);
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(100, 100);
+    const enemy = entityFactory.enemy('basic', 100, 100);
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const result = processBulletEnemyCollisions([bullet], [enemy], 0, diffConfig, NOW);
     expect(result.enemies).toHaveLength(0); // 撃破された
     expect(result.particles.length).toBeGreaterThanOrEqual(6); // バースト発生
@@ -172,32 +172,32 @@ describe('processBulletEnemyCollisions', () => {
 
   test('撃破に至らないヒットではバーストを出さない', () => {
     // tank は hp5。damage1 では撃破されない
-    const bullet = EntityFactory.bullet(100, 100);
-    const enemy = EntityFactory.enemy('tank', 100, 100);
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(100, 100);
+    const enemy = entityFactory.enemy('tank', 100, 100);
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const result = processBulletEnemyCollisions([bullet], [enemy], 0, diffConfig, NOW);
     expect(result.enemies).toHaveLength(1); // 生存
     expect(result.particles).toHaveLength(0); // バーストなし
   });
 
   test('撃破に至らないヒットで弾のダメージ分だけHPが減ること', () => {
-    const bullet = EntityFactory.bullet(100, 100, { damage: 3 });
-    const enemy = EntityFactory.enemy('tank', 100, 100); // hp5
-    const result = processBulletEnemyCollisions([bullet], [enemy], 0, DifficultyConfig['standard'], NOW);
+    const bullet = entityFactory.bullet(100, 100, { damage: 3 });
+    const enemy = entityFactory.enemy('tank', 100, 100); // hp5
+    const result = processBulletEnemyCollisions([bullet], [enemy], 0, DIFFICULTY_CONFIG['standard'], NOW);
     expect(result.enemies[0].hp).toBe(2);
   });
 
   test('渡した敵のHPは書き換えないこと', () => {
-    const bullet = EntityFactory.bullet(100, 100, { damage: 3 });
-    const enemy = EntityFactory.enemy('tank', 100, 100); // hp5
-    processBulletEnemyCollisions([bullet], [enemy], 0, DifficultyConfig['standard'], NOW);
+    const bullet = entityFactory.bullet(100, 100, { damage: 3 });
+    const enemy = entityFactory.enemy('tank', 100, 100); // hp5
+    processBulletEnemyCollisions([bullet], [enemy], 0, DIFFICULTY_CONFIG['standard'], NOW);
     expect(enemy.hp).toBe(5);
   });
 
   test('撃破に至らない被弾で生存敵の lastHitAt が now に更新される', () => {
-    const bullet = EntityFactory.bullet(100, 100);
-    const enemy = EntityFactory.enemy('tank', 100, 100); // hp5、damage1 では生存
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(100, 100);
+    const enemy = entityFactory.enemy('tank', 100, 100); // hp5、damage1 では生存
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const now = 12345;
     const result = processBulletEnemyCollisions([bullet], [enemy], 0, diffConfig, now);
     expect(result.enemies).toHaveLength(1);
@@ -205,9 +205,9 @@ describe('processBulletEnemyCollisions', () => {
   });
 
   test('被弾していない敵の lastHitAt は据え置き', () => {
-    const bullet = EntityFactory.bullet(9999, 9999); // 遠方でヒットしない
-    const enemy = EntityFactory.enemy('tank', 100, 100);
-    const diffConfig = DifficultyConfig['standard'];
+    const bullet = entityFactory.bullet(9999, 9999); // 遠方でヒットしない
+    const enemy = entityFactory.enemy('tank', 100, 100);
+    const diffConfig = DIFFICULTY_CONFIG['standard'];
     const result = processBulletEnemyCollisions([bullet], [enemy], 0, diffConfig, 12345);
     expect(result.enemies[0].lastHitAt).toBe(0); // ファクトリ初期値
   });
@@ -216,8 +216,8 @@ describe('processBulletEnemyCollisions', () => {
 describe('processItemCollection', () => {
   test('パワーアイテムでpower増加すること', () => {
     const player = { x: 100, y: 100 };
-    const item = EntityFactory.item(100, 100, 'power');
-    const enemies: ReturnType<typeof EntityFactory.enemy>[] = [];
+    const item = entityFactory.item(100, 100, 'power');
+    const enemies: ReturnType<typeof entityFactory.enemy>[] = [];
     const result = processItemCollection(player, [item], buildUiState(), enemies, Date.now());
     expect(result.uiChanges.power).toBe(2);
     expect(result.audioEvents).toContainEqual({ name: 'item' });
@@ -225,8 +225,8 @@ describe('processItemCollection', () => {
 
   test('シールドアイテムでshieldEndTime設定されること', () => {
     const player = { x: 100, y: 100 };
-    const item = EntityFactory.item(100, 100, 'shield');
-    const enemies: ReturnType<typeof EntityFactory.enemy>[] = [];
+    const item = entityFactory.item(100, 100, 'shield');
+    const enemies: ReturnType<typeof entityFactory.enemy>[] = [];
     const now = Date.now();
     const result = processItemCollection(player, [item], buildUiState(), enemies, now);
     expect(result.uiChanges.shieldEndTime).toBe(now + 8000);
@@ -234,10 +234,10 @@ describe('processItemCollection', () => {
 
   test('ボムアイテムでボス以外の敵が全滅すること', () => {
     const player = { x: 100, y: 100 };
-    const item = EntityFactory.item(100, 100, 'bomb');
+    const item = entityFactory.item(100, 100, 'bomb');
     const enemies = [
-      EntityFactory.enemy('basic', 200, 200),
-      EntityFactory.enemy('boss1', 200, 100, 1),
+      entityFactory.enemy('basic', 200, 200),
+      entityFactory.enemy('boss1', 200, 100, 1),
     ];
     const result = processItemCollection(player, [item], buildUiState(), enemies, Date.now());
     // 通常敵のHPは0になるが、ボスは無傷
@@ -249,40 +249,40 @@ describe('processItemCollection', () => {
 
   test('ライフアイテムでlives増加すること', () => {
     const player = { x: 100, y: 100 };
-    const item = EntityFactory.item(100, 100, 'life');
-    const enemies: ReturnType<typeof EntityFactory.enemy>[] = [];
+    const item = entityFactory.item(100, 100, 'life');
+    const enemies: ReturnType<typeof entityFactory.enemy>[] = [];
     const result = processItemCollection(player, [item], buildUiState({ lives: 2 }), enemies, Date.now());
     expect(result.uiChanges.lives).toBe(3);
   });
 
   test('テストモード時、ライフアイテム取得でライフが maxLives にクランプされないこと', () => {
     const player = { x: 100, y: 100 };
-    const item = EntityFactory.item(100, 100, 'life');
-    const enemies: ReturnType<typeof EntityFactory.enemy>[] = [];
+    const item = entityFactory.item(100, 100, 'life');
+    const enemies: ReturnType<typeof entityFactory.enemy>[] = [];
     const result = processItemCollection(player, [item], buildUiState({ lives: 99, testMode: true }), enemies, Date.now());
     expect(result.uiChanges.lives).toBe(100);
   });
 
   test('通常モード時、ライフアイテム取得でライフが maxLives にクランプされること', () => {
     const player = { x: 100, y: 100 };
-    const item = EntityFactory.item(100, 100, 'life');
-    const enemies: ReturnType<typeof EntityFactory.enemy>[] = [];
+    const item = entityFactory.item(100, 100, 'life');
+    const enemies: ReturnType<typeof entityFactory.enemy>[] = [];
     const result = processItemCollection(player, [item], buildUiState({ lives: 4 }), enemies, Date.now());
     expect(result.uiChanges.lives).toBe(5);
   });
 
   test('スピードアイテムでspeedLevel増加すること', () => {
     const player = { x: 100, y: 100 };
-    const item = EntityFactory.item(100, 100, 'speed');
-    const enemies: ReturnType<typeof EntityFactory.enemy>[] = [];
+    const item = entityFactory.item(100, 100, 'speed');
+    const enemies: ReturnType<typeof entityFactory.enemy>[] = [];
     const result = processItemCollection(player, [item], buildUiState(), enemies, Date.now());
     expect(result.uiChanges.speedLevel).toBe(1);
   });
 
   test('収集されなかったアイテムは残ること', () => {
     const player = { x: 100, y: 100 };
-    const farItem = EntityFactory.item(300, 300, 'power');
-    const enemies: ReturnType<typeof EntityFactory.enemy>[] = [];
+    const farItem = entityFactory.item(300, 300, 'power');
+    const enemies: ReturnType<typeof entityFactory.enemy>[] = [];
     const result = processItemCollection(player, [farItem], buildUiState(), enemies, Date.now());
     expect(result.remainingItems).toHaveLength(1);
   });
@@ -291,7 +291,7 @@ describe('processItemCollection', () => {
 describe('processPlayerDamage', () => {
   test('敵と衝突してライフが減ること', () => {
     const player = { x: 100, y: 100 };
-    const enemy = EntityFactory.enemy('basic', 100, 100);
+    const enemy = entityFactory.enemy('basic', 100, 100);
     const result = processPlayerDamage(player, [enemy], [], {
       invincible: false,
       invincibleEndTime: 0,
@@ -306,7 +306,7 @@ describe('processPlayerDamage', () => {
 
   test('無敵中はダメージを受けないこと', () => {
     const player = { x: 100, y: 100 };
-    const enemy = EntityFactory.enemy('basic', 100, 100);
+    const enemy = entityFactory.enemy('basic', 100, 100);
     const now = Date.now();
     const result = processPlayerDamage(player, [enemy], [], {
       invincible: true,
@@ -320,7 +320,7 @@ describe('processPlayerDamage', () => {
 
   test('シールド中はダメージを受けないこと', () => {
     const player = { x: 100, y: 100 };
-    const enemy = EntityFactory.enemy('basic', 100, 100);
+    const enemy = entityFactory.enemy('basic', 100, 100);
     const now = Date.now();
     const result = processPlayerDamage(player, [enemy], [], {
       invincible: false,
@@ -334,7 +334,7 @@ describe('processPlayerDamage', () => {
 
   test('ライフ0でゲームオーバーイベントが発生すること', () => {
     const player = { x: 100, y: 100 };
-    const enemy = EntityFactory.enemy('basic', 100, 100);
+    const enemy = entityFactory.enemy('basic', 100, 100);
     const result = processPlayerDamage(player, [enemy], [], {
       invincible: false,
       invincibleEndTime: 0,
@@ -347,7 +347,7 @@ describe('processPlayerDamage', () => {
 
   test('敵弾との衝突でもダメージを受けること', () => {
     const player = { x: 100, y: 100 };
-    const enemyBullet = EntityFactory.enemyBullet(100, 100, { x: 0, y: 1 });
+    const enemyBullet = entityFactory.enemyBullet(100, 100, { x: 0, y: 1 });
     const result = processPlayerDamage(player, [], [enemyBullet], {
       invincible: false,
       invincibleEndTime: 0,
@@ -364,7 +364,7 @@ describe('processGraze', () => {
     const player = { x: 100, y: 100 };
     // グレイズ範囲: 衝突半径(16+4=20)の外側、グレイズ半径(16+16=32)の内側
     // distance = 25 → hitRadius=20, grazeRadius=32 → グレイズ成功
-    const enemyBullet = EntityFactory.enemyBullet(125, 100, { x: 0, y: 1 });
+    const enemyBullet = entityFactory.enemyBullet(125, 100, { x: 0, y: 1 });
     const grazedIds = new Set<number>();
     const now = Date.now();
     const result = processGraze(player, [enemyBullet], grazedIds, 0, buildUiState(), now);
@@ -375,7 +375,7 @@ describe('processGraze', () => {
 
   test('既にグレイズ済みの弾は無視されること', () => {
     const player = { x: 100, y: 100 };
-    const enemyBullet = EntityFactory.enemyBullet(125, 100, { x: 0, y: 1 });
+    const enemyBullet = entityFactory.enemyBullet(125, 100, { x: 0, y: 1 });
     const grazedIds = new Set<number>([enemyBullet.id]);
     const now = Date.now();
     const result = processGraze(player, [enemyBullet], grazedIds, 0, buildUiState(), now);
@@ -413,7 +413,7 @@ describe('checkStageProgression', () => {
 
 describe('updateBoss5State', () => {
   test('フェーズ1で閉鎖時間経過後に外殻が開くこと', () => {
-    const enemy = EntityFactory.enemy('boss5', 400, 180, 5);
+    const enemy = entityFactory.enemy('boss5', 400, 180, 5);
     enemy.bossPhase = 1;
     enemy.shellOpen = false;
     enemy.shellToggleTime = 0;
@@ -425,7 +425,7 @@ describe('updateBoss5State', () => {
   });
 
   test('フェーズ1で開放時間経過後に外殻が閉じること', () => {
-    const enemy = EntityFactory.enemy('boss5', 400, 180, 5);
+    const enemy = entityFactory.enemy('boss5', 400, 180, 5);
     enemy.bossPhase = 1;
     enemy.shellOpen = true;
     enemy.shellToggleTime = 1000;
@@ -437,7 +437,7 @@ describe('updateBoss5State', () => {
   });
 
   test('フェーズ1で閉鎖時間内は外殻が閉じたままであること', () => {
-    const enemy = EntityFactory.enemy('boss5', 400, 180, 5);
+    const enemy = entityFactory.enemy('boss5', 400, 180, 5);
     enemy.bossPhase = 1;
     enemy.shellOpen = false;
     enemy.shellToggleTime = 0;
@@ -449,18 +449,18 @@ describe('updateBoss5State', () => {
   });
 
   test('フェーズ2で雑魚が召喚されること', () => {
-    const enemy = EntityFactory.enemy('boss5', 400, 180, 5);
+    const enemy = entityFactory.enemy('boss5', 400, 180, 5);
     enemy.bossPhase = 2;
     enemy.lastSummonTime = 0;
     const gd = buildGameState();
     const ui = buildUiState({ stage: 5 });
-    const summoned: ReturnType<typeof EntityFactory.enemy>[] = [];
+    const summoned: ReturnType<typeof entityFactory.enemy>[] = [];
     updateBoss5State(enemy, gd, 10001, ui, summoned);
     expect(summoned.length).toBe(4);
   });
 
   test('フェーズ3でHP依存の攻撃間隔短縮が適用されること', () => {
-    const enemy = EntityFactory.enemy('boss5', 400, 180, 5);
+    const enemy = entityFactory.enemy('boss5', 400, 180, 5);
     enemy.bossPhase = 3;
     enemy.hp = 50;
     enemy.maxHp = 225;

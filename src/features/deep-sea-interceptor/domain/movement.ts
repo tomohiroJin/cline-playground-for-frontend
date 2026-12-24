@@ -2,11 +2,11 @@
 // Deep Sea Interceptor - 移動ロジック
 // ============================================================================
 
-import { Config } from './constants';
+import { CONFIG } from './constants';
 import type { MovableEntity, AngleEntity, VelocityEntity, Enemy } from './types';
 
 /** 各エンティティの移動戦略 */
-export const MovementStrategies = {
+export const movementStrategies = {
   /** 直進（下方向） */
   straight: <T extends MovableEntity>(e: T): T => ({ ...e, y: e.y + e.speed }),
 
@@ -28,14 +28,14 @@ export const MovementStrategies = {
   drift: <T extends MovableEntity>(e: T): T => ({
     ...e,
     y: e.y + e.speed,
-    x: e.x + (e.x < Config.canvas.width / 2 ? 0.5 : -0.5),
+    x: e.x + (e.x < CONFIG.canvas.width / 2 ? 0.5 : -0.5),
   }),
 
   /** ボス移動（上部で左右に揺れる） */
   boss: <T extends AngleEntity>(e: T): T => ({
     ...e,
     y: Math.min(180, e.y + e.speed),
-    x: Config.canvas.width / 2 + Math.sin(e.angle) * 160,
+    x: CONFIG.canvas.width / 2 + Math.sin(e.angle) * 160,
     angle: e.angle + 0.015,
   }),
 

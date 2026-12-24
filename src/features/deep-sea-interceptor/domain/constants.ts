@@ -8,7 +8,7 @@ import type { ItemType, Difficulty, EnemyType, WeaponType } from './types';
 // 各定数は手動でスケーリング済み
 
 /** ゲーム全体の設定 */
-export const Config = Object.freeze({
+export const CONFIG = Object.freeze({
   canvas: { width: 800, height: 1000 },
   player: { size: 40, speed: 5, hitboxRatio: 0.4, maxLives: 5, maxPower: 5, maxSpeedLevel: 3 },
   bullet: {
@@ -28,7 +28,7 @@ export const Config = Object.freeze({
 });
 
 /** ステージ設定 */
-export const StageConfig: Record<
+export const STAGE_CONFIG: Record<
   number,
   { name: string; bg: string; types: EnemyType[]; rate: number; bossScore: number; gimmick: string }
 > = {
@@ -68,7 +68,7 @@ export const StageConfig: Record<
 };
 
 /** 敵タイプ別設定 */
-export const EnemyConfig: Record<
+export const ENEMY_CONFIG: Record<
   EnemyType,
   {
     hp: number;
@@ -100,7 +100,7 @@ export const EnemyConfig: Record<
 });
 
 /** アイテムタイプ別設定 */
-export const ItemConfig: Record<ItemType, { color: string; label: string; description: string }> =
+export const ITEM_CONFIG: Record<ItemType, { color: string; label: string; description: string }> =
   Object.freeze({
     power: { color: '#ff6644', label: 'P', description: 'パワーアップ' },
     speed: { color: '#44ff66', label: 'S', description: 'スピードアップ' },
@@ -111,7 +111,7 @@ export const ItemConfig: Record<ItemType, { color: string; label: string; descri
   });
 
 /** 難易度設定 */
-export const DifficultyConfig: Record<
+export const DIFFICULTY_CONFIG: Record<
   Difficulty,
   {
     label: string;
@@ -290,7 +290,7 @@ export const WEAPON_COOLDOWN: Record<WeaponType, number> = {
 export const FRAME_MS = 16;
 
 /** カラーパレット */
-export const ColorPalette: {
+export const COLOR_PALETTE: {
   enemy: Record<EnemyType, string>;
   ui: Record<string, string>;
   particle: Record<string, string>;

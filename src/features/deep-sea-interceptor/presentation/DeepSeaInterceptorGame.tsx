@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { ShareButton } from '../../../shared/components/ShareButton';
-import { StageConfig, ItemConfig, DifficultyConfig, Config, BOSS_NAMES } from '../domain/constants';
+import { STAGE_CONFIG, ITEM_CONFIG, DIFFICULTY_CONFIG, CONFIG, BOSS_NAMES } from '../domain/constants';
 import { calculateRank } from '../domain/game-logic';
 import { useDeepSeaGame } from './hooks/use-deep-sea-game';
 import {
@@ -28,14 +28,14 @@ import { neonGlow } from './visuals';
 import type { WeaponType, Difficulty } from '../domain/types';
 
 /** 武器情報 */
-const WeaponInfo: Record<WeaponType, { name: string; description: string }> = {
+const WEAPON_INFO: Record<WeaponType, { name: string; description: string }> = {
   torpedo: { name: 'トーピード', description: 'バランス型の魚雷' },
   sonarWave: { name: 'ソナーウェーブ', description: '近距離特化の音波' },
   bioMissile: { name: 'バイオミサイル', description: 'ホーミング型の生体弾' },
 };
 
 /** ランクの表示色 */
-const RankColors: Record<string, string> = {
+const RANK_COLORS: Record<string, string> = {
   S: '#ffd700',
   A: '#c0c0c0',
   B: '#cd7f32',
@@ -71,7 +71,7 @@ export default function DeepSeaInterceptorGame() {
   } = useDeepSeaGame();
 
   const gd = gameData.current;
-  const cfg = StageConfig[uiState.stage];
+  const cfg = STAGE_CONFIG[uiState.stage];
 
   // タイトル画面
   if (gameState === 'title')
@@ -86,7 +86,7 @@ export default function DeepSeaInterceptorGame() {
             {/* 武器選択 */}
             <div style={{ width: '80%', marginBottom: 20 }}>
               <div style={{ fontSize: 18, color: '#8ac', marginBottom: 10 }}>WEAPON SELECT</div>
-              {(Object.keys(WeaponInfo) as WeaponType[]).map(w => (
+              {(Object.keys(WEAPON_INFO) as WeaponType[]).map(w => (
                 <div
                   key={w}
                   onClick={() => setSelectedWeapon(w)}
@@ -103,8 +103,8 @@ export default function DeepSeaInterceptorGame() {
                   <span style={{ color: selectedWeapon === w ? '#6cf' : '#888' }}>
                     {selectedWeapon === w ? '●' : '○'}{' '}
                   </span>
-                  <strong>{WeaponInfo[w].name}</strong>
-                  <span style={{ color: '#888', marginLeft: 10 }}>{WeaponInfo[w].description}</span>
+                  <strong>{WEAPON_INFO[w].name}</strong>
+                  <span style={{ color: '#888', marginLeft: 10 }}>{WEAPON_INFO[w].description}</span>
                 </div>
               ))}
             </div>
@@ -113,7 +113,7 @@ export default function DeepSeaInterceptorGame() {
             <div style={{ width: '80%', marginBottom: 20 }}>
               <div style={{ fontSize: 18, color: '#8ac', marginBottom: 10 }}>DIFFICULTY</div>
               <div style={{ display: 'flex', gap: 8 }}>
-                {(Object.keys(DifficultyConfig) as Difficulty[]).map(d => (
+                {(Object.keys(DIFFICULTY_CONFIG) as Difficulty[]).map(d => (
                   <div
                     key={d}
                     onClick={() => setSelectedDifficulty(d)}
@@ -130,7 +130,7 @@ export default function DeepSeaInterceptorGame() {
                     }}
                   >
                     <div style={{ color: selectedDifficulty === d ? '#6cf' : '#aaa' }}>
-                      {DifficultyConfig[d].label}
+                      {DIFFICULTY_CONFIG[d].label}
                     </div>
                   </div>
                 ))}
@@ -174,8 +174,8 @@ export default function DeepSeaInterceptorGame() {
     const isCleared = gameState === 'ending';
     const playTime = Date.now() - (gd.gameStartTime || Date.now());
     const rank = calculateRank(uiState.score, uiState.lives, uiState.difficulty);
-    const rankColor = RankColors[rank] || '#888';
-    const stageName = StageConfig[uiState.stage]?.name || '';
+    const rankColor = RANK_COLORS[rank] || '#888';
+    const stageName = STAGE_CONFIG[uiState.stage]?.name || '';
 
     return (
       <PageContainer>
@@ -199,8 +199,8 @@ export default function DeepSeaInterceptorGame() {
               <div>
                 STAGE: {uiState.stage} - {stageName}
               </div>
-              <div>DIFFICULTY: {DifficultyConfig[uiState.difficulty].label}</div>
-              <div>WEAPON: {WeaponInfo[uiState.weaponType].name}</div>
+              <div>DIFFICULTY: {DIFFICULTY_CONFIG[uiState.difficulty].label}</div>
+              <div>WEAPON: {WEAPON_INFO[uiState.weaponType].name}</div>
               <div style={{ borderTop: '1px solid #334', margin: '8px 0', paddingTop: 8 }}>
                 SCORE: <strong style={{ color: '#fff' }}>{uiState.score.toLocaleString()}</strong>
               </div>
@@ -377,7 +377,7 @@ export default function DeepSeaInterceptorGame() {
                 position: 'absolute',
                 right: 0,
                 top: 0,
-                width: Config.canvas.width - gd.pressureBounds.right,
+                width: CONFIG.canvas.width - gd.pressureBounds.right,
                 height: '100%',
                 background: 'rgba(0,0,30,0.7)',
                 pointerEvents: 'none',
@@ -412,7 +412,7 @@ export default function DeepSeaInterceptorGame() {
           <EnemyBulletSprite key={b.id} bullet={b} />
         ))}
         {gd.items.map(i => {
-          const ic = ItemConfig[i.itemType];
+          const ic = ITEM_CONFIG[i.itemType];
           return (
             <div
               key={i.id}
@@ -580,7 +580,7 @@ export default function DeepSeaInterceptorGame() {
 
         {/* ボス撃破の衝撃波リング演出 */}
         {gd.bossDefeated && (
-          <ShockwaveRing x={Config.canvas.width / 2} y={180} color="#ff8" />
+          <ShockwaveRing x={CONFIG.canvas.width / 2} y={180} color="#ff8" />
         )}
 
         {/* STAGE CLEAR表示 */}

@@ -1,5 +1,5 @@
 import {
-  EnemyVisual,
+  ENEMY_VISUALS,
   isRegularEnemyType,
   getEnemyVisual,
   isEnemyTelegraphing,
@@ -8,19 +8,19 @@ import {
   HIT_FLASH_MS,
   type RegularEnemyType,
 } from './enemy-visual';
-import { EntityFactory } from './entity-factory';
+import { entityFactory } from './entity-factory';
 
 describe('enemy-visual', () => {
   const regulars: RegularEnemyType[] = ['basic', 'fast', 'shooter', 'tank'];
 
-  describe('EnemyVisual テーブル', () => {
+  describe('ENEMY_VISUALS テーブル', () => {
     test('通常敵4種すべてに定義がある', () => {
-      regulars.forEach(t => expect(EnemyVisual[t]).toBeDefined());
+      regulars.forEach(t => expect(ENEMY_VISUALS[t]).toBeDefined());
     });
 
     test('各定義は silhouette/glowColor/danger/movement を持つ', () => {
       regulars.forEach(t => {
-        const v = EnemyVisual[t];
+        const v = ENEMY_VISUALS[t];
         expect(v.silhouette).toBeTruthy();
         expect(v.glowColor).toMatch(/^#[0-9a-fA-F]{6}$/);
         expect(['low', 'mid', 'high']).toContain(v.danger);
@@ -29,17 +29,17 @@ describe('enemy-visual', () => {
     });
 
     test('4種のシルエットは互いに異なる（没個性の解消）', () => {
-      const silhouettes = regulars.map(t => EnemyVisual[t].silhouette);
+      const silhouettes = regulars.map(t => ENEMY_VISUALS[t].silhouette);
       expect(new Set(silhouettes).size).toBe(4);
     });
 
     test('4種の動きは互いに異なる（挙動差別化）', () => {
-      const movements = regulars.map(t => EnemyVisual[t].movement);
+      const movements = regulars.map(t => ENEMY_VISUALS[t].movement);
       expect(new Set(movements).size).toBe(4);
     });
 
     test('shooter は high 危険度（弾を撃つため）', () => {
-      expect(EnemyVisual.shooter.danger).toBe('high');
+      expect(ENEMY_VISUALS.shooter.danger).toBe('high');
     });
   });
 
@@ -66,8 +66,8 @@ describe('enemy-visual', () => {
 
   describe('isEnemyTelegraphing', () => {
     // shooter は canShoot=true, fireRate=2000。y>0 の位置に配置する。
-    const makeShooter = (lastShotAt: number, y = 100): ReturnType<typeof EntityFactory.enemy> => {
-      const e = EntityFactory.enemy('shooter', 400, y);
+    const makeShooter = (lastShotAt: number, y = 100): ReturnType<typeof entityFactory.enemy> => {
+      const e = entityFactory.enemy('shooter', 400, y);
       e.lastShotAt = lastShotAt;
       return e;
     };
@@ -86,7 +86,7 @@ describe('enemy-visual', () => {
     });
 
     test('撃たない敵（basic, canShoot=false）は常に予兆なし', () => {
-      const e = EntityFactory.enemy('basic', 400, 100);
+      const e = entityFactory.enemy('basic', 400, 100);
       e.lastShotAt = 0;
       expect(isEnemyTelegraphing(e, 999999)).toBe(false);
     });
@@ -100,7 +100,7 @@ describe('enemy-visual', () => {
 
   describe('isEnemyHitFlashing', () => {
     const makeHit = (lastHitAt: number) => {
-      const e = EntityFactory.enemy('tank', 100, 100);
+      const e = entityFactory.enemy('tank', 100, 100);
       e.lastHitAt = lastHitAt;
       return e;
     };
@@ -118,7 +118,7 @@ describe('enemy-visual', () => {
     test('未被弾（lastHitAt=0/undefined）はフラッシュしない', () => {
       const now = 10000;
       expect(isEnemyHitFlashing(makeHit(0), now)).toBe(false);
-      const e = EntityFactory.enemy('tank', 100, 100);
+      const e = entityFactory.enemy('tank', 100, 100);
       expect(isEnemyHitFlashing(e, now)).toBe(false);
     });
   });

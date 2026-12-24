@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - 武器ロジック（純粋関数）
 // ============================================================================
 
-import { EntityFactory } from './entity-factory';
+import { entityFactory } from './entity-factory';
 import type { Bullet, WeaponType } from './types';
 
 // ---------------------------------------------------------------------------
@@ -74,7 +74,7 @@ export function createBulletsForWeapon(
         : lookupByPower(TORPEDO_ANGLES_TABLE, power);
       for (const a of angles) {
         bullets.push(
-          EntityFactory.bullet(x, y - 24, {
+          entityFactory.bullet(x, y - 24, {
             angle: -Math.PI / 2 + a,
             weaponType: 'torpedo',
             damage: power >= 2 && a === 0 ? 1.5 : 1,
@@ -90,7 +90,7 @@ export function createBulletsForWeapon(
         for (let i = 0; i < 8; i++) {
           const a = (Math.PI * 2 * i) / 8;
           bullets.push(
-            EntityFactory.bullet(x, y, {
+            entityFactory.bullet(x, y, {
               angle: a,
               weaponType: 'sonarWave',
               speed: 13,
@@ -105,7 +105,7 @@ export function createBulletsForWeapon(
         for (let i = 0; i < count; i++) {
           const a = (i - (count - 1) / 2) * (spreadAngle / ((count - 1) / 2 || 1));
           bullets.push(
-            EntityFactory.bullet(x, y - 24, {
+            entityFactory.bullet(x, y - 24, {
               angle: -Math.PI / 2 + a,
               weaponType: 'sonarWave',
               speed: 13,
@@ -124,7 +124,7 @@ export function createBulletsForWeapon(
       for (let i = 0; i < count; i++) {
         const offset = (i - (count - 1) / 2) * 0.2;
         bullets.push(
-          EntityFactory.bullet(x, y - 24, {
+          entityFactory.bullet(x, y - 24, {
             angle: -Math.PI / 2 + offset,
             weaponType: 'bioMissile',
             speed: 9,
@@ -151,7 +151,7 @@ export function createChargedShot(
   switch (weaponType) {
     case 'torpedo':
       bullets.push(
-        EntityFactory.bullet(x, y - 24, {
+        entityFactory.bullet(x, y - 24, {
           charged: true,
           weaponType: 'torpedo',
           piercing: true,
@@ -164,7 +164,7 @@ export function createChargedShot(
       for (let i = 0; i < 8; i++) {
         const angle = (Math.PI * 2 * i) / 8;
         bullets.push(
-          EntityFactory.bullet(x, y, {
+          entityFactory.bullet(x, y, {
             charged: true,
             weaponType: 'sonarWave',
             angle,
@@ -181,7 +181,7 @@ export function createChargedShot(
       for (let i = 0; i < 5; i++) {
         const offset = (i - 2) * 0.3;
         bullets.push(
-          EntityFactory.bullet(x, y - 24, {
+          entityFactory.bullet(x, y - 24, {
             charged: true,
             weaponType: 'bioMissile',
             angle: -Math.PI / 2 + offset,

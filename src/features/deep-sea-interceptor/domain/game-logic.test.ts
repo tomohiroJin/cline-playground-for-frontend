@@ -1,5 +1,5 @@
 import { createInitialGameState, createInitialUiState, updateFrame } from './game-logic';
-import { EntityFactory } from './entity-factory';
+import { entityFactory } from './entity-factory';
 
 describe('createInitialGameState', () => {
   test('初期ゲーム状態を正しく生成すること', () => {
@@ -69,7 +69,7 @@ describe('updateFrame', () => {
 
   test('弾が画面外に出たら除去されること', () => {
     const gd = createInitialGameState();
-    gd.bullets.push(EntityFactory.bullet(200, -30));
+    gd.bullets.push(entityFactory.bullet(200, -30));
     const ui = createInitialUiState();
 
     updateFrame(gd, ui, Date.now(), mockAudioPlay);
@@ -79,8 +79,8 @@ describe('updateFrame', () => {
 
   test('弾が敵に命中したらスコアが増加すること', () => {
     const gd = createInitialGameState();
-    const bullet = EntityFactory.bullet(100, 100);
-    const enemy = EntityFactory.enemy('basic', 100, 100);
+    const bullet = entityFactory.bullet(100, 100);
+    const enemy = entityFactory.enemy('basic', 100, 100);
     gd.bullets.push(bullet);
     gd.enemies.push(enemy);
     const ui = createInitialUiState();
@@ -94,7 +94,7 @@ describe('updateFrame', () => {
 
   test('ライフが0になったらゲームオーバーイベントが発生すること', () => {
     const gd = createInitialGameState();
-    const enemy = EntityFactory.enemy('basic', gd.player.x, gd.player.y);
+    const enemy = entityFactory.enemy('basic', gd.player.x, gd.player.y);
     gd.enemies.push(enemy);
     const ui = createInitialUiState();
     ui.lives = 1;
@@ -107,7 +107,7 @@ describe('updateFrame', () => {
 
   test('被弾時にシールドがあれば無効であること', () => {
     const gd = createInitialGameState();
-    const enemy = EntityFactory.enemy('basic', gd.player.x, gd.player.y);
+    const enemy = entityFactory.enemy('basic', gd.player.x, gd.player.y);
     gd.enemies.push(enemy);
     const ui = createInitialUiState();
     ui.shieldEndTime = Date.now() + 10000;
@@ -122,7 +122,7 @@ describe('updateFrame', () => {
     const gd = createInitialGameState();
     gd.invincible = true;
     gd.invincibleEndTime = Date.now() + 10000;
-    const enemy = EntityFactory.enemy('basic', gd.player.x, gd.player.y);
+    const enemy = entityFactory.enemy('basic', gd.player.x, gd.player.y);
     gd.enemies.push(enemy);
     const ui = createInitialUiState();
 
