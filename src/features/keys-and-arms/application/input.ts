@@ -67,12 +67,12 @@ export function createInputHandler(): InputHandler {
 
 /**
  * jp オブジェクトからキー押下ヘルパーを生成
- * 各ステージ・スクリーンで重複していた J(k) / jAct() を共通化
+ * 各ステージ・スクリーンで重複していた justPressed(k) / jAct() を共通化
  */
 export function createInputHelpers(jp: Record<string, boolean>) {
   /** キーが今フレーム押されたか */
-  function J(k: string): boolean { return !!jp[k.toLowerCase()]; }
+  function justPressed(k: string): boolean { return !!jp[k.toLowerCase()]; }
   /** アクションキー（z / スペース）が押されたか */
-  function jAct(): boolean { return ACTION_KEYS.some((k) => J(k)); }
-  return { J, jAct };
+  function jAct(): boolean { return ACTION_KEYS.some((k) => justPressed(k)); }
+  return { justPressed, jAct };
 }

@@ -10,7 +10,7 @@ import { clamp } from './math';
 /** DbC アサーション（テスト時にはエラーを投げる） */
 const assert = (cond: boolean, msg = 'Assertion failed'): void => { if (!cond) throw new Error(msg); };
 
-export const Difficulty = {
+export const difficulty = {
   /** Beat length in ticks for a given loop (lower = faster) */
   beatLength(loop: number): number {
     assert(loop >= 1, 'loop must be >= 1');

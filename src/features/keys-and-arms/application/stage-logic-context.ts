@@ -9,7 +9,7 @@ import type { GameFlow } from './game-flow';
 
 /** ステージのルールに渡される依存関係の束（描画は含まない） */
 export interface StageLogicContext {
-  G: GameState;
+  game: GameState;
   audio: AudioModule;
   particles: ParticlesModule;
   hud: GameFlow;

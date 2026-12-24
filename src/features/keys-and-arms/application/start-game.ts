@@ -4,11 +4,11 @@
 import type { StageLogicContext } from './stage-logic-context';
 
 /** ゲームを最初から始める関数を生成する */
-export function createStartGame({ G, hud, nav }: Pick<StageLogicContext, 'G' | 'hud' | 'nav'>): () => void {
+export function createStartGame({ game, hud, nav }: Pick<StageLogicContext, 'game' | 'hud' | 'nav'>): () => void {
   const { transTo } = hud;
 
   return function startGame() {
-    const cheat = G.cheatBuf.endsWith('jin'); G.cheatBuf = '';
-    G.loop = 1; G.score = 0; G.dispScore = 0; G.hp = cheat ? 20 : 3; G.maxHp = cheat ? 20 : 3; G.noDmg = true; G.hurtFlash = 0; G.bgmBeat = 0; transTo('CAVE', nav.cave, 'FIND 3 KEYS');
+    const cheat = game.cheatBuf.endsWith('jin'); game.cheatBuf = '';
+    game.loop = 1; game.score = 0; game.dispScore = 0; game.hp = cheat ? 20 : 3; game.maxHp = cheat ? 20 : 3; game.noDmg = true; game.hurtFlash = 0; game.bgmBeat = 0; transTo('CAVE', nav.cave, 'FIND 3 KEYS');
   };
 }

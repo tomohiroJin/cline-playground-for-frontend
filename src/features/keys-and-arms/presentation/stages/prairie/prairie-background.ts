@@ -15,8 +15,8 @@ import type { EngineContext } from '../../engine-context';
  * @returns drawPrairieBG 関数
  */
 export function createPrairieBackground(ctx: EngineContext) {
-  const { G, draw } = ctx;
-  const { $, circle, onFill, onStroke, R } = draw;
+  const { game, draw } = ctx;
+  const { $, circle, onFill, onStroke, rect } = draw;
 
   /** 草原背景描画 */
   function drawPrairieBG() {
@@ -38,7 +38,7 @@ export function createPrairieBackground(ctx: EngineContext) {
     $.beginPath(); $.moveTo(350, 12); $.lineTo(352, 4); $.lineTo(354, 12); $.fill();
     $.beginPath(); $.moveTo(372, 14); $.lineTo(374, 6); $.lineTo(376, 14); $.fill();
     $.fillRect(354, 22, 6, 2); $.fillRect(370, 22, 8, 2);
-    const fWave = Math.sin(G.tick * .1) * 2;
+    const fWave = Math.sin(game.tick * .1) * 2;
     $.fillRect(352, 4, 1, 4); $.fillRect(353, 4 + fWave * .3, 4, 2); $.globalAlpha = 1;
 
     // 木（サイズ違い）
@@ -58,13 +58,13 @@ export function createPrairieBackground(ctx: EngineContext) {
     // 鳥（V字型、アニメーション付き）
     onStroke(.06);
     for (let i = 0; i < 3; i++) {
-      const bx = (G.tick * .4 + i * 150) % 500 - 20, by = 8 + i * 6 + Math.sin(G.tick * .12 + i * 2) * 4;
+      const bx = (game.tick * .4 + i * 150) % 500 - 20, by = 8 + i * 6 + Math.sin(game.tick * .12 + i * 2) * 4;
       $.beginPath(); $.moveTo(bx - 3, by + 2); $.lineTo(bx, by); $.lineTo(bx + 3, by + 2); $.stroke();
     }
     $.globalAlpha = 1;
 
     // 雲（3レイヤー）
-    const cx1 = (G.tick * .3) % 520 - 60, cx2 = (G.tick * .2 + 200) % 540 - 70, cx3 = (G.tick * .15 + 350) % 560 - 80;
+    const cx1 = (game.tick * .3) % 520 - 60, cx2 = (game.tick * .2 + 200) % 540 - 70, cx3 = (game.tick * .15 + 350) % 560 - 80;
     onFill(.04);
     $.beginPath(); $.arc(cx1, 10, 8, 0, TAU); $.arc(cx1 + 10, 8, 6, 0, TAU); $.arc(cx1 + 18, 11, 7, 0, TAU); $.fill();
     $.beginPath(); $.arc(cx2, 16, 6, 0, TAU); $.arc(cx2 + 12, 14, 8, 0, TAU); $.fill();
@@ -80,7 +80,7 @@ export function createPrairieBackground(ctx: EngineContext) {
       onFill(.12);
       $.fillRect(W - 22, ly + 20, 3, 28); $.fillRect(W - 22, ly + 28, 10, 2); $.fillRect(W - 22, ly + 36, 8, 2);
       for (let ss = 1; ss < 4; ss++) { onFill(.08); $.fillRect(GRS_EX[ss] + 74, ly + 42, 2, 6); $.globalAlpha = 1; }
-      R(20, ly + 48, W - 40, 1, false);
+      rect(20, ly + 48, W - 40, 1, false);
     }
 
     // 騎士のバリケード（左側防衛線）
@@ -97,8 +97,8 @@ export function createPrairieBackground(ctx: EngineContext) {
     fl(95, GRS_LY[2] + 40); fl(230, GRS_LY[0] + 40); fl(370, GRS_LY[1] + 42); $.globalAlpha = 1;
 
     // アニメーション付き草（揺れ）
-    G.grs.grass.forEach(g => {
-      const sway = Math.sin(G.tick * .08 + g.ph) * 2.5;
+    game.grs.grass.forEach(g => {
+      const sway = Math.sin(game.tick * .08 + g.ph) * 2.5;
       onStroke(.2); $.lineWidth = 1;
       $.beginPath(); $.moveTo(g.x, g.y); $.lineTo(g.x + sway, g.y - g.h); $.stroke();
       $.beginPath(); $.moveTo(g.x + 2, g.y); $.lineTo(g.x + 2 + sway * .7, g.y - g.h * .8); $.stroke(); $.globalAlpha = 1;
@@ -107,8 +107,8 @@ export function createPrairieBackground(ctx: EngineContext) {
     // 風の筋
     $.strokeStyle = ON; $.lineWidth = 1;
     for (let i = 0; i < 4; i++) {
-      const wx = (G.tick * 1.5 + i * 130) % 540 - 50, wy = GRS_LY[i % 3] + 25 + Math.sin(G.tick * .06 + i) * 8;
-      $.globalAlpha = .04; $.beginPath(); $.moveTo(wx, wy); $.lineTo(wx + 20 + Math.sin(G.tick * .1) * 4, wy - 2); $.stroke();
+      const wx = (game.tick * 1.5 + i * 130) % 540 - 50, wy = GRS_LY[i % 3] + 25 + Math.sin(game.tick * .06 + i) * 8;
+      $.globalAlpha = .04; $.beginPath(); $.moveTo(wx, wy); $.lineTo(wx + 20 + Math.sin(game.tick * .1) * 4, wy - 2); $.stroke();
     }
     $.globalAlpha = 1;
   }

@@ -9,9 +9,9 @@ describe('TestEngine', () => {
     const engine = createTestEngine();
 
     // Assert
-    expect(engine.G.state).toBe('title');
-    expect(engine.G.hp).toBe(3);
-    expect(engine.G.loop).toBe(1);
+    expect(engine.game.state).toBe('title');
+    expect(engine.game.hp).toBe(3);
+    expect(engine.game.loop).toBe(1);
   });
 
   it('ティックを進行できる', () => {
@@ -22,7 +22,7 @@ describe('TestEngine', () => {
     engine.advanceTicks(10);
 
     // Assert
-    expect(engine.G.tick).toBe(10);
+    expect(engine.game.tick).toBe(10);
   });
 
   it('キー入力でヘルプ画面に遷移する', () => {
@@ -33,7 +33,7 @@ describe('TestEngine', () => {
     engine.pressKeyAndTick('ArrowUp');
 
     // Assert
-    expect(engine.G.state).toBe('help');
+    expect(engine.game.state).toBe('help');
   });
 
   it('ゲームを開始できる', () => {
@@ -44,7 +44,7 @@ describe('TestEngine', () => {
     engine.startGame();
 
     // Assert
-    expect(engine.G.state).toBe('cave');
+    expect(engine.game.state).toBe('cave');
   });
 
   it('初期ハイスコアを設定できる', () => {
@@ -52,7 +52,7 @@ describe('TestEngine', () => {
     const engine = createTestEngine({ initialHighScore: 500 });
 
     // Assert
-    expect(engine.G.hi).toBe(500);
+    expect(engine.game.hi).toBe(500);
   });
 
   it('ポーズの切り替えができる', () => {
@@ -64,13 +64,13 @@ describe('TestEngine', () => {
     engine.pressKeyAndTick('p');
 
     // Assert
-    expect(engine.G.paused).toBe(true);
+    expect(engine.game.paused).toBe(true);
 
     // Act
     engine.pressKeyAndTick('p');
 
     // Assert
-    expect(engine.G.paused).toBe(false);
+    expect(engine.game.paused).toBe(false);
   });
 
   it('advanceUntilScreen で指定画面まで進行する', () => {
@@ -81,7 +81,7 @@ describe('TestEngine', () => {
     engine.advanceUntilScreen('title');
 
     // Assert
-    expect(engine.G.state).toBe('title');
+    expect(engine.game.state).toBe('title');
   });
 
   it('advanceUntilScreen で到達できない場合エラーを投げる', () => {

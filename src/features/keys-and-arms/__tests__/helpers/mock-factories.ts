@@ -48,7 +48,7 @@ export function createMockDrawingAPI(ctx?: CanvasRenderingContext2D): DrawingAPI
     circleS: jest.fn(),
     onFill: jest.fn(),
     onStroke: jest.fn(),
-    R: jest.fn(),
+    rect: jest.fn(),
     txt: jest.fn(),
     txtC: jest.fn(),
     px: jest.fn(),
@@ -67,7 +67,7 @@ export function createMockDrawingAPI(ctx?: CanvasRenderingContext2D): DrawingAPI
 
 /** AudioModule のモック（全メソッド no-op）を生成 */
 export function createMockAudioModule(): AudioModule {
-  const S: SoundEffects = {
+  const sfx: SoundEffects = {
     tick: jest.fn(),
     move: jest.fn(),
     grab: jest.fn(),
@@ -97,7 +97,7 @@ export function createMockAudioModule(): AudioModule {
     tn: jest.fn(),
     noise: jest.fn(),
     bgmTick: jest.fn(),
-    S,
+    sfx,
   };
 }
 

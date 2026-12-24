@@ -19,6 +19,6 @@ export interface PopupSystemAPI {
 
 /** createParticles の戻り値型 */
 export interface ParticlesModule {
-  Particles: ParticleSystemAPI;
-  Popups: PopupSystemAPI;
+  particleSystem: ParticleSystemAPI;
+  popups: PopupSystemAPI;
 }

@@ -11,7 +11,7 @@ describe('ボスステージ統合テスト', () => {
     const engine = createTestEngine();
     engine.startGame();
     // ボスステージに直接遷移
-    engine.G.state = 'boss';
+    engine.game.state = 'boss';
     engine.nav.boss();
     return engine;
   }
@@ -21,10 +21,10 @@ describe('ボスステージ統合テスト', () => {
     const engine = startBoss();
 
     // Assert
-    expect(engine.G.state).toBe('boss');
-    expect(engine.G.bos.peds).toHaveLength(6);
-    expect(engine.G.bos.armStage).toHaveLength(6);
-    expect(engine.G.bos.won).toBe(false);
+    expect(engine.game.state).toBe('boss');
+    expect(engine.game.bos.peds).toHaveLength(6);
+    expect(engine.game.bos.armStage).toHaveLength(6);
+    expect(engine.game.bos.won).toBe(false);
   });
 
   it('ボスステージの台座は全て空で初期化される', () => {
@@ -32,32 +32,32 @@ describe('ボスステージ統合テスト', () => {
     const engine = startBoss();
 
     // Assert
-    expect(engine.G.bos.peds.every((p: number) => p === 0)).toBe(true);
+    expect(engine.game.bos.peds.every((p: number) => p === 0)).toBe(true);
   });
 
   it('ボスステージのシールド数はearnedShieldsに基づく', () => {
     // Arrange
     const engine = createTestEngine();
     engine.startGame();
-    engine.G.earnedShields = 2;
-    engine.G.state = 'boss';
+    engine.game.earnedShields = 2;
+    engine.game.state = 'boss';
     engine.nav.boss();
 
-    // Assert — Difficulty.bossShields(2) = min(5, 1 + 2) = 3
-    expect(engine.G.bos.shields).toBe(3);
+    // Assert — difficulty.bossShields(2) = min(5, 1 + 2) = 3
+    expect(engine.game.bos.shields).toBe(3);
   });
 
   it('ボスステージでティックが正常に進行する', () => {
     // Arrange
     const engine = startBoss();
-    const tickBefore = engine.G.tick;
+    const tickBefore = engine.game.tick;
 
     // Act
     engine.advanceTicks(50);
 
     // Assert
-    expect(engine.G.tick).toBe(tickBefore + 50);
-    expect(engine.G.state).toBe('boss');
+    expect(engine.game.tick).toBe(tickBefore + 50);
+    expect(engine.game.state).toBe('boss');
   });
 
   it('ボスステージの腕は休止状態で初期化される', () => {
@@ -65,6 +65,6 @@ describe('ボスステージ統合テスト', () => {
     const engine = startBoss();
 
     // Assert
-    expect(engine.G.bos.armResting.every((r: boolean) => r === true)).toBe(true);
+    expect(engine.game.bos.armResting.every((r: boolean) => r === true)).toBe(true);
   });
 });

@@ -36,16 +36,16 @@ export function getAudioContextConstructor(): typeof AudioContext | undefined {
 
 /**
  * オーディオモジュールを生成する
- * @param G ゲーム状態オブジェクト
+ * @param game ゲーム状態オブジェクト
  */
-export function createAudio(G: GameState): AudioModule {
+export function createAudio(game: GameState): AudioModule {
   let ac: AudioContext | undefined;
 
   /** AudioContext を確保 */
   function ea(): void {
     if (!ac) {
-      const Ctor = getAudioContextConstructor();
-      if (Ctor) ac = new Ctor();
+      const contextConstructor = getAudioContextConstructor();
+      if (contextConstructor) ac = new contextConstructor();
     }
   }
 
@@ -73,33 +73,33 @@ export function createAudio(G: GameState): AudioModule {
   }
 
   /** ヒットストップ */
-  function doHitStop(n: number): void { G.hitStop = n; }
+  function doHitStop(n: number): void { game.hitStop = n; }
 
   /** BGM ティック — ステージ別リズム */
   function bgmTick(): void {
     if (!ac) return;
     // 勝利シーケンス中は無音
-    if ((G.state === 'cave' && G.cav.won) || (G.state === 'grass' && G.grs.won) || (G.state === 'boss' && G.bos.won)) return;
-    G.bgmBeat++;
-    if (G.state === 'cave') {
-      if (G.bgmBeat % 4 === 0) tn(165, .08, 'sine', .02);
-      if (G.bgmBeat % 8 === 0) tn(82, .2, 'triangle', .02);
-      if (G.bgmBeat % 16 === 0) tn(330, .06, 'sine', .012);
-    } else if (G.state === 'grass') {
-      if (G.bgmBeat % 2 === 0) tn(110, .06, 'triangle', .025);
-      if (G.bgmBeat % 2 === 1) tn(880, .015, 'square', .015);
-      if (G.bgmBeat % 4 === 0) tn(220, .08, 'square', .018);
-      if (G.bgmBeat % 8 === 0) tn(330, .06, 'square', .012);
-    } else if (G.state === 'boss') {
+    if ((game.state === 'cave' && game.cav.won) || (game.state === 'grass' && game.grs.won) || (game.state === 'boss' && game.bos.won)) return;
+    game.bgmBeat++;
+    if (game.state === 'cave') {
+      if (game.bgmBeat % 4 === 0) tn(165, .08, 'sine', .02);
+      if (game.bgmBeat % 8 === 0) tn(82, .2, 'triangle', .02);
+      if (game.bgmBeat % 16 === 0) tn(330, .06, 'sine', .012);
+    } else if (game.state === 'grass') {
+      if (game.bgmBeat % 2 === 0) tn(110, .06, 'triangle', .025);
+      if (game.bgmBeat % 2 === 1) tn(880, .015, 'square', .015);
+      if (game.bgmBeat % 4 === 0) tn(220, .08, 'square', .018);
+      if (game.bgmBeat % 8 === 0) tn(330, .06, 'square', .012);
+    } else if (game.state === 'boss') {
       tn(55, .15, 'triangle', .022);
-      if (G.bgmBeat % 2 === 0) tn(82, .12, 'sawtooth', .015);
-      if (G.bgmBeat % 4 === 0) tn(185, .08, 'square', .012);
-      if (G.bgmBeat % 8 === 3) tn(147, .06, 'sawtooth', .01);
+      if (game.bgmBeat % 2 === 0) tn(82, .12, 'sawtooth', .015);
+      if (game.bgmBeat % 4 === 0) tn(185, .08, 'square', .012);
+      if (game.bgmBeat % 8 === 3) tn(147, .06, 'sawtooth', .01);
     }
   }
 
   /** SFX オブジェクト */
-  const S: SoundEffects = {
+  const sfx: SoundEffects = {
     tick() { tn(1500, .01, 'square', .015); },
     move() { tn(880, .03); },
     grab() { tn(1100, .08); setTimeout(() => tn(1400, .07), 50); doHitStop(HIT_STOP.MEDIUM); },
@@ -109,7 +109,7 @@ export function createAudio(G: GameState): AudioModule {
     guard() { tn(300, .08); tn(600, .06); noise(.04, .01); doHitStop(HIT_STOP.LIGHT); },
     clear() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tn(f, .15, 'square', .05), i * 100)); },
     over() { [400, 320, 240, 160].forEach((f, i) => setTimeout(() => tn(f, .2, 'sawtooth', .05), i * 150)); },
-    start() { tn(523, .08); setTimeout(() => tn(659, .08), 70); setTimeout(() => tn(784, .07), 140); G.bgmBeat = 0; },
+    start() { tn(523, .08); setTimeout(() => tn(659, .08), 70); setTimeout(() => tn(784, .07), 140); game.bgmBeat = 0; },
     warn() { tn(220, .07, 'square', .03); tn(165, .05, 'sawtooth', .02); },
     steal() { tn(180, .14, 'sawtooth', .06); setTimeout(() => tn(120, .12, 'square', .04), 60); noise(.08, .02); doHitStop(HIT_STOP.MEDIUM); },
     shieldBreak() { tn(400, .06); tn(200, .12, 'sawtooth', .04); noise(.06, .02); doHitStop(HIT_STOP.MEDIUM); },
@@ -124,5 +124,5 @@ export function createAudio(G: GameState): AudioModule {
     bossDie() { [200, 160, 120, 80].forEach((f, i) => setTimeout(() => { tn(f, .2, 'sawtooth', .06); noise(.08, .02); }, i * 120)); }
   };
 
-  return { ea, tn, noise, bgmTick, S };
+  return { ea, tn, noise, bgmTick, sfx };
 }

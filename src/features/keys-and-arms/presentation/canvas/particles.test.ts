@@ -6,7 +6,7 @@ import type { ParticlesModule } from '../../application/ports/particles';
 import type { ParticlePool } from '../../domain/types/particles';
 import { createMockDrawingAPI } from '../../__tests__/helpers/mock-factories';
 
-describe('Particles', () => {
+describe('particleSystem', () => {
   let particles: ParticlesModule;
 
   beforeEach(() => {
@@ -17,13 +17,13 @@ describe('Particles', () => {
   describe('spawn', () => {
     it('プールにパーティクルを追加する', () => {
       const pool: ParticlePool = [];
-      particles.Particles.spawn(pool, { x: 100, y: 100, n: 4 });
+      particles.particleSystem.spawn(pool, { x: 100, y: 100, n: 4 });
       expect(pool).toHaveLength(4);
     });
 
     it('パラメータが正しく設定される', () => {
       const pool: ParticlePool = [];
-      particles.Particles.spawn(pool, {
+      particles.particleSystem.spawn(pool, {
         x: 50, y: 60, n: 1, vxSpread: 0, vySpread: 0, vyBase: -1, life: 20, s: 5,
       });
       expect(pool).toHaveLength(1);
@@ -35,13 +35,13 @@ describe('Particles', () => {
 
     it('デフォルトの生成数は4', () => {
       const pool: ParticlePool = [];
-      particles.Particles.spawn(pool, { x: 0, y: 0 });
+      particles.particleSystem.spawn(pool, { x: 0, y: 0 });
       expect(pool).toHaveLength(4);
     });
 
     it('プールを返す', () => {
       const pool: ParticlePool = [];
-      const result = particles.Particles.spawn(pool, { x: 0, y: 0 });
+      const result = particles.particleSystem.spawn(pool, { x: 0, y: 0 });
       expect(result).toBe(pool);
     });
   });
@@ -49,22 +49,22 @@ describe('Particles', () => {
   describe('updateAndDraw', () => {
     it('ライフが減少する', () => {
       const pool: ParticlePool = [];
-      particles.Particles.spawn(pool, { x: 0, y: 0, n: 1, life: 10, vxSpread: 0, vySpread: 0 });
+      particles.particleSystem.spawn(pool, { x: 0, y: 0, n: 1, life: 10, vxSpread: 0, vySpread: 0 });
       const initialLife = pool[0].life;
-      particles.Particles.updateAndDraw(pool);
+      particles.particleSystem.updateAndDraw(pool);
       expect(pool[0].life).toBe(initialLife - 1);
     });
 
     it('座標が更新される', () => {
       const pool: ParticlePool = [{ x: 10, y: 20, vx: 1, vy: -1, life: 10, maxLife: 10, s: 3, rot: 0, gravity: 0 }];
-      particles.Particles.updateAndDraw(pool);
+      particles.particleSystem.updateAndDraw(pool);
       expect(pool[0].x).toBe(11);
       expect(pool[0].y).toBe(19);
     });
 
     it('ライフ切れで削除される', () => {
       const pool: ParticlePool = [{ x: 0, y: 0, vx: 0, vy: 0, life: 1, maxLife: 10, s: 3, rot: 0, gravity: 0 }];
-      particles.Particles.updateAndDraw(pool);
+      particles.particleSystem.updateAndDraw(pool);
       expect(pool).toHaveLength(0);
     });
 
@@ -77,7 +77,7 @@ describe('Particles', () => {
       ];
 
       // Act
-      particles.Particles.updateAndDraw(pool);
+      particles.particleSystem.updateAndDraw(pool);
 
       // Assert: 2つ残る（順序は保証しない — スワップ削除）
       expect(pool).toHaveLength(2);
@@ -87,13 +87,13 @@ describe('Particles', () => {
 
     it('重力が適用される', () => {
       const pool: ParticlePool = [{ x: 0, y: 0, vx: 0, vy: 0, life: 10, maxLife: 10, s: 3, rot: 0, gravity: 0.5 }];
-      particles.Particles.updateAndDraw(pool);
+      particles.particleSystem.updateAndDraw(pool);
       expect(pool[0].vy).toBe(0.5);
     });
   });
 });
 
-describe('Popups', () => {
+describe('popups', () => {
   let particles: ParticlesModule;
 
   beforeEach(() => {
@@ -103,42 +103,42 @@ describe('Popups', () => {
 
   describe('add', () => {
     it('ポップアップを追加する', () => {
-      particles.Popups.add(100, 200, '+300');
-      expect(particles.Popups.pool).toHaveLength(1);
-      expect(particles.Popups.pool[0].t).toBe('+300');
-      expect(particles.Popups.pool[0].life).toBe(50);
+      particles.popups.add(100, 200, '+300');
+      expect(particles.popups.pool).toHaveLength(1);
+      expect(particles.popups.pool[0].t).toBe('+300');
+      expect(particles.popups.pool[0].life).toBe(50);
     });
   });
 
   describe('clear', () => {
     it('ポップアップをすべてクリアする', () => {
-      particles.Popups.add(100, 200, '+300');
-      particles.Popups.add(200, 300, '+500');
-      particles.Popups.clear();
-      expect(particles.Popups.pool).toHaveLength(0);
+      particles.popups.add(100, 200, '+300');
+      particles.popups.add(200, 300, '+500');
+      particles.popups.clear();
+      expect(particles.popups.pool).toHaveLength(0);
     });
   });
 
   describe('updateAndDraw', () => {
     it('ライフが減少する', () => {
-      particles.Popups.add(100, 200, '+300');
-      const initialLife = particles.Popups.pool[0].life;
-      particles.Popups.updateAndDraw();
-      expect(particles.Popups.pool[0].life).toBe(initialLife - 1);
+      particles.popups.add(100, 200, '+300');
+      const initialLife = particles.popups.pool[0].life;
+      particles.popups.updateAndDraw();
+      expect(particles.popups.pool[0].life).toBe(initialLife - 1);
     });
 
     it('上昇移動する', () => {
-      particles.Popups.add(100, 200, '+300');
-      const initialY = particles.Popups.pool[0].y;
-      particles.Popups.updateAndDraw();
-      expect(particles.Popups.pool[0].y).toBeLessThan(initialY);
+      particles.popups.add(100, 200, '+300');
+      const initialY = particles.popups.pool[0].y;
+      particles.popups.updateAndDraw();
+      expect(particles.popups.pool[0].y).toBeLessThan(initialY);
     });
 
     it('ライフ切れで削除される', () => {
-      particles.Popups.add(100, 200, '+300');
-      particles.Popups.pool[0].life = 1;
-      particles.Popups.updateAndDraw();
-      expect(particles.Popups.pool).toHaveLength(0);
+      particles.popups.add(100, 200, '+300');
+      particles.popups.pool[0].life = 1;
+      particles.popups.updateAndDraw();
+      expect(particles.popups.pool).toHaveLength(0);
     });
   });
 });

@@ -14,36 +14,36 @@ function openHelp(): TestEngine {
 describe('ヘルプ画面', () => {
   it('タイトル画面で↑キーでヘルプに遷移する', () => {
     const engine = createTestEngine();
-    engine.G.helpPage = 2;
+    engine.game.helpPage = 2;
 
     engine.pressKeyAndTick('ArrowUp');
 
-    expect(engine.G.state).toBe('help');
-    expect(engine.G.helpPage).toBe(0);
+    expect(engine.game.state).toBe('help');
+    expect(engine.game.helpPage).toBe(0);
   });
 
   it('←→でページ切替する', () => {
     const engine = openHelp();
 
     engine.pressKeyAndTick('ArrowRight');
-    expect(engine.G.helpPage).toBe(1);
+    expect(engine.game.helpPage).toBe(1);
 
     engine.pressKeyAndTick('ArrowRight');
-    expect(engine.G.helpPage).toBe(2);
+    expect(engine.game.helpPage).toBe(2);
 
     engine.pressKeyAndTick('ArrowLeft');
-    expect(engine.G.helpPage).toBe(1);
+    expect(engine.game.helpPage).toBe(1);
   });
 
   it('ページ範囲外には移動しない', () => {
     const engine = openHelp();
 
     engine.pressKeyAndTick('ArrowLeft');
-    expect(engine.G.helpPage).toBe(0);
+    expect(engine.game.helpPage).toBe(0);
 
-    engine.G.helpPage = 2;
+    engine.game.helpPage = 2;
     engine.pressKeyAndTick('ArrowRight');
-    expect(engine.G.helpPage).toBe(2);
+    expect(engine.game.helpPage).toBe(2);
   });
 
   it('Zでタイトルに戻る', () => {
@@ -51,18 +51,18 @@ describe('ヘルプ画面', () => {
 
     engine.pressKeyAndTick('z');
 
-    expect(engine.G.state).toBe('title');
+    expect(engine.game.state).toBe('title');
   });
 
   it('ESCではリセット確認が開き、アクションキーでタイトルに戻る', () => {
     const engine = openHelp();
 
     engine.pressKeyAndTick('Escape');
-    expect(engine.G.state).toBe('help');
-    expect(engine.G.resetConfirm).toBe(90);
+    expect(engine.game.state).toBe('help');
+    expect(engine.game.resetConfirm).toBe(90);
 
     engine.pressKeyAndTick('z');
-    expect(engine.G.state).toBe('title');
-    expect(engine.G.resetConfirm).toBe(0);
+    expect(engine.game.state).toBe('title');
+    expect(engine.game.resetConfirm).toBe(0);
   });
 });

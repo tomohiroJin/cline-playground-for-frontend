@@ -33,7 +33,7 @@ export function createRendering($: CanvasRenderingContext2D): DrawingAPI {
   function onStroke(alpha: number, lw: number = 1): void { $.strokeStyle = ON; $.lineWidth = lw; $.globalAlpha = alpha; }
 
   /** LCD矩形描画 */
-  function R(a: number, b: number, w: number, h: number, on: boolean): void { $.fillStyle = lcdFg(on); $.fillRect(Math.round(a), Math.round(b), w, h); }
+  function rect(a: number, b: number, w: number, h: number, on: boolean): void { $.fillStyle = lcdFg(on); $.fillRect(Math.round(a), Math.round(b), w, h); }
 
   /** テキスト描画 */
   function txt(s: string, a: number, b: number, sz?: number, on?: boolean, al?: CanvasTextAlign): void {
@@ -107,7 +107,7 @@ export function createRendering($: CanvasRenderingContext2D): DrawingAPI {
   return {
     $, lcdFg, lcdBg,
     circle, circleS, onFill, onStroke,
-    R, txt, txtC, px, drawK,
+    rect, txt, txtC, px, drawK,
     iHeart, iGem, iSlime, iGoblin, iSkel, iBoss, iArmDown, iArmUp,
     withAlpha
   };

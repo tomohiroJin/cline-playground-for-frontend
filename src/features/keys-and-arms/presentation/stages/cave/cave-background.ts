@@ -17,9 +17,9 @@ import type { EngineContext } from '../../engine-context';
  * @returns drawCaveBG 関数
  */
 export function createCaveBackground(ctx: EngineContext) {
-  const { G, draw, audio } = ctx;
+  const { game, draw, audio } = ctx;
   const { $, circle, circleS, onFill, onStroke, px } = draw;
-  const { S } = audio;
+  const { sfx } = audio;
 
   /** 洞窟背景描画 */
   function drawCaveBG() {
@@ -70,7 +70,7 @@ export function createCaveBackground(ctx: EngineContext) {
     // 低い天井 pos 6
     { const lx = POS[6].x; $.fillStyle = ON; $.beginPath(); $.moveTo(lx - 12, L2T); $.lineTo(lx - 6, L2T + 16); $.lineTo(lx + 2, L2T + 20); $.lineTo(lx + 10, L2T + 16); $.lineTo(lx + 16, L2T); $.closePath(); $.fill(); $.fillStyle = BG; $.fillRect(lx - 4, L2T + 8, 4, 2); $.fillRect(lx + 4, L2T + 12, 3, 2);
       // スライムの滴り
-      const sd = (G.tick * 2) % 80; if (sd < 40) { onFill(.35);
+      const sd = (game.tick * 2) % 80; if (sd < 40) { onFill(.35);
         circle(lx + 2, L2T + 20 + sd * .6, 1.5); $.globalAlpha = 1; } }
     // 岩 pos 8
     { const rx = POS[8].x - 2, ry = L2B - 2; $.fillStyle = ON; $.beginPath(); $.moveTo(rx - 6, ry); $.lineTo(rx - 2, ry - 8); $.lineTo(rx + 4, ry - 12); $.lineTo(rx + 10, ry - 8); $.lineTo(rx + 14, ry); $.closePath(); $.fill(); $.fillStyle = BG; $.fillRect(rx + 1, ry - 8, 3, 2); }
@@ -118,20 +118,20 @@ export function createCaveBackground(ctx: EngineContext) {
     // 松明（光源付き）
     const torch = (x: number, y: number) => {
       // 光の輪
-      const gl = .04 + Math.sin(G.tick * .08 + x) * .015; onFill(gl);
+      const gl = .04 + Math.sin(game.tick * .08 + x) * .015; onFill(gl);
       circle(x + 2, y + 4, 18); $.globalAlpha = 1;
       // 松明本体
       $.fillStyle = ON; $.fillRect(x, y + 6, 4, 10);
-      const fl = G.tick % 18 < 6 ? 0 : G.tick % 18 < 12 ? 1 : 2; $.fillRect(x - 1 + fl, y + 1, 5, 5); $.fillRect(x, y - 1 + (fl === 1 ? 1 : 0), 3, 3);
+      const fl = game.tick % 18 < 6 ? 0 : game.tick % 18 < 12 ? 1 : 2; $.fillRect(x - 1 + fl, y + 1, 5, 5); $.fillRect(x, y - 1 + (fl === 1 ? 1 : 0), 3, 3);
       $.fillRect(x + fl, y - 2, 2, 2); // 炎先端
-      if (G.tick % 9 === 0) G.cav.sparks.push({ x: x + 1, y: y - 2, vx: rngSpread(.75), vy: -rng(0, 1.5), life: 14 });
-      if (G.tick % 14 === 0) G.cav.sparks.push({ x: x + 2, y: y, vx: rngSpread(.5), vy: -rng(0, 2), life: 10 });
-      if (G.tick % 11 === 0) G.cav.smoke.push({ x: x + 1, y: y - 3, vx: rngSpread(.2), vy: -.3 - rng(0, .3), life: 28, s: rng(2, 4) });
+      if (game.tick % 9 === 0) game.cav.sparks.push({ x: x + 1, y: y - 2, vx: rngSpread(.75), vy: -rng(0, 1.5), life: 14 });
+      if (game.tick % 14 === 0) game.cav.sparks.push({ x: x + 2, y: y, vx: rngSpread(.5), vy: -rng(0, 2), life: 10 });
+      if (game.tick % 11 === 0) game.cav.smoke.push({ x: x + 1, y: y - 3, vx: rngSpread(.2), vy: -.3 - rng(0, .3), life: 28, s: rng(2, 4) });
     };
     torch(100, L1T + 3); torch(355, L1T + 3); torch(100, L2T + 3); torch(355, L2T + 3);
-    $.fillStyle = ON; G.cav.sparks = G.cav.sparks.filter(s => { s.x += s.vx; s.y += s.vy; s.life--; if (s.life > 0) { $.globalAlpha = s.life / 14; $.fillRect(s.x, s.y, 2, 2); $.globalAlpha = 1; return true; } return false; });
+    $.fillStyle = ON; game.cav.sparks = game.cav.sparks.filter(s => { s.x += s.vx; s.y += s.vy; s.life--; if (s.life > 0) { $.globalAlpha = s.life / 14; $.fillRect(s.x, s.y, 2, 2); $.globalAlpha = 1; return true; } return false; });
     // 松明の煙
-    G.cav.smoke = G.cav.smoke.filter(sm => { sm.x += sm.vx; sm.y += sm.vy; sm.s += .03; sm.life--; if (sm.life > 0) { onFill(sm.life / 28 * .08); circle(sm.x, sm.y, sm.s); $.globalAlpha = 1; return true; } return false; });
+    game.cav.smoke = game.cav.smoke.filter(sm => { sm.x += sm.vx; sm.y += sm.vy; sm.s += .03; sm.life--; if (sm.life > 0) { onFill(sm.life / 28 * .08); circle(sm.x, sm.y, sm.s); $.globalAlpha = 1; return true; } return false; });
 
     // 入口看板
     { const sx = 14, sy = L1T - 22; $.fillStyle = ON; $.fillRect(sx, sy, 36, 14); $.fillStyle = BG; $.fillRect(sx + 1, sy + 1, 34, 12);
@@ -139,14 +139,14 @@ export function createCaveBackground(ctx: EngineContext) {
       $.font = '6px "Press Start 2P"'; $.textAlign = 'center'; $.textBaseline = 'top'; $.fillText('CAVE', sx + 18, sy + 3); }
 
     // 水滴（サウンドトリガー付き）
-    const drip = (x: number, y0: number, per: number, off: number) => { const t = (G.tick + off) % per;
+    const drip = (x: number, y0: number, per: number, off: number) => { const t = (game.tick + off) % per;
       if (t < 15) { onFill(.5); $.fillRect(x, y0 + t * 2, 2, 3); $.globalAlpha = 1; }
-      if (t === 15 && off === 0) S.drip();
+      if (t === 15 && off === 0) sfx.drip();
       if (t >= 15 && t < 28) { const r = (t - 15) * .7; onStroke(.25); $.lineWidth = 1; circleS(x + 1, y0 + 32, r); $.globalAlpha = 1; } };
     drip(152, L1T + 12, 55, 0); drip(290, L2T + 10, 65, 20); drip(240, L3T + 4, 48, 35);
 
     // クリスタル（光源）
-    const cry = (x: number, y: number, h: number) => { const gl = .18 + Math.sin(G.tick * .05 + x) * .1; onFill(gl); $.beginPath(); $.moveTo(x, y + h); $.lineTo(x + 3, y); $.lineTo(x + 6, y + h); $.closePath(); $.fill();
+    const cry = (x: number, y: number, h: number) => { const gl = .18 + Math.sin(game.tick * .05 + x) * .1; onFill(gl); $.beginPath(); $.moveTo(x, y + h); $.lineTo(x + 3, y); $.lineTo(x + 6, y + h); $.closePath(); $.fill();
       $.globalAlpha = gl * .3; circle(x + 3, y + h / 2, h * .6); $.globalAlpha = 1; };
     cry(60, L1B - 16, 10); cry(340, L1B - 12, 8); cry(60, L2B - 14, 10); cry(310, L2B - 12, 8); cry(200, L3B - 10, 8); cry(300, L3B - 12, 10);
 
@@ -178,33 +178,33 @@ export function createCaveBackground(ctx: EngineContext) {
     $.beginPath(); $.moveTo(0, L1T + 10); $.lineTo(35, KY1 + 12); $.stroke(); $.globalAlpha = 1; $.lineWidth = 1;
 
     // ネズミ（固体、環境クリーチャー）
-    const ratX = (G.tick * 1.2) % 180;
+    const ratX = (game.tick * 1.2) % 180;
     px(RAT, ratX + 160, L1B - 12, 2, true);
     px(RAT, (180 - ratX % 180) + 140, L2B - 12, 2, true, true);
 
     // ほこり（BG描画。移動は cavDraw で処理）
-    $.fillStyle = ON; G.cav.dust.forEach(d => {
-      $.globalAlpha = d.a + Math.sin(G.tick * .03 + d.x) * .04; $.fillRect(d.x, d.y, d.s, d.s); }); $.globalAlpha = 1;
+    $.fillStyle = ON; game.cav.dust.forEach(d => {
+      $.globalAlpha = d.a + Math.sin(game.tick * .03 + d.x) * .04; $.fillRect(d.x, d.y, d.s, d.s); }); $.globalAlpha = 1;
     // 水たまり（光沢付き）
     onFill(.18); $.beginPath(); $.ellipse(156, L1B - 1, 8, 2, 0, 0, TAU); $.fill();
     $.beginPath(); $.ellipse(294, L2B - 1, 10, 2, 0, 0, TAU); $.fill(); $.beginPath(); $.ellipse(244, L3B - 1, 8, 2, 0, 0, TAU); $.fill();
     // 水たまりの光沢線
-    $.globalAlpha = .06 + Math.sin(G.tick * .08) * .03; $.fillRect(150, L1B - 2, 4, 1); $.fillRect(158, L1B - 2, 3, 1);
+    $.globalAlpha = .06 + Math.sin(game.tick * .08) * .03; $.fillRect(150, L1B - 2, 4, 1); $.fillRect(158, L1B - 2, 3, 1);
     $.fillRect(288, L2B - 2, 5, 1); $.fillRect(296, L2B - 2, 4, 1); $.globalAlpha = 1;
 
     // 足跡パーティクル
-    $.fillStyle = ON; G.cav.stepDust = G.cav.stepDust.filter(d => { d.x += d.vx; d.y += d.vy; d.vy -= .02; d.life--;
+    $.fillStyle = ON; game.cav.stepDust = game.cav.stepDust.filter(d => { d.x += d.vx; d.y += d.vy; d.vy -= .02; d.life--;
       if (d.life > 0) { $.globalAlpha = d.life / 12 * .4; circle(d.x, d.y, d.s); $.globalAlpha = 1; return true; } return false; });
 
     // 鍵のきらめき
-    $.fillStyle = ON; G.cav.keySpk = G.cav.keySpk.filter(k => { k.life--; if (k.life > 0) { $.globalAlpha = k.life / 10; $.fillRect(k.x, k.y, 1, 1); $.fillRect(k.x - 1, k.y, 3, 1); $.fillRect(k.x, k.y - 1, 1, 3); $.globalAlpha = 1; return true; } return false; });
+    $.fillStyle = ON; game.cav.keySpk = game.cav.keySpk.filter(k => { k.life--; if (k.life > 0) { $.globalAlpha = k.life / 10; $.fillRect(k.x, k.y, 1, 1); $.fillRect(k.x - 1, k.y, 3, 1); $.fillRect(k.x, k.y - 1, 1, 3); $.globalAlpha = 1; return true; } return false; });
 
     // コウモリヒット時の羽
-    $.fillStyle = ON; G.cav.feathers = G.cav.feathers.filter(f => { f.x += f.vx; f.y += f.vy; f.vy += .05; f.life--;
+    $.fillStyle = ON; game.cav.feathers = game.cav.feathers.filter(f => { f.x += f.vx; f.y += f.vy; f.vy += .05; f.life--;
       if (f.life > 0) { $.globalAlpha = f.life / 20; $.save(); $.translate(f.x, f.y); $.rotate(f.life * .2); $.fillRect(-2, -1, 4, 2); $.fillRect(-1, -2, 2, 4); $.restore(); $.globalAlpha = 1; return true; } return false; });
 
     // スコアポップアップ
-    ctx.particles.Popups.updateAndDraw();
+    ctx.particles.popups.updateAndDraw();
   }
 
   return drawCaveBG;

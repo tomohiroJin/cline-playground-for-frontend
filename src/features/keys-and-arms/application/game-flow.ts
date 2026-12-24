@@ -2,14 +2,14 @@
  * KEYS & ARMS — ビート進行・ダメージ・画面切替の開始
  */
 import { TRANSITION_TOTAL, BEAT_PULSE_DURATION, HURT_FLASH_DURATION, SHAKE_DURATION } from '../domain/constants';
-import { Difficulty } from '../domain/difficulty';
+import { difficulty } from '../domain/difficulty';
 import type { GameState } from '../domain/types/game-state';
 import type { AudioModule } from './ports/audio';
 import type { GameStorageRepository } from './ports/storage';
 
 /** ゲーム進行の操作（createGameFlow の戻り値型） */
 export interface GameFlow {
-  BL(): number;
+  beatLength(): number;
   twoBeatDuration(): number;
   doHurt(): void;
   doBeat(): boolean;
@@ -18,42 +18,42 @@ export interface GameFlow {
 
 /**
  * ゲーム進行の操作を生成する
- * @param G ゲーム状態
+ * @param game ゲーム状態
  * @param audio オーディオモジュール
  * @param storage ストレージリポジトリ
  */
-export function createGameFlow(G: GameState, audio: AudioModule, storage: GameStorageRepository): GameFlow {
+export function createGameFlow(game: GameState, audio: AudioModule, storage: GameStorageRepository): GameFlow {
   const { tn } = audio;
 
   /** ビート長（現在のループの） */
-  function BL(): number { return Difficulty.beatLength(G.loop); }
+  function beatLength(): number { return difficulty.beatLength(game.loop); }
 
   /** 2ビート分の持続時間 */
-  function twoBeatDuration(): number { return BL() * 2; }
+  function twoBeatDuration(): number { return beatLength() * 2; }
 
   /** ダメージ処理 */
   function doHurt(): void {
-    G.hp--;
-    G.noDmg = false;
-    G.hurtFlash = HURT_FLASH_DURATION;
-    G.shakeT = SHAKE_DURATION;
-    audio.S.hit();
-    if (G.hp <= 0) {
-      G.state = 'over';
-      audio.S.over();
-      if (G.score > G.hi) { G.hi = G.score; storage.setHighScore(G.hi); }
+    game.hp--;
+    game.noDmg = false;
+    game.hurtFlash = HURT_FLASH_DURATION;
+    game.shakeT = SHAKE_DURATION;
+    audio.sfx.hit();
+    if (game.hp <= 0) {
+      game.state = 'over';
+      audio.sfx.over();
+      if (game.score > game.hi) { game.hi = game.score; storage.setHighScore(game.hi); }
     }
   }
 
   /** ビート進行 */
   function doBeat(): boolean {
-    G.beatCtr++;
-    if (G.beatCtr >= BL()) {
-      G.beatCtr = 0;
-      G.beatNum++;
-      audio.S.tick();
+    game.beatCtr++;
+    if (game.beatCtr >= beatLength()) {
+      game.beatCtr = 0;
+      game.beatNum++;
+      audio.sfx.tick();
       audio.bgmTick();
-      G.beatPulse = BEAT_PULSE_DURATION;
+      game.beatPulse = BEAT_PULSE_DURATION;
       return true;
     }
     return false;
@@ -61,9 +61,9 @@ export function createGameFlow(G: GameState, audio: AudioModule, storage: GameSt
 
   /** トランジション開始 */
   function transTo(t: string, fn: (() => void) | undefined, sub?: string): void {
-    G.transition = { t: TRANSITION_TOTAL, txt: t, fn, sub: sub || '' }; G.bgmBeat = 0;
+    game.transition = { t: TRANSITION_TOTAL, txt: t, fn, sub: sub || '' }; game.bgmBeat = 0;
     if (tn) tn(200, .15, 'triangle', .03);
   }
 
-  return { BL, twoBeatDuration, doHurt, doBeat, transTo };
+  return { beatLength, twoBeatDuration, doHurt, doBeat, transTo };
 }

@@ -12,7 +12,7 @@ export interface DrawingAPI {
   circleS(x: number, y: number, r: number): void;
   onFill(alpha: number): void;
   onStroke(alpha: number, lw?: number): void;
-  R(x: number, y: number, w: number, h: number, on: boolean): void;
+  rect(x: number, y: number, w: number, h: number, on: boolean): void;
   txt(s: string, x: number, y: number, sz?: number, on?: boolean, al?: CanvasTextAlign): void;
   txtC(s: string, x: number, y: number, sz?: number, on?: boolean): void;
   px(data: SpriteData, dx: number, dy: number, s: number, on: boolean, flip?: boolean): void;

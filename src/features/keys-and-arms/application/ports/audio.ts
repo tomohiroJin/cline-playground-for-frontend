@@ -34,5 +34,5 @@ export interface AudioModule {
   tn(f: number, d: number, tp?: OscillatorType, v?: number): void;
   noise(d: number, v?: number): void;
   bgmTick(): void;
-  S: SoundEffects;
+  sfx: SoundEffects;
 }

@@ -15,7 +15,7 @@ import type { EngineContext } from '../../engine-context';
  * @returns drawCastleBG 関数
  */
 export function createBossBackground(ctx: EngineContext) {
-  const { G, draw } = ctx;
+  const { game, draw } = ctx;
   const { $, circle, onFill } = draw;
 
   /** 城背景描画 */
@@ -72,7 +72,7 @@ export function createBossBackground(ctx: EngineContext) {
       // ポール
       onFill(bc); $.fillRect(bx - 10, 0, 20, 2);
       // 布（波打つ）
-      const sway = Math.sin(G.tick * .04 + bx * .1) * 1.5;
+      const sway = Math.sin(game.tick * .04 + bx * .1) * 1.5;
       $.globalAlpha = bc * .8;
       $.beginPath(); $.moveTo(bx - 8, 2); $.lineTo(bx - 7 + sway, 30);
       $.lineTo(bx + sway * .5, 35); $.lineTo(bx + 7 + sway, 30); $.lineTo(bx + 8, 2); $.closePath(); $.fill();
@@ -86,9 +86,9 @@ export function createBossBackground(ctx: EngineContext) {
     for (const tx of [18, 68, W - 68, W - 18]) {
       onFill(.2); $.fillRect(tx - 1, 55, 3, 10);
       $.fillRect(tx - 3, 54, 7, 2);
-      const fh = 5 + Math.sin(G.tick * .18 + tx) * .8; const fw = 2.5 + Math.sin(G.tick * .22 + tx + 1) * .5;
+      const fh = 5 + Math.sin(game.tick * .18 + tx) * .8; const fw = 2.5 + Math.sin(game.tick * .22 + tx + 1) * .5;
       // 外炎
-      $.globalAlpha = .45 + Math.sin(G.tick * .14 + tx) * .12;
+      $.globalAlpha = .45 + Math.sin(game.tick * .14 + tx) * .12;
       $.beginPath(); $.ellipse(tx + .5, 53 - fh * .3, fw, fh, 0, 0, TAU); $.fill();
       // 内炎
       $.fillStyle = BG; $.globalAlpha = .18;
@@ -97,8 +97,8 @@ export function createBossBackground(ctx: EngineContext) {
       onFill(.035); circle(tx + .5, 52, 22);
       $.globalAlpha = .015; circle(tx + .5, 52, 40);
       // 煙
-      const sy2 = 45 - ((G.tick + tx * 7) % 40) * .6; const sa = Math.max(0, .05 - ((G.tick + tx * 7) % 40) * .0013);
-      onFill(sa); $.fillRect(tx + Math.sin(G.tick * .07 + tx) * 3 - 1, sy2, 2, 2);
+      const sy2 = 45 - ((game.tick + tx * 7) % 40) * .6; const sa = Math.max(0, .05 - ((game.tick + tx * 7) % 40) * .0013);
+      onFill(sa); $.fillRect(tx + Math.sin(game.tick * .07 + tx) * 3 - 1, sy2, 2, 2);
       $.globalAlpha = 1;
     }
 

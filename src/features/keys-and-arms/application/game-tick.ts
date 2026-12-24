@@ -14,8 +14,8 @@ import { isActionKey } from './input';
 
 /** gameTick が必要とする依存の束 */
 export interface GameTickDeps {
-  G: GameState;
-  J: (key: string) => boolean;
+  game: GameState;
+  justPressed: (key: string) => boolean;
   clearJustPressed: () => void;
   jAct: () => boolean;
   hud: GameFlow;
@@ -30,64 +30,64 @@ export interface GameTickDeps {
 
 /** ゲーム更新ティック（状態マシン）を生成する */
 export function createGameTick(deps: GameTickDeps): () => void {
-  const { G, J, clearJustPressed: clearJ, jAct, hud, audio, nav, cave, prairie, boss, helpScreen, storage } = deps;
+  const { game, justPressed, clearJustPressed: clearJ, jAct, hud, audio, nav, cave, prairie, boss, helpScreen, storage } = deps;
   const isGameplay = () =>
-    G.state !== 'title' && G.state !== 'over' && G.state !== 'trueEnd' && G.state !== 'ending1';
+    game.state !== 'title' && game.state !== 'over' && game.state !== 'trueEnd' && game.state !== 'ending1';
 
   return function gameTick(): void {
-    G.tick++;
-    if (G.beatPulse > 0) G.beatPulse--;
+    game.tick++;
+    if (game.beatPulse > 0) game.beatPulse--;
 
     // リセット確認
-    if (G.resetConfirm > 0) {
-      G.resetConfirm--;
+    if (game.resetConfirm > 0) {
+      game.resetConfirm--;
       if (jAct()) {
-        G.resetConfirm = 0; G.state = 'title'; G.blink = 0;
-        if (G.score > G.hi) { G.hi = G.score; storage.setHighScore(G.hi); }
+        game.resetConfirm = 0; game.state = 'title'; game.blink = 0;
+        if (game.score > game.hi) { game.hi = game.score; storage.setHighScore(game.hi); }
         clearJ(); return;
       }
-      if (J('escape')) G.resetConfirm = 0;
+      if (justPressed('escape')) game.resetConfirm = 0;
       clearJ(); return;
     }
 
     // ポーズトグル（ゲームプレイ中のみ）
-    if (J('p') && isGameplay() && G.state !== 'help') {
-      G.paused = !G.paused;
+    if (justPressed('p') && isGameplay() && game.state !== 'help') {
+      game.paused = !game.paused;
       clearJ(); return;
     }
 
     // ポーズ中はティックスキップ
-    if (G.paused) {
-      if (J('escape')) { G.paused = false; G.resetConfirm = 90; }
+    if (game.paused) {
+      if (justPressed('escape')) { game.paused = false; game.resetConfirm = 90; }
       clearJ(); return;
     }
 
     // ESC でリセット確認
-    if (J('escape') && isGameplay()) {
-      G.resetConfirm = 90; clearJ(); return;
+    if (justPressed('escape') && isGameplay()) {
+      game.resetConfirm = 90; clearJ(); return;
     }
 
     // ヒットストップ
-    if (G.hitStop > 0) { G.hitStop--; clearJ(); return; }
-    if (G.hurtFlash > 0) G.hurtFlash--;
-    if (G.shakeT > 0) G.shakeT--;
+    if (game.hitStop > 0) { game.hitStop--; clearJ(); return; }
+    if (game.hurtFlash > 0) game.hurtFlash--;
+    if (game.shakeT > 0) game.shakeT--;
 
-    if (G.transition.t > 0) {
+    if (game.transition.t > 0) {
       if (isGameplay()) hud.doBeat();
     } else {
       let nb = false;
       if (isGameplay()) nb = hud.doBeat();
-      switch (G.state) {
+      switch (game.state) {
         case 'cave': cave.update(nb); break;
         case 'grass': prairie.update(nb); break;
         case 'boss': boss.update(nb); break;
         case 'title':
           for (const k of 'abcdefghijklmnopqrstuvwxyz'.split('')) {
             if (isActionKey(k)) continue; // 開始キー(z)はチート文字として扱わない
-            if (J(k)) { G.cheatBuf += k; if (G.cheatBuf.length > 10) G.cheatBuf = G.cheatBuf.slice(-10); }
+            if (justPressed(k)) { game.cheatBuf += k; if (game.cheatBuf.length > 10) game.cheatBuf = game.cheatBuf.slice(-10); }
           }
-          if (J('arrowup')) { G.state = 'help'; G.helpPage = 0; clearJ(); break; }
-          if (jAct() || J('enter')) { audio.S.start(); nav.startGame(); }
+          if (justPressed('arrowup')) { game.state = 'help'; game.helpPage = 0; clearJ(); break; }
+          if (jAct() || justPressed('enter')) { audio.sfx.start(); nav.startGame(); }
           break;
         case 'help': helpScreen.update(); break;
         case 'over': case 'trueEnd': case 'ending1': break;

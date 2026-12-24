@@ -38,7 +38,7 @@ describe('モックファクトリ', () => {
 
       // Assert
       expect(draw.$).toBeDefined();
-      expect(draw.R).toBeDefined();
+      expect(draw.rect).toBeDefined();
       expect(draw.txt).toBeDefined();
       expect(draw.px).toBeDefined();
     });
@@ -59,10 +59,10 @@ describe('モックファクトリ', () => {
       const draw = createMockDrawingAPI();
 
       // Act
-      draw.R(10, 20, 30, 40, true);
+      draw.rect(10, 20, 30, 40, true);
 
       // Assert
-      expect(draw.R).toHaveBeenCalledWith(10, 20, 30, 40, true);
+      expect(draw.rect).toHaveBeenCalledWith(10, 20, 30, 40, true);
     });
   });
 
@@ -75,7 +75,7 @@ describe('モックファクトリ', () => {
       expect(audio.ea).toBeDefined();
       expect(audio.tn).toBeDefined();
       expect(audio.bgmTick).toBeDefined();
-      expect(audio.S).toBeDefined();
+      expect(audio.sfx).toBeDefined();
     });
 
     it('SFX メソッドがモック関数である', () => {
@@ -83,10 +83,10 @@ describe('モックファクトリ', () => {
       const audio = createMockAudioModule();
 
       // Act
-      audio.S.hit();
+      audio.sfx.hit();
 
       // Assert
-      expect(audio.S.hit).toHaveBeenCalled();
+      expect(audio.sfx.hit).toHaveBeenCalled();
     });
   });
 

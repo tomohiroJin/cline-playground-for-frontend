@@ -41,7 +41,7 @@ export interface TestEngineOptions {
 export class TestEngine {
   readonly input: InputHandler;
   readonly storage: GameStorageRepository;
-  readonly G: GameState;
+  readonly game: GameState;
   /** ステージ遷移ナビゲータ（テストから遷移を直接トリガーするために公開） */
   readonly nav: StageNavigator;
   private readonly cave: Stage;
@@ -58,7 +58,7 @@ export class TestEngine {
     this.storage = createInMemoryStorageRepository(options.initialHighScore ?? 0);
     const audio = createMockAudioModule();
 
-    this.G = createInitialGameState(
+    this.game = createInitialGameState(
       this.input.kd,
       this.input.jp,
       this.storage.getHighScore(),
@@ -66,7 +66,7 @@ export class TestEngine {
 
     const draw = createRendering(ctx);
     const particles = createParticles(draw);
-    this.hud = createHUD(draw, this.G, audio, this.storage);
+    this.hud = createHUD(draw, this.game, audio, this.storage);
 
     this.nav = {
       cave: () => {},
@@ -76,7 +76,7 @@ export class TestEngine {
     };
 
     const engineCtx: EngineContext = {
-      G: this.G,
+      game: this.game,
       draw,
       audio,
       particles,
@@ -98,8 +98,8 @@ export class TestEngine {
     this.nav.startGame = this.titleScreen.startGame;
 
     this.runTick = createGameTick({
-      G: this.G,
-      J: this.input.justPressed,
+      game: this.game,
+      justPressed: this.input.justPressed,
       clearJustPressed: this.input.clearJustPressed,
       jAct: this.input.isAction,
       hud: this.hud,
@@ -117,7 +117,7 @@ export class TestEngine {
   gameTick(): void {
     this.runTick();
     // 本番では render(drawTrans) がトランジションを前進させるため、ここで同等処理を行う
-    if (this.G.transition.t > 0) advanceTransition(this.G);
+    if (this.game.transition.t > 0) advanceTransition(this.game);
   }
 
   /** 指定ティック数だけゲームを進行 */
@@ -137,7 +137,7 @@ export class TestEngine {
   /** 特定の画面状態まで進行（最大 maxTicks） */
   advanceUntilScreen(screen: GameScreen, maxTicks = 500): void {
     for (let i = 0; i < maxTicks; i++) {
-      if (this.G.state === screen) return;
+      if (this.game.state === screen) return;
       this.gameTick();
     }
     throw new Error(`${maxTicks} ティック以内に画面 '${screen}' に到達しなかった`);
@@ -145,10 +145,10 @@ export class TestEngine {
 
   /** ゲームを開始（タイトル → ステージ1） */
   startGame(): void {
-    this.G.state = 'title';
+    this.game.state = 'title';
     this.pressKeyAndTick('z');
     // トランジションをスキップ
-    while (this.G.transition.t > 0) {
+    while (this.game.transition.t > 0) {
       this.gameTick();
     }
   }

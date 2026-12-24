@@ -7,10 +7,10 @@ describe('createInitialGameState', () => {
     const jp: Record<string, boolean> = {};
 
     // Act
-    const G = createInitialGameState(kd, jp, 0);
+    const game = createInitialGameState(kd, jp, 0);
 
     // Assert
-    expect(G.state).toBe('title');
+    expect(game.state).toBe('title');
   });
 
   it('初期HPが3である', () => {
@@ -19,11 +19,11 @@ describe('createInitialGameState', () => {
     const jp: Record<string, boolean> = {};
 
     // Act
-    const G = createInitialGameState(kd, jp, 0);
+    const game = createInitialGameState(kd, jp, 0);
 
     // Assert
-    expect(G.hp).toBe(3);
-    expect(G.maxHp).toBe(3);
+    expect(game.hp).toBe(3);
+    expect(game.maxHp).toBe(3);
   });
 
   it('入力オブジェクトが共有される', () => {
@@ -32,11 +32,11 @@ describe('createInitialGameState', () => {
     const jp: Record<string, boolean> = {};
 
     // Act
-    const G = createInitialGameState(kd, jp, 0);
+    const game = createInitialGameState(kd, jp, 0);
 
     // Assert
-    expect(G.kd).toBe(kd);
-    expect(G.jp).toBe(jp);
+    expect(game.kd).toBe(kd);
+    expect(game.jp).toBe(jp);
   });
 
   it('初期スコアが0である', () => {
@@ -45,11 +45,11 @@ describe('createInitialGameState', () => {
     const jp: Record<string, boolean> = {};
 
     // Act
-    const G = createInitialGameState(kd, jp, 0);
+    const game = createInitialGameState(kd, jp, 0);
 
     // Assert
-    expect(G.score).toBe(0);
-    expect(G.dispScore).toBe(0);
+    expect(game.score).toBe(0);
+    expect(game.dispScore).toBe(0);
   });
 
   it('初期ループが1である', () => {
@@ -58,10 +58,10 @@ describe('createInitialGameState', () => {
     const jp: Record<string, boolean> = {};
 
     // Act
-    const G = createInitialGameState(kd, jp, 0);
+    const game = createInitialGameState(kd, jp, 0);
 
     // Assert
-    expect(G.loop).toBe(1);
+    expect(game.loop).toBe(1);
   });
 
   it('ハイスコアが引数で注入される', () => {
@@ -70,9 +70,9 @@ describe('createInitialGameState', () => {
     const jp: Record<string, boolean> = {};
 
     // Act
-    const G = createInitialGameState(kd, jp, 5000);
+    const game = createInitialGameState(kd, jp, 5000);
 
     // Assert
-    expect(G.hi).toBe(5000);
+    expect(game.hi).toBe(5000);
   });
 });

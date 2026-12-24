@@ -15,7 +15,7 @@ import type { ParticlePool, ParticleSpawnParams, Popup } from '../../domain/type
 export function createParticles(draw: DrawingAPI): ParticlesModule {
   const { $, txt } = draw;
 
-  const Particles = {
+  const particleSystem = {
     /** パーティクルをプールに生成 */
     spawn(pool: ParticlePool, { x, y, n = 4, vxSpread = 2, vySpread = 2, vyBase = 0, life = 12, s = 3, rot = false, gravity = 0 }: ParticleSpawnParams): ParticlePool {
       assert(Array.isArray(pool), 'pool must be array');
@@ -49,7 +49,7 @@ export function createParticles(draw: DrawingAPI): ParticlesModule {
     }
   };
 
-  const Popups = {
+  const popups = {
     pool: [] as Popup[],
     add(x: number, y: number, t: string): void { this.pool.push({ x, y, t, life: 50 }); },
     clear(): void { this.pool = []; },
@@ -65,5 +65,5 @@ export function createParticles(draw: DrawingAPI): ParticlesModule {
     }
   };
 
-  return { Particles, Popups };
+  return { particleSystem, popups };
 }

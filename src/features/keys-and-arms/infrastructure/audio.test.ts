@@ -21,27 +21,27 @@ describe('getAudioContextConstructor', () => {
 
   it('AudioContext が存在する場合はそれを返す', () => {
     // Arrange
-    const MockCtor = jest.fn();
-    (window as unknown as WindowWithAudioContext).AudioContext = MockCtor;
+    const mockConstructor = jest.fn();
+    (window as unknown as WindowWithAudioContext).AudioContext = mockConstructor;
 
     // Act
-    const Ctor = getAudioContextConstructor();
+    const contextConstructor = getAudioContextConstructor();
 
     // Assert
-    expect(Ctor).toBe(MockCtor);
+    expect(contextConstructor).toBe(mockConstructor);
   });
 
   it('AudioContext がなく webkitAudioContext がある場合はフォールバックする', () => {
     // Arrange
-    const MockWebKitCtor = jest.fn();
+    const mockWebKitConstructor = jest.fn();
     (window as unknown as WindowWithAudioContext).AudioContext = undefined;
-    (window as unknown as WindowWithAudioContext).webkitAudioContext = MockWebKitCtor;
+    (window as unknown as WindowWithAudioContext).webkitAudioContext = mockWebKitConstructor;
 
     // Act
-    const Ctor = getAudioContextConstructor();
+    const contextConstructor = getAudioContextConstructor();
 
     // Assert
-    expect(Ctor).toBe(MockWebKitCtor);
+    expect(contextConstructor).toBe(mockWebKitConstructor);
   });
 
   it('どちらもない場合は undefined を返す', () => {
@@ -50,15 +50,15 @@ describe('getAudioContextConstructor', () => {
     (window as unknown as WindowWithAudioContext).webkitAudioContext = undefined;
 
     // Act
-    const Ctor = getAudioContextConstructor();
+    const contextConstructor = getAudioContextConstructor();
 
     // Assert
-    expect(Ctor).toBeUndefined();
+    expect(contextConstructor).toBeUndefined();
   });
 });
 
 describe('audio モジュール', () => {
-  let G: GameState;
+  let game: GameState;
   let audio: AudioModule;
   let mockAC: MockAudioContext;
 
@@ -67,7 +67,7 @@ describe('audio モジュール', () => {
     (window as unknown as WindowWithAudioContext).AudioContext = jest.fn().mockReturnValue(mockAC);
     (window as unknown as WindowWithAudioContext).webkitAudioContext = undefined;
 
-    G = {
+    game = {
       state: 'cave',
       hitStop: 0,
       bgmBeat: 0,
@@ -75,7 +75,7 @@ describe('audio モジュール', () => {
       grs: { won: false },
       bos: { won: false },
     } as unknown as GameState;
-    audio = createAudio(G);
+    audio = createAudio(game);
   });
 
   afterEach(() => {
@@ -134,18 +134,18 @@ describe('audio モジュール', () => {
     });
   });
 
-  describe('S.tick()', () => {
+  describe('sfx.tick()', () => {
     it('tnを呼び出す', () => {
       audio.ea();
-      audio.S.tick();
+      audio.sfx.tick();
       expect(mockAC.createOscillator).toHaveBeenCalled();
     });
   });
 
-  describe('S.hit()', () => {
+  describe('sfx.hit()', () => {
     it('複数音が生成される（tn + noise）', () => {
       audio.ea();
-      audio.S.hit();
+      audio.sfx.hit();
       // hit() は tn を2回 + noise を1回呼ぶ
       expect(mockAC.createOscillator).toHaveBeenCalledTimes(2);
       expect(mockAC.createBufferSource).toHaveBeenCalledTimes(1);
@@ -155,12 +155,12 @@ describe('audio モジュール', () => {
   describe('bgmTick()', () => {
     it('caveステートでトーンが生成される', () => {
       audio.ea();
-      G.state = 'cave';
-      G.bgmBeat = 0;
+      game.state = 'cave';
+      game.bgmBeat = 0;
       audio.bgmTick();
       // bgmBeat=1, 1%4!==0, 1%8!==0, 1%16!==0 なのでトーンなし
       // bgmBeat をリセットして4の倍数にする
-      G.bgmBeat = 3;
+      game.bgmBeat = 3;
       audio.bgmTick();
       // bgmBeat=4, 4%4===0 なのでトーンあり
       expect(mockAC.createOscillator).toHaveBeenCalled();
@@ -168,8 +168,8 @@ describe('audio モジュール', () => {
 
     it('勝利シーケンス中は無音', () => {
       audio.ea();
-      G.state = 'cave';
-      G.cav.won = true;
+      game.state = 'cave';
+      game.cav.won = true;
       const callsBefore = mockAC.createOscillator.mock.calls.length;
       audio.bgmTick();
       expect(mockAC.createOscillator.mock.calls.length).toBe(callsBefore);

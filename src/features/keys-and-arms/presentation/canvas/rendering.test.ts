@@ -24,13 +24,13 @@ describe('rendering ヘルパー', () => {
 
   describe('R', () => {
     it('矩形を描画する（on状態）', () => {
-      draw.R(10, 20, 30, 40, true);
+      draw.rect(10, 20, 30, 40, true);
       expect(ctx.fillStyle).toBe('#1a2810');
       expect(ctx.fillRect).toHaveBeenCalledWith(10, 20, 30, 40);
     });
 
     it('矩形を描画する（off状態）', () => {
-      draw.R(10, 20, 30, 40, false);
+      draw.rect(10, 20, 30, 40, false);
       expect(ctx.fillStyle).toBe('rgba(80,92,64,0.14)');
       expect(ctx.fillRect).toHaveBeenCalledWith(10, 20, 30, 40);
     });

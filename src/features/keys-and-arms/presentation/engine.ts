@@ -41,13 +41,13 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
   resize();
 
   const input = createInputHandler();
-  const { justPressed: J, clearJustPressed: clearJ, isAction: jAct } = input;
+  const { justPressed, clearJustPressed: clearJ, isAction: jAct } = input;
   const storage = createLocalStorageRepository();
-  const G = createInitialGameState(input.kd, input.jp, storage.getHighScore());
+  const game = createInitialGameState(input.kd, input.jp, storage.getHighScore());
   const draw = createRendering($);
-  const audio = createAudio(G);
+  const audio = createAudio(game);
   const particles = createParticles(draw);
-  const hud = createHUD(draw, G, audio, storage);
+  const hud = createHUD(draw, game, audio, storage);
   const effects = createRenderEffects($, draw.onFill, draw.txtC);
   const nav: StageNavigator = {
     cave: () => {},
@@ -55,7 +55,7 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
     boss: () => {},
     startGame: () => {},
   };
-  const ctx: EngineContext = { G, draw, audio, particles, hud, storage, nav };
+  const ctx: EngineContext = { game, draw, audio, particles, hud, storage, nav };
 
   const cave = createCaveStage(ctx);
   const prairie = createPrairieStage(ctx);
@@ -72,33 +72,33 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
 
   /* GAME TICK — 状態マシン（application/game-tick.ts） */
   const gameTick = createGameTick({
-    G, J, clearJustPressed: clearJ, jAct,
+    game, justPressed, clearJustPressed: clearJ, jAct,
     hud, audio, nav, cave, prairie, boss, helpScreen, storage,
   });
 
   /* RENDER — 描画 */
   function render() {
     $.save();
-    const qk = G.state === 'boss' && G.bos ? G.bos.quake || 0 : 0;
-    effects.applyScreenShake(G.shakeT, qk);
+    const qk = game.state === 'boss' && game.bos ? game.bos.quake || 0 : 0;
+    effects.applyScreenShake(game.shakeT, qk);
     $.fillStyle = BG; $.fillRect(0, 0, W, H);
     effects.drawScanlines();
 
-    if (G.beatPulse > 0 && G.state !== 'title' && G.state !== 'over') {
-      effects.drawBeatPulse(G.beatPulse);
+    if (game.beatPulse > 0 && game.state !== 'title' && game.state !== 'over') {
+      effects.drawBeatPulse(game.beatPulse);
     }
-    effects.drawDamageFlash(G.hurtFlash);
-    effects.drawHitStopFlash(G.hitStop);
+    effects.drawDamageFlash(game.hurtFlash);
+    effects.drawHitStopFlash(game.hitStop);
 
-    if (G.transition.t > 0) {
-      switch (G.state) {
+    if (game.transition.t > 0) {
+      switch (game.state) {
         case 'cave': cave.draw(); hud.drawHUD(); break;
         case 'grass': prairie.draw(); hud.drawHUD(); break;
         case 'boss': boss.draw(); hud.drawHUD(); break;
       }
       hud.drawTrans();
     } else {
-      switch (G.state) {
+      switch (game.state) {
         case 'title': titleScreen.draw(); break;
         case 'help': helpScreen.draw(); break;
         case 'cave': cave.draw(); hud.drawHUD(); break;
@@ -111,8 +111,8 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
     }
 
     effects.drawLCDBevel();
-    if (G.paused) effects.drawPauseOverlay(G.tick);
-    if (G.resetConfirm > 0) effects.drawResetConfirmOverlay(G.tick);
+    if (game.paused) effects.drawPauseOverlay(game.tick);
+    if (game.resetConfirm > 0) effects.drawResetConfirmOverlay(game.tick);
     $.restore();
   }
 

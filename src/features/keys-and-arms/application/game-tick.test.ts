@@ -9,24 +9,24 @@ describe('ポーズ機能', () => {
     engine.startGame();
 
     engine.pressKeyAndTick('p');
-    expect(engine.G.paused).toBe(true);
+    expect(engine.game.paused).toBe(true);
 
     engine.pressKeyAndTick('p');
-    expect(engine.G.paused).toBe(false);
+    expect(engine.game.paused).toBe(false);
   });
 
   it('ポーズ中はステージもビートも進まない', () => {
     const engine = createTestEngine();
     engine.startGame();
     engine.pressKeyAndTick('p');
-    const { beatCtr, beatNum } = engine.G;
-    const idleBefore = engine.G.cav.idleT;
+    const { beatCtr, beatNum } = engine.game;
+    const idleBefore = engine.game.cav.idleT;
 
     engine.advanceTicks(50);
 
-    expect(engine.G.beatCtr).toBe(beatCtr);
-    expect(engine.G.beatNum).toBe(beatNum);
-    expect(engine.G.cav.idleT).toBe(idleBefore);
+    expect(engine.game.beatCtr).toBe(beatCtr);
+    expect(engine.game.beatNum).toBe(beatNum);
+    expect(engine.game.cav.idleT).toBe(idleBefore);
   });
 
   it('ポーズ中にESCでリセット確認に遷移する', () => {
@@ -36,17 +36,17 @@ describe('ポーズ機能', () => {
 
     engine.pressKeyAndTick('Escape');
 
-    expect(engine.G.paused).toBe(false);
-    expect(engine.G.resetConfirm).toBe(90);
+    expect(engine.game.paused).toBe(false);
+    expect(engine.game.resetConfirm).toBe(90);
   });
 
   it.each(['title', 'help', 'over', 'ending1', 'trueEnd'] as const)('%s 画面ではPキーが無効', (screen) => {
     const engine = createTestEngine();
-    engine.G.state = screen;
+    engine.game.state = screen;
 
     engine.pressKeyAndTick('p');
 
-    expect(engine.G.state).toBe(screen);
-    expect(engine.G.paused).toBe(false);
+    expect(engine.game.state).toBe(screen);
+    expect(engine.game.paused).toBe(false);
   });
 });

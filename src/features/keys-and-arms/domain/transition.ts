@@ -9,7 +9,7 @@ import type { GameState } from './types/game-state';
 import { TRANSITION_MID } from './constants';
 
 /** トランジションの状態を1ステップ進める */
-export function advanceTransition(G: GameState): void {
-  G.transition.t--;
-  if (G.transition.t === TRANSITION_MID && G.transition.fn) G.transition.fn();
+export function advanceTransition(game: GameState): void {
+  game.transition.t--;
+  if (game.transition.t === TRANSITION_MID && game.transition.fn) game.transition.fn();
 }

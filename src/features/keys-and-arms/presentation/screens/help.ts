@@ -14,14 +14,14 @@ import type { EngineContext } from '../engine-context';
  * @param ctx ゲームコンテキスト（状態・描画・音声・パーティクル・HUD）
  */
 export function createHelpScreen(ctx: EngineContext) {
-  const { G, draw } = ctx;
+  const { game, draw } = ctx;
   const { $, onFill, txtC, txt, px } = draw;
 
   // 入力ヘルパー
-  const { J, jAct } = createInputHelpers(G.jp);
+  const { justPressed, jAct } = createInputHelpers(game.jp);
 
   // 3ページ構成
-  const PAGES = [
+  const pages = [
     { title: 'CAVE STAGE', content: drawCaveHelp },
     { title: 'PRAIRIE STAGE', content: drawPrairieHelp },
     { title: 'CASTLE STAGE', content: drawCastleHelp },
@@ -135,7 +135,7 @@ export function createHelpScreen(ctx: EngineContext) {
     for (let y = 0; y < H; y += 2) $.fillRect(0, y, W, 1);
 
     // ページタイトル
-    const page = PAGES[G.helpPage];
+    const page = pages[game.helpPage];
     txtC(page.title, W / 2, 24, 14);
 
     // 装飾ライン
@@ -149,12 +149,12 @@ export function createHelpScreen(ctx: EngineContext) {
 
     // ページインジケータ
     $.globalAlpha = .6;
-    const pText = '< ' + (G.helpPage + 1) + '/3 >';
+    const pText = '< ' + (game.helpPage + 1) + '/3 >';
     txtC(pText, W / 2, H - 40, 8);
     $.globalAlpha = 1;
 
     // 操作ガイド（点滅）
-    if (Math.floor(G.tick / 18) % 2) {
+    if (Math.floor(game.tick / 18) % 2) {
       $.globalAlpha = .5;
       txtC('Z/ESC: BACK', W / 2, H - 20, 6);
       $.globalAlpha = 1;
@@ -170,12 +170,12 @@ export function createHelpScreen(ctx: EngineContext) {
   /** 入力処理 */
   function update() {
     // ← → でページ切替
-    if (J('arrowright') && G.helpPage < 2) { G.helpPage++; }
-    if (J('arrowleft') && G.helpPage > 0) { G.helpPage--; }
+    if (justPressed('arrowright') && game.helpPage < 2) { game.helpPage++; }
+    if (justPressed('arrowleft') && game.helpPage > 0) { game.helpPage--; }
 
     // アクションキー / ESC でタイトルに戻る
-    if (jAct() || J('escape')) {
-      G.state = 'title'; G.blink = 0;
+    if (jAct() || justPressed('escape')) {
+      game.state = 'title'; game.blink = 0;
     }
   }
 
