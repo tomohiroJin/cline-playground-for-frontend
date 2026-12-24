@@ -1,4 +1,4 @@
-import { Obstacle } from '../../types';
+import { Obstacle } from '../types';
 
 /** 障害物を生成する */
 export const createObstacle = (

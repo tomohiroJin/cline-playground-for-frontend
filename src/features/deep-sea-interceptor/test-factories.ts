@@ -3,7 +3,7 @@
 // 全エンティティ用のビルダー関数を提供
 // ============================================================================
 
-import { createInitialGameState, createInitialUiState } from './game-logic';
+import { createInitialGameState, createInitialUiState } from './domain/game-logic';
 import type {
   GameState,
   UiState,
@@ -16,7 +16,7 @@ import type {
   EnemyType,
   ItemType,
   WeaponType,
-} from './types';
+} from './domain/types';
 
 // ================================================================
 // 状態ビルダー

@@ -3,8 +3,8 @@
  * HIGH ランク時に画面端から中央へ流れる速度線を管理する純粋関数群
  */
 
-import { SpeedRank } from '../../constants';
-import { MathUtils } from '../math-utils';
+import { SPEED_RANK } from '../constants';
+import { mathUtils } from '../math-utils';
 
 // --- 定数 ---
 
@@ -48,16 +48,16 @@ export type SpeedLine = {
 /** 新しいスピードラインを1本生成する */
 const createSpeedLine = (w: number, h: number): SpeedLine => {
   // 左右どちらの端から出現するかをランダムに決定
-  const side: 'left' | 'right' = MathUtils.randomBool(0.5) ? 'left' : 'right';
+  const side: 'left' | 'right' = mathUtils.randomBool(0.5) ? 'left' : 'right';
 
   // 左端は画面左側、右端は画面右側に配置
   const x = side === 'left'
-    ? MathUtils.randomRange(0, w * 0.15)
-    : MathUtils.randomRange(w * 0.85, w);
+    ? mathUtils.randomRange(0, w * 0.15)
+    : mathUtils.randomRange(w * 0.85, w);
 
-  const y = MathUtils.randomRange(0, h);
-  const len = MathUtils.randomRange(LINE_LENGTH_MIN, LINE_LENGTH_MAX);
-  const opacity = MathUtils.randomRange(INITIAL_OPACITY_MIN, INITIAL_OPACITY_MAX);
+  const y = mathUtils.randomRange(0, h);
+  const len = mathUtils.randomRange(LINE_LENGTH_MIN, LINE_LENGTH_MAX);
+  const opacity = mathUtils.randomRange(INITIAL_OPACITY_MIN, INITIAL_OPACITY_MAX);
 
   return { x, y, len, opacity, side };
 };
@@ -66,10 +66,10 @@ const createSpeedLine = (w: number, h: number): SpeedLine => {
 
 /**
  * スピードラインを生成する
- * SpeedRank.HIGH のときのみ新規生成する。上限本数を超えない。
+ * SPEED_RANK.HIGH のときのみ新規生成する。上限本数を超えない。
  *
  * @param existing - 既存のスピードライン配列
- * @param rank - 現在のスピードランク（SpeedRank 値）
+ * @param rank - 現在のスピードランク（SPEED_RANK 値）
  * @param w - 画面幅（ピクセル）
  * @param h - 画面高さ（ピクセル）
  * @returns 新規生成分を加えたスピードライン配列
@@ -81,7 +81,7 @@ export const spawnSpeedLines = (
   h: number,
 ): SpeedLine[] => {
   // HIGH ランク未満では生成しない
-  if (rank < SpeedRank.HIGH) {
+  if (rank < SPEED_RANK.HIGH) {
     return [...existing];
   }
 
@@ -91,7 +91,7 @@ export const spawnSpeedLines = (
   }
 
   // 確率判定で生成するかどうかを決定
-  if (!MathUtils.randomBool(SPAWN_PROBABILITY)) {
+  if (!mathUtils.randomBool(SPAWN_PROBABILITY)) {
     return [...existing];
   }
 

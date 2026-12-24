@@ -4,8 +4,8 @@
  * React/DOM への依存なし。
  */
 
-import type { Player } from '../../types';
-import { MathUtils } from '../math-utils';
+import type { Player } from '../types';
+import { mathUtils } from '../math-utils';
 
 /** スケール変形値 */
 export type Squash = {
@@ -28,7 +28,7 @@ const MIN_SQUASH_SCALE_Y = 0.7;
 
 /** 体積保存則に基づき scaleX を scaleY から逆算する */
 const volumePreservedScaleX = (scaleY: number): number =>
-  MathUtils.clamp(1 / scaleY, 0.5, 2.0);
+  mathUtils.clamp(1 / scaleY, 0.5, 2.0);
 
 /**
  * プレイヤーの運動状態からスクワッシュ＆ストレッチスケールを計算する。
@@ -45,9 +45,9 @@ export const squashStretch = (player: Player): Squash => {
 
   // 着地スクワッシュ: 地面にいて縦速度が着地閾値以上
   if (onGround && !jumping && absVy >= LANDING_VY_THRESHOLD) {
-    const intensity = MathUtils.clamp(absVy / 10, 0, 1);
-    const scaleX = MathUtils.lerp(1, MAX_SQUASH_SCALE_X, intensity);
-    const scaleY = MathUtils.lerp(1, MIN_SQUASH_SCALE_Y, intensity);
+    const intensity = mathUtils.clamp(absVy / 10, 0, 1);
+    const scaleX = mathUtils.lerp(1, MAX_SQUASH_SCALE_X, intensity);
+    const scaleY = mathUtils.lerp(1, MIN_SQUASH_SCALE_Y, intensity);
     return { scaleX, scaleY };
   }
 
@@ -57,7 +57,7 @@ export const squashStretch = (player: Player): Squash => {
   }
 
   // 空中ストレッチ: 縦速度に応じて縦長変形
-  const stretchDelta = MathUtils.clamp(absVy * STRETCH_FACTOR, 0, MAX_STRETCH_DELTA);
+  const stretchDelta = mathUtils.clamp(absVy * STRETCH_FACTOR, 0, MAX_STRETCH_DELTA);
   const scaleY = 1 + stretchDelta;
   const scaleX = volumePreservedScaleX(scaleY);
   return { scaleX, scaleY };
