@@ -1,7 +1,7 @@
 /**
  * 5ステージ分の設定データ
  */
-import { StageConfig, StageNumber } from '../types';
+import { StageConfig, StageNumber } from '../types/stage';
 
 /** ステージ1: 第一層 */
 const STAGE_1: StageConfig = {

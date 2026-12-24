@@ -7,7 +7,7 @@
  * - BGM切り替えロジック
  */
 
-import { BgmType } from '../types';
+import { BgmType } from '../domain/types/audio';
 import {
   getStageGameBgmType,
   STAGE_BGM_CONFIGS,

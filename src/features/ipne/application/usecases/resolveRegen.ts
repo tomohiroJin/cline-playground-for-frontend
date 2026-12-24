@@ -2,7 +2,7 @@
  * リジェネ処理ユースケース
  * 時間経過に応じたHP自動回復を管理
  */
-import { Player } from '../../types';
+import { Player } from '../../domain/types/player';
 import { GAME_BALANCE } from '../../domain/config/gameBalance';
 
 /** リジェネ関連の定数 */

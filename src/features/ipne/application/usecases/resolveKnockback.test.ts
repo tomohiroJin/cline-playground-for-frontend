@@ -1,10 +1,11 @@
 import { createEnemy } from '../../domain/entities/enemy';
 import { createPlayer } from '../../domain/entities/player';
-import { EnemyType, GameMap, TileType } from '../../types';
+import { EnemyType } from '../../domain/types/enemy';
+import { GameMap, TileType } from '../../domain/types/world';
 import { resolveKnockback } from './resolveKnockback';
-import { MockIdGenerator } from '../../__tests__/mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 
 describe('resolveKnockback', () => {
   const createFloorMap = (size: number): GameMap =>

@@ -4,24 +4,25 @@
  * Game.tsx の描画 useEffect 本体を単一関数として抽出したもの。
  * 描画ロジック・順序は元 effect と完全に同一（純粋な move）。
  */
+import { TileType } from '../../../domain/types/world';
 import {
-  TileType,
   calculateViewport,
   calculateTileSize,
   getCanvasSize,
-  findPath,
-} from '../../../index';
+  calculateCameraOrigin,
+} from '../../services/viewportService';
+import { findPath } from '../../../domain/services/pathfinderService';
 import { SPRITE_SIZES } from '../../config';
 import {
   FLOOR_SPRITE,
   WALL_SPRITE,
   getStageFloorVariants,
   getStageWallSprite,
-} from '../../sprites';
-import type { SpriteDefinition } from '../../sprites';
+} from '../../sprites/tileSprites';
+import type { SpriteDefinition } from '../../sprites/spriteData';
 import type { RenderContext, FrameContext } from './renderContext';
-import type { Position, Viewport } from '../../../index';
-import { calculateCameraOrigin } from '../../services/viewportService';
+import type { Position } from '../../../domain/types/world';
+import type { Viewport } from '../../services/viewportService';
 import { drawWorld } from './drawWorld';
 import { drawEnemies } from './drawEnemies';
 import { combatEffects } from './combatEffects';

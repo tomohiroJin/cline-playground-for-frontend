@@ -4,8 +4,11 @@
  */
 import { createTrap } from '../../entities/trap';
 import { createWall } from '../../entities/wall';
-import { GimmickPlacementConfig, Position, Room, StrategicPatternLimits, Trap, TrapTypeValue, Wall, WallType, GameMap } from '../../types';
-import { IdGenerator, RandomProvider } from '../../ports';
+import { GimmickPlacementConfig, StrategicPatternLimits } from '../../types/stage';
+import { Position, Room, GameMap } from '../../types/world';
+import { Trap, TrapTypeValue, Wall, WallType } from '../../types/gimmicks';
+import { IdGenerator } from '../../ports/IdGenerator';
+import { RandomProvider } from '../../ports/RandomProvider';
 import {
   detectTrapCandidateTiles,
   detectWallPlacementCandidates,

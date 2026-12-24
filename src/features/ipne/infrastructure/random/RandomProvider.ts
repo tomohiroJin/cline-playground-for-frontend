@@ -2,7 +2,7 @@
  * Math.random ベースの乱数プロバイダー
  * domain/ports/RandomProvider の実装
  */
-import { RandomProvider } from '../../domain/ports';
+import { RandomProvider } from '../../domain/ports/RandomProvider';
 
 export class MathRandomProvider implements RandomProvider {
   random(): number {

@@ -19,7 +19,7 @@ import { FLOOR_SPRITE, WALL_SPRITE, getStageFloorSprite, getStageWallSprite } fr
 import { BREAKABLE_INTACT_SPRITE, BREAKABLE_DAMAGED_SPRITE, BREAKABLE_BROKEN_SPRITE } from './wallSprites';
 import { ATTACK_SLASH_SPRITE_SHEET, ENEMY_MELEE_SLASH_SPRITE_SHEET, ENEMY_RANGED_SHOT_SPRITE_SHEET } from './effectSprites';
 import { SpriteDefinition } from './spriteData';
-import { StageNumber } from '../../types';
+import { StageNumber } from '../../domain/types/stage';
 
 // ============================================================================
 // 0C-4: 敵スプライトフレーム数強化

@@ -10,7 +10,7 @@ import {
   AudioSettings,
   DEFAULT_AUDIO_SETTINGS,
   MelodyNote,
-} from '../types';
+} from '../domain/types/audio';
 import { getAudioContext, isAudioInitialized } from './audioContext';
 
 /** タイトル画面BGM - 神秘的で落ち着いた雰囲気 */

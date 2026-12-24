@@ -1,6 +1,9 @@
 import { playerAttack, processEnemyContact, COMBAT_CONFIG, getAttackTarget, getAttackableWall } from '../domain/services/combatService';
-import { Direction, WallType, WallState } from '../types';
-import { aPlayer, anEnemy, aMap } from './builders';
+import { Direction } from '../domain/types/world';
+import { WallType, WallState } from '../domain/types/gimmicks';
+import { aPlayer } from './builders/playerBuilder';
+import { anEnemy } from './builders/enemyBuilder';
+import { aMap } from './builders/mapBuilder';
 import { createTestWall } from './testUtils';
 
 describe('combat', () => {

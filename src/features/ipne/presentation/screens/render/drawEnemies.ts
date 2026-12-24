@@ -4,21 +4,13 @@
  * renderGameFrame.ts から抽出後、視覚位置補間・状態別フレーム選択・種別個性
  * エフェクトを追加済み。描画位置は VisualPositionTracker の補間座標を使う。
  */
-import {
-  EnemyState,
-  EnemyType,
-} from '../../../index';
+import { EnemyState, EnemyType } from '../../../domain/types/enemy';
 import { SPRITE_SIZES } from '../../config';
+import { getDeathPhase, getDeathScale, isDeathAnimationComplete } from '../../effects/enemyDeath';
+import { getBossAuraConfig } from '../../effects/bossEffects';
+import { SpriteDefinition } from '../../sprites/spriteData';
 import {
-  getDeathPhase,
-  getDeathScale,
-  isDeathAnimationComplete,
-  getBossAuraConfig,
-} from '../../effects';
-import {
-  SpriteDefinition,
   getEnemySpriteSheet,
-  ATTACK_SLASH_SPRITE_SHEET,
   PATROL_ATTACK_FRAME,
   CHARGE_RUSH_FRAME,
   RANGED_CAST_FRAME,
@@ -40,9 +32,10 @@ import {
   BOSS_WINDUP_FRAME,
   MINI_BOSS_WINDUP_FRAME,
   MEGA_BOSS_WINDUP_FRAME,
-} from '../../sprites';
+} from '../../sprites/enemySprites';
+import { ATTACK_SLASH_SPRITE_SHEET } from '../../sprites/effectSprites';
 import { drawGroundShadow } from './groundShadow';
-import type { EnhanceOptions } from '../../sprites';
+import type { EnhanceOptions } from '../../sprites/spriteRenderer';
 import type { FrameContext } from './renderContext';
 import { ENEMY_ATTACK_ANIM_DURATION } from '../../../domain/policies/enemyAi/attackState';
 import { TRANSITION_MEMORY_MS } from './visualPosition';

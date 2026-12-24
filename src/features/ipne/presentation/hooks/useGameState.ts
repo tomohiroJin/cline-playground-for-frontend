@@ -3,26 +3,28 @@
  * 各サブフックを統合して一つのインターフェースとして提供する
  */
 import { useState, useCallback } from 'react';
+import { createPlayer } from '../../domain/entities/player';
 import {
-  createPlayer,
   ScreenState,
-  GameMap,
-  Player,
-  Enemy,
-  Item,
   CombatState,
   ScreenStateValue,
-  AutoMapState,
-  Position,
-  DebugState,
-  initDebugState,
-  PlayerClass,
-  PlayerClassValue,
-  Trap,
-  Wall,
-} from '../../index';
-import { createTimer, GameTimer } from '../../application/services/timerService';
-import { RatingValue, AudioSettings, StageNumber, StageRewardType, StageRewardHistory, StageConfig } from '../../types';
+  RatingValue,
+} from '../../domain/types/game-state';
+import { GameMap, AutoMapState, Position } from '../../domain/types/world';
+import { Player, PlayerClass, PlayerClassValue } from '../../domain/types/player';
+import { Enemy } from '../../domain/types/enemy';
+import { Item } from '../../domain/types/items';
+import { DebugState, initDebugState } from '../../infrastructure/debug/debugService';
+import { Trap, Wall } from '../../domain/types/gimmicks';
+import { createTimer } from '../../application/services/timerService';
+import { GameTimer } from '../../domain/types/feedback';
+import { AudioSettings } from '../../domain/types/audio';
+import {
+  StageNumber,
+  StageRewardType,
+  StageRewardHistory,
+  StageConfig,
+} from '../../domain/types/stage';
 import { getStageConfig } from '../../domain/config/stageConfig';
 import { useSyncedState } from '../state/useSyncedState';
 import { useGameSetup } from './useGameSetup';

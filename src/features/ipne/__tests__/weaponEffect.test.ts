@@ -3,7 +3,8 @@
  *
  * 攻撃力に応じた武器ティアと描画エフェクトの段階化を検証する。
  */
-import { Direction, PlayerClass } from '../types';
+import { Direction } from '../domain/types/world';
+import { PlayerClass } from '../domain/types/player';
 import {
   WeaponTier,
   getWeaponTier,

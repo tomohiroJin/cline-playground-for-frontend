@@ -13,7 +13,8 @@ import {
   getPositionsOutsideSafeZone,
   generateSafeMaze,
 } from '../domain/services/mazeGenerator';
-import { EnemyType, TrapType } from '../types';
+import { EnemyType } from '../domain/types/enemy';
+import { TrapType } from '../domain/types/gimmicks';
 import { MockRandomProvider } from './mocks/MockRandomProvider';
 
 describe('mazeValidation', () => {

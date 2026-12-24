@@ -9,7 +9,7 @@ import {
   isDeathAnimationComplete,
   getEnemyDeathParticleConfig,
 } from './enemyDeath';
-import { EnemyType } from '../../types';
+import { EnemyType } from '../../domain/types/enemy';
 
 describe('敵撃破演出', () => {
   describe('getDeathPhase', () => {

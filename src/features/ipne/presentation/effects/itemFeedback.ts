@@ -4,7 +4,7 @@
  * アイテム種別ごとのパーティクルとHPバーフラッシュの設定を提供する。
  */
 
-import { ItemTypeValue, ItemType } from '../../types';
+import { ItemTypeValue, ItemType } from '../../domain/types/items';
 
 /** HPバーフラッシュ設定 */
 export interface HpBarFlashConfig {

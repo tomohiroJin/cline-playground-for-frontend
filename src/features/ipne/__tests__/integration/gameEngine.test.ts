@@ -4,8 +4,11 @@
  */
 import { tickGameState, TickSoundEffect, TickDisplayEffect } from '../../application/engine/tickGameState';
 import { createTestTickInput, SeededRandomProvider } from '../helpers/scenarioHelpers';
-import { aPlayer, anEnemy, aMap } from '../builders';
-import { TrapType, ItemType } from '../../types';
+import { aPlayer } from '../builders/playerBuilder';
+import { anEnemy } from '../builders/enemyBuilder';
+import { aMap } from '../builders/mapBuilder';
+import { TrapType } from '../../domain/types/gimmicks';
+import { ItemType } from '../../domain/types/items';
 import { createTrap } from '../../domain/entities/trap';
 import { createItem } from '../../domain/entities/item';
 import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';

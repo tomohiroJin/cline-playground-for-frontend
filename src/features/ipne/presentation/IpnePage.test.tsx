@@ -1,11 +1,14 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import IpnePage, { ClearScreen } from './IpnePage';
+import IpnePage from './IpnePage';
+import { ClearScreen } from './screens/Clear';
 
 // Audio APIのモック
-jest.mock('../audio', () => ({
+jest.mock('../audio/audioContext', () => ({
   enableAudio: jest.fn().mockResolvedValue(true),
   isAudioInitialized: jest.fn().mockReturnValue(true),
+}));
+jest.mock('../audio/audioSettings', () => ({
   initializeAudioSettings: jest.fn().mockReturnValue({
     masterVolume: 0.7,
     seVolume: 0.8,
@@ -22,6 +25,8 @@ jest.mock('../audio', () => ({
   setSeVolume: jest.fn(),
   setBgmVolume: jest.fn(),
   toggleMute: jest.fn(),
+}));
+jest.mock('../audio/bgm', () => ({
   playTitleBgm: jest.fn(),
   playGameBgm: jest.fn(),
   playStageGameBgm: jest.fn(),
@@ -29,6 +34,8 @@ jest.mock('../audio', () => ({
   playClearJingle: jest.fn(),
   playGameOverJingle: jest.fn(),
   stopBgm: jest.fn(),
+}));
+jest.mock('../audio/soundEffect', () => ({
   playPlayerDamageSound: jest.fn(),
   playEnemyKillSound: jest.fn(),
   playEnemyKillSoundWithPitch: jest.fn(),

@@ -7,30 +7,21 @@ import { useGameRender } from './useGameRender';
 import {
   GameRegion,
 } from '../IpnePage.styles';
-import {
-  Direction,
-  GameMap,
-  Player,
-  Enemy,
-  Item,
-  AutoMapState,
-  DebugState,
-  Position,
-  MovementState,
-  INITIAL_MOVEMENT_STATE,
-  // MVP3追加
-  Trap,
-  Wall,
-  StageNumber,
-} from '../../index';
-import { GameTimer } from '../../application/services/timerService';
-import {
-  EffectManager, DeathEffect,
-  FloatingTextManager,
-  createBossWarningState,
-} from '../effects';
-import type { BossWarningState } from '../effects';
-import { SpriteRenderer } from '../sprites';
+import { Direction, GameMap, AutoMapState, Position } from '../../domain/types/world';
+import { Player } from '../../domain/types/player';
+import { Enemy } from '../../domain/types/enemy';
+import { Item } from '../../domain/types/items';
+import { DebugState } from '../../infrastructure/debug/debugService';
+import { MovementState, INITIAL_MOVEMENT_STATE } from '../../domain/services/movementService';
+import { Trap, Wall } from '../../domain/types/gimmicks';
+import { StageNumber } from '../../domain/types/stage';
+import { GameTimer } from '../../domain/types/feedback';
+import { EffectManager } from '../effects/effectManager';
+import { DeathEffect } from '../effects/deathEffect';
+import { FloatingTextManager } from '../effects/floatingText';
+import { createBossWarningState } from '../effects/bossEffects';
+import type { BossWarningState } from '../effects/bossEffects';
+import { SpriteRenderer } from '../sprites/spriteRenderer';
 import { getActiveRewardEffects, AfterImageManager } from '../effects/stageVisual';
 import { HitStopManager } from '../effects/hitStop';
 import { VisualPositionTracker } from './render/visualPosition';
@@ -40,9 +31,6 @@ import { GameHUD } from './GameHUD';
 import { GameControls } from './GameControls';
 import { GameCanvas } from './GameCanvas';
 
-// re-export（後方互換性維持）
-export { ClassSelectScreen, LevelUpOverlayComponent, HelpOverlayComponent } from './GameModals';
-export type { EffectEvent } from './GameModals';
 
 /**
  * ゲーム画面コンポーネント
@@ -85,7 +73,7 @@ export const GameScreen: React.FC<{
   currentStage?: StageNumber;
   maxLevel?: number;
   // ステージ報酬履歴（ステージ進行見た目変化用）
-  stageRewards?: import('../../types').StageRewardHistory[];
+  stageRewards?: import('../../domain/types/stage').StageRewardHistory[];
 }> = ({
   map,
   player,

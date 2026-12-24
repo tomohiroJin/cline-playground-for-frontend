@@ -2,21 +2,15 @@
  * テスト用ユーティリティ
  *
  * 新しいテストではビルダーパターンの使用を推奨:
- *   import { aPlayer, anEnemy, aMap, aGameState } from './builders';
+ *   import { aPlayer } from './builders/playerBuilder';
  *
- * 既存の createTest* 関数は後方互換のため維持しています。
+ * 既存のテストは createTest* 関数を使っています。
  */
+import { GameMap, TileType } from '../domain/types/world';
+import { Player, PlayerClass, PlayerClassValue, PlayerStats } from '../domain/types/player';
+import { Enemy, EnemyType } from '../domain/types/enemy';
+import { Item, ItemType } from '../domain/types/items';
 import {
-  GameMap,
-  TileType,
-  Player,
-  Enemy,
-  Item,
-  EnemyType,
-  ItemType,
-  PlayerClass,
-  PlayerClassValue,
-  PlayerStats,
   Trap,
   TrapType,
   TrapTypeValue,
@@ -27,17 +21,14 @@ import {
   WallTypeValue,
   WallState,
   WallStateValue,
-} from '../types';
+} from '../domain/types/gimmicks';
 import { createPlayer } from '../domain/entities/player';
 import { createEnemy } from '../domain/entities/enemy';
 import { createItem } from '../domain/entities/item';
-import { MockIdGenerator } from './mocks/MockIdGenerator';
-
-// ビルダーの re-export（新しいテストではこちらを使用）
-export { aPlayer, anEnemy, aMap, aGameState } from './builders';
+import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
 
 /** テスト用共通IdGenerator */
-const testIdGen = new MockIdGenerator();
+const testIdGen = new SequentialIdGenerator();
 
 /**
  * テスト用マップを生成

@@ -1,4 +1,4 @@
-import { Enemy } from '../../types';
+import { Enemy } from '../../types/enemy';
 import { EnemyAiPolicy, EnemyAiUpdateContext } from './types';
 
 export class EnemyAiPolicyRegistry {

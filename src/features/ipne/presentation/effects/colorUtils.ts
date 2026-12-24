@@ -4,7 +4,7 @@
  * オーラ・武器エフェクト等で共有する色操作関数と定数。
  */
 
-import { PlayerClassValue, PlayerClass } from '../../types';
+import { PlayerClassValue, PlayerClass } from '../../domain/types/player';
 
 /**
  * 色テンプレートのアルファプレースホルダーを実際の値に置換する

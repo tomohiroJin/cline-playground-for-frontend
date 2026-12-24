@@ -4,7 +4,8 @@
  * 攻撃/被弾エフェクトのトリガー・外部キュー処理・エフェクト更新描画・フローティングテキストを担う。
  * effectManagerRef 等の ref を変更する副作用を持つため、呼び出し位置（敵とプレイヤーの間）を厳守する。
  */
-import { EffectType, calculatePowerLevel } from '../../effects';
+import { EffectType } from '../../effects/effectTypes';
+import { calculatePowerLevel } from '../../effects/hitEffectScaling';
 import { HIT_STOP_DURATIONS } from '../../effects/hitStop';
 import { DIRECTION_VECTORS, ATTACK_DURATION_MS } from '../../sprites/motion';
 import type { FrameContext } from './renderContext';
@@ -79,11 +80,11 @@ export function combatEffects(frame: FrameContext): void {
     for (const evt of effectQueueRef.current) {
       const screenPos = toScreenPosition({ x: evt.x, y: evt.y });
       em.addEffect(evt.type, screenPos.x, screenPos.y, now, {
-        enemyType: evt.enemyType as import('../../../types').EnemyTypeValue | undefined,
+        enemyType: evt.enemyType as import('../../../domain/types/enemy').EnemyTypeValue | undefined,
         comboMultiplier: evt.comboMultiplier,
         powerLevel: evt.powerLevel,
         variant: evt.variant as 'melee' | 'ranged' | 'boss' | undefined,
-        itemType: evt.itemType as import('../../../types').ItemTypeValue | undefined,
+        itemType: evt.itemType as import('../../../domain/types/items').ItemTypeValue | undefined,
       });
       if (evt.type === EffectType.BOSS_KILL) {
         hitStopRef.current.trigger(realNow, HIT_STOP_DURATIONS.bossKill);

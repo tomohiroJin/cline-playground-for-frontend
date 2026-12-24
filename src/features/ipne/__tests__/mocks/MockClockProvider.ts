@@ -1,7 +1,7 @@
 /**
  * テスト用時計プロバイダーモック
  */
-import { ClockProvider } from '../../domain/ports';
+import { ClockProvider } from '../../domain/ports/ClockProvider';
 
 export class MockClockProvider implements ClockProvider {
   private currentTime: number;

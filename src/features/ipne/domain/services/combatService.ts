@@ -1,11 +1,13 @@
 /**
  * 戦闘処理
  */
-import { Direction, Enemy, GameMap, Player, Position, Wall, WallType, WallState } from '../types';
+import { Direction, GameMap, Position } from '../types/world';
+import { Enemy } from '../types/enemy';
+import { Player } from '../types/player';
+import { Wall, WallType, WallState } from '../types/gimmicks';
 import { applyKnockbackToEnemy, damageEnemy, isEnemyAlive } from '../entities/enemy';
 import { canPlayerAttack, damagePlayer, setAttackCooldown, getEffectiveAttackCooldown } from '../entities/player';
-import { canMove, getEnemyAtPosition } from './collisionService';
-import { isWall } from './collisionService';
+import { canMove, getEnemyAtPosition, isWall } from './collisionService';
 import { damageWall as applyDamageToWall, getWallAt } from '../entities/wall';
 import { GAME_BALANCE } from '../config/gameBalance';
 

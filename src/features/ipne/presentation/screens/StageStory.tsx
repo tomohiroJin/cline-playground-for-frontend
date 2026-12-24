@@ -7,7 +7,7 @@ import {
   Overlay,
   SkipButton,
 } from '../IpnePage.styles';
-import { StoryScene } from '../../types';
+import { StoryScene } from '../../domain/types/stage';
 import { getStoryImage } from '../services/storyImages';
 
 const StoryContainer = styled.div`

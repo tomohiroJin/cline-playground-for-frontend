@@ -15,7 +15,8 @@ import {
   setRecordStorageProvider,
   resetRecordStorageProvider,
 } from '../infrastructure/storage/recordStorage';
-import { PlayerClass, Rating } from '../types';
+import { PlayerClass } from '../domain/types/player';
+import { Rating } from '../domain/types/game-state';
 import { StorageProvider } from '../infrastructure/storage/StorageProvider';
 
 describe('record', () => {

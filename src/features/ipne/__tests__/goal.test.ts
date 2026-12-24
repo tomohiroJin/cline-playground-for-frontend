@@ -1,5 +1,6 @@
 import { isGoal, findGoalPosition, findStartPosition, canGoal } from '../domain/services/goalService';
-import { aMap, aPlayer } from './builders';
+import { aMap } from './builders/mapBuilder';
+import { aPlayer } from './builders/playerBuilder';
 
 describe('goal', () => {
   const testMap = aMap(5, 5).withStart(1, 1).withGoal(3, 3).build();

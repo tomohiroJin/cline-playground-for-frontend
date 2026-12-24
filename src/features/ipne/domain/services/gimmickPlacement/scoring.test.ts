@@ -4,13 +4,13 @@
  * 壁配置のスコアリングと経路評価ロジックを検証する。
  */
 
-import { TileType } from '../../../types';
+import { TileType } from '../../types/world';
 import {
   getDistanceFromPath,
   calculateShortcutValue,
   hasAlternativeRoute,
 } from './scoring';
-import { aMap } from '../../../__tests__/builders';
+import { aMap } from '../../../__tests__/builders/mapBuilder';
 
 describe('scoring', () => {
   describe('getDistanceFromPath', () => {

@@ -8,9 +8,8 @@ import {
   EnemyTypeValue,
   EnemyState,
   EnemyStateValue,
-  Position,
-  DirectionValue,
-} from '../../types';
+} from '../../domain/types/enemy';
+import { Position, DirectionValue } from '../../domain/types/world';
 
 export class EnemyBuilder {
   private data: Enemy;

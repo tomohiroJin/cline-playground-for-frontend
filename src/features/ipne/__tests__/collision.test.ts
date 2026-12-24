@@ -5,8 +5,9 @@ import {
   getEnemyAtPosition,
   getEnemiesInRange,
 } from '../domain/services/collisionService';
-import { aMap, anEnemy } from './builders';
-import { WallType, WallState, Wall } from '../types';
+import { aMap } from './builders/mapBuilder';
+import { anEnemy } from './builders/enemyBuilder';
+import { WallType, WallState, Wall } from '../domain/types/gimmicks';
 
 describe('collision', () => {
   const testMap = aMap(5, 5).build();

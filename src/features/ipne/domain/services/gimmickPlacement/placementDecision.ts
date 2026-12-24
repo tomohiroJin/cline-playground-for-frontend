@@ -1,8 +1,9 @@
 import { createWall } from '../../entities/wall';
 import { assertCondition, assertIntegerInRange, assertNumberInRange } from '../../contracts';
-import { Position, Trap, TrapType, TrapTypeValue, Wall, WallType } from '../../types';
+import { Position } from '../../types/world';
+import { Trap, TrapType, TrapTypeValue, Wall, WallType } from '../../types/gimmicks';
 import { MultiWallCandidate } from './types';
-import { RandomProvider } from '../../ports';
+import { RandomProvider } from '../../ports/RandomProvider';
 
 export interface PlacementConfigLike {
   trapCount: number;

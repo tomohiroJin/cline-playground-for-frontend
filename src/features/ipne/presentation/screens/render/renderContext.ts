@@ -6,21 +6,17 @@
  * 描画ロジックは個別モジュール（drawWorld / drawEnemies 等）へ抽出済み。
  */
 import type React from 'react';
-import type {
-  GameMap,
-  Player,
-  Enemy,
-  Item,
-  Trap,
-  Wall,
-  AutoMapState,
-  Position,
-  StageNumber,
-  Viewport,
-  DebugState,
-  MovementState,
-} from '../../../index';
-import type { SpriteRenderer, SpriteDefinition } from '../../sprites';
+import type { GameMap, AutoMapState, Position } from '../../../domain/types/world';
+import type { Player } from '../../../domain/types/player';
+import type { Enemy } from '../../../domain/types/enemy';
+import type { Item } from '../../../domain/types/items';
+import type { Trap, Wall } from '../../../domain/types/gimmicks';
+import type { StageNumber } from '../../../domain/types/stage';
+import type { Viewport } from '../../services/viewportService';
+import type { DebugState } from '../../../infrastructure/debug/debugService';
+import type { MovementState } from '../../../domain/services/movementService';
+import type { SpriteRenderer } from '../../sprites/spriteRenderer';
+import type { SpriteDefinition } from '../../sprites/spriteData';
 import type { EffectManager } from '../../effects/effectManager';
 import type { DeathEffect } from '../../effects/deathEffect';
 import type { BossWarningState } from '../../effects/bossEffects';

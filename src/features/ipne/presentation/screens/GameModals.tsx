@@ -35,16 +35,10 @@ import {
   HelpHint,
   ClassImage,
 } from '../IpnePage.styles';
-import {
-  Player,
-  PlayerClass,
-  PlayerClassValue,
-  CLASS_CONFIGS,
-  LEVEL_UP_CHOICES,
-  canChooseStat,
-  StatTypeValue,
-} from '../../index';
-import type { EffectTypeValue } from '../effects';
+import { Player, PlayerClass, PlayerClassValue, StatTypeValue } from '../../domain/types/player';
+import { CLASS_CONFIGS } from '../../domain/valueObjects/playerClass';
+import { LEVEL_UP_CHOICES, canChooseStat } from '../../domain/services/progressionService';
+import type { EffectTypeValue } from '../effects/effectTypes';
 import warriorClassImg from '../../assets/images/ipne_class_warrior.webp';
 import thiefClassImg from '../../assets/images/ipne_class_thief.webp';
 

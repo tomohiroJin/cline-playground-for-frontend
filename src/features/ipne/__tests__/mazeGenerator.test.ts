@@ -3,7 +3,7 @@
  */
 import { describe, test, expect } from '@jest/globals';
 import { generateMaze } from '../domain/services/mazeGenerator';
-import { MazeConfig, TileType } from '../types';
+import { MazeConfig, TileType } from '../domain/types/world';
 import { MockRandomProvider } from './mocks/MockRandomProvider';
 
 const testConfig: MazeConfig = {

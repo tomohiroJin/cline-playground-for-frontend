@@ -9,7 +9,8 @@
  * - 回復量強化: 回復タイミングで緑のパーティクル上昇
  */
 
-import type { StageRewardHistory, DirectionValue } from '../../types';
+import type { StageRewardHistory } from '../../domain/types/stage';
+import type { DirectionValue } from '../../domain/types/world';
 
 /** 報酬別エフェクト有効状態 */
 export interface RewardEffectFlags {

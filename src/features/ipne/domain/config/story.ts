@@ -3,7 +3,8 @@
  *
  * プロローグ + 5ステージ分のストーリーテキスト + エンディングバリエーション
  */
-import { EpilogueText, RatingValue, StageNumber, StoryScene } from '../types';
+import { EpilogueText, RatingValue } from '../types/game-state';
+import { StageNumber, StoryScene } from '../types/stage';
 
 /** プロローグ（ストーリー #0） */
 export const PROLOGUE_STORY: StoryScene = {

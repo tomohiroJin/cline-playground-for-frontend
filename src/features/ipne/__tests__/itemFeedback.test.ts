@@ -8,7 +8,7 @@
 import {
   getItemPickupEffectConfig,
 } from '../presentation/effects/itemFeedback';
-import { ItemType } from '../types';
+import { ItemType } from '../domain/types/items';
 
 describe('探索報酬フィードバック強化（Phase 3-3）', () => {
   describe('getItemPickupEffectConfig', () => {

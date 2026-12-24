@@ -16,8 +16,8 @@ import {
   canChooseReward,
   shouldLevelUpInStage,
 } from '../domain/services/progressionService';
-import { PlayerStats, StatType } from '../types';
-import { aPlayer } from './builders';
+import { PlayerStats, StatType } from '../domain/types/player';
+import { aPlayer } from './builders/playerBuilder';
 
 describe('progression', () => {
   describe('KILL_COUNT_TABLE', () => {

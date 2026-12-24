@@ -1,9 +1,13 @@
 /**
  * アイテム管理モジュール
  */
-import { Enemy, Item, ItemType, ItemTypeValue, Player, Position, Room } from '../types';
+import { Enemy } from '../types/enemy';
+import { Item, ItemType, ItemTypeValue } from '../types/items';
+import { Player } from '../types/player';
+import { Position, Room } from '../types/world';
 import { healPlayer, getEffectiveHeal } from './player';
-import { IdGenerator, RandomProvider } from '../ports';
+import { IdGenerator } from '../ports/IdGenerator';
+import { RandomProvider } from '../ports/RandomProvider';
 import { manhattanDistance } from '../services/geometryService';
 
 const ITEM_CONFIGS = {

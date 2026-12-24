@@ -1,5 +1,8 @@
 import { damagePlayer } from '../../domain/entities/player';
-import { Enemy, GameMap, Player, Wall } from '../../types';
+import { Enemy } from '../../domain/types/enemy';
+import { GameMap } from '../../domain/types/world';
+import { Player } from '../../domain/types/player';
+import { Wall } from '../../domain/types/gimmicks';
 import { resolveKnockback } from './resolveKnockback';
 
 interface ResolvePlayerDamageParams {

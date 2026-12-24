@@ -5,27 +5,23 @@
 import React, { useCallback, useRef } from 'react';
 import {
   movePlayer,
-  isGoal,
-  canGoal,
-  Direction,
-  ScreenState,
-  updateExploration,
-  toggleDebugOption,
-  DebugState,
-  EnemyType,
-  playerAttack,
-  getEnemyAtPosition,
-  COMBAT_CONFIG,
   updatePlayerDirection,
-  processEnemyDeath,
-  WallState,
-  shouldLevelUp,
-  getWallAt,
-  revealWall,
   incrementKillCount,
   processLevelUp,
-  StatTypeValue,
-} from '..';
+} from '../domain/entities/player';
+import { isGoal, canGoal } from '../domain/services/goalService';
+import { Direction } from '../domain/types/world';
+import { ScreenState } from '../domain/types/game-state';
+import { updateExploration } from '../application/usecases/autoMapping';
+import { toggleDebugOption, DebugState } from '../infrastructure/debug/debugService';
+import { EnemyType } from '../domain/types/enemy';
+import { playerAttack, COMBAT_CONFIG } from '../domain/services/combatService';
+import { getEnemyAtPosition } from '../domain/services/collisionService';
+import { processEnemyDeath } from '../domain/entities/enemy';
+import { WallState } from '../domain/types/gimmicks';
+import { shouldLevelUp } from '../domain/services/progressionService';
+import { getWallAt, revealWall } from '../domain/entities/wall';
+import { StatTypeValue } from '../domain/types/player';
 import { PageContainer } from './IpnePage.styles';
 import {
   stopTimer,
@@ -37,7 +33,7 @@ import {
   saveRecord,
 } from '../infrastructure/storage/recordStorage';
 import { calculateRating } from '../domain/services/endingService';
-import { resolvePlayerDamage } from '../application';
+import { resolvePlayerDamage } from '../application/usecases/resolvePlayerDamage';
 import {
   playPlayerDamageSound,
   playEnemyKillSoundWithPitch,
@@ -50,13 +46,15 @@ import {
   playEnemyDamageSound,
   playDoorOpenSound,
   playWallBreakSound,
-} from '../audio';
+} from '../audio/soundEffect';
 
 // 画面コンポーネント
 import { TitleScreen } from './screens/Title';
 import { PrologueScreen } from './screens/Prologue';
-import { GameScreen, ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from './screens/Game';
-import { EffectType, FloatingTextManager, FloatingTextType } from './effects';
+import { GameScreen } from './screens/Game';
+import { ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from './screens/GameModals';
+import { EffectType } from './effects/effectTypes';
+import { FloatingTextManager, FloatingTextType } from './effects/floatingText';
 import { ComboState, createComboState, registerKill, getComboMultiplier } from '../domain/services/comboService';
 import { GameOverScreen } from './screens/Clear';
 import { StageClearScreen } from './screens/StageClear';
@@ -73,8 +71,6 @@ import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerato
 
 const idGenerator = new SequentialIdGenerator();
 
-// テスト互換性のために ClearScreen を re-export
-export { ClearScreen } from './screens/Clear';
 
 /**
  * IPNE メインページコンポーネント

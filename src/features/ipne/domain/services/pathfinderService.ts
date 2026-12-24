@@ -1,8 +1,8 @@
 /**
  * 経路探索とスタート/ゴール配置
  */
-import { GameMap, Position, Room, TileType } from '../types';
-import { RandomProvider } from '../ports';
+import { GameMap, Position, Room, TileType } from '../types/world';
+import { RandomProvider } from '../ports/RandomProvider';
 
 /**
  * BFS（幅優先探索）で全タイルへの最短距離を計算

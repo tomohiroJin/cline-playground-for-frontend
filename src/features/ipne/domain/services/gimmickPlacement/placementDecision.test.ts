@@ -4,7 +4,7 @@
  * ギミック配置の種類選択・検証ロジックを検証する。
  */
 
-import { TrapType, WallType } from '../../../types';
+import { TrapType, WallType } from '../../types/gimmicks';
 import {
   selectTrapType,
   selectWallType,

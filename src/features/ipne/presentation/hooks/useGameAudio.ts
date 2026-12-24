@@ -3,24 +3,26 @@
  * BGM/SE 管理・画面ごとの切り替え
  */
 import { useState, useEffect, useCallback } from 'react';
-import { ScreenState, ScreenStateValue } from '../../index';
-import { AudioSettings, StageNumber } from '../../types';
+import { ScreenState, ScreenStateValue } from '../../domain/types/game-state';
+import { AudioSettings } from '../../domain/types/audio';
+import { StageNumber } from '../../domain/types/stage';
+import { enableAudio } from '../../audio/audioContext';
 import {
-  enableAudio,
   initializeAudioSettings,
   getAudioSettings,
   setMasterVolume,
   setSeVolume,
   setBgmVolume,
   toggleMute as toggleMuteAudio,
+} from '../../audio/audioSettings';
+import {
   playTitleBgm,
   playClearJingle,
   playGameOverJingle,
   stopBgm,
-  playGameClearSound,
-  playGameOverSound,
   playStageGameBgm,
-} from '../../audio';
+} from '../../audio/bgm';
+import { playGameClearSound, playGameOverSound } from '../../audio/soundEffect';
 
 /**
  * ゲーム音声管理フック

@@ -6,7 +6,7 @@
  */
 import { createPlayer, damagePlayer, processLevelUp } from '../entities/player';
 import { createEnemy, damageEnemy } from '../entities/enemy';
-import { PlayerClass, StatType } from '../types';
+import { PlayerClass, StatType } from '../types/player';
 
 // テスト用モック
 const mockIdGen = {

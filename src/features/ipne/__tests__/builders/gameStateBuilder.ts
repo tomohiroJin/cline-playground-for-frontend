@@ -2,17 +2,12 @@
  * ゲーム状態テストデータビルダー
  * テストで使用するGameStateを流暢なAPIで構築する
  */
-import {
-  GameState,
-  GameMap,
-  Player,
-  Enemy,
-  Item,
-  Trap,
-  Wall,
-  ScreenState,
-  ScreenStateValue,
-} from '../../types';
+import { GameState, ScreenState, ScreenStateValue } from '../../domain/types/game-state';
+import { GameMap } from '../../domain/types/world';
+import { Player } from '../../domain/types/player';
+import { Enemy } from '../../domain/types/enemy';
+import { Item } from '../../domain/types/items';
+import { Trap, Wall } from '../../domain/types/gimmicks';
 import { aPlayer } from './playerBuilder';
 import { aMap } from './mapBuilder';
 

@@ -4,9 +4,11 @@
  * マップ衝突（collisionService）を考慮した1ステップ移動と巡回パス生成を提供する。
  * 方向計算は aiGeometry.calculateStep に集約。
  */
-import { Enemy, GameMap, Position } from '../../types';
+import { Enemy } from '../../types/enemy';
+import { GameMap, Position } from '../../types/world';
 import { canMove } from '../../services/collisionService';
-import { calculateStep, getManhattanDistance } from './aiGeometry';
+import { calculateStep } from './aiGeometry';
+import { manhattanDistance as getManhattanDistance } from '../../services/geometryService';
 import { defaultRandom } from './aiRandom';
 
 /** ターゲットへ1歩近づく（横優先/縦優先を距離差で決定、塞がれたら停止） */

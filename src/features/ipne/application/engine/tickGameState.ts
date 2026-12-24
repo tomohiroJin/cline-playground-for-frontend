@@ -2,11 +2,17 @@
  * ゲームティック — オーケストレーター
  * 各ユースケースを順番に呼び出してゲーム状態を更新する
  */
-import { updateEnemiesWithContact } from '../../domain/policies/enemyAi/enemyAiFunctions';
+import {
+  updateEnemiesWithContact,
+  EnemyUpdateResult,
+} from '../../domain/policies/enemyAi/enemyOrchestrator';
 import { COMBAT_CONFIG } from '../../domain/services/combatService';
-import { EnemyUpdateResult } from '../../domain/policies/enemyAi/enemyAiFunctions';
-import { GameMap, Item, Player, Trap, Wall, Enemy } from '../../types';
-import { RandomProvider } from '../../domain/ports';
+import { GameMap } from '../../domain/types/world';
+import { Item } from '../../domain/types/items';
+import { Player } from '../../domain/types/player';
+import { Trap, Wall } from '../../domain/types/gimmicks';
+import { Enemy } from '../../domain/types/enemy';
+import { RandomProvider } from '../../domain/ports/RandomProvider';
 import { resolveItemPickupEffects } from '../usecases/resolveItemPickupEffects';
 import { resolvePlayerDamage } from '../usecases/resolvePlayerDamage';
 import { resolveEnemyUpdates } from '../usecases/resolveEnemyUpdates';

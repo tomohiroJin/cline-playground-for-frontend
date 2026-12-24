@@ -1,5 +1,6 @@
 import { canPickupItem, ItemEffectType, ItemPickupResult, pickupItem } from '../../domain/entities/item';
-import { Item, Player } from '../../types';
+import { Item } from '../../domain/types/items';
+import { Player } from '../../domain/types/player';
 
 interface ResolveItemPickupEffectsParams {
   player: Player;

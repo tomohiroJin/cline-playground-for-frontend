@@ -4,14 +4,8 @@
  *
  * デフォルト値は GAME_BALANCE の戦士設定と一致させている。
  */
-import {
-  Player,
-  PlayerClass,
-  PlayerClassValue,
-  PlayerStats,
-  Direction,
-  DirectionValue,
-} from '../../types';
+import { Player, PlayerClass, PlayerClassValue, PlayerStats } from '../../domain/types/player';
+import { Direction, DirectionValue } from '../../domain/types/world';
 import { GAME_BALANCE } from '../../domain/config/gameBalance';
 
 /** デフォルトの能力値（GAME_BALANCE の戦士設定と同期） */

@@ -2,7 +2,7 @@
  * マップテストデータビルダー
  * テストで使用するGameMapを流暢なAPIで構築する
  */
-import { GameMap, TileType } from '../../types';
+import { GameMap, TileType } from '../../domain/types/world';
 
 export class MapBuilder {
   private tiles: GameMap;

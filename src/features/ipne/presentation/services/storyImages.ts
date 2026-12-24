@@ -5,7 +5,7 @@
  * 画像はassetsからimportし、Webpackでバンドルされる。
  */
 
-import { StoryImageEntry } from '../../types';
+import { StoryImageEntry } from '../../domain/types/audio';
 
 // 実画像を import
 import imgPrologue1 from '../../assets/images/ipne_story_prologue_1.webp';

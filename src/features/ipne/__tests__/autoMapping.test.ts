@@ -3,7 +3,7 @@
  */
 import { describe, test, expect } from '@jest/globals';
 import { initExploration, updateExploration, isGoalDiscovered } from '../application/usecases/autoMapping';
-import { ExplorationState, Position, TileType, GameMap } from '../types';
+import { ExplorationState, Position, TileType, GameMap } from '../domain/types/world';
 
 /**
  * テスト用マップ作成（全て床タイル）

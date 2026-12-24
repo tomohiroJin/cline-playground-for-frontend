@@ -5,7 +5,7 @@
  * エンティティ ID ごとに「補間元 → 目標位置・開始時刻」を保持し、
  * ease-out で目標へ収束する。大きな跳躍（テレポート等）は補間せずスナップする。
  */
-import type { Position } from '../../../index';
+import type { Position } from '../../../domain/types/world';
 
 /** 1タイル移動の補間時間（ms）。移動間隔 140ms より短くして追いつき遅れを防ぐ */
 export const MOVE_TWEEN_MS = 120;

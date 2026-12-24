@@ -1,7 +1,7 @@
 import { calculateDistances } from '../pathfinderService';
-import { GameMap, Position, Room, TileType } from '../../types';
+import { GameMap, Position, Room, TileType } from '../../types/world';
 import { PenetrationCandidate, WallSegment } from './types';
-import { RandomProvider } from '../../ports';
+import { RandomProvider } from '../../ports/RandomProvider';
 
 export const collectRoomTiles = (rooms: Room[]): Position[] => {
   const tiles: Position[] = [];

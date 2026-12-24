@@ -5,7 +5,7 @@
  */
 
 import { applyAlpha, CLASS_BASE_COLORS, GOLD_COLOR, WHITE_COLOR } from './colorUtils';
-import { PlayerClass } from '../../types';
+import { PlayerClass } from '../../domain/types/player';
 
 describe('colorUtils', () => {
   describe('applyAlpha', () => {

@@ -8,22 +8,25 @@ import {
   detectPlayer,
   shouldChase,
   shouldStopChase,
-  updatePatrolEnemy,
-  updateChargeEnemy,
-  updateRangedEnemy,
-  updateFleeEnemy,
-  generatePatrolPath,
-  canEnemyAttack,
   getDirectPathToPlayer,
+  AI_CONFIG,
+} from './aiGeometry';
+import { updatePatrolEnemy } from './behaviors/patrolBehavior';
+import { updateChargeEnemy } from './behaviors/chargeBehavior';
+import { updateRangedEnemy } from './behaviors/rangedBehavior';
+import { updateFleeEnemy } from './behaviors/fleeBehavior';
+import { generatePatrolPath } from './enemyMovement';
+import {
+  canEnemyAttack,
   markEnemyAttacking,
   resolveEnemyAttackState,
   ENEMY_ATTACK_ANIM_DURATION,
-  AI_CONFIG,
-  updateEnemiesWithContact,
-} from './enemyAiFunctions';
-import type { EnemyUpdateResult } from './enemyAiFunctions';
+} from './attackState';
+import { updateEnemiesWithContact } from './enemyOrchestrator';
+import type { EnemyUpdateResult } from './enemyOrchestrator';
 import { createPatrolEnemy, createChargeEnemy, createSpecimenEnemy, createRangedEnemy } from '../../entities/enemy';
-import { EnemyState, TileType, GameMap } from '../../types';
+import { EnemyState } from '../../types/enemy';
+import { TileType, GameMap } from '../../types/world';
 
 // テスト用モック
 const mockIdGen = {

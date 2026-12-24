@@ -90,11 +90,11 @@ export interface EffectOptions {
   /** パワーレベル（攻撃ヒットスケーリング用） */
   powerLevel?: number;
   /** 敵タイプ（敵撃破エフェクト用） */
-  enemyType?: import('../../types').EnemyTypeValue;
+  enemyType?: import('../../domain/types/enemy').EnemyTypeValue;
   /** コンボ倍率（パーティクル数増加用） */
   comboMultiplier?: number;
   /** アイテム種類（アイテム取得エフェクト用） */
-  itemType?: import('../../types').ItemTypeValue;
+  itemType?: import('../../domain/types/items').ItemTypeValue;
   /** 画面シェイクの方向（ヒット方向。省略時は無方向） */
   shakeDirection?: { x: number; y: number };
 }

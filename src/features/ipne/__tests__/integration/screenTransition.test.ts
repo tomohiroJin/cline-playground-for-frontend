@@ -6,8 +6,9 @@ import { renderHook, act } from '@testing-library/react';
 import { useState, useCallback, useRef } from 'react';
 import { useScreenTransition } from '../../presentation/hooks/useScreenTransition';
 import { useStageManagement } from '../../presentation/hooks/useStageManagement';
-import { ScreenState, PlayerClass, ScreenStateValue, PlayerClassValue } from '../../index';
-import { StageNumber, StageRewardHistory, StageRewardType, Player } from '../../types';
+import { ScreenState, ScreenStateValue } from '../../domain/types/game-state';
+import { PlayerClass, PlayerClassValue, Player } from '../../domain/types/player';
+import { StageNumber, StageRewardHistory, StageRewardType } from '../../domain/types/stage';
 import { createPlayer } from '../../domain/entities/player';
 import { createTimer } from '../../application/services/timerService';
 

@@ -1,9 +1,11 @@
 /**
  * 敵の攻撃可否・攻撃/ノックバックアニメーション状態の解決
  */
-import { Enemy, EnemyState, EnemyType, Position } from '../../types';
+import { Enemy, EnemyState, EnemyType } from '../../types/enemy';
+import { Position } from '../../types/world';
 import { GAME_BALANCE } from '../../config/gameBalance';
-import { AI_CONFIG, getManhattanDistance } from './aiGeometry';
+import { AI_CONFIG } from './aiGeometry';
+import { manhattanDistance as getManhattanDistance } from '../../services/geometryService';
 
 /** 敵攻撃アニメーションの持続時間（ms） */
 export const ENEMY_ATTACK_ANIM_DURATION = GAME_BALANCE.enemyAi.attackAnimDurationMs;

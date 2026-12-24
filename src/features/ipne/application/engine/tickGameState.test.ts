@@ -2,12 +2,15 @@ import { createEnemy } from '../../domain/entities/enemy';
 import { createItem } from '../../domain/entities/item';
 import { createPlayer } from '../../domain/entities/player';
 import { createTrap } from '../../domain/entities/trap';
-import { EnemyType, ItemType, TileType, TrapState, TrapType } from '../../types';
+import { EnemyType } from '../../domain/types/enemy';
+import { ItemType } from '../../domain/types/items';
+import { TileType } from '../../domain/types/world';
+import { TrapState, TrapType } from '../../domain/types/gimmicks';
 import { tickGameState, TickDisplayEffect, TickSoundEffect } from './tickGameState';
-import { MockIdGenerator } from '../../__tests__/mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 import { MockRandomProvider } from '../../__tests__/mocks/MockRandomProvider';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 
 describe('tickGameState', () => {
   const createFloorMap = (size: number) =>

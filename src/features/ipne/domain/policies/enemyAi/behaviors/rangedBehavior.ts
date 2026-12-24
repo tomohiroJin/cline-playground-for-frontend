@@ -1,9 +1,11 @@
 /**
  * RANGED 型敵のAI更新（適切な間合いを保つ）
  */
-import { Enemy, EnemyState, GameMap, Position } from '../../../types';
+import { Enemy, EnemyState } from '../../../types/enemy';
+import { GameMap, Position } from '../../../types/world';
 import { GAME_BALANCE } from '../../../config/gameBalance';
-import { detectPlayer, shouldStopChase, getManhattanDistance } from '../aiGeometry';
+import { detectPlayer, shouldStopChase } from '../aiGeometry';
+import { manhattanDistance as getManhattanDistance } from '../../../services/geometryService';
 import { moveEnemyTowards, moveEnemyAway } from '../enemyMovement';
 
 /** RANGED敵が維持したい距離 */

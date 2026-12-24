@@ -2,7 +2,13 @@
  * 自動マッピング機能
  * プレイヤーの移動に応じて探索状態を更新し、マップを描画する
  */
-import { ExplorationState, ExplorationStateValue, Position, GameMap, TileType } from '../../types';
+import {
+  ExplorationState,
+  ExplorationStateValue,
+  Position,
+  GameMap,
+  TileType,
+} from '../../domain/types/world';
 
 /**
  * 探索状態を初期化（全て未探索）

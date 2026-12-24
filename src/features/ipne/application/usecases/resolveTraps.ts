@@ -2,12 +2,14 @@
  * 罠トリガー処理ユースケース
  * プレイヤー位置の罠を検出し、効果を適用する
  */
-import { Player, Trap, GameMap, TrapType } from '../../types';
+import { Player } from '../../domain/types/player';
+import { Trap, TrapType } from '../../domain/types/gimmicks';
+import { GameMap } from '../../domain/types/world';
 import { getTrapAt, canTriggerTrap, triggerTrap } from '../../domain/entities/trap';
 import { applySlowEffect } from '../../domain/entities/player';
 import { resolvePlayerDamage } from './resolvePlayerDamage';
 import { GameTickEffect, TickSoundEffect } from '../engine/tickGameState';
-import { RandomProvider } from '../../domain/ports';
+import { RandomProvider } from '../../domain/ports/RandomProvider';
 
 export interface ResolveTrapsInput {
   player: Player;

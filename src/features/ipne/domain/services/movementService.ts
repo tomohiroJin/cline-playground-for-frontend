@@ -3,7 +3,8 @@
  * キー押し続けで自動的に移動を繰り返す
  */
 
-import { DirectionValue, Player } from '../types';
+import { DirectionValue } from '../types/world';
+import { Player } from '../types/player';
 import { getEffectiveMoveSpeed } from '../entities/player';
 import { GAME_BALANCE } from '../config/gameBalance';
 

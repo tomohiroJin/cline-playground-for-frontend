@@ -17,7 +17,7 @@ import {
   playGameOverJingle,
 } from '../bgm';
 import { resetAudioContext } from '../audioContext';
-import { BgmType } from '../../types';
+import { BgmType } from '../../domain/types/audio';
 
 describe('bgm', () => {
   beforeEach(() => {

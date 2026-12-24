@@ -3,31 +3,22 @@
  * マップ生成・プレイヤー初期化・敵スポーン・ギミック配置を管理
  */
 import { useCallback, useRef } from 'react';
-import {
-  createMapWithRooms,
-  createPlayer,
-  findStartPosition,
-  findGoalPosition,
-  GameMap,
-  Player,
-  Enemy,
-  Item,
-  Room,
-  Trap,
-  Wall,
-  AutoMapState,
-  initExploration,
-  updateExploration,
-  spawnEnemies,
-  spawnEnemiesForStage,
-  spawnItems,
-  placeGimmicks,
-  PlayerClassValue,
-  Position,
-  CombatState,
-} from '../../index';
-import { createTimer, startTimer, resumeTimer, GameTimer } from '../../application/services/timerService';
-import { StageNumber, StageConfig } from '../../types';
+import { createMapWithRooms } from '../../domain/services/mapService';
+import { createPlayer } from '../../domain/entities/player';
+import { findStartPosition, findGoalPosition } from '../../domain/services/goalService';
+import { GameMap, Room, AutoMapState, Position } from '../../domain/types/world';
+import { Player, PlayerClassValue } from '../../domain/types/player';
+import { Enemy } from '../../domain/types/enemy';
+import { Item } from '../../domain/types/items';
+import { Trap, Wall } from '../../domain/types/gimmicks';
+import { initExploration, updateExploration } from '../../application/usecases/autoMapping';
+import { spawnEnemies, spawnEnemiesForStage } from '../../application/usecases/enemySpawner';
+import { spawnItems } from '../../domain/entities/item';
+import { placeGimmicks } from '../../domain/services/gimmickPlacement/gimmickPlacement';
+import { CombatState } from '../../domain/types/game-state';
+import { createTimer, startTimer, resumeTimer } from '../../application/services/timerService';
+import { GameTimer } from '../../domain/types/feedback';
+import { StageNumber, StageConfig } from '../../domain/types/stage';
 import { getStageConfig } from '../../domain/config/stageConfig';
 import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 import { MathRandomProvider } from '../../infrastructure/random/RandomProvider';

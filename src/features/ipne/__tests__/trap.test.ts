@@ -11,17 +11,28 @@ import {
   getTrapAt,
   revealTrap,
   getRandomPassableTile,
+  createTrap,
 } from '../domain/entities/trap';
-import { TrapType, TrapState, Trap, TileType, GameMap } from '../types';
+import { TrapType, TrapState, Trap } from '../domain/types/gimmicks';
+import { TileType, GameMap } from '../domain/types/world';
 import { createTestPlayer } from './testUtils';
-import { MockIdGenerator } from './mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
 import { MockRandomProvider } from './mocks/MockRandomProvider';
 
 describe('trap', () => {
-  let idGen: MockIdGenerator;
+  let idGen: SequentialIdGenerator;
 
   beforeEach(() => {
-    idGen = new MockIdGenerator();
+    idGen = new SequentialIdGenerator();
+  });
+
+  test('全タイプの罠を指定した位置に生成できること', () => {
+    for (const type of Object.values(TrapType)) {
+      const created = createTrap(type, 5, 3, idGen);
+      expect(created.type).toBe(type);
+      expect(created.x).toBe(5);
+      expect(created.y).toBe(3);
+    }
   });
 
   describe('罠生成', () => {

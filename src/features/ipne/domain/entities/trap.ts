@@ -1,8 +1,11 @@
 /**
  * 罠システムモジュール
  */
-import { Trap, TrapType, TrapTypeValue, TrapState, TrapStateValue, Player, GameMap, TileType } from '../types';
-import { IdGenerator, RandomProvider } from '../ports';
+import { Trap, TrapType, TrapTypeValue, TrapState, TrapStateValue } from '../types/gimmicks';
+import { Player } from '../types/player';
+import { GameMap, TileType } from '../types/world';
+import { IdGenerator } from '../ports/IdGenerator';
+import { RandomProvider } from '../ports/RandomProvider';
 
 /** 罠の設定 */
 interface TrapConfig {

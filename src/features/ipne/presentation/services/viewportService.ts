@@ -3,7 +3,7 @@
  * プレイヤー周辺のみを表示するためのビューポート計算
  * タイルサイズは利用可能領域から動的に計算される
  */
-import { Position } from '../../types';
+import { Position } from '../../domain/types/world';
 
 /** ビューポート設定 */
 export interface Viewport {

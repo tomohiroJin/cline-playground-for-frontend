@@ -3,7 +3,6 @@
  * SequentialIdGenerator, MathRandomProvider, DateClockProvider の動作を検証
  */
 import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
-import { MockIdGenerator } from './mocks/MockIdGenerator';
 import { MockRandomProvider } from './mocks/MockRandomProvider';
 import { MockClockProvider } from './mocks/MockClockProvider';
 
@@ -61,24 +60,6 @@ describe('SequentialIdGenerator', () => {
       expect(idGen.generateEnemyId()).toBe('enemy-1');
       expect(idGen.generateTrapId()).toBe('trap-1');
     });
-  });
-});
-
-describe('MockIdGenerator', () => {
-  it('指定したプレフィックスで連番IDを生成する', () => {
-    const mock = new MockIdGenerator();
-    expect(mock.generateEnemyId()).toBe('enemy-1');
-    expect(mock.generateEnemyId()).toBe('enemy-2');
-    expect(mock.generateTrapId()).toBe('trap-1');
-    expect(mock.generateItemId()).toBe('item-1');
-    expect(mock.generateFeedbackId()).toBe('feedback-1');
-  });
-
-  it('リセット後にカウンタが初期化される', () => {
-    const mock = new MockIdGenerator();
-    mock.generateEnemyId();
-    mock.reset();
-    expect(mock.generateEnemyId()).toBe('enemy-1');
   });
 });
 

@@ -1,9 +1,9 @@
 import { createPlayer } from '../../domain/entities/player';
 import { createHealthSmall, createLevelUpItem, createMapRevealItem } from '../../domain/entities/item';
 import { resolveItemPickupEffects } from './resolveItemPickupEffects';
-import { MockIdGenerator } from '../../__tests__/mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 
 describe('resolveItemPickupEffects', () => {
   it('取得可能なアイテムのみ処理して、残りアイテムを返す', () => {

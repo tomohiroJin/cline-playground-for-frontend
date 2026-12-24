@@ -7,7 +7,8 @@ import {
   getHitEffectConfig,
   HIT_EFFECT_SCALES,
 } from './hitEffectScaling';
-import { Player, PlayerClass, Direction } from '../../types';
+import { Player, PlayerClass } from '../../domain/types/player';
+import { Direction } from '../../domain/types/world';
 
 /** テスト用プレイヤー生成ヘルパー */
 function createTestPlayer(level: number): Player {

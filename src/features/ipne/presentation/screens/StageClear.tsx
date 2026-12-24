@@ -6,7 +6,7 @@ import styled from 'styled-components';
 import {
   Overlay,
 } from '../IpnePage.styles';
-import { StageNumber } from '../../types';
+import { StageNumber } from '../../domain/types/stage';
 
 const StageClearContainer = styled.div`
   display: flex;

@@ -18,7 +18,7 @@ import {
   NewBestBadge,
   VideoPlayButton,
 } from '../IpnePage.styles';
-import { RatingValue } from '../../types';
+import { RatingValue } from '../../domain/types/game-state';
 import {
   getEpilogueText,
   getGameOverText,

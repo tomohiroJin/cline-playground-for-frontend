@@ -7,6 +7,8 @@ import {
   placeGimmicks,
   DEFAULT_GIMMICK_CONFIG,
   placeStrategicWalls,
+} from '../domain/services/gimmickPlacement/gimmickPlacement';
+import {
   getDistanceFromPath,
   calculateShortcutValue,
   hasAlternativeRoute,
@@ -14,10 +16,11 @@ import {
   findTrickWalls,
   findSecretPassageWalls,
   findCorridorBlockWalls,
-} from '../domain/services/gimmickPlacement/gimmickPlacement';
-import { TileType, Room, TrapType, WallType, Position } from '../types';
+} from '../domain/services/gimmickPlacement/scoring';
+import { TileType, Room, Position } from '../domain/types/world';
+import { TrapType, WallType } from '../domain/types/gimmicks';
 import { isConnected } from '../domain/services/pathfinderService';
-import { MockIdGenerator } from './mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
 import { MockRandomProvider } from './mocks/MockRandomProvider';
 
 /**
@@ -70,11 +73,11 @@ const createTestMazeResult = () => {
 };
 
 describe('gimmickPlacement', () => {
-  let idGen: MockIdGenerator;
+  let idGen: SequentialIdGenerator;
   let rng: MockRandomProvider;
 
   beforeEach(() => {
-    idGen = new MockIdGenerator();
+    idGen = new SequentialIdGenerator();
     rng = new MockRandomProvider(0.5);
   });
 

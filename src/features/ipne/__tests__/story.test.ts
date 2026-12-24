@@ -1,5 +1,5 @@
 import { PROLOGUE_STORY, getStageStory, getAllStoryScenes, getEndingEpilogue, STAGE_REWARD_CHOICES } from '../domain/config/story';
-import { StageNumber } from '../types';
+import { StageNumber } from '../domain/types/stage';
 
 describe('story', () => {
   describe('PROLOGUE_STORY', () => {

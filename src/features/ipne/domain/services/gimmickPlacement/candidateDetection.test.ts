@@ -4,7 +4,7 @@
  * ギミック配置候補の検出ロジックを検証する。
  */
 
-import { TileType, Room } from '../../../types';
+import { TileType, Room } from '../../types/world';
 import {
   collectRoomTiles,
   collectCorridorTiles,
@@ -14,7 +14,7 @@ import {
   detectTrapCandidateTiles,
   detectWallPlacementCandidates,
 } from './candidateDetection';
-import { aMap } from '../../../__tests__/builders';
+import { aMap } from '../../../__tests__/builders/mapBuilder';
 import { MockRandomProvider } from '../../../__tests__/mocks/MockRandomProvider';
 
 describe('candidateDetection', () => {

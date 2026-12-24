@@ -3,11 +3,12 @@
  * 5ステージ進行・報酬選択・引き継ぎロジックを管理
  */
 import { useCallback } from 'react';
-import { ScreenState, ScreenStateValue, Player, PlayerClassValue } from '../../index';
-import { StageNumber, StageRewardType, StageRewardHistory } from '../../types';
+import { ScreenState, ScreenStateValue } from '../../domain/types/game-state';
+import { Player, PlayerClassValue } from '../../domain/types/player';
+import { StageNumber, StageRewardType, StageRewardHistory } from '../../domain/types/stage';
 import { getNextStage, isFinalStage } from '../../domain/config/stageConfig';
 import { applyStageReward, canChooseReward } from '../../domain/services/progressionService';
-import { GameTimer } from '../../application/services/timerService';
+import { GameTimer } from '../../domain/types/feedback';
 
 interface StageManagementParams {
   currentStage: StageNumber;

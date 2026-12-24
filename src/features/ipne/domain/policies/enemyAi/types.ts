@@ -1,4 +1,5 @@
-import { Enemy, GameMap, Position, EnemyTypeValue } from '../../types';
+import { Enemy, EnemyTypeValue } from '../../types/enemy';
+import { GameMap, Position } from '../../types/world';
 
 export interface EnemyAiUpdateContext {
   enemy: Enemy;

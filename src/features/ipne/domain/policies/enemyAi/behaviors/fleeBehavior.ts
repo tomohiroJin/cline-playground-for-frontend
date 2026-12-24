@@ -1,7 +1,8 @@
 /**
  * SPECIMEN（標本）型敵のAI更新（プレイヤーから逃走）
  */
-import { Enemy, EnemyState, GameMap, Position } from '../../../types';
+import { Enemy, EnemyState } from '../../../types/enemy';
+import { GameMap, Position } from '../../../types/world';
 import { detectPlayer, shouldStopChase } from '../aiGeometry';
 import { moveEnemyAway } from '../enemyMovement';
 

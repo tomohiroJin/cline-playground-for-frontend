@@ -9,7 +9,8 @@ import {
   getTrapAlpha,
   getWallAlpha,
 } from '../domain/valueObjects/playerClass';
-import { PlayerClass, TrapState, WallState, WallType } from '../types';
+import { PlayerClass } from '../domain/types/player';
+import { TrapState, WallState, WallType } from '../domain/types/gimmicks';
 
 describe('class', () => {
   describe('CLASS_CONFIGS', () => {

@@ -2,7 +2,9 @@
  * 衝突判定モジュール
  */
 
-import { Enemy, GameMap, Position, TileType, Wall, WallState, WallType } from '../types';
+import { Enemy } from '../types/enemy';
+import { GameMap, Position, TileType } from '../types/world';
+import { Wall, WallState, WallType } from '../types/gimmicks';
 import { manhattanDistance } from './geometryService';
 
 /**

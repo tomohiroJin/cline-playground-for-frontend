@@ -3,7 +3,8 @@
  *
  * Policy registry を通じてタイプ別 AI を適用し、移動間隔・衝突・接触/攻撃ダメージを解決する。
  */
-import { Enemy, GameMap, Position } from '../../types';
+import { Enemy } from '../../types/enemy';
+import { GameMap, Position } from '../../types/world';
 import { buildDefaultEnemyAiPolicyRegistry } from './policies';
 import {
   canEnemyAttack,

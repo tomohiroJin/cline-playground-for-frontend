@@ -3,7 +3,7 @@
  *
  * プレイヤーのレベルに応じてオーラのティアと描画設定が変化することを検証する。
  */
-import { PlayerClass } from '../types';
+import { PlayerClass } from '../domain/types/player';
 import {
   AuraTier,
   getAuraTier,

@@ -1,7 +1,8 @@
 /**
  * 成長システムモジュール
  */
-import { LevelUpChoice, Player, PlayerStats, StageRewardType, StatType, StatTypeValue } from '../types';
+import { LevelUpChoice, Player, PlayerStats, StatType, StatTypeValue } from '../types/player';
+import { StageRewardType } from '../types/stage';
 import { GAME_BALANCE } from '../config/gameBalance';
 
 /** 最大レベル */

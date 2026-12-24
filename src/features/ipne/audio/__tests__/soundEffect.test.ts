@@ -17,7 +17,7 @@ import {
   playHealSound,
 } from '../soundEffect';
 import { resetAudioContext } from '../audioContext';
-import { SoundEffectType, DEFAULT_AUDIO_SETTINGS } from '../../types';
+import { SoundEffectType, DEFAULT_AUDIO_SETTINGS } from '../../domain/types/audio';
 
 describe('soundEffect', () => {
   beforeEach(() => {

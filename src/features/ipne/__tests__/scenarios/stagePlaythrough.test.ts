@@ -4,11 +4,14 @@
  */
 import { tickGameState, TickSoundEffect } from '../../application/engine/tickGameState';
 import { SeededRandomProvider, createTestTickInput } from '../helpers/scenarioHelpers';
-import { aPlayer, anEnemy, aMap } from '../builders';
+import { aPlayer } from '../builders/playerBuilder';
+import { anEnemy } from '../builders/enemyBuilder';
+import { aMap } from '../builders/mapBuilder';
 import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 import { createItem } from '../../domain/entities/item';
 import { createTrap, TRAP_CONFIGS } from '../../domain/entities/trap';
-import { ItemType, TrapType } from '../../types';
+import { ItemType } from '../../domain/types/items';
+import { TrapType } from '../../domain/types/gimmicks';
 import { REGEN_CONFIG } from '../../application/usecases/resolveRegen';
 
 describe('ステージ通しプレイ シナリオテスト', () => {

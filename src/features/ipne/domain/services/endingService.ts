@@ -5,7 +5,7 @@
  * 各評価に応じたエピローグテキスト・色を提供する
  */
 
-import { Rating, RatingValue, EpilogueText } from '../types';
+import { Rating, RatingValue, EpilogueText } from '../types/game-state';
 
 // 評価閾値（ミリ秒）— 5ステージ合計基準
 export const RATING_THRESHOLDS = {

@@ -3,15 +3,14 @@
  * ゲームティックのエフェクトを音声・表示・フローティングテキストに変換する
  */
 import { useCallback, useRef, useEffect } from 'react';
+import { GameMap, AutoMapState } from '../../domain/types/world';
+import { Player } from '../../domain/types/player';
+import { ScreenState, ScreenStateValue, CombatState } from '../../domain/types/game-state';
 import {
-  GameMap,
-  Player,
-  ScreenState,
-  ScreenStateValue,
-  AutoMapState,
-  CombatState,
-} from '../../index';
-import { TickDisplayEffect, TickSoundEffect, GameTickEffect } from '../../application';
+  TickDisplayEffect,
+  TickSoundEffect,
+  GameTickEffect,
+} from '../../application/engine/tickGameState';
 import {
   playPlayerDamageSound,
   playItemPickupSound,
@@ -22,10 +21,11 @@ import {
   playKeyPickupSound,
   playTeleportSound,
   playDyingSound,
-} from '../../audio';
-import { EffectType, FloatingTextManager, FloatingTextType } from '../effects';
-import { EnemyType } from '../../index';
-import type { EffectEvent } from '../screens/Game';
+} from '../../audio/soundEffect';
+import { EffectType } from '../effects/effectTypes';
+import { FloatingTextManager, FloatingTextType } from '../effects/floatingText';
+import { EnemyType } from '../../domain/types/enemy';
+import type { EffectEvent } from '../screens/GameModals';
 
 /** エフェクトディスパッチに必要なRef群 */
 export interface EffectDispatcherRefs {

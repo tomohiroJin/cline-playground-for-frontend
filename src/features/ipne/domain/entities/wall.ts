@@ -1,7 +1,7 @@
 /**
  * 壁ギミックモジュール
  */
-import { Wall, WallType, WallTypeValue, WallState, WallStateValue } from '../types';
+import { Wall, WallType, WallTypeValue, WallState, WallStateValue } from '../types/gimmicks';
 
 /** 壁の設定 */
 interface WallConfig {

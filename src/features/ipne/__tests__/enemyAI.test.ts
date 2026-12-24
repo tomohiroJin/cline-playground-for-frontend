@@ -1,18 +1,14 @@
-import {
-  detectPlayer,
-  shouldChase,
-  shouldStopChase,
-  updatePatrolEnemy,
-  updateFleeEnemy,
-  updateRangedEnemy,
-  generatePatrolPath,
-} from '../domain/policies/enemyAi/enemyAiFunctions';
+import { detectPlayer, shouldChase, shouldStopChase } from '../domain/policies/enemyAi/aiGeometry';
+import { updatePatrolEnemy } from '../domain/policies/enemyAi/behaviors/patrolBehavior';
+import { updateFleeEnemy } from '../domain/policies/enemyAi/behaviors/fleeBehavior';
+import { updateRangedEnemy } from '../domain/policies/enemyAi/behaviors/rangedBehavior';
+import { generatePatrolPath } from '../domain/policies/enemyAi/enemyMovement';
 import { createPatrolEnemy, createSpecimenEnemy, createRangedEnemy } from '../domain/entities/enemy';
-import { EnemyState } from '../types';
+import { EnemyState } from '../domain/types/enemy';
 import { createTestMap, createTestPlayer } from './testUtils';
-import { MockIdGenerator } from './mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 
 describe('enemyAI', () => {
   test('視認判定が正しいこと', () => {

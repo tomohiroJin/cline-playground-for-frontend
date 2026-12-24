@@ -1,17 +1,15 @@
 /**
  * 職業システムモジュール
  */
+import { ClassConfig, PlayerClass, PlayerClassValue } from '../types/player';
 import {
-  ClassConfig,
-  PlayerClass,
-  PlayerClassValue,
   TrapState,
   TrapStateValue,
   WallState,
   WallStateValue,
   WallType,
   WallTypeValue,
-} from '../types';
+} from '../types/gimmicks';
 
 /** 職業設定 */
 export const CLASS_CONFIGS: Record<PlayerClassValue, ClassConfig> = {

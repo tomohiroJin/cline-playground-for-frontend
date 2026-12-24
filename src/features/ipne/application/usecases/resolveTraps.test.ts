@@ -1,12 +1,13 @@
 import { createPlayer } from '../../domain/entities/player';
 import { createTrap } from '../../domain/entities/trap';
-import { TrapType, TileType, GameMap } from '../../types';
+import { TrapType } from '../../domain/types/gimmicks';
+import { TileType, GameMap } from '../../domain/types/world';
 import { resolveTraps } from './resolveTraps';
-import { MockIdGenerator } from '../../__tests__/mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 import { MockRandomProvider } from '../../__tests__/mocks/MockRandomProvider';
 import { COMBAT_CONFIG } from '../../domain/services/combatService';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 const random = new MockRandomProvider(0.5);
 
 describe('resolveTraps', () => {

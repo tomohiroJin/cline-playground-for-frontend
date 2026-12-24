@@ -2,10 +2,11 @@
  * シナリオテスト用ヘルパー
  * 統合テスト・決定的シナリオテストで使用するユーティリティ
  */
-import { RandomProvider } from '../../domain/ports';
+import { RandomProvider } from '../../domain/ports/RandomProvider';
 import { TickGameStateInput } from '../../application/engine/tickGameState';
 import { GAME_BALANCE } from '../../domain/config/gameBalance';
-import { aPlayer, aMap } from '../builders';
+import { aPlayer } from '../builders/playerBuilder';
+import { aMap } from '../builders/mapBuilder';
 
 /**
  * 固定シード乱数プロバイダー（xorshift ベース）

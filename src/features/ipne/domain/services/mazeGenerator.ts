@@ -1,20 +1,10 @@
 /**
  * 迷路自動生成（BSPアルゴリズム）
  */
-import {
-  GameMap,
-  MazeConfig,
-  Rectangle,
-  Room,
-  Corridor,
-  TileType,
-  EnemyType,
-  EnemyTypeValue,
-  TrapType,
-  TrapTypeValue,
-  Position,
-} from '../types';
-import { RandomProvider } from '../ports';
+import { GameMap, MazeConfig, Rectangle, Room, Corridor, TileType, Position } from '../types/world';
+import { EnemyType, EnemyTypeValue } from '../types/enemy';
+import { TrapType, TrapTypeValue } from '../types/gimmicks';
+import { RandomProvider } from '../ports/RandomProvider';
 
 /** BSP木のノード */
 interface BSPNode {

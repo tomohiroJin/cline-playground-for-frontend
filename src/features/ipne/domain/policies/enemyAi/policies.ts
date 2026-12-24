@@ -1,4 +1,5 @@
-import { EnemyType, Enemy, GameMap, Position } from '../../types';
+import { EnemyType, Enemy } from '../../types/enemy';
+import { GameMap, Position } from '../../types/world';
 import { EnemyAiPolicyRegistry } from './EnemyAiPolicyRegistry';
 
 interface EnemyAiPolicyDeps {

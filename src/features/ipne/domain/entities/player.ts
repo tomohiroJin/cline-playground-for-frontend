@@ -2,17 +2,9 @@
  * プレイヤー操作モジュール
  */
 
-import {
-  Player,
-  GameMap,
-  DirectionValue,
-  Direction,
-  PlayerClass,
-  PlayerClassValue,
-  PlayerStats,
-  StatTypeValue,
-  Wall,
-} from '../types';
+import { Player, PlayerClass, PlayerClassValue, PlayerStats, StatTypeValue } from '../types/player';
+import { GameMap, DirectionValue, Direction } from '../types/world';
+import { Wall } from '../types/gimmicks';
 import { canMove } from '../services/collisionService';
 import { shouldLevelUp, applyLevelUpChoice } from '../services/progressionService';
 import { GAME_BALANCE } from '../config/gameBalance';

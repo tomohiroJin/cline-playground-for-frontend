@@ -17,7 +17,7 @@ import {
   NewBestBadge,
   VideoPlayButton,
 } from '../IpnePage.styles';
-import { RatingValue } from '../../types';
+import { RatingValue } from '../../domain/types/game-state';
 import { getRatingColor } from '../../domain/services/endingService';
 import { getEndingImage, getEndingVideo } from '../services/endingAssetProvider';
 import { getEndingEpilogue } from '../../domain/config/story';

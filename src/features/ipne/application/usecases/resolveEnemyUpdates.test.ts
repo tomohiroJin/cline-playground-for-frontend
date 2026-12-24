@@ -1,9 +1,9 @@
-import { EnemyType } from '../../types';
+import { EnemyType } from '../../domain/types/enemy';
 import { createEnemy } from '../../domain/entities/enemy';
 import { resolveEnemyUpdates } from './resolveEnemyUpdates';
-import { MockIdGenerator } from '../../__tests__/mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 
 describe('resolveEnemyUpdates', () => {
   it('生存中の敵はフィルタされない', () => {

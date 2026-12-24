@@ -1,7 +1,7 @@
 /**
  * enemySpawner のテスト
  */
-import { MockIdGenerator } from '../../__tests__/mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 import { MockRandomProvider } from '../../__tests__/mocks/MockRandomProvider';
 import {
   getSpawnPositionsForRoom,
@@ -11,7 +11,9 @@ import {
   spawnEnemiesForStage,
   SPAWN_CONFIG,
 } from './enemySpawner';
-import { Enemy, EnemyType, Room, StageConfig, Position } from '../../types';
+import { Enemy, EnemyType } from '../../domain/types/enemy';
+import { Room, Position } from '../../domain/types/world';
+import { StageConfig } from '../../domain/types/stage';
 
 // テスト用ヘルパー: 部屋を生成する
 const createRoom = (
@@ -68,11 +70,11 @@ const createStageConfig = (overrides?: Partial<StageConfig>): StageConfig => ({
 });
 
 describe('enemySpawner', () => {
-  let idGen: MockIdGenerator;
+  let idGen: SequentialIdGenerator;
   let random: MockRandomProvider;
 
   beforeEach(() => {
-    idGen = new MockIdGenerator();
+    idGen = new SequentialIdGenerator();
     random = new MockRandomProvider(0.5);
   });
 

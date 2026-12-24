@@ -1,5 +1,5 @@
 import { calculateDistances, findPath, isConnected } from '../pathfinderService';
-import { GameMap, Position, TileType } from '../../types';
+import { GameMap, Position, TileType } from '../../types/world';
 import { manhattanDistance } from '../geometryService';
 import { findPenetrationShortcuts } from './candidateDetection';
 import { MultiWallCandidate, ScoredWallCandidate } from './types';

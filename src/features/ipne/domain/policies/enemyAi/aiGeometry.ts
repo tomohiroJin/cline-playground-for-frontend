@@ -4,7 +4,8 @@
  * 座標計算（方向ステップ・距離）とプレイヤー検知・追跡継続判定を提供する。
  * 純粋関数のみ（マップ衝突や乱数には依存しない）。
  */
-import { Enemy, Position } from '../../types';
+import { Enemy } from '../../types/enemy';
+import { Position } from '../../types/world';
 import { GAME_BALANCE } from '../../config/gameBalance';
 import { manhattanDistance as getManhattanDistance } from '../../services/geometryService';
 
@@ -14,9 +15,6 @@ export const AI_CONFIG = {
   chaseTimeout: GAME_BALANCE.enemyAi.chaseTimeoutMs,
   attackCooldown: GAME_BALANCE.enemyAi.attackCooldownMs,
 } as const;
-
-// 4消費者（attackState/enemyMovement/chargeBehavior/rangedBehavior）が依存するため再公開
-export { getManhattanDistance };
 
 /**
  * 2点間の各軸の単位ステップ（-1 / 0 / +1）を返す。

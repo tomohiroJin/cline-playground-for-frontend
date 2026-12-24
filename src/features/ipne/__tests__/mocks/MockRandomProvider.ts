@@ -1,7 +1,7 @@
 /**
  * テスト用乱数プロバイダーモック
  */
-import { RandomProvider } from '../../domain/ports';
+import { RandomProvider } from '../../domain/ports/RandomProvider';
 
 export class MockRandomProvider implements RandomProvider {
   private values: number[];

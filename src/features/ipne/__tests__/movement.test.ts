@@ -12,7 +12,7 @@ import {
   getEffectiveMoveInterval,
 } from '../domain/services/movementService';
 import { createPlayer } from '../domain/entities/player';
-import { PlayerClass } from '../types';
+import { PlayerClass } from '../domain/types/player';
 
 describe('movement', () => {
   describe('DEFAULT_MOVEMENT_CONFIG', () => {

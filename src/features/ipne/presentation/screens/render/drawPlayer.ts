@@ -7,15 +7,17 @@
  * selectProgressFrameIndex による4段モーション）に変更済み。
  */
 import { SPRITE_SIZES } from '../../config';
+import { getPlayerSpriteSheet } from '../../sprites/playerSprites';
 import {
-  getPlayerSpriteSheet,
   WARRIOR_ATTACK_SPRITE_SHEETS,
-  THIEF_ATTACK_SPRITE_SHEETS,
   WARRIOR_DAMAGE_SPRITES,
-  THIEF_DAMAGE_SPRITES,
   WARRIOR_IDLE_SPRITE_SHEETS,
+} from '../../sprites/warriorSpritesV3';
+import {
+  THIEF_ATTACK_SPRITE_SHEETS,
+  THIEF_DAMAGE_SPRITES,
   THIEF_IDLE_SPRITE_SHEETS,
-} from '../../sprites';
+} from '../../sprites/thiefSpritesV3';
 import { drawPlayerAura } from '../../effects/aura';
 import { drawWeaponTrail, getWeaponTier, WeaponTier, drawShockwave } from '../../effects/weaponEffect';
 import { drawShieldGlow, drawAfterImage, drawSpinParticles, drawHealParticles } from '../../effects/stageVisual';
@@ -29,7 +31,7 @@ import {
   ATTACK_DURATION_MS,
 } from '../../sprites/motion';
 import { drawGroundShadow } from './groundShadow';
-import type { EnhanceOptions } from '../../sprites';
+import type { EnhanceOptions } from '../../sprites/spriteRenderer';
 import type { FrameContext } from './renderContext';
 
 /** プレイヤー補正：手描きの陰影を尊重し輪郭線のみ付与 */

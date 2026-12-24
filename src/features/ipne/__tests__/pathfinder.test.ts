@@ -3,7 +3,7 @@
  */
 import { describe, test, expect } from '@jest/globals';
 import { calculateDistances, placeStart, placeGoal, isConnected } from '../domain/services/pathfinderService';
-import { GameMap, TileType, Room } from '../types';
+import { GameMap, TileType, Room } from '../domain/types/world';
 import { MockRandomProvider } from './mocks/MockRandomProvider';
 
 // テスト用の簡単なマップ（5x5）

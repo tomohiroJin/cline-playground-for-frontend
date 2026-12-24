@@ -2,7 +2,8 @@
  * ゴール判定モジュール
  */
 
-import { GameMap, Player, Position, TileType } from '../types';
+import { GameMap, Position, TileType } from '../types/world';
+import { Player } from '../types/player';
 
 /**
  * 指定位置がゴールかどうかを判定

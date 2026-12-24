@@ -1,9 +1,11 @@
 /**
  * 敵管理モジュール
  */
-import { DirectionValue, Enemy, EnemyState, EnemyType, EnemyTypeValue, Item, Position } from '../types';
+import { DirectionValue, Position } from '../types/world';
+import { Enemy, EnemyState, EnemyType, EnemyTypeValue } from '../types/enemy';
+import { Item } from '../types/items';
 import { createHealthSmall, createHealthLarge, createLevelUpItem, createKeyItem } from './item';
-import { IdGenerator } from '../ports';
+import { IdGenerator } from '../ports/IdGenerator';
 import { require as requireContract } from '../contracts';
 import { GAME_BALANCE } from '../config/gameBalance';
 

@@ -7,7 +7,7 @@
 
 import { SpriteDefinition } from './spriteData';
 import { SpriteSheetDefinition } from './spriteSheet';
-import { StageNumber } from '../../types';
+import { StageNumber } from '../../domain/types/stage';
 import { applyPixelEdits, PixelEdit } from './pixelOps';
 
 // ---------------------------------------------------------------------------

@@ -1,11 +1,12 @@
 import { createEnemy } from '../../domain/entities/enemy';
 import { createPlayer } from '../../domain/entities/player';
 import { COMBAT_CONFIG } from '../../domain/services/combatService';
-import { Direction, EnemyType, GameMap, TileType } from '../../types';
+import { Direction, GameMap, TileType } from '../../domain/types/world';
+import { EnemyType } from '../../domain/types/enemy';
 import { resolvePlayerDamage } from './resolvePlayerDamage';
-import { MockIdGenerator } from '../../__tests__/mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 
 describe('resolvePlayerDamage', () => {
   const createFloorMap = (size: number): GameMap =>

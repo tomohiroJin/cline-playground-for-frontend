@@ -6,16 +6,26 @@ import {
   createMapRevealItem,
   canPickupItem,
   pickupItem,
+  createItem,
 } from '../domain/entities/item';
-import { ItemType } from '../types';
-import { aPlayer } from './builders';
-import { MockIdGenerator } from './mocks/MockIdGenerator';
+import { ItemType } from '../domain/types/items';
+import { aPlayer } from './builders/playerBuilder';
+import { SequentialIdGenerator } from '../infrastructure/id/SequentialIdGenerator';
 
 describe('item', () => {
-  let idGen: MockIdGenerator;
+  let idGen: SequentialIdGenerator;
 
   beforeEach(() => {
-    idGen = new MockIdGenerator();
+    idGen = new SequentialIdGenerator();
+  });
+
+  test('全タイプのアイテムを指定した位置に生成できること', () => {
+    for (const type of Object.values(ItemType)) {
+      const created = createItem(type, 5, 3, idGen);
+      expect(created.type).toBe(type);
+      expect(created.x).toBe(5);
+      expect(created.y).toBe(3);
+    }
   });
 
   describe('アイテム生成', () => {

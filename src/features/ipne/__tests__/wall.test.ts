@@ -13,9 +13,18 @@ import {
   revealWall,
   getWallAt,
 } from '../domain/entities/wall';
-import { WallType, WallState, Wall } from '../types';
+import { WallType, WallState, Wall } from '../domain/types/gimmicks';
 
 describe('wall', () => {
+  test('全タイプの壁を指定した位置に生成できること', () => {
+    for (const type of Object.values(WallType)) {
+      const created = createWall(type, 5, 3);
+      expect(created.type).toBe(type);
+      expect(created.x).toBe(5);
+      expect(created.y).toBe(3);
+    }
+  });
+
   describe('壁生成', () => {
     test('通常壁が正しく生成されること', () => {
       const wall = createWall(WallType.NORMAL, 5, 5);

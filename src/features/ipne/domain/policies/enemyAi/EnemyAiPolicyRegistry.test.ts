@@ -1,9 +1,10 @@
 import { createEnemy } from '../../entities/enemy';
-import { aPlayer, aMap } from '../../../__tests__/builders';
-import { EnemyType } from '../../../types';
-import { MockIdGenerator } from '../../../__tests__/mocks/MockIdGenerator';
+import { aPlayer } from '../../../__tests__/builders/playerBuilder';
+import { aMap } from '../../../__tests__/builders/mapBuilder';
+import { EnemyType } from '../../types/enemy';
+import { SequentialIdGenerator } from '../../../infrastructure/id/SequentialIdGenerator';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 import { EnemyAiPolicyRegistry } from './EnemyAiPolicyRegistry';
 import { EnemyAiPolicy } from './types';
 import { buildDefaultEnemyAiPolicyRegistry } from './policies';

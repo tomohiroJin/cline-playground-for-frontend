@@ -1,7 +1,9 @@
 /**
  * 敵配置ロジック
  */
-import { Enemy, EnemyType, EnemyTypeValue, Position, Room, StageConfig } from '../../types';
+import { Enemy, EnemyType, EnemyTypeValue } from '../../domain/types/enemy';
+import { Position, Room } from '../../domain/types/world';
+import { StageConfig } from '../../domain/types/stage';
 import {
   createBoss,
   createChargeEnemy,
@@ -11,7 +13,8 @@ import {
   createMiniBoss,
   createMegaBoss,
 } from '../../domain/entities/enemy';
-import { IdGenerator, RandomProvider } from '../../domain/ports';
+import { IdGenerator } from '../../domain/ports/IdGenerator';
+import { RandomProvider } from '../../domain/ports/RandomProvider';
 
 const SPAWN_CONFIG = {
   total: 25,

@@ -5,7 +5,7 @@
  * 成長の実感を視覚的に提供する。
  */
 
-import { PlayerClassValue, PlayerClass } from '../../types';
+import { PlayerClassValue, PlayerClass } from '../../domain/types/player';
 import { applyAlpha, CLASS_BASE_COLORS, GOLD_COLOR, WHITE_COLOR } from './colorUtils';
 
 /** オーラのティア（レベル帯に対応） */

@@ -6,13 +6,13 @@
  * - 持続時間経過後に元の状態に戻る
  */
 
-import { EnemyState, EnemyType } from '../types';
+import { EnemyState, EnemyType } from '../domain/types/enemy';
 import { createTestEnemy } from './testUtils';
 import {
   markEnemyAttacking,
   resolveEnemyAttackState,
   ENEMY_ATTACK_ANIM_DURATION,
-} from '../domain/policies/enemyAi/enemyAiFunctions';
+} from '../domain/policies/enemyAi/attackState';
 
 describe('敵攻撃アニメーション持続時間（Phase 3-2b）', () => {
   describe('markEnemyAttacking', () => {

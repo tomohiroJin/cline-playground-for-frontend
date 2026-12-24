@@ -1,6 +1,8 @@
 /** CHARGE/BOSS 型敵のAI更新 */
-import { Enemy, EnemyState, EnemyType, GameMap, Position } from '../../../types';
-import { shouldChase, shouldStopChase, getManhattanDistance } from '../aiGeometry';
+import { Enemy, EnemyState, EnemyType } from '../../../types/enemy';
+import { GameMap, Position } from '../../../types/world';
+import { shouldChase, shouldStopChase } from '../aiGeometry';
+import { manhattanDistance as getManhattanDistance } from '../../../services/geometryService';
 import { moveEnemyTowards, attemptLunge } from '../enemyMovement';
 
 export const updateChargeEnemy = (

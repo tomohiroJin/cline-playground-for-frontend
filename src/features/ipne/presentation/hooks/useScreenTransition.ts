@@ -3,8 +3,9 @@
  * ゲーム画面間の遷移ハンドラーを管理
  */
 import { useCallback } from 'react';
-import { ScreenState, ScreenStateValue, PlayerClassValue } from '../../index';
-import { StageNumber, StageRewardHistory } from '../../types';
+import { ScreenState, ScreenStateValue } from '../../domain/types/game-state';
+import { PlayerClassValue } from '../../domain/types/player';
+import { StageNumber, StageRewardHistory } from '../../domain/types/stage';
 
 interface ScreenTransitionParams {
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>;

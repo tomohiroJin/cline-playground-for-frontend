@@ -3,7 +3,7 @@
  *
  * Math.random ベースの不変プロバイダを提供する。
  */
-import { RandomProvider } from '../../ports';
+import { RandomProvider } from '../../ports/RandomProvider';
 
 /** デフォルトの乱数プロバイダー（Math.random ベース） */
 export const defaultRandom: RandomProvider = {

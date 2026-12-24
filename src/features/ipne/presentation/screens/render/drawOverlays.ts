@@ -5,17 +5,14 @@
  * ゲームオーバー暗転・ステージ開始演出・自動マップ・デバッグ情報を描画する。
  * renderGameFrame から逐語移植（ロジック・順序は元のまま）。
  */
-import {
-  EnemyType,
-  drawAutoMap,
-  drawDebugPanel,
-  drawCoordinateOverlay,
-} from '../../../index';
+import { EnemyType } from '../../../domain/types/enemy';
+import { drawAutoMap } from '../../../application/usecases/autoMapping';
+import { drawDebugPanel, drawCoordinateOverlay } from '../../../infrastructure/debug/debugService';
 import {
   shouldTriggerWarning,
   getWarningPhase,
   BOSS_WARNING_DURATION,
-} from '../../effects';
+} from '../../effects/bossEffects';
 import { isComboActive, COMBO_DISPLAY_MIN } from '../../../domain/services/comboService';
 import {
   getStageIntroPhase,

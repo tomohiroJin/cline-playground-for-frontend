@@ -4,7 +4,7 @@
  * ボス登場WARNING、HP残量オーラ、撃破演出を管理する。
  */
 
-import { Enemy, EnemyType, EnemyTypeValue } from '../../types';
+import { Enemy, EnemyType, EnemyTypeValue } from '../../domain/types/enemy';
 import { manhattanDistance } from '../../domain/services/geometryService';
 
 // ===== WARNING 演出 =====

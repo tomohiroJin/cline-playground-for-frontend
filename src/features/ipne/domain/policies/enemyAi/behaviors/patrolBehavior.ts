@@ -1,5 +1,6 @@
 /** PATROL 型敵のAI更新 */
-import { Enemy, EnemyState, GameMap, Position } from '../../../types';
+import { Enemy, EnemyState } from '../../../types/enemy';
+import { GameMap, Position } from '../../../types/world';
 import { detectPlayer, shouldStopChase } from '../aiGeometry';
 import { moveEnemyTowards, moveEnemyRandom, attemptLunge, getNextPatrolPoint } from '../enemyMovement';
 

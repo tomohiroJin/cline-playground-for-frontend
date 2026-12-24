@@ -4,7 +4,7 @@
  * プレイヤーのレベルに応じて攻撃ヒットエフェクトの規模を段階化する。
  */
 
-import { Player } from '../../types';
+import { Player } from '../../domain/types/player';
 
 /** スケーリング設定 */
 export interface HitEffectScale {

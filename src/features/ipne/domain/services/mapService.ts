@@ -3,8 +3,8 @@
  * BSPアルゴリズムによる自動生成迷路
  */
 
-import { GameMap, MazeConfig, Room, TileType } from '../types';
-import { RandomProvider } from '../ports';
+import { GameMap, MazeConfig, Room, TileType } from '../types/world';
+import { RandomProvider } from '../ports/RandomProvider';
 import { generateMaze } from './mazeGenerator';
 import { placeStart, placeGoal } from './pathfinderService';
 

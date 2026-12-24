@@ -18,7 +18,7 @@ import {
 import { resetAudioContext } from '../audioContext';
 import { resetSoundSettings } from '../soundEffect';
 import { resetBgmState } from '../bgm';
-import { DEFAULT_AUDIO_SETTINGS } from '../../types';
+import { DEFAULT_AUDIO_SETTINGS } from '../../domain/types/audio';
 import { StorageProvider } from '../../infrastructure/storage/StorageProvider';
 
 describe('audioSettings', () => {

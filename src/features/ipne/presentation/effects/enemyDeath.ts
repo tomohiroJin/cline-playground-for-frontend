@@ -5,7 +5,7 @@
  * 破片パーティクル設定を管理する。
  */
 
-import { EnemyType, EnemyTypeValue } from '../../types';
+import { EnemyType, EnemyTypeValue } from '../../domain/types/enemy';
 
 /** 撃破アニメーション全体の持続時間（ms） */
 export const ENEMY_DEATH_DURATION = 300;

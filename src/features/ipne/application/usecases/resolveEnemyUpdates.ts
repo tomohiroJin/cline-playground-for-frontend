@@ -2,7 +2,7 @@
  * 敵更新・死亡フィルタユースケース
  * 死亡アニメーション完了後の敵を除去する
  */
-import { Enemy } from '../../types';
+import { Enemy } from '../../domain/types/enemy';
 
 /** 死亡アニメーション時間（ms） */
 const DEATH_ANIMATION_DURATION = 300;

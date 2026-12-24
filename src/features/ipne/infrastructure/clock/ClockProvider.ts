@@ -2,7 +2,7 @@
  * Date.now ベースの時計プロバイダー
  * domain/ports/ClockProvider の実装
  */
-import { ClockProvider } from '../../domain/ports';
+import { ClockProvider } from '../../domain/ports/ClockProvider';
 
 export class DateClockProvider implements ClockProvider {
   now(): number {

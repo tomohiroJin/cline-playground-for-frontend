@@ -1,5 +1,5 @@
 import { createMap, createMapWithRooms, getMapWidth, getMapHeight } from '../domain/services/mapService';
-import { GameMap, TileType } from '../types';
+import { GameMap, TileType } from '../domain/types/world';
 import { MockRandomProvider } from './mocks/MockRandomProvider';
 
 describe('map', () => {

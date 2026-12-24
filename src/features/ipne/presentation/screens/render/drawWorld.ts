@@ -4,23 +4,20 @@
  * renderGameFrame からの抽出。背景・マップ・パス・罠・壁・アイテムの
  * 描画順序は移植時のまま。
  */
+import { TileType } from '../../../domain/types/world';
 import {
-  TileType,
   canSeeTrap,
   canSeeSpecialWall,
   getTrapAlpha,
   getWallAlpha,
-} from '../../../index';
+} from '../../../domain/valueObjects/playerClass';
 import { SPRITE_SIZES } from '../../config';
-import {
-  SpriteDefinition,
-  SpriteSheetDefinition,
-  GOAL_SPRITE_SHEET,
-  START_SPRITE,
-  getItemSprite,
-  getTrapSpriteSheet,
-  getWallSprite,
-} from '../../sprites';
+import { SpriteDefinition } from '../../sprites/spriteData';
+import { SpriteSheetDefinition } from '../../sprites/spriteSheet';
+import { GOAL_SPRITE_SHEET, START_SPRITE } from '../../sprites/tileSprites';
+import { getItemSprite } from '../../sprites/itemSprites';
+import { getTrapSpriteSheet } from '../../sprites/trapSprites';
+import { getWallSprite } from '../../sprites/wallSprites';
 import { selectTileVariantIndex } from '../../sprites/tileVariation';
 import type { FrameContext } from './renderContext';
 

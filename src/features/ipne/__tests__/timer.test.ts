@@ -13,7 +13,7 @@ import {
   isTimerRunning,
   isTimerPaused,
 } from '../application/services/timerService';
-import { TimerState } from '../types';
+import { TimerState } from '../domain/types/feedback';
 
 describe('timer', () => {
   describe('createTimer', () => {

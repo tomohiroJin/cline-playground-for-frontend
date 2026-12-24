@@ -56,13 +56,15 @@ const mockCanvasContext = {
 HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue(mockCanvasContext);
 
 // SpriteRenderer のモック
-jest.mock('../sprites', () => ({
+jest.mock('../sprites/spriteRenderer', () => ({
   SpriteRenderer: class {
     drawSprite = jest.fn();
     drawAnimatedSprite = jest.fn();
     drawSpriteWithAlpha = jest.fn();
     clearCache = jest.fn();
   },
+}));
+jest.mock('../sprites/tileSprites', () => ({
   FLOOR_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
   WALL_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
   getStageFloorSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
@@ -70,18 +72,22 @@ jest.mock('../sprites', () => ({
   getStageWallSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
   GOAL_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 500 },
   START_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
+}));
+jest.mock('../sprites/playerSprites', () => ({
   getPlayerSpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
-  getEnemySpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
-  getItemSprite: jest.fn(() => ({ width: 16, height: 16, palette: [], pixels: [] })),
-  getTrapSpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
-  getWallSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
-  ATTACK_SLASH_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },
+}));
+jest.mock('../sprites/warriorSpritesV3', () => ({
   WARRIOR_ATTACK_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
-  THIEF_ATTACK_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
   WARRIOR_DAMAGE_SPRITES: new Proxy({}, { get: () => ({ width: 32, height: 32, palette: [], pixels: [] }) }),
-  THIEF_DAMAGE_SPRITES: new Proxy({}, { get: () => ({ width: 32, height: 32, palette: [], pixels: [] }) }),
   WARRIOR_IDLE_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
+}));
+jest.mock('../sprites/thiefSpritesV3', () => ({
+  THIEF_ATTACK_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
+  THIEF_DAMAGE_SPRITES: new Proxy({}, { get: () => ({ width: 32, height: 32, palette: [], pixels: [] }) }),
   THIEF_IDLE_SPRITE_SHEETS: new Proxy({}, { get: () => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 }) }),
+}));
+jest.mock('../sprites/enemySprites', () => ({
+  getEnemySpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
   PATROL_ATTACK_FRAME: null,
   CHARGE_RUSH_FRAME: null,
   RANGED_CAST_FRAME: null,
@@ -92,6 +98,18 @@ jest.mock('../sprites', () => ({
   MINI_BOSS_DAMAGE_FRAME: null,
   MEGA_BOSS_ATTACK_FRAME: null,
   MEGA_BOSS_DAMAGE_FRAME: null,
+}));
+jest.mock('../sprites/itemSprites', () => ({
+  getItemSprite: jest.fn(() => ({ width: 16, height: 16, palette: [], pixels: [] })),
+}));
+jest.mock('../sprites/trapSprites', () => ({
+  getTrapSpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
+}));
+jest.mock('../sprites/wallSprites', () => ({
+  getWallSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
+}));
+jest.mock('../sprites/effectSprites', () => ({
+  ATTACK_SLASH_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },
   ENEMY_MELEE_SLASH_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },
   ENEMY_RANGED_SHOT_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },
 }));
@@ -101,15 +119,21 @@ jest.mock('../../assets/images/ipne_class_warrior.webp', () => 'warrior.webp');
 jest.mock('../../assets/images/ipne_class_thief.webp', () => 'thief.webp');
 
 import { GameScreen } from './Game';
-import { PlayerClass, ExplorationState, TimerState } from '../../types';
-import type { AutoMapState, Enemy, Item, Trap, Wall, Position, GameTimer } from '../../types';
+import { PlayerClass } from '../../domain/types/player';
+import { ExplorationState } from '../../domain/types/world';
+import { TimerState } from '../../domain/types/feedback';
+import type { AutoMapState, Position } from '../../domain/types/world';
+import type { Enemy } from '../../domain/types/enemy';
+import type { Item } from '../../domain/types/items';
+import type { Trap, Wall } from '../../domain/types/gimmicks';
+import type { GameTimer } from '../../domain/types/feedback';
 import { createPlayer } from '../../domain/entities/player';
 import { createTestMap } from '../../__tests__/testUtils';
 import { createEnemy } from '../../domain/entities/enemy';
 import { createItem } from '../../domain/entities/item';
-import { MockIdGenerator } from '../../__tests__/mocks/MockIdGenerator';
+import { SequentialIdGenerator } from '../../infrastructure/id/SequentialIdGenerator';
 
-const idGen = new MockIdGenerator();
+const idGen = new SequentialIdGenerator();
 
 /** テスト用の AutoMapState を生成する */
 const createTestMapState = (width: number, height: number): AutoMapState => ({

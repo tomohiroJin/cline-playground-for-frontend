@@ -4,17 +4,15 @@
  * ゲームクリア記録の保存・読み込み・ベスト記録管理を担当
  */
 
-import { GameRecord, BestRecords, PlayerClass, PlayerClassValue, RatingValue } from '../../types';
+import { GameRecord, BestRecords, RatingValue } from '../../domain/types/game-state';
+import { PlayerClass, PlayerClassValue } from '../../domain/types/player';
 import {
   StorageProvider,
   createBrowserStorageProvider,
   NOOP_STORAGE_PROVIDER,
 } from './StorageProvider';
-import { ClockProvider } from '../../domain/ports';
+import { ClockProvider } from '../../domain/ports/ClockProvider';
 import { DateClockProvider } from '../clock/ClockProvider';
-
-// 型の再エクスポート
-export type { BestRecords, GameRecord } from '../../types';
 
 /** ローカルストレージのキー */
 export const STORAGE_KEYS = {

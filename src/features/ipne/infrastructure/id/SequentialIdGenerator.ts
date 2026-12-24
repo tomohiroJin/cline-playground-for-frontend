@@ -2,7 +2,7 @@
  * 連番ID生成器
  * domain/ports/IdGenerator の実装
  */
-import { IdGenerator } from '../../domain/ports';
+import { IdGenerator } from '../../domain/ports/IdGenerator';
 
 export class SequentialIdGenerator implements IdGenerator {
   private counters: Record<string, number> = {};

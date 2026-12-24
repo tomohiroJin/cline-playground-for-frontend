@@ -1,6 +1,6 @@
 import { EffectManager, resetEffectIdCounter } from './effectManager';
 import { EffectType, EffectTypeValue } from './effectTypes';
-import { EnemyType } from '../../types';
+import { EnemyType } from '../../domain/types/enemy';
 
 describe('EffectManager', () => {
   let manager: EffectManager;

@@ -3,23 +3,17 @@
  * 200msごとに敵AI・接触・アイテム取得を更新する
  */
 import { useEffect, useMemo } from 'react';
-import {
-  Player,
-  Enemy,
-  Item,
-  Trap,
-  Wall,
-  GameMap,
-  ScreenState,
-  ScreenStateValue,
-  AutoMapState,
-  CombatState,
-  MAX_LEVEL,
-} from '../../index';
-import { tickGameState } from '../../application';
+import { Player } from '../../domain/types/player';
+import { Enemy } from '../../domain/types/enemy';
+import { Item } from '../../domain/types/items';
+import { Trap, Wall } from '../../domain/types/gimmicks';
+import { GameMap, AutoMapState } from '../../domain/types/world';
+import { ScreenState, ScreenStateValue, CombatState } from '../../domain/types/game-state';
+import { MAX_LEVEL } from '../../domain/services/progressionService';
+import { tickGameState } from '../../application/engine/tickGameState';
 import { MathRandomProvider } from '../../infrastructure/random/RandomProvider';
-import { FloatingTextManager } from '../effects';
-import type { EffectEvent } from '../screens/Game';
+import { FloatingTextManager } from '../effects/floatingText';
+import type { EffectEvent } from '../screens/GameModals';
 import { useEffectDispatcher } from './useEffectDispatcher';
 
 /** ゲームループで使用するRef群 */

@@ -4,7 +4,7 @@
  * selectEnemyAttackFrame は進行度（0〜1）を受け取り、
  * 前 ENEMY_WINDUP_RATIO（40%）は溜めフレーム、残り60%は攻撃フレームを返す純粋関数。
  */
-import { EnemyType } from '../../../index';
+import { EnemyType } from '../../../domain/types/enemy';
 import {
   PATROL_ATTACK_FRAME,
   CHARGE_RUSH_FRAME,
@@ -20,7 +20,7 @@ import {
   BOSS_WINDUP_FRAME,
   MINI_BOSS_WINDUP_FRAME,
   MEGA_BOSS_WINDUP_FRAME,
-} from '../../sprites';
+} from '../../sprites/enemySprites';
 import { ENEMY_WINDUP_RATIO, selectEnemyAttackFrame } from './drawEnemies';
 
 describe('ENEMY_WINDUP_RATIO', () => {

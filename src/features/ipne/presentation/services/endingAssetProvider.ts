@@ -2,7 +2,7 @@
  * エンディングアセットプロバイダー
  * domain層から分離したアセット参照を管理する
  */
-import { Rating, RatingValue } from '../../types';
+import { Rating, RatingValue } from '../../domain/types/game-state';
 
 // エンディング画像をimportで読み込み（Webpackでバンドルされる）
 import endingImageS from '../../assets/images/ipne_ending_s.webp';

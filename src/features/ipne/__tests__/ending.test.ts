@@ -13,7 +13,7 @@ import {
   getEndingImage,
   getGameOverImage,
 } from '../presentation/services/endingAssetProvider';
-import { Rating } from '../types';
+import { Rating } from '../domain/types/game-state';
 
 describe('ending', () => {
   describe('RATING_THRESHOLDS', () => {
