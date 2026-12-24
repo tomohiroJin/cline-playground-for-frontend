@@ -3,7 +3,7 @@
 import React from 'react';
 import type { GameState } from '../../domain/types';
 import { CONFIG } from '../../domain/constants';
-import { Block } from '../../domain/block';
+import { blockDomain } from '../../domain/block';
 import { CellComponent } from './CellView';
 import { BulletView } from './BulletView';
 import { PlayerShip } from './PlayerShip';
@@ -23,17 +23,17 @@ interface GameBoardProps {
 export const GameBoard: React.FC<GameBoardProps> = ({
   state,
   playerX,
-  cellSize: SZ,
+  cellSize,
   explosions,
   laserX,
   showBlast,
 }) => {
-  const { width: W, height: H } = CONFIG.grid;
+  const { width, height } = CONFIG.grid;
 
   return (
     <GameArea
-      $width={W * SZ}
-      $height={H * SZ}
+      $width={width * cellSize}
+      $height={height * cellSize}
       role="region"
       aria-label="シューティングパズルゲーム画面"
       tabIndex={0}
@@ -41,12 +41,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       {state.grid.map((row, y) =>
         row.map(
           (color, x) =>
-            color && <CellComponent key={`g${x}${y}`} x={x} y={y} color={color} size={SZ} />
+            color && <CellComponent key={`g${x}${y}`} x={x} y={y} color={color} size={cellSize} />
         )
       )}
 
       {state.blocks.map(block =>
-        Block.getCells(block).map(
+        blockDomain.getCells(block).map(
           (cell, i) =>
             cell.y >= 0 && (
               <CellComponent
@@ -54,7 +54,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 x={cell.x}
                 y={cell.y}
                 color={block.color}
-                size={SZ}
+                size={cellSize}
                 power={i === 0 ? block.power : null}
               />
             )
@@ -62,16 +62,16 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       )}
 
       {state.bullets.map(b => (
-        <BulletView key={b.id} bullet={b} size={SZ} />
+        <BulletView key={b.id} bullet={b} size={cellSize} />
       ))}
       {explosions.map(e => (
-        <ExplosionEffectComponent key={e.id} x={e.x} y={e.y} size={SZ} />
+        <ExplosionEffectComponent key={e.id} x={e.x} y={e.y} size={cellSize} />
       ))}
-      {laserX !== null && <LaserEffectComponent x={laserX} size={SZ} height={H} />}
+      {laserX !== null && <LaserEffectComponent x={laserX} size={cellSize} height={height} />}
       <BlastEffectComponent visible={showBlast} />
-      <PlayerShip x={playerX} y={state.playerY} size={SZ} />
+      <PlayerShip x={playerX} y={state.playerY} size={cellSize} />
 
-      <DangerLine $top={SZ * CONFIG.dangerLine} />
+      <DangerLine $top={cellSize * CONFIG.dangerLine} />
     </GameArea>
   );
 };

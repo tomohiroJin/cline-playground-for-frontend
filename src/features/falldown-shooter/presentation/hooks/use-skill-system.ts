@@ -4,8 +4,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import type { SkillType } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../../domain/constants';
-import { Audio } from '../../infrastructure/audio';
-import { GameLogic } from '../../domain/game-logic';
+import { gameAudio } from '../../infrastructure/audio';
+import { gameLogic } from '../../domain/game-logic';
 import { useSafeTimeout } from './use-safe-timeout';
 
 export interface UseSkillSystemParams {
@@ -50,7 +50,7 @@ export const useSkillSystem = ({
       const chargeGain = (scoreDiff / CONFIG.skill.chargeRate) * 100 * skillChargeMultiplier;
       setSkillCharge(c => {
         const newCharge = Math.min(CONFIG.skill.maxCharge, c + chargeGain);
-        if (c < 100 && newCharge >= 100 && soundEnabled) Audio.charge();
+        if (c < 100 && newCharge >= 100 && soundEnabled) gameAudio.charge();
         return newCharge;
       });
     }
@@ -61,7 +61,7 @@ export const useSkillSystem = ({
     (skillType: SkillType) => {
       if (skillCharge < CONFIG.skill.maxCharge) return;
 
-      if (soundEnabled) Audio.skill();
+      if (soundEnabled) gameAudio.skill();
       setSkillCharge(0);
 
       const st = gameState.stateRef.current;
@@ -70,7 +70,7 @@ export const useSkillSystem = ({
         case 'laser': {
           setLaserX(playerX);
           setSafeTimeout(() => setLaserX(null), 300);
-          const result = GameLogic.applyLaserColumn(playerX, st.blocks, st.grid);
+          const result = gameLogic.applyLaserColumn(playerX, st.blocks, st.grid);
           gameState.updateState({
             blocks: result.blocks,
             grid: result.grid,
@@ -82,7 +82,7 @@ export const useSkillSystem = ({
           setShowBlast(true);
           setSafeTimeout(() => setShowBlast(false), 400);
           if (onBlast) onBlast();
-          const result = GameLogic.applyBlastAll(st.blocks);
+          const result = gameLogic.applyBlastAll(st.blocks);
           gameState.updateState({
             blocks: result.blocks,
             score: st.score + result.score,
@@ -90,9 +90,9 @@ export const useSkillSystem = ({
           break;
         }
         case 'clear': {
-          const result = GameLogic.applyClearBottom(st.grid);
+          const result = gameLogic.applyClearBottom(st.grid);
           if (result.cleared) {
-            const newPlayerY = GameLogic.calculatePlayerY(result.grid);
+            const newPlayerY = gameLogic.calculatePlayerY(result.grid);
             gameState.updateState({
               grid: result.grid,
               score: st.score + result.score,

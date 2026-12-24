@@ -1,8 +1,8 @@
-// 落ち物シューティング Audio システム（IIFE シングルトン）
+// 落ち物シューティング 効果音（IIFE シングルトン）
 
 import type { OscillatorType } from '../domain/types';
 
-export const Audio = (() => {
+export const gameAudio = (() => {
   let ctx: AudioContext | null = null;
   let warned = false;
 

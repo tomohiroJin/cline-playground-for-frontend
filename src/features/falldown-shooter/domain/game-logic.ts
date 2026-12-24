@@ -3,12 +3,12 @@
 import type { BlockData, BulletData, BulletProcessResult, PowerType } from './types';
 import { CONFIG } from './constants';
 import { calcTiming } from './utils';
-import { Grid } from './grid';
-import { Block } from './block';
-import { Bullet } from './bullet';
-import { Collision } from './collision';
+import { gridDomain } from './grid';
+import { blockDomain } from './block';
+import { bulletDomain } from './bullet';
+import { collisionDomain } from './collision';
 
-export const GameLogic = {
+export const gameLogic = {
   processBullets: (
     bullets: BulletData[],
     blocks: BlockData[],
@@ -20,17 +20,17 @@ export const GameLogic = {
     const result: BulletProcessResult = {
       bullets: [],
       blocks: [...blocks],
-      grid: Grid.clone(grid),
+      grid: gridDomain.clone(grid),
       score: 0,
       hitCount: 0,
       pendingBombs: [],
     };
 
     bullets.forEach(bullet => {
-      const moved = Bullet.move(bullet);
-      if (!Bullet.isValid(moved, width, height)) return;
+      const moved = bulletDomain.move(bullet);
+      if (!bulletDomain.isValid(moved, width, height)) return;
 
-      const map = Collision.buildMap(result.blocks, result.grid);
+      const map = collisionDomain.buildMap(result.blocks, result.grid);
       const positions = [`${bullet.x},${bullet.y}`, `${moved.x},${moved.y}`];
       let hit = false;
 
@@ -53,7 +53,7 @@ export const GameLogic = {
         if (target.type === 'block' && target.blockId) {
           const idx = result.blocks.findIndex(b => b.id === target.blockId);
           if (idx >= 0) {
-            const cells = Block.toSingleCells(result.blocks[idx]).filter(
+            const cells = blockDomain.toSingleCells(result.blocks[idx]).filter(
               c => !(c.x === target.x && c.y === target.y)
             );
             result.blocks.splice(idx, 1, ...cells);
@@ -80,9 +80,9 @@ export const GameLogic = {
     width: number,
     height: number
   ) => {
-    const area = Collision.getArea3x3(cx, cy, width, height);
+    const area = collisionDomain.getArea3x3(cx, cy, width, height);
     const newBlocks = [...blocks];
-    const newGrid = Grid.clone(grid);
+    const newGrid = gridDomain.clone(grid);
     let score = 0;
 
     area.forEach(({ x, y }) => {
@@ -93,8 +93,8 @@ export const GameLogic = {
 
       for (let i = newBlocks.length - 1; i >= 0; i--) {
         const block = newBlocks[i];
-        if (Block.getCells(block).some(c => c.x === x && c.y === y)) {
-          const remaining = Block.toSingleCells(block).filter(c => !(c.x === x && c.y === y));
+        if (blockDomain.getCells(block).some(c => c.x === x && c.y === y)) {
+          const remaining = blockDomain.toSingleCells(block).filter(c => !(c.x === x && c.y === y));
           newBlocks.splice(i, 1, ...remaining);
           score += CONFIG.score.block;
         }
@@ -105,16 +105,16 @@ export const GameLogic = {
   },
 
   applyLaserColumn: (colX: number, blocks: BlockData[], grid: (string | null)[][]) => {
-    const { grid: clearedGrid, score: gridScore } = Grid.clearColumn(grid, colX);
+    const { grid: clearedGrid, score: gridScore } = gridDomain.clearColumn(grid, colX);
     const newBlocks = [...blocks];
     let score = gridScore;
 
     for (let i = newBlocks.length - 1; i >= 0; i--) {
       const block = newBlocks[i];
-      const hitCells = Block.getCells(block).filter(c => c.x === colX);
+      const hitCells = blockDomain.getCells(block).filter(c => c.x === colX);
 
       if (hitCells.length > 0) {
-        const remaining = Block.toSingleCells(block).filter(c => c.x !== colX);
+        const remaining = blockDomain.toSingleCells(block).filter(c => c.x !== colX);
         newBlocks.splice(i, 1, ...remaining);
         score += hitCells.length * CONFIG.score.block;
       }
@@ -125,7 +125,7 @@ export const GameLogic = {
 
   applyBlastAll: (blocks: BlockData[]) => ({
     blocks: [] as BlockData[],
-    score: blocks.reduce((s, b) => s + Block.getCells(b).length * CONFIG.score.block, 0),
+    score: blocks.reduce((s, b) => s + blockDomain.getCells(b).length * CONFIG.score.block, 0),
   }),
 
   applyClearBottom: (grid: (string | null)[][]) => {
@@ -134,7 +134,7 @@ export const GameLogic = {
       return { grid, score: 0, cleared: false };
     }
     const score = grid[bottomRow].filter(c => c !== null).length * CONFIG.score.block;
-    return { grid: Grid.clearRow(grid, bottomRow), score, cleared: true };
+    return { grid: gridDomain.clearRow(grid, bottomRow), score, cleared: true };
   },
 
   processBlockFalling: (blocks: BlockData[], grid: (string | null)[][], height: number) => {
@@ -144,7 +144,7 @@ export const GameLogic = {
 
     sorted.forEach(block => {
       const nextY = block.y + 1;
-      const canMove = Block.canMoveTo(block, nextY, grid, height, [...landing, ...falling]);
+      const canMove = blockDomain.canMoveTo(block, nextY, grid, height, [...landing, ...falling]);
 
       if (canMove) {
         falling.push({ ...block, y: nextY });
@@ -157,7 +157,7 @@ export const GameLogic = {
   },
 
   calculatePlayerY: (grid: (string | null)[][]): number =>
-    Math.max(CONFIG.dangerLine, Grid.findHighestRow(grid) - 1),
+    Math.max(CONFIG.dangerLine, gridDomain.findHighestRow(grid) - 1),
 
   isGameOver: (grid: (string | null)[][]): boolean => {
     for (let y = 0; y <= CONFIG.dangerLine; y++) {
@@ -168,7 +168,7 @@ export const GameLogic = {
 
   canSpawnBlock: (existingBlocks: BlockData[]): boolean => {
     const blocksNearTop = existingBlocks.filter(block => {
-      const cells = Block.getCells(block);
+      const cells = blockDomain.getCells(block);
       return cells.some(cell => cell.y < 2);
     });
     return blocksNearTop.length < 3;

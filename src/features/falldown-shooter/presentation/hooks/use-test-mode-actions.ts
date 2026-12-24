@@ -26,13 +26,13 @@ export const useTestModeActions = ({
   const handleFillRows = useCallback((rows: number) => {
     const grid = gameState.stateRef.current.grid;
     const newGrid = grid.map(row => [...row]);
-    const { width: W, height: H } = CONFIG.grid;
+    const { width, height } = CONFIG.grid;
     // プレイヤー行の1つ上から指定行数分を埋める（プレイヤーXの列だけ空ける）
-    const playerRow = H - 1;
+    const playerRow = height - 1;
     for (let r = 0; r < rows; r++) {
       const targetRow = playerRow - 1 - r;
       if (targetRow >= 0) {
-        for (let x = 0; x < W; x++) {
+        for (let x = 0; x < width; x++) {
           newGrid[targetRow][x] = x === playerX ? null : TEST_MODE_FILL_COLOR;
         }
       }
@@ -41,8 +41,8 @@ export const useTestModeActions = ({
   }, [gameState, playerX]);
 
   const handleClearGrid = useCallback(() => {
-    const { width: W, height: H } = CONFIG.grid;
-    const emptyGrid = Array.from({ length: H }, () => Array(W).fill(null) as (string | null)[]);
+    const { width, height } = CONFIG.grid;
+    const emptyGrid = Array.from({ length: height }, () => Array(width).fill(null) as (string | null)[]);
     gameState.updateState({ grid: emptyGrid, blocks: [] });
   }, [gameState]);
 

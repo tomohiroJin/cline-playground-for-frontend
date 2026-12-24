@@ -3,9 +3,9 @@
 import type { BlockData, Cell, PowerType } from './types';
 import { CONFIG, BLOCK_SHAPES, BLOCK_COLORS, POWER_TYPES } from './constants';
 import { uid, pick } from './utils';
-import { Grid } from './grid';
+import { gridDomain } from './grid';
 
-export const Block = {
+export const blockDomain = {
   getCells: (block: BlockData): Cell[] => {
     const cells: Cell[] = [];
     block.shape.forEach((row, dy) =>
@@ -29,7 +29,7 @@ export const Block = {
   },
 
   toSingleCells: (block: BlockData): BlockData[] =>
-    Block.getCells(block).map((cell, i) => ({
+    blockDomain.getCells(block).map((cell, i) => ({
       id: uid(),
       x: cell.x,
       y: cell.y,
@@ -47,7 +47,7 @@ export const Block = {
 
     const occupiedCells = new Set<string>();
     existingBlocks.forEach(existing => {
-      Block.getFutureCells(existing, CONFIG.spawn.safeZone).forEach(cell => {
+      blockDomain.getFutureCells(existing, CONFIG.spawn.safeZone).forEach(cell => {
         occupiedCells.add(`${cell.x},${cell.y}`);
       });
     });
@@ -71,7 +71,7 @@ export const Block = {
           power,
         };
 
-        const newBlockFutureCells = Block.getFutureCells(block, CONFIG.spawn.safeZone);
+        const newBlockFutureCells = blockDomain.getFutureCells(block, CONFIG.spawn.safeZone);
         const hasOverlap = newBlockFutureCells.some(cell =>
           occupiedCells.has(`${cell.x},${cell.y}`)
         );
@@ -114,18 +114,18 @@ export const Block = {
     height: number,
     others: BlockData[]
   ): boolean =>
-    Block.getCells({ ...block, y: targetY }).every(
+    blockDomain.getCells({ ...block, y: targetY }).every(
       ({ x, y }) =>
         y < height &&
         !(y >= 0 && grid[y]?.[x]) &&
-        !others.some(o => o.id !== block.id && Block.getCells(o).some(c => c.x === x && c.y === y))
+        !others.some(o => o.id !== block.id && blockDomain.getCells(o).some(c => c.x === x && c.y === y))
     ),
 
   placeOnGrid: (blocks: BlockData[], grid: (string | null)[][]): (string | null)[][] =>
     blocks.reduce((g, block) => {
       let newGrid = g;
-      Block.getCells(block).forEach(({ x, y }) => {
-        newGrid = Grid.setCell(newGrid, x, y, block.color);
+      blockDomain.getCells(block).forEach(({ x, y }) => {
+        newGrid = gridDomain.setCell(newGrid, x, y, block.color);
       });
       return newGrid;
     }, grid),

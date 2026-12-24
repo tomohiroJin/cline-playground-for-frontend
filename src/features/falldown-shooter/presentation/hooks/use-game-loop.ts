@@ -5,11 +5,11 @@ import type { Difficulty, GameStatus, PowerType } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG, SIMULTANEOUS_LINE_BONUS } from '../../domain/constants';
 import { DIFFICULTIES } from '../../domain/difficulty';
-import { Audio } from '../../infrastructure/audio';
-import { Block } from '../../domain/block';
-import { Grid } from '../../domain/grid';
-import { GameLogic } from '../../domain/game-logic';
-import { Stage } from '../../domain/stage';
+import { gameAudio } from '../../infrastructure/audio';
+import { blockDomain } from '../../domain/block';
+import { gridDomain } from '../../domain/grid';
+import { gameLogic } from '../../domain/game-logic';
+import { stageDomain } from '../../domain/stage';
 import { useInterval } from './use-interval';
 import { saveScore } from '../../../../shared/storage/score-storage';
 
@@ -56,12 +56,12 @@ export const useGameLoop = ({
     () => {
       const state = gameState.stateRef.current;
       const now = Date.now();
-      const spawnInterval = GameLogic.getSpawnInterval(state.time, state.stage, spawnMultiplier);
+      const spawnInterval = gameLogic.getSpawnInterval(state.time, state.stage, spawnMultiplier);
 
       if (now - spawnTimeRef.current > spawnInterval) {
-        if (GameLogic.canSpawnBlock(state.blocks)) {
+        if (gameLogic.canSpawnBlock(state.blocks)) {
           gameState.updateState({
-            blocks: [...state.blocks, Block.create(W, state.blocks, powerUpChance)],
+            blocks: [...state.blocks, blockDomain.create(W, state.blocks, powerUpChance)],
           });
           spawnTimeRef.current = now;
         }
@@ -77,7 +77,7 @@ export const useGameLoop = ({
       const state = gameState.stateRef.current;
       if (!state.bullets.length) return;
 
-      const result = GameLogic.processBullets(
+      const result = gameLogic.processBullets(
         state.bullets,
         state.blocks,
         state.grid,
@@ -86,7 +86,7 @@ export const useGameLoop = ({
         handlePowerUp
       );
 
-      if (result.hitCount > 0 && soundEnabled) Audio.hit();
+      if (result.hitCount > 0 && soundEnabled) gameAudio.hit();
 
       gameState.updateState({
         bullets: result.bullets,
@@ -107,25 +107,25 @@ export const useGameLoop = ({
       const state = gameState.stateRef.current;
       if (!state.blocks.length) return;
 
-      const { falling, landing } = GameLogic.processBlockFalling(state.blocks, state.grid, H);
+      const { falling, landing } = gameLogic.processBlockFalling(state.blocks, state.grid, H);
 
       if (!landing.length) {
         gameState.updateState({ blocks: falling });
         return;
       }
 
-      if (soundEnabled) Audio.land();
+      if (soundEnabled) gameAudio.land();
 
-      const gridWithLanded = Block.placeOnGrid(landing, state.grid);
-      const { grid: clearedGrid, cleared } = Grid.clearFullLines(gridWithLanded);
+      const gridWithLanded = blockDomain.placeOnGrid(landing, state.grid);
+      const { grid: clearedGrid, cleared } = gridDomain.clearFullLines(gridWithLanded);
 
       if (cleared > 0) {
-        if (soundEnabled) Audio.line();
+        if (soundEnabled) gameAudio.line();
         if (onLineClear) onLineClear(cleared);
       }
 
       const newLines = state.lines + cleared;
-      const newPlayerY = GameLogic.calculatePlayerY(clearedGrid);
+      const newPlayerY = gameLogic.calculatePlayerY(clearedGrid);
       const simultaneousBonus = SIMULTANEOUS_LINE_BONUS[cleared] ?? 1.0;
       const lineScore = Math.round(cleared * CONFIG.score.line * simultaneousBonus * state.stage * scoreMultiplier * comboMult);
       const finalScore = state.score + lineScore;
@@ -142,19 +142,19 @@ export const useGameLoop = ({
         saveScore('falling-shooter', finalScore, difficulty)
           .then(() => loadHighScore())
           .catch(err => console.error(err));
-        setStatus(Stage.isFinal(state.stage) ? 'ending' : 'clear');
+        setStatus(stageDomain.isFinal(state.stage) ? 'ending' : 'clear');
         return;
       }
 
-      if (GameLogic.isGameOver(clearedGrid)) {
-        if (soundEnabled) Audio.over();
+      if (gameLogic.isGameOver(clearedGrid)) {
+        if (soundEnabled) gameAudio.over();
         saveScore('falling-shooter', finalScore, difficulty)
           .then(() => loadHighScore())
           .catch(err => console.error(err));
         setStatus('over');
       }
     },
-    GameLogic.getFallSpeed(
+    gameLogic.getFallSpeed(
       gameState.stateRef.current.time,
       gameState.stateRef.current.stage,
       powers.slow,

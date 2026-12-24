@@ -1,4 +1,4 @@
-// Audio モジュールのテスト
+// 効果音モジュールのテスト
 
 /** OscillatorNode のモック型 */
 interface MockOscillatorNode {
@@ -28,7 +28,7 @@ interface MockAudioContext {
   resume: jest.Mock;
 }
 
-describe('Audio', () => {
+describe('gameAudio', () => {
   let mockOscillator: MockOscillatorNode;
   let mockGain: MockGainNode;
   let mockAudioContext: MockAudioContext;
@@ -74,10 +74,10 @@ describe('Audio', () => {
 
   test('shoot が音を再生すること', async () => {
     // Arrange
-    const { Audio } = await import('./audio');
+    const { gameAudio } = await import('./audio');
 
     // Act
-    Audio.shoot();
+    gameAudio.shoot();
 
     // Assert
     expect(mockAudioContext.createOscillator).toHaveBeenCalled();
@@ -86,10 +86,10 @@ describe('Audio', () => {
 
   test('hit が音を再生すること', async () => {
     // Arrange
-    const { Audio } = await import('./audio');
+    const { gameAudio } = await import('./audio');
 
     // Act
-    Audio.hit();
+    gameAudio.hit();
 
     // Assert
     expect(mockOscillator.start).toHaveBeenCalled();
@@ -97,10 +97,10 @@ describe('Audio', () => {
 
   test('land が音を再生すること', async () => {
     // Arrange
-    const { Audio } = await import('./audio');
+    const { gameAudio } = await import('./audio');
 
     // Act
-    Audio.land();
+    gameAudio.land();
 
     // Assert
     expect(mockOscillator.start).toHaveBeenCalled();
@@ -108,10 +108,10 @@ describe('Audio', () => {
 
   test('bomb が音を再生すること', async () => {
     // Arrange
-    const { Audio } = await import('./audio');
+    const { gameAudio } = await import('./audio');
 
     // Act
-    Audio.bomb();
+    gameAudio.bomb();
 
     // Assert
     expect(mockOscillator.start).toHaveBeenCalled();
@@ -132,8 +132,8 @@ describe('Audio', () => {
     delete win.webkitAudioContext;
 
     // Act
-    const { Audio } = await import('./audio');
-    Audio.shoot();
+    const { gameAudio } = await import('./audio');
+    gameAudio.shoot();
 
     // Assert
     expect(consoleSpy).toHaveBeenCalledWith(
@@ -148,8 +148,8 @@ describe('Audio', () => {
     mockAudioContext.state = 'suspended';
 
     // Act
-    const { Audio } = await import('./audio');
-    Audio.shoot();
+    const { gameAudio } = await import('./audio');
+    gameAudio.shoot();
 
     // Assert
     expect(mockAudioContext.resume).toHaveBeenCalled();

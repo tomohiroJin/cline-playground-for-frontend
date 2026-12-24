@@ -2,11 +2,11 @@
 
 import type { GameState } from './types';
 import { CONFIG } from './constants';
-import { Grid } from './grid';
+import { gridDomain } from './grid';
 
-export const Stage = {
+export const stageDomain = {
   create: (num: number, score: number, width: number, height: number): GameState => ({
-    grid: Grid.create(width, height),
+    grid: gridDomain.create(width, height),
     blocks: [],
     bullets: [],
     score,

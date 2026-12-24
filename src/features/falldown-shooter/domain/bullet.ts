@@ -3,7 +3,7 @@
 import type { BulletData } from './types';
 import { uid } from './utils';
 
-export const Bullet = {
+export const bulletDomain = {
   create: (
     x: number,
     y: number,
@@ -13,21 +13,21 @@ export const Bullet = {
   ): BulletData => ({ id: uid(), x, y, dx, dy, pierce }),
 
   createSpread: (x: number, y: number, pierce: boolean): BulletData[] => [
-    Bullet.create(x, y, 0, -1, pierce),
-    Bullet.create(x, y, -1, -1, pierce),
-    Bullet.create(x, y, 1, -1, pierce),
+    bulletDomain.create(x, y, 0, -1, pierce),
+    bulletDomain.create(x, y, -1, -1, pierce),
+    bulletDomain.create(x, y, 1, -1, pierce),
   ],
 
   createWithDownshot: (x: number, y: number, pierce: boolean): BulletData[] => [
-    Bullet.create(x, y, 0, -1, pierce),
-    Bullet.create(x, y + 1, 0, 1, pierce),
+    bulletDomain.create(x, y, 0, -1, pierce),
+    bulletDomain.create(x, y + 1, 0, 1, pierce),
   ],
 
   createSpreadWithDownshot: (x: number, y: number, pierce: boolean): BulletData[] => [
-    Bullet.create(x, y, 0, -1, pierce),
-    Bullet.create(x, y, -1, -1, pierce),
-    Bullet.create(x, y, 1, -1, pierce),
-    Bullet.create(x, y + 1, 0, 1, pierce),
+    bulletDomain.create(x, y, 0, -1, pierce),
+    bulletDomain.create(x, y, -1, -1, pierce),
+    bulletDomain.create(x, y, 1, -1, pierce),
+    bulletDomain.create(x, y + 1, 0, 1, pierce),
   ],
 
   move: (bullet: BulletData): BulletData => ({

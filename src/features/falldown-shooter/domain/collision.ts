@@ -1,9 +1,9 @@
 // 落ち物シューティング 衝突判定モジュール
 
 import type { BlockData, Cell, CollisionTarget } from './types';
-import { Block } from './block';
+import { blockDomain } from './block';
 
-export const Collision = {
+export const collisionDomain = {
   buildMap: (blocks: BlockData[], grid: (string | null)[][]): Map<string, CollisionTarget> => {
     const map = new Map<string, CollisionTarget>();
 
@@ -14,7 +14,7 @@ export const Collision = {
     );
 
     blocks.forEach(block =>
-      Block.getCells(block).forEach((cell, i) => {
+      blockDomain.getCells(block).forEach((cell, i) => {
         if (cell.y >= 0) {
           map.set(`${cell.x},${cell.y}`, {
             type: 'block',

@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import type { Difficulty, GameStatus, Powers } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../../domain/constants';
-import { Audio } from '../../infrastructure/audio';
+import { gameAudio } from '../../infrastructure/audio';
 import { getHighScore } from '../../../../shared/storage/score-storage';
 
 const { width: W } = CONFIG.grid;
@@ -100,7 +100,7 @@ export const useGameFlow = ({
 
   const nextStage = useCallback(() => {
     const st = gameState.stateRef.current;
-    if (soundEnabled) Audio.win();
+    if (soundEnabled) gameAudio.win();
     startStage(st.stage + 1, st.score);
   }, [startStage, gameState, soundEnabled]);
 

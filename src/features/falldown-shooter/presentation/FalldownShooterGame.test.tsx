@@ -9,7 +9,7 @@ jest.mock('../../../shared/components/ShareButton', () => ({
 
 // Audio のモック
 jest.mock('../infrastructure/audio', () => ({
-  Audio: {
+  gameAudio: {
     shoot: jest.fn(),
     hit: jest.fn(),
     land: jest.fn(),

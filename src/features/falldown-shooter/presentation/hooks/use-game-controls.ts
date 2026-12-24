@@ -4,8 +4,8 @@ import { useState, useCallback } from 'react';
 import type { BulletData, Powers } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../../domain/constants';
-import { Audio } from '../../infrastructure/audio';
-import { Bullet } from '../../domain/bullet';
+import { gameAudio } from '../../infrastructure/audio';
+import { bulletDomain } from '../../domain/bullet';
 import { clamp } from '../../../../shared/utils/math-utils';
 import { useSafeTimeout } from './use-safe-timeout';
 
@@ -41,18 +41,18 @@ export const useGameControls = ({
 
   const fire = useCallback(() => {
     if (!canFire) return;
-    if (soundEnabled) Audio.shoot();
+    if (soundEnabled) gameAudio.shoot();
     const y = gameState.stateRef.current.playerY - 1;
 
     let newBullets: BulletData[];
     if (powers.triple && powers.downshot) {
-      newBullets = Bullet.createSpreadWithDownshot(playerX, y, powers.pierce);
+      newBullets = bulletDomain.createSpreadWithDownshot(playerX, y, powers.pierce);
     } else if (powers.triple) {
-      newBullets = Bullet.createSpread(playerX, y, powers.pierce);
+      newBullets = bulletDomain.createSpread(playerX, y, powers.pierce);
     } else if (powers.downshot) {
-      newBullets = Bullet.createWithDownshot(playerX, y, powers.pierce);
+      newBullets = bulletDomain.createWithDownshot(playerX, y, powers.pierce);
     } else {
-      newBullets = [Bullet.create(playerX, y, 0, -1, powers.pierce)];
+      newBullets = [bulletDomain.create(playerX, y, 0, -1, powers.pierce)];
     }
 
     gameState.updateState({

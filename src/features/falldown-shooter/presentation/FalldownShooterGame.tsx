@@ -47,7 +47,7 @@ import {
 } from './FalldownShooterPage.styles';
 
 export const FalldownShooterGame: React.FC = () => {
-  const { cellSize: SZ, isLandscape } = useResponsiveSize();
+  const { cellSize, isLandscape } = useResponsiveSize();
 
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showDemo, setShowDemo] = useState<boolean>(false);
@@ -119,12 +119,12 @@ export const FalldownShooterGame: React.FC = () => {
     // フローティングスコア表示（同時消しボーナス × コンボ倍率を反映）
     const simultaneousBonus = SIMULTANEOUS_LINE_BONUS[clearedLines] ?? 1.0;
     const { xOffsetRatio, xRangeRatio, yOffsetRatio, yRangeRatio } = FLOATING_SCORE_POSITION;
-    const boardWidth = CONFIG.grid.width * SZ;
-    const boardHeight = CONFIG.grid.height * SZ;
+    const boardWidth = CONFIG.grid.width * cellSize;
+    const boardHeight = CONFIG.grid.height * cellSize;
     const fx = Math.round(boardWidth * xOffsetRatio + Math.random() * boardWidth * xRangeRatio);
     const fy = Math.round(boardHeight * yOffsetRatio + Math.random() * boardHeight * yRangeRatio);
     floatingScores.addScore(fx, fy, clearedLines * CONFIG.score.line, simultaneousBonus * combo.comboState.multiplier);
-  }, [combo, skill, floatingScores, SZ]);
+  }, [combo, skill, floatingScores, cellSize]);
 
   // ハイスコア更新検知
   const highScoreNotifiedRef = useRef(false);
@@ -232,7 +232,7 @@ export const FalldownShooterGame: React.FC = () => {
       <GameBoard
         state={state}
         playerX={playerX}
-        cellSize={SZ}
+        cellSize={cellSize}
         explosions={explosions}
         laserX={skill.laserX}
         showBlast={skill.showBlast}

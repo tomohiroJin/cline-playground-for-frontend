@@ -4,8 +4,8 @@ import { useState, useCallback } from 'react';
 import type { PowerType, Powers, ExplosionData } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG, EFFECT } from '../../domain/constants';
-import { Audio } from '../../infrastructure/audio';
-import { GameLogic } from '../../domain/game-logic';
+import { gameAudio } from '../../infrastructure/audio';
+import { gameLogic } from '../../domain/game-logic';
 import { uid } from '../../domain/utils';
 import { useSafeTimeout } from './use-safe-timeout';
 
@@ -47,7 +47,7 @@ export const usePowerUp = ({
   const handlePowerUp = useCallback(
     (type: PowerType, x: number, y: number) => {
       if (type === 'bomb') {
-        if (soundEnabled) Audio.bomb();
+        if (soundEnabled) gameAudio.bomb();
         if (onBomb) onBomb();
         const explosionId = uid();
         setExplosions(e => [...e, { id: explosionId, x, y }]);
@@ -58,7 +58,7 @@ export const usePowerUp = ({
         // アンマウント安全なタイマーで爆発処理を遅延実行
         setSafeTimeout(() => {
           const st = gameState.stateRef.current;
-          const result = GameLogic.applyExplosion(x, y, st.blocks, st.grid, W, H);
+          const result = gameLogic.applyExplosion(x, y, st.blocks, st.grid, W, H);
           gameState.updateState({
             blocks: result.blocks,
             grid: result.grid,
@@ -66,7 +66,7 @@ export const usePowerUp = ({
           });
         }, 0);
       } else {
-        if (soundEnabled) Audio.power();
+        if (soundEnabled) gameAudio.power();
         setPowers(p => ({ ...p, [type]: true }));
         setSafeTimeout(() => handlePowerExpire(type), CONFIG.powerUp.duration[type]);
       }

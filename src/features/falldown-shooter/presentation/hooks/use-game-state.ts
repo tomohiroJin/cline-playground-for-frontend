@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react';
 import type { GameState } from '../../domain/types';
-import { Stage } from '../../domain/stage';
+import { stageDomain } from '../../domain/stage';
 import { CONFIG } from '../../domain/constants';
 
 export interface UseGameStateReturn {
@@ -15,7 +15,7 @@ export interface UseGameStateReturn {
 const { width: W, height: H } = CONFIG.grid;
 
 export const useGameState = (): UseGameStateReturn => {
-  const stateRef = useRef<GameState>(Stage.create(1, 0, W, H));
+  const stateRef = useRef<GameState>(stageDomain.create(1, 0, W, H));
   const [, forceUpdate] = useState<number>(0);
 
   const updateState = useCallback((changes: Partial<GameState>) => {
@@ -24,7 +24,7 @@ export const useGameState = (): UseGameStateReturn => {
   }, []);
 
   const resetState = useCallback((stage: number, score: number) => {
-    stateRef.current = Stage.create(stage, score, W, H);
+    stateRef.current = stageDomain.create(stage, score, W, H);
     forceUpdate(n => n + 1);
   }, []);
 

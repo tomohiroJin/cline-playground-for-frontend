@@ -2,7 +2,7 @@
 
 import { CONFIG } from './constants';
 
-export const Grid = {
+export const gridDomain = {
   create: (w: number, h: number): (string | null)[][] =>
     Array.from({ length: h }, () => Array(w).fill(null)),
 
@@ -14,7 +14,7 @@ export const Grid = {
   },
 
   clearRow: (grid: (string | null)[][], rowIndex: number): (string | null)[][] => {
-    const newGrid = Grid.clone(grid);
+    const newGrid = gridDomain.clone(grid);
     newGrid.splice(rowIndex, 1);
     newGrid.unshift(Array(grid[0].length).fill(null));
     return newGrid;
@@ -34,7 +34,7 @@ export const Grid = {
     value: string | null
   ): (string | null)[][] => {
     if (y >= 0 && y < grid.length && x >= 0 && x < grid[0].length) {
-      const newGrid = Grid.clone(grid);
+      const newGrid = gridDomain.clone(grid);
       newGrid[y][x] = value;
       return newGrid;
     }
@@ -45,7 +45,7 @@ export const Grid = {
     grid: (string | null)[][],
     colX: number
   ): { grid: (string | null)[][]; score: number } => {
-    const newGrid = Grid.clone(grid);
+    const newGrid = gridDomain.clone(grid);
     let score = 0;
     for (let y = 0; y < newGrid.length; y++) {
       if (newGrid[y][colX]) {

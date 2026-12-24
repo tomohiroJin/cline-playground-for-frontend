@@ -1,10 +1,10 @@
 // processBullets のテスト
 
-import { GameLogic } from './game-logic';
+import { gameLogic } from './game-logic';
 import { CONFIG } from './constants';
 import { createBlock, createBullet, createGrid } from '../__tests__/helpers/factories';
 
-describe('GameLogic.processBullets', () => {
+describe('gameLogic.processBullets', () => {
   const WIDTH = 12;
   const HEIGHT = 18;
   const noop = () => {};
@@ -16,7 +16,7 @@ describe('GameLogic.processBullets', () => {
       const grid = createGrid(WIDTH, HEIGHT);
 
       // Act
-      const result = GameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.bullets.length).toBe(1);
@@ -29,7 +29,7 @@ describe('GameLogic.processBullets', () => {
       const grid = createGrid(WIDTH, HEIGHT);
 
       // Act
-      const result = GameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.bullets.length).toBe(0);
@@ -41,7 +41,7 @@ describe('GameLogic.processBullets', () => {
       const grid = createGrid(WIDTH, HEIGHT);
 
       // Act
-      const result = GameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.bullets.length).toBe(0);
@@ -56,7 +56,7 @@ describe('GameLogic.processBullets', () => {
       grid[9][5] = 'red'; // 移動先 (5, 9) にセル
 
       // Act
-      const result = GameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.score).toBe(CONFIG.score.block);
@@ -72,7 +72,7 @@ describe('GameLogic.processBullets', () => {
       grid[10][5] = 'red'; // 現在位置 (5, 10) にセル
 
       // Act
-      const result = GameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.score).toBe(CONFIG.score.block);
@@ -94,7 +94,7 @@ describe('GameLogic.processBullets', () => {
       const grid = createGrid(WIDTH, HEIGHT);
 
       // Act
-      const result = GameLogic.processBullets([bullet], [block], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [block], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.score).toBe(CONFIG.score.block);
@@ -116,7 +116,7 @@ describe('GameLogic.processBullets', () => {
       grid[9][5] = 'blue'; // 移動先
 
       // Act
-      const result = GameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.score).toBe(CONFIG.score.block * 2);
@@ -133,7 +133,7 @@ describe('GameLogic.processBullets', () => {
       grid[9][5] = 'blue'; // 移動先
 
       // Act
-      const result = GameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.score).toBe(CONFIG.score.block);
@@ -158,7 +158,7 @@ describe('GameLogic.processBullets', () => {
       const grid = createGrid(WIDTH, HEIGHT);
 
       // Act
-      GameLogic.processBullets([bullet], [block], grid, WIDTH, HEIGHT, onPowerUp);
+      gameLogic.processBullets([bullet], [block], grid, WIDTH, HEIGHT, onPowerUp);
 
       // Assert
       expect(onPowerUp).toHaveBeenCalledWith('triple', 5, 9);
@@ -177,7 +177,7 @@ describe('GameLogic.processBullets', () => {
       const grid = createGrid(WIDTH, HEIGHT);
 
       // Act
-      const result = GameLogic.processBullets([bullet], [block], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet], [block], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.pendingBombs).toEqual([{ x: 5, y: 9 }]);
@@ -192,7 +192,7 @@ describe('GameLogic.processBullets', () => {
       const grid = createGrid(WIDTH, HEIGHT);
 
       // Act
-      const result = GameLogic.processBullets([bullet1, bullet2], [], grid, WIDTH, HEIGHT, noop);
+      const result = gameLogic.processBullets([bullet1, bullet2], [], grid, WIDTH, HEIGHT, noop);
 
       // Assert
       expect(result.bullets.length).toBe(2);
