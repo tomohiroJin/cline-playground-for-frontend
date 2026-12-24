@@ -1,4 +1,4 @@
-import { Player } from '../../types';
+import { Player } from '../types';
 
 /** 座標値が有限数であることを検証する */
 const assertFiniteCoordinate = (value: number, label: string): void => {

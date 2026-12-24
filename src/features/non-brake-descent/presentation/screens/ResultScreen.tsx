@@ -5,8 +5,8 @@
  * ScreenOverlay の OVER/CLEAR 状態部分を独立コンポーネントとして抽出する。
  */
 import React from 'react';
-import { ScreenOverlay } from '../../renderers';
-import type { ClearAnim, GameStateValue } from '../../types';
+import { ScreenOverlay } from '../renderers/UiOverlays';
+import type { ClearAnim, GameStateValue } from '../../domain/types';
 
 interface ResultScreenProps {
   readonly type: GameStateValue;

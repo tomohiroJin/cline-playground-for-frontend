@@ -4,8 +4,8 @@
  * React/DOM への依存なし。
  */
 
-import type { Particle } from '../../types';
-import { MathUtils } from '../math-utils';
+import type { Particle } from '../types';
+import { mathUtils } from '../math-utils';
 
 /** 土埃の基本色 */
 const DUST_COLOR = '#bbaa99';
@@ -37,11 +37,11 @@ export const createDust = (x: number, y: number, count: number): Particle[] => {
 
   return Array.from({ length: count }, (): Particle => {
     // 左右対称に分散: [0, 1) を [-1, 1) に変換してから VX_MAX をかける
-    const vx = (MathUtils.randomRange(0, 1) * 2 - 1) * VX_MAX;
-    const vy = MathUtils.randomRange(VY_INITIAL_MIN, VY_INITIAL_MAX);
-    const offsetX = MathUtils.randomRange(-SPREAD_X, SPREAD_X);
-    const offsetY = MathUtils.randomRange(-SPREAD_Y, 0);
-    const life = MathUtils.randomRange(LIFE_MIN, LIFE_MAX);
+    const vx = (mathUtils.randomRange(0, 1) * 2 - 1) * VX_MAX;
+    const vy = mathUtils.randomRange(VY_INITIAL_MIN, VY_INITIAL_MAX);
+    const offsetX = mathUtils.randomRange(-SPREAD_X, SPREAD_X);
+    const offsetY = mathUtils.randomRange(-SPREAD_Y, 0);
+    const life = mathUtils.randomRange(LIFE_MIN, LIFE_MAX);
 
     return {
       x: x + offsetX,
