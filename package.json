@@ -11,14 +11,16 @@
     "test:coverage": "jest --coverage",
     "lint": "eslint src",
     "lint:ci": "eslint src --max-warnings 0",
-    "typecheck": "NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit && NODE_OPTIONS=--max-old-space-size=4096 tsc -p scripts/tsconfig.json --noEmit",
     "test:scripts": "jest --config scripts/jest.config.js",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui",
     "test:e2e:perf": "npx playwright test e2e/air-hockey-perf.spec.ts",
     "audit:portrait": "ts-node --project scripts/tsconfig.json scripts/air-hockey/run-audit-portrait-fringe.ts",
     "sim:labyrinth-echo": "TS_NODE_COMPILER_OPTIONS='{\"module\":\"commonjs\",\"moduleResolution\":\"bundler\"}' ts-node --transpile-only src/features/labyrinth-echo/simulation/report/generate-report.ts",
-    "ci": "npm run lint:ci && npm run typecheck && npm test && npm run build"
+    "generate:site": "ts-node --project scripts/tsconfig.json scripts/site/generate-site.ts",
+    "check:site": "npm run generate:site -- --check",
+    "ci": "npm run lint:ci && npm run check:site && npm run typecheck && npm test && npm run test:scripts && npm run build"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

@@ -6,6 +6,7 @@
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+  <!-- games:start（npm run generate:site が書き換える） -->
   <url>
     <loc>https://play.niku9.click/puzzle</loc>
     <lastmod>2026-03-23</lastmod>
@@ -37,13 +38,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.niku9.click/non-brake-descent</loc>
+    <loc>https://play.niku9.click/deep-sea-shooter</loc>
     <lastmod>2026-03-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://play.niku9.click/deep-sea-shooter</loc>
+    <loc>https://play.niku9.click/non-brake-descent</loc>
     <lastmod>2026-03-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -90,6 +91,7 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <!-- games:end -->
   <url>
     <loc>https://play.niku9.click/about</loc>
     <lastmod>2026-03-23</lastmod>

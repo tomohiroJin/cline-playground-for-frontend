@@ -1,7 +1,6 @@
 import { GAMES } from '../games';
 
-/** サイトのベースURL */
-export const SITE_BASE_URL = 'https://play.niku9.click';
+export { SITE_BASE_URL } from './site-url';
 
 /** サイト名 */
 export const SITE_NAME = 'Game Platform';

@@ -25,6 +25,7 @@ jobs:
       - run: npm install -g npm@12
       - run: npm ci
       - run: npm run lint:ci
+      - run: npm run check:site
 
   typecheck:
     name: TypeCheck
@@ -53,6 +54,7 @@ jobs:
       - run: npm install -g npm@12
       - run: npm ci
       - run: npm run test:coverage
+      - run: npm run test:scripts
       - uses: actions/upload-artifact@v7
         if: always()
         with:

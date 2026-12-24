@@ -104,16 +104,16 @@ src/
 
 1. `src/features/<id>/` に Clean Architecture 層と `manifest.ts`・`assets/card.webp` を置く（ページは `src/pages/`）
 2. `src/games.ts` に1行足す
-3. 手書きの一覧に足す: `public/sitemap.xml` の URL、`public/llms.txt` の行、`public/index.html` の `keywords`、この README のゲーム一覧の行（詳細は `src/features/<id>/README.md`）
+3. `npm run generate:site` を実行する（`public/` の `sitemap.xml`・`llms.txt`・`index.html`・`manifest.json` を登録表から更新する。ずれは `npm run check:site` で検出でき、CI でも確認する）。この README のゲーム一覧の行は手で足す（詳細は `src/features/<id>/README.md`）
 4. テストを先に書いて実装する（TDD）
 
 #### 取り外し
 
 1. `src/games.ts` の import と配列の行を消す
-2. 手書きの一覧から消す: `public/sitemap.xml` の `<url>`、`public/llms.txt` の行、`public/index.html` の `keywords`、この README のゲーム一覧の行
+2. `npm run generate:site` を実行し、この README のゲーム一覧の行を消す
 3. `src/features/<id>/` を消す
 4. `src/pages/` に残っているページ（とそのテスト・スタイル）と `e2e/<id>/` を消す
-5. `git grep -nE '<id>|<パス>|<題名>' -- src public e2e scripts '*.js' '*.json'` で残りを探して消し（下の表も確認。コメント内の例は残してよい）、`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage` を通す
+5. `git grep -nE '<id>|<パス>|<題名>' -- src public e2e scripts '*.js' '*.json' ':!docs'` で残りを探して消し（下の表も確認。コメント内の例は残してよい）、`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage` を通す
 
 次のゲームは、ほかの場所にもゲーム固有の記述があります（各ゲームを整理するまでの一時的な一覧です）。
 
@@ -128,7 +128,7 @@ src/
 | `labyrinth-echo` | `src/assets/images/le_*`、`package.json` の `sim:labyrinth-echo`、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
 | `risk-lcd` | `jest.config.js` の `coverageThreshold`、`useGameFont`・`useFullScreenRoute` のテスト |
 | `keys-and-arms` | `src/App.keys-and-arms-route.test.tsx`、`useGameFont`・`GameListPage` のテスト |
-| `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute` のテスト |
+| `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |
 
 `manifest.ts` が静的に import してよいのは型とカード画像だけです。ページは `loadPage` の `import()` で読みます（最初の読み込みにゲーム本体を含めないためです）。
 
