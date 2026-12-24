@@ -4,7 +4,8 @@
 import React from 'react';
 import { useKeys } from '../../hooks';
 import { TagStats, AnswerResultWithDetail } from '../../../domain/types';
-import { COLORS, FONTS } from '../../../constants';
+import { COLORS } from '../../../domain/constants';
+import { FONTS } from '../../styles/fonts';
 import { computeTagStatEntries, getWeakGenres, getTagColor } from '../../../domain/quiz';
 import { IncorrectReview } from '../IncorrectReview';
 import {

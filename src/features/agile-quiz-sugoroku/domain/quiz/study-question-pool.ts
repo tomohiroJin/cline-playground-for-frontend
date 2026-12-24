@@ -4,7 +4,7 @@
  * 旧 study-question-pool.ts から移動。
  */
 import { Question } from '../types';
-import { QUESTIONS } from '../../data/questions';
+import { QUESTIONS } from './questions';
 import { shuffle } from '../../../../shared/utils/math-utils';
 
 /** buildStudyPool のオプション */

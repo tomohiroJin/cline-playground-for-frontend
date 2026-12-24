@@ -2,8 +2,8 @@
  * フェーズジャンルタグ表示コンポーネント
  */
 import React from 'react';
-import { COLORS } from '../../../../constants';
-import { TAG_MAP } from '../../../../data/questions/tag-master';
+import { COLORS } from '../../../../domain/constants';
+import { TAG_MAP } from '../../../../domain/quiz/questions/tag-master';
 
 interface PhaseGenreTagsProps {
   /** タグID配列 */

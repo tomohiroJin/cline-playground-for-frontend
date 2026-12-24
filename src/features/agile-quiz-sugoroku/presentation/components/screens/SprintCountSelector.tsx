@@ -2,7 +2,8 @@
  * スプリント数選択コンポーネント
  */
 import React from 'react';
-import { COLORS, FONTS, SPRINT_OPTIONS } from '../../../constants';
+import { COLORS, SPRINT_OPTIONS } from '../../../domain/constants';
+import { FONTS } from '../../styles/fonts';
 import { SectionBox } from '../../styles';
 
 interface SprintCountSelectorProps {

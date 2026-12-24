@@ -42,10 +42,3 @@ export interface TagStats {
     total: number;
   };
 }
-
-/** 解説データ */
-export type ExplanationMap = {
-  [eventId: string]: {
-    [questionIndex: number]: string;
-  };
-};

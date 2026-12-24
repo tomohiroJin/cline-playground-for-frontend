@@ -4,7 +4,7 @@
  * 旧 difficulty.ts から移動。
  */
 import { Difficulty, DifficultyConfig, Grade } from '../types';
-import { GRADES } from '../../constants';
+import { GRADES } from '../constants';
 
 /** グレード計算の重み */
 const GRADE_WEIGHTS = {

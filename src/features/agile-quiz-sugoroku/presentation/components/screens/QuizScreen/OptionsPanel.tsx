@@ -4,7 +4,7 @@
  */
 import React, { useState } from 'react';
 import type { Question } from '../../../../domain/types';
-import { OPTION_LABELS } from '../../../../constants';
+import { OPTION_LABELS } from '../../../../domain/constants';
 import {
   OptionsContainer,
   OptionButton,

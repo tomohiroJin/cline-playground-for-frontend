@@ -3,11 +3,12 @@
  */
 import React, { useState, useMemo } from 'react';
 import type { DerivedStats, GameStats, TagStats, AnswerResultWithDetail } from '../../../../domain/types';
-import { COLORS, FONTS, getSummaryText } from '../../../../constants';
+import { COLORS, getSummaryText } from '../../../../domain/constants';
+import { FONTS } from '../../../styles/fonts';
 import { computeTagStatEntries, getWeakGenres } from '../../../../domain/quiz';
 import type { TagStatEntry } from '../../../../domain/quiz';
-import { TAG_MAP } from '../../../../data/questions/tag-master';
-import { AQS_IMAGES } from '../../../../data/images';
+import { TAG_MAP } from '../../../../domain/quiz/questions/tag-master';
+import { AQS_IMAGES } from '../../../images';
 import {
   SectionBox,
   SectionTitle,

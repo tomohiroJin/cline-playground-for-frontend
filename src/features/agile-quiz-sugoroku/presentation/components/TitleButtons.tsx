@@ -2,7 +2,7 @@
  * タイトル画面のボタンエリアコンポーネント
  */
 import React from 'react';
-import { COLORS } from '../../constants';
+import { COLORS } from '../../domain/constants';
 import { DESIGN_TOKENS } from '../styles/design-tokens';
 import type { SaveState } from '../../domain/types';
 import { Button, HotkeyHint } from '../styles';

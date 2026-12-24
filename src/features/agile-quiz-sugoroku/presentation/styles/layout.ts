@@ -1,65 +1,14 @@
 /**
  * Agile Quiz Sugoroku - レイアウトスタイル
  *
- * タイムライン、タイマー、ヘッダー、イベント、特徴リスト等のレイアウト系コンポーネント
+ * タイマー、ヘッダー、イベント、特徴リスト等のレイアウト系コンポーネント
  * モバイル対応: @media (max-width: 480px) ブロックは加算的上書きのみ
  */
 import styled, { css } from 'styled-components';
 import { DESIGN_TOKENS } from './design-tokens';
 
 const { colors: COLORS, fonts: FONTS, breakpoints } = DESIGN_TOKENS;
-import { pulse, shake, titleGlow, comboGlow } from './animations';
-
-/* ================================
-   タイムライン
-   ================================ */
-
-export const TimelineContainer = styled.div`
-  display: flex;
-  gap: 3px;
-  margin-bottom: 16px;
-  padding: 0 2px;
-`;
-
-export const TimelineItem = styled.div<{
-  $done?: boolean;
-  $active?: boolean;
-  $isEmergency?: boolean;
-  $color?: string;
-}>`
-  flex: 1;
-  position: relative;
-
-  & > div:first-child {
-    height: 5px;
-    border-radius: 3px;
-    background: ${({ $done, $active, $isEmergency, $color }) =>
-      $done
-        ? COLORS.green
-        : $active
-        ? $isEmergency
-          ? COLORS.red
-          : $color ?? COLORS.accent
-        : `${COLORS.border}55`};
-    box-shadow: ${({ $active, $isEmergency, $color }) =>
-      $active
-        ? `0 0 12px ${$isEmergency ? COLORS.red : $color ?? COLORS.accent}55`
-        : 'none'};
-    transition: all 0.4s;
-  }
-`;
-
-export const TimelinePulse = styled.div<{ $isEmergency?: boolean; $color?: string }>`
-  position: absolute;
-  top: -3px;
-  left: 0;
-  right: 0;
-  height: 11px;
-  border-radius: 6px;
-  background: ${({ $isEmergency, $color }) =>
-    `${$isEmergency ? COLORS.red : $color ?? COLORS.accent}15`};
-  animation: ${pulse} 2s ease-in-out infinite;
-`;
+import { pulse, shake, titleGlow } from './animations';
 
 /* ================================
    タイマー
@@ -156,17 +105,6 @@ export const SprintNumber = styled.div`
   @media (max-width: ${breakpoints.mobile}) {
     font-size: 48px;
   }
-`;
-
-/* ================================
-   コンボ
-   ================================ */
-
-export const ComboGlow = styled.span`
-  color: ${COLORS.orange};
-  font-weight: 800;
-  font-size: 12px;
-  animation: ${comboGlow} 1.2s ease-in-out infinite;
 `;
 
 /* ================================

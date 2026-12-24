@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { useKeys } from '../../../hooks';
-import { COLORS } from '../../../../constants';
+import { COLORS } from '../../../../domain/constants';
 import {
   Button,
   HotkeyHint,

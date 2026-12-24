@@ -2,10 +2,11 @@
  * ガイドセクション: チーム・チームタイプ関連
  */
 import React, { useState } from 'react';
-import { COLORS, FONTS } from '../../../../constants';
+import { COLORS } from '../../../../domain/constants';
+import { FONTS } from '../../../styles/fonts';
 import { TEAM_TYPES } from '../../../../domain/team';
-import { AQS_IMAGES } from '../../../../data/images';
-import { CHARACTER_PROFILES } from '../../../../data/character-profiles';
+import { AQS_IMAGES } from '../../../images';
+import { CHARACTER_PROFILES } from '../../../../domain/narrative/character-profiles';
 import { SectionBox, SectionTitle } from '../../../styles';
 import { ImageWithFallback } from './ImageWithFallback';
 

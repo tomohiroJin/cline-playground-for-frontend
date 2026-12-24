@@ -2,7 +2,7 @@
  * 勉強会モード - キャラクター・工程選択セクション
  */
 import React from 'react';
-import { PHASE_GENRE_MAP, COLORS } from '../../constants';
+import { PHASE_GENRE_MAP, COLORS } from '../../domain/constants';
 import { CHARACTER_GENRE_MAP } from '../../domain/narrative/character-genre-map';
 import { SectionBox, SectionTitle } from '../styles';
 

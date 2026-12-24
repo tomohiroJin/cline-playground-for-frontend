@@ -39,11 +39,3 @@ export interface DifficultyConfig {
   gradeBonus: number;
   description: string;
 }
-
-/** チャレンジモードの結果 */
-export interface ChallengeResult {
-  correctCount: number;
-  maxCombo: number;
-  averageSpeed: number;
-  timestamp: number;
-}

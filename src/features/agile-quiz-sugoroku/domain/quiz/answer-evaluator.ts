@@ -4,7 +4,7 @@
  * 旧 answer-processor.ts から移動。
  */
 import { AnswerResult, GameStats } from '../types';
-import { DEBT_EVENTS, getDebtPoints } from '../../constants';
+import { DEBT_EVENTS, getDebtPoints } from '../constants';
 
 /** 回答計算の入力 */
 export interface AnswerInput {

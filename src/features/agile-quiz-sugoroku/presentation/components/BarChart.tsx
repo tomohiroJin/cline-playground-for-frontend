@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { SprintSummary } from '../../domain/types';
-import { getColorByThreshold } from '../../constants';
+import { getColorByThreshold } from '../../domain/constants';
 import {
   BarChartContainer,
   BarChartItem,
