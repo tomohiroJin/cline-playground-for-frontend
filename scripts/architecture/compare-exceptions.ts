@@ -3,9 +3,11 @@
  */
 import { violationKey, type Violation } from './rules';
 
+/** 未到達ファイルを残す理由。dead: 消す候補、tool: 測定用の道具、planned: つなぐ Issue がある */
+export const REASONS = ['dead', 'tool', 'planned'] as const;
+
 export interface ExceptionEntry extends Violation {
-  /** 未到達ファイルを残す理由。dead: 消す候補、tool: 測定用の道具、planned: つなぐ Issue がある */
-  readonly reason?: 'dead' | 'tool' | 'planned';
+  readonly reason?: (typeof REASONS)[number];
   readonly issue?: number;
 }
 

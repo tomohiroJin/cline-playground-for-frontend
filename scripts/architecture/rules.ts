@@ -106,6 +106,8 @@ const EDGE_RULES: Readonly<Record<Exclude<RuleId, 'unreachable'>, EdgeRule>> = {
 
 const EDGE_RULE_ENTRIES = Object.entries(EDGE_RULES) as [RuleId, EdgeRule][];
 
+export const RULE_IDS: readonly RuleId[] = [...EDGE_RULE_ENTRIES.map(([rule]) => rule), 'unreachable'];
+
 const findEdgeViolations = (edges: readonly ImportEdge[]): Violation[] =>
   edges.flatMap((edge) => {
     const from = locate(edge.from);

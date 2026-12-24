@@ -23,6 +23,7 @@ export default defineConfig([
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
       "react/prop-types": "off",
+      "react/no-danger": "error",
       // react-hooks: 元の recommended と同等のルールのみ有効化
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",

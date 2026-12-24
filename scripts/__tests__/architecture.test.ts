@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { collectImportGraph, isTestFile, type ImportEdge } from '../architecture/import-graph';
 import { findViolations, type Violation } from '../architecture/rules';
-import { compareWithExceptions, type ExceptionEntry } from '../architecture/exceptions';
+import { compareWithExceptions, type ExceptionEntry } from '../architecture/compare-exceptions';
 
 // 構造の検査のテスト。一時フォルダに小さな src/ を作って検査する
 

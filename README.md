@@ -106,6 +106,7 @@ src/
 2. `src/games.ts` に1行足す
 3. `npm run generate:site` を実行する（`public/` の `sitemap.xml`・`llms.txt`・`index.html`・`manifest.json` を登録表から更新する。ずれは `npm run check:site` で検出でき、CI でも確認する）。この README のゲーム一覧の行は手で足す（詳細は `src/features/<id>/README.md`）
 4. テストを先に書いて実装する（TDD）
+5. `npm run check:architecture` を通す。ページを `src/pages/` に置くと、`manifest.ts` → ページ（`feature-to-root`）と、ページ → `src/features/<id>/`（`shared-to-feature`）の行を[例外表](#構造の検査)に手で足す必要があります（ページを feature に移すまでの扱いです）
 
 #### 取り外し
 
@@ -113,7 +114,8 @@ src/
 2. `npm run generate:site` を実行し、この README のゲーム一覧の行を消す
 3. `src/features/<id>/` を消す
 4. `src/pages/` に残っているページ（とそのテスト・スタイル）と `e2e/<id>/` を消す
-5. `git grep -nE '<id>|<パス>|<題名>' -- src public e2e scripts '*.js' '*.json' ':!docs'` で残りを探して消し（下の表も確認。コメント内の例は残してよい）、`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage` を通す
+5. `npm run check:architecture -- --prune` で、消したゲームの行を例外表から消す。このゲームだけが使っていた共通のファイルは「例外表に無い違反」の `unreachable` に出るので、消す
+6. `git grep -nE '<id>|<パス>|<題名>' -- src public e2e scripts '*.js' '*.json' ':!docs'` で残りを探して消し（下の表も確認。コメント内の例は残してよい）、`npm run check:site`・`npm run check:architecture`・`npm run lint:ci`・`npm run typecheck`・`npm run test:coverage`・`npm run test:scripts` を通す
 
 次のゲームは、ほかの場所にもゲーム固有の記述があります（各ゲームを整理するまでの一時的な一覧です）。
 
@@ -131,6 +133,31 @@ src/
 | `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |
 
 `manifest.ts` が静的に import してよいのは型とカード画像だけです。ページは `loadPage` の `import()` で読みます（最初の読み込みにゲーム本体を含めないためです）。
+
+### 構造の検査
+
+`npm run check:architecture` で `src/` の本体コード（テストを除く）を検査します。CI の Lint ジョブと `npm run ci` でも実行します。
+
+- feature は他の feature を参照しない
+- 共通側は feature を参照しない（`games.ts` → `manifest.ts` は可）
+- `domain` は `application`・`infrastructure`・`presentation`・React などの UI ライブラリを、`application` は `infrastructure`・`presentation` を参照しない
+- `domain`・`application` は層の外を参照しない。feature がルートで参照してよいのは `shared/`・`types/` だけ
+- `manifest.ts` が静的に import してよいのは型とカード画像だけ
+- 本体のファイルは `src/index.tsx` から import をたどって届く
+
+今ある違反は例外表 `scripts/architecture/exceptions.json`（1行1件）に載せています。表に無い違反があっても、解消済みの行が残っていても失敗するので、例外は減る方向にだけ動かします。
+
+未到達ファイル（`unreachable`）の行には理由（`reason`）を書きます。
+
+| reason | 意味 |
+|--------|------|
+| `dead` | 消す候補 |
+| `tool` | 測定用の道具。残す |
+| `planned` | これからつなぐ。Issue 番号を `issue` に書く |
+
+- 違反を解消したら `npm run check:architecture -- --prune` で行を消す（行を足すことはありません）
+- 行を足すのは、直せない理由があるときだけです。手で足し、`unreachable` は `reason` を、ほかの規則は PR の説明に理由を書く
+- 今の違反の一覧は `npm run check:architecture -- --json` で出せます
 
 ### シミュレーション・レポート基盤（迷宮の残響）
 
