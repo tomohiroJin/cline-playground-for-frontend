@@ -77,23 +77,44 @@ npm run test:coverage
 
 ```text
 src/
-  ├── assets/                    # 画像・音声などのアセット
+  ├── assets/                    # ゲームで使う画像・動画（カード画像は features/<id>/assets/）
   ├── components/                # UIコンポーネント
   │   ├── atoms/
   │   ├── molecules/
   │   └── organisms/
-  ├── features/                  # ゲームごとのモジュール分割済み実装
+  ├── features/                  # ゲームごとのモジュール（manifest.ts・カード画像・実装）
   ├── hooks/                     # カスタムフック
   ├── pages/                     # 各ゲームページ
   ├── store/                     # Jotai アトム
   ├── styles/                    # GlobalStyle など共通スタイル
   ├── types/                     # TypeScript 型定義
   ├── utils/                     # ストレージ・共有・math-utils などのユーティリティ
+  ├── games.ts                   # ゲームの登録表
   ├── App.tsx                    # ルート
   └── index.tsx                  # エントリーポイント
 ```
 
 ## 開発者向け情報
+
+### ゲームの追加・取り外し
+
+ゲームは `src/games.ts`（登録表）で管理しています。一覧・ルート・SEO・注意書き・フォントは登録表から作られます。
+
+#### 追加
+
+1. `src/features/<id>/` に Clean Architecture 層と `manifest.ts`・`assets/card.webp` を置く（ページは `src/pages/`）
+2. `src/games.ts` に1行足し、`public/sitemap.xml` に URL を足す
+3. この README のゲーム一覧の行を足す（詳細は `src/features/<id>/README.md`）
+4. テストを先に書いて実装する（TDD）
+
+#### 取り外し
+
+1. `src/games.ts` の1行と `public/sitemap.xml` の URL を消す
+2. この README のゲーム一覧の行を消す
+3. `src/features/<id>/` を消す
+4. `src/pages/` に残っているページと `e2e/<id>/` を消す
+
+`manifest.ts` が静的に import してよいのは型とカード画像だけです。ページは `loadPage` の `import()` で読みます（最初の読み込みにゲーム本体を含めないためです）。
 
 ### シミュレーション・レポート基盤（迷宮の残響）
 
