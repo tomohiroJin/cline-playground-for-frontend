@@ -69,6 +69,14 @@ describe('構造の検査コマンド', () => {
       expect(printed()).toContain('features/a/x.ts → features/b/y.ts');
     });
 
+    it('例外表に無い違反には、行の形の出し方と理由を書く場所を案内する', () => {
+      writeExceptions([]);
+
+      run();
+      expect(printed()).toContain('npm run check:architecture -- --json');
+      expect(printed()).toContain('PR の説明');
+    });
+
     it('解消済みの行が残っていれば、--prune を案内して 1 を返す', () => {
       writeExceptions([CROSS_ROW, DEAD_ROW]);
 
@@ -95,7 +103,7 @@ describe('構造の検査コマンド', () => {
     it.each([
       ['JSON として壊れている', '[{', 'JSON'],
       ['配列でない', {}, '配列'],
-      ['行がオブジェクトでない', [CROSS_ROW, 'x'], '2行目'],
+      ['行がオブジェクトでない', [CROSS_ROW, 'x'], '2件目'],
       ['知らない規則', [{ ...CROSS_ROW, rule: 'cross' }], 'rule'],
       ['知らない理由', [{ ...DEAD_ROW, reason: 'later' }], 'reason'],
       ['知らない項目', [{ ...DEAD_ROW, note: 'x' }], 'note'],
@@ -116,7 +124,7 @@ describe('構造の検査コマンド', () => {
     it('拒否した行の中身をエラーに含める', () => {
       writeExceptions([CROSS_ROW, { ...DEAD_ROW, reason: 'later' }]);
 
-      expect(() => run()).toThrow(/2行目.*old\.ts/);
+      expect(() => run()).toThrow(/2件目.*old\.ts/);
     });
   });
 
@@ -157,6 +165,15 @@ describe('構造の検査コマンド', () => {
   });
 
   describe('--json', () => {
+    it('--prune と同時に指定すると、例外表を書き換えずに 1 を返す', () => {
+      writeExceptions([CROSS_ROW, DEAD_ROW]);
+      const before = readExceptions();
+
+      expect(run('--json', '--prune')).toBe(1);
+      expect(printed()).toContain('同時に指定できません');
+      expect(readExceptions()).toBe(before);
+    });
+
     it('今の違反を例外表の書式で出して 0 を返し、例外表は読まない', () => {
       writeExceptions('[{');
 

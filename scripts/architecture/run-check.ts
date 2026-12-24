@@ -10,7 +10,7 @@ import { findViolations, type Violation } from './rules';
 interface CheckOptions {
   readonly srcDir: string;
   readonly exceptionsFile: string;
-  /** コマンドの引数。--json か --prune、または無し */
+  /** コマンドの引数。--json か --prune のどちらか、または無し */
   readonly args: readonly string[];
   readonly log: (message: string) => void;
 }
@@ -33,7 +33,7 @@ const formatResult = ({ added, stale, invalid }: CheckResult): readonly string[]
     {
       violations: added,
       title:
-        '例外表に無い違反があります。直してください。直せないときは、理由を添えて scripts/architecture/exceptions.json に手で足します（unreachable は reason が必須。planned は issue も書きます）',
+        '例外表に無い違反があります。直してください。直せないときは、scripts/architecture/exceptions.json に手で足し、理由を PR の説明に書きます（unreachable は reason が必須。planned は issue も書きます）。足す行の形は npm run check:architecture -- --json で出せます',
     },
     {
       violations: stale,
@@ -53,6 +53,11 @@ export const runCheck = ({ srcDir, exceptionsFile, args, log }: CheckOptions): n
   const unknownArg = args.find((arg) => !KNOWN_ARGS.includes(arg));
   if (unknownArg !== undefined) {
     throw new Error(`知らない引数です: ${unknownArg}（使えるのは ${KNOWN_ARGS.join(' / ')}）`);
+  }
+  // --json は例外表を書き換えないので、--prune を黙って無視しないようにする
+  if (KNOWN_ARGS.every((arg) => args.includes(arg))) {
+    log(`${KNOWN_ARGS.join(' と ')} は同時に指定できません`);
+    return 1;
   }
 
   const violations = findViolations(collectImportGraph(srcDir));

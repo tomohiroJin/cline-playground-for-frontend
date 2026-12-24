@@ -61,7 +61,7 @@ export const loadExceptions = (file: string): readonly ExceptionEntry[] => {
   const seen = new Set<string>();
   return rows.map((row: unknown, index) => {
     const fail = (problem: string): never => {
-      throw new Error(`${file} の ${index + 1}行目: ${problem}: ${JSON.stringify(row)}`);
+      throw new Error(`${file} の ${index + 1}件目: ${problem}: ${JSON.stringify(row)}`);
     };
     const problem = findRowProblem(row);
     if (problem !== undefined) {
