@@ -9,7 +9,7 @@ import type { DifficultyDef, DifficultyModifiers, DifficultyRewards } from '../.
 import type { MetaState } from '../../domain/models/meta-state';
 import type { FxState } from '../../domain/models/unlock';
 import { FX_DEFAULTS } from '../../domain/models/unlock';
-import type { GameEvent, Outcome } from '../../events/event-utils';
+import type { GameEvent, Outcome } from '../../domain/events/event-utils';
 
 /** テスト用プレイヤーを生成する */
 export const createTestPlayer = (overrides: Partial<Player> = {}): Player => ({

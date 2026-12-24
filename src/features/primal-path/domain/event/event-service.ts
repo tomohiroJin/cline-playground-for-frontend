@@ -4,10 +4,10 @@
  * ランダムイベントの発生判定、選択肢の効果適用、結果表示を担当する。
  * イベント効果は EventEffectHandler レジストリにより拡張可能（OCP準拠）。
  */
-import type {
-  RunState, BiomeId, EventChoice, EventCost, EventEffect, RandomEventDef,
-} from '../../types';
-import { RANDOM_EVENTS, EVENT_CHANCE, EVENT_MIN_BATTLES } from '../../constants';
+import type { RunState } from '../types/game-state';
+import type { BiomeId } from '../types/common';
+import type { EventChoice, EventCost, EventEffect, RandomEventDef } from '../types/event';
+import { RANDOM_EVENTS, EVENT_CHANCE, EVENT_MIN_BATTLES } from '../constants/event';
 import { deepCloneRun } from '../shared/utils';
 import { eventEffectRegistry } from './event-effect-registry';
 

@@ -49,8 +49,8 @@ simulation/
     generate-report.ts # CLI エントリ。唯一の副作用境界（日時生成・fs 書き込み）
 ```
 
-テストは `../__tests__/simulation/` 配下（各ファイルに対応する `*.test.ts`）。
-難易度バンド・単調性の権威的ゲートは `../__tests__/domain/services/balance-contract.test.ts`（N=200）が担う。
+テストは各ファイルの隣の `*.test.ts`。
+難易度バンド・単調性の権威的ゲートは `../domain/services/balance-contract.test.ts`（N=200）が担う。
 
 ## 設計原則
 

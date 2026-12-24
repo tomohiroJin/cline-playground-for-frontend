@@ -4,7 +4,8 @@
  * 実績の解除条件チェックを担当する。
  * 条件チェックは AchievementChecker レジストリにより拡張可能（OCP準拠）。
  */
-import type { AchievementDef, RunStats, AggregateStats } from '../../types';
+import type { AchievementDef } from '../types/achievement';
+import type { RunStats, AggregateStats } from '../types/stats';
 import { achievementRegistry } from './achievement-registry';
 
 /**

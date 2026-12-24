@@ -2,8 +2,10 @@
  * ランダム進化イベントハンドラー
  */
 import type { EventEffectHandler } from '../event-effect-handler';
-import type { RunState, EventEffect, EventCost } from '../../../types';
-import { CIV_KEYS, EVOS } from '../../../constants';
+import type { RunState } from '../../types/game-state';
+import type { EventEffect, EventCost } from '../../types/event';
+import { CIV_KEYS } from '../../constants/civilization';
+import { EVOS } from '../../constants/evolution';
 import { applyStatFx, getSnap, writeSnapToRun, deepCloneRun } from '../../shared/utils';
 import { appendCostText } from './cost-helper';
 

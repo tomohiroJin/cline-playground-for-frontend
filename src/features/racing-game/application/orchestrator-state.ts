@@ -4,7 +4,7 @@ import type { Player } from '../domain/player/types';
 import type { Course } from '../domain/track/types';
 import type { DeckState } from '../domain/card/types';
 import type { GamePhase, RaceConfig } from '../domain/race/types';
-import type { Particle, Spark, Confetti } from '../types';
+import type { Particle, Spark, Confetti } from '../domain/effect/types';
 import type { HighlightTrackerState } from '../domain/highlight/highlight';
 import type { RendererPort } from './ports/renderer-port';
 import type { AudioPort } from './ports/audio-port';

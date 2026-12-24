@@ -1,12 +1,12 @@
 /**
  * 原始進化録 - PRIMAL PATH - テスト共通ヘルパー
  */
-import type { RunState, SaveData, GameState } from '../types';
-import { DIFFS, TB_DEFAULTS, FRESH_SAVE } from '../constants';
-import { initialState } from '../hooks';
-
-// RunStateBuilder の re-export（新規テストではこちらを推奨）
-export { RunStateBuilder } from './helpers/run-state-builder';
+import type { RunState, GameState } from '../domain/types/game-state';
+import type { SaveData } from '../domain/types/save';
+import { DIFFS } from '../domain/constants/difficulty';
+import { TB_DEFAULTS } from '../domain/constants/tree';
+import { FRESH_SAVE } from '../domain/constants/save';
+import { initialState } from '../presentation/hooks/use-game-state';
 
 /** テスト用の最小限 RunState を生成 */
 export function makeRun(overrides: Partial<RunState> = {}): RunState {

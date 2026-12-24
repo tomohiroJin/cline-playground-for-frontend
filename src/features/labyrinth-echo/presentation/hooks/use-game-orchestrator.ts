@@ -10,7 +10,7 @@ import type { Player } from '../../domain/models/player';
 import type { DifficultyDef } from '../../domain/models/difficulty';
 import type { EndingDef } from '../../domain/models/ending';
 import type { LogEntry } from '../../domain/models/game-state';
-import type { GameEvent } from '../../events/event-utils';
+import type { GameEvent } from '../../domain/events/event-utils';
 
 /** UI フェーズ（プレゼンテーション層固有のフェーズ一覧） */
 export type UIPhase =

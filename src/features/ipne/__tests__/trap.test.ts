@@ -9,19 +9,29 @@ import {
   triggerTrap,
   canTriggerTrap,
   getTrapAt,
-  revealTrap,
   getRandomPassableTile,
+  createTrap,
 } from '../domain/entities/trap';
-import { TrapType, TrapState, Trap, TileType, GameMap } from '../types';
-import { createTestPlayer } from './testUtils';
-import { MockIdGenerator } from './mocks/MockIdGenerator';
-import { MockRandomProvider } from './mocks/MockRandomProvider';
+import { TrapType, TrapState, Trap } from '../domain/types/gimmicks';
+import { TileType, GameMap } from '../domain/types/world';
+import { createTestPlayer } from './test-utils';
+import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
+import { MockRandomProvider } from './mocks/mock-random-provider';
 
 describe('trap', () => {
-  let idGen: MockIdGenerator;
+  let idGen: SequentialIdGenerator;
 
   beforeEach(() => {
-    idGen = new MockIdGenerator();
+    idGen = new SequentialIdGenerator();
+  });
+
+  test('全タイプの罠を指定した位置に生成できること', () => {
+    for (const type of Object.values(TrapType)) {
+      const created = createTrap(type, 5, 3, idGen);
+      expect(created.type).toBe(type);
+      expect(created.x).toBe(5);
+      expect(created.y).toBe(3);
+    }
   });
 
   describe('罠生成', () => {
@@ -187,12 +197,6 @@ describe('trap', () => {
       const player = createTestPlayer(1, 1);
       const result = triggerTrap(trap, player, 0);
       expect(result.trap.state).not.toBe(TrapState.HIDDEN);
-    });
-
-    test('revealTrapで発見済みになること', () => {
-      const trap = createDamageTrap(1, 1, idGen);
-      const revealed = revealTrap(trap);
-      expect(revealed.state).toBe(TrapState.REVEALED);
     });
   });
 

@@ -12,56 +12,56 @@
  * ロジックはフックに委譲し、このコンポーネントは薄いラッパーに保つ。
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { EntityFactory } from '../core/entities';
-import { getExitConfirmMessage } from '../core/exit-confirm';
-import { CONSTANTS } from '../core/constants';
-import { FIELDS, PAIR_MATCH_GOAL_SIZES } from '../core/config';
-import { findCharacterById, PLAYER_CHARACTER } from '../core/characters';
-import type { GameState, GamePhase, ShakeState, MatchStats, GameMode } from '../core/types';
-import { ALL_STAGES } from '../core/dialogue-data';
-import { FreeBattleCharacterSelect } from '../components/FreeBattleCharacterSelect';
-import { getDexEntryById } from '../core/dex-data';
-import { useCharacterDex } from '../hooks/useCharacterDex';
-import { CharacterDexScreen } from '../components/CharacterDexScreen';
-import { CharacterProfileCard } from '../components/CharacterProfileCard';
-import { CharacterSelectScreen } from '../components/CharacterSelectScreen';
-import { createKeyboardState, updateKeyboardStateForPlayer } from '../core/keyboard';
-import { useInput } from '../hooks/useInput';
-import { useKeyboardInput } from '../hooks/useKeyboardInput';
-import { useMultiTouchInput } from '../hooks/useMultiTouchInput';
-import { useGameLoop } from './hooks/useGameLoop';
-import { useReducedMotion } from '../hooks/useReducedMotion';
-import { useScreenNavigation } from './hooks/useScreenNavigation';
-import { useGameMode } from './hooks/useGameMode';
-import { useGamepadInput } from '../hooks/useGamepadInput';
-import { useResultProcessing } from './hooks/useResultProcessing';
-import { useAudioManager } from './hooks/useAudioManager';
-import { useUIOverlayState } from './hooks/useUIOverlayState';
-import { useStoryScreen } from './hooks/useStoryScreen';
-import { useFreeBattleScreen } from './hooks/useFreeBattleScreen';
-import { usePairMatchSetup } from './hooks/usePairMatchSetup';
-import { useGameHandlers } from './hooks/useGameHandlers';
-import { TitleScreen } from '../components/TitleScreen';
-import { TeamSetupScreen } from '../components/TeamSetupScreen';
-import { CanvasLiveRegion } from '../components/CanvasLiveRegion';
-import { Scoreboard } from '../components/Scoreboard';
-import { Field } from '../components/Field';
-import { ResultScreen } from '../components/ResultScreen';
-import { AchievementList } from '../components/AchievementList';
-import { Transition } from '../components/Transition';
-import { Tutorial } from '../components/Tutorial';
-import { SettingsPanel } from '../components/SettingsPanel';
-import { DailyChallengeScreen } from '../components/DailyChallengeScreen';
-import { StageSelectScreen } from '../components/StageSelectScreen';
-import { DialogueOverlay } from '../components/DialogueOverlay';
-import { VsScreen } from '../components/VsScreen';
-import { ChapterTitleCard } from '../components/ChapterTitleCard';
-import { VictoryCutIn } from '../components/VictoryCutIn';
-import { getDailyChallengeResult } from '../core/daily-challenge';
-import { getVictoryCutInUrl } from '../core/get-stage-asset-urls';
-import { useImagePreloader } from '../hooks/useImagePreloader';
-import { PageContainer } from '../styles';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { entityFactory } from '../domain/entities';
+import { getExitConfirmMessage } from '../domain/exit-confirm';
+import { CONSTANTS } from '../domain/constants';
+import { FIELDS, PAIR_MATCH_GOAL_SIZES } from '../domain/config';
+import { findCharacterById, PLAYER_CHARACTER } from '../domain/characters';
+import type { GameState, GamePhase, ShakeState, MatchStats, GameMode } from '../domain/types';
+import { ALL_STAGES } from '../domain/dialogue-data';
+import { FreeBattleCharacterSelect } from './components/FreeBattleCharacterSelect';
+import { getDexEntryById } from '../domain/dex-data';
+import { useCharacterDex } from './hooks/use-character-dex';
+import { CharacterDexScreen } from './components/CharacterDexScreen';
+import { CharacterProfileCard } from './components/CharacterProfileCard';
+import { CharacterSelectScreen } from './components/CharacterSelectScreen';
+import { createKeyboardState, updateKeyboardStateForPlayer } from '../domain/keyboard';
+import { useInput } from './hooks/use-input';
+import { useKeyboardInput } from './hooks/use-keyboard-input';
+import { useMultiTouchInput } from './hooks/use-multi-touch-input';
+import { useGameLoop } from './hooks/use-game-loop';
+import { useReducedMotion } from './hooks/use-reduced-motion';
+import { useScreenNavigation } from './hooks/use-screen-navigation';
+import { useGameMode } from './hooks/use-game-mode';
+import { useGamepadInput } from './hooks/use-gamepad-input';
+import { useResultProcessing } from './hooks/use-result-processing';
+import { useAudioManager } from './hooks/use-audio-manager';
+import { useUIOverlayState } from './hooks/use-ui-overlay-state';
+import { useStoryScreen } from './hooks/use-story-screen';
+import { useFreeBattleScreen } from './hooks/use-free-battle-screen';
+import { usePairMatchSetup } from './hooks/use-pair-match-setup';
+import { useGameHandlers } from './hooks/use-game-handlers';
+import { TitleScreen } from './components/TitleScreen';
+import { TeamSetupScreen } from './components/TeamSetupScreen';
+import { CanvasLiveRegion } from './components/CanvasLiveRegion';
+import { Scoreboard } from './components/Scoreboard';
+import { Field } from './components/Field';
+import { ResultScreen } from './components/ResultScreen';
+import { AchievementList } from './components/AchievementList';
+import { Transition } from './components/Transition';
+import { Tutorial } from './components/Tutorial';
+import { SettingsPanel } from './components/SettingsPanel';
+import { DailyChallengeScreen } from './components/DailyChallengeScreen';
+import { StageSelectScreen } from './components/StageSelectScreen';
+import { DialogueOverlay } from './components/DialogueOverlay';
+import { VsScreen } from './components/VsScreen';
+import { ChapterTitleCard } from './components/ChapterTitleCard';
+import { VictoryCutIn } from './components/VictoryCutIn';
+import { getDailyChallengeResult } from '../infrastructure/storage/daily-challenge-storage';
+import { getVictoryCutInUrl } from '../domain/get-stage-asset-urls';
+import { useImagePreloader } from './hooks/use-image-preloader';
+import { PageContainer } from './styles';
 
 const AirHockeyGame: React.FC = () => {
   // ── カスタムフック ──
@@ -91,10 +91,10 @@ const AirHockeyGame: React.FC = () => {
   const phaseRef = useRef<GamePhase>('countdown');
   const countdownStartRef = useRef(0);
   const shakeRef = useRef<ShakeState | null>(null);
-  const statsRef = useRef<MatchStats>(EntityFactory.createMatchStats());
+  const statsRef = useRef<MatchStats>(entityFactory.createMatchStats());
   const matchStartRef = useRef(0);
   const player2KeysRef = useRef(createKeyboardState());
-  const playerTargetRef = useRef<import('../hooks/useInput').PlayerTargetPosition>(null);
+  const playerTargetRef = useRef<import('./hooks/use-input').PlayerTargetPosition>(null);
   const gamepadToastRef = useRef(gamepadToast);
   gamepadToastRef.current = gamepadToast;
 
@@ -136,7 +136,7 @@ const AirHockeyGame: React.FC = () => {
     if (is2v2 && pairGoalSize) {
       mode.setField(activeField);
     }
-    gameRef.current = EntityFactory.createGameState(CONSTANTS, activeField, is2v2);
+    gameRef.current = entityFactory.createGameState(CONSTANTS, activeField, is2v2);
     scoreRef.current = { p: 0, c: 0 };
     setScores({ p: 0, c: 0 });
     setWinner(null);
@@ -145,7 +145,7 @@ const AirHockeyGame: React.FC = () => {
     lastInputRef.current = Date.now();
     phaseRef.current = 'countdown';
     countdownStartRef.current = Date.now();
-    statsRef.current = EntityFactory.createMatchStats();
+    statsRef.current = entityFactory.createMatchStats();
     matchStartRef.current = Date.now();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mode全体を依存に入れるとゲーム開始時に不要な再レンダリングが発生するため、必要な値のみ指定。ui.setShowHelp は useState の setter で安定参照のため省略可
   }, [mode.field, mode.gameMode, mode.setField, navigateWithTransition]);

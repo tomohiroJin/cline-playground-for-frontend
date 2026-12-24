@@ -5,9 +5,9 @@
  * マウント時にロード、変更時に自動保存、トロフィー/実績の自動解放を処理する。
  */
 import { useState, useCallback, useEffect } from 'react';
+import { FRESH_META } from '../../domain/models/meta-state';
 import type { MetaState } from '../../domain/models/meta-state';
 import { UNLOCKS } from '../../domain/constants/unlock-defs';
-import { FRESH_META } from '../../domain/constants/config';
 
 /** ストレージインターフェース（テスト時にモック可能） */
 export interface StorageInterface {

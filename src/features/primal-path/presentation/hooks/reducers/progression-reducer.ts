@@ -1,0 +1,91 @@
+/**
+ * 原始進化録 - PRIMAL PATH - 進行アクション Reducer
+ */
+import type { GameState } from '../../../domain/types/game-state';
+import type { ProgressionAction } from '../actions';
+import { startRunState } from '../../../domain/progression/run-service';
+import { startFinalBoss } from '../../../domain/battle/boss-service';
+import { applyBiomeSelection } from '../../../domain/progression/biome-service';
+import { applyChallenge } from '../../../domain/challenge/challenge-service';
+import { applyKeystone } from '../../../domain/keystone/keystone-service';
+import { CHALLENGES } from '../../../domain/constants/achievement';
+import {
+  transitionAfterBiome,
+  transitionToEvoPicks,
+  setupInitialRun,
+  continueAfterBiome,
+} from '../reducer-helpers';
+
+export function progressionReducer(state: GameState, action: ProgressionAction): GameState {
+  switch (action.type) {
+    case 'START_RUN': {
+      const save = { ...state.save, runs: state.save.runs + 1, loopCount: action.loopOverride };
+      const run = startRunState(action.di, save, action.totemId);
+      return { ...setupInitialRun(state, run, save), pendingStart: null };
+    }
+
+    case 'GO_TOTEM':
+      return {
+        ...state, phase: 'totem',
+        pendingStart: { di: action.di, loopOverride: action.loopOverride, challengeId: action.challengeId },
+      };
+
+    case 'GO_DIFF':
+      return { ...state, phase: 'diff' };
+
+    case 'GO_HOW':
+      return { ...state, phase: 'how' };
+
+    case 'GO_TREE':
+      return { ...state, phase: 'tree' };
+
+    case 'PREPARE_BIOME_SELECT': {
+      if (!state.run) return state;
+      return { ...state, phase: 'biome' };
+    }
+
+    case 'PICK_BIOME': {
+      if (!state.run) return state;
+      const next = applyBiomeSelection(state.run, action.biome);
+      return transitionToEvoPicks(state, next);
+    }
+
+    case 'GO_FINAL_BOSS': {
+      if (!state.run) return state;
+      // fe 未設定でも最高 civ レベルでフォールバック（resolveFinalBossKey が処理）
+      const { nextRun } = startFinalBoss(state.run);
+      return { ...state, run: nextRun, phase: 'battle', finalMode: true };
+    }
+
+    case 'BIOME_CLEARED': {
+      if (!state.run) return state;
+      return transitionAfterBiome(state, state.run);
+    }
+
+    case 'SELECT_KEYSTONE': {
+      if (!state.run) return state;
+      const run = applyKeystone(state.run, action.id);
+      return continueAfterBiome({ ...state, keystonePicks: [] }, run);
+    }
+
+    case 'SET_PHASE':
+      return { ...state, phase: action.phase };
+
+    case 'START_CHALLENGE': {
+      const ch = CHALLENGES.find(c => c.id === action.challengeId);
+      if (!ch) return state;
+      const save = { ...state.save, runs: state.save.runs + 1 };
+      let run = startRunState(action.di, save, action.totemId);
+      run = applyChallenge(run, ch);
+      run = { ...run, challengeId: ch.id };
+      // タイマー付きチャレンジの場合、開始時刻を記録
+      if (run.timeLimit) {
+        run = { ...run, timerStart: Date.now() };
+      }
+      return { ...setupInitialRun(state, run, save, { newAchievements: [], pendingStart: null }) };
+    }
+
+    default:
+      return state;
+  }
+}

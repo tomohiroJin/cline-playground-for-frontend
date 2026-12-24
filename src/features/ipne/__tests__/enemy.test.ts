@@ -12,15 +12,18 @@ import {
   selectDropItemType,
   createDropItem,
   processEnemyDeath,
+  createEnemy,
 } from '../domain/entities/enemy';
-import { EnemyState, Direction, ItemType } from '../types';
-import { MockIdGenerator } from './mocks/MockIdGenerator';
+import { EnemyState, EnemyType } from '../domain/types/enemy';
+import { Direction } from '../domain/types/world';
+import { ItemType } from '../domain/types/items';
+import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
 
 describe('enemy', () => {
-  let idGen: MockIdGenerator;
+  let idGen: SequentialIdGenerator;
 
   beforeEach(() => {
-    idGen = new MockIdGenerator();
+    idGen = new SequentialIdGenerator();
   });
 
   test('種類別の敵が正しく生成されること', () => {
@@ -43,6 +46,16 @@ describe('enemy', () => {
     expect(boss.hp).toBe(35);
     expect(boss.damage).toBe(4);
     expect(boss.speed).toBe(1.5);
+  });
+
+  test('全タイプの敵を指定した位置に生成できること', () => {
+    for (const type of Object.values(EnemyType)) {
+      const created = createEnemy(type, 5, 3, idGen);
+      expect(created.type).toBe(type);
+      expect(created.x).toBe(5);
+      expect(created.y).toBe(3);
+      expect(created.hp).toBeGreaterThan(0);
+    }
   });
 
   test('敵IDが一意であること', () => {

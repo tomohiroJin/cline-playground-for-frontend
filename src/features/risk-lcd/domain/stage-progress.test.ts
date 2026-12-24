@@ -1,5 +1,5 @@
 import { isStageCleared, createStageConfig } from './stage-progress';
-import type { RuntimeStageConfig, ModDef } from '../types';
+import type { RuntimeStageConfig, ModDef } from './types';
 
 describe('isStageCleared', () => {
   const cfg: RuntimeStageConfig = { cy: 8, spd: 2600, si: 1, fk: false };

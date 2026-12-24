@@ -8,8 +8,8 @@
  * 純粋関数として再構成したもの（フックは副作用込みで流用不可）。CFG を直接参照し
  * 進行ルールの定数乖離を防ぐ。
  */
-import { pickEvent, processChoice, findChainEvent } from '../events/event-utils';
-import type { GameEvent } from '../events/event-utils';
+import { pickEvent, processChoice, findChainEvent } from '../domain/events/event-utils';
+import type { GameEvent } from '../domain/events/event-utils';
 import { checkSecondLife } from '../domain/services/combat-service';
 import { determineEnding } from '../domain/services/ending-service';
 import { createNewPlayer } from '../domain/services/unlock-service';
@@ -46,7 +46,7 @@ export interface RunPolicy {
 }
 
 // ポリシー実体は policies.ts に集約（type-only 依存のため循環参照にならない）
-export { CAREFUL_POLICY, RANDOM_POLICY, LORE_POLICY } from './policies';
+export { carefulPolicy, randomPolicy, lorePolicy } from './policies';
 
 /** シミュレータ専用の固定メタ（初回相当: echoDepth0 / 履歴なし） */
 const SIM_META: MetaState = createMetaState();

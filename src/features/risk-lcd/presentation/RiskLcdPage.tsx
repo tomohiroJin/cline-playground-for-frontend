@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
-import { RiskLcdGame } from '..';
+import RiskLcdGame from './RiskLcdGame';
 
 // 全画面背景を暗くして筐体を映える表示にする
 const FullScreenWrap = styled.div`

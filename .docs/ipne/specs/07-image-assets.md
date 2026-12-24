@@ -37,12 +37,12 @@ ipne_{用途}_{識別子}.{拡張子}
 
 | 画像 | ファイル名 | 使用画面 | 参照ファイル |
 |------|-----------|---------|-------------|
-| エンディングS評価 | `ipne_ending_s.webp` | FinalClear | `ending.ts` |
-| エンディングA評価 | `ipne_ending_a.webp` | FinalClear | `ending.ts` |
-| エンディングB評価 | `ipne_ending_b.webp` | FinalClear | `ending.ts` |
-| エンディングC評価 | `ipne_ending_c.webp` | FinalClear | `ending.ts` |
-| エンディングD評価 | `ipne_ending_d.webp` | FinalClear | `ending.ts` |
-| ゲームオーバー | `ipne_game_over.webp` | GameOver | `ending.ts` |
+| エンディングS評価 | `ipne_ending_s.webp` | FinalClear | `ending-asset-provider.ts` |
+| エンディングA評価 | `ipne_ending_a.webp` | FinalClear | `ending-asset-provider.ts` |
+| エンディングB評価 | `ipne_ending_b.webp` | FinalClear | `ending-asset-provider.ts` |
+| エンディングC評価 | `ipne_ending_c.webp` | FinalClear | `ending-asset-provider.ts` |
+| エンディングD評価 | `ipne_ending_d.webp` | FinalClear | `ending-asset-provider.ts` |
+| ゲームオーバー | `ipne_game_over.webp` | GameOver | `ending-asset-provider.ts` |
 
 ### 追加候補（未実装）
 
@@ -66,13 +66,13 @@ ipne_{用途}_{識別子}.{拡張子}
 
 | 敵種 | スプライトサイズ | フレーム数 | 定義ファイル |
 |------|----------------|----------|-------------|
-| パトロール | 16×16 | 2 | `presentation/sprites/enemySprites.ts` |
-| チャージ | 16×16 | 2 | `presentation/sprites/enemySprites.ts` |
-| レンジド | 16×16 | 2 | `presentation/sprites/enemySprites.ts` |
-| スペシメン | 16×16 | 2 | `presentation/sprites/enemySprites.ts` |
-| ボス | 24×24 | 2 | `presentation/sprites/enemySprites.ts` |
-| ミニボス | 20×20 | 2 | `presentation/sprites/enemySprites.ts` |
-| メガボス | 28×28 | 2 | `presentation/sprites/enemySprites.ts` |
+| パトロール | 16×16 | 2 | `presentation/sprites/enemy-sprites.ts` |
+| チャージ | 16×16 | 2 | `presentation/sprites/enemy-sprites.ts` |
+| レンジド | 16×16 | 2 | `presentation/sprites/enemy-sprites.ts` |
+| スペシメン | 16×16 | 2 | `presentation/sprites/enemy-sprites.ts` |
+| ボス | 24×24 | 2 | `presentation/sprites/enemy-sprites.ts` |
+| ミニボス | 20×20 | 2 | `presentation/sprites/enemy-sprites.ts` |
+| メガボス | 28×28 | 2 | `presentation/sprites/enemy-sprites.ts` |
 
 ---
 

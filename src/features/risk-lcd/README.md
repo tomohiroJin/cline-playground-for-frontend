@@ -93,30 +93,32 @@ BUFF はシールド・予告強化・スコアUP、RISK は高倍率と引き�
 
 ゲーム終了後のリザルト画面から、プレイ結果を共有可能:
 
-- **SHARE ボタン**: Web Share API（`navigator.share`）対応ブラウザで SNS 等に共有
-- **COPY ボタン**: クリップボードに共有テキストをコピー（"COPIED!" フィードバック表示）
+- **SHARE ボタン**: Web Share API（`navigator.share`）対応ブラウザで SNS 等に共有テキストを共有
+- **COPY ボタン**: クリップボードに共有 URL をコピー（"COPIED!" フィードバック表示）
 
 ### 共有テキスト形式
 
 ```
-RISK LCD [DAILY 2026-02-18] STAGE 4 / 12500pts
-Build: St|Vu+SR
+RISK LCD Daily 2026-02-18
+Score: 2500 | Rank: B
+Build: 鷹の目, 緊急防壁
+<共有URL>
 ```
 
 ### ビルドコード
 
-スタイルとパークの組み合わせを短縮コードで表現:
+スタイルとパークの組み合わせを `s:<スタイル>_p:<パーク>` の短縮コードで表現（複数は `.` でつなぐ）:
 
 | 種別 | ID | コード |
 |------|-----|--------|
 | スタイル | standard | St |
 | スタイル | highrisk | HR |
 | スタイル | cautious | Ca |
-| スタイル | quick | Qu |
+| スタイル | quickjudge | QJ |
 | スタイル | reversal | Re |
 | パーク | vis_up | Vu |
 | パーク | gamble | Gk |
-| パーク | shield_regen | SR |
+| パーク | shield | Sh |
 | ... | ... | ... |
 
 ### 共有URL
@@ -124,13 +126,14 @@ Build: St|Vu+SR
 URLクエリパラメータベースで共有データを伝達:
 
 ```
-?d=2026-02-18&s=12500&b=St|Vu+SR&g=<ghost-base64url>
+?rlcd=1&daily=2026-02-18&score=2500&build=s:St_p:Vu.Sh&ghost=<ghost-base64url>
 ```
 
-- `d`: デイリーID（デイリーモード時のみ）
-- `s`: スコア
-- `b`: ビルドコード
-- `g`: ゴーストデータ（Base64url エンコード済み）
+- `rlcd`: 共有データの印（固定値 `1`）
+- `daily`: デイリーID（デイリーモード時のみ）
+- `score`: スコア
+- `build`: ビルドコード（実際の URL では `:` を `%3A` に変換）
+- `ghost`: ゴーストデータ（デイリーモード時のみ。Base64url エンコード済み）
 
 ## ゴーストデータ
 
@@ -155,64 +158,76 @@ URLクエリパラメータベースで共有データを伝達:
 
 ### ファイル構成
 
+テストは対象のファイルの隣に `*.test.ts(x)` で置く。
+
 ```
 src/features/risk-lcd/
-  index.ts                        # barrel export
-  types.ts                        # 型定義（ScreenId/GameState/StyleDef/DailyData 等）
-  constants/
-    game-config.ts                # ステージ/スタイル/パーク/ショップ/ランク/メニュー等の定数
-    ascii-art.ts                  # キャラクターASCIIアート（8状態×複数フレーム）
-    emotion-art.ts                # エモーションパネルアート（7状態×複数フレーム）
-    index.ts                      # barrel export
-  utils/
-    random.ts                     # Rand ユーティリティ（int/pick/chance/shuffle）
+  manifest.ts                     # 登録情報（パス・題名・説明・注意書き・ページの読み込み）
+  assets/card.webp                # 一覧のカード画像
+  domain/                         # ルール（React・DOM・音・保存に触らない）
+    types.ts                      # 型定義（ScreenId/GameState/StyleDef/SaveData 等）
+    game-config.ts                # ステージ/スタイル/パーク/モディファイア/ショップ/ランクの設定
+    judgment.ts                   # 1サイクルの判定（被弾/シールド/復活/得点）
+    scoring.ts                    # 得点・ランク・予告段数・デイリー報酬の計算
+    obstacle.ts                   # 障害の配置
+    stage-progress.ts             # ステージのクリア判定と設定の生成
+    style-merge.ts                # 複数スタイルの合成
+    cycle-helpers.ts              # サイクルの速度計算とフェイク障害の選択
+    resolve-helpers.ts            # 判定結果をゲーム状態へ反映
+    rng.ts                        # 乱数のインターフェース（RngApi）
+    random.ts                     # rand（Math.random ベースの int/pick/chance/shuffle）
     seeded-random.ts              # SeededRand（mulberry32 PRNG）/ dateToSeed / getDailyId
-    game-logic.ts                 # 純粋関数（スコア計算/ランク判定/スタイルマージ等）
-    share.ts                      # 共有URL エンコード/デコード、ビルドコード変換
-    ghost.ts                      # ゴーストデータ記録・RLE圧縮・Base64url変換
-    random.test.ts                # Rand のユニットテスト
-    game-logic.test.ts            # 純粋関数のユニットテスト
-    seeded-random.test.ts         # SeededRand のユニットテスト
-    share.test.ts                 # 共有ユーティリティのユニットテスト
-    ghost.test.ts                 # ゴーストデータのユニットテスト
-    index.ts                      # barrel export
-  hooks/
-    useStore.ts                   # localStorage 永続化（PT/スタイル/装備/ベスト/デイリー/チュートリアル）
-    useAudio.ts                   # Web Audio API でのビープ音/SE 生成
-    useInput.ts                   # キーボード/タッチ入力ハンドリング
-    useGameEngine.ts              # メインゲームループ（状態管理/RNG管理/入力ディスパッチ）
-    useStore.test.ts              # useStore のユニットテスト
-    index.ts                      # barrel export
-    phases/
-      types.ts                    # フェーズ共通型（PhaseContext/RngApi）
-      usePerkPhase.ts             # パーク選択フェーズ
-      useResultPhase.ts           # リザルトフェーズ（通常/デイリー/練習モード対応）
-      useRunningPhase.ts          # ゲーム実行フェーズ（RNG注入/ゴースト記録対応）
-      useShopPhase.ts             # ショップフェーズ
-      index.ts                    # barrel export
-  components/
-    styles.ts                     # styled-components（LCD カラー/フォント/アニメーション）
-    DeviceFrame.tsx               # ゲーム機筐体（ベゼル/ブランドロゴ）
-    ControlButtons.tsx            # LEFT/ACTION/RIGHT 3ボタンUI
-    LcdScreen.tsx                 # LCD画面コンテナ（スキャンライン/反射効果）
-    ListPanel.tsx                 # 共通リストパネル
-    CharacterArt.tsx              # ASCIIアート表示
-    EmotionPanel.tsx              # エモーションパネル表示
-    TitleScreen.tsx               # タイトル画面（6メニュー項目）
-    DailyScreen.tsx               # デイリーチャレンジ画面（日次条件表示/開始）
-    TutorialScreen.tsx            # チュートリアル画面（4ステップ）
-    StyleListScreen.tsx           # プレイスタイル選択/装備画面
-    UnlockShopScreen.tsx          # PTアンロックショップ画面
-    HelpScreen.tsx                # カテゴリ別ヘルプ画面
-    GameHud.tsx                   # スコア/ステージ/コンボ/シールド表示
-    LaneGrid.tsx                  # 3レーン×8セグメントグリッド
-    GameScreen.tsx                # ゲーム画面統合
-    AnnounceOverlay.tsx           # ステージ開始/クリア演出
-    PerkSelectScreen.tsx          # パーク選択画面
-    ResultScreen.tsx              # リザルト画面（共有ボタン/モード別表示）
-    RiskLcdGame.tsx               # 全画面統合メインコンポーネント
-    RiskLcdGame.test.tsx          # 基本レンダリングテスト
-src/features/risk-lcd/presentation/RiskLcdPage.tsx         # ページラッパー
+    save-data/                    # セーブデータの更新（PT・装備・デイリー記録）
+      point-ops.ts
+      style-ops.ts
+      daily-ops.ts
+  infrastructure/
+    audio-config.ts               # 効果音の設定（周波数・長さ・波形）
+    share.ts                      # 共有 URL の生成とパース、ビルドコードの生成
+    ghost.ts                      # ゴーストの記録・再生（RLE 圧縮・Base64url 変換）
+    storage-constants.ts          # localStorage のキー
+  presentation/
+    RiskLcdPage.tsx               # ページ（全画面の背景）
+    RiskLcdGame.tsx               # 全画面を統合するメインコンポーネント
+    ui-config.ts                  # 演出時間・ヘルプの文章・メニュー項目
+    ascii-art.ts                  # キャラクターの ASCII アート（8状態×複数フレーム）
+    emotion-art.ts                # エモーションパネルのアート（7状態×複数フレーム）
+    hooks/
+      use-game-engine.ts          # ゲーム進行の統合（状態・タイマー・乱数の切り替え・入力の振り分け）
+      use-store.ts                # localStorage への永続化
+      use-audio.ts                # Web Audio API での効果音の再生
+      use-input.ts                # キーボード・スワイプ入力
+      cascade-renderer.ts         # 障害が降りてくる表示の組み立て
+      segment-helpers.ts          # セグメント表示の初期化
+      render-effects.ts           # 被弾・回避の演出
+      phases/
+        types.ts                  # フェーズ共通の型（PhaseContext/PhaseCallbacks）
+        create-game-state.ts      # ゲーム状態の初期化
+        use-running-phase.ts      # プレイ中（サイクル進行・判定・移動）
+        use-perk-phase.ts         # パーク選択
+        use-result-phase.ts       # リザルト（通常/デイリー/練習）
+        use-shop-phase.ts         # スタイル・ショップ・ヘルプ画面の入力
+    components/
+      styles.ts                   # styled-components（LCD の色・フォント・アニメーション）
+      DeviceFrame.tsx             # ゲーム機の筐体（ベゼル・ブランドロゴ）
+      ControlButtons.tsx          # LEFT/ACTION/RIGHT の3ボタン
+      LcdScreen.tsx               # LCD 画面の枠
+      ListPanel.tsx               # 共通リストパネル
+      CharacterArt.tsx            # キャラクターの ASCII アート表示
+      EmotionPanel.tsx            # エモーションパネル表示
+      TitleScreen.tsx             # タイトル画面（6メニュー項目）
+      DailyScreen.tsx             # デイリーチャレンジ画面
+      TutorialScreen.tsx          # チュートリアル画面（4ステップ）
+      StyleListScreen.tsx         # プレイスタイルの装備画面
+      UnlockShopScreen.tsx        # PT でのアンロック画面
+      HelpScreen.tsx              # カテゴリ別ヘルプ画面
+      GameScreen.tsx              # ゲーム画面の統合
+      GameHud.tsx                 # スコア/ステージ/コンボ/シールド表示
+      LaneGrid.tsx                # 3レーン×8セグメントのグリッド
+      AnnounceOverlay.tsx         # ステージ開始/クリアの表示
+      PerkSelectScreen.tsx        # パーク選択画面
+      ResultScreen.tsx            # リザルト画面（共有ボタン・モード別表示）
+  __tests__/test-helpers.ts       # テスト共通のモック（音・ストア・AudioContext）
 ```
 
 ### 状態管理
@@ -223,7 +238,7 @@ src/features/risk-lcd/presentation/RiskLcdPage.tsx         # ページラッパ�
 
 ### RNG（乱数生成）アーキテクチャ
 
-通常モードでは `Rand`（`Math.random` ベース）を、デイリーモードでは `SeededRand`（mulberry32 PRNG）を使用。
+通常モードでは `rand`（`Math.random` ベース）を、デイリーモードでは `SeededRand`（mulberry32 PRNG）を使用。
 `RngApi` インターフェースで統一し、`PhaseContext.rng` ref を通じて全フェーズフックに注入。
 
 ```typescript

@@ -1,4 +1,4 @@
-// カードマスターデータ（15枚）
+// カードマスターデータ（14枚）
 
 import type { Card } from './types';
 
@@ -20,8 +20,8 @@ export const ALL_CARDS: readonly Card[] = freezeCards([
   { id: 'HDL_04', name: 'フルチューン', category: 'handling', rarity: 'SSR', description: '旋回速度 +15%、ドリフトブースト +30%、壁減速 -20%', effect: { turnMultiplier: 1.15, driftBoostMultiplier: 1.30, wallDamageMultiplier: 0.80 }, icon: '🔧' },
   // 防御系（3枚）
   { id: 'DEF_01', name: 'バンパーガード', category: 'defense', rarity: 'R', description: '壁ヒット減速を50%軽減', effect: { wallDamageMultiplier: 0.50 }, icon: '🛡️' },
-  { id: 'DEF_02', name: 'シールド', category: 'defense', rarity: 'SR', description: '次の1回の衝突を完全無効化', effect: { shieldCount: 1 }, icon: '🔰' },
-  { id: 'DEF_03', name: 'リカバリーブースト', category: 'defense', rarity: 'R', description: '壁ヒット後に小ブースト', effect: { specialType: 'recovery_boost' }, icon: '💫' },
+  { id: 'DEF_02', name: 'シールド', category: 'defense', rarity: 'SR', description: '次の1回の衝突（壁/車）を完全無効化', effect: { shieldCount: 1 }, icon: '🔰' },
+  { id: 'DEF_03', name: 'リカバリーブースト', category: 'defense', rarity: 'R', description: '壁ヒット後に小ブースト（0.15、0.3秒）', effect: { specialType: 'recovery_boost' }, icon: '💫' },
   // 特殊系（2枚）
   { id: 'SPC_01', name: 'HEAT チャージャー', category: 'special', rarity: 'SR', description: 'HEAT 蓄積速度 ×2', effect: { heatGainMultiplier: 2.0 }, icon: '🌡️' },
   { id: 'SPC_03', name: 'ワイルドカード', category: 'special', rarity: 'SSR', description: 'ランダムに2枚のカード効果を同時発動', effect: { specialType: 'wildcard' }, icon: '🃏' },

@@ -1,0 +1,51 @@
+/**
+ * 敵AIの幾何計算・検知判定
+ *
+ * 座標計算（方向ステップ・距離）とプレイヤー検知・追跡継続判定を提供する。
+ * 純粋関数のみ（マップ衝突や乱数には依存しない）。
+ */
+import { Enemy } from '../../types/enemy';
+import { Position } from '../../types/world';
+import { GAME_BALANCE } from '../../config/game-balance';
+import { manhattanDistance as getManhattanDistance } from '../../services/geometry-service';
+
+/** AI の検知・追跡・攻撃に関する時間定数 */
+export const AI_CONFIG = {
+  updateInterval: GAME_BALANCE.enemyAi.updateIntervalMs,
+  chaseTimeout: GAME_BALANCE.enemyAi.chaseTimeoutMs,
+  attackCooldown: GAME_BALANCE.enemyAi.attackCooldownMs,
+} as const;
+
+/**
+ * 2点間の各軸の単位ステップ（-1 / 0 / +1）を返す。
+ * 座標は整数のため Math.sign は従来の `d>0?1:-1`（0→0）と挙動が一致する。
+ */
+export const calculateStep = (
+  from: Position,
+  to: Position
+): { stepX: number; stepY: number } => ({
+  stepX: Math.sign(to.x - from.x),
+  stepY: Math.sign(to.y - from.y),
+});
+
+/** プレイヤーが検知範囲内か */
+export const detectPlayer = (enemy: Enemy, player: Position): boolean =>
+  getManhattanDistance(enemy, player) <= enemy.detectionRange;
+
+/** 追跡を開始すべきか */
+export const shouldChase = (enemy: Enemy, player: Position): boolean => {
+  if (!detectPlayer(enemy, player)) return false;
+  if (enemy.chaseRange === undefined) return true;
+  return getManhattanDistance(enemy, player) <= enemy.chaseRange;
+};
+
+/** 追跡を中断すべきか */
+export const shouldStopChase = (enemy: Enemy, player: Position, currentTime: number): boolean => {
+  if (enemy.chaseRange !== undefined && getManhattanDistance(enemy, player) > enemy.chaseRange) {
+    return true;
+  }
+  if (enemy.lastSeenAt !== undefined && currentTime - enemy.lastSeenAt > AI_CONFIG.chaseTimeout) {
+    return true;
+  }
+  return false;
+};

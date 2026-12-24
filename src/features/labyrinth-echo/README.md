@@ -18,64 +18,55 @@
 
 ```
 src/features/labyrinth-echo/
-  contracts.tsx         # DbC アサーション・ErrorBoundary
-  audio.ts              # AudioEngine（BGM・効果音）
-  styles.ts             # CSS・ページスタイル定義
-  images.ts             # 画像アセット一元管理（63枚）
-  LabyrinthEchoGame.tsx # 互換 re-export（presentation/LabyrinthEchoGame.tsx へ委譲）
-  index.ts              # barrel export
-  domain/               # ドメイン層（純粋なゲームロジック）
-    constants/          # ゲーム定義データ（難易度・エンディング・断片・継承・真END等）
-    models/             # ドメインモデル（game-state, player, meta-state, echo 等）
-    services/           # ドメインサービス（combat, echo, ending, legacy, pressure 等）
-    events/             # イベント選択・条件判定・乱数（event-selector, condition, random）
-    contracts/          # ドメイン不変条件（invariants.ts）
+  manifest.ts              # 登録情報（パス・題名・説明・カード画像・ページの読み込み）
+  assets/                  # カード画像と、ゲーム中の画像（images/ に63枚）
+  domain/                  # ドメイン層（純粋なゲームロジック）
+    constants/             # ゲーム定義データ（難易度・エンディング・断片・継承・真END等）
+    models/                # 型と値オブジェクト（player, meta-state, echo, unlock 等）
+    services/              # 計算と判定（combat, echo, ending, legacy, pressure 等）
+    events/
+      event-data.ts        # イベントデータ定義（163件）
+      echo-events.ts       # 残響（先人の断片）イベント
+      revenant-events.ts   # 残響の亡霊イベント
+      event-utils.ts       # イベントの型・選出・選択肢の処理・検証
+      condition.ts         # 条件文字列の評価
+      random.ts            # 乱数ソース（通常 / seed 固定）
+    contracts/             # invariant・safeSync
   application/
-    ports/              # 外部依存の抽象化（audio-port, random-port, storage-port）
-  infrastructure/       # ポートの実装
-    audio/              # audio-adapter.ts（AudioEngine アダプタ）
-    storage/            # local-storage-adapter.ts（localStorage ラッパー）
-  presentation/         # プレゼンテーション層
+    ports/                 # storage-port.ts（周回データの保存の抽象）
+  infrastructure/
+    audio/                 # audio-engine.ts（BGM・効果音・音声設定の保存）
+    storage/               # local-storage-adapter.ts（周回データの保存）
+  presentation/
+    LabyrinthEchoPage.tsx  # ページ（薄いラッパー）
     LabyrinthEchoGame.tsx  # メインゲームコンポーネント
-    get-random-source.ts   # 乱数ソースの解決
-    hooks/              # カスタムフック（use-game-orchestrator, use-game-actions,
-                        #   use-keyboard-control, use-audio-effects, use-visual-fx,
-                        #   use-image-preload, use-persistence-sync, use-text-reveal）
+    get-random-source.ts   # 乱数ソースの解決（E2E では seed 固定）
+    compute-vignette.ts    # HP・精神に応じた画面端の効果
+    images.ts              # 画像の一元管理
+    styles.ts              # CSS・ページスタイル定義
+    hooks/                 # use-game-orchestrator（状態）, use-game-actions（操作）,
+                           #   use-persistence-sync, use-audio-effects, use-visual-fx,
+                           #   use-keyboard-control, use-text-reveal, use-image-preload
     components/
-      GameRouter.tsx    # ゲーム画面のルーティング
-      screens/          # EventScreen / ResultScreen / FinaleScreen / StatusPanel
-  events/
-    event-data.ts       # イベントデータ定義
-    event-utils.ts      # イベントユーティリティ
-    echo-events.ts      # 残響（先人の断片）イベント
-    revenant-events.ts  # 残響の亡霊イベント
-  simulation/           # 開発支援: シミュレーション・レポート基盤（本体ビルド非同梱）
-    run-simulator.ts    # 1ラン分の探索を決定論再現（fragmentsRead 記録）
-    policies.ts         # 選択ポリシー（CAREFUL / RANDOM / LORE）
-    career-simulator.ts # 周回（キャリア）進行＝真END解禁まで run を反復
-    invariants.ts       # 不変条件チェッカ（CIテスト＋レポート警告で共用）
-    analysis.ts         # 集計層（生還率/周回/継承/END分布＋違反収集）
-    report/             # HTMLレポート生成（render→data→generate-report CLI）
-    README.md           # シミュレーション基盤の詳細ドキュメント
-  components/
-    ArchiveScreen.tsx   # 残響書庫画面（先人の断片閲覧）
-    Badge.tsx           # バッジ表示
-    CollectionScreens.tsx  # コレクション画面
-    DiffSelectScreen.tsx   # 難易度選択画面
-    EndScreens.tsx      # エンディング・ゲームオーバー画面
-    FloorIntroScreen.tsx   # 階層導入画面
-    GameComponents.tsx  # ゲームUI部品（ガイダンス・難易度ラベル等）
-    LogPanel.tsx        # 探索ログパネル
-    Page.tsx            # ページレイアウト（パララックス統合）
-    ParallaxBg.tsx      # パララックス背景（3層自動ドリフト）
-    Section.tsx         # セクションレイアウト
-    SettingsScreens.tsx # 設定画面
-    StatusOverlay.tsx   # 状態異常オーバーレイ（5種）
-    TitleScreen.tsx     # タイトル画面（3層マウスパララックス）
-  __tests__/            # ユニットテスト（domain / events / infrastructure /
-                        #   presentation / simulation 等、実装と同じ階層構成）
-src/features/labyrinth-echo/presentation/LabyrinthEchoPage.tsx  # ページコンポーネント（薄いラッパー）
+      GameRouter.tsx       # フェーズに応じた画面の切り替え
+      screens/             # 画面（TitleScreen, DiffSelectScreen, FloorIntroScreen, EventScreen,
+                           #   ResultScreen, FinaleScreen, EndScreens, ArchiveScreen,
+                           #   CollectionScreens, SettingsScreens）と StatusPanel
+      shared/              # 画面をまたぐ部品（Page, ParallaxBg, StatusOverlay, GameComponents,
+                           #   LogPanel, Section, Badge, ErrorBoundary）
+  simulation/              # 開発支援: シミュレーション・レポート基盤（本体ビルド非同梱）
+    run-simulator.ts       # 1ラン分の探索を決定論再現（fragmentsRead 記録）
+    run-cause.ts           # ランの終わり方の種別
+    policies.ts            # 選択ポリシー（careful / random / lore / reckless）
+    career-simulator.ts    # 周回（キャリア）進行＝真END解禁まで run を反復
+    invariants.ts          # 不変条件チェッカ（CIテスト＋レポート警告で共用）
+    analysis.ts            # 集計層（生還率/周回/継承/END分布＋違反収集）
+    report/                # HTMLレポート生成（render→data→generate-report CLI）
+    README.md              # シミュレーション基盤の詳細ドキュメント
+  __tests__/helpers/       # テスト用のファクトリ
 ```
+
+テストは対象のファイルの隣に置く（`<対象>.test.ts(x)`）。
 
 ### 状態管理
 
@@ -84,7 +75,7 @@ src/features/labyrinth-echo/presentation/LabyrinthEchoPage.tsx  # ページコ�
 
 ### 使用技術
 
-- **Web Audio API**: AudioEngine による BGM・効果音（トーン、ノイズ、スウィープ、環境音）
+- **Web Audio API**: audioEngine による BGM・効果音（トーン、ノイズ、スウィープ、環境音）
 - **CSS Animation**: フェード、グロー、パルス、ドリフト等のアニメーション
 - **パララックス背景**: フロア背景は3層CSS自動ドリフト、タイトルは3層マウス追従
 - **状態異常オーバーレイ**: 透過画像による画面端エフェクト（中央透明）
@@ -191,5 +182,5 @@ npm run sim:labyrinth-echo   # reports/labyrinth-echo-sim-<日付>.html を生�
 
 - **フォーマット**: WebP（品質82%）
 - **サイズ上限**: 300KB/枚
-- **配置**: `src/assets/images/`（Webpack バンドル）
-- **管理**: `src/features/labyrinth-echo/images.ts` で一元管理
+- **配置**: `src/features/labyrinth-echo/assets/images/`（Webpack バンドル）
+- **管理**: `src/features/labyrinth-echo/presentation/images.ts` で一元管理

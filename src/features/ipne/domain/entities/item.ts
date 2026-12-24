@@ -1,10 +1,14 @@
 /**
  * アイテム管理モジュール
  */
-import { Enemy, Item, ItemType, ItemTypeValue, Player, Position, Room } from '../types';
+import { Enemy } from '../types/enemy';
+import { Item, ItemType, ItemTypeValue } from '../types/items';
+import { Player } from '../types/player';
+import { Position, Room } from '../types/world';
 import { healPlayer, getEffectiveHeal } from './player';
-import { IdGenerator, RandomProvider } from '../ports';
-import { manhattanDistance } from '../services/geometryService';
+import { IdGenerator } from '../ports/id-generator';
+import { RandomProvider } from '../ports/random-provider';
+import { manhattanDistance } from '../services/geometry-service';
 
 const ITEM_CONFIGS = {
   [ItemType.HEALTH_SMALL]: { healAmount: 3 },

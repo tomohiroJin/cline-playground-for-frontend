@@ -181,14 +181,15 @@ AI の振る舞いは `AiBehaviorConfig` 型で制御される。
 
 | ファイル | 役割 |
 |---------|------|
-| `core/story.ts` | ストーリー進行管理（保存・読込・リセット・解放判定） |
-| `core/characters.ts` | キャラクター定義（リアクション含む） |
-| `core/dialogue-data.ts` | 第1章ステージ・ダイアログ + ALL_STAGES 統合配列 |
-| `core/chapter2-dialogue-data.ts` | 第2章ステージ・ダイアログデータ |
-| `core/story-balance.ts` | ステージ別バランス設定・AI プリセット |
-| `core/character-ai-profiles.ts` | キャラ別 AI プロファイル（9 パラメータ） |
-| `core/dex-data.ts` | キャラクター図鑑データ・解放条件 |
-| `components/StageSelectScreen.tsx` | ステージ選択画面（チャプターセクション分け） |
-| `components/DialogueOverlay.tsx` | ダイアログオーバーレイ |
-| `components/VsScreen.tsx` | VS 画面 |
-| `components/VictoryCutIn.tsx` | 勝利カットイン（チャプターフィナーレ） |
+| `domain/story.ts` | ステージの型・解放判定 |
+| `infrastructure/storage/story-progress-storage.ts` | ストーリー進行の保存・読込・リセット |
+| `domain/characters.ts` | キャラクター定義（リアクション含む） |
+| `domain/dialogue-data.ts` | 第1章ステージ・ダイアログ + ALL_STAGES 統合配列 |
+| `domain/chapter2-dialogue-data.ts` | 第2章ステージ・ダイアログデータ |
+| `domain/story-balance.ts` | ステージ別バランス設定・AI プリセット |
+| `domain/character-ai-profiles.ts` | キャラ別 AI プロファイル（9 パラメータ） |
+| `domain/dex-data.ts` | キャラクター図鑑データ・解放条件 |
+| `presentation/components/StageSelectScreen.tsx` | ステージ選択画面（チャプターセクション分け） |
+| `presentation/components/DialogueOverlay.tsx` | ダイアログオーバーレイ |
+| `presentation/components/VsScreen.tsx` | VS 画面 |
+| `presentation/components/VictoryCutIn.tsx` | 勝利カットイン（チャプターフィナーレ） |
