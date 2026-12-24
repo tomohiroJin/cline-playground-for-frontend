@@ -16,7 +16,7 @@ import GameListPage from './pages/GameListPage';
 import { GlobalStyle } from './styles/GlobalStyle';
 
 // lazy() は描画のたびに呼ぶと画面が作り直されるため、読み込み時に1回だけ作る
-const GAME_ROUTES = GAMES.map((game) => ({ path: game.path, Page: lazy(game.loadPage) }));
+const GAME_ROUTES = GAMES.map(({ path, font, loadPage }) => ({ path, font, Page: lazy(loadPage) }));
 
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
@@ -325,8 +325,16 @@ const App: React.FC = () => {
             <main id="main-content" role="main">
               <Routes>
                 <Route path="/" element={<GameListPage />} />
-                {GAME_ROUTES.map(({ path, Page }) => (
-                  <Route key={path} path={path} element={<GamePageWrapper><Page /></GamePageWrapper>} />
+                {GAME_ROUTES.map(({ path, font, Page }) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={
+                      <GamePageWrapper font={font}>
+                        <Page />
+                      </GamePageWrapper>
+                    }
+                  />
                 ))}
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />

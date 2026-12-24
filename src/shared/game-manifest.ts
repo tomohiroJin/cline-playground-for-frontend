@@ -24,10 +24,7 @@ export interface GameManifest {
     readonly hasFlashing: boolean;
     readonly recommendedDevice: 'pc' | 'both';
   };
-  /**
-   * Google Fonts の family 指定。使うゲームだけ持つ
-   * 書いただけでは読み込まれない。ページ側で useGameFont('<id>') を呼んで初めて読み込まれる
-   */
+  /** Google Fonts の family 指定。使うゲームだけ持つ（ページを開くと読み込まれる） */
   readonly font?: string;
   /** sitemap の lastmod */
   readonly lastModified: string;
@@ -40,9 +37,3 @@ export const findGameByPath = (
   games: readonly GameManifest[],
   path: string
 ): GameManifest | undefined => games.find((game) => game.path === path);
-
-/** id からゲームを探す */
-export const findGameById = (
-  games: readonly GameManifest[],
-  id: string
-): GameManifest | undefined => games.find((game) => game.id === id);

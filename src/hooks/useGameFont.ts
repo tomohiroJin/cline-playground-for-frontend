@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { GAMES } from '../games';
-import { findGameById } from '../shared/game-manifest';
 
 /**
  * ゲーム専用フォントを動的に読み込むフック
  * ゲームページに遷移した際にのみフォントを読み込み、
  * ページ離脱時に link 要素を削除する
+ * @param font manifest の font（Google Fonts の family 指定）。無ければ何もしない
  */
-export const useGameFont = (gameId: string): void => {
+export const useGameFont = (font: string | undefined): void => {
   const linkRef = useRef<HTMLLinkElement | null>(null);
 
   useEffect(() => {
-    const font = findGameById(GAMES, gameId)?.font;
     if (!font) return;
 
     const href = `https://fonts.googleapis.com/css2?family=${font}&display=swap`;
@@ -32,5 +30,5 @@ export const useGameFont = (gameId: string): void => {
         linkRef.current = null;
       }
     };
-  }, [gameId]);
+  }, [font]);
 };

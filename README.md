@@ -103,12 +103,12 @@ src/
 #### 追加
 
 1. `src/features/<id>/` に Clean Architecture 層と `manifest.ts`・`assets/card.webp` を置く。ページも `src/features/<id>/presentation/` に置き、`manifest.ts` の `loadPage` から `() => import('./presentation/<ページ名>')` で読む（`src/pages/` には置かない）
-2. `src/games.ts` に1行足す
+2. `src/games.ts` に import と配列の行を足す
 3. `npm run generate:site` を実行する（`public/` の `sitemap.xml`・`llms.txt`・`index.html`・`manifest.json` を登録表から更新する。ずれは `npm run check:site` で検出でき、CI でも確認する）。この README のゲーム一覧の行は手で足す（詳細は `src/features/<id>/README.md`）
 4. テストを先に書いて実装する（TDD）
 5. `npm run check:architecture` を通す。上の置き方なら、[例外表](#構造の検査)に行を足さずに通る
 
-今は、feature からルートの `src/hooks/`・`src/utils/`・`src/components/` などを使うと `feature-to-root` の違反になります。ルートで使ってよいのは `src/shared/` と `src/types/` だけです。ルートにあるコードをゲームで使いたくなったら、`src/shared/` へ移してから使います。ただし `font` を使う場合は、ページから `src/hooks/useGameFont.ts` を呼ぶので、今は[構造の検査](#構造の検査)の手順で例外表に1行足します。
+今は、feature からルートの `src/hooks/`・`src/utils/`・`src/components/` などを使うと `feature-to-root` の違反になります。ルートで使ってよいのは `src/shared/` と `src/types/` だけです。ルートにあるコードをゲームで使いたくなったら、`src/shared/` へ移してから使います。
 
 `src/shared/` には、2本以上のゲーム、またはゲームとサイト共通の画面が使うコードだけを置きます。1本しか使わないコードは、そのゲームの中に置きます。
 
@@ -132,19 +132,19 @@ src/
 | id | 残る記述 |
 |----|----------|
 | `picture-puzzle` | 実装の多くが `src/` 直下の共通ディレクトリ（`domain/`・`application/`・`components/` など）、`public/images/default/`、`public/videos/default/` にある。多くのテストが `/puzzle` を例に使う |
-| `air-hockey` | `e2e/air-hockey-*.spec.ts`（スナップショット含む）・`e2e/s6-8-smoke.spec.ts`、`public/assets/`、`scripts/air-hockey/`・`scripts/__tests__/audit-portrait-fringe.test.ts`、`package.json` の `audit:portrait`・`test:e2e:perf`、`src/hooks/` の `useFullScreenRoute`・`useGameFont` のテスト |
+| `air-hockey` | `e2e/air-hockey-*.spec.ts`（スナップショット含む）・`e2e/s6-8-smoke.spec.ts`、`public/assets/`、`scripts/air-hockey/`・`scripts/__tests__/audit-portrait-fringe.test.ts`、`package.json` の `audit:portrait`・`test:e2e:perf`、`src/hooks/` の `useFullScreenRoute` のテスト |
 | `racing-game` | `src/setupTests.ts` の import と呼び出し |
 | `labyrinth-of-shadows` | `useFullScreenRoute` のテスト |
 | `ipne` | `src/assets/images/ipne_*`・`src/assets/videos/ipne_*`、`useDocumentTitle`・`useFullScreenRoute` のテスト |
 | `agile-quiz-sugoroku` | `src/assets/images/aqs_*`、`e2e/helpers/aqs-helper.ts` |
 | `labyrinth-echo` | `src/assets/images/le_*`、`package.json` の `sim:labyrinth-echo`、`GameListPage`・`useDocumentTitle`・`useMetaDescription` のテスト |
-| `risk-lcd` | `jest.config.js` の `coverageThreshold`、`useGameFont`・`useFullScreenRoute` のテスト |
-| `keys-and-arms` | `src/App.keys-and-arms-route.test.tsx`、`useGameFont`・`GameListPage` のテスト |
+| `risk-lcd` | `jest.config.js` の `coverageThreshold`、`useFullScreenRoute` のテスト |
+| `keys-and-arms` | `src/App.keys-and-arms-route.test.tsx`、`GameListPage` のテスト |
 | `primal-path` | `jest.config.js` の `setupFilesAfterEnv` と `coverageThreshold`、`e2e/helpers/primal-path-helper.ts`、`useMetaDescription`・`useFullScreenRoute`・`GameListPage` のテスト |
 
 `manifest.ts` が静的に import してよいのは型とカード画像だけです。ページは `loadPage` の `import()` で読みます（最初の読み込みにゲーム本体を含めないためです）。
 
-`manifest.ts` の `font`（Google Fonts の指定）は、書いただけでは読み込まれません。ページ側で `useGameFont('<id>')`（`src/hooks/useGameFont.ts`）を呼んで初めて読み込まれます。
+専用フォントを使うゲームは、`manifest.ts` の `font` に Google Fonts の指定を書きます。ゲームのページを開いたときだけ読み込まれます。
 
 ### 構造の検査
 
