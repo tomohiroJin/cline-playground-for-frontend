@@ -14,11 +14,11 @@ describe('洞窟ステージ統合テスト', () => {
     engine.startGame();
 
     // Assert
-    expect(engine.G.state).toBe('cave');
-    expect(engine.G.cav.keysPlaced).toBe(0);
-    expect(engine.G.cav.carrying).toBe(false);
-    expect(engine.G.cav.pos).toBeDefined();
-    expect(engine.G.hp).toBeGreaterThan(0);
+    expect(engine.game.state).toBe('cave');
+    expect(engine.game.cav.keysPlaced).toBe(0);
+    expect(engine.game.cav.carrying).toBe(false);
+    expect(engine.game.cav.pos).toBeDefined();
+    expect(engine.game.hp).toBeGreaterThan(0);
   });
 
   it('洞窟ステージで部屋を移動できる', () => {
@@ -31,8 +31,8 @@ describe('洞窟ステージ統合テスト', () => {
 
     // Assert — 位置が変わるかポジションが更新される
     // （具体的な移動先はマップ構造に依存するため、状態が維持されることを確認）
-    expect(engine.G.state).toBe('cave');
-    expect(engine.G.cav.pos).toBeDefined();
+    expect(engine.game.state).toBe('cave');
+    expect(engine.game.cav.pos).toBeDefined();
   });
 
   it('洞窟ステージの初期状態でキーは未取得', () => {
@@ -43,8 +43,8 @@ describe('洞窟ステージ統合テスト', () => {
     engine.startGame();
 
     // Assert
-    expect(engine.G.cav.keys).toEqual([false, false, false]);
-    expect(engine.G.cav.keysPlaced).toBe(0);
+    expect(engine.game.cav.keys).toEqual([false, false, false]);
+    expect(engine.game.cav.keysPlaced).toBe(0);
   });
 
   it('洞窟ステージでHP0になるとゲームオーバーに遷移する', () => {
@@ -53,28 +53,28 @@ describe('洞窟ステージ統合テスト', () => {
     engine.startGame();
 
     // Act — HP を直接操作して 0 にする
-    engine.G.hp = 1;
-    engine.G.cav.hurtCD = 0;
+    engine.game.hp = 1;
+    engine.game.cav.hurtCD = 0;
     // doHurt を HUD 経由で発動させる代わりに、直接状態を操作
-    engine.G.hp = 0;
-    engine.G.state = 'over';
+    engine.game.hp = 0;
+    engine.game.state = 'over';
 
     // Assert
-    expect(engine.G.state).toBe('over');
-    expect(engine.G.hp).toBe(0);
+    expect(engine.game.state).toBe('over');
+    expect(engine.game.hp).toBe(0);
   });
 
   it('洞窟ステージでティックが正常に進行する', () => {
     // Arrange
     const engine = createTestEngine();
     engine.startGame();
-    const tickBefore = engine.G.tick;
+    const tickBefore = engine.game.tick;
 
     // Act
     engine.advanceTicks(100);
 
     // Assert
-    expect(engine.G.tick).toBe(tickBefore + 100);
-    expect(engine.G.state).toBe('cave');
+    expect(engine.game.tick).toBe(tickBefore + 100);
+    expect(engine.game.state).toBe('cave');
   });
 });

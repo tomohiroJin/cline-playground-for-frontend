@@ -1,5 +1,5 @@
 import React from 'react';
-import KeysAndArmsGame from '../KeysAndArmsGame';
+import KeysAndArmsGame from './KeysAndArmsGame';
 
 const KeysAndArmsPage: React.FC = () => <KeysAndArmsGame />;
 

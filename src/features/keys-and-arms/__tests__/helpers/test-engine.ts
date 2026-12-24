@@ -6,27 +6,26 @@
  *
  * engine.ts と同じ組み立てを行うが、描画は実Canvas不要。
  */
-import type { GameState, GameScreen } from '../../types/game-state';
-import { createGameTick } from '../../core/game-tick';
-import { advanceTransition } from '../../core/transition';
-import type { EngineContext } from '../../types/engine-context';
-import type { StageNavigator } from '../../types/stage-navigator';
-import { createRendering } from '../../core/rendering';
-import { createParticles } from '../../core/particles';
-import { createHUD } from '../../core/hud';
-import { createInputHandler } from '../../core/input';
-import type { InputHandler } from '../../core/input';
-import { createInitialGameState } from '../../core/game-state';
-import { createNullAudioService } from '../../infrastructure/null-audio-service';
-import { createInMemoryStorageRepository } from '../../infrastructure/storage-repository';
-import type { GameStorageRepository } from '../../infrastructure/storage-repository';
-import { createCaveStage } from '../../stages/cave/index';
-import { createPrairieStage } from '../../stages/prairie/index';
-import { createBossStage } from '../../stages/boss/index';
-import { createTitleScreen } from '../../screens/title';
-import { createHelpScreen } from '../../screens/help';
-import type { Stage } from '../../types/stage';
-import { createMockCanvasContext } from './mock-factories';
+import type { GameState, GameScreen } from '../../domain/types/game-state';
+import { createGameTick } from '../../application/game-tick';
+import { advanceTransition } from '../../domain/transition';
+import type { EngineContext } from '../../presentation/engine-context';
+import type { StageNavigator } from '../../application/ports/stage-navigator';
+import { createRendering } from '../../presentation/canvas/rendering';
+import { createParticles } from '../../presentation/canvas/particles';
+import { createHUD } from '../../presentation/canvas/hud';
+import { createInputHandler } from '../../application/input';
+import type { InputHandler } from '../../application/input';
+import { createInitialGameState } from '../../domain/game-state';
+import { createInMemoryStorageRepository } from './in-memory-storage-repository';
+import type { GameStorageRepository } from '../../application/ports/storage';
+import { createCaveStage } from '../../presentation/stages/cave/cave-stage';
+import { createPrairieStage } from '../../presentation/stages/prairie/prairie-stage';
+import { createBossStage } from '../../presentation/stages/boss/boss-stage';
+import { createTitleScreen } from '../../presentation/screens/title';
+import { createHelpScreen } from '../../presentation/screens/help';
+import type { Stage } from '../../application/ports/stage';
+import { createMockAudioModule, createMockCanvasContext } from './mock-factories';
 
 /** テスト用エンジンの設定 */
 export interface TestEngineOptions {
@@ -42,7 +41,7 @@ export interface TestEngineOptions {
 export class TestEngine {
   readonly input: InputHandler;
   readonly storage: GameStorageRepository;
-  readonly G: GameState;
+  readonly game: GameState;
   /** ステージ遷移ナビゲータ（テストから遷移を直接トリガーするために公開） */
   readonly nav: StageNavigator;
   private readonly cave: Stage;
@@ -57,9 +56,9 @@ export class TestEngine {
     const ctx = createMockCanvasContext();
     this.input = createInputHandler();
     this.storage = createInMemoryStorageRepository(options.initialHighScore ?? 0);
-    const audio = createNullAudioService();
+    const audio = createMockAudioModule();
 
-    this.G = createInitialGameState(
+    this.game = createInitialGameState(
       this.input.kd,
       this.input.jp,
       this.storage.getHighScore(),
@@ -67,7 +66,7 @@ export class TestEngine {
 
     const draw = createRendering(ctx);
     const particles = createParticles(draw);
-    this.hud = createHUD(draw, this.G, audio, this.storage);
+    this.hud = createHUD(draw, this.game, audio, this.storage);
 
     this.nav = {
       cave: () => {},
@@ -77,7 +76,7 @@ export class TestEngine {
     };
 
     const engineCtx: EngineContext = {
-      G: this.G,
+      game: this.game,
       draw,
       audio,
       particles,
@@ -99,8 +98,8 @@ export class TestEngine {
     this.nav.startGame = this.titleScreen.startGame;
 
     this.runTick = createGameTick({
-      G: this.G,
-      J: this.input.justPressed,
+      game: this.game,
+      justPressed: this.input.justPressed,
       clearJustPressed: this.input.clearJustPressed,
       jAct: this.input.isAction,
       hud: this.hud,
@@ -118,7 +117,7 @@ export class TestEngine {
   gameTick(): void {
     this.runTick();
     // 本番では render(drawTrans) がトランジションを前進させるため、ここで同等処理を行う
-    if (this.G.transition.t > 0) advanceTransition(this.G);
+    if (this.game.transition.t > 0) advanceTransition(this.game);
   }
 
   /** 指定ティック数だけゲームを進行 */
@@ -138,7 +137,7 @@ export class TestEngine {
   /** 特定の画面状態まで進行（最大 maxTicks） */
   advanceUntilScreen(screen: GameScreen, maxTicks = 500): void {
     for (let i = 0; i < maxTicks; i++) {
-      if (this.G.state === screen) return;
+      if (this.game.state === screen) return;
       this.gameTick();
     }
     throw new Error(`${maxTicks} ティック以内に画面 '${screen}' に到達しなかった`);
@@ -146,10 +145,10 @@ export class TestEngine {
 
   /** ゲームを開始（タイトル → ステージ1） */
   startGame(): void {
-    this.G.state = 'title';
+    this.game.state = 'title';
     this.pressKeyAndTick('z');
     // トランジションをスキップ
-    while (this.G.transition.t > 0) {
+    while (this.game.transition.t > 0) {
       this.gameTick();
     }
   }

@@ -1,0 +1,69 @@
+/**
+ * KEYS & ARMS — ビート進行・ダメージ・画面切替の開始
+ */
+import { TRANSITION_TOTAL, BEAT_PULSE_DURATION, HURT_FLASH_DURATION, SHAKE_DURATION } from '../domain/constants';
+import { difficulty } from '../domain/difficulty';
+import type { GameState } from '../domain/types/game-state';
+import type { AudioModule } from './ports/audio';
+import type { GameStorageRepository } from './ports/storage';
+
+/** ゲーム進行の操作（createGameFlow の戻り値型） */
+export interface GameFlow {
+  beatLength(): number;
+  twoBeatDuration(): number;
+  doHurt(): void;
+  doBeat(): boolean;
+  transTo(text: string, fn: (() => void) | undefined, sub?: string): void;
+}
+
+/**
+ * ゲーム進行の操作を生成する
+ * @param game ゲーム状態
+ * @param audio オーディオモジュール
+ * @param storage ストレージリポジトリ
+ */
+export function createGameFlow(game: GameState, audio: AudioModule, storage: GameStorageRepository): GameFlow {
+  const { tn } = audio;
+
+  /** ビート長（現在のループの） */
+  function beatLength(): number { return difficulty.beatLength(game.loop); }
+
+  /** 2ビート分の持続時間 */
+  function twoBeatDuration(): number { return beatLength() * 2; }
+
+  /** ダメージ処理 */
+  function doHurt(): void {
+    game.hp--;
+    game.noDmg = false;
+    game.hurtFlash = HURT_FLASH_DURATION;
+    game.shakeT = SHAKE_DURATION;
+    audio.sfx.hit();
+    if (game.hp <= 0) {
+      game.state = 'over';
+      audio.sfx.over();
+      if (game.score > game.hi) { game.hi = game.score; storage.setHighScore(game.hi); }
+    }
+  }
+
+  /** ビート進行 */
+  function doBeat(): boolean {
+    game.beatCtr++;
+    if (game.beatCtr >= beatLength()) {
+      game.beatCtr = 0;
+      game.beatNum++;
+      audio.sfx.tick();
+      audio.bgmTick();
+      game.beatPulse = BEAT_PULSE_DURATION;
+      return true;
+    }
+    return false;
+  }
+
+  /** トランジション開始 */
+  function transTo(t: string, fn: (() => void) | undefined, sub?: string): void {
+    game.transition = { t: TRANSITION_TOTAL, txt: t, fn, sub: sub || '' }; game.bgmBeat = 0;
+    if (tn) tn(200, .15, 'triangle', .03);
+  }
+
+  return { beatLength, twoBeatDuration, doHurt, doBeat, transTo };
+}

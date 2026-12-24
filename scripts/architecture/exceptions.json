@@ -11,7 +11,6 @@
 {"rule":"unreachable","from":"features/ashen-rampart/domain/shared/holm.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/shared/mcnemar.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/presentation/applied-css.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/keys-and-arms/infrastructure/null-audio-service.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/analysis.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/career-simulator.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/invariants.ts","reason":"tool"},

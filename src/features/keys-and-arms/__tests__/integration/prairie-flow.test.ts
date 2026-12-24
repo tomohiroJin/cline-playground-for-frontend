@@ -11,9 +11,9 @@ describe('草原ステージ統合テスト', () => {
     const engine = createTestEngine();
     engine.startGame();
     // 洞窟を直接クリアして草原に遷移
-    engine.G.cav.keysPlaced = 3;
-    engine.G.cav.won = true;
-    engine.G.state = 'grass';
+    engine.game.cav.keysPlaced = 3;
+    engine.game.cav.won = true;
+    engine.game.state = 'grass';
     engine.nav.prairie();
     return engine;
   }
@@ -23,10 +23,10 @@ describe('草原ステージ統合テスト', () => {
     const engine = startPrairie();
 
     // Assert
-    expect(engine.G.state).toBe('grass');
-    expect(engine.G.grs.kills).toBe(0);
-    expect(engine.G.grs.goal).toBeGreaterThan(0);
-    expect(engine.G.grs.combo).toBe(0);
+    expect(engine.game.state).toBe('grass');
+    expect(engine.game.grs.kills).toBe(0);
+    expect(engine.game.grs.goal).toBeGreaterThan(0);
+    expect(engine.game.grs.combo).toBe(0);
   });
 
   it('草原ステージで敵リストが初期化される', () => {
@@ -34,8 +34,8 @@ describe('草原ステージ統合テスト', () => {
     const engine = startPrairie();
 
     // Assert
-    expect(engine.G.grs.ens).toBeDefined();
-    expect(Array.isArray(engine.G.grs.ens)).toBe(true);
+    expect(engine.game.grs.ens).toBeDefined();
+    expect(Array.isArray(engine.game.grs.ens)).toBe(true);
   });
 
   it('草原ステージのキル目標はループに応じて設定される', () => {
@@ -43,20 +43,20 @@ describe('草原ステージ統合テスト', () => {
     const engine = startPrairie();
 
     // Assert — ループ1のデフォルト目標は14
-    expect(engine.G.grs.goal).toBe(14);
+    expect(engine.game.grs.goal).toBe(14);
   });
 
   it('草原ステージでティックが正常に進行する', () => {
     // Arrange
     const engine = startPrairie();
-    const tickBefore = engine.G.tick;
+    const tickBefore = engine.game.tick;
 
     // Act
     engine.advanceTicks(50);
 
     // Assert
-    expect(engine.G.tick).toBe(tickBefore + 50);
-    expect(engine.G.state).toBe('grass');
+    expect(engine.game.tick).toBe(tickBefore + 50);
+    expect(engine.game.state).toBe('grass');
   });
 
   it('草原ステージでシールド獲得の閾値が設定される', () => {
@@ -64,6 +64,6 @@ describe('草原ステージ統合テスト', () => {
     const engine = startPrairie();
 
     // Assert
-    expect(engine.G.grs.nextShieldAt).toBe(5);
+    expect(engine.game.grs.nextShieldAt).toBe(5);
   });
 });

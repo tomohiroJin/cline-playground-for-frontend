@@ -4,7 +4,7 @@
  * タイトル画面で "jin" と入力してからゲームを開始すると、HP が 20 で始まる。
  * 開始キー（z / space / Enter）はいずれもチート文字として扱われないため、
  * どのキーで開始しても GOD MODE が発動する。
- * （screens/title.ts: cheatBuf.endsWith('jin') → hp = 20）
+ * （application/start-game.ts: cheatBuf.endsWith('jin') → hp = 20）
  */
 import { createTestEngine } from '../helpers/test-engine';
 
@@ -18,7 +18,7 @@ function startWith(engine: ReturnType<typeof createTestEngine>, key: string): vo
   engine.input.handleKeyDown(key);
   engine.gameTick();
   engine.input.handleKeyUp(key);
-  while (engine.G.transition.t > 0) engine.gameTick();
+  while (engine.game.transition.t > 0) engine.gameTick();
 }
 
 describe('GOD MODE（隠しチート "jin"）', () => {
@@ -26,16 +26,16 @@ describe('GOD MODE（隠しチート "jin"）', () => {
     // Arrange
     const engine = createTestEngine();
     typeCheat(engine, 'jin');
-    expect(engine.G.cheatBuf).toBe('jin');
+    expect(engine.game.cheatBuf).toBe('jin');
 
     // Act: スペース（a〜z 外）で開始 → cheatBuf は 'jin' のまま
     startWith(engine, ' ');
 
     // Assert
-    expect(engine.G.hp).toBe(20);
-    expect(engine.G.maxHp).toBe(20);
-    expect(engine.G.state).toBe('cave');
-    expect(engine.G.cheatBuf).toBe('');
+    expect(engine.game.hp).toBe(20);
+    expect(engine.game.maxHp).toBe(20);
+    expect(engine.game.state).toBe('cave');
+    expect(engine.game.cheatBuf).toBe('');
   });
 
   it('"jin" 入力 → Enter 開始でも HP が 20 で始まる（発動する）', () => {
@@ -44,8 +44,8 @@ describe('GOD MODE（隠しチート "jin"）', () => {
 
     startWith(engine, 'Enter');
 
-    expect(engine.G.hp).toBe(20);
-    expect(engine.G.maxHp).toBe(20);
+    expect(engine.game.hp).toBe(20);
+    expect(engine.game.maxHp).toBe(20);
   });
 
   it('"jin" 入力 → z 開始でも HP が 20 で始まる（発動する）', () => {
@@ -54,8 +54,8 @@ describe('GOD MODE（隠しチート "jin"）', () => {
 
     startWith(engine, 'z');
 
-    expect(engine.G.hp).toBe(20);
-    expect(engine.G.maxHp).toBe(20);
+    expect(engine.game.hp).toBe(20);
+    expect(engine.game.maxHp).toBe(20);
   });
 
   it('チート未入力で開始すると HP は通常の 3 で始まる', () => {
@@ -63,8 +63,8 @@ describe('GOD MODE（隠しチート "jin"）', () => {
 
     engine.startGame();
 
-    expect(engine.G.hp).toBe(3);
-    expect(engine.G.maxHp).toBe(3);
+    expect(engine.game.hp).toBe(3);
+    expect(engine.game.maxHp).toBe(3);
   });
 
   it('誤った文字列（"jim"）では発動しない', () => {
@@ -73,7 +73,7 @@ describe('GOD MODE（隠しチート "jin"）', () => {
 
     startWith(engine, ' ');
 
-    expect(engine.G.hp).toBe(3);
-    expect(engine.G.maxHp).toBe(3);
+    expect(engine.game.hp).toBe(3);
+    expect(engine.game.maxHp).toBe(3);
   });
 });
