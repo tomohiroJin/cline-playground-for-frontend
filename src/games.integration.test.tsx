@@ -1,17 +1,21 @@
 import React from 'react';
 import * as ReactRouterDom from 'react-router-dom';
 import * as StyledComponents from 'styled-components';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { GameManifest } from './shared/game-manifest';
+// 初回の変換に時間がかかるので、テストの制限時間に入らないようここで済ませる（描画には使わない）
+import './App';
+import './pages/AboutPage';
 
 const { MemoryRouter } = ReactRouterDom;
 
-// GameListPage（useScrollReveal）で使用する API のモック
+// GameListPage で使用する API のモック
+// 動きを減らす設定にして、文字送りなどのタイマーが act の外で状態を更新しないようにする
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   configurable: true,
   value: jest.fn().mockImplementation((query: string) => ({
-    matches: false,
+    matches: true,
     media: query,
     addEventListener: jest.fn(),
     removeEventListener: jest.fn(),
@@ -61,26 +65,27 @@ const newGame: GameManifest = {
 
 /**
  * 登録表を差し替えて App を読み直し、指定したパスで描画する
- * App と site-seo-data は読み込み時に GAMES を使うため、差し替えごとに読み直す。
+ * App・AboutPage・site-seo-data は読み込み時に GAMES を使うため、差し替えごとに読み直す。
+ * App が遅延読み込みする AboutPage も先に読み込み、描画後はモジュールの読み込みを待たないようにする
+ * （isolateModules だと、抜けた後の遅延読み込みが外側のモジュールを見てしまう）。
  * React などコンテキストを共有するライブラリは二重に読み込まれないよう固定する。
  */
-const renderApp = (games: readonly GameManifest[], path: string) => {
-  let App: React.ComponentType | undefined;
-  jest.isolateModules(() => {
-    jest.doMock('react', () => React);
-    jest.doMock('react-router-dom', () => ReactRouterDom);
-    jest.doMock('styled-components', () => StyledComponents);
-    jest.doMock('./games', () => ({ GAMES: games }));
-    App = jest.requireActual<typeof import('./App')>('./App').default;
-  });
-  if (!App) throw new Error('App を読み込めませんでした');
-  const LoadedApp = App;
+const renderApp = async (games: readonly GameManifest[], path: string) => {
+  jest.resetModules();
+  jest.doMock('react', () => React);
+  jest.doMock('react-router-dom', () => ReactRouterDom);
+  jest.doMock('styled-components', () => StyledComponents);
+  jest.doMock('./games', () => ({ GAMES: games }));
+  const { default: App } = jest.requireActual<typeof import('./App')>('./App');
+  jest.requireActual('./pages/AboutPage');
+
   const ui = () => (
     <MemoryRouter initialEntries={[path]}>
-      <LoadedApp />
+      <App />
     </MemoryRouter>
   );
-  const { rerender } = render(ui());
+  // カード画像や遅延読み込みの解決による状態更新まで act の中で済ませる
+  const { rerender } = await act(async () => render(ui()));
   return { rerenderApp: () => rerender(ui()) };
 };
 
@@ -109,8 +114,8 @@ describe('登録表の差し替え', () => {
     `;
   });
 
-  it('登録表に足したゲームが一覧・本数・ItemList に出る', () => {
-    renderApp([existingGame, newGame], '/');
+  it('登録表に足したゲームが一覧・本数・ItemList に出る', async () => {
+    await renderApp([existingGame, newGame], '/');
 
     expect(linkTargets()).toEqual(expect.arrayContaining(['/g1', '/new-game']));
     expect(metaContent('meta[name="description"]')).toMatch(/^2種類の無料ブラウザゲーム/);
@@ -131,7 +136,7 @@ describe('登録表の差し替え', () => {
   });
 
   it('足したゲームのページが開き、注意書き・タイトル・説明・OGP・構造化データが揃う', async () => {
-    renderApp([existingGame, newGame], '/new-game');
+    await renderApp([existingGame, newGame], '/new-game');
 
     expect(screen.getByRole('dialog')).toHaveTextContent('新ゲーム');
     expect(screen.getByRole('dialog')).toHaveTextContent('音量にご注意ください');
@@ -158,7 +163,7 @@ describe('登録表の差し替え', () => {
 
   it('受諾済みなら注意書きを出さない', async () => {
     localStorage.setItem(NOTICE_KEY, 'true');
-    renderApp([existingGame, newGame], '/new-game');
+    await renderApp([existingGame, newGame], '/new-game');
 
     expect(await screen.findByText('新ゲーム画面')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -166,7 +171,7 @@ describe('登録表の差し替え', () => {
 
   it('App を再描画してもゲーム画面を作り直さない', async () => {
     localStorage.setItem(NOTICE_KEY, 'true');
-    const { rerenderApp } = renderApp([existingGame, newGame], '/new-game');
+    const { rerenderApp } = await renderApp([existingGame, newGame], '/new-game');
     const page = await screen.findByText('新ゲーム画面');
 
     rerenderApp();
@@ -175,8 +180,8 @@ describe('登録表の差し替え', () => {
     expect(loadNewGamePage).toHaveBeenCalledTimes(1);
   });
 
-  it('外したゲームは一覧に残らない', () => {
-    renderApp([existingGame], '/');
+  it('外したゲームは一覧に残らない', async () => {
+    await renderApp([existingGame], '/');
 
     expect(linkTargets()).toContain('/g1');
     expect(linkTargets()).not.toContain('/new-game');
@@ -185,26 +190,30 @@ describe('登録表の差し替え', () => {
 
   it('外したゲームはルートにも残らない', async () => {
     localStorage.setItem(NOTICE_KEY, 'true');
-    renderApp([existingGame], '/new-game');
-    // 遅延読み込みが解決する時間を与えてから、出ていないことを確かめる
-    await React.act(async () => {
-      await Promise.resolve();
-    });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await renderApp([existingGame], '/new-game');
+    const warnings = warn.mock.calls.map(([message]) => String(message).trim());
+    warn.mockRestore();
 
+    // 一致するルートが無いことを React Router が知らせる
+    expect(new Set(warnings)).toEqual(new Set(['No routes matched location "/new-game"']));
     expect(screen.getByRole('main')).toBeEmptyDOMElement();
     expect(screen.queryByText('新ゲーム画面')).not.toBeInTheDocument();
     expect(loadNewGamePage).not.toHaveBeenCalled();
     expect(document.title).toBe('Game Platform');
   });
 
-  it('サイト紹介の本数が登録表と一致する', async () => {
-    renderApp([existingGame, newGame], '/about');
+  it.each([
+    { games: [existingGame, newGame], count: 2 },
+    { games: [existingGame], count: 1 },
+  ])('サイト紹介の本数が登録表と一致する（$count 本）', async ({ games, count }) => {
+    await renderApp(games, '/about');
 
-    expect(await screen.findByText('2種類のゲーム')).toBeInTheDocument();
-    expect(document.body).toHaveTextContent('Game Platform は 2 種類の無料ブラウザゲーム');
-    expect(document.body).toHaveTextContent('幅広いジャンルの 2 種類のゲーム');
+    expect(await screen.findByText(`${count}種類のゲーム`)).toBeInTheDocument();
+    expect(document.body).toHaveTextContent(`Game Platform は ${count} 種類の無料ブラウザゲーム`);
+    expect(document.body).toHaveTextContent(`幅広いジャンルの ${count} 種類のゲーム`);
     expect(document.body.textContent).not.toMatch(/1[34] ?種類/);
-    expect(metaContent('meta[name="description"]')).toContain('2種類の無料ブラウザゲーム');
-    expect(JSON.stringify(findJsonLd('FAQPage'))).toContain('現在 2 種類のゲーム');
+    expect(metaContent('meta[name="description"]')).toContain(`${count}種類の無料ブラウザゲーム`);
+    expect(JSON.stringify(findJsonLd('FAQPage'))).toContain(`現在 ${count} 種類のゲーム`);
   });
 });
