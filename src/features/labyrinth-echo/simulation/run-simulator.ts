@@ -8,8 +8,8 @@
  * 純粋関数として再構成したもの（フックは副作用込みで流用不可）。CFG を直接参照し
  * 進行ルールの定数乖離を防ぐ。
  */
-import { pickEvent, processChoice, findChainEvent } from '../events/event-utils';
-import type { GameEvent } from '../events/event-utils';
+import { pickEvent, processChoice, findChainEvent } from '../domain/events/event-utils';
+import type { GameEvent } from '../domain/events/event-utils';
 import { checkSecondLife } from '../domain/services/combat-service';
 import { determineEnding } from '../domain/services/ending-service';
 import { createNewPlayer } from '../domain/services/unlock-service';

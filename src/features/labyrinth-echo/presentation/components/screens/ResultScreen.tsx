@@ -9,10 +9,10 @@ import type { Player } from '../../../domain/models/player';
 import type { DifficultyDef } from '../../../domain/models/difficulty';
 import type { FloorMetaDef } from '../../../domain/constants/floor-meta';
 import type { LogEntry as LogEntryDef } from '../../../domain/models/game-state';
-import { Page } from '../../../components/Page';
+import { Page } from '../shared/Page';
 import {
   TypewriterText, Change, FlagIndicator, DrainDisplay,
-} from '../../../components/GameComponents';
+} from '../shared/GameComponents';
 import { useKeyboardControl } from '../../hooks/use-keyboard-control';
 import { StatusPanel } from './StatusPanel';
 

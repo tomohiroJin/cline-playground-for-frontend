@@ -3,7 +3,7 @@
  *
  * 1イベントに対する選択方針を集約する。RunPolicy の実装群。
  */
-import { processChoice } from '../events/event-utils';
+import { processChoice } from '../domain/events/event-utils';
 import type { RunPolicy } from './run-simulator';
 
 /** 慎重ポリシー: 解決後 hp+mn 最良の選択肢を貪欲選択（脱出を最優先） */

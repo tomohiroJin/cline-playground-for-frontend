@@ -9,28 +9,28 @@ import type { Player } from '../../domain/models/player';
 import type { DifficultyDef } from '../../domain/models/difficulty';
 import type { MetaState } from '../../domain/models/meta-state';
 import type { FxState } from '../../domain/models/unlock';
-import type { AudioSettings } from '../../audio';
+import type { AudioSettings } from '../../infrastructure/audio/audio-engine';
 import type { EndingDef } from '../../domain/models/ending';
 import type { FloorMetaDef } from '../../domain/constants/floor-meta';
 import type { LogEntry } from '../../domain/models/game-state';
-import type { GameEvent } from '../../events/event-utils';
+import type { GameEvent } from '../../domain/events/event-utils';
 import type { UIPhase } from '../hooks/use-game-orchestrator';
 import { getLegacyById } from '../../domain/services/legacy-service';
 
 // 画面コンポーネント
-import { TitleScreen } from '../../components/TitleScreen';
-import { DiffSelectScreen } from '../../components/DiffSelectScreen';
-import { UnlocksScreen, TitlesScreen, RecordsScreen } from '../../components/CollectionScreens';
-import { ArchiveScreen } from '../../components/ArchiveScreen';
-import { SettingsScreen, ResetConfirm1Screen, ResetConfirm2Screen } from '../../components/SettingsScreens';
-import { FloorIntroScreen } from '../../components/FloorIntroScreen';
-import { GameOverScreen, VictoryScreen } from '../../components/EndScreens';
-import { StatusOverlay } from '../../components/StatusOverlay';
-import { GuidanceOverlay } from '../../components/GameComponents';
+import { TitleScreen } from './screens/TitleScreen';
+import { DiffSelectScreen } from './screens/DiffSelectScreen';
+import { UnlocksScreen, TitlesScreen, RecordsScreen } from './screens/CollectionScreens';
+import { ArchiveScreen } from './screens/ArchiveScreen';
+import { SettingsScreen, ResetConfirm1Screen, ResetConfirm2Screen } from './screens/SettingsScreens';
+import { FloorIntroScreen } from './screens/FloorIntroScreen';
+import { GameOverScreen, VictoryScreen } from './screens/EndScreens';
+import { StatusOverlay } from './shared/StatusOverlay';
+import { GuidanceOverlay } from './shared/GameComponents';
 import { EventScreen } from './screens/EventScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { FinaleScreen } from './screens/FinaleScreen';
-import { Page } from '../../components/Page';
+import { Page } from './shared/Page';
 import type { FinaleDecision } from '../../domain/models/finale';
 
 /** ゲーム状態 */

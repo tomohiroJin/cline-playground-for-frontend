@@ -4,7 +4,7 @@
  * テキスト逐次表示（タイプライター効果）を管理する。
  */
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { AudioEngine } from '../../audio';
+import { AudioEngine } from '../../infrastructure/audio/audio-engine';
 
 /** テキスト逐次表示フック */
 export const useTextReveal = (text: string | null, audioOn: boolean) => {

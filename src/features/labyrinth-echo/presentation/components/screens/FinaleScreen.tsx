@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { FINALE_BEATS } from '../../../domain/constants/finale-defs';
 import type { FinaleDecision } from '../../../domain/models/finale';
-import { Page } from '../../../components/Page';
+import { Page } from '../shared/Page';
 
 interface FinaleScreenProps {
   Particles: ReactNode;

@@ -11,15 +11,15 @@ import { UNLOCKS } from '../../domain/constants/unlock-defs';
 import { determineEnding } from '../../domain/services/ending-service';
 import { isTrueRouteUnlocked, determineTrueEnding } from '../../domain/services/finale-service';
 import { incrementEchoDepth, selectSafetyNetFragment } from '../../domain/services/echo-service';
-import { pickEvent, findChainEvent } from '../../events/event-utils';
-import { processChoice as legacyProcessChoice } from '../../events/event-utils';
+import { pickEvent, findChainEvent } from '../../domain/events/event-utils';
+import { processChoice as legacyProcessChoice } from '../../domain/events/event-utils';
 import { getRandomSource } from '../get-random-source';
 import type { Player } from '../../domain/models/player';
 import type { FxState } from '../../domain/models/unlock';
 import type { MetaState } from '../../domain/models/meta-state';
 import type { EndingDef } from '../../domain/models/ending';
 import type { FinaleDecision } from '../../domain/models/finale';
-import type { GameEvent } from '../../events/event-utils';
+import type { GameEvent } from '../../domain/events/event-utils';
 import type { GameReducerState, GameAction } from './use-game-orchestrator';
 
 /** AudioEngine の最小インターフェース（テスト可能にするため） */

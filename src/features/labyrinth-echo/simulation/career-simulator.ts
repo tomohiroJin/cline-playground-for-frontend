@@ -15,7 +15,7 @@ import type { MetaState } from '../domain/models/meta-state';
 import type { DifficultyDef } from '../domain/models/difficulty';
 import type { FxState } from '../domain/models/unlock';
 import type { EchoLegacy } from '../domain/models/echo';
-import type { GameEvent } from '../events/event-utils';
+import type { GameEvent } from '../domain/events/event-utils';
 import { SeededRandomSource } from '../domain/events/random';
 
 /** 1周（run）の記録 */

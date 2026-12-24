@@ -11,12 +11,12 @@ import type { DifficultyDef } from '../../../domain/models/difficulty';
 import { EVENT_TYPE } from '../../../domain/constants/event-type-defs';
 import type { FloorMetaDef } from '../../../domain/constants/floor-meta';
 import type { LogEntry as LogEntryDef } from '../../../domain/models/game-state';
-import type { GameEvent } from '../../../events/event-utils';
-import { Page } from '../../../components/Page';
+import type { GameEvent } from '../../../domain/events/event-utils';
+import { Page } from '../shared/Page';
 import {
   TypewriterText,
-} from '../../../components/GameComponents';
-import { LE_IMAGES, getSceneImage } from '../../../images';
+} from '../shared/GameComponents';
+import { LE_IMAGES, getSceneImage } from '../../images';
 import { useKeyboardControl } from '../../hooks/use-keyboard-control';
 import { StatusPanel } from './StatusPanel';
 

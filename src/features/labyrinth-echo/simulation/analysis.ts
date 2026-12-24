@@ -20,9 +20,9 @@ import { TRUE_ENDINGS } from '../domain/constants/true-ending-defs';
 import { computeFx } from '../domain/services/unlock-service';
 import type { FxState } from '../domain/models/unlock';
 import { SeededRandomSource } from '../domain/events/random';
-import { EV } from '../events/event-data';
-import { ECHO_EVENTS } from '../events/echo-events';
-import { REVENANT_EVENTS } from '../events/revenant-events';
+import { EV } from '../domain/events/event-data';
+import { ECHO_EVENTS } from '../domain/events/echo-events';
+import { REVENANT_EVENTS } from '../domain/events/revenant-events';
 import type { EchoLegacy } from '../domain/models/echo';
 
 /** 全イベントを結合したマスターリスト */

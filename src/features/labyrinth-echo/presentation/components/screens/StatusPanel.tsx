@@ -10,8 +10,8 @@ import type { FloorMetaDef } from '../../../domain/constants/floor-meta';
 import type { LogEntry as LogEntryDef } from '../../../domain/models/game-state';
 import {
   StatBar, StatusTag, StepDots, DiffBadge,
-} from '../../../components/GameComponents';
-import { LogPanel } from '../../../components/LogPanel';
+} from '../shared/GameComponents';
+import { LogPanel } from '../shared/LogPanel';
 
 /** StatusPanel の Props */
 export interface StatusPanelProps {
