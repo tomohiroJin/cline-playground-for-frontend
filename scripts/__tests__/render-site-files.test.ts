@@ -110,6 +110,17 @@ describe('renderLlmsTxt', () => {
     expect(result).toContain('説明B\n\n## サイト情報');
   });
 
+  it.each([
+    ['注記', '> 注: 一部のゲームは音が出ます', '\n- [Air Hockey]'],
+    ['小見出し', '### 新作', '\n- [Air Hockey]'],
+    ['一覧の前の説明文', '遊べるゲームは次のとおりです。', '\n- [Picture Puzzle]'],
+  ])('llms.txt: 一覧の節に手書きの%sがあると、消さずにその行を示してエラーにする', (_name, line, before) => {
+    const edited = current.replace(before, () => `\n${line}${before}`);
+    expect(edited).not.toBe(current);
+    expect(() => renderLlmsTxt(edited, GAMES)).toThrow(`llms.txt: `);
+    expect(() => renderLlmsTxt(edited, GAMES)).toThrow(line);
+  });
+
   it('llms.txt: 一覧と本数の外は変わらない', () => {
     const outside = (text: string): string =>
       text.replace(/(## ゲーム一覧\n\n)[\s\S]*?(\n## )/, '$1$2').replace(/\d+種類/g, 'N種類');
