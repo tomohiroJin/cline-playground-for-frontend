@@ -3,43 +3,58 @@
 ## 概要
 
 Game & Watch 風のアクションゲームを React コンポーネントとして完全移植した版です。
-元の HTML ファイル（2,522行）のゲームロジックを `engine.ts` のクロージャに格納し、
-React は薄いラッパーとしてのみ機能します。
+元の HTML ファイル（2,522行）のゲームロジックを、ルール・進行・音・描画に分けて収めています。
+React は Canvas と仮想パッドを置き、キー入力をエンジンへ渡す薄いラッパーです。
 
 ## 配置構成
 
 ```text
 src/features/keys-and-arms/
-  engine.ts             # ゲームエンジン（オーケストレータ）
-  KeysAndArmsGame.tsx   # React ラッパー（Canvas + 仮想パッド）
-  styles.ts             # styled-components スタイル
-  constants.ts          # ゲーム定数
-  difficulty.ts         # 難易度設定
-  core/
-    math.ts             # 数学計算
-    audio.ts            # 効果音
-    rendering.ts        # Canvas 描画共通処理
-    particles.ts        # パーティクルエフェクト
-    hud.ts              # HUD 描画
-  stages/
-    cave/index.ts       # 洞窟ステージ
-    prairie/index.ts    # 草原ステージ
-    boss/index.ts       # ボスステージ
-  screens/
-    title.ts            # タイトル画面
-    game-over.ts        # ゲームオーバー画面
-    ending.ts           # エンディング画面
-    true-end.ts         # トゥルーエンド画面
+  manifest.ts                 # 登録情報（パス・題名・説明・カード画像・注意書き・フォント）
+  assets/card.webp            # 一覧のカード画像
+  domain/                     # ルールの部品（React・Canvas・音・保存に触れない）
+    types/                    #   状態・配置・パーティクルの型
+    constants.ts              #   画面の広さ・時間・各ステージの配置・パーティクル設定
+    difficulty.ts             #   ループごとの難易度
+    math.ts                   #   乱数・範囲の計算
+    assert.ts                 #   デバッグ用アサーション
+    game-state.ts             #   ゲーム全体の初期状態
+    initial-*-state.ts        #   ステージごとの初期状態（cave / prairie / boss）
+    transition.ts             #   画面切替の状態前進
+    boss-helpers.ts           #   ボスステージのプレイヤー座標
+  application/                # ゲームの進行（描画・音・保存は型だけを知る）
+    ports/                    #   音・保存・パーティクル・ステージ・ステージ遷移の型
+    game-tick.ts              #   1ティックの更新（画面ごとの状態マシン）
+    game-flow.ts              #   ビート進行・ダメージ・画面切替の開始
+    start-game.ts             #   ゲーム開始（GOD MODE の判定を含む）
+    input.ts                  #   キー入力の状態とアクションキーの定義
+    stage-logic-context.ts    #   ステージのルールが受け取る依存
+    stages/*-logic.ts         #   各ステージの初期化と更新（cave / prairie / boss）
+  infrastructure/
+    audio.ts                  #   効果音・BGM（Web Audio API）
+    storage-repository.ts     #   ハイスコアの保存（localStorage）
+  presentation/
+    KeysAndArmsPage.tsx       # ページ
+    KeysAndArmsGame.tsx       # React ラッパー（Canvas + 仮想パッド）
+    KeysAndArmsGame.styles.ts # スタイル定義
+    engine.ts                 # 各部品の組み立てと描画ループ
+    engine-context.ts         # 画面・描画が受け取る依存
+    canvas/                   # Canvas 描画の共通部品（配色・スプライト・HUD・エフェクト・パーティクル）
+    screens/                  # タイトル・操作ガイド・ゲームオーバー・エンディング・トゥルーエンド
+    stages/                   # 各ステージの背景と描画（cave / prairie / boss）。*-stage.ts がルールと描画を組み立てる
   __tests__/
-    difficulty.test.ts  # 難易度テスト
-src/features/keys-and-arms/presentation/KeysAndArmsPage.tsx  # ページコンポーネント
+    helpers/                  # テスト用エンジン・モック
+    integration/              # ステージをまたぐ統合テスト
 ```
+
+単体テストは対象と同じフォルダに `*.test.ts(x)` で置きます。
 
 ## 実装方針
 
-- EngineContext パターンを導入し、ゲームロジックを core/ stages/ screens/ に分割
+- 依存は `EngineContext` にまとめて渡す。ステージのルールには描画を含まない `StageLogicContext` だけを渡す
+- 更新は 30 ティック/秒、描画は `requestAnimationFrame` ごと。画面切替の残り時間・スコアの表示・パーティクル・エンディングの時間は描画側で進む
 - localStorage キー `kaG` でハイスコア保存（元実装と同一）
-- フォント `Press Start 2P` は public/index.html でプリロード
+- フォント `Press Start 2P` は `manifest.ts` の `font` で指定し、ゲームのページを開いたときに読み込む
 
 ## 操作方法
 
@@ -70,17 +85,17 @@ src/features/keys-and-arms/presentation/KeysAndArmsPage.tsx  # ページコン�
 2. 画面に **`— GOD MODE —`** と表示されればチート有効
 3. **任意の開始キー（Z / スペース / Enter）** でゲームを開始すると、HP / 最大HP が `3` → `20` になる
 
-- 判定ロジック: `screens/title.ts`（`cheatBuf.endsWith('jin')` → `hp = cheat ? 20 : 3`）
-- 入力蓄積: `core/game-tick.ts` の title 節（a〜z のキー入力を `G.cheatBuf` に蓄積。アクションキーは除外）
+- 判定ロジック: `application/start-game.ts`（`cheatBuf.endsWith('jin')` → `hp = cheat ? 20 : 3`）
+- 入力蓄積: `application/game-tick.ts` の title 節（a〜z のキー入力を `game.cheatBuf` に蓄積。アクションキーは除外）
 - 仮想パッドでは a〜z を入力できないため、**物理キーボード必須**
 
 ## 既知の問題
 
 ### （解消済み）GOD MODE が `z` 開始だと発動しなかった問題
 
-以前は開始キー `z` が cheat 蓄積ループ（a〜z）に混入し、`z` 開始で `G.cheatBuf` が
+以前は開始キー `z` が cheat 蓄積ループ（a〜z）に混入し、`z` 開始で `game.cheatBuf` が
 `jin` → **`jinz`** になって GOD MODE が発動しないバグがあった。
-`core/game-tick.ts` の cheat 蓄積ループで `isActionKey`（`core/input.ts` の単一定義）により
+`application/game-tick.ts` の cheat 蓄積ループで `isActionKey`（`application/input.ts` の単一定義）により
 アクションキーを除外し、**`z`/`スペース`/`Enter` のいずれの開始でも発動するように修正済み**。
 
 - **検証**: `__tests__/integration/god-mode.test.ts` が z/スペース/Enter での発動を実行可能な形で固定
