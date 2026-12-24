@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { resolveEmptyOffer, useExpedition } from './useExpedition';
+import { resolveEmptyOffer, useExpedition } from './use-expedition';
 import { DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { presentOffer, completeStage } from '../domain/expedition/expedition-state';
 import { startExpedition } from '../application/use-cases/start-expedition';

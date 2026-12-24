@@ -45,7 +45,6 @@
 {"rule":"unreachable","from":"features/ashen-rampart/domain/expedition/stage-difficulty.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/shared/holm.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/shared/mcnemar.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/ashen-rampart/presentation/RunSummary.tsx","reason":"dead"},
 {"rule":"unreachable","from":"features/ashen-rampart/presentation/applied-css.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ipne/domain/factories/entityFactory.ts","reason":"dead"},
 {"rule":"unreachable","from":"features/ipne/presentation/hooks/useCanvasSize.ts","reason":"dead"},

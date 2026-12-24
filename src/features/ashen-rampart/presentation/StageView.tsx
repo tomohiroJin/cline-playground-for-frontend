@@ -13,7 +13,7 @@ import styled from 'styled-components';
 import type { StageMap } from '../domain/board/stage-map';
 import type { CombatState } from '../domain/combat/combat-state';
 import type { StageResult } from '../domain/expedition/expedition-state';
-import { useAshenRampartGame } from './useAshenRampartGame';
+import { useAshenRampartGame } from './use-ashen-rampart-game';
 import { WavePreviewLine, LifeLossReasonLine, DANGER_LIFE } from './RunStatusBar';
 import { BattleTopBand } from './BattleTopBand';
 import { LowScreenHint } from './LowScreenHint';

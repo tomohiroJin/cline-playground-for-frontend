@@ -112,7 +112,7 @@ export const useAshenRampartGame = ({
    * この取りこぼしは偶発ではなく systematic だった。
    *
    * 累積の真値を ref に持ち、`setTally` は描画用のミラーに徹させることで、
-   * ログの数値と画面の `RunSummary` が必ず一致する。
+   * ログの数値と集計（run-summary）が必ず一致する。
    */
   const tallyRef = useRef<RunTally>(tally);
   /**

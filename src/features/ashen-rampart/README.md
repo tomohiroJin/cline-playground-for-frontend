@@ -61,17 +61,20 @@ MTG × RTS × TD というジャンルの組み合わせは仮説ではなく手
 
 ```
 src/features/ashen-rampart/
-├── domain/
-│   ├── board/          # 盤面（2レーンの経路・地形）。設置マスという概念は持たない
-│   ├── cards/           # カード定義・プリセットデッキ・手札/デッキ/墓地の規則
-│   └── combat/           # CombatState・stepTick（決定的・純粋関数）・敵・ウェーブ
+├── manifest.ts            # 登録情報
+├── assets/card.webp       # 一覧のカード画像
+├── domain/                # 決定的な純粋関数だけ
+│   ├── board/             # 盤面（経路・地形・マップ）
+│   ├── cards/             # カード定義・手札/デッキ/墓地の規則
+│   ├── combat/            # CombatState・stepTick・敵・ウェーブ
+│   ├── expedition/        # 遠征（ステージの並び・結果）と較正の指標
+│   └── shared/            # 乱数や統計の小さな関数
 ├── application/
-│   ├── ports/            # RandomPort・PlayLogPort
-│   └── use-cases/        # start-run 等
+│   ├── ports/             # RandomPort・PlayLogPort
+│   ├── use-cases/         # start-run 等
+│   └── simulation/        # 較正の測定用（画面からは使わない）
 ├── infrastructure/        # シード付き乱数・localStorage 行動ログ
-└── presentation/          # ゲームループ（useAshenRampartGame）・盤面・手札・状態表示・凡例
-
-src/features/ashen-rampart/presentation/AshenRampartPage.tsx   # ページコンポーネント（薄いラッパー）
+└── presentation/          # AshenRampartPage（入口）・use-ashen-rampart-game（ゲームループ）・盤面・手札・状態表示
 ```
 
 - **戦闘は決定的純粋関数**: `stepTick(state, actions, map) → state` を乱数なしで1 tick 進める。

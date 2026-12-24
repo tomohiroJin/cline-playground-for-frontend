@@ -2,7 +2,7 @@
  * ゲームフックが遠征のステージを受け取れること（反復7 段階1）
  */
 import { renderHook } from '@testing-library/react';
-import { useAshenRampartGame } from './useAshenRampartGame';
+import { useAshenRampartGame } from './use-ashen-rampart-game';
 import { PRESET_DECKS } from '../domain/cards/card-pool';
 import { PLAINS_MAP } from '../domain/board/stage-map';
 import { startExpedition, startStage } from '../application/use-cases/start-expedition';
