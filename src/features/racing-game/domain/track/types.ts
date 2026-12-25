@@ -37,6 +37,7 @@ export interface Course {
 export interface CourseEffect {
   name: string;
   frictionMultiplier: number;
+  /** ドリフト中の滑りの角度に足す分（ラジアン）。大きいほど内側へ深く切り込める */
   driftAngleBonus: number;
   speedModifier: number;
   visualEffect: 'none' | 'rain' | 'leaves' | 'snow' | 'vignette';

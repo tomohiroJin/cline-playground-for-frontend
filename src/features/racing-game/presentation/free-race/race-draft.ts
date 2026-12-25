@@ -1,6 +1,7 @@
 // 自由対戦のカード選択（1周するごとに1枚選ぶ）
 
 import { applyDraftResults, moveCursor, startDraft, updateDraftTimer } from '../../application/draft-processor';
+import { createDraftSituation } from '../../domain/card/card-evaluation';
 import { cpuSelectCard, drawCards, selectCard } from '../../domain/card/deck';
 import { soundEngine } from '../../infrastructure/audio/sound-engine';
 import { clearDraftKeys, mapDraftInput } from '../../infrastructure/input/draft-keys';
@@ -35,10 +36,12 @@ const beginDraft = (session: RaceSession, controls: RaceControls, trigger: Draft
 
 /** CPU のカード選択（画面を出さずに済ませ、選んだカードだけ知らせる） */
 const runCpuDraft = (session: RaceSession, lap: number): void => {
-  const { decks } = session;
+  const { decks, players, course } = session;
   session.draftedLaps.add(lapKey({ playerIndex: 1, lap }));
   decks[1] = drawCards(Math.random, decks[1], 3);
-  decks[1] = cpuSelectCard(Math.random, decks[1], session.cpuSkill);
+  decks[1] = cpuSelectCard(
+    Math.random, decks[1], session.cpuSkill, createDraftSituation(players[1], players[0], course.points),
+  );
   const selectedCard = decks[1].history[decks[1].history.length - 1];
   if (selectedCard) {
     session.cpuCardNotification = { cardName: selectedCard.name, cardIcon: selectedCard.icon, startTime: Date.now() };

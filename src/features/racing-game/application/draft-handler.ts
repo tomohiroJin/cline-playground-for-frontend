@@ -2,6 +2,7 @@
 
 import type { GameOrchestratorConfig, GameOrchestratorState } from './orchestrator-state';
 import { applyCardEffectsToPlayer } from './orchestrator-state';
+import { createDraftSituation } from '../domain/card/card-evaluation';
 import { drawCards, selectCard, cpuSelectCard } from '../domain/card/deck';
 import { getCpuSkill } from '../domain/player/cpu-strategy';
 
@@ -19,7 +20,10 @@ export const processDraftQueue = (
       state.draftQueue.shift();
       // CPU: 3 枚ドローして自動選択
       state.decks[trigger.playerIndex] = drawCards(Math.random, state.decks[trigger.playerIndex], 3);
-      state.decks[trigger.playerIndex] = cpuSelectCard(Math.random, state.decks[trigger.playerIndex], getCpuSkill(config.raceConfig.cpuDifficulty));
+      state.decks[trigger.playerIndex] = cpuSelectCard(
+        Math.random, state.decks[trigger.playerIndex], getCpuSkill(config.raceConfig.cpuDifficulty),
+        createDraftSituation(player, state.players[1 - trigger.playerIndex], config.course.points),
+      );
       state.players[trigger.playerIndex] = applyCardEffectsToPlayer(state.players[trigger.playerIndex], state.decks[trigger.playerIndex]);
     } else {
       // 人間プレイヤー: ドラフトフェーズに遷移

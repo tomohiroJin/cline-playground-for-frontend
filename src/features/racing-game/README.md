@@ -15,6 +15,8 @@
 | CPU対戦 | CPUと対戦（難易度3段階） |
 | キャンペーン | 全8ステージを順に攻略するステージクリア型モード |
 
+自由対戦のベストタイムは、コース・周回数・速さの設定ごとに localStorage に残します。速さを区別せずに残していた頃の記録は消さず、「以前の記録（速さの区別なし）」として別の行に出します。
+
 ### キャンペーンモード
 
 メニューの CAMPAIGN から起動する、制限時間制のステージ攻略モード:
@@ -72,6 +74,7 @@
 フォレスト / シティ / マウンテン / ビーチ / ナイト / スノー / キャニオン / ハイウェイ
 
 各コースに固有の環境エフェクト（摩擦係数変化、ビジュアルエフェクト）が適用されます。
+シティとスノーは路面が滑り、ドリフト中に車が横へ大きく流れます。同じ操作でも内側へ深く切り込めます（スノーのほうが大きい）。
 
 ### ドリフトシステム
 
@@ -88,7 +91,7 @@
 - 選んでいる間は、レースとラップの時間を止める
 - スピード系（5枚）、ハンドリング系（4枚）、防御系（3枚）、特殊系（2枚）の全14枚
 - レアリティ: R / SR / SSR（出現確率に差あり）
-- CPUモードではCPUが自動選択し、選択カードが通知バナーで表示されます
+- CPUモードではCPUが自動選択し、選択カードが通知バナーで表示されます。CPU は、コースの曲がりの多さ・順位・相手との距離・1周の時間から、次の周が最も速くなるカードを見積もって選びます（`domain/card/card-evaluation.ts`）。難易度が低いほど、見積もりを使わずに適当に選ぶことが増えます
 
 ### カード効果の適用
 
@@ -136,7 +139,7 @@ src/features/racing-game/
     race/                 #   レース進行（checkpoint, lap-counter, collision, rank, lives, time-limit,
                           #   stage, stage-catalog, stage-progress, campaign-progress, difficulty 等）
     track/                #   トラック（course, course-effect, track, wall-physics）
-    card/                 #   ドラフトカード（card-catalog, card-effect, deck）
+    card/                 #   ドラフトカード（card-catalog, card-effect, card-evaluation, deck）
     highlight/            #   ハイライト検出（event-detector, highlight）
     effect/               #   粒子・火花・紙吹雪の型と1フレーム更新
     shared/               #   共通ユーティリティ（math-utils, random, assertions）
@@ -148,7 +151,7 @@ src/features/racing-game/
     game-orchestrator.ts  #   キャンペーンの進行（race-handler, draft-handler, input-processor, orchestrator-state）
     campaign-runtime.ts   #   キャンペーンのステージ内の状態
     ports/                #   外部依存の抽象（renderer, audio, input, storage, campaign-progress）
-    use-cases/            #   キャンペーンのユースケース（campaign-tick, handle-stage-clear 等）
+    use-cases/            #   ユースケース（キャンペーンの campaign-tick, handle-stage-clear 等と、自由対戦の best-times）
   infrastructure/         # インフラ層
     renderer/             #   Canvas 描画（canvas-drawing はコースと車、decoration・draft・effect・hud-drawing は
                           #   飾り・カード選択・粒子や天気・HUD と通知）、effect-factory, canvas-renderer
