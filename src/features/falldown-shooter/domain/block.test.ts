@@ -49,7 +49,7 @@ describe('blockDomain', () => {
   describe('toSingleCells', () => {
     test('ブロックを単一セルに分解すること', () => {
       const block = makeBlock({ x: 1, y: 2, shape: [[1, 1]], power: 'triple' });
-      const singles = blockDomain.toSingleCells(block);
+      const singles = blockDomain.toSingleCells(Math.random, block);
       expect(singles.length).toBe(2);
       expect(singles[0].shape).toEqual([[1]]);
       expect(singles[0].power).toBe('triple');
@@ -59,7 +59,7 @@ describe('blockDomain', () => {
 
   describe('create', () => {
     test('有効なブロックを生成すること', () => {
-      const block = blockDomain.create(12);
+      const block = blockDomain.create(Math.random, 12);
       expect(block.x).toBeGreaterThanOrEqual(0);
       expect(block.y).toBeLessThan(0);
       expect(block.shape.length).toBeGreaterThan(0);
@@ -71,7 +71,7 @@ describe('blockDomain', () => {
   describe('create（既存ブロックあり）', () => {
     test('既存ブロックの落下先と重ならない位置に生成すること', () => {
       const existing = makeBlock({ id: 'b1', x: 5, y: -2, shape: [[1, 1, 1]] });
-      const block = blockDomain.create(12, [existing], 0);
+      const block = blockDomain.create(Math.random, 12, [existing], 0);
       const occupied = blockDomain.getFutureCells(existing).map(c => `${c.x},${c.y}`);
       const future = blockDomain.getFutureCells(block).map(c => `${c.x},${c.y}`);
       expect(future.filter(key => occupied.includes(key))).toEqual([]);

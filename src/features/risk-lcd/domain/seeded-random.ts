@@ -64,12 +64,11 @@ export function dateToSeed(dateStr: string): number {
 }
 
 /**
- * 現在日付から日次IDを生成（YYYY-MM-DD 形式）
+ * 渡した時刻の、端末の時刻帯での日付から日次IDを生成（YYYY-MM-DD 形式）
  */
-export function getDailyId(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+export function getDailyId(now: Date): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }

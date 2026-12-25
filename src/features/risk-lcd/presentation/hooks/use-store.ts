@@ -109,7 +109,7 @@ export function useStore() {
   // 今日のデイリーデータを取得（日付が異なれば null）
   const getDailyData = useCallback((): DailyData | null => {
     const d = dataRef.current;
-    const today = getDailyId();
+    const today = getDailyId(new Date());
     if (d.daily && d.daily.date === today) return d.daily;
     return null;
   }, []);
@@ -123,7 +123,7 @@ export function useStore() {
   // デイリースコアを記録し、獲得PTを返す
   const recordDailyPlay = useCallback(
     (score: number): number => {
-      const today = getDailyId();
+      const today = getDailyId(new Date());
       const result = recordDaily(dataRef.current, score, today);
       persist(result.data);
       return result.reward;

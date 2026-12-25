@@ -1,6 +1,6 @@
 // 落ち物シューティング ゲームロジックモジュール
 
-import type { BlockData, BulletData, BulletProcessResult, PowerType } from './types';
+import type { BlockData, BulletData, BulletProcessResult, PowerType, RandomFn } from './types';
 import { CONFIG } from './constants';
 import { calcTiming } from './utils';
 import { gridDomain } from './grid';
@@ -10,6 +10,7 @@ import { collisionDomain } from './collision';
 
 export const gameLogic = {
   processBullets: (
+    random: RandomFn,
     bullets: BulletData[],
     blocks: BlockData[],
     grid: (string | null)[][],
@@ -53,7 +54,7 @@ export const gameLogic = {
         if (target.type === 'block' && target.blockId) {
           const idx = result.blocks.findIndex(b => b.id === target.blockId);
           if (idx >= 0) {
-            const cells = blockDomain.toSingleCells(result.blocks[idx]).filter(
+            const cells = blockDomain.toSingleCells(random, result.blocks[idx]).filter(
               c => !(c.x === target.x && c.y === target.y)
             );
             result.blocks.splice(idx, 1, ...cells);
@@ -73,6 +74,7 @@ export const gameLogic = {
   },
 
   applyExplosion: (
+    random: RandomFn,
     cx: number,
     cy: number,
     blocks: BlockData[],
@@ -94,7 +96,7 @@ export const gameLogic = {
       for (let i = newBlocks.length - 1; i >= 0; i--) {
         const block = newBlocks[i];
         if (blockDomain.getCells(block).some(c => c.x === x && c.y === y)) {
-          const remaining = blockDomain.toSingleCells(block).filter(c => !(c.x === x && c.y === y));
+          const remaining = blockDomain.toSingleCells(random, block).filter(c => !(c.x === x && c.y === y));
           newBlocks.splice(i, 1, ...remaining);
           score += CONFIG.score.block;
         }
@@ -104,7 +106,12 @@ export const gameLogic = {
     return { blocks: newBlocks, grid: newGrid, score };
   },
 
-  applyLaserColumn: (colX: number, blocks: BlockData[], grid: (string | null)[][]) => {
+  applyLaserColumn: (
+    random: RandomFn,
+    colX: number,
+    blocks: BlockData[],
+    grid: (string | null)[][]
+  ) => {
     const { grid: clearedGrid, score: gridScore } = gridDomain.clearColumn(grid, colX);
     const newBlocks = [...blocks];
     let score = gridScore;
@@ -114,7 +121,7 @@ export const gameLogic = {
       const hitCells = blockDomain.getCells(block).filter(c => c.x === colX);
 
       if (hitCells.length > 0) {
-        const remaining = blockDomain.toSingleCells(block).filter(c => c.x !== colX);
+        const remaining = blockDomain.toSingleCells(random, block).filter(c => c.x !== colX);
         newBlocks.splice(i, 1, ...remaining);
         score += hitCells.length * CONFIG.score.block;
       }

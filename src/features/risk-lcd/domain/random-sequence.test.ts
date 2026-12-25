@@ -1,5 +1,5 @@
 import { createSeededRandom } from '../../../tests/seeded-random';
-import { rand } from './random';
+import { rand } from '../infrastructure/random';
 import { wPick } from './scoring';
 import { getDailyId } from './seeded-random';
 
@@ -28,7 +28,7 @@ describe('乱数の順番と回数', () => {
   });
 
   it('重み付きの選択', () => {
-    const picks = Array.from({ length: 20 }, (_, i) => wPick([0.28, 0.36, 0.36], [i % 4]));
+    const picks = Array.from({ length: 20 }, (_, i) => wPick([0.28, 0.36, 0.36], [i % 4], Math.random));
     expect({ picks, next: random() }).toMatchSnapshot();
   });
 });
@@ -43,6 +43,6 @@ describe('getDailyId の日付', () => {
     [new Date(2026, 11, 31, 23, 59, 59, 999), '2026-12-31'],
   ])('端末の時刻での日付を返す', (now, expected) => {
     jest.useFakeTimers({ now });
-    expect(getDailyId()).toBe(expected);
+    expect(getDailyId(new Date())).toBe(expected);
   });
 });

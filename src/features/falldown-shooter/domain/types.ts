@@ -148,6 +148,9 @@ export interface DemoSlide {
   content: string[];
 }
 
+/** 0以上1未満の乱数を返す関数 */
+export type RandomFn = () => number;
+
 export interface KeyboardHandlers {
   left: () => void;
   right: () => void;

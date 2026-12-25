@@ -83,7 +83,7 @@ describe('wPick', () => {
   });
 
   it('全要素がexcludeされた場合に-1を返す', () => {
-    const result = wPick([1, 2, 3], [0, 1, 2]);
+    const result = wPick([1, 2, 3], [0, 1, 2], () => 0.5);
     expect(result).toBe(-1);
   });
 

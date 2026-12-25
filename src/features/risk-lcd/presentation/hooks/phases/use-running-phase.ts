@@ -366,7 +366,7 @@ export function useRunningPhase(
     const eq = d.eq.filter((id: string) => d.sty.includes(id));
     if (!eq.length) eq.push('standard');
     const g = createGameState(eq, store, mode);
-    if (mode === 'daily') g.dailyId = getDailyId();
+    if (mode === 'daily') g.dailyId = getDailyId(new Date());
     const rng = rngFor(g, rngRef.current, 'start');
     // autoBlock の避難所設定（RNG 使用）
     if (g.st.autoBlock) {

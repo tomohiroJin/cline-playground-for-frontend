@@ -1,6 +1,6 @@
 import { getDailyStageModifier, rngFor } from './daily-rng';
 import { MODS } from './game-config';
-import { rand } from './random';
+import { rand } from '../infrastructure/random';
 import type { RngApi } from './rng';
 
 const DAYS = Array.from({ length: 365 }, (_, i) =>

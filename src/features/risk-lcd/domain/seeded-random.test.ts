@@ -98,11 +98,11 @@ describe('dateToSeed', () => {
 
 describe('getDailyId', () => {
   it('YYYY-MM-DD 形式の文字列を返す', () => {
-    const id = getDailyId();
+    const id = getDailyId(new Date());
     expect(id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('同日中は同じ値を返す', () => {
-    expect(getDailyId()).toBe(getDailyId());
+    expect(getDailyId(new Date())).toBe(getDailyId(new Date()));
   });
 });

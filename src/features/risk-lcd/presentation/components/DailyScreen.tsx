@@ -23,7 +23,7 @@ interface Props {
 
 // デイリー条件表示画面
 const DailyScreen: React.FC<Props> = ({ active, dailyData, lastStage, hasGhost, onStart, onBack }) => {
-  const dailyId = getDailyId();
+  const dailyId = getDailyId(new Date());
   // ST1 には修飾が付かないので、ST2（index 1）から並べる
   const stages = Array.from({ length: lastStage }, (_, i) => i + 1);
 

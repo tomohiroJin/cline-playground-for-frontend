@@ -1,33 +1,34 @@
 // 落ち物シューティング 弾丸モジュール
 
-import type { BulletData } from './types';
+import type { BulletData, RandomFn } from './types';
 import { uid } from './utils';
 
 export const bulletDomain = {
   create: (
+    random: RandomFn,
     x: number,
     y: number,
     dx: number = 0,
     dy: number = -1,
     pierce: boolean = false
-  ): BulletData => ({ id: uid(), x, y, dx, dy, pierce }),
+  ): BulletData => ({ id: uid(random), x, y, dx, dy, pierce }),
 
-  createSpread: (x: number, y: number, pierce: boolean): BulletData[] => [
-    bulletDomain.create(x, y, 0, -1, pierce),
-    bulletDomain.create(x, y, -1, -1, pierce),
-    bulletDomain.create(x, y, 1, -1, pierce),
+  createSpread: (random: RandomFn, x: number, y: number, pierce: boolean): BulletData[] => [
+    bulletDomain.create(random, x, y, 0, -1, pierce),
+    bulletDomain.create(random, x, y, -1, -1, pierce),
+    bulletDomain.create(random, x, y, 1, -1, pierce),
   ],
 
-  createWithDownshot: (x: number, y: number, pierce: boolean): BulletData[] => [
-    bulletDomain.create(x, y, 0, -1, pierce),
-    bulletDomain.create(x, y + 1, 0, 1, pierce),
+  createWithDownshot: (random: RandomFn, x: number, y: number, pierce: boolean): BulletData[] => [
+    bulletDomain.create(random, x, y, 0, -1, pierce),
+    bulletDomain.create(random, x, y + 1, 0, 1, pierce),
   ],
 
-  createSpreadWithDownshot: (x: number, y: number, pierce: boolean): BulletData[] => [
-    bulletDomain.create(x, y, 0, -1, pierce),
-    bulletDomain.create(x, y, -1, -1, pierce),
-    bulletDomain.create(x, y, 1, -1, pierce),
-    bulletDomain.create(x, y + 1, 0, 1, pierce),
+  createSpreadWithDownshot: (random: RandomFn, x: number, y: number, pierce: boolean): BulletData[] => [
+    bulletDomain.create(random, x, y, 0, -1, pierce),
+    bulletDomain.create(random, x, y, -1, -1, pierce),
+    bulletDomain.create(random, x, y, 1, -1, pierce),
+    bulletDomain.create(random, x, y + 1, 0, 1, pierce),
   ],
 
   move: (bullet: BulletData): BulletData => ({

@@ -14,13 +14,13 @@ import { getAdjacentPositions } from '../value-objects/grid-position';
  *
  * @param board 初期状態のボード
  * @param moves シャッフルの移動回数
- * @param rng 乱数生成器（デフォルト Math.random）
+ * @param rng 乱数生成器（0以上1未満を返す関数）
  * @returns シャッフル済みのボード状態
  */
 export const shufflePuzzle = (
   board: PuzzleBoardState,
   moves: number,
-  rng: () => number = Math.random
+  rng: () => number
 ): PuzzleBoardState => {
   assert(board.pieces.length > 0, 'pieces array must not be empty');
   assert(board.division > 0, 'division must be greater than 0');

@@ -121,12 +121,12 @@ export const Fireworks: React.FC = () => {
             const angle = (Math.PI * 2 * i) / fw.particlesPerBurst;
             const speed = 1.5 + Math.random();
             return {
-              id: uid(),
+              id: uid(Math.random),
               x: cx,
               y: cy,
               vx: Math.cos(angle) * speed,
               vy: Math.sin(angle) * speed,
-              color: pick([...fw.colors]),
+              color: pick(Math.random, [...fw.colors]),
               life: 1,
             };
           });

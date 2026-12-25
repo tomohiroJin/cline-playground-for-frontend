@@ -60,7 +60,7 @@ const RiskLcdGame: React.FC = () => {
             active={rs.screen === 'D'}
             dailyData={store.getDailyData()}
             lastStage={lastStageIndex(store.hasUnlock)}
-            hasGhost={isValidDailyGhost(rs.shareData, getDailyId())}
+            hasGhost={isValidDailyGhost(rs.shareData, getDailyId(new Date()))}
             onStart={() => dispatch('act')}
             onBack={() => dispatch('back')}
           />
