@@ -12,7 +12,7 @@ import {
 import { entityFactory } from './entity-factory';
 import { movementStrategies } from './movement';
 import { buildGameState, buildUiState } from '../test-factories';
-import { DIFFICULTY_CONFIG } from './constants';
+import { CONFIG, DIFFICULTY_CONFIG } from './constants';
 
 describe('resolvePlayerInput', () => {
   test('キーボード入力が優先されること', () => {
@@ -214,6 +214,13 @@ describe('processBulletEnemyCollisions', () => {
 });
 
 describe('processItemCollection', () => {
+  test('パワーは上限を超えないこと', () => {
+    const item = entityFactory.item(100, 100, 'power');
+    const ui = buildUiState({ power: CONFIG.player.maxPower });
+    const result = processItemCollection({ x: 100, y: 100 }, [item], ui, [], 1000);
+    expect(result.uiChanges.power).toBe(CONFIG.player.maxPower);
+  });
+
   test('パワーアイテムでpower増加すること', () => {
     const player = { x: 100, y: 100 };
     const item = entityFactory.item(100, 100, 'power');

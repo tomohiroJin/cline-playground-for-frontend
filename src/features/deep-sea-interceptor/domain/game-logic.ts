@@ -197,9 +197,10 @@ function applyBioluminescenceGimmick(gd: GameState, now: number): void {
   }
 }
 
-/** Stage 5: 水圧 — 一定時間後から壁が収縮 */
+/** Stage 5: 水圧 — ステージに入って一定時間後から壁が収縮 */
 function applyPressureGimmick(gd: GameState, now: number): void {
-  const elapsed = now - gd.gameStartTime;
+  // ステージ5から直接始めたとき（stageClearTime が 0）はゲーム開始から数える
+  const elapsed = now - Math.max(gd.gameStartTime, gd.stageClearTime);
   if (elapsed > PRESSURE_START_MS && !gd.bossDefeated) {
     const minWidth = CONFIG.canvas.width * PRESSURE_MIN_WIDTH_RATIO;
     const targetHalfWidth = Math.max(minWidth / 2, CONFIG.canvas.width / 2 - (elapsed - PRESSURE_START_MS) * PRESSURE_SHRINK_RATE / FRAME_MS);
@@ -430,7 +431,8 @@ export function processItemCollection(
   const remainingItems = items.filter(i => {
     if (collision.playerItem(player, i)) {
       audioEvents.push({ name: 'item' });
-      if (i.itemType === 'power') updatedUi.power = updatedUi.power + 1;
+      if (i.itemType === 'power')
+        updatedUi.power = Math.min(CONFIG.player.maxPower, updatedUi.power + 1);
       if (i.itemType === 'shield') updatedUi.shieldEndTime = now + 8000;
       if (i.itemType === 'speed')
         updatedUi.speedLevel = Math.min(3, (updatedUi.speedLevel || 0) + 1);

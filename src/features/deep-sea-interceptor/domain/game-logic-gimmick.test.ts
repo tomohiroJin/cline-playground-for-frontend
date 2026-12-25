@@ -75,6 +75,19 @@ describe('環境ギミック', () => {
   });
 
   describe('Stage 5: 水圧ギミック', () => {
+    test('長く遊んでからステージ5に入っても、入った時点から時間を数えること', () => {
+      const now = 1_000_000;
+      const enter = (sinceStage5: number) => {
+        const gd = buildGameState({ gameStartTime: now - 600_000, stageClearTime: now - sinceStage5 });
+        updateFrame(gd, buildUiState({ stage: 5 }), now, mockAudioPlay);
+        return gd.pressureBounds;
+      };
+
+      // 入った直後は壁が閉じておらず、時間がたつと狭まる
+      expect(enter(0)).toEqual({ left: 0, right: CONFIG.canvas.width });
+      expect(enter(35_000).left).toBeGreaterThan(0);
+    });
+
     it('30秒経過後に壁が収縮すること', () => {
       // Arrange
       const now = Date.now();
