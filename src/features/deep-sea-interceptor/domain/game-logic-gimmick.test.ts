@@ -5,6 +5,7 @@
 import { updateFrame, calculateRank } from './game-logic';
 import { buildGameState, buildUiState } from '../test-factories';
 import { CONFIG } from './constants';
+import type { GameState, UiState } from './types';
 
 describe('環境ギミック', () => {
   const mockAudioPlay = jest.fn();
@@ -71,6 +72,53 @@ describe('環境ギミック', () => {
       // Assert
       // 4990 + 16 > 5000 で熱水柱が生成される
       expect(gd.thermalVents.length).toBeGreaterThanOrEqual(1);
+    });
+
+    describe('噴き出した柱のダメージ', () => {
+      const now = 1_000_000;
+      /** 柱（中心 400・幅 80 = 360〜440）のそばに自機を置き、1フレーム進める */
+      const step = (playerX: number, vent: { active: boolean }, state: Partial<GameState> = {}, ui: Partial<UiState> = {}) => {
+        const startTime = vent.active ? now - 500 : now + 500;
+        const gd = buildGameState({
+          player: { x: playerX, y: 500 },
+          gameStartTime: now - 10_000,
+          thermalVents: [{ x: 400, width: 80, active: vent.active, startTime, warningTime: startTime - 1000 }],
+          ...state,
+        });
+        const result = updateFrame(gd, buildUiState({ stage: 3, lives: 3, ...ui }), now, mockAudioPlay);
+        return { gd, ui: result.uiState, event: result.event };
+      };
+
+      it('柱の中にいるとライフを1失い、敵弾と同じ無敵時間に入ること', () => {
+        const { gd, ui } = step(400, { active: true }, { combo: 5, comboTimer: now });
+
+        expect(ui.lives).toBe(2);
+        expect(ui.combo).toBe(0);
+        expect(gd.invincible).toBe(true);
+        expect(gd.invincibleEndTime).toBe(now + CONFIG.timing.invincibility);
+      });
+
+      it('予告の間はダメージを受けないこと', () => {
+        expect(step(400, { active: false }).ui.lives).toBe(3);
+      });
+
+      it('無敵時間とシールドの間はダメージを受けないこと', () => {
+        expect(step(400, { active: true }, { invincible: true, invincibleEndTime: now + 1000 }).ui.lives).toBe(3);
+        expect(step(400, { active: true }, {}, { shieldEndTime: now + 1000 }).ui.lives).toBe(3);
+      });
+
+      it('自機の当たり判定の円が、見えている柱に触れたときだけ当たること', () => {
+        const radius = CONFIG.player.size * CONFIG.player.hitboxRatio;
+
+        expect(step(360 - radius + 1, { active: true }).ui.lives).toBe(2);
+        expect(step(440 + radius - 1, { active: true }).ui.lives).toBe(2);
+        expect(step(360 - radius, { active: true }).ui.lives).toBe(3);
+        expect(step(440 + radius, { active: true }).ui.lives).toBe(3);
+      });
+
+      it('最後のライフで当たるとゲームオーバーになること', () => {
+        expect(step(400, { active: true }, {}, { lives: 1 }).event).toBe('gameover');
+      });
     });
   });
 

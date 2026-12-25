@@ -20,9 +20,8 @@ export const CONFIG = Object.freeze({
     chargeTime: 800,
   },
   enemy: { baseSize: 56, maxCount: (stage: number) => 10 + stage * 2 },
-  timing: { invincibility: 2000, shield: 5000, spread: 10000 },
+  timing: { invincibility: 2000, shield: 8000, spread: 10000 },
   spawn: { itemChance: 0.15, bossItemChance: 1, multiSpawnChance: 0.3 },
-  limits: { maxBullets: 50, maxEnemyBullets: 100, maxParticles: 80, maxItems: 20, maxBubbles: 30 },
   /** アイテム吸引設定 */
   itemAttract: { range: 120, speed: 3.0, lingerTime: 3000 },
 });

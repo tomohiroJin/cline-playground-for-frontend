@@ -127,6 +127,8 @@ export interface GameState {
   combo: number;
   comboTimer: number;
   maxCombo: number;
+  /** 失ったライフの合計（回復しても減らない） */
+  livesLost: number;
   grazeCount: number;
   grazedBulletIds: Set<number>;
   gameStartTime: number;

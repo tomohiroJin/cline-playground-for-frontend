@@ -4,7 +4,7 @@
 
 import { distance as baseDistance } from '../../../shared/utils/math-utils';
 import { CONFIG } from './constants';
-import type { Position, Bullet, Enemy, Item, EnemyBullet } from './types';
+import type { Position, Bullet, Enemy, Item, EnemyBullet, ThermalVent } from './types';
 
 /** Position オブジェクト間の距離を計算 */
 export const distance = (a: Position, b: Position) => baseDistance(a.x, a.y, b.x, b.y);
@@ -27,6 +27,10 @@ export const collision = {
   /** プレイヤーと敵の衝突判定 */
   playerEnemy: (p: Position, e: Enemy) =>
     collision.circle(p, e, CONFIG.player.size * CONFIG.player.hitboxRatio, e.size / 2),
+
+  /** プレイヤーと噴き出した熱水柱の衝突判定（画面に描く帯 = 中心から幅の半分まで） */
+  playerThermalVent: (p: Position, v: ThermalVent) =>
+    v.active && Math.abs(p.x - v.x) < v.width / 2 + CONFIG.player.size * CONFIG.player.hitboxRatio,
 
   /** プレイヤーと敵弾のグレイズ判定（衝突半径の外側、グレイズ半径の内側） */
   graze: (p: Position, b: EnemyBullet) => {

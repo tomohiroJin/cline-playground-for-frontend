@@ -161,6 +161,19 @@ describe('updateFrame', () => {
     expect(result.uiState.stage).toBe(2);
   });
 
+  test('ステージをクリアしたフレームで、クリアの音を1回だけ鳴らすこと', () => {
+    const gd = createInitialGameState();
+    gd.bossDefeated = true;
+    gd.bossDefeatedTime = Date.now() - 3000;
+    const clearSounds = () => mockAudioPlay.mock.calls.filter(([name]) => name === 'stageClear').length;
+
+    const cleared = updateFrame(gd, createInitialUiState(), Date.now(), mockAudioPlay);
+    expect(clearSounds()).toBe(1);
+
+    updateFrame(gd, cleared.uiState, Date.now(), mockAudioPlay);
+    expect(clearSounds()).toBe(1);
+  });
+
   test('最終ステージのボス撃破でエンディングイベントが発生すること', () => {
     const gd = createInitialGameState();
     gd.bossDefeated = true;
