@@ -9,12 +9,15 @@ import type { PlayLog, TurnLog } from './play-log';
 
 export type Session = {
   readonly playId: string;
+  /** 遊んでいる盤面の番号（シード） */
+  readonly seed: number;
   readonly game: GameState;
   readonly turns: ReadonlyArray<TurnLog>;
 };
 
-export const startSession = (board: HourBoard, playId: string): Session => ({
+export const startSession = (board: HourBoard, playId: string, seed: number): Session => ({
   playId,
+  seed,
   game: createInitialState(board),
   turns: [],
 });
@@ -33,6 +36,7 @@ export const advanceSession = (board: HourBoard, session: Session, action: Playe
 
 export const toPlayLog = (session: Session): PlayLog => ({
   id: session.playId,
+  seed: session.seed,
   status: session.game.status,
   score: session.game.score,
   turns: session.turns,

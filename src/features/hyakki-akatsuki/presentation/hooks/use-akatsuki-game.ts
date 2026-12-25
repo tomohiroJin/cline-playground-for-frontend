@@ -37,7 +37,7 @@ export type AkatsukiGame = {
   readonly restart: () => void;
 };
 
-export const useAkatsukiGame = (board: HourBoard, repository: PlayLogRepository): AkatsukiGame => {
+export const useAkatsukiGame = (board: HourBoard, seed: number, repository: PlayLogRepository): AkatsukiGame => {
   // 回ごとの id。開いた時刻と通し番号から作る（ログの中で回を見分けるためだけに使う）
   const openedAt = useRef(Date.now().toString(36));
   const playCount = useRef(0);
@@ -48,9 +48,9 @@ export const useAkatsukiGame = (board: HourBoard, repository: PlayLogRepository)
 
   const [session, dispatch] = useReducer(
     (current: Session, event: SessionEvent): Session =>
-      event.type === 'act' ? advanceSession(board, current, event.action) : startSession(board, event.playId),
+      event.type === 'act' ? advanceSession(board, current, event.action) : startSession(board, event.playId, seed),
     undefined,
-    () => startSession(board, createPlayId())
+    () => startSession(board, createPlayId(), seed)
   );
 
   const act = useCallback((action: PlayerAction): void => dispatch({ type: 'act', action }), []);

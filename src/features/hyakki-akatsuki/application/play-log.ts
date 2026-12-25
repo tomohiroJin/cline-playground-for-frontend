@@ -23,6 +23,8 @@ export type TurnLog = {
 
 export type PlayLog = {
   readonly id: string;
+  /** 遊んだ盤面の番号（シード）。固定の盤面だった頃の記録には無い */
+  readonly seed?: number;
   readonly status: GameStatus;
   readonly score: number;
   readonly turns: ReadonlyArray<TurnLog>;
