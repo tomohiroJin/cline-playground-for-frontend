@@ -10,7 +10,7 @@ import type { DeathState, EffectState, Ramp } from '../domain/types';
 
 type CollisionHandlerResult = boolean | 'slow';
 
-type CollisionCallbacks = {
+export type CollisionCallbacks = {
   onDie: (type: DeathState['type']) => void;
   onScore: (ox: number) => void;
   onEffect: (type: EffectState['type']) => void;

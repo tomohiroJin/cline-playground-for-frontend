@@ -37,13 +37,14 @@ src/features/non-brake-descent/
                             #   演出の計算（camera-zoom, combo-tint, dust, speed-line, squash-stretch, trail）
   application/              # 複数のルールの組み立て
     collision-handlers.ts   #   障害物に当たったときの処理
-    game-loop/              #   ヒットストップ・スローモーと、動きを減らす設定の係数
+    game-loop/              #   1フレームの処理（入力・移動・坂の加点・当たり）と、ヒットストップ・スローモー、動きを減らす設定の係数
   infrastructure/
     audio/                  # Web Audio による効果音・BGM（game-audio.ts が共有の実体）
   presentation/
     NonBrakeDescentPage.tsx #   ページ（共有ボタンを含む外枠）
     NonBrakeDescentGame.tsx #   画面の切り替え
-    hooks/                  #   use-game-engine（状態とゲームループ）, use-cheat-code, use-is-mobile, use-reduced-motion
+    hooks/                  #   use-game-engine（遊びの状態とゲームループ）, use-visual-effects（見た目の演出）,
+                            #   use-game-input（入力）, use-screen-timers（画面ごとの時間の進行）, use-cheat-code, use-is-mobile, use-reduced-motion
     screens/                #   タイトル・プレイ・リザルト画面
     renderers/              #   SVG と HUD の描画
   __tests__/helpers/        # テスト用の生成関数

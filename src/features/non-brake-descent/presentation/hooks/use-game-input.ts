@@ -1,0 +1,74 @@
+import { useCallback, useEffect, useRef } from 'react';
+import type React from 'react';
+import { GAME_STATE } from '../../domain/constants';
+import type { ClearAnim, GameStateValue, TouchKeys } from '../../domain/types';
+import { useCheatCode } from './use-cheat-code';
+
+/** 遊んでいる間に使うキー（ページのスクロールなどを止める） */
+const PLAY_KEYS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'KeyZ', 'KeyX'];
+
+/** ボタンなど、Space や Enter を自分で使う要素か */
+const usesKeyItself = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest('button, a, input, select, textarea') !== null;
+
+interface GameInputOptions {
+  readonly state: GameStateValue;
+  readonly clearPhase: ClearAnim['phase'];
+  readonly startCountdown: () => void;
+  readonly goToTitle: () => void;
+  readonly onCheat: () => void;
+}
+
+/** キーボードと画面のボタンの入力を受け取るフック */
+export const useGameInput = ({ state, clearPhase, startCountdown, goToTitle, onCheat }: GameInputOptions) => {
+  const keys = useRef<Record<string, boolean>>({});
+  const touchKeys = useRef<TouchKeys>({ left: false, right: false, accel: false, jump: false });
+  const handleCheat = useCheatCode('jinjinjin', onCheat);
+  /** 結果の画面で、次の操作を受け付けられるか */
+  const isResult = state === GAME_STATE.OVER || (state === GAME_STATE.CLEAR && clearPhase === 2);
+
+  const handleTouch = useCallback(
+    (key: keyof TouchKeys, value: boolean) =>
+      (event: React.TouchEvent<HTMLButtonElement> | React.MouseEvent<HTMLButtonElement>) => {
+        event.preventDefault();
+        touchKeys.current[key] = value;
+      },
+    []
+  );
+
+  const handleTap = useCallback(() => {
+    if (state === GAME_STATE.TITLE || isResult) startCountdown();
+  }, [state, isResult, startCountdown]);
+
+  useEffect(() => {
+    const isRunning =
+      state === GAME_STATE.COUNTDOWN || state === GAME_STATE.PLAY || state === GAME_STATE.DYING;
+    const down = (event: KeyboardEvent) => {
+      // ボタンなどにフォーカスがあるときの Space は、その要素に任せる（二重の開始も防ぐ）
+      if (event.code === 'Space' && usesKeyItself(event.target)) return;
+      keys.current[event.code] = true;
+      if (isResult) {
+        if (event.code === 'Space') startCountdown();
+        else if (event.code === 'Escape' || event.code === 'KeyT') goToTitle();
+      } else if (state === GAME_STATE.TITLE) {
+        if (event.code === 'Space') startCountdown();
+        handleCheat(event.key);
+      }
+      // 止めるのはゲームが使うキーだけ。Tab・F5 や Ctrl などとの組み合わせはブラウザに任せる
+      const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
+      const isGameKey = event.code === 'Space' || (isRunning && PLAY_KEYS.includes(event.code));
+      if (isGameKey && !hasModifier) event.preventDefault();
+    };
+    const up = (event: KeyboardEvent) => {
+      keys.current[event.code] = false;
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  }, [state, isResult, startCountdown, goToTitle, handleCheat]);
+
+  return { keys, touchKeys, handleTouch, handleTap };
+};
