@@ -5,6 +5,7 @@
  */
 
 import { Enemy, EnemyType, EnemyTypeValue } from '../../domain/types/enemy';
+import { Position } from '../../domain/types/world';
 import { manhattanDistance } from '../../domain/services/geometry-service';
 
 // ===== WARNING 演出 =====
@@ -68,6 +69,25 @@ export function getWarningPhase(elapsed: number): WarningPhase {
   if (elapsed < 1000) return 'text';
   if (elapsed < 1200) return 'fadeout';
   return 'done';
+}
+
+// ===== ボス戦の範囲 =====
+
+/**
+ * 戦っている最中のボスの ID を更新する
+ *
+ * WARNING と同じ距離まで近づくと始まり、倒すか、ボスの追跡範囲の外へ出ると終わる。
+ */
+export function updateEngagedBosses(engagedIds: readonly string[], enemies: Enemy[], player: Position): string[] {
+  return enemies
+    .filter(enemy => {
+      if (!BOSS_TYPES.has(enemy.type) || enemy.hp <= 0) return false;
+      const range = engagedIds.includes(enemy.id)
+        ? enemy.chaseRange ?? BOSS_DETECTION_RANGE
+        : BOSS_DETECTION_RANGE;
+      return manhattanDistance(enemy, player) <= range;
+    })
+    .map(enemy => enemy.id);
 }
 
 // ===== HP残量オーラ =====

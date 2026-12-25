@@ -71,6 +71,56 @@ export const distributeEnemyTypes = (
   return random.shuffle(types);
 };
 
+/** 巡回型が往路で通るマスの数（初期位置を含む。上限は含まない） */
+const PATROL_LENGTH = { min: 4, maxExclusive: 9 } as const;
+
+const PATROL_DIRECTIONS: readonly Position[] = [
+  { x: 1, y: 0 },
+  { x: -1, y: 0 },
+  { x: 0, y: 1 },
+  { x: 0, y: -1 },
+];
+
+/**
+ * 部屋の床の上に、初期位置からまっすぐ進んで戻る巡回経路を作る
+ *
+ * 決めた長さまで進めない向きは避け、どの向きも足りなければいちばん長く進める向きを使う。
+ * 経路は1周分で、最後のマスの次は最初のマスへ戻る。動けるマスが無ければ undefined を返す。
+ */
+const createPatrolPath = (room: Room, origin: Position, random: RandomProvider): Position[] | undefined => {
+  const floor = new Set((room.tiles ?? []).map(tile => `${tile.x},${tile.y}`));
+  const length = random.randomInt(PATROL_LENGTH.min, PATROL_LENGTH.maxExclusive);
+
+  let outward: Position[] = [];
+  for (const direction of random.shuffle(PATROL_DIRECTIONS)) {
+    const line = [origin];
+    while (line.length < length) {
+      const last = line[line.length - 1];
+      const next = { x: last.x + direction.x, y: last.y + direction.y };
+      if (!floor.has(`${next.x},${next.y}`)) break;
+      line.push(next);
+    }
+    if (line.length > outward.length) outward = line;
+    if (outward.length === length) break;
+  }
+
+  if (outward.length < 2) return undefined;
+  return [...outward, ...outward.slice(1, -1).reverse()];
+};
+
+/** 部屋に置く雑魚敵を作る（巡回型には、その部屋の巡回経路を持たせる） */
+const createRoomEnemy = (
+  type: EnemyTypeValue,
+  room: Room,
+  position: Position,
+  idGenerator: IdGenerator,
+  random: RandomProvider
+): Enemy => {
+  const enemy = createEnemyByType(type, position.x, position.y, idGenerator);
+  if (type !== EnemyType.PATROL) return enemy;
+  return { ...enemy, patrolPath: createPatrolPath(room, position, random) };
+};
+
 const getRoomSpawnCount = (room: Room): number => {
   const area = room.rect.width * room.rect.height;
   if (area >= 60) return 3;
@@ -151,7 +201,7 @@ export const spawnEnemies = (
     for (const position of positions) {
       const type = enemyTypes.shift();
       if (!type) break;
-      const enemy = createEnemyByType(type, position.x, position.y, idGenerator);
+      const enemy = createRoomEnemy(type, room, position, idGenerator, random);
       enemies.push(enemy);
       usedPositions.push(position);
     }
@@ -201,7 +251,7 @@ export const spawnEnemiesForStage = (
     for (const position of positions) {
       const type = enemyTypes.shift();
       if (!type) break;
-      let enemy = createEnemyByType(type, position.x, position.y, idGenerator);
+      let enemy = createRoomEnemy(type, room, position, idGenerator, random);
       enemy = applyScaling(enemy, stageConfig.scaling);
       enemies.push(enemy);
       usedPositions.push(position);

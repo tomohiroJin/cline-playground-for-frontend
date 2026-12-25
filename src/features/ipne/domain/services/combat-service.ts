@@ -53,8 +53,8 @@ const getAttackPosition = (player: Player, map: GameMap, enemies: Enemy[], walls
       return { x: targetX, y: targetY };
     }
 
-    // 通常の壁に当たったら手前の位置を返す
-    if (isWall(map, targetX, targetY)) {
+    // 通れない壁に当たったら手前の位置を返す
+    if (!canMove(map, targetX, targetY, walls)) {
       return { x: player.x + dx * (i - 1), y: player.y + dy * (i - 1) };
     }
   }
@@ -66,7 +66,12 @@ const getAttackPosition = (player: Player, map: GameMap, enemies: Enemy[], walls
 /**
  * 攻撃対象の敵を取得（attackRangeマス先まで攻撃可能）
  */
-export const getAttackTarget = (player: Player, enemies: Enemy[], map: GameMap): Enemy | undefined => {
+export const getAttackTarget = (
+  player: Player,
+  enemies: Enemy[],
+  map: GameMap,
+  walls: Wall[] = []
+): Enemy | undefined => {
   const range = player.stats.attackRange;
   const dx = player.direction === Direction.RIGHT ? 1 : player.direction === Direction.LEFT ? -1 : 0;
   const dy = player.direction === Direction.DOWN ? 1 : player.direction === Direction.UP ? -1 : 0;
@@ -76,8 +81,8 @@ export const getAttackTarget = (player: Player, enemies: Enemy[], map: GameMap):
     const targetX = player.x + dx * i;
     const targetY = player.y + dy * i;
 
-    // 壁に当たったら探索を終了
-    if (isWall(map, targetX, targetY)) {
+    // 壁に当たったら探索を終了（壊した壁・すり抜け壁は通す）
+    if (!canMove(map, targetX, targetY, walls)) {
       break;
     }
 
@@ -123,7 +128,8 @@ const applyKnockback = (
   enemy: Enemy,
   direction: Player['direction'],
   map: GameMap,
-  currentTime: number
+  currentTime: number,
+  walls: Wall[]
 ): Enemy => {
   let nextX = enemy.x;
   let nextY = enemy.y;
@@ -143,7 +149,7 @@ const applyKnockback = (
       break;
   }
 
-  const canKnockback = canMove(map, nextX, nextY);
+  const canKnockback = canMove(map, nextX, nextY, walls);
   const moved = canKnockback ? { ...enemy, x: nextX, y: nextY } : enemy;
 
   return applyKnockbackToEnemy(moved, direction, currentTime + COMBAT_CONFIG.knockbackDuration);
@@ -164,7 +170,7 @@ export const playerAttack = (
   const effectiveCooldown = getEffectiveAttackCooldown(player, COMBAT_CONFIG.attackCooldown);
 
   // 1. まず敵を探す
-  const target = getAttackTarget(player, enemies, map);
+  const target = getAttackTarget(player, enemies, map, walls);
   if (target) {
     const updatedEnemies = enemies.map(enemy => {
       if (enemy.id !== target.id) return enemy;
@@ -173,7 +179,7 @@ export const playerAttack = (
       if (!isEnemyAlive(damaged)) {
         return damaged;
       }
-      return applyKnockback(damaged, player.direction, map, currentTime);
+      return applyKnockback(damaged, player.direction, map, currentTime, walls);
     });
 
     return {

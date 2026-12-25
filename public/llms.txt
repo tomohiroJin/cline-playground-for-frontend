@@ -12,7 +12,7 @@
 - [Labyrinth of Shadows](https://play.niku9.click/maze-horror): 暗闇の迷宮を探索するホラーアドベンチャー。緊張感あふれる雰囲気の中、出口を目指せ。無料でブラウザからすぐにプレイ可能。
 - [Deep Sea Interceptor](https://play.niku9.click/deep-sea-shooter): 深海を舞台にしたシューティングゲーム。迫りくる敵を迎撃し、海の平和を守れ。無料でブラウザからすぐにプレイ可能。
 - [Non-Brake Descent](https://play.niku9.click/non-brake-descent): ブレーキなしで坂道を駆け下りるアクションゲーム。障害物を避けながらゴールを目指せ。無料でブラウザからすぐにプレイ可能。
-- [IPNE](https://play.niku9.click/ipne): ターン制ローグライクRPG。戦略的なバトルとダンジョン探索が楽しめる。無料でブラウザからすぐにプレイ可能。
+- [IPNE](https://play.niku9.click/ipne): リアルタイムのローグライクRPG。戦略的なバトルとダンジョン探索が楽しめる。無料でブラウザからすぐにプレイ可能。
 - [Agile Quiz Sugoroku](https://play.niku9.click/agile-quiz-sugoroku): アジャイル開発の知識を試すクイズすごろく。遊びながらスクラムやXPを学べる。無料でブラウザからすぐにプレイ可能。
 - [迷宮の残響](https://play.niku9.click/labyrinth-echo): テキスト探索×判断×ローグライトRPG。不確かな情報の中で選択を重ね、迷宮からの生還を目指せ。無料でブラウザからすぐにプレイ可能。
 - [RISK LCD](https://play.niku9.click/risk-lcd): リスク管理をテーマにしたLCD風ストラテジーゲーム。限られたリソースで最適な判断を下せ。無料でブラウザからすぐにプレイ可能。

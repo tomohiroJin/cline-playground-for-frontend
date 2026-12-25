@@ -31,6 +31,7 @@ import { useGameSetup } from './use-game-setup';
 import { useScreenTransition } from './use-screen-transition';
 import { useStageManagement } from './use-stage-management';
 import { useGameAudio } from './use-game-audio';
+import { useBossBattle } from './use-boss-battle';
 
 /**
  * ゲーム状態管理フックの戻り値型定義
@@ -174,7 +175,8 @@ export function useGameState(): GameState {
   });
 
   // サブフック: 音声管理
-  const audio = useGameAudio(screen, currentStage);
+  const isBossBattle = useBossBattle(screen, enemies, player);
+  const audio = useGameAudio(screen, currentStage, isBossBattle);
 
   // ヘルプトグル
   const handleHelpToggle = useCallback(() => {

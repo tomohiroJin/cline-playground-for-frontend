@@ -10,6 +10,7 @@ import {
   BOSS_WARNING_DURATION,
   BOSS_DETECTION_RANGE,
   getBossAuraConfig,
+  updateEngagedBosses,
 } from './boss-effects';
 import { EnemyType, Enemy, EnemyState } from '../../domain/types/enemy';
 
@@ -130,5 +131,29 @@ describe('ボスHP残量演出', () => {
       expect(config!.pulsePeriod).toBe(400);
       expect(config!.hasShake).toBe(true);
     });
+  });
+});
+
+describe('updateEngagedBosses', () => {
+  const player = { x: 0, y: 0 };
+
+  it('検知距離まで近づいたボスとの戦いが始まる', () => {
+    expect(updateEngagedBosses([], [createTestBoss(BOSS_DETECTION_RANGE + 1, 0)], player)).toEqual([]);
+    expect(updateEngagedBosses([], [createTestBoss(BOSS_DETECTION_RANGE, 0)], player)).toEqual(['boss-1']);
+  });
+
+  it('始まった戦いは、ボスが追ってくる距離にいる間は続く', () => {
+    const boss = { ...createTestBoss(15, 0), chaseRange: 15 };
+    expect(updateEngagedBosses(['boss-1'], [boss], player)).toEqual(['boss-1']);
+    expect(updateEngagedBosses(['boss-1'], [{ ...boss, x: 16 }], player)).toEqual([]);
+  });
+
+  it('ボスを倒したら終わる', () => {
+    expect(updateEngagedBosses(['boss-1'], [{ ...createTestBoss(1, 0), hp: 0 }], player)).toEqual([]);
+    expect(updateEngagedBosses(['boss-1'], [], player)).toEqual([]);
+  });
+
+  it('ボス以外の敵では始まらない', () => {
+    expect(updateEngagedBosses([], [createTestBoss(1, 0, 'e', EnemyType.PATROL)], player)).toEqual([]);
   });
 });

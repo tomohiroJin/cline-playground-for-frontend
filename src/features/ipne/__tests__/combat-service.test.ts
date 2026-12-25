@@ -130,6 +130,37 @@ describe('combat', () => {
     expect(movedEnemy.y).toBe(2);
   });
 
+  describe('特殊壁のあるマスとノックバック', () => {
+    // (4, 2) が壁タイル。特殊壁の状態で通れるかが変わる
+    const map = aMap(7, 7).withWall(4, 2).build();
+    const player = aPlayer().at(2, 2).withDirection(Direction.RIGHT).build();
+
+    test.each([
+      ['壊した壁', createTestWall(WallType.BREAKABLE, 4, 2, WallState.BROKEN, 0)],
+      ['すり抜け壁', createTestWall(WallType.PASSABLE, 4, 2, WallState.INTACT)],
+    ])('%sのマスへ敵を押し込めること', (_name, wall) => {
+      const enemy = anEnemy().at(3, 2).withHp(10).build();
+      const result = playerAttack(player, [enemy], map, 1000, [wall]);
+      expect(result.enemies[0]).toMatchObject({ x: 4, y: 2 });
+    });
+
+    test('壊れていない壁のマスへは押し込めないこと', () => {
+      const enemy = anEnemy().at(3, 2).withHp(10).build();
+      const wall = createTestWall(WallType.BREAKABLE, 4, 2, WallState.INTACT, 3);
+      const result = playerAttack(player, [enemy], map, 1000, [wall]);
+      expect(result.enemies[0]).toMatchObject({ x: 3, y: 2 });
+    });
+
+    test('押し込んだ敵にも、続けて攻撃が当たること', () => {
+      const enemy = anEnemy().at(4, 2).withHp(10).build();
+      const wall = createTestWall(WallType.BREAKABLE, 4, 2, WallState.BROKEN, 0);
+      const near = aPlayer().at(3, 2).withDirection(Direction.RIGHT).build();
+      const result = playerAttack(near, [enemy], map, 1000, [wall]);
+      expect(result.enemies[0].hp).toBeLessThan(10);
+      expect(result.attackPosition).toEqual({ x: 4, y: 2 });
+    });
+  });
+
   describe('破壊可能壁への攻撃', () => {
     test('敵がいない場合、破壊可能壁にダメージを与えること', () => {
       const player = aPlayer().at(2, 2).withDirection(Direction.RIGHT).build();

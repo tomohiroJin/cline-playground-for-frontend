@@ -2,7 +2,7 @@
 import { Enemy, EnemyState } from '../../../types/enemy';
 import { GameMap, Position } from '../../../types/world';
 import { detectPlayer, shouldStopChase } from '../ai-geometry';
-import { moveEnemyTowards, moveEnemyRandom, attemptLunge, getNextPatrolPoint } from '../enemy-movement';
+import { moveEnemyTowards, moveEnemyRandom, attemptLunge, moveEnemyAlongPatrolPath } from '../enemy-movement';
 
 export const updatePatrolEnemy = (
   enemy: Enemy,
@@ -49,15 +49,7 @@ export const updatePatrolEnemy = (
 
   // 巡回中：パスがあればその経路、なければランダム移動
   if (enemy.patrolPath && enemy.patrolPath.length > 0) {
-    const target = getNextPatrolPoint(enemy);
-    if (target) {
-      const moved = moveEnemyTowards(enemy, target, map);
-      if (moved.x === target.x && moved.y === target.y) {
-        const nextIndex = (enemy.patrolIndex ?? 0) + 1;
-        return { ...moved, patrolIndex: nextIndex % enemy.patrolPath.length };
-      }
-      return moved;
-    }
+    return moveEnemyAlongPatrolPath(enemy, enemy.patrolPath, map);
   }
 
   return moveEnemyRandom(enemy, map);
