@@ -157,22 +157,22 @@ describe('HyakkiYoiPage の進行の保存', () => {
   it('置いた印を localStorage に保存する', () => {
     renderAtFirstPuzzle();
 
-    pick(1, 3);
+    pick(2, 3);
 
-    expect(readProgress().puzzles.oni?.board[0]).toBe('..#.......');
+    expect(readProgress().puzzles.oni?.board[1]).toBe('..#.......');
   });
 
   it('開き直すと、途中の盤面から続けられる', () => {
     const first = renderAtFirstPuzzle();
-    pick(1, 3);
+    pick(2, 3);
     fireEvent.click(screen.getByRole('button', { name: '×' }));
-    pick(1, 1);
+    pick(2, 1);
     first.unmount();
 
     render(<HyakkiYoiPage />);
     fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
 
-    expect(getMarks([[1, 1], [1, 3]])).toEqual(['crossed', 'filled']);
+    expect(getMarks([[2, 1], [2, 3]])).toEqual(['crossed', 'filled']);
   });
 
   it('開き直しても、解いた問題と朱印は残り、次の枠が開いている', () => {
@@ -523,10 +523,11 @@ describe('HyakkiYoiPage の進行', () => {
   it('完成した盤面は、選んでも変わらない', () => {
     renderAtFirstPuzzle();
     fillSolution(0);
+    const before = getCell(1, 1).getAttribute('data-mark');
 
     pick(1, 1);
 
-    expect(getCell(1, 1)).toHaveAttribute('data-mark', 'blank');
+    expect([before, getCell(1, 1).getAttribute('data-mark')]).toEqual(['crossed', 'crossed']);
   });
 
   it('「次の問題へ」で次の問題の、何も置いていない盤面へ移る', () => {
@@ -550,5 +551,102 @@ describe('HyakkiYoiPage の進行', () => {
       '完成 ― 猫又朱印：墨',
       null,
     ]);
+  });
+});
+
+describe('HyakkiYoiPage のキーボード操作', () => {
+  it('矢印キーで十字カーソルを動かし、スペース（ボタンの選択）で塗れる', () => {
+    renderAtFirstPuzzle();
+    getCell(2, 2).focus();
+
+    fireEvent.keyDown(getCell(2, 2), { key: 'ArrowRight' });
+    fireEvent.click(document.activeElement ?? document.body);
+
+    expect([getCell(2, 3).getAttribute('data-cursor'), getCell(2, 3).getAttribute('data-mark')]).toEqual(['true', 'filled']);
+  });
+
+  it('選択中の行と列を強調する', () => {
+    renderAtFirstPuzzle();
+
+    getCell(4, 6).focus();
+
+    expect(document.querySelectorAll('button[data-lit="true"]')).toHaveLength(19);
+  });
+
+  it('塗り終えたと分かる数字を消し込む', () => {
+    renderAtFirstPuzzle();
+
+    pick(1, 3);
+
+    expect(screen.getByRole('rowheader', { name: '1行目の数字 1' }).querySelector('s')?.textContent).toBe('1');
+  });
+});
+
+describe('HyakkiYoiPage の自動×（完成した行・列）', () => {
+  const getSetting = () => screen.getByRole('checkbox', { name: '完成した行・列に×を付ける' });
+
+  it('はじめは入で、行が完成すると残りのマスに×が付く', () => {
+    renderAtFirstPuzzle();
+
+    pick(1, 3);
+
+    expect([(getSetting() as HTMLInputElement).checked, ...getMarks([[1, 1], [1, 3], [1, 10]])]).toEqual([
+      true,
+      'crossed',
+      'filled',
+      'crossed',
+    ]);
+  });
+
+  it('設定を切ると、×は付かない', () => {
+    renderAtFirstPuzzle();
+    fireEvent.click(getSetting());
+
+    pick(1, 3);
+
+    expect(getMarks([[1, 1], [1, 3]])).toEqual(['blank', 'filled']);
+  });
+
+  it('設定は保存され、開き直しても残る', () => {
+    const first = renderAtFirstPuzzle();
+    fireEvent.click(getSetting());
+    first.unmount();
+
+    render(<HyakkiYoiPage />);
+    fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
+
+    expect([readProgress().autoCross, (getSetting() as HTMLInputElement).checked]).toEqual([false, false]);
+  });
+});
+
+describe('HyakkiYoiPage の開発用の試し盤（?dev=1&sample=15）', () => {
+  beforeEach(() => {
+    window.history.pushState({}, '', '/hyakki-yoi?dev=1&sample=15');
+  });
+
+  afterEach(() => {
+    window.history.pushState({}, '', '/hyakki-yoi');
+  });
+
+  it('15×15 の盤面を、導入も絵巻も通らずに開く', () => {
+    render(<HyakkiYoiPage />);
+
+    expect(document.querySelectorAll('button[data-row]')).toHaveLength(225);
+  });
+
+  it('試し盤では、進行を保存しない', () => {
+    render(<HyakkiYoiPage />);
+
+    pick(1, 1);
+
+    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true });
+  });
+
+  it('dev=1 が無ければ、試し盤は開かない', () => {
+    window.history.pushState({}, '', '/hyakki-yoi?sample=15');
+
+    render(<HyakkiYoiPage />);
+
+    expect(screen.getByRole('button', { name: '絵巻をひらく' })).toBeInTheDocument();
   });
 });

@@ -12,7 +12,10 @@ const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
 /** 1問目は上の行の3マス、2問目は左上の1マスを塗ると完成する */
 const PUZZLES = [definePuzzle('first', ['###', '...']), definePuzzle('second', ['#..', '...'])];
 
-const play = (actions: ReadonlyArray<GameAction>, from: GameState = createGameState(PUZZLES)): GameState =>
+/** 自動×を切って始める。小さな盤面ではすぐ行・列が完成するので、自動×は専用の describe で確かめる */
+const startWithoutAutoCross = (): GameState => createGameState(PUZZLES, { introSeen: false, puzzles: {}, autoCross: false });
+
+const play = (actions: ReadonlyArray<GameAction>, from: GameState = startWithoutAutoCross()): GameState =>
   actions.reduce(reduceGame, from);
 
 const toText = (state: GameState): ReadonlyArray<string> =>
@@ -186,5 +189,81 @@ describe('reduceGame の見立て', () => {
     ]);
 
     expect(state.lastGuess).toBeUndefined();
+  });
+});
+
+describe('reduceGame の十字カーソル', () => {
+  it('左上のマスを選んだ状態で始まる', () => {
+    expect(createGameState(PUZZLES).cursor).toEqual({ row: 0, col: 0 });
+  });
+
+  it('カーソルを動かすと、その位置を覚える', () => {
+    expect(play([{ type: 'cursorMoved', row: 1, col: 2 }]).cursor).toEqual({ row: 1, col: 2 });
+  });
+
+  it('盤面の外へは動かさない', () => {
+    expect(play([{ type: 'cursorMoved', row: 5, col: -1 }]).cursor).toEqual({ row: 0, col: 0 });
+  });
+
+  it('なぞり入力は、指のあるマスを選ぶ', () => {
+    expect(play(STROKE_ACROSS).cursor).toEqual({ row: 0, col: 2 });
+  });
+
+  it('印を置いたマスを選ぶ', () => {
+    expect(play([{ type: 'cellMarked', row: 1, col: 1, mark: 'crossed' }]).cursor).toEqual({ row: 1, col: 1 });
+  });
+
+  it('問題を移ると、左上のマスに戻す', () => {
+    const state = play([
+      ...STROKE_ACROSS,
+      { type: 'strokeEnded' },
+      { type: 'puzzleSelected', index: 1 },
+    ]);
+
+    expect(state.cursor).toEqual({ row: 0, col: 0 });
+  });
+});
+
+describe('reduceGame の自動×（完成した行・列）', () => {
+  /** 上の行の2マスと、左の列の2マスを塗ると完成する */
+  const CORNER = [definePuzzle('corner', ['##.', '#..', '...'])];
+  const start = (autoCross?: boolean): GameState =>
+    createGameState(CORNER, { introSeen: true, puzzles: {}, autoCross });
+  const FILL_TOP_ROW: ReadonlyArray<GameAction> = [
+    { type: 'cellMarked', row: 0, col: 0, mark: 'filled' },
+    { type: 'cellMarked', row: 0, col: 1, mark: 'filled' },
+  ];
+
+  it('設定は、はじめは入になっている', () => {
+    expect(createGameState(CORNER).autoCross).toBe(true);
+  });
+
+  it('保存してあった設定で始める', () => {
+    expect(start(false).autoCross).toBe(false);
+  });
+
+  it('印を置いて行・列が完成すると、残りのマスに×を置く', () => {
+    expect(toText(play(FILL_TOP_ROW, start()))).toEqual(['##x', '.x.', '.x.']);
+  });
+
+  it('なぞり入力で完成したときも、指を離した時点で×を置く', () => {
+    const state = play(
+      [{ type: 'strokeStarted', row: 0, col: 0, tool: 'filled' }, { type: 'strokeMoved', row: 0, col: 1 }, { type: 'strokeEnded' }],
+      start(),
+    );
+
+    expect(toText(state)).toEqual(['##x', '.x.', '.x.']);
+  });
+
+  it('自動の×は、その一手と一緒に元に戻る', () => {
+    expect(toText(play([...FILL_TOP_ROW, { type: 'undone' }], start()))).toEqual(['#..', '...', '...']);
+  });
+
+  it('設定を切ると、×を置かない', () => {
+    expect(toText(play(FILL_TOP_ROW, start(false)))).toEqual(['##.', '...', '...']);
+  });
+
+  it('設定は切り替えられる', () => {
+    expect(play([{ type: 'autoCrossToggled' }], start()).autoCross).toBe(false);
   });
 });

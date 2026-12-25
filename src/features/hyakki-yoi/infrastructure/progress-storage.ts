@@ -1,5 +1,5 @@
 /**
- * 進行の保存（localStorage）。保存キー hyakki-yoi:v1 の配下の progress に置く。
+ * 進行と設定の保存（localStorage）。保存キー hyakki-yoi:v1 の配下の progress に置く。
  * ここでは JSON としての形だけを確かめる。盤面の大きさなど問題との整合は、domain の restoreSession が確かめる。
  */
 import type { SavedPuzzle, SavedPuzzles } from '../domain/saved-progress';
@@ -9,6 +9,8 @@ export type SavedProgress = {
   /** 導入を見終えたか。見終えていれば、次からは絵巻の画面で始める */
   readonly introSeen: boolean;
   readonly puzzles: SavedPuzzles;
+  /** 完成した行・列に×を置く設定 */
+  readonly autoCross: boolean;
 };
 
 const isSavedPuzzle = (value: unknown): value is SavedPuzzle =>
@@ -27,8 +29,12 @@ const readSavedPuzzles = (value: unknown): SavedPuzzles =>
 export const readProgress = (storage: Storage = window.localStorage): SavedProgress => {
   const { progress } = readRoot(storage);
   return isObject(progress)
-    ? { introSeen: progress.introSeen === true, puzzles: readSavedPuzzles(progress.puzzles) }
-    : { introSeen: false, puzzles: {} };
+    ? {
+        introSeen: progress.introSeen === true,
+        puzzles: readSavedPuzzles(progress.puzzles),
+        autoCross: progress.autoCross !== false,
+      }
+    : { introSeen: false, puzzles: {}, autoCross: true };
 };
 
 export const writeProgress = (progress: SavedProgress, storage: Storage = window.localStorage): void =>

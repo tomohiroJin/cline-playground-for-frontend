@@ -7,6 +7,8 @@ export const COLORS = {
   kuro: '#2b2b2b',
   sumi: '#595857',
   kinari: '#fbfaf5',
+  /** 生成りを少し沈めた色。選択中の行・列のマスの地に使う（資料の色見本には無い、生成りの濃淡） */
+  kinariShade: '#e9dfc3',
   shu: '#eb6101',
 } as const;
 
@@ -15,6 +17,18 @@ export const COLORS = {
  * 10×10 と行の数字が幅 390px に収まる大きさにする（目安は 28〜32px）。
  */
 export const CELL_SIZE_PX = 28;
+
+/** 幅の狭い画面で、幅の広い盤面（15×15）を出すときのマスの一辺。当たり判定の下限ちょうど */
+export const COMPACT_CELL_SIZE_PX = 24;
+
+/** 拡大表示のマスの一辺（目安は 28〜32px） */
+export const ZOOMED_CELL_SIZE_PX = 30;
+
+/** 列がこの数以上の盤面を「幅の広い盤面」として扱う（10×10 は含めない） */
+export const WIDE_BOARD_MIN_COLS = 11;
+
+/** この幅以下の画面では、幅の広い盤面を詰めて出す（行の数字を左に並べず、上の帯に出す） */
+export const COMPACT_MAX_WIDTH_PX = 599;
 
 /** 5マスごとに罫線を太くして、数えやすくする */
 export const BLOCK_SIZE = 5;

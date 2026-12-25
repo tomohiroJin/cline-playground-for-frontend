@@ -1,10 +1,14 @@
 /**
  * 画面の状態と、その移り変わり（純粋関数）。
- * 進行（session）に加えて、なぞっている途中の一筆・「矛盾を見る」の結果・直前の見立ての結果を持つ。
+ * 進行（session）に加えて、なぞっている途中の一筆・「矛盾を見る」の結果・直前の見立ての結果・
+ * 十字カーソルの位置・自動×の設定を持つ。
  */
+import { crossCompletedLines } from '../domain/auto-cross';
+import { placeMark } from '../domain/board';
 import type { Board, PlacedMark } from '../domain/board';
 import { findContradictions, NO_CONTRADICTIONS } from '../domain/contradictions';
 import type { Contradictions } from '../domain/contradictions';
+import type { Cursor } from '../domain/cursor';
 import type { Puzzle } from '../domain/puzzles';
 import { restoreSession } from '../domain/saved-progress';
 import type { SavedPuzzles } from '../domain/saved-progress';
@@ -14,7 +18,6 @@ import {
   guessCurrent,
   isPuzzleSolved,
   judgeGuess,
-  markCurrentCell,
   redo,
   selectPuzzle,
   undo,
@@ -38,6 +41,8 @@ export type Screen = 'intro' | 'scroll' | 'puzzle';
 export type SavedGame = {
   readonly introSeen: boolean;
   readonly puzzles: SavedPuzzles;
+  /** 完成した行・列に×を置く設定。保存が無ければ入 */
+  readonly autoCross?: boolean | undefined;
 };
 
 const NO_SAVED_GAME: SavedGame = { introSeen: false, puzzles: {} };
@@ -53,6 +58,10 @@ export type GameState = {
   readonly check: Check;
   /** 選んでいる問題での、直前の見立ての結果 */
   readonly lastGuess: GuessOutcome | undefined;
+  /** 十字カーソル（選択中のマス）。選んでいる問題の盤面の中に収める */
+  readonly cursor: Cursor;
+  /** 完成した行・列の残りのマスに、自動で×を置くか */
+  readonly autoCross: boolean;
 };
 
 export type GameAction =
@@ -66,9 +75,13 @@ export type GameAction =
   | { readonly type: 'scrollOpened' }
   | { readonly type: 'puzzleSelected'; readonly index: number }
   | { readonly type: 'contradictionsChecked' }
-  | { readonly type: 'guessed'; readonly yokaiId: string };
+  | { readonly type: 'guessed'; readonly yokaiId: string }
+  | { readonly type: 'cursorMoved'; readonly row: number; readonly col: number }
+  | { readonly type: 'autoCrossToggled' };
 
 const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
+
+const TOP_LEFT: Cursor = { row: 0, col: 0 };
 
 /**
  * 保存があれば続きから始める。導入を見終えていれば絵巻から、まだなら導入から。
@@ -85,16 +98,36 @@ export const createGameState = (
   stroke: undefined,
   check: NOT_CHECKED,
   lastGuess: undefined,
+  cursor: TOP_LEFT,
+  autoCross: saved.autoCross ?? true,
 });
 
 /** 画面に見せる盤面。なぞっている間は、一筆の途中の盤面 */
 export const getVisibleBoard = (state: GameState): Board => state.stroke?.board ?? getCurrentBoard(state.session);
 
+/** カーソルを動かす。選んでいる問題の盤面の外なら動かさない */
+const moveCursorTo = (state: GameState, row: number, col: number): GameState => {
+  const clues = state.session.puzzles[state.session.currentIndex]?.clues;
+  const inside = clues !== undefined && row >= 0 && row < clues.rows.length && col >= 0 && col < clues.cols.length;
+  return inside ? { ...state, cursor: { row, col } } : state;
+};
+
+/**
+ * 盤面を置き替えて1手にする。自動×が入なら、この一手で完成した行・列に×を置いてから確定する
+ * （×も同じ1手に入るので、元に戻すと一緒に戻る）。
+ */
+const commitBoard = (state: GameState, session: Session, board: Board): Session => {
+  const clues = session.puzzles[session.currentIndex]?.clues;
+  const settled =
+    state.autoCross && clues !== undefined ? crossCompletedLines(getCurrentBoard(session), board, clues) : board;
+  return commitCurrentBoard(session, settled);
+};
+
 /** なぞっている途中の一筆があれば、盤面に確定する */
 const commitStroke = (state: GameState): GameState =>
   state.stroke === undefined
     ? state
-    : { ...state, session: commitCurrentBoard(state.session, state.stroke.board), stroke: undefined };
+    : { ...state, session: commitBoard(state, state.session, state.stroke.board), stroke: undefined };
 
 /** 盤面を変える操作。途中の一筆を確定し、矛盾の表示を消してから行う */
 const changeBoard = (state: GameState, change: (session: Session) => Session): GameState => {
@@ -102,17 +135,34 @@ const changeBoard = (state: GameState, change: (session: Session) => Session): G
   return { ...committed, session: change(committed.session), check: NOT_CHECKED };
 };
 
+const markCell = (state: GameState, row: number, col: number, mark: PlacedMark): GameState =>
+  moveCursorTo(
+    changeBoard(state, (session) =>
+      isPuzzleSolved(session, session.currentIndex)
+        ? session
+        : commitBoard(state, session, placeMark(getCurrentBoard(session), row, col, mark)),
+    ),
+    row,
+    col,
+  );
+
 const startStroke = (state: GameState, row: number, col: number, tool: PlacedMark): GameState => {
   const committed = commitStroke(state);
   return isPuzzleSolved(committed.session, committed.session.currentIndex)
     ? committed
-    : { ...committed, check: NOT_CHECKED, stroke: beginStroke(getCurrentBoard(committed.session), row, col, tool) };
+    : moveCursorTo(
+        { ...committed, check: NOT_CHECKED, stroke: beginStroke(getCurrentBoard(committed.session), row, col, tool) },
+        row,
+        col,
+      );
 };
 
 /** 開いている問題を選んで、問題の画面へ移る。開いていない番号のときは何も変えない */
 const openPuzzle = (state: GameState, index: number): GameState => {
   const changed = changeBoard(state, (session) => selectPuzzle(session, index));
-  return changed.session.currentIndex === index ? { ...changed, screen: 'puzzle', lastGuess: undefined } : state;
+  return changed.session.currentIndex === index
+    ? { ...changed, screen: 'puzzle', lastGuess: undefined, cursor: TOP_LEFT }
+    : state;
 };
 
 const guess = (state: GameState, yokaiId: string): GameState => {
@@ -136,11 +186,11 @@ export const reduceGame = (state: GameState, action: GameAction): GameState => {
     case 'strokeMoved':
       return state.stroke === undefined
         ? state
-        : { ...state, stroke: extendStroke(state.stroke, action.row, action.col) };
+        : moveCursorTo({ ...state, stroke: extendStroke(state.stroke, action.row, action.col) }, action.row, action.col);
     case 'strokeEnded':
       return commitStroke(state);
     case 'cellMarked':
-      return changeBoard(state, (session) => markCurrentCell(session, action.row, action.col, action.mark));
+      return markCell(state, action.row, action.col, action.mark);
     case 'undone':
       return changeBoard(state, undo);
     case 'redone':
@@ -155,5 +205,9 @@ export const reduceGame = (state: GameState, action: GameAction): GameState => {
       return checkContradictions(state);
     case 'guessed':
       return guess(state, action.yokaiId);
+    case 'cursorMoved':
+      return moveCursorTo(state, action.row, action.col);
+    case 'autoCrossToggled':
+      return { ...state, autoCross: !state.autoCross };
   }
 };
