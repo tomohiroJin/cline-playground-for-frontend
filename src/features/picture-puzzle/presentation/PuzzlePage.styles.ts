@@ -13,6 +13,14 @@ export const PuzzlePageContainer = styled.div`
   background: ${galleryTokens.cream};
   color: var(--text-primary);
 
+  /* 狭い画面・低い画面では余白を詰め、盤面に回す */
+  @media (max-width: 480px) {
+    padding: 40px 12px;
+  }
+  @media (max-height: 480px) {
+    padding-top: 12px;
+  }
+
   /* モーション過敏設定では配下の演出（fadeIn・紙吹雪・ディゾルブ・hover 移動等）を抑制する。
      配下限定なので他ゲームには波及しない。 */
   @media (prefers-reduced-motion: reduce) {
@@ -74,7 +82,9 @@ export const StartButton = styled.button`
   }
 `;
 
-export const GameSection = styled.section`
+export const GameSection = styled.section<{ $hasBanner?: boolean }>`
+  /* 盤面の上の案内の分だけ、盤面の高さを譲る */
+  ${({ $hasBanner }) => $hasBanner && '--board-vertical-reserve: 130px;'}
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -84,6 +94,13 @@ export const GameSection = styled.section`
   border: 1px solid ${galleryTokens.frameBorder};
   border-radius: 20px;
   max-width: 900px;
+
+  @media (max-width: 480px) {
+    padding: 16px 6px;
+  }
+  @media (max-height: 480px) {
+    padding-top: 8px;
+  }
 `;
 
 export const Instructions = styled.div`

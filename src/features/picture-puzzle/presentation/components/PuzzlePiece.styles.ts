@@ -14,17 +14,20 @@ const correctFlash = keyframes`
 export const PieceContainer = styled.div<{
   $isEmpty: boolean;
   $isDragging: boolean;
-  $width: number;
-  $height: number;
+  $division: number;
   $completed: boolean;
   $justBecameCorrect?: boolean;
   $dissolveDelay?: number;
 }>`
   position: absolute;
-  width: ${props => props.$width}px;
-  height: ${props => props.$height}px;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: ${props => 100 / props.$division}%;
+  height: ${props => 100 / props.$division}%;
   cursor: ${props => (props.$isEmpty ? 'default' : 'pointer')};
-  border: 2px solid ${props => (props.$isEmpty || props.$completed ? 'transparent' : '#fff')};
+  /* 細かい分割では、枠が絵を覆わないよう細くする */
+  border: ${props => (props.$division >= 16 ? 1 : 2)}px solid ${props => (props.$isEmpty || props.$completed ? 'transparent' : '#fff')};
   box-shadow: ${props =>
     props.$isEmpty || props.$completed ? 'none' : '0 0 5px rgba(0, 0, 0, 0.3)'};
   transition: transform 0.2s, background-color 0.5s,

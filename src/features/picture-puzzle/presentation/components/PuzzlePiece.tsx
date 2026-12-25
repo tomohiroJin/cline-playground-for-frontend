@@ -8,8 +8,6 @@ interface PuzzlePieceProps {
   imageUrl: string;
   originalWidth: number;
   originalHeight: number;
-  pieceWidth: number;
-  pieceHeight: number;
   division: number;
   onClick: (pieceId: number, row: number, col: number) => void;
   completed?: boolean; // パズルが完成したかどうか
@@ -24,31 +22,11 @@ const PuzzlePiece: React.FC<PuzzlePieceProps> = ({
   imageUrl,
   originalWidth,
   originalHeight,
-  pieceWidth,
-  pieceHeight,
   division,
   onClick,
   completed = false,
   dissolveDelay = 0,
 }) => {
-  /**
-   * ピースの位置を計算する関数
-   *
-   * @param piece - ピースの情報
-   * @param pieceWidth - ピースの幅
-   * @param pieceHeight - ピースの高さ
-   * @returns ピースの位置を表すオブジェクト
-   */
-  const calculatePosition = (piece: PuzzlePieceType, pieceWidth: number, pieceHeight: number) => ({
-    x: piece.currentPosition.col * pieceWidth,
-    y: piece.currentPosition.row * pieceHeight,
-  });
-
-  /**
-   * ピースの位置を計算する
-   */
-  const [position, setPosition] = useState(calculatePosition(piece, pieceWidth, pieceHeight));
-
   /**
    * 正解位置に移動した瞬間を検出する
    */
@@ -72,26 +50,19 @@ const PuzzlePiece: React.FC<PuzzlePieceProps> = ({
    */
   const handleClick = () => onClick(piece.id, piece.currentPosition.row, piece.currentPosition.col);
 
-  /**
-   * ピースの位置を更新する
-   */
-  useEffect(() => {
-
-    setPosition(calculatePosition(piece, pieceWidth, pieceHeight));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [piece.currentPosition.row, piece.currentPosition.col, pieceWidth, pieceHeight]);
+  // 位置は自分の大きさに対する割合で表す。盤面が画面に合わせて縮んでも、計算し直さずにずれない
+  const { row, col } = piece.currentPosition;
 
   return (
     <PieceContainer
       $isEmpty={piece.isEmpty}
       $isDragging={false}
-      $width={pieceWidth}
-      $height={pieceHeight}
+      $division={division}
       $completed={completed}
       $justBecameCorrect={justBecameCorrect}
       $dissolveDelay={dissolveDelay}
       style={{
-        transform: `translate(${position.x}px, ${position.y}px)`,
+        transform: `translate(${col * 100}%, ${row * 100}%)`,
       }}
       onClick={handleClick}
     >

@@ -16,6 +16,7 @@ import {
   BestScoreBadge,
   ResultButtons,
   ResultButton,
+  WideOnly,
 } from './ResultScreen.styles';
 
 export interface ResultScreenProps {
@@ -69,10 +70,9 @@ const ResultScreen: React.FC<ResultScreenProps> = ({
       )}
       {isBestScore && <BestScoreBadge>ベストスコア更新！</BestScoreBadge>}
       <ResultButtons>
-        <ShareButton
-          text={shareText}
-          hashtags={['PuzzleGame', 'GamePlatform']}
-        />
+        <WideOnly>
+          <ShareButton text={shareText} hashtags={['PuzzleGame', 'GamePlatform']} />
+        </WideOnly>
         <ResultButton onClick={onRetry}>もう一度</ResultButton>
         <ResultButton $variant="secondary" onClick={onBackToSetup}>{exitLabel}</ResultButton>
       </ResultButtons>

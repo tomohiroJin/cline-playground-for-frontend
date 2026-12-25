@@ -76,7 +76,7 @@ export const GameSectionComponent: React.FC<GameSectionProps> = ({
   completionNote,
   exitLabel = '設定に戻る',
 }) => (
-  <GameSection>
+  <GameSection $hasBanner={Boolean(banner)}>
     {imageUrl && originalImageSize && (
       <>
         {banner}

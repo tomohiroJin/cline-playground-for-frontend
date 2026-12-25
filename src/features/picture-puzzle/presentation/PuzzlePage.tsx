@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAtom } from 'jotai';
 import {
   PuzzlePageContainer,
@@ -135,6 +135,14 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
 
   const gameStarted = gamePhase === 'playing';
 
+  // 設定画面を下までスクロールして始めても、盤面が画面に入るようにする
+  const pageRef = useRef<HTMLDivElement>(null);
+  const boardVisible = gameStarted && !showTitle;
+  useEffect(() => {
+    // jsdom には scrollIntoView が無い
+    if (boardVisible) pageRef.current?.scrollIntoView?.();
+  }, [boardVisible]);
+
   /** タイトルから遊び方を選んで進む。別の遊び方の途中だった盤面は終わらせる */
   const enterMode = (next: PuzzleMode) => {
     if (mode !== next) {
@@ -214,7 +222,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
     ) : undefined;
 
   return (
-    <PuzzlePageContainer>
+    <PuzzlePageContainer ref={pageRef}>
       {showCollection ? (
         <CollectionView
           themes={themes}

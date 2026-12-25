@@ -14,6 +14,18 @@ export const Banner = styled.div`
   font-size: 0.85rem;
   line-height: 1.6;
   text-align: center;
+
+  /* 低い画面では1行にまとめ、盤面に高さを回す */
+  @media (max-height: 480px) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 14px;
+    max-width: none;
+    margin-bottom: 6px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+  }
 `;
 
 export const BannerHeading = styled.div`

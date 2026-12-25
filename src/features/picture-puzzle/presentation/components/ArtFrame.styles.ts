@@ -3,6 +3,8 @@ import { galleryTokens } from '../gallery-theme';
 
 /** 額縁（外枠＋影） */
 export const FrameOuter = styled.div`
+  box-sizing: border-box;
+  max-width: 100%;
   background: ${galleryTokens.mat};
   padding: 10px;
   border: 1px solid ${galleryTokens.frameBorder};

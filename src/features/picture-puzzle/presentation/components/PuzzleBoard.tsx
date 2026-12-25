@@ -103,13 +103,6 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
   const { videoPlaybackEnabled, videoUrl, disableVideoPlayback, getVideoUrlFromImage, setVideo } =
     useVideoPlayback();
 
-  // ボードのサイズを計算
-  const { boardWidth, boardHeight, pieceWidth, pieceHeight } = calculateBoardAndPieceSizes(
-    originalWidth,
-    originalHeight,
-    division
-  );
-
   // ボードへの参照
   const boardRef = useRef<HTMLDivElement>(null);
 
@@ -168,10 +161,10 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
   const renderGridCells = createGridCells(division, completed);
 
   return (
-    <BoardContainer>
+    <BoardContainer $imageWidth={originalWidth} $imageHeight={originalHeight}>
       <Board
-        width={boardWidth}
-        height={boardHeight}
+        $imageWidth={originalWidth}
+        $imageHeight={originalHeight}
         $completed={completed}
         ref={boardRef}
         onTouchStart={onTouchStart}
@@ -188,8 +181,6 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
             imageUrl={imageUrl}
             originalWidth={originalWidth}
             originalHeight={originalHeight}
-            pieceWidth={pieceWidth}
-            pieceHeight={pieceHeight}
             division={division}
             onClick={handleSlidePiece}
             completed={completed}
@@ -263,23 +254,6 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
       </HintToggleButton>
     </BoardContainer>
   );
-};
-
-/**
- * ボードとピースのサイズを計算する関数
- */
-const calculateBoardAndPieceSizes = (
-  originalWidth: number,
-  originalHeight: number,
-  division: number
-) => {
-  const maxBoardWidth = 600;
-  const aspectRatio = originalHeight / originalWidth;
-  const boardWidth = Math.min(maxBoardWidth, originalWidth);
-  const boardHeight = boardWidth * aspectRatio;
-  const pieceWidth = boardWidth / division;
-  const pieceHeight = boardHeight / division;
-  return { boardWidth, boardHeight, pieceWidth, pieceHeight };
 };
 
 /**
