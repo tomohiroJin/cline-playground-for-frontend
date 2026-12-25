@@ -1,14 +1,16 @@
 /**
- * 1つの盤面で遊ぶ画面。盤面は親（ページ）がシードから作って渡す。
+ * 一夜（四刻の通し）を遊ぶ画面。刻ごとの盤面は親（ページ）がシードから作って渡す。
+ * 刻を生き延びるたびに、次の刻の盤面へ進む。
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
-import { toPlayLog } from '../../application/session';
-import type { HourBoard } from '../../domain/boar-hour';
+import { nightStatusOf, toPlayLog } from '../../application/session';
+import type { NightStatus } from '../../application/session';
+import type { HourBoard } from '../../domain/hour-board';
 import { countChoices } from '../../domain/choices';
-import type { GameState } from '../../domain/turn';
+import { HOUR_RULES } from '../../domain/rules';
 import { COLORS } from '../colors';
 import { useAkatsukiGame } from '../hooks/use-akatsuki-game';
 import { useYokaiFocus } from '../hooks/use-yokai-focus';
@@ -44,11 +46,16 @@ const Tally = styled.div`
 const MemorizedArea = styled.div`
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  white-space: nowrap;
 `;
 
+// 12体まで増えるので、入りきらなければ折り返す
 const MemorizedList = styled.ul`
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -59,13 +66,46 @@ const MemorizedFuda = styled.li`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border: 2px solid ${COLORS.kinari};
   border-radius: 6px;
   font-family: ${MINCHO};
   font-size: 20px;
   line-height: 1;
+`;
+
+const Charms = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100%, 392px);
+  font-size: 0.9375rem;
+`;
+
+// 構えているあいだは、枠を二重にして地を反転する（色だけにしない）
+const SongButton = styled.button<{ $armed: boolean }>`
+  min-height: 44px;
+  padding: 6px 12px;
+  border: ${({ $armed }) => ($armed ? `4px double ${COLORS.shikkoku}` : `2px solid ${COLORS.kinari}`)};
+  border-radius: 8px;
+  background: ${({ $armed }) => ($armed ? COLORS.kinari : COLORS.kuro)};
+  color: ${({ $armed }) => ($armed ? COLORS.shikkoku : COLORS.kinari)};
+  font-size: 0.9375rem;
+  cursor: pointer;
+
+  &:disabled {
+    border-style: dashed;
+    cursor: default;
+    opacity: 0.6;
+  }
+`;
+
+const Notice = styled.p`
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 0.9375rem;
 `;
 
 const Buttons = styled.div`
@@ -105,12 +145,20 @@ const SeedLabel = styled.p`
   font-size: 0.8125rem;
 `;
 
-const describeStatus = (state: GameState, turnLimit: number): string => {
-  switch (state.status) {
+const HourLabel = styled.p`
+  margin: 0;
+  font-family: ${MINCHO};
+  font-size: 1.125rem;
+`;
+
+const describeStatus = (status: NightStatus, board: HourBoard, step: number): string => {
+  switch (status) {
     case 'playing':
-      return `残り ${turnLimit - state.step} 手`;
+      return `残り ${board.turnLimit - step} 手`;
+    case 'hour-cleared':
+      return `${HOUR_RULES[board.hour].name}の刻、${board.turnLimit}手を生き延びた。`;
     case 'survived':
-      return `${turnLimit}手、生き延びた。`;
+      return '夜明けまで生き延びた。';
     case 'caught':
       return '見つかった。';
   }
@@ -119,9 +167,13 @@ const describeStatus = (state: GameState, turnLimit: number): string => {
 const toPercent = (score: number, bestScore: number): number => (bestScore > 0 ? Math.round((score / bestScore) * 100) : 0);
 
 type AkatsukiGameProps = {
-  readonly board: HourBoard;
-  /** 今夜の最善点（御札なしで生き延びたときの最高得点） */
-  readonly bestScore: number;
+  /** 刻ごとの盤面（亥・子・丑・寅の順） */
+  readonly boards: ReadonlyArray<HourBoard>;
+  /**
+   * 今夜の最善点（御札も使って、夜明けまで生き延びたときの最高得点）。
+   * 関数を渡すと、夜が終わってから数える（数えるのに時間がかかるので、最初には数えない）。
+   */
+  readonly bestScore: number | (() => number);
   /** 盤面の番号（シード） */
   readonly seed: number;
   readonly repository: PlayLogRepository;
@@ -129,18 +181,45 @@ type AkatsukiGameProps = {
   readonly onNextBoard?: () => void;
 };
 
-export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ board, bestScore, seed, repository, showDevLog, onNextBoard }) => {
-  const { session, act, restart } = useAkatsukiGame(board, seed, repository);
+// 夜が終わったら、最善点を求める。関数で渡されたときは、結果の表示を先に出してから数える
+const useBestScore = (bestScore: number | (() => number), isOver: boolean): number | undefined => {
+  const [counted, setCounted] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (!isOver || typeof bestScore === 'number' || counted !== undefined) return undefined;
+    const timer = window.setTimeout(() => setCounted(bestScore()), 0);
+    return () => window.clearTimeout(timer);
+  }, [isOver, bestScore, counted]);
+  return typeof bestScore === 'number' ? bestScore : counted;
+};
+
+export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ boards, bestScore, seed, repository, showDevLog, onNextBoard }) => {
+  const { session, isSongArmed, act, toggleSong, goToNextHour, restart } = useAkatsukiGame(boards, seed, repository);
   const focus = useYokaiFocus();
-  const { game } = session;
-  const isPlaying = game.status === 'playing';
+  const { game, hourIndex } = session;
+  const board = boards[hourIndex];
+  const status = nightStatusOf(session);
+  const isPlaying = status === 'playing';
+  const isOver = status === 'survived' || status === 'caught';
+  const best = useBestScore(bestScore, isOver);
+  const hour = HOUR_RULES[board.hour];
+  const nextHour = status === 'hour-cleared' ? HOUR_RULES[boards[hourIndex + 1].hour] : undefined;
 
   return (
-    <Game data-status={game.status}>
-      <Status role="status">{describeStatus(game, board.turnLimit)}</Status>
-      {!isPlaying && (
+    <Game data-status={status} data-hour={board.hour}>
+      <HourLabel data-testid="hour">
+        {hour.name}の刻 ― {hour.place}（{hourIndex + 1}/{boards.length}）
+      </HourLabel>
+      <Status role="status">{describeStatus(status, board, game.step)}</Status>
+      {nextHour && (
+        <ActionButton type="button" onClick={goToNextHour}>
+          {nextHour.name}の刻へ
+        </ActionButton>
+      )}
+      {isOver && (
         <BestScore data-testid="best-score">
-          今夜の最善点 {bestScore} 点。あなたは {game.score} 点（{toPercent(game.score, bestScore)}%）
+          {best === undefined
+            ? '今夜の最善点を数えている…'
+            : `今夜の最善点 ${best} 点。あなたは ${game.score} 点（${toPercent(game.score, best)}%）`}
         </BestScore>
       )}
       <Tally>
@@ -159,6 +238,24 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ board, bestScore, se
           </MemorizedList>
         </MemorizedArea>
       </Tally>
+      <Charms>
+        <span>
+          襟の守り ×<span data-testid="collar">{game.charms.collar}</span>
+        </span>
+        <SongButton
+          type="button"
+          aria-pressed={isSongArmed}
+          $armed={isSongArmed}
+          disabled={!isPlaying || game.charms.song === 0}
+          onClick={toggleSong}
+        >
+          酔ったふりの歌 ×<span data-testid="song">{game.charms.song}</span>
+        </SongButton>
+      </Charms>
+      <Notice role="note">
+        {game.guarded && <span data-testid="guarded">襟の守りが身代わりになった。</span>}
+        {isSongArmed && <span data-testid="song-chant">カタシハヤ ― 次の手は、どの危険も効かない。</span>}
+      </Notice>
       <Board board={board} state={game} focus={focus} onMove={(direction) => act({ kind: 'move', direction })} />
       <Buttons>
         <ActionButton type="button" disabled={!isPlaying} onClick={() => act({ kind: 'wait' })}>
@@ -175,7 +272,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ board, bestScore, se
         盤面の番号 <span data-testid="seed">{seed}</span>
       </SeedLabel>
       <Legend>
-        朱の斜線と「×」は、次の手で危険になるマス。妖怪の上下左右の隣で手を終えると、形を見覚える。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲む。
+        朱の斜線と「×」は、次の手で危険になるマス。角丸の札は行列、四角い札は辻の妖怪。妖怪の上下左右の隣で手を終えると、形を見覚える。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲む。襟の守りは、見つかったとき1度だけ身代わりになる。酔ったふりの歌は、新しい妖怪を3体見覚えるごとに1回分もらえ、押してから打った手は危険が効かない。
       </Legend>
       {showDevLog && (
         <DevLogPanel

@@ -1,0 +1,79 @@
+import { PUZZLES } from './puzzles';
+import { ROSTER } from './roster';
+import { AKATSUKI_LINE_PREFIX, COMMENTARIES, findCommentary, INTRO_TEXT, MISS_TEXT } from './texts';
+
+/** 字数。空白や改行を除いた文字の数 */
+const countCharacters = (text: string): number => [...text.replace(/\s/g, '')].length;
+
+/**
+ * 仕様の期待値。暁の図鑑文の最後の1文と一字一句同じにする（design.md「2本の対応づけ」）。
+ * 傘は design.md の見本、ほかは「12体の断章の役割」の表から決めた。変えるときは暁の側と同時に変える。
+ */
+const EXPECTED_AKATSUKI_LINES: Readonly<Record<string, string>> = {
+  oni: '顔は見ていない。',
+  onibi: '灯だけが歩いていた。',
+  karakasa: '足の数は覚えていない。',
+  biwa: '誰も弾いていないのに鳴った。',
+  hitotsume: 'おれも控えた。',
+  kitsune: '火の数を数えた。',
+  nekomata: '跳びかかって来たのは、たぶん猫だった。',
+};
+
+/** 禁じ手（design.md 5章「文体」） */
+const FORBIDDEN_WORDS = ['空亡', '封印', '契約', '名を返す', '友人', '晴明', '頼政', '名指し', '登録'];
+
+const ALL_TEXTS = [INTRO_TEXT, MISS_TEXT, ...Object.values(COMMENTARIES).flatMap((c) => [c.body, c.akatsukiLine])];
+
+const COMMENTARY_CASES = Object.entries(COMMENTARIES).map(([id, commentary]) => [id, commentary] as const);
+
+describe('導入', () => {
+  it('1画面に収まる長さ（約140字。120〜160字）である', () => {
+    const length = countCharacters(INTRO_TEXT);
+
+    expect([length >= 120, length <= 160]).toEqual([true, true]);
+  });
+});
+
+describe('解説文', () => {
+  it('収録している問題すべてに、解説文がある', () => {
+    expect(Object.keys(COMMENTARIES)).toEqual(PUZZLES.map((puzzle) => puzzle.id));
+  });
+
+  it.each(COMMENTARY_CASES)('%s の解説文は 120〜200字である（品質ゲート7）', (_, commentary) => {
+    const length = countCharacters(commentary.body);
+
+    expect([length >= 120, length <= 200]).toEqual([true, true]);
+  });
+
+  it.each(COMMENTARY_CASES)('%s の解説文は、師の控えとして謎かけを引いて終わる', (id, commentary) => {
+    const riddle = ROSTER.find((yokai) => yokai.id === id)?.riddle;
+
+    expect([commentary.body.includes('師の控えには'), commentary.body.includes(`『${riddle}』`)]).toEqual([true, true]);
+  });
+
+  it.each(COMMENTARY_CASES)('%s の解説文に区分ラベルが1つ以上ある', (_, commentary) => {
+    expect(commentary.labels.length).toBeGreaterThan(0);
+  });
+
+  it.each(COMMENTARY_CASES)('%s の「暁の帖では」の1行は、仕様の期待値と一字一句同じである', (id, commentary) => {
+    expect(commentary.akatsukiLine).toBe(EXPECTED_AKATSUKI_LINES[id]);
+  });
+
+  it('「暁の帖では：」の頭は決まった書き方にする', () => {
+    expect(AKATSUKI_LINE_PREFIX).toBe('暁の帖では：');
+  });
+
+  it('解説文の無い id には undefined を返す', () => {
+    expect(findCommentary('nue')).toBeUndefined();
+  });
+});
+
+describe('文章の決まり', () => {
+  it.each(FORBIDDEN_WORDS)('どの文章も、禁じ手の「%s」を使わない', (word) => {
+    expect(ALL_TEXTS.filter((text) => text.includes(word))).toEqual([]);
+  });
+
+  it('見立てを外したときの一言は、用語「見立て」を使う', () => {
+    expect(MISS_TEXT).toContain('見立て');
+  });
+});

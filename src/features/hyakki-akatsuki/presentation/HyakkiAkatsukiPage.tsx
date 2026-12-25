@@ -1,11 +1,12 @@
 /**
  * 百鬼うつし・暁 ― 辻をやり過ごす
- * 亥の刻の盤面をシードから作り、行列4体（鬼・傘・目・狐）をやり過ごしながら形を見覚えて、12手生き延びる。
+ * 四刻（亥・子・丑・寅）の盤面をシードから作り、行列と辻の妖怪をやり過ごしながら形を見覚えて、夜明けまで生き延びる。
  * 盤面の番号（シード）は URL の ?seed= で指定できる。指定がなければ、開いた時刻から決める。
  */
 import React, { useMemo, useState } from 'react';
 import styled from 'styled-components';
-import { adoptBoarHour } from '../domain/evaluate';
+import { adoptNight } from '../domain/evaluate';
+import { solveNight } from '../domain/solver';
 import { playLogStorage } from '../infrastructure/play-log-storage';
 import { manifest } from '../manifest';
 import { COLORS } from './colors';
@@ -58,18 +59,26 @@ const nextSeedOf = (seed: number): number => (seed >= MAX_SEED ? 0 : seed + 1);
 
 const HyakkiAkatsukiPage: React.FC = () => {
   const [seed, setSeed] = useState(chooseInitialSeed);
-  const adopted = useMemo(() => adoptBoarHour(seed), [seed]);
+  const boards = useMemo(() => adoptNight(seed)?.map(({ board }) => board), [seed]);
+  // 今夜の最善点は数えるのに時間がかかるので、夜が終わってから1度だけ数える
+  const countBestScore = useMemo(() => {
+    const cache: { score?: number } = {};
+    return (): number => {
+      cache.score ??= boards ? (solveNight(boards)?.score ?? 0) : 0;
+      return cache.score;
+    };
+  }, [boards]);
   const goToNextBoard = (): void => setSeed(nextSeedOf);
 
   return (
     <Screen>
       <Title>{manifest.title}</Title>
-      {adopted ? (
+      {boards ? (
         <AkatsukiGame
           // 盤面が替わったら、状態を最初から作り直す
           key={seed}
-          board={adopted.board}
-          bestScore={adopted.bestScore}
+          boards={boards}
+          bestScore={countBestScore}
           seed={seed}
           repository={playLogStorage}
           showDevLog={readSearchParam('dev') === '1'}

@@ -129,7 +129,7 @@ const AirHockeyGame: React.FC = () => {
     const baseField = fieldOverride ?? mode.field;
     const effectiveGameMode = gameModeOverride ?? mode.gameMode;
     const is2v2 = effectiveGameMode === '2v2-local';
-    gameRef.current = entityFactory.createGameState(CONSTANTS, baseField, is2v2);
+    gameRef.current = entityFactory.createGameState(Math.random, Date.now(), CONSTANTS, baseField, is2v2);
     scoreRef.current = { p: 0, c: 0 };
     setScores({ p: 0, c: 0 });
     setWinner(null);

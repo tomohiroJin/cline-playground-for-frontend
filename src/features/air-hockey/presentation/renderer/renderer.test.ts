@@ -80,28 +80,28 @@ describe('Renderer', () => {
   });
 
   it('drawItem はアイコンをアイテムの位置に描く', () => {
-    const item = { ...entityFactory.createItem({ id: 'shield', name: 'Shield', color: '#FFD700', icon: '🛡' }, true), x: 50, y: 60 };
+    const item = { ...entityFactory.createItem(Math.random, { id: 'shield', name: 'Shield', color: '#FFD700', icon: '🛡' }, true), x: 50, y: 60 };
     renderer.drawItem(canvas.ctx, item, 0);
     expect(canvas.callsOf('fillText')[0].args).toEqual(['🛡', 50, 60]);
   });
 
   describe('効果の表示', () => {
     it('スピードが有効な側の半分だけを塗る', () => {
-      const { effects } = entityFactory.createGameState();
+      const { effects } = entityFactory.createGameState(Math.random, 0);
       effects.player.speed = { start: 0, duration: 8000 };
       renderer.drawEffectZones(canvas.ctx, effects, 100);
       expect(canvas.callsOf('fillRect').map(r => r.args[1])).toEqual([H / 2]);
     });
 
     it('時間切れのスピードは塗らない', () => {
-      const { effects } = entityFactory.createGameState();
+      const { effects } = entityFactory.createGameState(Math.random, 0);
       effects.player.speed = { start: 0, duration: 8000 };
       renderer.drawEffectZones(canvas.ctx, effects, 8000);
       expect(canvas.records).toHaveLength(0);
     });
 
     it('HUD にスピードの残り秒数と透明化の残り回数を出す', () => {
-      const { effects } = entityFactory.createGameState();
+      const { effects } = entityFactory.createGameState(Math.random, 0);
       effects.player.speed = { start: 0, duration: 8000 };
       effects.player.invisible = 3;
       renderer.drawHUD(canvas.ctx, effects, 2500);
@@ -109,7 +109,7 @@ describe('Renderer', () => {
     });
 
     it('HUD は効果が無ければ何も書かない', () => {
-      renderer.drawHUD(canvas.ctx, entityFactory.createGameState().effects, 0);
+      renderer.drawHUD(canvas.ctx, entityFactory.createGameState(Math.random, 0).effects, 0);
       expect(canvas.texts()).toEqual([]);
     });
 

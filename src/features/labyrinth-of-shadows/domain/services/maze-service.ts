@@ -3,7 +3,7 @@ import { distance } from '../../../../shared/utils/math-utils';
 // ==================== MAZE SERVICE ====================
 export const mazeService = {
   // 再帰的彫刻アルゴリズムで迷路生成
-  create(size: number) {
+  create(size: number, randomFn: () => number) {
     const maze = Array.from({ length: size }, () => Array(size).fill(1));
     const carve = (x: number, y: number) => {
       maze[y][x] = 0;
@@ -13,7 +13,7 @@ export const mazeService = {
         [0, 2],
         [-2, 0],
       ]
-        .sort(() => Math.random() - 0.5)
+        .sort(() => randomFn() - 0.5)
         .forEach(([dx, dy]) => {
           const nx = x + dx,
             ny = y + dy;
@@ -42,7 +42,7 @@ export const mazeService = {
   },
 
   // Prim法による迷路生成（より広い通路が特徴）
-  createPrim(size: number) {
+  createPrim(size: number, randomFn: () => number) {
     const maze = Array.from({ length: size }, () => Array(size).fill(1));
     const walls: [number, number, number, number][] = [];
 
@@ -60,7 +60,7 @@ export const mazeService = {
     addWalls(1, 1);
 
     while (walls.length > 0) {
-      const idx = Math.floor(Math.random() * walls.length);
+      const idx = Math.floor(randomFn() * walls.length);
       const [fx, fy, tx, ty] = walls[idx];
       walls.splice(idx, 1);
 
@@ -75,8 +75,7 @@ export const mazeService = {
   },
 
   // 空きセルを列挙してシャッフルして返す。
-  // randomFn を注入すると再現性のあるシャッフルになる（テレポート先選定などの DI 契約用）。
-  getEmptyCells(maze: number[][], randomFn: () => number = Math.random) {
+  getEmptyCells(maze: number[][], randomFn: () => number) {
     const cells = [];
     for (let y = 1; y < maze.length - 1; y++)
       for (let x = 1; x < maze[0].length - 1; x++) if (maze[y][x] === 0) cells.push({ x, y });

@@ -10,7 +10,7 @@ import { CONFIG } from '../constants';
 describe('createEvents - スプリントイベント生成', () => {
   it('7つの標準イベントが返される', () => {
     // Arrange & Act
-    const events = createEvents(0, 0);
+    const events = createEvents(0, 0, Math.random);
 
     // Assert
     expect(events).toHaveLength(7);

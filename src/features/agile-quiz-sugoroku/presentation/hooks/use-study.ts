@@ -90,7 +90,7 @@ export function useStudy(options: UseStudyOptions = {}): UseStudyReturn {
   }, []);
 
   const init = useCallback((selectedTags: string[], limit: number) => {
-    resetSession(buildStudyPool(selectedTags, limit));
+    resetSession(buildStudyPool(selectedTags, { limit, randomFn: Math.random }));
   }, [resetSession]);
 
   /** 外部の問題配列で学習を初期化する（復習モード用）。buildStudyPool を経由せず渡された配列をそのまま使う。 */

@@ -2,11 +2,12 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { AkatsukiGame } from './AkatsukiGame';
 import { PLAY_LOG_KEY, playLogStorage } from '../../infrastructure/play-log-storage';
-import { FIXED_BOAR_HOUR } from '../../test-helpers';
+import type { HourBoard } from '../../domain/hour-board';
+import { BOARD_BASE, FIXED_BOAR_HOUR } from '../../test-helpers';
 
 // 固定の盤面（最善は 410 点）で遊ぶ
 const renderGame = (props: Partial<React.ComponentProps<typeof AkatsukiGame>> = {}): void => {
-  render(<AkatsukiGame board={FIXED_BOAR_HOUR} bestScore={410} seed={1} repository={playLogStorage} showDevLog={false} {...props} />);
+  render(<AkatsukiGame boards={[FIXED_BOAR_HOUR]} bestScore={410} seed={1} repository={playLogStorage} showDevLog={false} {...props} />);
 };
 
 const cellAt = (x: number, y: number): HTMLElement => {
@@ -285,15 +286,15 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
 
       playSequence('↓↓↓・・・・・・・・・');
 
-      expect(status()).toHaveTextContent('12手、生き延びた。');
+      expect(status()).toHaveTextContent('夜明けまで生き延びた。');
       expect(document.querySelector('[data-status="survived"]')).toBeInTheDocument();
       expect(score()).toHaveTextContent('50');
     });
 
-    it('危険マスに入ると、見つかったことを表示する', () => {
+    it('襟の守りを使ったあとで危険マスに入ると、見つかったことを表示する', () => {
       renderGame();
 
-      playSequence('・・');
+      playSequence('・・・');
 
       expect(status()).toHaveTextContent('見つかった。');
       expect(document.querySelector('[data-status="caught"]')).toBeInTheDocument();
@@ -301,7 +302,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
 
     it('終わったあとは、操作を受け付けない', () => {
       renderGame();
-      playSequence('・・');
+      playSequence('・・・');
 
       pressKey('ArrowDown');
 
@@ -313,7 +314,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
   describe('やり直し', () => {
     it('「もう一度」で、得点も見覚えも手数も最初に戻る', () => {
       renderGame();
-      playSequence('↓→・↑←');
+      playSequence('↓→・↑←→');
       expect(status()).toHaveTextContent('見つかった。');
 
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
@@ -344,22 +345,22 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
       expect(storedLogs()).toHaveLength(1);
       expect(storedLogs()[0]).toMatchObject({ status: 'playing', score: 100 });
       expect(storedLogs()[0].turns).toEqual([
-        { step: 1, action: 'down', safeMoves: 4, memorizeMoves: 0, sighted: [] },
-        { step: 2, action: 'right', safeMoves: 4, memorizeMoves: 0, sighted: [] },
-        { step: 3, action: 'wait', safeMoves: 4, memorizeMoves: 0, sighted: [] },
-        { step: 4, action: 'up', safeMoves: 5, memorizeMoves: 1, sighted: ['kasa'] },
+        { hour: 'boar', step: 1, action: 'down', safeMoves: 4, memorizeMoves: 0, sighted: [] },
+        { hour: 'boar', step: 2, action: 'right', safeMoves: 4, memorizeMoves: 0, sighted: [] },
+        { hour: 'boar', step: 3, action: 'wait', safeMoves: 4, memorizeMoves: 0, sighted: [] },
+        { hour: 'boar', step: 4, action: 'up', safeMoves: 5, memorizeMoves: 1, sighted: ['kasa'] },
       ]);
     });
 
     it('やり直すと、別の回として記録する', () => {
       renderGame();
-      playSequence('・・');
+      playSequence('・・・');
 
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
       playSequence('↓');
 
       expect(storedLogs().map((log) => [log.status, log.turns.length])).toEqual([
-        ['caught', 2],
+        ['caught', 3],
         ['playing', 1],
       ]);
     });
@@ -387,6 +388,134 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
       expect(panel).toHaveTextContent('1回・4手番');
       expect(panel).toHaveTextContent('分かれていた手番 1（25%）');
       expect(panel).toHaveTextContent('いまの手番: 安全な手 3、見覚えできる手 1');
+    });
+  });
+
+  describe('御札', () => {
+    const collar = (): HTMLElement => screen.getByTestId('collar');
+    const songButton = (): HTMLElement => screen.getByRole('button', { name: /酔ったふりの歌/ });
+    const songCount = (): HTMLElement => screen.getByTestId('song');
+
+    it('最初は、襟の守りが1枚、酔ったふりの歌は0回分で、歌のボタンは押せない', () => {
+      renderGame();
+
+      expect(collar()).toHaveTextContent('1');
+      expect(songCount()).toHaveTextContent('0');
+      expect(songButton()).toBeDisabled();
+    });
+
+    describe('襟の守り', () => {
+      it('危険マスに入ると、守りが身代わりになって続き、そのことを知らせる', () => {
+        renderGame();
+
+        playSequence('・・');
+
+        expect(status()).toHaveTextContent('残り 10 手');
+        expect(collar()).toHaveTextContent('0');
+        expect(screen.getByTestId('guarded')).toHaveTextContent('襟の守りが身代わりになった。');
+      });
+
+      it('知らせは、次の手で消える', () => {
+        renderGame();
+        playSequence('・・');
+
+        pressKey('ArrowDown');
+
+        expect(screen.queryByTestId('guarded')).not.toBeInTheDocument();
+      });
+
+      it('経文は画面に出さない（名前だけ）', () => {
+        renderGame();
+        playSequence('・・');
+
+        expect(document.body).not.toHaveTextContent(/陀羅尼|尊勝/);
+      });
+    });
+
+    describe('酔ったふりの歌', () => {
+      // 傘・目・狐を続けて見覚えると、歌を1回分もらう（6手目のあと、プレイヤーは右端の (6,3)）
+      const earnSong = (): void => playSequence('↓→・↑→→');
+
+      it('新しい種を3体見覚えると、1回分もらい、ボタンが押せるようになる', () => {
+        renderGame();
+
+        earnSong();
+
+        expect(songCount()).toHaveTextContent('1');
+        expect(songButton()).toBeEnabled();
+        expect(songButton()).toHaveAttribute('aria-pressed', 'false');
+      });
+
+      it('ボタンを押すと構えになり、冒頭の「カタシハヤ」だけを出す', () => {
+        renderGame();
+        earnSong();
+
+        fireEvent.click(songButton());
+
+        expect(songButton()).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByTestId('song-chant')).toHaveTextContent('カタシハヤ');
+        expect(songCount()).toHaveTextContent('1');
+      });
+
+      it('もう一度押すと、構えをやめる', () => {
+        renderGame();
+        earnSong();
+
+        fireEvent.click(songButton());
+        fireEvent.click(songButton());
+
+        expect(songButton()).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.queryByTestId('song-chant')).not.toBeInTheDocument();
+      });
+
+      it('構えてから打った手は、危険マスに入っても見つからず、守りも減らない。歌は1回分減る', () => {
+        renderGame();
+        earnSong();
+        // 7手目に安全なのは下だけ。上の (6,2) は危険マス
+        expect(nextDangerKeys()).toContain('6,2');
+
+        fireEvent.click(songButton());
+        pressKey('ArrowUp');
+
+        expect(playerPosition()).toBe('6,2');
+        expect(status()).toHaveTextContent('残り 5 手');
+        expect(collar()).toHaveTextContent('1');
+        expect(songCount()).toHaveTextContent('0');
+        expect(songButton()).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.queryByTestId('guarded')).not.toBeInTheDocument();
+      });
+
+      it('構えずに同じ手を打つと、守りが身代わりになる', () => {
+        renderGame();
+        earnSong();
+
+        pressKey('ArrowUp');
+
+        expect(collar()).toHaveTextContent('0');
+        expect(songCount()).toHaveTextContent('1');
+      });
+
+      it('入れないマスへ打った手では、構えたままで、歌は減らない', () => {
+        renderGame();
+        earnSong();
+
+        fireEvent.click(songButton());
+        pressKey('ArrowRight');
+
+        expect(playerPosition()).toBe('6,3');
+        expect(songButton()).toHaveAttribute('aria-pressed', 'true');
+        expect(songCount()).toHaveTextContent('1');
+      });
+
+      it('歌いながら打った手は、ログに印が残る', () => {
+        renderGame();
+        earnSong();
+
+        fireEvent.click(songButton());
+        pressKey('ArrowUp');
+
+        expect(storedLogs()[0].turns[6]).toMatchObject({ step: 7, action: 'up', song: true });
+      });
     });
   });
 
@@ -421,7 +550,8 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
     it('見つかったあとにも表示する', () => {
       renderGame();
 
-      playSequence('↓→・↑←');
+      // 5手目は襟の守りが身代わりになり、6手目に目の視線の先へ入って見つかる
+      playSequence('↓→・↑←→');
 
       expect(bestScore()).toHaveTextContent('今夜の最善点 410 点');
       expect(bestScore()).toHaveTextContent('あなたは 100 点（24%）');
@@ -429,7 +559,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
 
     it('「もう一度」で消える', () => {
       renderGame();
-      playSequence('・・');
+      playSequence('・・・');
 
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
 
@@ -451,6 +581,299 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
       fireEvent.click(screen.getByRole('button', { name: '別の盤面' }));
 
       expect(onNextBoard).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('今夜の最善点を、あとから数えるとき（関数で渡す）', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('遊んでいるあいだは数えない', () => {
+      const countBestScore = jest.fn(() => 570);
+      renderGame({ bestScore: countBestScore });
+
+      playSequence('↓→');
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
+
+      expect(countBestScore).not.toHaveBeenCalled();
+    });
+
+    it('夜が終わると、まず「数えている」と出し、そのあとで最善点と割合を出す', () => {
+      const countBestScore = jest.fn(() => 570);
+      renderGame({ bestScore: countBestScore });
+
+      playSequence('・・・');
+
+      expect(screen.getByTestId('best-score')).toHaveTextContent('今夜の最善点を数えている…');
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
+      expect(screen.getByTestId('best-score')).toHaveTextContent('今夜の最善点 570 点。あなたは 0 点（0%）');
+      expect(countBestScore).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe('AkatsukiGame（四刻の通し）', () => {
+  const hourLabel = (): HTMLElement => screen.getByTestId('hour');
+  const gameStatus = (): string | null | undefined => document.querySelector('[data-status]')?.getAttribute('data-status');
+  // 固定の盤面を 410 点で生き延びる入力列（傘・目・狐を見覚え、歌を1回分もらう）
+  const CLEAR_FIXED = '↓→・↑→→↓↑↑←←↓';
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  describe('刻の名前と場所', () => {
+    it('いまの刻の名前と場所、何番目の刻かを表示する', () => {
+      renderGame({ boards: [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }] });
+
+      expect(hourLabel()).toHaveTextContent('亥の刻 ― 美福門の前（1/2）');
+    });
+  });
+
+  describe('刻の変わり目', () => {
+    const TWO_HOURS: ReadonlyArray<HourBoard> = [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }];
+    const nextHourButton = (): HTMLElement | null => screen.queryByRole('button', { name: '子の刻へ' });
+
+    it('遊んでいるあいだは、次の刻へのボタンがない', () => {
+      renderGame({ boards: TWO_HOURS });
+
+      expect(nextHourButton()).not.toBeInTheDocument();
+    });
+
+    it('刻を生き延びると、そのことを表示し、次の刻へのボタンを出す。最善点はまだ出さない', () => {
+      renderGame({ boards: TWO_HOURS });
+
+      playSequence(CLEAR_FIXED);
+
+      expect(status()).toHaveTextContent('亥の刻、12手を生き延びた。');
+      expect(gameStatus()).toBe('hour-cleared');
+      expect(nextHourButton()).toBeInTheDocument();
+      expect(screen.queryByTestId('best-score')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'どっこいしょ' })).toBeDisabled();
+    });
+
+    it('次の刻へ進むと、新しい盤面の開始位置と手数に戻り、得点・見覚えた妖怪・御札を持ち越す', () => {
+      renderGame({ boards: TWO_HOURS });
+      playSequence(CLEAR_FIXED);
+
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      expect(hourLabel()).toHaveTextContent('子の刻 ― 東洞院（2/2）');
+      expect(gameStatus()).toBe('playing');
+      expect(status()).toHaveTextContent('残り 12 手');
+      expect(playerPosition()).toBe('3,3');
+      expect(score()).toHaveTextContent('410');
+      expect(within(memorizedList()).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['傘', '目', '狐']);
+      expect(screen.getByTestId('collar')).toHaveTextContent('1');
+      expect(screen.getByTestId('song')).toHaveTextContent('1');
+      expect(nextHourButton()).not.toBeInTheDocument();
+    });
+
+    it('次の刻では、前の刻で見覚えた妖怪は 10 点にしかならない', () => {
+      renderGame({ boards: TWO_HOURS });
+      playSequence(CLEAR_FIXED);
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      // 4手目に傘をもう一度
+      playSequence('↓→・↑');
+
+      expect(score()).toHaveTextContent('420');
+    });
+
+    it('最後の刻を生き延びると、夜明けになり、今夜の最善点を出す', () => {
+      renderGame({ boards: TWO_HOURS, bestScore: 1000 });
+      playSequence(CLEAR_FIXED);
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      playSequence('↓↓↓・・・・・・・・・');
+
+      expect(status()).toHaveTextContent('夜明けまで生き延びた。');
+      expect(gameStatus()).toBe('survived');
+      expect(screen.getByTestId('best-score')).toHaveTextContent('今夜の最善点 1000 点。あなたは 460 点（46%）');
+    });
+
+    it('2つ目の刻で見つかっても、最善点を出す。「もう一度」で亥の刻からやり直す', () => {
+      renderGame({ boards: TWO_HOURS, bestScore: 1000 });
+      playSequence(CLEAR_FIXED);
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      playSequence('・・・');
+      expect(status()).toHaveTextContent('見つかった。');
+      expect(screen.getByTestId('best-score')).toHaveTextContent('あなたは 410 点（41%）');
+
+      fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+
+      expect(hourLabel()).toHaveTextContent('亥の刻');
+      expect(score()).toHaveTextContent('0');
+      expect(status()).toHaveTextContent('残り 12 手');
+    });
+
+    it('判定用のログは、刻をまたいで1回ぶんにまとめ、手番ごとに刻を残す', () => {
+      renderGame({ boards: TWO_HOURS });
+      playSequence(CLEAR_FIXED);
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      playSequence('↓');
+
+      const [log] = storedLogs();
+      expect(storedLogs()).toHaveLength(1);
+      expect(log.status).toBe('playing');
+      expect(log.turns).toHaveLength(13);
+      expect(log.turns[11]).toMatchObject({ hour: 'boar', step: 12 });
+      expect(log.turns[12]).toMatchObject({ hour: 'rat', step: 1 });
+    });
+  });
+
+  describe('行列と辻の妖怪の見分け', () => {
+    // 傘が3行目を西へ歩き、天狗が (1,5) にいる
+    const withTengu: HourBoard = {
+      ...BOARD_BASE,
+      hour: 'tiger',
+      turnLimit: 6,
+      playerStart: { x: 3, y: 5 },
+      terrainAt: (position) => (position.x === 0 && position.y === 6 ? 'pine' : 'ground'),
+      path: [6, 5, 4, 3, 2, 1, 0].map((x) => ({ x, y: 2 })),
+      members: [{ yokai: 'kasa', delay: 0 }],
+      tsuji: { kind: 'ten', position: { x: 1, y: 5 } },
+      sunriseTurns: 3,
+    };
+
+    it('行列の妖怪は procession、辻の妖怪は tsuji の印が付く（枠は角丸と四角）', () => {
+      renderGame({ boards: [withTengu] });
+
+      expect(pieceOf('kasa')).toHaveAttribute('data-kind', 'procession');
+      expect(pieceOf('ten')).toHaveAttribute('data-kind', 'tsuji');
+      expect(pieceOf('ten')).toHaveTextContent('天');
+      expect(getComputedStyle(pieceOf('kasa')).borderRadius).toBe('8px');
+      expect(getComputedStyle(pieceOf('ten')).borderRadius).toBe('0');
+    });
+
+    it('天狗の危険マスは、上下左右にちょうど3マス離れたマス', () => {
+      renderGame({ boards: [withTengu] });
+
+      expect(nextDangerKeys()).toEqual(expect.arrayContaining(['1,2', '4,5', '1,5']));
+      expect(nextDangerKeys()).not.toContain('2,5');
+    });
+
+    it('天狗の隣で手を終えると、見覚える', () => {
+      renderGame({ boards: [withTengu] });
+
+      playSequence('←');
+
+      expect(within(memorizedList()).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['天']);
+      expect(pieceOf('ten')).toHaveAttribute('data-alerted', 'true');
+    });
+
+    it('松の木のマスは pine で、入れない', () => {
+      renderGame({ boards: [{ ...withTengu, playerStart: { x: 0, y: 5 } }] });
+
+      expect(cellAt(0, 6)).toHaveAttribute('data-terrain', 'pine');
+      expect(cellAt(0, 6)).toHaveTextContent('松');
+      playSequence('↓');
+      expect(playerPosition()).toBe('0,5');
+    });
+
+    it('最後の3手で、東の列から順に朝日が差し、差したマスの妖怪は盤面から消える', () => {
+      renderGame({ boards: [withTengu] });
+      const sunlitColumns = (): ReadonlyArray<string> => [...new Set(keysOf('[data-sunlit="true"]').map((key) => key.split(',')[0]))].sort();
+
+      playSequence('↓・・');
+      expect(sunlitColumns()).toEqual([]);
+      playSequence('・');
+      expect(sunlitColumns()).toEqual(['6']);
+      playSequence('・');
+      expect(sunlitColumns()).toEqual(['5', '6']);
+      playSequence('・');
+      expect(sunlitColumns()).toEqual(['4', '5', '6']);
+    });
+  });
+
+  describe('川と橋', () => {
+    const withRiver: HourBoard = {
+      ...BOARD_BASE,
+      hour: 'ox',
+      turnLimit: 6,
+      playerStart: { x: 3, y: 3 },
+      terrainAt: (position) => (position.x !== 2 ? 'ground' : position.y === 4 ? 'bridge' : 'river'),
+      path: [],
+      members: [],
+    };
+
+    it('川のマスは river で入れず、橋のマスだけ渡れる', () => {
+      renderGame({ boards: [withRiver] });
+
+      expect(cellAt(2, 3)).toHaveAttribute('data-terrain', 'river');
+      expect(cellAt(2, 4)).toHaveAttribute('data-terrain', 'bridge');
+      expect(cellAt(2, 4)).toHaveTextContent('橋');
+      playSequence('←');
+      expect(playerPosition()).toBe('3,3');
+      playSequence('↓←←');
+      expect(playerPosition()).toBe('1,4');
+    });
+  });
+
+  describe('送り狼', () => {
+    const withOkami: HourBoard = {
+      ...BOARD_BASE,
+      hour: 'ox',
+      turnLimit: 8,
+      playerStart: { x: 3, y: 3 },
+      terrainAt: () => 'ground',
+      path: [],
+      members: [],
+      tsuji: { kind: 'okami' },
+    };
+
+    it('2手目のあと、開始位置に現れ、2手前の位置をたどる（辻の妖怪の四角い枠）', () => {
+      renderGame({ boards: [withOkami] });
+      expect(document.querySelector('[data-yokai="okami"]')).not.toBeInTheDocument();
+
+      playSequence('→→');
+      expect(yokaiPosition('okami')).toBe('3,3');
+      expect(pieceOf('okami')).toHaveAttribute('data-kind', 'tsuji');
+
+      playSequence('↓');
+      expect(yokaiPosition('okami')).toBe('4,3');
+    });
+
+    it('1度待機すると隣に来て、見覚える。次も待機すると襲われるので、いまいるマスが危険になる', () => {
+      renderGame({ boards: [withOkami] });
+
+      playSequence('→→・');
+
+      expect(within(memorizedList()).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['狼']);
+      expect(score()).toHaveTextContent('100');
+      expect(pieceOf('okami')).not.toHaveAttribute('data-alerted');
+      expect(nextDangerKeys()).toEqual(['5,3']);
+    });
+
+    it('待機を2手続けると、襟の守りが身代わりになり、3手続けると見つかる', () => {
+      renderGame({ boards: [withOkami] });
+
+      playSequence('→→・・');
+      expect(screen.getByTestId('guarded')).toBeInTheDocument();
+      expect(status()).toHaveTextContent('残り 4 手');
+
+      playSequence('・');
+      expect(status()).toHaveTextContent('見つかった。');
+    });
+
+    it('来た道を引き返すと、狼は足もとに重なる（襲われない）', () => {
+      renderGame({ boards: [withOkami] });
+
+      playSequence('→←→');
+
+      expect(playerPosition()).toBe('4,3');
+      expect(yokaiPosition('okami')).toBe('4,3');
+      expect(status()).toHaveTextContent('残り 5 手');
     });
   });
 });

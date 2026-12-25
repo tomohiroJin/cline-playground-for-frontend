@@ -1,11 +1,13 @@
 import { MAX_PLAY_LOGS, recordTurn, summarizePlayLogs, upsertPlayLog } from './play-log';
 import type { PlayLog, TurnLog } from './play-log';
-import type { HourBoard } from '../domain/boar-hour';
+import type { HourBoard } from '../domain/hour-board';
 import { createInitialState, resolveTurn } from '../domain/turn';
 import type { GameState } from '../domain/turn';
+import { BOARD_BASE } from '../test-helpers';
 
 // 狐（斜め4マスが危険）が3行目を右から左へ歩く
 const foxBoard: HourBoard = {
+  ...BOARD_BASE,
   turnLimit: 5,
   playerStart: { x: 5, y: 5 },
   terrainAt: () => 'ground',
@@ -35,12 +37,13 @@ const playLog = (id: string, turns: ReadonlyArray<TurnLog> = [turn({})]): PlayLo
 
 describe('play-log（判定用のプレイログ）', () => {
   describe('recordTurn', () => {
-    it('手を打つ前の選択肢の数と、打った手と、その手で見覚えた妖怪を記録する', () => {
+    it('どの刻の何手目か、手を打つ前の選択肢の数、打った手、その手で見覚えた妖怪を記録する', () => {
       const before = createInitialState(foxBoard);
       const result = resolveTurn(foxBoard, before, { kind: 'move', direction: 'up' });
       const after: GameState = result.ok ? result.value : before;
 
       expect(recordTurn(foxBoard, before, { kind: 'move', direction: 'up' }, after)).toEqual({
+        hour: 'boar',
         step: 1,
         action: 'up',
         safeMoves: 5,
@@ -56,6 +59,22 @@ describe('play-log（判定用のプレイログ）', () => {
         action: 'wait',
         sighted: [],
       });
+    });
+
+    it('歌いながらの手と、襟の守りが身代わりになった手には、印を付ける', () => {
+      const before = createInitialState(foxBoard);
+
+      expect(recordTurn(foxBoard, before, { kind: 'wait', song: true }, { ...before, step: 1 })).toMatchObject({ song: true });
+      expect(recordTurn(foxBoard, before, { kind: 'wait' }, { ...before, step: 1, guarded: true })).toMatchObject({
+        guarded: true,
+      });
+    });
+
+    it('どちらでもない手には、印の項目を持たせない', () => {
+      const before = createInitialState(foxBoard);
+      const turn = recordTurn(foxBoard, before, { kind: 'wait' }, { ...before, step: 1 });
+
+      expect(Object.keys(turn).sort()).toEqual(['action', 'hour', 'memorizeMoves', 'safeMoves', 'sighted', 'step']);
     });
   });
 

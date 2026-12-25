@@ -11,28 +11,19 @@ import { shuffle } from '../../../../shared/utils/math-utils';
 export interface BuildStudyPoolOptions {
   /** 最大問題数（0 = 制限なし） */
   limit?: number;
-  /** 乱数生成関数（テスト用に注入可能） */
-  randomFn?: () => number;
+  /** 乱数生成関数 */
+  randomFn: () => number;
 }
 
 /**
  * 選択されたジャンルに該当する問題を全カテゴリから横断的に収集
  *
  * @param selectedTags 選択されたジャンルタグID
- * @param optionsOrLimit オプションオブジェクト、または後方互換用の limit 値
  */
 export function buildStudyPool(
   selectedTags: string[],
-  optionsOrLimit?: BuildStudyPoolOptions | number,
+  { limit = 0, randomFn }: BuildStudyPoolOptions,
 ): Question[] {
-  // 後方互換: number が渡された場合はオプションに変換
-  const options: BuildStudyPoolOptions =
-    typeof optionsOrLimit === 'number'
-      ? { limit: optionsOrLimit }
-      : optionsOrLimit ?? {};
-
-  const { limit = 0, randomFn = Math.random } = options;
-
   const allQuestions: Question[] = [];
 
   // 全カテゴリから問題を収集

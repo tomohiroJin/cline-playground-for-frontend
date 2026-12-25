@@ -1,15 +1,24 @@
 /**
  * テスト用の道具。本体のコードからは使わない。
  */
-import { createBoarHour } from './domain/boar-hour';
-import type { HourBoard } from './domain/boar-hour';
-import { createInitialState, resolveTurn } from './domain/turn';
-import type { GameState, PlayerAction } from './domain/turn';
+import { createBoarHour } from './domain/hour-board';
+import { SCORE } from './domain/rules';
+import type { HourBoard } from './domain/hour-board';
+import { STARTING_CHARMS, createInitialState, resolveTurn } from './domain/turn';
+import type { Charms, GameState, PlayerAction } from './domain/turn';
+
+/** 手書きの小さな盤面に足す、刻の決まりの既定値（亥の刻と同じ。辻の妖怪も朝日もない） */
+export const BOARD_BASE = {
+  hour: 'boar',
+  tsuji: undefined,
+  sunriseTurns: 0,
+  surviveBonus: SCORE.hourSurvived,
+} as const;
 
 /**
  * 2つ目の区切りまで使っていた固定の盤面。
  * 右端から入り、S字に折れて右端へ抜ける道筋を、鬼・傘・目・狐が2手おきに歩く。
- * 最善は 410 点（↓→・↑→→↓↑↑←←↓）。南の端で待つだけなら 50 点。
+ * 御札を使わない最善は 410 点（↓→・↑→→↓↑↑←←↓）。南の端で待つだけなら 50 点。
  */
 export const FIXED_BOAR_HOUR: HourBoard = createBoarHour(
   [
@@ -40,22 +49,33 @@ const SYMBOL_ACTIONS: Readonly<Record<string, PlayerAction>> = {
 
 const ACTION_SYMBOLS: Readonly<Record<string, string>> = { up: '↑', down: '↓', left: '←', right: '→', wait: '・' };
 
-/** 「↓→・↑」のような入力列（・は待機）を手の並びにする */
+const SONG_MARK = '♪';
+
+/** 「↓→・↑」のような入力列（・は待機）を手の並びにする。「♪↑」は、歌いながらの手 */
 export const toActions = (sequence: string): ReadonlyArray<PlayerAction> =>
-  [...sequence].map((symbol) => SYMBOL_ACTIONS[symbol]);
+  (sequence.match(/♪?[↑↓←→・]/gu) ?? []).map((token) =>
+    token.startsWith(SONG_MARK) ? { ...SYMBOL_ACTIONS[token.slice(1)], song: true } : SYMBOL_ACTIONS[token]
+  );
 
 /** 手の並びを「↓→・↑」のような入力列にする */
 export const toSequence = (actions: ReadonlyArray<PlayerAction>): string =>
-  actions.map((action) => ACTION_SYMBOLS[action.kind === 'move' ? action.direction : 'wait']).join('');
+  actions
+    .map((action) => `${action.song ? SONG_MARK : ''}${ACTION_SYMBOLS[action.kind === 'move' ? action.direction : 'wait']}`)
+    .join('');
 
 /** 手の並びを順に打つ。受け付けられない手（見つかったあとなど）は飛ばす */
-export const playActions = (board: HourBoard, actions: ReadonlyArray<PlayerAction>): GameState =>
+export const playActions = (
+  board: HourBoard,
+  actions: ReadonlyArray<PlayerAction>,
+  charms: Charms = STARTING_CHARMS
+): GameState =>
   actions.reduce((state, action) => {
     const result = resolveTurn(board, state, action);
     return result.ok ? result.value : state;
-  }, createInitialState(board));
+  }, createInitialState(board, charms));
 
-export const playSequence = (board: HourBoard, sequence: string): GameState => playActions(board, toActions(sequence));
+export const playSequence = (board: HourBoard, sequence: string, charms: Charms = STARTING_CHARMS): GameState =>
+  playActions(board, toActions(sequence), charms);
 
 // ---- 再生テスト用: ゲームの状態のハッシュ ----
 
@@ -73,6 +93,11 @@ const serialize = (state: GameState): string =>
     state.streak,
     state.memorized.join('+'),
     state.alerted.join('+'),
+    state.charms.collar,
+    state.charms.song,
+    state.guarded,
+    state.waitStreak,
+    state.trail.map((position) => `${position.x},${position.y}`).join('+'),
   ].join('|');
 
 /** FNV-1a（32ビット）を8桁の16進数で返す */

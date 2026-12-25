@@ -65,7 +65,7 @@ export function useChallenge(): UseChallengeReturn {
       const used = usedQuestions.current[category];
       if (used && used.size >= questions.length) continue;
 
-      const { question, index } = pickQuestion(questions, used);
+      const { question, index } = pickQuestion(questions, { usedIndices: used, randomFn: Math.random });
       if (!usedQuestions.current[category]) {
         usedQuestions.current[category] = new Set();
       }

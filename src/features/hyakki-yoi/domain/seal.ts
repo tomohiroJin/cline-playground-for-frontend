@@ -1,0 +1,43 @@
+/**
+ * 朱印。見立てに正解した時点の塗り進み具合で決まる（design.md「ルール」）。
+ * 境目は仮の値で、12/30 の判定で調整する（decisions.md）。変えるときはこのファイルの定数だけを直す。
+ */
+import type { Board } from './board';
+import type { Grid } from './grid';
+
+export type Seal = 'kinshu' | 'shu' | 'sumi';
+
+/** 塗り進み具合がこの値以上のとき、その朱印になる。shu 未満は金朱 */
+export const SEAL_THRESHOLDS = {
+  shu: 0.5,
+  sumi: 0.8,
+} as const;
+
+export const SEAL_LABELS: Readonly<Record<Seal, string>> = {
+  kinshu: '金朱',
+  shu: '朱',
+  sumi: '墨',
+};
+
+/** 1問の見立ての経過 */
+export type Mitate = {
+  /** 外した回数 */
+  readonly missCount: number;
+  /** 正解した時点の塗り進み具合。まだ正解していなければ undefined */
+  readonly hitProgress: number | undefined;
+};
+
+/** 塗り進み具合（正しく塗ったマス数 ÷ 塗るべき総マス数）。0〜1 */
+export const computePaintProgress = (board: Board, solution: Grid): number => {
+  const targets = solution.flatMap((cells, row) =>
+    cells.map((filled, col) => ({ filled, painted: board[row]?.[col] === 'filled' })),
+  );
+  const total = targets.filter(({ filled }) => filled).length;
+  return total === 0 ? 0 : targets.filter(({ filled, painted }) => filled && painted).length / total;
+};
+
+/** 朱印を決める。外したことがある、または正解しないまま写し終えたときは墨 */
+export const decideSeal = ({ missCount, hitProgress }: Mitate): Seal => {
+  if (missCount > 0 || hitProgress === undefined || hitProgress >= SEAL_THRESHOLDS.sumi) return 'sumi';
+  return hitProgress >= SEAL_THRESHOLDS.shu ? 'shu' : 'kinshu';
+};
