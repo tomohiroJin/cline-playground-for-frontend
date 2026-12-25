@@ -1,98 +1,231 @@
 import { computeClues } from './clues';
 import type { Puzzle } from './puzzles';
 import {
+  canRedo,
+  canUndo,
+  commitCurrentBoard,
   createSession,
   getCurrentBoard,
+  getMitate,
+  getSeal,
+  guessCurrent,
   isPuzzleSolved,
   isPuzzleUnlocked,
+  judgeGuess,
   markCurrentCell,
+  redo,
   selectPuzzle,
+  undo,
 } from './session';
 import type { Session } from './session';
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, solution, clues: computeClues(solution) };
+  return { id, name: id, riddle: '', solution, clues: computeClues(solution) };
 };
 
-/** 1問目は左上の1マス、2問目は上の行の2マスを塗ると完成する */
-const PUZZLES = [definePuzzle('first', ['#.', '..']), definePuzzle('second', ['##', '..'])];
+/** 1問目は上の行の2マス、2問目は左上の1マスを塗ると完成する */
+const PUZZLES = [definePuzzle('first', ['##', '..']), definePuzzle('second', ['#.', '..'])];
 
-const solveFirst = (session: Session): Session => markCurrentCell(session, 0, 0, 'filled');
+const start = (): Session => createSession(PUZZLES);
+const paint = (session: Session, row: number, col: number): Session => markCurrentCell(session, row, col, 'filled');
+const paintHalf = (session: Session): Session => paint(session, 0, 0);
+const solveFirst = (session: Session): Session => paint(paintHalf(session), 0, 1);
 
 describe('createSession', () => {
   it('1問目を選んだ状態で始まる', () => {
-    expect(createSession(PUZZLES).currentIndex).toBe(0);
+    expect(start().currentIndex).toBe(0);
   });
 
   it('どの問題も解いていない状態で始まる', () => {
-    const session = createSession(PUZZLES);
-
-    expect(PUZZLES.map((_, index) => isPuzzleSolved(session, index))).toEqual([false, false]);
+    expect(PUZZLES.map((_, index) => isPuzzleSolved(start(), index))).toEqual([false, false]);
   });
 });
 
 describe('isPuzzleUnlocked（前の問題を解くと次が開く）', () => {
   it('はじめは1問目だけが開いている', () => {
-    const session = createSession(PUZZLES);
-
-    expect(PUZZLES.map((_, index) => isPuzzleUnlocked(session, index))).toEqual([true, false]);
+    expect(PUZZLES.map((_, index) => isPuzzleUnlocked(start(), index))).toEqual([true, false]);
   });
 
   it('1問目を解くと2問目が開く', () => {
-    const session = solveFirst(createSession(PUZZLES));
-
-    expect(isPuzzleUnlocked(session, 1)).toBe(true);
+    expect(isPuzzleUnlocked(solveFirst(start()), 1)).toBe(true);
   });
 
   it('収録していない番号は開いていない', () => {
-    expect(isPuzzleUnlocked(createSession(PUZZLES), 2)).toBe(false);
+    expect(isPuzzleUnlocked(start(), 2)).toBe(false);
   });
 });
 
 describe('markCurrentCell', () => {
   it('選んでいる問題の盤面に印を置く', () => {
-    const session = markCurrentCell(createSession(PUZZLES), 1, 1, 'crossed');
-
-    expect(getCurrentBoard(session)).toEqual([
+    expect(getCurrentBoard(markCurrentCell(start(), 1, 1, 'crossed'))).toEqual([
       ['blank', 'blank'],
       ['blank', 'crossed'],
     ]);
   });
 
   it('数字のとおりに塗ると、その問題が解けたことになる', () => {
-    expect(isPuzzleSolved(solveFirst(createSession(PUZZLES)), 0)).toBe(true);
+    expect(isPuzzleSolved(solveFirst(start()), 0)).toBe(true);
   });
 
   it('解き終えた問題の盤面は、もう変わらない', () => {
-    const solved = solveFirst(createSession(PUZZLES));
+    const solved = solveFirst(start());
 
     expect(markCurrentCell(solved, 1, 1, 'filled')).toEqual(solved);
   });
 });
 
+describe('commitCurrentBoard（一筆の結果を盤面にする）', () => {
+  it('渡した盤面を、選んでいる問題の盤面にする', () => {
+    const board = [
+      ['crossed', 'crossed'],
+      ['blank', 'blank'],
+    ] as const;
+
+    expect(getCurrentBoard(commitCurrentBoard(start(), board))).toEqual(board);
+  });
+
+  it('盤面が変わっていなければ、元に戻す履歴を増やさない', () => {
+    const session = start();
+
+    expect(canUndo(commitCurrentBoard(session, getCurrentBoard(session)))).toBe(false);
+  });
+});
+
+describe('undo／redo（元に戻す／やり直し）', () => {
+  it('はじめは元に戻せず、やり直しもできない', () => {
+    expect([canUndo(start()), canRedo(start())]).toEqual([false, false]);
+  });
+
+  it('元に戻すと、直前の印を置く前の盤面になる', () => {
+    const session = paint(paintHalf(start()), 1, 1);
+
+    expect(getCurrentBoard(undo(session))).toEqual(getCurrentBoard(paintHalf(start())));
+  });
+
+  it('何度でもさかのぼって、最初の盤面まで戻せる', () => {
+    const session = paint(paint(paintHalf(start()), 1, 0), 1, 1);
+
+    expect(getCurrentBoard(undo(undo(undo(session))))).toEqual(getCurrentBoard(start()));
+  });
+
+  it('やり直すと、元に戻す前の盤面になる', () => {
+    const session = paint(paintHalf(start()), 1, 1);
+
+    expect(getCurrentBoard(redo(undo(session)))).toEqual(getCurrentBoard(session));
+  });
+
+  it('元に戻したあとに新しい印を置くと、やり直しはできなくなる', () => {
+    const session = paint(undo(paintHalf(start())), 1, 1);
+
+    expect(canRedo(session)).toBe(false);
+  });
+
+  it('戻せる履歴が無いときに元に戻しても、何も変わらない', () => {
+    expect(undo(start())).toEqual(start());
+  });
+
+  it('解き終えた問題は、元に戻せない', () => {
+    expect(canUndo(solveFirst(start()))).toBe(false);
+  });
+
+  it('履歴は問題ごとに持つ', () => {
+    const second = paint(selectPuzzle(solveFirst(start()), 1), 1, 1);
+
+    expect(getCurrentBoard(undo(second))).toEqual([
+      ['blank', 'blank'],
+      ['blank', 'blank'],
+    ]);
+  });
+});
+
+describe('judgeGuess（見立ての判定）', () => {
+  it('選んだ妖怪が問題の答えなら正解とし、その時点の塗り進み具合を添える', () => {
+    expect(judgeGuess(paintHalf(start()), 'first')).toEqual({
+      puzzleId: 'first',
+      guessedId: 'first',
+      correct: true,
+      progress: 0.5,
+    });
+  });
+
+  it('選んだ妖怪が違えば外れとする', () => {
+    expect(judgeGuess(start(), 'second')?.correct).toBe(false);
+  });
+
+  it('すでに正解した問題では、見立てを受け付けない', () => {
+    expect(judgeGuess(guessCurrent(start(), 'first'), 'first')).toBeUndefined();
+  });
+
+  it('写し終えた問題では、見立てを受け付けない', () => {
+    expect(judgeGuess(solveFirst(start()), 'first')).toBeUndefined();
+  });
+});
+
+describe('guessCurrent（見立て）', () => {
+  it('正解すると、その時点の塗り進み具合を覚える', () => {
+    expect(getMitate(guessCurrent(paintHalf(start()), 'first'), 0)).toEqual({ missCount: 0, hitProgress: 0.5 });
+  });
+
+  it('外すと、外した回数を数える', () => {
+    expect(getMitate(guessCurrent(start(), 'second'), 0)).toEqual({ missCount: 1, hitProgress: undefined });
+  });
+
+  it('外しても罰はなく、盤面はそのままで、続けて見立てられる', () => {
+    const session = guessCurrent(guessCurrent(paintHalf(start()), 'second'), 'first');
+
+    expect([getCurrentBoard(session), getMitate(session, 0).hitProgress]).toEqual([
+      getCurrentBoard(paintHalf(start())),
+      0.5,
+    ]);
+  });
+
+  it('正解したあとの見立ては、記録を変えない', () => {
+    const hit = guessCurrent(start(), 'first');
+
+    expect(guessCurrent(hit, 'second')).toEqual(hit);
+  });
+});
+
+describe('getSeal（朱印）', () => {
+  it('写し終えるまでは、朱印は決まらない', () => {
+    expect(getSeal(guessCurrent(start(), 'first'), 0)).toBeUndefined();
+  });
+
+  it('半分より前に見立てに正解して写し終えると、金朱になる', () => {
+    expect(getSeal(solveFirst(guessCurrent(start(), 'first')), 0)).toBe('kinshu');
+  });
+
+  it('半分まで塗ってから見立てに正解して写し終えると、朱になる', () => {
+    expect(getSeal(paint(guessCurrent(paintHalf(start()), 'first'), 0, 1), 0)).toBe('shu');
+  });
+
+  it('一度外してから正解して写し終えると、墨になる', () => {
+    expect(getSeal(solveFirst(guessCurrent(guessCurrent(start(), 'second'), 'first')), 0)).toBe('sumi');
+  });
+
+  it('見立てないまま写し終えると、墨になる', () => {
+    expect(getSeal(solveFirst(start()), 0)).toBe('sumi');
+  });
+});
+
 describe('selectPuzzle', () => {
   it('開いている問題へ移る', () => {
-    const session = selectPuzzle(solveFirst(createSession(PUZZLES)), 1);
-
-    expect(session.currentIndex).toBe(1);
+    expect(selectPuzzle(solveFirst(start()), 1).currentIndex).toBe(1);
   });
 
   it('まだ開いていない問題へは移らない', () => {
-    const session = selectPuzzle(createSession(PUZZLES), 1);
-
-    expect(session.currentIndex).toBe(0);
+    expect(selectPuzzle(start(), 1).currentIndex).toBe(0);
   });
 
   it('別の問題へ移っても、置いた印は残る', () => {
-    const solved = solveFirst(createSession(PUZZLES));
-    const marked = markCurrentCell(selectPuzzle(solved, 1), 0, 0, 'filled');
+    const marked = paint(selectPuzzle(solveFirst(start()), 1), 1, 1);
 
     const returned = selectPuzzle(selectPuzzle(marked, 0), 1);
 
     expect(getCurrentBoard(returned)).toEqual([
-      ['filled', 'blank'],
       ['blank', 'blank'],
+      ['blank', 'filled'],
     ]);
   });
 });

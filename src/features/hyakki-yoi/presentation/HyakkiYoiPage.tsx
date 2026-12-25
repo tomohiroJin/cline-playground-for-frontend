@@ -1,25 +1,33 @@
 /**
  * 百鬼うつし・宵 ― 絵巻を写す
- * 収録した問題を順に解く。前の問題を解くと次が開き、完成したら名前を表示する。
+ * 収録した問題を順に解く。謎かけを手がかりに、途中でいつでも正体を見立てられる。
+ * 写し終えると、名前と朱印を表示する。
  */
-import React, { useState } from 'react';
+import React, { useCallback, useReducer, useState } from 'react';
 import styled from 'styled-components';
 import type { PlacedMark } from '../domain/board';
-import { findContradictions, NO_CONTRADICTIONS } from '../domain/contradictions';
-import type { Contradictions } from '../domain/contradictions';
 import { PUZZLES } from '../domain/puzzles';
+import { ROSTER } from '../domain/roster';
+import { SEAL_LABELS } from '../domain/seal';
 import {
-  createSession,
-  getCurrentBoard,
+  canRedo,
+  canUndo,
+  getMitate,
+  getSeal,
   isPuzzleSolved,
   isPuzzleUnlocked,
-  markCurrentCell,
-  selectPuzzle,
+  judgeGuess,
 } from '../domain/session';
-import type { Session } from '../domain/session';
+import { appendMitateLog, readMitateLog } from '../infrastructure/play-log-storage';
+import type { MitateLogEntry } from '../infrastructure/play-log-storage';
 import { manifest } from '../manifest';
+import { createGameState, getVisibleBoard, reduceGame } from './game-reducer';
+import type { Check } from './game-reducer';
+import HistoryButtons from './HistoryButtons';
+import MitatePanel from './MitatePanel';
 import ModeSwitch from './ModeSwitch';
 import NonogramBoard from './NonogramBoard';
+import PlayLogPanel from './PlayLogPanel';
 import PuzzleTabs from './PuzzleTabs';
 import { COLORS, CONTROL_SIZE_PX } from './theme';
 
@@ -28,7 +36,7 @@ const Screen = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   min-height: 100vh;
   padding: 56px 8px 24px;
   background: ${COLORS.shikkoku};
@@ -41,21 +49,9 @@ const Title = styled.h1`
   font-size: 1.25rem;
 `;
 
-// 完成の前後で盤面が動かないよう、表示の高さを先に確保する
-const Result = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-height: ${CONTROL_SIZE_PX + 48}px;
-`;
-
-const Completion = styled.p`
-  min-height: 1.5em;
+const Riddle = styled.p`
   margin: 0;
-  color: ${COLORS.shu};
-  font-size: 1.5rem;
-  font-weight: bold;
+  font-size: 1.125rem;
 `;
 
 const Controls = styled.div`
@@ -83,19 +79,34 @@ const CheckResult = styled.p`
   font-size: 0.875rem;
 `;
 
-/** 「矛盾を見る」の結果。checked が false の間は、何も表示しない */
-type Check = {
-  readonly checked: boolean;
-  readonly contradictions: Contradictions;
-};
+// 完成の前後で盤面が動かないよう、表示の高さを先に確保する
+const Result = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: ${CONTROL_SIZE_PX + 48}px;
+`;
 
-const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
+const Completion = styled.p`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 1.5em;
+  margin: 0;
+  color: ${COLORS.shu};
+  font-size: 1.5rem;
+  font-weight: bold;
+`;
 
-const describeCheck = ({ checked, contradictions }: Check): string => {
-  const count = contradictions.rows.length + contradictions.cols.length;
-  if (!checked) return '';
-  return count === 0 ? '数字と矛盾する行・列はありません' : `数字と矛盾する行・列が ${count} 本あります`;
-};
+// 落款ふうの枠。朱印の種類は色ではなく文字で伝える
+const SealStamp = styled.span`
+  padding: 2px 8px;
+  border: 2px solid ${COLORS.shu};
+  color: ${COLORS.kinari};
+  font-size: 1rem;
+  transform: rotate(-4deg);
+`;
 
 const NextButton = styled.button`
   min-height: ${CONTROL_SIZE_PX}px;
@@ -109,28 +120,42 @@ const NextButton = styled.button`
   cursor: pointer;
 `;
 
-const HyakkiYoiPage: React.FC = () => {
-  const [session, setSession] = useState<Session>(() => createSession(PUZZLES));
-  const [mode, setMode] = useState<PlacedMark>('filled');
-  // 矛盾の表示は、押した時点の盤面のもの。印を置くか問題を移ると消す
-  const [check, setCheck] = useState<Check>(NOT_CHECKED);
+const describeCheck = ({ checked, contradictions }: Check): string => {
+  const count = contradictions.rows.length + contradictions.cols.length;
+  if (!checked) return '';
+  return count === 0 ? '数字と矛盾する行・列はありません' : `数字と矛盾する行・列が ${count} 本あります`;
+};
 
+/** 開発用の表示（プレイログ）を出すか。URL に ?dev=1 を付けたときだけ出す */
+const isDevMode = (): boolean => new URLSearchParams(window.location.search).get('dev') === '1';
+
+const HyakkiYoiPage: React.FC = () => {
+  const [state, dispatch] = useReducer(reduceGame, PUZZLES, createGameState);
+  const [mode, setMode] = useState<PlacedMark>('filled');
+  const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
+
+  const { session } = state;
   const { currentIndex } = session;
   const puzzle = session.puzzles[currentIndex];
   const solved = isPuzzleSolved(session, currentIndex);
+  const seal = getSeal(session, currentIndex);
   const hasNext = currentIndex + 1 < session.puzzles.length;
 
-  const mark = (row: number, col: number, placed: PlacedMark) => {
-    setCheck(NOT_CHECKED);
-    setSession((current) => markCurrentCell(current, row, col, placed));
-  };
-  const select = (index: number) => {
-    setCheck(NOT_CHECKED);
-    setSession((current) => selectPuzzle(current, index));
-  };
-  const checkContradictions = () => {
-    if (puzzle === undefined) return;
-    setCheck({ checked: true, contradictions: findContradictions(getCurrentBoard(session), puzzle.clues) });
+  const startStroke = useCallback(
+    (row: number, col: number, tool: PlacedMark) => dispatch({ type: 'strokeStarted', row, col, tool }),
+    [],
+  );
+  const moveStroke = useCallback((row: number, col: number) => dispatch({ type: 'strokeMoved', row, col }), []);
+  const endStroke = useCallback(() => dispatch({ type: 'strokeEnded' }), []);
+
+  /** 見立てる。判定用のログ（見立てた時点の塗り進み具合）を残してから、進行に反映する */
+  const guess = (yokaiId: string) => {
+    const record = judgeGuess(session, yokaiId);
+    if (record === undefined) return;
+    const entry: MitateLogEntry = { ...record, at: new Date().toISOString() };
+    appendMitateLog(entry);
+    setLogEntries((entries) => [...entries, entry]);
+    dispatch({ type: 'guessed', yokaiId });
   };
 
   return (
@@ -142,33 +167,55 @@ const HyakkiYoiPage: React.FC = () => {
           unlocked: isPuzzleUnlocked(session, index),
         }))}
         currentIndex={currentIndex}
-        onSelect={select}
+        onSelect={(index) => dispatch({ type: 'puzzleSelected', index })}
       />
+      {puzzle !== undefined && <Riddle>謎かけ「{puzzle.riddle}」</Riddle>}
       <Controls>
         <ModeSwitch mode={mode} onChange={setMode} />
-        <CheckButton type="button" onClick={checkContradictions}>
+        <HistoryButtons
+          canUndo={canUndo(session)}
+          canRedo={canRedo(session)}
+          onUndo={() => dispatch({ type: 'undone' })}
+          onRedo={() => dispatch({ type: 'redone' })}
+        />
+        <CheckButton type="button" onClick={() => dispatch({ type: 'contradictionsChecked' })}>
           矛盾を見る
         </CheckButton>
       </Controls>
-      <CheckResult aria-live="polite">{describeCheck(check)}</CheckResult>
+      <CheckResult aria-live="polite">{describeCheck(state.check)}</CheckResult>
       {puzzle !== undefined && (
         <NonogramBoard
           clues={puzzle.clues}
-          board={getCurrentBoard(session)}
-          contradictions={check.contradictions}
+          board={getVisibleBoard(state)}
+          contradictions={state.check.contradictions}
           locked={solved}
-          onPaint={(row, col) => mark(row, col, mode)}
-          onCross={(row, col) => mark(row, col, 'crossed')}
+          tool={mode}
+          onStrokeStart={startStroke}
+          onStrokeMove={moveStroke}
+          onStrokeEnd={endStroke}
+          onPaint={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: mode })}
+          onCross={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: 'crossed' })}
         />
       )}
+      <MitatePanel
+        key={puzzle?.id}
+        roster={ROSTER}
+        closed={solved || getMitate(session, currentIndex).hitProgress !== undefined}
+        lastGuess={state.lastGuess}
+        onGuess={guess}
+      />
       <Result>
-        <Completion role="status">{solved && puzzle !== undefined ? `完成 ― ${puzzle.name}` : ''}</Completion>
+        <Completion role="status">
+          {solved && puzzle !== undefined && <span>完成 ― {puzzle.name}</span>}
+          {seal !== undefined && <SealStamp>朱印：{SEAL_LABELS[seal]}</SealStamp>}
+        </Completion>
         {solved && hasNext && (
-          <NextButton type="button" onClick={() => select(currentIndex + 1)}>
+          <NextButton type="button" onClick={() => dispatch({ type: 'puzzleSelected', index: currentIndex + 1 })}>
             次の問題へ
           </NextButton>
         )}
       </Result>
+      {isDevMode() && <PlayLogPanel entries={logEntries} />}
     </Screen>
   );
 };

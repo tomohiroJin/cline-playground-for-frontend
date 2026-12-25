@@ -13,6 +13,10 @@ describe('PUZZLES（収録する問題）', () => {
     expect(PUZZLES.map((puzzle) => `${puzzle.id}:${puzzle.name}`)).toEqual(['oni:青鬼', 'onibi:鬼火', 'karakasa:唐傘']);
   });
 
+  it('謎かけは名簿のものを使う', () => {
+    expect(PUZZLES.map((puzzle) => puzzle.riddle)).toEqual(['先に立つ青', '誰も持たない灯', '開けば人、閉じれば棒']);
+  });
+
   it.each(PUZZLES.map((puzzle) => [puzzle.name, puzzle] as const))('%s は 10×10 の盤面である', (_, puzzle) => {
     expect([puzzle.solution.length, ...puzzle.solution.map((row) => row.length)]).toEqual(Array(11).fill(10));
   });
