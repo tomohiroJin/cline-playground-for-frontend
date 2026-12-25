@@ -18,6 +18,13 @@ import {
   PageWrap,
 } from './KeysAndArmsGame.styles';
 
+/** 選んでいるボタンを押すキー */
+const isPressKey = (key: string): boolean => key === ' ' || key === 'Enter';
+
+/** ボタンなど、Space や Enter を自分で使う要素か */
+const usesPressKey = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest('button, a, input, select, textarea') !== null;
+
 /**
  * KEYS & ARMS ゲームの React ラッパーコンポーネント。
  * Canvas にゲームエンジンを接続し、キーボード・タッチ入力を中継する。
@@ -25,6 +32,8 @@ import {
 const KeysAndArmsGame: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
+  /** 画面のボタンで押しているキー */
+  const pressedKeys = useRef(new Set<string>());
 
   // エンジン起動・停止
   useEffect(() => {
@@ -51,6 +60,8 @@ const KeysAndArmsGame: React.FC = () => {
   // キーボードイベント
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // ボタンを選んでいるときの Space と Enter は、そのボタンに任せる
+      if (isPressKey(e.key) && usesPressKey(e.target)) return;
       engineRef.current?.handleKeyDown(e.key);
       // ゲーム操作キーのデフォルト動作を抑制
       if (
@@ -64,20 +75,30 @@ const KeysAndArmsGame: React.FC = () => {
     const onKeyUp = (e: KeyboardEvent) => {
       engineRef.current?.handleKeyUp(e.key);
     };
+    // 窓の選択が外れると keyup が届かないので、全て離した扱いにする
+    const onBlur = () => {
+      pressedKeys.current.clear();
+      engineRef.current?.releaseAllKeys();
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
   }, []);
 
   // 仮想ボタンのタッチ/マウスハンドラ
   const handleButtonDown = useCallback((key: string) => {
+    pressedKeys.current.add(key);
     engineRef.current?.handleKeyDown(key);
   }, []);
 
   const handleButtonUp = useCallback((key: string) => {
+    // このボタンで押していなければ、キーボードで押しているキーを離さない
+    if (!pressedKeys.current.delete(key)) return;
     engineRef.current?.handleKeyUp(key);
   }, []);
 
@@ -92,8 +113,23 @@ const KeysAndArmsGame: React.FC = () => {
         e.preventDefault();
         handleButtonUp(key);
       },
-      onMouseDown: () => handleButtonDown(key),
+      onTouchCancel: () => handleButtonUp(key),
+      onMouseDown: (e: React.MouseEvent) => {
+        // フォーカスを移さず、次の Space や Enter をゲームの操作に使えるようにする
+        e.preventDefault();
+        handleButtonDown(key);
+      },
       onMouseUp: () => handleButtonUp(key),
+      onMouseLeave: () => handleButtonUp(key),
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (!isPressKey(e.key)) return;
+        e.preventDefault();
+        if (!e.repeat) handleButtonDown(key);
+      },
+      onKeyUp: (e: React.KeyboardEvent) => {
+        if (isPressKey(e.key)) handleButtonUp(key);
+      },
+      onBlur: () => handleButtonUp(key),
     }),
     [handleButtonDown, handleButtonUp]
   );

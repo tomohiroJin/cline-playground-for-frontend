@@ -33,6 +33,8 @@ export interface InputHandler {
   handleKeyDown(key: string): void;
   /** キーリリースイベント処理 */
   handleKeyUp(key: string): void;
+  /** 押しているキーを全て離した扱いにする */
+  releaseAll(): void;
 }
 
 /** 入力ハンドラーを生成 */
@@ -62,7 +64,11 @@ export function createInputHandler(): InputHandler {
     kd[key.toLowerCase()] = false;
   }
 
-  return { kd, jp, justPressed, clearJustPressed, isAction, handleKeyDown, handleKeyUp };
+  function releaseAll(): void {
+    for (const k in kd) kd[k] = false;
+  }
+
+  return { kd, jp, justPressed, clearJustPressed, isAction, handleKeyDown, handleKeyUp, releaseAll };
 }
 
 /**

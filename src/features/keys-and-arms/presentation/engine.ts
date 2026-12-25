@@ -29,6 +29,7 @@ export interface Engine {
   resize(): void;
   handleKeyDown(key: string): void;
   handleKeyUp(key: string): void;
+  releaseAllKeys(): void;
 }
 
 export function createEngine(canvas: HTMLCanvasElement): Engine {
@@ -150,5 +151,6 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
     resize,
     handleKeyDown: input.handleKeyDown,
     handleKeyUp: input.handleKeyUp,
+    releaseAllKeys: input.releaseAll,
   };
 }
