@@ -25,15 +25,29 @@ export function useBattle(
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
+  }, []);
+
+  /** 決着の表示を見せてから、次へ進む */
+  const settleAfter = useCallback((action: GameAction, ms: number) => {
+    delayRef.current = setTimeout(() => {
+      delayRef.current = null;
+      dispatch(action);
+    }, ms);
+  }, [dispatch]);
+
+  // 決着の待ち時間は、戦闘を離れたときだけ取り消す
+  useEffect(() => () => {
     if (delayRef.current) {
       clearTimeout(delayRef.current);
       delayRef.current = null;
     }
-  }, []);
+  }, [state.phase]);
 
   useEffect(() => {
     clearTimer();
     if (state.phase !== 'battle' || state.battleSpd === 0 || !state.run?.en) return;
+    // 決着の待ち時間に速度を変えても戦闘を再開しない（倒した敵をもう一度倒して、報酬が重なるのを防ぐ）
+    if (delayRef.current) return;
 
     timerRef.current = setInterval(() => {
       const s = stateRef.current;
@@ -58,25 +72,19 @@ export function useBattle(
       if (dead) {
         clearTimer();
         dispatch({ type: 'BATTLE_TICK', nextRun }); // HP=0 を表示
-        delayRef.current = setTimeout(() => {
-          dispatch({ type: 'GAME_OVER', won: false });
-        }, 600);
+        settleAfter({ type: 'GAME_OVER', won: false }, 600);
         return;
       }
       if (finalBossKilled) {
         clearTimer();
         dispatch({ type: 'BATTLE_TICK', nextRun }); // ボスHP=0 を表示
-        delayRef.current = setTimeout(() => {
-          dispatch({ type: 'FINAL_BOSS_KILLED' });
-        }, 800);
+        settleAfter({ type: 'FINAL_BOSS_KILLED' }, 800);
         return;
       }
       if (enemyKilled) {
         clearTimer();
         dispatch({ type: 'BATTLE_TICK', nextRun }); // 敵HP=0 を表示
-        delayRef.current = setTimeout(() => {
-          dispatch({ type: 'AFTER_BATTLE' });
-        }, 800);
+        settleAfter({ type: 'AFTER_BATTLE' }, 800);
         return;
       }
       // 通常ティック — 状態同期
@@ -86,7 +94,7 @@ export function useBattle(
     return clearTimer;
     // state.run?._fPhase: 最終ボス Phase 2 遷移時にタイマーを再起動するために必要
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.phase, state.battleSpd, state.finalMode, state.run?._fPhase, clearTimer, dispatch, onEvents]);
+  }, [state.phase, state.battleSpd, state.finalMode, state.run?._fPhase, clearTimer, settleAfter, dispatch, onEvents]);
 
   return { clearTimer };
 }
