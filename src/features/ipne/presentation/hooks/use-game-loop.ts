@@ -39,6 +39,7 @@ interface GameLoopSetters {
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>;
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>;
+  onPlayerDeath: () => void;
 }
 
 /**
@@ -62,14 +63,14 @@ export function useGameLoop(
   const {
     setPlayer, setEnemies, setItems, setTraps,
     setPendingLevelPoints, setCombatState, setMapState,
-    setIsGameOver, setScreen,
+    setIsGameOver, setScreen, onPlayerDeath,
   } = setters;
 
   const randomProvider = useMemo(() => new MathRandomProvider(), []);
 
   const { dispatchTickEffects } = useEffectDispatcher(
     { mapRef, playerRef, effectQueueRef, floatingTextManagerRef, clock },
-    { setCombatState, setMapState, setIsGameOver, setScreen },
+    { setCombatState, setMapState, setIsGameOver, setScreen, onPlayerDeath },
   );
 
   useEffect(() => {
