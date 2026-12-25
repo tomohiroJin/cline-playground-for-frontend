@@ -5,6 +5,7 @@ import { AH_STRINGS } from '../i18n-strings';
 import {
   FieldConfig,
   GameEffects,
+  GameState,
   EffectState,
   Mallet,
   Puck,
@@ -436,7 +437,7 @@ export const renderer = {
   },
   drawFlash(
     ctx: CanvasRenderingContext2D,
-    flash: { type: string; time: number } | null,
+    flash: GameState['flash'],
     now: number,
     consts: GameConstants = CONSTANTS
   ) {
@@ -445,8 +446,6 @@ export const renderer = {
     const alpha = 1 - (now - flash.time) / consts.TIMING.FLASH;
     ctx.fillStyle = `rgba(255,255,255,${alpha * 0.3})`;
     ctx.fillRect(0, 0, W, H);
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
     const item = ITEMS.find(i => i.id === flash.type);
     if (item) {
       const s = getDrawScale(consts);

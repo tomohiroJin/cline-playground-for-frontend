@@ -1,4 +1,7 @@
-import { UNLOCK_CONDITIONS, checkUnlocks, createInitialUnlockState, isFieldUnlocked, isItemUnlocked, selectMatchItems, UnlockState, UnlockContext } from './unlock';
+import {
+  UNLOCK_CONDITIONS, checkUnlocks, createInitialUnlockState, describeNewUnlocks, getLockedItemGuides,
+  isFieldUnlocked, isItemUnlocked, selectMatchItems, UnlockState, UnlockContext,
+} from './unlock';
 
 describe('isFieldUnlocked / isItemUnlocked', () => {
   it('初期フィールドはアンロック済み', () => {
@@ -66,6 +69,76 @@ describe('checkUnlocks', () => {
     // セットの長さは変わらない
     const uniqueFields = new Set(result.unlockedFields);
     expect(uniqueFields.size).toBe(result.unlockedFields.length);
+  });
+});
+
+describe('Shield の解放（Normal以上で3勝）', () => {
+  /** 指定した難易度で順に勝つ */
+  const winAll = (difficulties: UnlockContext['difficulty'][], state = createInitialUnlockState()) =>
+    difficulties.reduce((s, difficulty) => checkUnlocks(s, { isWin: true, difficulty, fieldId: 'classic' }), state);
+
+  it('Easy で3勝しても解放されない', () => {
+    const state = winAll(['easy', 'easy', 'easy']);
+    expect(state.totalWins).toBe(3);
+    expect(isItemUnlocked(state, 'shield')).toBe(false);
+  });
+
+  it('Easy の勝ちは数えず、Normal と Hard の勝ちを合わせて3勝で解放される', () => {
+    const twoWins = winAll(['easy', 'easy', 'normal', 'hard']);
+    expect(isItemUnlocked(twoWins, 'shield')).toBe(false);
+    expect(isItemUnlocked(winAll(['normal'], twoWins), 'shield')).toBe(true);
+  });
+
+  it('難易度別の勝利数が無い古い保存データは、それまでの勝ちを Normal以上として引き継ぐ', () => {
+    const old: UnlockState = { ...createInitialUnlockState(), totalWins: 2 };
+    expect(isItemUnlocked(winAll(['normal'], old), 'shield')).toBe(true);
+  });
+
+  it('解放済みなら、Normal以上の勝利数が足りなくても取り上げない', () => {
+    const old: UnlockState = { ...createInitialUnlockState(), unlockedItems: ['shield'], normalWins: 0 };
+    expect(isItemUnlocked(winAll(['easy'], old), 'shield')).toBe(true);
+  });
+});
+
+describe('getLockedItemGuides', () => {
+  const guidesOf = (state: UnlockState) => getLockedItemGuides(state).map(g => `${g.name}: ${g.condition}`);
+
+  it('まだ出ないアイテムの条件と、残りの勝利数を返す', () => {
+    expect(guidesOf(createInitialUnlockState())).toEqual([
+      'Shield: レギュラー以上で3勝（あと3勝）',
+      'Magnet: エースで勝利',
+      'Big: 10勝でアンロック（あと10勝）',
+    ]);
+  });
+
+  it('残りの勝利数は、条件ごとの数え方で減る', () => {
+    expect(guidesOf({ ...createInitialUnlockState(), totalWins: 4, normalWins: 1 })).toEqual([
+      'Shield: レギュラー以上で3勝（あと2勝）',
+      'Magnet: エースで勝利',
+      'Big: 10勝でアンロック（あと6勝）',
+    ]);
+  });
+
+  it('解放したアイテムは含まない', () => {
+    const state = createInitialUnlockState();
+    expect(guidesOf({ ...state, unlockedItems: ['shield', 'magnet', 'big'] })).toEqual([]);
+  });
+});
+
+describe('describeNewUnlocks', () => {
+  it('試合の前後で増えたフィールドとアイテムを、画面に出す名前で返す', () => {
+    const prev: UnlockState = { ...createInitialUnlockState(), totalWins: 2 };
+    const next = checkUnlocks(prev, { isWin: true, difficulty: 'hard', fieldId: 'classic' });
+    expect(describeNewUnlocks(prev, next)).toEqual([
+      'フィールド「Pillars」',
+      'アイテム「🛡 Shield」',
+      'アイテム「🧲 Magnet」',
+    ]);
+  });
+
+  it('増えていなければ空', () => {
+    const state = createInitialUnlockState();
+    expect(describeNewUnlocks(state, state)).toEqual([]);
   });
 });
 

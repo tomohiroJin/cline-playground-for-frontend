@@ -24,6 +24,8 @@ type ResultScreenProps = {
   playerCharacter?: Character;
   /** 新規アンロックされたキャラ名（通知用） */
   newlyUnlockedCharacterName?: string;
+  /** この試合で解放したフィールドとアイテムの名前（通知用） */
+  newUnlocks?: string[];
   /** 2P 対戦モードかどうか */
   is2PMode?: boolean;
   /** 2v2 ペアマッチモードかどうか */
@@ -191,7 +193,7 @@ const UNLOCK_DELAY_MS = 500;
 
 const UNLOCK_BANNER_FADE_MS = 300;
 
-const UnlockBanner: React.FC<{ characterName: string }> = ({ characterName }) => {
+const UnlockBanner: React.FC<{ message: string }> = ({ message }) => {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -212,7 +214,7 @@ const UnlockBanner: React.FC<{ characterName: string }> = ({ characterName }) =>
       transition: `opacity ${UNLOCK_BANNER_FADE_MS}ms ease-out`,
     }}>
       <span style={{ color: '#ffd700', fontWeight: 'bold', fontSize: '0.9rem' }}>
-        🔓 {characterName}が図鑑に追加されました！
+        🔓 {message}
       </span>
     </div>
   );
@@ -236,7 +238,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   winner, scores, onBackToMenu, onReplay, stats, newAchievements,
   suggestedDifficulty, onAcceptDifficulty,
   onBackToStageSelect, onNextStage,
-  cpuCharacter, playerCharacter, newlyUnlockedCharacterName,
+  cpuCharacter, playerCharacter, newlyUnlockedCharacterName, newUnlocks = [],
   is2PMode, is2v2Mode, player1CharacterName, player2CharacterName, onBackToCharacterSelect,
   allyCharacter, enemyCharacter2, onBackToTeamSetup,
 }) => {
@@ -309,8 +311,11 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
         {/* アンロック通知 */}
         {newlyUnlockedCharacterName && (
-          <UnlockBanner characterName={newlyUnlockedCharacterName} />
+          <UnlockBanner message={`${newlyUnlockedCharacterName}が図鑑に追加されました！`} />
         )}
+        {newUnlocks.map(name => (
+          <UnlockBanner key={name} message={`${name}が解放されました！`} />
+        ))}
 
         {/* MVP ハイライト */}
         {mvp && isWin && (

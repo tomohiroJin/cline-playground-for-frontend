@@ -62,3 +62,22 @@ it.each(['null', '{}', '{"unlockedFields":"classic","unlockedItems":[],"totalWin
     expect(getUnlockState().totalWins).toBe(0);
   }
 );
+
+describe('Normal以上の勝利数', () => {
+  const base = { unlockedFields: ['classic', 'wide'], unlockedItems: ['split'], totalWins: 5 };
+
+  it('保存した値を読み込める', () => {
+    saveUnlockState({ ...base, normalWins: 2 });
+    expect(getUnlockState()).toEqual({ ...base, normalWins: 2 });
+  });
+
+  it('値が無い古いデータも、そのまま読み込める', () => {
+    localStorage.setItem('ah_unlock_state', JSON.stringify(base));
+    expect(getUnlockState()).toEqual(base);
+  });
+
+  it('値だけが壊れていたら、解放済みのものを残してその値だけ捨てる', () => {
+    localStorage.setItem('ah_unlock_state', JSON.stringify({ ...base, normalWins: '2' }));
+    expect(getUnlockState()).toEqual(base);
+  });
+});

@@ -2,7 +2,7 @@ import React from 'react';
 import styled, { keyframes } from 'styled-components';
 import { Difficulty, FieldConfig } from '../../domain/types';
 import { FIELDS, DIFFICULTY_OPTIONS, DIFFICULTY_LABELS, WIN_SCORE_OPTIONS } from '../../domain/config';
-import { UnlockState, UNLOCK_CONDITIONS } from '../../domain/unlock';
+import { getLockedItemGuides, selectMatchItems, UnlockState, UNLOCK_CONDITIONS } from '../../domain/unlock';
 import {
   MenuCard,
   GameTitle,
@@ -61,6 +61,30 @@ const NotificationBadge = styled.span`
   align-items: center;
   justify-content: center;
   animation: ${badgePulse} 1.5s ease-in-out infinite;
+`;
+
+// 試合に出るアイテムの並び
+const ItemList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+`;
+
+// 解放条件の文字（フィールドとアイテムで共通）
+const UnlockHint = styled.div`
+  font-size: 0.7rem;
+  color: #b4b4b4;
+  margin-top: 4px;
+  text-align: center;
+`;
+
+// アイテムの解放条件（1行に1つ。語の途中で折り返さない）
+const ItemUnlockHint = styled(UnlockHint)`
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
 type TitleScreenProps = {
@@ -140,14 +164,29 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </ButtonGroup>
       {/* ロック中フィールドの解放条件を表示 */}
       {unlockState && FIELDS.some(f => !unlockState.unlockedFields.includes(f.id)) && (
-        <div style={{ fontSize: '0.7rem', color: '#b4b4b4', marginTop: '4px', textAlign: 'center' }}>
+        <UnlockHint>
           {FIELDS.filter(f => !unlockState.unlockedFields.includes(f.id)).map(f => {
             const cond = UNLOCK_CONDITIONS.find(c => c.type === 'field' && c.targetId === f.id);
             return cond ? `${f.name}: ${cond.description}` : '';
           }).filter(Boolean).join(' / ')}
-        </div>
+        </UnlockHint>
       )}
     </OptionContainer>
+
+    {unlockState && (
+      <OptionContainer>
+        <OptionTitle>Items</OptionTitle>
+        <ItemList>
+          {selectMatchItems(unlockState, false).map(item => (
+            <span key={item.id}>{item.icon} {item.name}</span>
+          ))}
+        </ItemList>
+        {/* まだ出ないアイテムの解放条件を表示 */}
+        {getLockedItemGuides(unlockState).map(guide => (
+          <ItemUnlockHint key={guide.id}>🔒 {guide.name}: {guide.condition}</ItemUnlockHint>
+        ))}
+      </OptionContainer>
+    )}
 
     <OptionContainer>
       <OptionTitle>Win Score</OptionTitle>

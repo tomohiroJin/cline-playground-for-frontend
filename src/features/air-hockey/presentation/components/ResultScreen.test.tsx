@@ -401,3 +401,18 @@ describe('MVP の表示', () => {
     expect(screen.queryByText(/MVP:/)).not.toBeInTheDocument();
   });
 });
+
+describe('フィールドとアイテムの解放の知らせ', () => {
+  const props = { winner: 'player', scores: { p: 3, c: 1 }, onBackToMenu: jest.fn() };
+
+  it('新しく解放したものをすべて知らせる', () => {
+    render(<ResultScreen {...props} newUnlocks={['フィールド「Pillars」', 'アイテム「🛡 Shield」']} />);
+    expect(screen.getByText('🔓 フィールド「Pillars」が解放されました！')).toBeInTheDocument();
+    expect(screen.getByText('🔓 アイテム「🛡 Shield」が解放されました！')).toBeInTheDocument();
+  });
+
+  it('解放が無ければ何も出さない', () => {
+    render(<ResultScreen {...props} newUnlocks={[]} />);
+    expect(screen.queryByText(/解放されました/)).not.toBeInTheDocument();
+  });
+});
