@@ -52,11 +52,16 @@ export function useKeyboardInput(
       }
     };
 
+    // 別の窓でキーを離すと keyup が届かないので、押したままを解除する
+    const handleBlur = () => { keysRef.current = createKeyboardState(); };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
     };
   }, [screen, showHelp, setShowHelp, isMultiPlayerMode]);
 
@@ -66,6 +71,44 @@ export function useKeyboardInput(
       keysRef.current = createKeyboardState();
     }
   }, [screen]);
+
+  return keysRef;
+}
+
+/**
+ * 2P のキー入力（WASD）を受け取るフック（isActive は 2P・2v2 の試合中だけ true）
+ */
+export function usePlayer2Keys(isActive: boolean) {
+  const keysRef = useRef<KeyboardState>(createKeyboardState());
+
+  useEffect(() => {
+    if (!isActive) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const updated = updateKeyboardStateForPlayer(keysRef.current, e.key, true, 'player2');
+      if (updated !== keysRef.current) {
+        keysRef.current = updated;
+        e.preventDefault();
+      }
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const updated = updateKeyboardStateForPlayer(keysRef.current, e.key, false, 'player2');
+      if (updated !== keysRef.current) {
+        keysRef.current = updated;
+      }
+    };
+    // 別の窓でキーを離すと keyup が届かないので、押したままを解除する
+    const handleBlur = () => { keysRef.current = createKeyboardState(); };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+      keysRef.current = createKeyboardState();
+    };
+  }, [isActive]);
 
   return keysRef;
 }
