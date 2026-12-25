@@ -29,7 +29,7 @@ import { movementStrategies } from './movement';
 import { getEnemyVisual, type EnemyMovementKey } from './enemy-visual';
 import { collision } from './collision';
 import { enemyAi } from './enemy-ai';
-import type { GameState, UiState, Difficulty, Enemy, EnemyType, Bullet, EnemyBullet, Item, Particle, Position, AudioEvent } from './types';
+import type { GameState, UiState, Difficulty, Enemy, EnemyType, Bullet, EnemyBullet, Item, Particle, Position, AudioEvent, ThermalVent } from './types';
 
 /** 敵エンティティの移動関数型 */
 type EnemyMoveFn = (e: Enemy) => Enemy;
@@ -66,6 +66,7 @@ export const createInitialGameState = (): GameState => ({
   combo: 0,
   comboTimer: 0,
   maxCombo: 0,
+  livesLost: 0,
   grazeCount: 0,
   grazedBulletIds: new Set(),
   gameStartTime: 0,
@@ -138,7 +139,7 @@ function applyMinefieldGimmick(gd: GameState, now: number, stage: number): void 
   }
 }
 
-/** Stage 3: 熱水柱 — 定期的に噴出 */
+/** Stage 3: 熱水柱 — 定期的に噴出（ダメージは processPlayerDamage で判定する） */
 function applyThermalVentGimmick(gd: GameState, now: number): void {
   gd.thermalVentTimer += FRAME_MS;
   if (gd.thermalVentTimer > THERMAL_VENT_INTERVAL_MS) {
@@ -159,14 +160,6 @@ function applyThermalVentGimmick(gd: GameState, now: number): void {
     }
     if (v.active && now - v.startTime > THERMAL_VENT_ACTIVE_MS) return false;
     if (now - v.warningTime > THERMAL_VENT_MAX_LIFE_MS) return false;
-    // ダメージ判定: アクティブ中にプレイヤーが範囲内
-    if (v.active) {
-      const px = gd.player.x;
-      if (px > v.x - v.width / 2 && px < v.x + v.width / 2) {
-        // ダメージゾーン内（衝突判定は外部で処理）
-        // 視覚的な警告のみ
-      }
-    }
     return true;
   });
 }
@@ -433,14 +426,14 @@ export function processItemCollection(
       audioEvents.push({ name: 'item' });
       if (i.itemType === 'power')
         updatedUi.power = Math.min(CONFIG.player.maxPower, updatedUi.power + 1);
-      if (i.itemType === 'shield') updatedUi.shieldEndTime = now + 8000;
+      if (i.itemType === 'shield') updatedUi.shieldEndTime = now + CONFIG.timing.shield;
       if (i.itemType === 'speed')
         updatedUi.speedLevel = Math.min(3, (updatedUi.speedLevel || 0) + 1);
       if (i.itemType === 'life')
         updatedUi.lives = updatedUi.testMode
           ? updatedUi.lives + 1
           : Math.min(CONFIG.player.maxLives, updatedUi.lives + 1);
-      if (i.itemType === 'spread') updatedUi.spreadTime = now + 10000;
+      if (i.itemType === 'spread') updatedUi.spreadTime = now + CONFIG.timing.spread;
       if (i.itemType === 'bomb') {
         updatedEnemies.forEach(e => {
           if (!isBoss(e)) e.hp = 0;
@@ -480,6 +473,7 @@ export function processPlayerDamage(
     combo: number;
   },
   now: number,
+  thermalVents: ThermalVent[] = [],
 ): DamageResult {
   const audioEvents: AudioEvent[] = [];
 
@@ -499,6 +493,7 @@ export function processPlayerDamage(
   let hit = false;
   if (enemies.some(e => collision.playerEnemy(player, e))) hit = true;
   if (enemyBullets.some(b => collision.playerEnemyBullet(player, b))) hit = true;
+  if (thermalVents.some(v => collision.playerThermalVent(player, v))) hit = true;
 
   if (!hit) {
     return {
@@ -881,19 +876,20 @@ export function updateFrame(
     audioEvents.push(...grazeResult.audioEvents);
   }
 
-  // 衝突判定: プレイヤー → 敵/敵弾（サブ関数利用）
+  // 衝突判定: プレイヤー → 敵/敵弾/熱水柱（サブ関数利用）
   const damageResult = processPlayerDamage(gd.player, gd.enemies, gd.enemyBullets, {
     invincible: gd.invincible,
     invincibleEndTime: gd.invincibleEndTime,
     shieldEndTime: currentUi.shieldEndTime || 0,
     lives: currentUi.lives,
     combo: gd.combo,
-  }, now);
+  }, now, gd.thermalVents);
   audioEvents.push(...damageResult.audioEvents);
   if (damageResult.hit) {
     gd.combo = 0;
     currentUi = { ...currentUi, combo: 0, multiplier: 1.0 };
     currentUi.lives -= damageResult.livesLost;
+    gd.livesLost += damageResult.livesLost;
     if (damageResult.event === 'gameover') {
       event = 'gameover';
       if (currentUi.score > currentUi.highScore) {
@@ -938,6 +934,7 @@ export function updateFrame(
     gd.pressureBounds = { left: 0, right: CONFIG.canvas.width };
     // ステージ開始スコアを記録（次ステージのボス判定用）
     gd.stageStartScore = currentUi.score;
+    audioEvents.push({ name: 'stageClear' });
     event = 'stageCleared';
   } else if (stageResult.event === 'ending') {
     event = 'ending';

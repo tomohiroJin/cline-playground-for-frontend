@@ -99,10 +99,12 @@ function handleGameEnd(
   audioRef: ReturnType<typeof createAudioSystem>,
   setNewAchievements: React.Dispatch<React.SetStateAction<Achievement[]>>
 ) {
-  // テストモードでなければスコアを保存
-  if (!isTestMode) {
-    saveScore(GAME_KEY, resultUiState.score);
+  // テストモードではスコアも実績も残さない
+  if (isTestMode) {
+    setNewAchievements([]);
+    return;
   }
+  saveScore(GAME_KEY, resultUiState.score);
 
   // 実績チェック
   const playTime = Date.now() - (gameData.gameStartTime || Date.now());
@@ -111,7 +113,7 @@ function handleGameEnd(
     score: resultUiState.score,
     maxCombo: gameData.maxCombo,
     grazeCount: gameData.grazeCount,
-    livesLost: DIFFICULTY_CONFIG[resultUiState.difficulty].initialLives - resultUiState.lives,
+    livesLost: gameData.livesLost,
     playTime,
     difficulty: resultUiState.difficulty,
     weaponType: resultUiState.weaponType,
@@ -256,18 +258,19 @@ export function useDeepSeaGame() {
   // キーボード入力
   const handleInput = useCallback(
     (e: KeyboardEvent) => {
-      const k = e.key;
+      // Caps Lock や Shift で大文字になっても同じキーとして扱う
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const isDown = e.type === 'keydown';
       if ((GAME_CONTROL_KEYS as readonly string[]).includes(k)) {
         if (e.preventDefault) e.preventDefault();
         gameData.current.keys[k] = isDown;
 
         // ショット発射（z キー）
-        if (isDown && (k === 'z' || k === 'Z') && gameState === 'playing') {
+        if (isDown && k === 'z' && gameState === 'playing') {
           fireShot(gameData.current, uiState.weaponType, uiState.power, uiState.spreadTime, audio.current);
         }
         // チャージ操作（x キー）
-        if ((k === 'x' || k === 'X') && gameState === 'playing') {
+        if (k === 'x' && gameState === 'playing') {
           if (isDown && !gameData.current.charging) {
             gameData.current.charging = true;
             gameData.current.chargeStartTime = Date.now();
