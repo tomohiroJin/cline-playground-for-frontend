@@ -68,6 +68,23 @@ describe('FreeBattleCharacterSelect', () => {
     expect(onConfirm).toHaveBeenCalledWith(mockCharacters[3]);
   });
 
+  it('選んだ相手の打ち返しの癖と反応の速さが分かる', () => {
+    render(
+      <FreeBattleCharacterSelect
+        characters={mockCharacters}
+        unlockedIds={['rookie', 'regular', 'ace', 'hiro']}
+        difficulty="easy"
+        onConfirm={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+    expect(screen.getByText(/ソウタ: 素直に打ち返す・反応が遅い/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('ヒロ'));
+    expect(screen.getByText('ヒロ: ゴールへ直球で返す・反応が速い')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('レン'));
+    expect(screen.getByText('レン: 壁に当てて返す・反応が速い')).toBeInTheDocument();
+  });
+
   it('戻るボタンで onBack が呼ばれる', () => {
     const onBack = jest.fn();
     render(

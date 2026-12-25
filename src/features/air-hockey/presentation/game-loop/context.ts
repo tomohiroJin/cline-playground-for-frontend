@@ -9,12 +9,22 @@ import {
   DEFAULT_PLAYER_MALLET_COLOR,
   type GameConstants,
 } from '../../domain/constants';
-import type { HitStopState, SoundSystem } from '../../domain/types';
+import type { ShotStyle } from '../../domain/physics';
+import {
+  AI_BEHAVIOR_PRESETS,
+  buildAllyAiConfig,
+  buildFreeBattleAiConfig,
+  type AiBehaviorConfig,
+} from '../../domain/story-balance';
+import type { EffectTarget, HitStopState, SoundSystem } from '../../domain/types';
 import type { MatchItem } from '../../domain/unlock';
 import type { GameLoopCallbacks, GameLoopConfig, GameLoopRefs } from './types';
 
 /** ゴール直後のスローモーションの長さ（ゴール演出の時間の中で、最初に挟む） */
 const GOAL_SLOW_MOTION_MS = 400;
+
+/** CPU が動かすマレットの AI 設定（人が動かすマレットには無い） */
+type AiConfigs = Partial<Record<EffectTarget, AiBehaviorConfig>>;
 
 export type GameLoopContext = {
   readonly config: GameLoopConfig;
@@ -26,6 +36,9 @@ export type GameLoopContext = {
   readonly itemPool: readonly MatchItem[];
   readonly is2PMode: boolean;
   readonly is2v2Mode: boolean;
+  readonly aiConfigs: AiConfigs;
+  /** CPU が動かすマレットの打ち方の癖 */
+  readonly shotStyles: Partial<Record<EffectTarget, ShotStyle>>;
   readonly playerColor: string;
   readonly cpuColor: string;
   readonly goalSlowMotionMs: number;
@@ -48,6 +61,27 @@ export type GameLoopContext = {
 
 export type GameLoopContextParams = Pick<GameLoopContext, 'config' | 'refs' | 'callbacks' | 'showHelp' | 'puckStuckCounters'>;
 
+const createAiConfigs = (config: GameLoopConfig): AiConfigs => {
+  const { gameMode, difficulty, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id } = config;
+  if (gameMode === '2p-local') return {};
+  if (gameMode !== '2v2-local') return { cpu: config.aiConfig ?? AI_BEHAVIOR_PRESETS[difficulty] };
+
+  const cpu = config.aiConfig
+    ?? (enemyCharacter1Id ? buildFreeBattleAiConfig(difficulty, enemyCharacter1Id) : AI_BEHAVIOR_PRESETS[difficulty]);
+  return {
+    cpu: config.enemy1ControlType === 'human' ? undefined : cpu,
+    ally: config.allyControlType === 'human'
+      ? undefined
+      : allyCharacterId ? buildAllyAiConfig(difficulty, allyCharacterId) : cpu,
+    enemy: config.enemy2ControlType === 'human'
+      ? undefined
+      : enemyCharacter2Id ? buildFreeBattleAiConfig(difficulty, enemyCharacter2Id) : cpu,
+  };
+};
+
+const toShotStyle = (config: AiBehaviorConfig | undefined, forwardY: 1 | -1): ShotStyle | undefined =>
+  config?.playStyle && { bias: config.playStyle.deflectionBias, forwardY };
+
 export const createGameLoopContext = (params: GameLoopContextParams): GameLoopContext => {
   const { config, refs } = params;
   const consts = config.constants ?? CONSTANTS;
@@ -55,6 +89,7 @@ export const createGameLoopContext = (params: GameLoopContextParams): GameLoopCo
   const particleScale = is2v2Mode ? 0.5 : 1;
   const particleLimit = is2v2Mode ? 80 : 160;
   const { goalSize } = config.field;
+  const aiConfigs = createAiConfigs(config);
   const goalSizeOf = (side: 'player' | 'cpu') => getGoalSize(goalSize, side, refs.scoreRef.current, consts);
 
   return {
@@ -64,6 +99,12 @@ export const createGameLoopContext = (params: GameLoopContextParams): GameLoopCo
     itemPool: config.itemPool ?? ITEMS,
     is2PMode: config.gameMode === '2p-local',
     is2v2Mode,
+    aiConfigs,
+    shotStyles: {
+      cpu: toShotStyle(aiConfigs.cpu, 1),
+      enemy: toShotStyle(aiConfigs.enemy, 1),
+      ally: toShotStyle(aiConfigs.ally, -1),
+    },
     playerColor: config.playerMalletColor ?? DEFAULT_PLAYER_MALLET_COLOR,
     cpuColor: config.cpuMalletColor ?? DEFAULT_CPU_MALLET_COLOR,
     goalSlowMotionMs: config.reducedMotion ? 0 : GOAL_SLOW_MOTION_MS,

@@ -5,12 +5,7 @@ import { cpuAi } from '../../domain/ai';
 import { getPlayerZone } from '../../domain/constants';
 import { resolveMalletMalletOverlaps } from '../../domain/entities';
 import { getAllMallets, updateExtraMalletAI, type MalletEntry } from '../../domain/pair-match-logic';
-import {
-  AI_BEHAVIOR_PRESETS,
-  buildAllyAiConfig,
-  buildFreeBattleAiConfig,
-  type AiBehaviorConfig,
-} from '../../domain/story-balance';
+import type { AiBehaviorConfig } from '../../domain/story-balance';
 import type { GameState, PlayerSlot } from '../../domain/types';
 import { GAMEPAD_INDEX } from '../../infrastructure/device/gamepad';
 import type { GameLoopContext } from './context';
@@ -34,6 +29,7 @@ const moveCpu = (loop: GameLoopContext, game: GameState, aiConfig: AiBehaviorCon
   game.cpuTarget = update.cpuTarget;
   game.cpuTargetTime = update.cpuTargetTime;
   game.cpuStuckTimer = update.cpuStuckTimer;
+  game.cpuSeenHeading = update.cpuSeenHeading;
 };
 
 /** 味方（P2）を AI で動かす（座標を反転して、下半分に合わせる） */
@@ -42,7 +38,10 @@ const moveAlly = (loop: GameLoopContext, game: GameState, config: AiBehaviorConf
   const result = updateExtraMalletAI(
     game,
     game.ally,
-    { target: game.allyTarget ?? null, targetTime: game.allyTargetTime ?? 0, stuckTimer: game.allyStuckTimer ?? 0 },
+    {
+      target: game.allyTarget ?? null, targetTime: game.allyTargetTime ?? 0,
+      stuckTimer: game.allyStuckTimer ?? 0, seenHeading: game.allySeenHeading,
+    },
     {
       updateFn: cpuAi.updateWithBehavior.bind(cpuAi, Math.random),
       config, now, consts: loop.consts, scoreDiff: getCpuDeficit(loop), team: 'player',
@@ -53,6 +52,7 @@ const moveAlly = (loop: GameLoopContext, game: GameState, config: AiBehaviorConf
   game.allyTarget = result.aiState.target;
   game.allyTargetTime = result.aiState.targetTime;
   game.allyStuckTimer = result.aiState.stuckTimer;
+  game.allySeenHeading = result.aiState.seenHeading;
 };
 
 /** 敵の2人目（P4）を AI で動かす */
@@ -61,7 +61,10 @@ const moveEnemy = (loop: GameLoopContext, game: GameState, config: AiBehaviorCon
   const result = updateExtraMalletAI(
     game,
     game.enemy,
-    { target: game.enemyTarget ?? null, targetTime: game.enemyTargetTime ?? 0, stuckTimer: game.enemyStuckTimer ?? 0 },
+    {
+      target: game.enemyTarget ?? null, targetTime: game.enemyTargetTime ?? 0,
+      stuckTimer: game.enemyStuckTimer ?? 0, seenHeading: game.enemySeenHeading,
+    },
     {
       updateFn: cpuAi.updateWithBehavior.bind(cpuAi, Math.random),
       config, now, consts: loop.consts, scoreDiff: getCpuDeficit(loop), team: 'cpu',
@@ -72,32 +75,26 @@ const moveEnemy = (loop: GameLoopContext, game: GameState, config: AiBehaviorCon
   game.enemyTarget = result.aiState.target;
   game.enemyTargetTime = result.aiState.targetTime;
   game.enemyStuckTimer = result.aiState.stuckTimer;
+  game.enemySeenHeading = result.aiState.seenHeading;
 };
 
 const movePairMatch = (loop: GameLoopContext, game: GameState, now: number): void => {
-  const { config, consts } = loop;
-  const { difficulty, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id } = config;
+  const { config, consts, aiConfigs } = loop;
   const isAllyHuman = config.allyControlType === 'human';
 
   applyMultiTouch(loop, game, isAllyHuman ? game.ally : undefined);
   if (isAllyHuman && game.ally) applyAllyKeys(loop, game.ally);
 
-  const cpuConfig = config.aiConfig
-    ?? (enemyCharacter1Id ? buildFreeBattleAiConfig(difficulty, enemyCharacter1Id) : AI_BEHAVIOR_PRESETS[difficulty]);
-  if (config.enemy1ControlType === 'human') {
+  if (aiConfigs.cpu) {
+    moveCpu(loop, game, aiConfigs.cpu, now);
+  } else {
     applyGamepad(game.cpu, GAMEPAD_INDEX.P3, 'player3', consts);
-  } else {
-    moveCpu(loop, game, cpuConfig, now);
   }
-
-  if (!isAllyHuman) {
-    moveAlly(loop, game, allyCharacterId ? buildAllyAiConfig(difficulty, allyCharacterId) : cpuConfig, now);
-  }
-
-  if (game.enemy && config.enemy2ControlType === 'human') {
+  if (aiConfigs.ally) moveAlly(loop, game, aiConfigs.ally, now);
+  if (aiConfigs.enemy) {
+    moveEnemy(loop, game, aiConfigs.enemy, now);
+  } else if (game.enemy) {
     applyGamepad(game.enemy, GAMEPAD_INDEX.P4, 'player4', consts);
-  } else {
-    moveEnemy(loop, game, enemyCharacter2Id ? buildFreeBattleAiConfig(difficulty, enemyCharacter2Id) : cpuConfig, now);
   }
 
   // マレット同士の重なりを解消し、それぞれの動ける範囲へ戻す
@@ -113,7 +110,7 @@ export const moveOpponents = (loop: GameLoopContext, game: GameState, now: numbe
   } else if (loop.is2PMode) {
     applyMultiTouch(loop, game, game.cpu);
     applyOpponentKeys(loop, game);
-  } else {
-    moveCpu(loop, game, loop.config.aiConfig ?? AI_BEHAVIOR_PRESETS[loop.config.difficulty], now);
+  } else if (loop.aiConfigs.cpu) {
+    moveCpu(loop, game, loop.aiConfigs.cpu, now);
   }
 };

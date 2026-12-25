@@ -101,6 +101,9 @@ export type FieldConfig = {
   readonly obstacleRespawnMs?: number;
 };
 
+/** CPU が見たパックの動く向き（縦横それぞれの符号） */
+export type PuckHeading = { x: number; y: number };
+
 export type GameState = {
   player: Mallet;
   cpu: Mallet;
@@ -115,13 +118,17 @@ export type GameState = {
   cpuTarget: Vector | null;
   cpuTargetTime: number;
   cpuStuckTimer: number;
+  /** 最後に目標を決めたときの、パックの向き（向きが変わると、反応するまで前の目標のまま動く） */
+  cpuSeenHeading?: PuckHeading;
   // 2v2 モード用の追加 AI 状態
   allyTarget?: Vector | null;
   allyTargetTime?: number;
   allyStuckTimer?: number;
+  allySeenHeading?: PuckHeading;
   enemyTarget?: Vector | null;
   enemyTargetTime?: number;
   enemyStuckTimer?: number;
+  enemySeenHeading?: PuckHeading;
   fever: FeverState;
   particles: Particle[];
   obstacleStates: ObstacleState[]; // 障害物の破壊状態

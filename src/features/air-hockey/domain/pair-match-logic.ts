@@ -2,7 +2,7 @@
  * 2v2 ペアマッチのゲームロジックヘルパー
  * processCollisions や resolveMalletPuckOverlap で使用するマレット配列構築など
  */
-import type { GameState, Mallet, Vector, EffectTarget, Puck } from './types';
+import type { GameState, Mallet, Vector, EffectTarget, Puck, PuckHeading } from './types';
 import type { CpuUpdateResult } from './ai';
 import type { AiBehaviorConfig } from './story-balance';
 import type { TeamRole } from './character-ai-profiles';
@@ -43,6 +43,8 @@ export type ExtraMalletAiState = {
   target: Vector | null;
   targetTime: number;
   stuckTimer: number;
+  /** 最後に見たパックの向き（味方は、上下を反転した座標での向き） */
+  seenHeading?: PuckHeading;
 };
 
 /**
@@ -147,6 +149,7 @@ export function updateExtraMalletAI(
     cpuTarget: effectiveTarget,
     cpuTargetTime: aiState.targetTime,
     cpuStuckTimer: aiState.stuckTimer,
+    cpuSeenHeading: aiState.seenHeading,
   };
   const result = updateFn(tempGame, effectiveConfig, now, consts, scoreDiff);
   if (!result) return undefined;
@@ -171,6 +174,7 @@ export function updateExtraMalletAI(
       target: finalTarget,
       targetTime: result.cpuTargetTime,
       stuckTimer: result.cpuStuckTimer,
+      seenHeading: result.cpuSeenHeading,
     },
   };
 }

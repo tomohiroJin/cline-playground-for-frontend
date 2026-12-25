@@ -23,9 +23,9 @@ export type AiPlayStyle = {
   adaptability: number;
   /** 守備パターン: パック相手陣地時のポジション制御 */
   defenseStyle: DefenseStyle;
-  /** 打ち返し角度バイアス（-1.0 ストレート 〜 1.0 バウンス） */
+  /** 打ち返し角度バイアス（-1.0 ゴールへ直球 〜 1.0 壁に当てる。1.0 で30°傾く） */
   deflectionBias: number;
-  /** パック方向転換後のターゲット再計算遅延（ms） */
+  /** パックの向きが変わってから、目標を変えるまでの遅れ（ms） */
   reactionDelay: number;
   /** 2v2 でのチーム内役割 */
   teamRole: TeamRole;
@@ -110,4 +110,21 @@ export const CHARACTER_AI_PROFILES: Record<string, AiPlayStyle> = {
  */
 export const getCharacterAiProfile = (characterId: string): AiPlayStyle => {
   return CHARACTER_AI_PROFILES[characterId] ?? DEFAULT_PLAY_STYLE;
+};
+
+/** 打ち返しの癖が、画面で説明するほどはっきりしているとみなす強さ */
+const CLEAR_BIAS = 0.3;
+/** 反応が速い・遅いとみなす遅れ（ms） */
+const QUICK_REACTION = 50;
+const SLOW_REACTION = 150;
+
+/** 相手の癖を、対戦前に見せる短い文にする */
+export const describePlayStyle = ({ deflectionBias, reactionDelay }: AiPlayStyle): string => {
+  const shot = deflectionBias >= CLEAR_BIAS
+    ? '壁に当てて返す'
+    : deflectionBias <= -CLEAR_BIAS ? 'ゴールへ直球で返す' : '素直に打ち返す';
+  const reaction = reactionDelay <= QUICK_REACTION
+    ? '反応が速い'
+    : reactionDelay >= SLOW_REACTION ? '反応が遅い（壁打ちに弱い）' : '反応はふつう';
+  return `${shot}・${reaction}`;
 };
