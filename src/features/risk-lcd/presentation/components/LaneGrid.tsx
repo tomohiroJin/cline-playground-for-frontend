@@ -78,8 +78,8 @@ const LaneGrid: React.FC<Props> = ({
             </LaneHeader>
             <SegsCol>
               {Array.from({ length: ROWS }, (_, r) => {
-                // ゴーストドット表示: ゴーストレーンの指定行に ◇ を表示
-                const isGhostSeg = ghostLane !== undefined && lane === ghostLane && r === GHOST_ROW;
+                // ゴーストドット表示: ゴーストレーンの指定行に ◇ を表示。予告が来たら予告を優先する
+                const isGhostSeg = ghostLane !== undefined && lane === ghostLane && r === GHOST_ROW && !segments[lane]?.[r];
                 const state = isGhostSeg ? 'ghostPlayer' : (segments[lane]?.[r] ?? undefined);
                 const text = isGhostSeg ? '◇' : (segTexts[lane]?.[r] ?? '╳');
 

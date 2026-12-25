@@ -159,10 +159,11 @@ export function useRunningPhase(
       // ゴースト記録
       g.ghostLog.push(g.lane);
 
-      // ゴースト再生：デイリーモードのみ位置を更新
-      if (ghostPlayerRef.current && g.dailyMode) {
-        const ghostLane = ghostPlayerRef.current.getPosition(g.total);
-        ctx.patch({ ghostLane });
+      // ゴースト再生：いま終わったサイクルでの位置を出す。先の位置を出すと、避ける先の答えになってしまう
+      const ghost = ghostPlayerRef.current;
+      if (ghost && g.dailyMode) {
+        const tick = g.total - 1;
+        patch({ ghostLane: tick < ghost.length ? ghost.getPosition(tick) : undefined });
       }
 
       // 1. ドメインロジック（純粋関数呼び出し）
@@ -313,7 +314,6 @@ export function useRunningPhase(
     rngRef.current = rng;
     g.phase = 'announce';
     g.cycle = 0;
-    if (g.stage === 0) g.shields = g.st.sh;
     refillStageShields(g);
     g.frozen = 0;
     g.comboCount = 0;
@@ -375,7 +375,6 @@ export function useRunningPhase(
       );
       if (av.length > 0) g.st.sf.push(rng.pick(av));
     }
-    if (store.hasUnlock('start_shield')) g.st.sh++;
     gRef.current = g;
     g.curBf0 = rng.shuffle(g.st.bfSet);
     syncGame();
