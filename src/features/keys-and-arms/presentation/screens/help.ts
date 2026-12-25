@@ -124,7 +124,7 @@ export function createHelpScreen(ctx: EngineContext) {
     $.globalAlpha = .5;
     txtC('RETURN TO SAFE ZONE FOR GEMS', W / 2, sy + 148, 6);
     txtC('PRAIRIE KILLS ADD SHIELDS', W / 2, sy + 164, 6);
-    txtC('COUNTER APPROACHING ARMS!', W / 2, sy + 180, 6);
+    txtC('CLEAR A LOOP WITH NO DAMAGE: +10000 x LOOP', W / 2, sy + 180, 6);
     $.globalAlpha = 1;
 
     // スプライト装飾

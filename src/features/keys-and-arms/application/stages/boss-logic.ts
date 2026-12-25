@@ -9,6 +9,7 @@ import {
 import { assert } from '../../domain/assert';
 
 import { createInputHelpers } from '../input';
+import { startNextLoop } from '../next-loop';
 import { difficulty } from '../../domain/difficulty';
 
 import type { StageLogicContext } from '../stage-logic-context';
@@ -19,11 +20,11 @@ import type { StageLogicContext } from '../stage-logic-context';
  * @returns bosInit, bosUpdate 関数
  */
 export function createBossLogic(ctx: StageLogicContext) {
-  const { game, audio, particles, hud, nav } = ctx;
+  const { game, audio, particles, hud } = ctx;
   const { sfx } = audio;
   const { rng, rngInt, shuffle } = ctx.rand;
   const { particleSystem, popups } = particles;
-  const { twoBeatDuration, doHurt, transTo } = hud;
+  const { twoBeatDuration, doHurt, addScore, record } = hud;
 
   // --- 入力ヘルパー ---
   const { justPressed, jAct } = createInputHelpers(game.jp);
@@ -100,7 +101,7 @@ export function createBossLogic(ctx: StageLogicContext) {
       if (boss.wonT === BOSS_VICTORY_TIMER) {
         if (difficulty.isTrueEnding(game.loop)) { game.state = 'trueEnd'; game.teT = 0; game.tick = 0; }
         else if (game.loop === 1) { game.state = 'ending1'; game.e1T = 0; game.tick = 0; }
-        else { game.loop++; game.noDmg = true; if (game.hp < game.maxHp) game.hp++; transTo('LOOP ' + game.loop, nav.cave, 'HARDER!'); }
+        else startNextLoop(ctx);
       }
       return;
     }
@@ -126,15 +127,19 @@ export function createBossLogic(ctx: StageLogicContext) {
       const pi = boss.pos - 1; const pp = PED_POS[pi];
       if (boss.hasGem && boss.peds[pi] === 0) {
         boss.peds[pi] = 1; boss.hasGem = false; boss.placeAnim = [pi, 8];
-        game.score += 500 * game.loop; addPopup(pp.x, pp.y - 20, '+' + 500 * game.loop);
+        addScore(500 * game.loop); addPopup(pp.x, pp.y - 20, '+' + 500 * game.loop);
         sfx.gem();
         if (boss.peds.every(p => p > 0)) {
-          boss.won = true; boss.wonT = 0; sfx.clear(); sfx.bossDie(); game.score += 5000 * game.loop;
-          if (game.noDmg) game.score += 10000 * game.loop;
+          boss.won = true; boss.wonT = 0; sfx.clear(); sfx.bossDie(); addScore(5000 * game.loop);
+          if (game.noDmg) addScore(10000 * game.loop);
+          record({
+            trueEnd: difficulty.isTrueEnding(game.loop),
+            noDamageLoops: game.records.noDamageLoops + (game.noDmg ? 1 : 0),
+          });
         }
       } else if (boss.peds[pi] === 1 && boss.shields > 0) {
         boss.peds[pi] = 2; boss.shields--; boss.shieldAnim = [pi, 8];
-        game.score += 200 * game.loop; addPopup(pp.x, pp.y - 20, 'SHIELD');
+        addScore(200 * game.loop); addPopup(pp.x, pp.y - 20, 'SHIELD');
         sfx.guard();
       }
     }
@@ -143,7 +148,7 @@ export function createBossLogic(ctx: StageLogicContext) {
       const pi = boss.pos - 1; const pp = PED_POS[pi];
       if (boss.peds[pi] === 1 && boss.shields > 0) {
         boss.peds[pi] = 2; boss.shields--; boss.shieldAnim = [pi, 8];
-        game.score += 200 * game.loop; addPopup(pp.x, pp.y - 20, 'SHIELD');
+        addScore(200 * game.loop); addPopup(pp.x, pp.y - 20, 'SHIELD');
         sfx.guard();
       }
     }
@@ -156,14 +161,14 @@ export function createBossLogic(ctx: StageLogicContext) {
         boss.armRestT[pi] = Math.max(2, boss.armBaseRest + 2);
         boss.armDir[pi] = 1; boss.counterCD = twoBeatDuration();
         boss.counterFlash = [pi, 8];
-        game.score += 300 * game.loop; addPopup(PED_POS[pi].x, PED_POS[pi].y - 20, 'COUNTER!');
+        addScore(300 * game.loop); addPopup(PED_POS[pi].x, PED_POS[pi].y - 20, 'COUNTER!');
         sfx.kill(); game.hitStop = 3;
         particleSystem.spawn(boss.particles, { x: PED_POS[pi].x, y: PED_POS[pi].y - 4, ...PARTICLE_COUNTER });
         boss.bossPulse = 5;
       }
     }
 
-    if (!nb) return;
+    if (!nb || boss.won) return; // クリアと同じ拍に腕が届いても、傷つけない
     // --- ビートティック ---
     // レイジウェーブ: 怒りレベル >= 3 の時、複数の腕が同時に攻撃
     if (boss.bossAnger >= 3 && boss.rageWave <= 0 && rng() < .08 * boss.bossAnger) {

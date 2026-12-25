@@ -19,6 +19,7 @@ src/features/keys-and-arms/
     math.ts                   #   乱数・範囲の計算
     assert.ts                 #   デバッグ用アサーション
     game-state.ts             #   ゲーム全体の初期状態
+    records.ts                #   遊んだ記録の型と、良くなった項目の取り込み
     initial-*-state.ts        #   ステージごとの初期状態（cave / prairie / boss）
     transition.ts             #   画面切替の状態前進
     boss-helpers.ts           #   ボスステージのプレイヤー座標
@@ -27,13 +28,14 @@ src/features/keys-and-arms/
     game-tick.ts              #   1ティックの更新（画面ごとの状態マシン）
     game-flow.ts              #   ビート進行・ダメージ・画面切替の開始
     start-game.ts             #   ゲーム開始（GOD MODE の判定を含む）
+    next-loop.ts              #   次の周へ進む
     input.ts                  #   キー入力の状態とアクションキーの定義
     stage-tips.ts             #   初めてのステージの前に出す要点
     stage-logic-context.ts    #   ステージのルールが受け取る依存
     stages/*-logic.ts         #   各ステージの初期化と更新（cave / prairie / boss）
   infrastructure/
     audio.ts                  #   効果音・BGM（Web Audio API）
-    storage-repository.ts     #   ハイスコアの保存（localStorage）
+    storage-repository.ts     #   ハイスコアと遊んだ記録の保存（localStorage）
   presentation/
     KeysAndArmsPage.tsx       # ページ
     KeysAndArmsGame.tsx       # React ラッパー（Canvas + 仮想パッド）
@@ -55,6 +57,8 @@ src/features/keys-and-arms/
 - 依存は `EngineContext` にまとめて渡す。ステージのルールには描画を含まない `StageLogicContext` だけを渡す
 - 更新は 30 ティック/秒、描画は `requestAnimationFrame` ごと。画面切替の残り時間・スコアの表示・パーティクル・エンディングの時間は描画側で進む
 - localStorage キー `kaG` でハイスコア保存（元実装と同一）
+- localStorage キー `kaG-records` で遊んだ記録を保存（最高到達周・真エンド到達・ノーダメージでクリアした周の数・最大コンボ）。
+  良くなった時点で書き込む。GOD MODE での記録も、ハイスコアと同じく残る
 - フォント `Press Start 2P` は `manifest.ts` の `font` で指定し、ゲームのページを開いたときに読み込む
 
 ## 操作方法
@@ -78,6 +82,12 @@ src/features/keys-and-arms/
 - コンボ4で、次の攻撃が3レーンすべてに届く（スウィープ）。空振りするとコンボは切れる
 - ガードは1ステージ3回まで。補充はない
 - 5体倒すごとにシールドを1つ得て（最大4つ）、城へ持ち越す
+
+### 記録とスコアの表示
+
+- タイトルに、ハイスコアと遊んだ記録を出す
+- 画面上部の `NO DAMAGE` は、その周で一度も傷ついていない間だけ点灯する。点灯したまま城をクリアすると 10000×周 の加点
+- ゲームオーバー画面に、ステージ別の得点の内訳を出す
 
 ### 案内の出し方
 

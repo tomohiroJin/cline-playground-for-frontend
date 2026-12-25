@@ -23,7 +23,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
   const { sfx } = audio;
   const { rng, rngInt } = ctx.rand;
   const { particleSystem, popups } = particles;
-  const { beatLength, twoBeatDuration, doHurt, transTo } = hud;
+  const { beatLength, twoBeatDuration, doHurt, transTo, addScore, record } = hud;
 
   // --- 入力ヘルパー ---
   const { justPressed } = createInputHelpers(game.jp);
@@ -58,6 +58,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
   function grsComboHit(prairie: PrairieState) {
     prairie.kills++; prairie.combo++; prairie.comboT = beatLength() * 5;
     if (prairie.combo > prairie.maxCombo) prairie.maxCombo = prairie.combo;
+    record({ maxCombo: prairie.combo });
   }
 
   /** 敵ファクトリ — difficulty.ts から構成 */
@@ -123,7 +124,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
               const e = prairie.ens[i];
               if (!e.dead && e.step === 0) {
                 e.dead = true; grsComboHit(prairie);
-                const pts = (200 + prairie.combo * 60) * game.loop; game.score += pts; hit = true;
+                const pts = (200 + prairie.combo * 60) * game.loop; addScore(pts); hit = true;
                 addPopup(GRS_EX[0] + 75, GRS_LY[e.lane] + 4, 'SWEEP +' + pts);
                 grsDeathParticles(e.lane, 10, 2);
                 prairie.slash.push({ lane: e.lane, life: 6, hit: true });
@@ -139,7 +140,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
               if (!e.dead && e.lane === l && e.step === 0) {
                 e.dead = true; grsComboHit(prairie);
                 if (prairie.combo > 1) sfx.combo(Math.min(prairie.combo, 8));
-                const pts = (100 + prairie.combo * 40) * game.loop; game.score += pts; hit = true;
+                const pts = (100 + prairie.combo * 40) * game.loop; addScore(pts); hit = true;
                 addPopup(GRS_EX[0] + 75, GRS_LY[l] + 4, prairie.combo > 2 ? pts + ' x' + prairie.combo : '+' + pts);
                 grsDeathParticles(l, 8, 1.5);
                 break;
@@ -161,7 +162,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
       for (let i = 0; i < prairie.ens.length; i++) {
         const e = prairie.ens[i];
         if (!e.dead && e.step === 0) {
-          e.dead = true; prairie.kills++; game.score += 50 * game.loop;
+          e.dead = true; prairie.kills++; addScore(50 * game.loop);
           addPopup(GRS_EX[0] + 75, GRS_LY[e.lane] + 4, '+' + 50 * game.loop);
           grsDeathParticles(e.lane, 4, 1);
           break;
@@ -205,7 +206,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     }
 
     prairie.ens = prairie.ens.filter(e => !e.dead);
-    if (prairie.kills >= prairie.goal && !prairie.won) { prairie.won = true; prairie.wonT = 0; sfx.clear(); game.score += 3000 * game.loop; if (game.hp < game.maxHp) game.hp++; }
+    if (prairie.kills >= prairie.goal && !prairie.won) { prairie.won = true; prairie.wonT = 0; sfx.clear(); addScore(3000 * game.loop); if (game.hp < game.maxHp) game.hp++; }
   }
 
   return { grsInit, grsUpdate };

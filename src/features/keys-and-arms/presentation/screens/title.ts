@@ -68,13 +68,21 @@ export function createTitleScreen(ctx: EngineContext) {
     $.globalAlpha = .7; txtC('CAVE \u2192 PRAIRIE \u2192 CASTLE', W / 2, 236, 6);
     txtC('CLEAR 3 LOOPS!', W / 2, 250, 6); $.globalAlpha = 1;
     $.globalAlpha = .5;
-    txt('CAVE:  \u2190\u2192\u2191\u2193 HOLD/MASH ' + ACTION_LABEL, 80, 268, 5);
-    txt('FIELD: \u2191\u2192\u2193 ATK  \u2190 GRD', 80, 280, 5);
-    txt('CASTLE: \u2190\u2192 ' + ACTION_LABEL + ' \u2191:SHLD \u2193:CTR', 80, 292, 5);
+    txt('CAVE:  \u2190\u2192\u2191\u2193 HOLD/MASH ' + ACTION_LABEL, 80, 262, 5);
+    txt('FIELD: \u2191\u2192\u2193 ATK  \u2190 GRD', 80, 272, 5);
+    txt('CASTLE: \u2190\u2192 ' + ACTION_LABEL + ' \u2191:SHLD \u2193:CTR', 80, 282, 5);
     $.globalAlpha = .3;
-    txt('ESC/RST: RETURN TO TITLE', 80, 306, 5); $.globalAlpha = 1;
-    if (game.hi > 0) { $.globalAlpha = .8; txtC('HI ' + String(game.hi).padStart(7, '0'), W / 2, 312, 7); $.globalAlpha = 1; }
-    if (game.cheatBuf.endsWith('jin')) { $.globalAlpha = .4; txtC('\u2014 GOD MODE \u2014', W / 2, 326, 5); $.globalAlpha = 1; }
+    txt('ESC/RST: RETURN TO TITLE', 80, 292, 5); $.globalAlpha = 1;
+    if (game.hi > 0) { $.globalAlpha = .8; txtC('HI ' + String(game.hi).padStart(7, '0'), W / 2, 303, 7); $.globalAlpha = 1; }
+    // 遊んだ記録
+    const { bestLoop, trueEnd, noDamageLoops, maxCombo } = game.records;
+    if (game.hi > 0 || bestLoop > 0) {
+      $.globalAlpha = .7;
+      txtC(`BEST LOOP ${bestLoop || '-'}   TRUE END: ${trueEnd ? 'YES' : 'NO'}`, W / 2, 314, 6);
+      txtC(`NO DAMAGE LOOPS ${noDamageLoops}   MAX COMBO ${maxCombo}`, W / 2, 324, 6);
+      $.globalAlpha = 1;
+    }
+    if (game.cheatBuf.endsWith('jin')) { $.globalAlpha = .4; txtC('\u2014 GOD MODE \u2014', W / 2, 333, 5); $.globalAlpha = 1; }
   }
 
   return { draw: drawTitle, startGame: createStartGame(ctx) };

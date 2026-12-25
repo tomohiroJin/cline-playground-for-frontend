@@ -23,7 +23,7 @@ export function createCaveLogic(ctx: StageLogicContext) {
   const { sfx } = audio;
   const { rng, rngInt, rngSpread } = ctx.rand;
   const { particleSystem, popups } = particles;
-  const { twoBeatDuration, doHurt, transTo } = hud;
+  const { twoBeatDuration, doHurt, transTo, addScore } = hud;
 
   // --- 入力ヘルパー ---
   const { justPressed, jAct } = createInputHelpers(game.jp);
@@ -83,7 +83,7 @@ export function createCaveLogic(ctx: StageLogicContext) {
     if (cave.pos === 9 && !cave.keys[0] && !cave.carrying && !cave.trapOn && actHeld && cave.hurtCD <= 0 && cave.actAnim <= 0) {
       cave.cageHolding = true; cave.idleT = 0; cave.cageProgress += 2.5;
       if (game.tick % 3 === 0) sfx.pry();
-      if (cave.cageProgress >= cave.cageMax) { cave.keys[0] = true; cave.carrying = true; game.score += 300 * game.loop; sfx.grab(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[9].x, POS[9].y - 14, '+' + 300 * game.loop); cave.cageProgress = 0; } }
+      if (cave.cageProgress >= cave.cageMax) { cave.keys[0] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[9].x, POS[9].y - 14, '+' + 300 * game.loop); cave.cageProgress = 0; } }
     // ケージ未ホールド時の減衰 — 極めて遅く、ほぼ気付かない
     if (!cave.cageHolding && cave.cageProgress > 0) cave.cageProgress = Math.max(0, cave.cageProgress - .05);
     // トラップ放電時のケージ進捗への影響
@@ -96,13 +96,13 @@ export function createCaveLogic(ctx: StageLogicContext) {
     if (cave.pos !== 5 && cave.pryCount > 0 && game.tick % 120 === 0) cave.pryCount = Math.max(0, cave.pryCount - 1);
 
     if (jAct() && cave.hurtCD <= 0 && cave.actAnim <= 0) { cave.idleT = 0;
-      if (cave.pos === 4 && !cave.keys[1] && !cave.carrying && cave.batPhase === 0) { cave.keys[1] = true; cave.carrying = true; game.score += 300 * game.loop; sfx.grab(); cave.actAnim = 8; cave.actType = 'atk'; cave.batHitAnim = 10; cave.dir = -1; addPopup(POS[4].x, POS[4].y - 14, '+' + 300 * game.loop);
+      if (cave.pos === 4 && !cave.keys[1] && !cave.carrying && cave.batPhase === 0) { cave.keys[1] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'atk'; cave.batHitAnim = 10; cave.dir = -1; addPopup(POS[4].x, POS[4].y - 14, '+' + 300 * game.loop);
         for (let i = 0; i < 8; i++) cave.feathers.push({ x: POS[4].x, y: L1T + 10, vx: rngSpread(1.5), vy: -rng(0, 2) - 1, life: 12 }); }
       if (cave.pos === 5 && !cave.keys[2] && !cave.carrying && !cave.mimicOpen) {
         cave.pryCount++; cave.pryDecayT = 0; cave.actAnim = 3; cave.actType = 'pry'; sfx.pry(); cave.mimicShake = 3; cave.dir = 1;
-        if (cave.pryCount >= 5) { cave.keys[2] = true; cave.carrying = true; game.score += 300 * game.loop; sfx.grab(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[5].x, POS[5].y - 14, '+' + 300 * game.loop); } }
-      if (cave.pos === 10 && cave.carrying && cave.spiderY === 0) { cave.carrying = false; cave.keysPlaced++; game.score += 500 * game.loop; sfx.set(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[10].x, POS[10].y - 14, '+' + 500 * game.loop);
-        if (cave.keysPlaced >= 3) { cave.won = true; cave.wonT = 0; sfx.clear(); game.score += 2000 * game.loop; if (game.hp < game.maxHp) game.hp++; addPopup(W / 2, H / 2 - 30, '+' + 2000 * game.loop); } } }
+        if (cave.pryCount >= 5) { cave.keys[2] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[5].x, POS[5].y - 14, '+' + 300 * game.loop); } }
+      if (cave.pos === 10 && cave.carrying && cave.spiderY === 0) { cave.carrying = false; cave.keysPlaced++; addScore(500 * game.loop); sfx.set(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[10].x, POS[10].y - 14, '+' + 500 * game.loop);
+        if (cave.keysPlaced >= 3) { cave.won = true; cave.wonT = 0; sfx.clear(); addScore(2000 * game.loop); if (game.hp < game.maxHp) game.hp++; addPopup(W / 2, H / 2 - 30, '+' + 2000 * game.loop); } } }
     // 受動ダメージ
     if (cave.hurtCD <= 0 && cave.actAnim <= 0) {
       if (cave.pos === 9 && cave.trapOn && !cave.keys[0]) { cave.hurtCD = twoBeatDuration(); sfx.zap(); cave.actAnim = 8; cave.actType = 'hurt'; doHurt(); cave.idleT = 0;
