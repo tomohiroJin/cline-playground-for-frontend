@@ -7,7 +7,7 @@ import {
   nextGameStats,
 } from './answer-evaluator';
 import { INITIAL_GAME_STATS } from '../constants';
-import { GameStats } from '../types';
+import type { Difficulty, GameStats } from '../types';
 
 describe('回答処理の純粋計算ロジック', () => {
   // ── computeAnswerResult ──────────────────────
@@ -56,6 +56,16 @@ describe('回答処理の純粋計算ロジック', () => {
       ['extreme', 'refinement', 15],
     ] as const)('%s の %s で不正解なら負債 +%i', (difficulty, eventId, expected) => {
       expect(computeDebtDelta(false, eventId, difficulty)).toBe(expected);
+    });
+
+    it('同じ誤答列なら、合計は hard が normal の2倍、extreme は1ミス15以上になる', () => {
+      const misses = ['planning', 'impl1', 'test1', 'refinement', 'impl2', 'test2', 'review'];
+      const total = (difficulty: Difficulty) =>
+        misses.reduce((sum, eventId) => sum + computeDebtDelta(false, eventId, difficulty), 0);
+      expect(total('normal')).toBe(20);
+      expect(total('hard')).toBe(40);
+      // 負債の出る5工程がどれも最低値の15になる（実装は3倍でも15）
+      expect(total('extreme')).toBe(75);
     });
 
     it('extreme でも、正解や負債の出ない工程では増えない', () => {

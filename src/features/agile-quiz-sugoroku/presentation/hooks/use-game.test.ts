@@ -400,6 +400,19 @@ describe('useGame', () => {
 
   // ── 誤答自動記録 ────────────────────────────────
 
+  describe('中断と再開', () => {
+    it.each(['easy', 'hard', 'extreme'] as const)('%s で中断すると、開き直した後の再開でも同じ難易度で続く', (difficulty) => {
+      const played = renderHook(() => useGame());
+      act(() => played.result.current.init(difficulty));
+      const saved = JSON.parse(JSON.stringify(played.result.current.buildSaveState(3)));
+
+      const reopened = renderHook(() => useGame());
+      expect(reopened.result.current.difficulty).toBe('normal');
+      act(() => reopened.result.current.restoreFromSave(saved));
+      expect(reopened.result.current.difficulty).toBe(difficulty);
+    });
+  });
+
   describe('誤答自動記録 - WrongAnswerRepository との連携', () => {
     it('game フェーズで不正解のとき誤答が LocalStorage に記録される', () => {
       const { result } = renderHook(() => useGame());
