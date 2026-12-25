@@ -1,5 +1,5 @@
 import React from 'react';
-import { ControlsContainer, ControlBtn } from '../styles/game.styles';
+import { ActionButtons, ControlsContainer, ControlBtn } from '../styles/game.styles';
 
 interface ControlsProps {
   keysRef: React.RefObject<Record<string, boolean>>;
@@ -30,7 +30,7 @@ export const Controls: React.FC<ControlsProps> = ({
   stones,
   onThrowStone,
 }) => (
-  <ControlsContainer>
+  <ControlsContainer data-testid="controls">
     <ControlBtn
       $variant="dpad"
       onPointerDown={e => {
@@ -102,7 +102,7 @@ export const Controls: React.FC<ControlsProps> = ({
       ▶
     </ControlBtn>
 
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginLeft: '2rem' }}>
+    <ActionButtons>
       <ControlBtn
         $variant="shift"
         onPointerDown={e => {
@@ -176,6 +176,6 @@ export const Controls: React.FC<ControlsProps> = ({
         <div style={{ fontSize: '1.25rem' }}>🪨</div>
         <div style={{ fontSize: '0.75rem' }}>{`小石 x${stones}`}</div>
       </ControlBtn>
-    </div>
+    </ActionButtons>
   </ControlsContainer>
 );

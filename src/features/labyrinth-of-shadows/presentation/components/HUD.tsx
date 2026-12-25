@@ -14,7 +14,7 @@ interface HUDProps {
 }
 
 export const HUD: React.FC<HUDProps> = ({ h }) => (
-  <HUDContainer>
+  <HUDContainer data-testid="hud">
     <HUDGroup>
       <HUDPanel $borderColor="#b45309">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

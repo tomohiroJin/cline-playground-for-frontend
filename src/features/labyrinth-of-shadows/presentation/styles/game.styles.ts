@@ -1,5 +1,13 @@
 import styled, { keyframes, css } from 'styled-components';
 
+/** 操作ボタンが画面の左右いっぱいに広がる幅（縦持ちのスマートフォン） */
+const NARROW_SCREEN = '@media (max-width: 767px)';
+/**
+ * 高さが足りず、部品を縦に積めない画面（横持ちのスマートフォン）。
+ * 幅の条件とも同時に当てはまるため、各スタイルの最後に書いて上書きする
+ */
+const SHORT_SCREEN = '@media (max-height: 500px) and (orientation: landscape)';
+
 export const PageContainer = styled.div`
   position: fixed;
   inset: 0;
@@ -167,6 +175,13 @@ export const HUDGroup = styled.div<{ $align?: 'left' | 'right' }>`
   flex-direction: column;
   gap: 0.375rem;
   align-items: ${props => (props.$align === 'right' ? 'flex-end' : 'flex-start')};
+
+  ${SHORT_SCREEN} {
+    flex-flow: row wrap;
+    justify-content: ${props => (props.$align === 'right' ? 'flex-end' : 'flex-start')};
+    align-items: flex-start;
+    max-width: ${props => (props.$align === 'right' ? '40%' : '60%')};
+  }
 `;
 
 export const HUDPanel = styled.div<{ $borderColor?: string; $bg?: string; $animate?: boolean }>`
@@ -212,6 +227,19 @@ export const MinimapContainer = styled.div`
     bottom: 2rem;
     transform: none;
   }
+
+  /* 左下は移動ボタンが使うので、その上に置く */
+  ${NARROW_SCREEN} {
+    bottom: 10rem;
+  }
+
+  /* 左の移動ボタンと右のアクションボタンの間に置く */
+  ${SHORT_SCREEN} {
+    bottom: 0.5rem;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    transform-origin: bottom center;
+  }
 `;
 
 export const ControlsContainer = styled.div`
@@ -228,6 +256,32 @@ export const ControlsContainer = styled.div`
 
   @media (min-width: 768px) {
     bottom: 2rem;
+  }
+
+  ${NARROW_SCREEN} {
+    gap: 0.5rem;
+  }
+
+  ${SHORT_SCREEN} {
+    bottom: 0.5rem;
+    padding: 0 0.75rem;
+    gap: 0.5rem;
+    justify-content: flex-start;
+  }
+`;
+
+/** 走る・隠れる・加速・小石のボタンの並び */
+export const ActionButtons = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-left: 2rem;
+
+  ${SHORT_SCREEN} {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    align-items: end;
+    margin-left: auto;
   }
 `;
 
