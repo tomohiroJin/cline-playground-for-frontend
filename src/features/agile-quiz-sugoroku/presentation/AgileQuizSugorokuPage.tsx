@@ -93,11 +93,8 @@ const AgileQuizSugorokuPage: React.FC = () => {
     };
   }, []);
 
-  // 難易度
-  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
-
   // 難易度に応じた制限時間
-  const difficultyConfig = useMemo(() => getDifficultyConfig(difficulty), [difficulty]);
+  const difficultyConfig = useMemo(() => getDifficultyConfig(game.difficulty), [game.difficulty]);
 
   const countdown = useCountdown(difficultyConfig.timeLimit, {
     onExpire: () => game.answer(-1),
@@ -145,14 +142,11 @@ const AgileQuizSugorokuPage: React.FC = () => {
   /** ゲーム開始 */
   const handleStart = (selectedSprintCount: number, selectedDifficulty?: string) => {
     setSprintCount(selectedSprintCount);
-    if (selectedDifficulty && isDifficulty(selectedDifficulty)) {
-      setDifficulty(selectedDifficulty);
-    }
     const storyList = getStoriesForSprintCount(selectedSprintCount);
     setStories(storyList);
     audio.onInit();
     audio.onStart();
-    game.init();
+    game.init(selectedDifficulty && isDifficulty(selectedDifficulty) ? selectedDifficulty : 'normal');
     transitionToStoryOrSprint(0, storyList);
   };
 
@@ -217,7 +211,7 @@ const AgileQuizSugorokuPage: React.FC = () => {
       game.derived.correctRate,
       game.derived.stability,
       game.derived.averageSpeed,
-      difficulty,
+      game.difficulty,
     );
     // エンディングで判定済みのチームタイプを再利用
     const teamType = classifiedTeamType ?? classifyTeamType(buildClassifyStats());
@@ -366,6 +360,7 @@ const AgileQuizSugorokuPage: React.FC = () => {
   const handleChallenge = () => {
     audio.onInit();
     challenge.init();
+    challengeCountdown.start();
     game.setPhase('challenge');
   };
 
@@ -534,6 +529,7 @@ const AgileQuizSugorokuPage: React.FC = () => {
           selectedAnswer={game.selectedAnswer}
           stats={game.stats}
           timer={countdown.time}
+          timeLimit={difficultyConfig.timeLimit}
           visible={fade.visible}
           onAnswer={handleAnswer}
           onNext={handleNext}
@@ -573,6 +569,7 @@ const AgileQuizSugorokuPage: React.FC = () => {
           tagStats={resultData.tagStats}
           incorrectQuestions={resultData.incorrectQuestions}
           sprintCount={sprintCount}
+          difficulty={game.difficulty}
         />
       )}
 

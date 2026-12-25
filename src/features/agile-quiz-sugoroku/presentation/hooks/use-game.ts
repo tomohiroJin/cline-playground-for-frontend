@@ -13,6 +13,7 @@ import type {
   TagStats,
   AnswerResultWithDetail,
   SaveState,
+  Difficulty,
 } from '../../domain/types';
 import { AudioActions, createDefaultAudioActions } from '../../infrastructure/audio/audio-actions';
 import { SettingsRepository } from '../../infrastructure/storage/settings-repository';
@@ -22,6 +23,7 @@ import { setSoundEnabled } from '../../infrastructure/audio/sound';
 import { shuffle, average, percentage, clamp } from '../../../../shared/utils/math-utils';
 import { pickQuestion } from '../../domain/quiz';
 import { createEvents, createSprintSummary } from '../../domain/game';
+import { getDifficultyConfig } from '../../domain/scoring';
 import { QUESTIONS } from '../../domain/quiz/questions';
 import { gameReducer, createInitialGameState } from './use-game-reducer';
 
@@ -60,8 +62,10 @@ export interface UseGameReturn {
   usedQuestions: { [key: string]: Set<number> };
   /** 回答済みフラグ */
   answered: React.MutableRefObject<boolean>;
+  /** 難易度 */
+  difficulty: Difficulty;
   /** ゲームを初期化 */
-  init: () => void;
+  init: (difficulty?: Difficulty) => void;
   /** スプリントを開始 */
   begin: (
     sprintNumber: number,
@@ -134,8 +138,8 @@ export function useGame(audio?: AudioActions): UseGameReturn {
   const startTime = useRef(0);
 
   /** ゲームを初期化 */
-  const init = useCallback(() => {
-    dispatch({ type: 'INIT' });
+  const init = useCallback((difficulty?: Difficulty) => {
+    dispatch({ type: 'INIT', difficulty });
   }, []);
 
   /** フェーズを設定 */
@@ -155,7 +159,12 @@ export function useGame(audio?: AudioActions): UseGameReturn {
       currentStats: GameStats,
       currentUsed: { [key: string]: Set<number> },
     ) => {
-      const newEvents = createEvents(sprintNumber, currentStats.debt);
+      const newEvents = createEvents(
+        sprintNumber,
+        currentStats.debt,
+        Math.random,
+        getDifficultyConfig(state.difficulty).emergencyRateBonus,
+      );
       const questionPayload = prepareQuestion(newEvents, 0, currentUsed);
 
       dispatch({
@@ -167,7 +176,7 @@ export function useGame(audio?: AudioActions): UseGameReturn {
       answered.current = false;
       startTime.current = Date.now();
     },
-    [],
+    [state.difficulty],
   );
 
   /** 回答を処理 */
@@ -253,6 +262,7 @@ export function useGame(audio?: AudioActions): UseGameReturn {
       usedQuestions: restoredUsed,
       tagStats: saveState.tagStats,
       incorrectQuestions: saveState.incorrectQuestions,
+      difficulty: saveState.difficulty,
     });
   }, []);
 
@@ -274,9 +284,10 @@ export function useGame(audio?: AudioActions): UseGameReturn {
         usedQuestions: serializedUsed,
         tagStats: state.tagStats,
         incorrectQuestions: state.incorrectQuestions,
+        difficulty: state.difficulty,
       };
     },
-    [state.sprint, state.stats, state.log, state.usedQuestions, state.tagStats, state.incorrectQuestions],
+    [state.sprint, state.stats, state.log, state.usedQuestions, state.tagStats, state.incorrectQuestions, state.difficulty],
   );
 
   /** 派生統計 */
@@ -292,6 +303,7 @@ export function useGame(audio?: AudioActions): UseGameReturn {
   return {
     phase: state.phase,
     setPhase,
+    difficulty: state.difficulty,
     sprint: state.sprint,
     setSprint,
     eventIndex: state.eventIndex,

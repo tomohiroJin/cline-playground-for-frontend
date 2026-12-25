@@ -44,6 +44,26 @@ describe('回答処理の純粋計算ロジック', () => {
 
   // ── computeDebtDelta ─────────────────────────
 
+  describe('computeDebtDelta - 難易度による負債の増え方', () => {
+    it.each([
+      ['easy', 'impl1', 3],
+      ['easy', 'test1', 2],
+      ['normal', 'impl1', 5],
+      ['hard', 'impl1', 10],
+      ['hard', 'test1', 6],
+      ['extreme', 'impl1', 15],
+      ['extreme', 'test1', 15],
+      ['extreme', 'refinement', 15],
+    ] as const)('%s の %s で不正解なら負債 +%i', (difficulty, eventId, expected) => {
+      expect(computeDebtDelta(false, eventId, difficulty)).toBe(expected);
+    });
+
+    it('extreme でも、正解や負債の出ない工程では増えない', () => {
+      expect(computeDebtDelta(true, 'impl1', 'extreme')).toBe(0);
+      expect(computeDebtDelta(false, 'planning', 'extreme')).toBe(0);
+    });
+  });
+
   describe('computeDebtDelta - 負債増分計算', () => {
     it('正解時はどのイベントでもdebt=0', () => {
       expect(computeDebtDelta(true, 'impl1')).toBe(0);

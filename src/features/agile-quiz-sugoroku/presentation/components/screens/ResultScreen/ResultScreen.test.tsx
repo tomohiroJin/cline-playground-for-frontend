@@ -70,6 +70,15 @@ describe('ResultScreen', () => {
     onReplay: jest.fn(),
   };
 
+  it('難易度のボーナスを含めた評価を表示する', () => {
+    // 素点 68.1 点は B、Hard の 1.1 倍で 74.9 点、Extreme の 1.2 倍で 81.7 点の A
+    const { unmount } = render(<ResultScreen {...defaultProps} difficulty="normal" />);
+    expect(screen.getByText('Collaborative')).toBeInTheDocument();
+    unmount();
+    render(<ResultScreen {...defaultProps} difficulty="extreme" />);
+    expect(screen.getByText('High-Performing')).toBeInTheDocument();
+  });
+
   it('グレードが表示される', () => {
     render(<ResultScreen {...defaultProps} />);
     expect(screen.getByText('BUILD SUCCESS')).toBeInTheDocument();

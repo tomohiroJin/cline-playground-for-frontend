@@ -13,6 +13,7 @@ import type {
   GameStats,
   TagStats,
   AnswerResultWithDetail,
+  Difficulty,
 } from '../../domain/types';
 import { EVENTS, INITIAL_GAME_STATS } from '../../domain/constants';
 import { computeAnswerResult, computeDebtDelta, nextGameStats } from '../../domain/quiz';
@@ -22,6 +23,7 @@ import { computeAnswerResult, computeDebtDelta, nextGameStats } from '../../doma
 /** ゲーム全体の状態 */
 export interface GameState {
   phase: GamePhase;
+  difficulty: Difficulty;
   sprint: number;
   eventIndex: number;
   events: GameEvent[];
@@ -42,6 +44,7 @@ export interface GameState {
 /** ゲーム初期化 */
 interface InitAction {
   type: 'INIT';
+  difficulty?: Difficulty;
 }
 
 /** フェーズ遷移 */
@@ -97,6 +100,7 @@ interface RestoreSaveAction {
   usedQuestions: { [key: string]: Set<number> };
   tagStats: TagStats;
   incorrectQuestions: AnswerResultWithDetail[];
+  difficulty?: Difficulty;
 }
 
 export type GameAction =
@@ -112,9 +116,10 @@ export type GameAction =
 // ── 初期状態生成 ──────────────────────────────
 
 /** 初期状態を生成 */
-export function createInitialGameState(): GameState {
+export function createInitialGameState(difficulty: Difficulty = 'normal'): GameState {
   return {
     phase: 'title',
+    difficulty,
     sprint: 0,
     eventIndex: 0,
     events: [...EVENTS],
@@ -137,7 +142,7 @@ export function createInitialGameState(): GameState {
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'INIT':
-      return createInitialGameState();
+      return createInitialGameState(action.difficulty);
 
     case 'SET_PHASE':
       return { ...state, phase: action.phase };
@@ -187,6 +192,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         usedQuestions: action.usedQuestions,
         tagStats: action.tagStats,
         incorrectQuestions: action.incorrectQuestions,
+        difficulty: action.difficulty ?? 'normal',
         sprintAnswers: [],
         eventIndex: 0,
       };
@@ -251,7 +257,7 @@ function reduceAnswer(state: GameState, action: AnswerAction): GameState {
     speed,
     eventId: event.id,
   });
-  const debtDelta = computeDebtDelta(result.correct, result.eventId);
+  const debtDelta = computeDebtDelta(result.correct, result.eventId, state.difficulty);
 
   // 各種統計を更新
   const newStats = nextGameStats(state.stats, result, debtDelta);

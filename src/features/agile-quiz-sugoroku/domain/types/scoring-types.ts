@@ -33,8 +33,9 @@ export interface DifficultyConfig {
   name: string;
   timeLimit: number;
   debtMultiplier: number;
-  hasHint: boolean;
+  /** 緊急対応の発生確率への上乗せ */
   emergencyRateBonus: number;
+  /** 負債の出る工程で1ミスしたときの、負債の最低値 */
   missDebtPenalty: number;
   gradeBonus: number;
   description: string;

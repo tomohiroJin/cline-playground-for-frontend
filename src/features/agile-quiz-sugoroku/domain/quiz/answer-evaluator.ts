@@ -3,8 +3,9 @@
  *
  * 旧 answer-processor.ts から移動。
  */
-import { AnswerResult, GameStats } from '../types';
+import { AnswerResult, Difficulty, GameStats } from '../types';
 import { DEBT_EVENTS, getDebtPoints } from '../constants';
+import { getDifficultyConfig } from '../scoring/difficulty';
 
 /** 回答計算の入力 */
 export interface AnswerInput {
@@ -23,12 +24,20 @@ export function computeAnswerResult(input: AnswerInput): AnswerResult {
   };
 }
 
-/** 負債増分を計算（純粋関数） */
-export function computeDebtDelta(isCorrect: boolean, eventId: string): number {
-  if (!isCorrect && DEBT_EVENTS[eventId]) {
-    return getDebtPoints(eventId);
-  }
-  return 0;
+/**
+ * 負債増分を計算（純粋関数）
+ *
+ * 工程ごとの負債に難易度の倍率を掛け、整数に丸める。
+ * 1ミスあたりの最低値がある難易度（Extreme）では、それを下回らない。
+ */
+export function computeDebtDelta(
+  isCorrect: boolean,
+  eventId: string,
+  difficulty: Difficulty = 'normal',
+): number {
+  if (isCorrect || !DEBT_EVENTS[eventId]) return 0;
+  const { debtMultiplier, missDebtPenalty } = getDifficultyConfig(difficulty);
+  return Math.max(Math.round(getDebtPoints(eventId) * debtMultiplier), missDebtPenalty);
 }
 
 /** 次のゲーム統計を計算（純粋関数） */

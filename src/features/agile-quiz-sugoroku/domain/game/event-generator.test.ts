@@ -171,3 +171,20 @@ describe('createEvents - スプリントイベント生成', () => {
     });
   });
 });
+
+describe('createEvents - 難易度による緊急対応の上乗せ', () => {
+  const hasEmergency = (random: number, bonus: number, debt = 0): boolean =>
+    createEvents(1, debt, () => random, bonus).some(e => e.id === 'emergency');
+
+  it('上乗せした分だけ発生しやすくなる', () => {
+    // 基本確率 0.1 に 0.2 を足した 0.3 が境目
+    expect(hasEmergency(0.25, 0)).toBe(false);
+    expect(hasEmergency(0.25, 0.2)).toBe(true);
+    expect(hasEmergency(0.35, 0.2)).toBe(false);
+  });
+
+  it('上乗せしても上限の 50% は超えない', () => {
+    expect(hasEmergency(0.49, 0.3, 200)).toBe(true);
+    expect(hasEmergency(0.5, 0.3, 200)).toBe(false);
+  });
+});

@@ -18,6 +18,8 @@ interface TimerDisplayProps {
   timer: number;
   /** 回答済みかどうか */
   answered: boolean;
+  /** 制限時間（秒）。棒の長さの基準 */
+  timeLimit?: number;
 }
 
 /** タイマーの色を段階的に計算 */
@@ -42,7 +44,11 @@ function getLiveText(timer: number): string {
 /**
  * タイマー表示（回答前のみ表示）
  */
-export const TimerDisplay: React.FC<TimerDisplayProps> = ({ timer, answered }) => {
+export const TimerDisplay: React.FC<TimerDisplayProps> = ({
+  timer,
+  answered,
+  timeLimit = CONFIG.timeLimit,
+}) => {
   if (answered) return null;
 
   const timerColor = getTimerColor(timer);
@@ -83,7 +89,7 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = ({ timer, answered }) =
           {timer}
         </TimerValue>
         <TimerBar>
-          <TimerProgress $ratio={timer / CONFIG.timeLimit} $color={timerColor} />
+          <TimerProgress $ratio={timer / timeLimit} $color={timerColor} />
         </TimerBar>
       </TimerContainer>
     </>
