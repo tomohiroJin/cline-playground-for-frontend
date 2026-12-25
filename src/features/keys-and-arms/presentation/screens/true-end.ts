@@ -7,6 +7,7 @@ import { W, H } from '../../domain/constants';
 import { BG, ON } from '../canvas/palette';
 import { K_R, KEY_D } from '../canvas/sprites';
 import { ACTION_LABEL, createInputHelpers } from '../../application/input';
+import { startNextLoop } from '../../application/next-loop';
 import type { EngineContext } from '../engine-context';
 
 /** 続きの案内を出し、入力を受け付け始める時刻（teT） */
@@ -17,9 +18,8 @@ const PROMPT_START = 650;
  * @param ctx ゲームコンテキスト（状態・描画・音声・パーティクル・HUD）
  */
 export function createTrueEndScreen(ctx: EngineContext) {
-  const { game, draw, hud, storage, nav } = ctx;
+  const { game, draw, storage } = ctx;
   const { $, onFill, txtC, px, iSlime, iGoblin, iSkel, iGem, iBoss } = draw;
-  const { transTo } = hud;
 
   // --- 入力ヘルパー ---
   const { justPressed, jAct } = createInputHelpers(game.jp);
@@ -177,7 +177,7 @@ export function createTrueEndScreen(ctx: EngineContext) {
   /** 入力処理 */
   function update() {
     if (game.teT <= PROMPT_START) return;
-    if (jAct()) { game.loop++; game.noDmg = true; if (game.hp < game.maxHp) game.hp++; transTo(`LOOP ${game.loop} \u2014 BEYOND`, nav.cave, 'HARDER!'); return; }
+    if (jAct()) { startNextLoop(ctx, ' \u2014 BEYOND'); return; }
     if (justPressed('escape')) { game.state = 'title'; game.teT = 0; game.blink = 0; if (game.score > game.hi) { game.hi = game.score; storage.setHighScore(game.hi); } }
   }
 

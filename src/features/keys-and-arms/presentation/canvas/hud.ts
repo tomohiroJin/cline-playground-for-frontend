@@ -40,7 +40,9 @@ export function createHUD(draw: DrawingAPI, game: GameState, audio: AudioModule,
       txt(scStr[i], 8 + i * 13, 4, 8);
       $.globalAlpha = 1;
     }
-    txt('LP' + game.loop, 8, 16, 6);
+    txt('LP' + game.loop, 108, 5, 6);
+    // この周をノーダメージで進めている間だけ点灯する
+    txt('NO DAMAGE', 150, 5, 6, game.noDmg);
     // ビートバー
     const bl = beatLength(); const bp2 = game.beatCtr / bl; const bx = W / 2 - 50, by = H - 12;
     rect(bx, by, 100, 7, false); rect(bx, by, Math.floor(100 * bp2), 7, true);
