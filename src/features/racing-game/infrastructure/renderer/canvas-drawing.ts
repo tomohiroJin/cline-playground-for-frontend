@@ -7,6 +7,7 @@ import type { Particle, Spark, Confetti, Decoration } from '../../domain/effect/
 import type { Card } from '../../domain/card/types';
 import type { HighlightEvent, HighlightType } from '../../domain/highlight/types';
 import { CANVAS, COLORS, RENDER } from './constants';
+import { DRAFT_CARD, getDraftCardX } from './draft-layout';
 import { GAME } from '../../domain/race/constants';
 
 /** レアリティ別背景色 */
@@ -412,26 +413,19 @@ export const drawDraftUI = (
   c.fillText(`残り ${Math.ceil(timer)}秒`, width / 2, 175);
 
   // カード描画
-  const cardW = 180;
-  const cardH = 250;
-  const gap = 30;
-  const totalW = cardW * cards.length + gap * (cards.length - 1);
-  const startX = (width - totalW) / 2;
-  const baseY = 220;
-
   cards.forEach((card, i) => {
-    const x = startX + i * (cardW + gap);
+    const x = getDraftCardX(i, cards.length);
     const isSelected = i === selectedIndex;
 
     // 登場アニメーション（下からスライドイン）
     const cardAnim = Math.min(1, animProgress * 3 - i * 0.3);
     const animOffset = cardAnim > 0 ? (1 - easeOutBack(Math.min(1, cardAnim))) * 100 : 100;
-    const y = baseY + animOffset + (isSelected && !confirmed ? -8 : 0);
+    const y = DRAFT_CARD.top + animOffset + (isSelected && !confirmed ? -8 : 0);
     const alpha = cardAnim > 0 ? Math.min(1, cardAnim) : 0;
 
     if (alpha <= 0) return;
 
-    renderDraftCard(c, card, x, y, cardW, cardH, isSelected, confirmed, alpha);
+    renderDraftCard(c, card, x, y, DRAFT_CARD.width, DRAFT_CARD.height, isSelected, confirmed, alpha);
   });
 
   c.globalAlpha = 1;
@@ -441,7 +435,7 @@ export const drawDraftUI = (
     c.fillStyle = 'rgba(255,255,255,0.5)';
     c.font = '14px Arial';
     c.textAlign = 'center';
-    c.fillText('← →キーで選択    Enter/Spaceで決定', width / 2, height - 50);
+    c.fillText('← →キーで選択    Enter/Spaceで決定    カードをタップして決定', width / 2, height - 50);
   }
 };
 

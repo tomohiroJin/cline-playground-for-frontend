@@ -56,8 +56,10 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [volume, setVolume] = useState<VolumeSettings>(DEFAULT_VOLUME_SETTINGS);
   const [orchConfig, setOrchConfig] = useState<GameOrchestratorConfig | null>(null);
-  // F3: ステージ intro 表示フラグ。selectStage 直後 → intro 表示 → racing 開始の順
-  const [showingIntro, setShowingIntro] = useState(false);
+  // F3: selectStage 直後 → intro 表示 → racing 開始の順。
+  // racing に入った最初の描画から紹介中とみなし、裏でレースを始めない
+  const [introDone, setIntroDone] = useState(false);
+  const showingIntro = session.phase === 'racing' && session.currentStage !== null && !introDone;
   // 直前のベストタイムを記憶し、ステージクリア時に NEW BEST! 判定に使う
   const prevBestRef = useRef<number | undefined>(undefined);
 
@@ -80,13 +82,11 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   // F3: ステージ選択 → intro 表示 → racing 突入のフロー
   useEffect(() => {
     if (session.phase === 'racing' && session.currentStage) {
-      // 既クリアステージの再挑戦は短縮版 intro
       const stageId = session.currentStage.id;
       prevBestRef.current = session.progress.records[stageId]?.bestTimeSec;
       seEngine.play('info');
-      setShowingIntro(true);
     } else {
-      setShowingIntro(false);
+      setIntroDone(false);
     }
   }, [session.phase, session.currentStage, session.progress, seEngine]);
 
@@ -205,8 +205,8 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
               numberLabel={session.currentStage.numberLabel}
               title={session.currentStage.title}
               intro={session.currentStage.intro}
-              isReplay={prevBestRef.current !== undefined}
-              onComplete={() => setShowingIntro(false)}
+              isReplay={session.progress.records[session.currentStage.id]?.bestTimeSec !== undefined}
+              onComplete={() => setIntroDone(true)}
             />
           )}
 

@@ -257,6 +257,8 @@ export const useCampaignGameLoop = (
 
     return () => {
       isRunning = false;
+      // 時間切れではゴールと違って race-handler が止めないので、ここで止める
+      config.audio.stopEngine();
       orchestratorRef.current = null;
     };
   }, [config, canvasRef, stage, livesRemaining]);
