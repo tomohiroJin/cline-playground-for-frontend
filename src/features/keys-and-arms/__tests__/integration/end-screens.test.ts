@@ -7,7 +7,7 @@
 import { createTestEngine } from '../helpers/test-engine';
 
 describe('ゲームオーバー画面', () => {
-  /** 案内「PRESS Z TO RETRY」が出ているゲームオーバー画面 */
+  /** やり直しの案内が出ているゲームオーバー画面 */
   const openOver = (blink = 100) => {
     const engine = createTestEngine();
     engine.game.state = 'over';

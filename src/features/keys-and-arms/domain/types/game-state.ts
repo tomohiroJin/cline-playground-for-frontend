@@ -46,6 +46,8 @@ export interface GameState {
 
   // トランジション
   transition: TransitionState;
+  /** 一度出した要点（ページを開いている間だけ覚える） */
+  shownTips: string[];
 
   // タイトル画面
   blink: number;

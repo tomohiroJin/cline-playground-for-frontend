@@ -10,6 +10,7 @@ import type { HUDModule } from './hud-module';
 import type { GameStorageRepository } from '../../application/ports/storage';
 import { advanceTransition } from '../../domain/transition';
 import { createGameFlow } from '../../application/game-flow';
+import { ACTION_LABEL } from '../../application/input';
 
 /**
  * HUD・トランジションモジュールを生成する
@@ -76,6 +77,13 @@ export function createHUD(draw: DrawingAPI, game: GameState, audio: AudioModule,
         if (game.transition.sub) {
           $.globalAlpha = a * .6;
           txtC(game.transition.sub, W / 2, H / 2 + 8, 6);
+        }
+        // 要点（初めてのステージだけ）
+        if (game.transition.tip) {
+          $.globalAlpha = a;
+          txtC(game.transition.tip, W / 2, H / 2 + 34, 7);
+          $.globalAlpha = a * .5;
+          txtC(ACTION_LABEL + ': GO', W / 2, H / 2 + 56, 6);
         }
         const lw = 80 * Math.min(1, (p - .4) * 3);
         $.fillStyle = ON; $.globalAlpha = a * .2;
