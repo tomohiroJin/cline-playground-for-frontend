@@ -26,4 +26,19 @@ describe('AgileQuizSugorokuPage', () => {
 
     expect(screen.getByRole('timer')).toHaveTextContent('12');
   });
+
+  it.each([1, 5])('%iスプリントを選ぶと、開始画面とクイズの見出しにその数が出る', (count) => {
+    render(<AgileQuizSugorokuPage />);
+    fireEvent.click(screen.getByRole('button', { name: String(count) }));
+    fireEvent.keyDown(window, { key: 'Enter' });
+    act(() => { jest.advanceTimersByTime(1000); });
+    // 開始前のストーリーを飛ばす
+    fireEvent.click(screen.getByRole('button', { name: 'スキップ' }));
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(screen.getByText(`/${count}`)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Begin Sprint 1/ }));
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(screen.getByText(`Sprint 1/${count}`)).toBeInTheDocument();
+  });
 });

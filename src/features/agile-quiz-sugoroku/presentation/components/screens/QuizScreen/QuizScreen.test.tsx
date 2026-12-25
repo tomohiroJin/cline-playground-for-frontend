@@ -54,6 +54,7 @@ const mockQuiz: Question = {
 describe('QuizScreen', () => {
   const defaultProps = {
     sprint: 0,
+    sprintCount: 5,
     eventIndex: 0,
     events: mockEvents,
     quiz: mockQuiz,
@@ -95,7 +96,7 @@ describe('QuizScreen', () => {
 
   it('スプリント表示がある', () => {
     render(<QuizScreen {...defaultProps} />);
-    expect(screen.getByText(/Sprint 1\/3/)).toBeInTheDocument();
+    expect(screen.getByText(/Sprint 1\/5/)).toBeInTheDocument();
   });
 
   it('回答後にCORRECTが表示される', () => {
@@ -133,6 +134,7 @@ describe('QuizScreen', () => {
 describe('QuizScreen - ユーザー操作フロー', () => {
   const defaultProps = {
     sprint: 0,
+    sprintCount: 5,
     eventIndex: 0,
     events: mockEvents,
     quiz: mockQuiz,

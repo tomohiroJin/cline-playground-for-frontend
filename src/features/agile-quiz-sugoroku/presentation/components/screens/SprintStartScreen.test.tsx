@@ -48,6 +48,7 @@ const mockDerived: DerivedStats = {
 describe('SprintStartScreen', () => {
   const defaultProps = {
     sprint: 0,
+    sprintCount: 5,
     stats: mockStats,
     derived: mockDerived,
     visible: true,
@@ -57,6 +58,7 @@ describe('SprintStartScreen', () => {
   it('スプリント番号が表示される', () => {
     render(<SprintStartScreen {...defaultProps} />);
     expect(screen.getByText('SPRINT')).toBeInTheDocument();
+    expect(screen.getByText('/5')).toBeInTheDocument();
   });
 
   it('Beginボタンのクリックでコールバックが呼ばれる', () => {

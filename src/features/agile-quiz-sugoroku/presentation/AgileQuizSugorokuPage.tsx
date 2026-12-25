@@ -512,6 +512,7 @@ const AgileQuizSugorokuPage: React.FC = () => {
       {game.phase === 'sprint-start' && (
         <SprintStartScreen
           sprint={game.sprint}
+          sprintCount={sprintCount}
           stats={game.stats}
           derived={game.derived}
           visible={fade.visible}
@@ -522,6 +523,7 @@ const AgileQuizSugorokuPage: React.FC = () => {
       {game.phase === 'game' && game.quiz && (
         <QuizScreen
           sprint={game.sprint}
+          sprintCount={sprintCount}
           eventIndex={game.eventIndex}
           events={game.events}
           quiz={game.quiz}
