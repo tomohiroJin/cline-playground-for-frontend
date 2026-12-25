@@ -1,3 +1,5 @@
+import type { RngApi } from './rng';
+
 // ゲーム画面の種別（D=Daily, TU=Tutorial）
 export type ScreenId = 'T' | 'D' | 'TU' | 'Y' | 'G' | 'H' | 'HP' | 'R';
 
@@ -80,6 +82,9 @@ export interface ModDef {
   readonly fn: (c: RuntimeStageConfig) => void;
 }
 
+/** パークの効果が使う乱数 */
+export type PerkRng = Pick<RngApi, 'int' | 'pick'>;
+
 // パーク定義
 export interface PerkDef {
   readonly id: string;
@@ -87,7 +92,7 @@ export interface PerkDef {
   readonly ds: string;
   readonly tp: 'buff' | 'risk';
   readonly ic: string;
-  readonly fn: (g: GameState) => void;
+  readonly fn: (g: GameState, rng: PerkRng) => void;
 }
 
 // ショップアイテム
@@ -149,6 +154,10 @@ export interface GameState {
   alive: boolean;
   phase: GamePhase;
   shields: number;
+  /** スタイルが「各ST1回」で与えるシールドの枚数 */
+  styleShields: number;
+  /** このステージでまだ使っていない、スタイルのシールドの枚数（shields の内数） */
+  stageShields: number;
   frozen: number;
   moveOk: boolean;
   moveCd: number;
@@ -179,6 +188,8 @@ export interface GameState {
   curObs?: number[];
   /** デイリーモードか */
   dailyMode: boolean;
+  /** デイリーモードの日次ID（条件の抽選に使う） */
+  dailyId?: string;
   /** 練習モードか */
   practiceMode: boolean;
   /** ゴースト記録用ログ（各サイクルの resolve 時のレーン位置） */

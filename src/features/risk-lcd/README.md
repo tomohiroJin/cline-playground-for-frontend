@@ -25,7 +25,7 @@
 
 毎日変わるシード付きチャレンジモード。同日に全プレイヤーが同一条件（モディファイア・障害パターン・パーク候補）でプレイ可能。
 
-- **日替わり条件**: 日付ベースのシード（FNV-1a ハッシュ → mulberry32 PRNG）で決定論的に生成
+- **日替わり条件**: 日付ベースのシード（FNV-1a ハッシュ → mulberry32 PRNG）で決定論的に生成。ステージごとの修飾はデイリー画面に出す
 - **報酬**: 初回プレイ +50 PT、自己ベスト更新時 差分の10%
 - **再プレイ**: 同日中は何度でもプレイ可能（同一条件）
 
@@ -175,6 +175,7 @@ src/features/risk-lcd/
     cycle-helpers.ts              # サイクルの速度計算とフェイク障害の選択
     resolve-helpers.ts            # 判定結果をゲーム状態へ反映
     rng.ts                        # 乱数のインターフェース（RngApi）
+    daily-rng.ts                  # デイリーの乱数（日付と用途ごとの列）とモディファイアの抽選
     random.ts                     # rand（Math.random ベースの int/pick/chance/shuffle）
     seeded-random.ts              # SeededRand（mulberry32 PRNG）/ dateToSeed / getDailyId
     save-data/                    # セーブデータの更新（PT・装備・デイリー記録）
@@ -239,6 +240,7 @@ src/features/risk-lcd/
 ### RNG（乱数生成）アーキテクチャ
 
 通常モードでは `rand`（`Math.random` ベース）を、デイリーモードでは `SeededRand`（mulberry32 PRNG）を使用。
+デイリーの乱数は、ステージの進行・モディファイア・パーク候補・パークの効果ごとに `日付#用途` から別々に作る（`daily-rng.ts` の `rngFor`）。1本の列を使い回すと、選んだパークや装備で消費数が変わり、その後の条件が人によってずれるため。
 `RngApi` インターフェースで統一し、`PhaseContext.rng` ref を通じて全フェーズフックに注入。
 
 ```typescript

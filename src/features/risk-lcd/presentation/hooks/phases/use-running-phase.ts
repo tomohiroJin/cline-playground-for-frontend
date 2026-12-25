@@ -8,7 +8,6 @@ import {
   ROWS,
   LANES,
   LANE_LABELS,
-  MODS,
   COMBO_THRESHOLD,
   NEAR_MISS_THRESHOLD,
 } from '../../../domain/game-config';
@@ -21,7 +20,7 @@ import {
   RESOLVE_PAUSE_RATIO,
   RESOLVE_DELAY_OFFSET,
 } from '../../ui-config';
-import { applyHitStateUpdate, applyDodgeStateUpdate } from '../../../domain/resolve-helpers';
+import { applyHitStateUpdate, applyDodgeStateUpdate, refillStageShields } from '../../../domain/resolve-helpers';
 import { calcCycleTiming, pickFakeObstacle } from '../../../domain/cycle-helpers';
 import { renderCascadeFrame, renderFinalFrame } from '../cascade-renderer';
 import { renderHitEffect, renderDodgeEffect, type RenderEffectContext } from '../render-effects';
@@ -31,6 +30,8 @@ import { calcEffBf, computeStageBonus, buildSummary } from '../../../domain/scor
 import { judgeCycle } from '../../../domain/judgment';
 import { placeObstacles } from '../../../domain/obstacle';
 import { isStageCleared, createStageConfig } from '../../../domain/stage-progress';
+import { rngFor, rollStageModifier, modifierPurpose } from '../../../domain/daily-rng';
+import { getDailyId } from '../../../domain/seeded-random';
 import type { AnnounceInfo } from '../use-game-engine';
 import type { useStore } from '../use-store';
 import type { useAudio } from '../use-audio';
@@ -307,20 +308,20 @@ export function useRunningPhase(
   const announce = useCallback(() => {
     const g = gRef.current;
     if (!g) return;
-    const rng = rngRef.current;
+    // デイリーは、それまでの選択に左右されないようステージごとに乱数を作り直す
+    const rng = rngFor(g, rngRef.current, `stage:${g.stage}`);
+    rngRef.current = rng;
     g.phase = 'announce';
     g.cycle = 0;
     if (g.stage === 0) g.shields = g.st.sh;
+    refillStageShields(g);
     g.frozen = 0;
     g.comboCount = 0;
     setArtTemp('idle', 0);
 
     g.curBf0 = rng.shuffle(g.st.bfSet);
     // モディファイア選択
-    g.stageMod = null;
-    if (g.stage >= 1 && rng.chance(0.6)) {
-      g.stageMod = rng.pick(MODS);
-    }
+    g.stageMod = rollStageModifier(g.stage, rngFor(g, rng, modifierPurpose(g.stage)));
     // ステージ設定生成（domain/stage-progress.ts の純粋関数を使用）
     const cfg = createStageConfig({
       stageIndex: g.stage,
@@ -361,11 +362,12 @@ export function useRunningPhase(
   // ゲーム開始
   const startGame = useCallback((mode: GameMode = 'normal') => {
     ctx.clearTimers();
-    const rng = rngRef.current;
     const d = store.data;
     const eq = d.eq.filter((id: string) => d.sty.includes(id));
     if (!eq.length) eq.push('standard');
     const g = createGameState(eq, store, mode);
+    if (mode === 'daily') g.dailyId = getDailyId();
+    const rng = rngFor(g, rngRef.current, 'start');
     // autoBlock の避難所設定（RNG 使用）
     if (g.st.autoBlock) {
       const av = ([0, 2] as number[]).filter(

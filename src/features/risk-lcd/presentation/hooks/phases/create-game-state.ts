@@ -16,6 +16,11 @@ const DEFAULT_MAX_STAGE = 4;
 const UNLOCKED_MAX_STAGE = 5;
 const INITIAL_LANE: LaneIndex = 1;
 
+/** 最後のステージ（0-indexed）。裏ステージを解禁していれば1つ増える */
+export function lastStageIndex(hasUnlock: (id: string) => boolean): number {
+  return hasUnlock('stage6') ? UNLOCKED_MAX_STAGE : DEFAULT_MAX_STAGE;
+}
+
 /**
  * ゲーム状態の初期オブジェクトを生成するファクトリ関数
  */
@@ -25,8 +30,7 @@ export function createGameState(
   mode: GameMode = 'normal',
 ): GameState {
   const base = mergeStyles(eq);
-  let mx = store.hasUnlock('stage6') ? UNLOCKED_MAX_STAGE : DEFAULT_MAX_STAGE;
-  if (mode === 'practice') mx = 0;
+  const mx = mode === 'practice' ? 0 : lastStageIndex(store.hasUnlock);
   const state: GameState = {
     st: {
       mu: [...base.mu],
@@ -48,6 +52,8 @@ export function createGameState(
     alive: true,
     phase: 'idle',
     shields: base.sh,
+    styleShields: base.sh,
+    stageShields: base.sh,
     frozen: 0,
     moveOk: true,
     moveCd: Math.max(MOVE_CD_MIN, MOVE_CD_BASE * (1 + base.cm)),

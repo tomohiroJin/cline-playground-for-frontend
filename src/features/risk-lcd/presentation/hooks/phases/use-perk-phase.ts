@@ -1,6 +1,7 @@
 import { useCallback, type MutableRefObject } from 'react';
 import type { PerkDef } from '../../../domain/types';
 import { PERKS, STACKABLE_PERKS } from '../../../domain/game-config';
+import { rngFor } from '../../../domain/daily-rng';
 import type { useStore } from '../use-store';
 import type { useAudio } from '../use-audio';
 import type { PhaseContext, PhaseCallbacks } from './types';
@@ -21,13 +22,13 @@ export function usePerkPhase(
   const showPerks = useCallback(() => {
     const g = gRef.current;
     if (!g) return;
-    const rng = rngRef.current;
+    const rng = rngFor(g, rngRef.current, `perks:${g.stage}`);
     g.phase = 'perks';
 
-    const pool = PERKS.filter(
+    // 並べ替えてから取得済みを除く（先に除くと、デイリーの候補が選んだパークごとに変わる）
+    const shuffled = rng.shuffle(PERKS).filter(
       (p) => !g.perks.find((x) => x.id === p.id) || STACKABLE_PERKS.has(p.id),
     );
-    const shuffled = rng.shuffle(pool);
     const numP = store.hasUnlock('perk4') ? 4 : 3;
     const risks = shuffled.filter((p: PerkDef) => p.tp === 'risk');
     const buffs = shuffled.filter((p: PerkDef) => p.tp === 'buff');
@@ -52,7 +53,7 @@ export function usePerkPhase(
     const pk = g.perkChoices[rsRef.current.perkIndex];
     if (!pk) return;
     audio.pk();
-    pk.fn(g);
+    pk.fn(g, rngFor(g, rngRef.current, `perk:${pk.id}`));
     g.perks.push(pk);
     g.perkChoices = null;
     g.phase = 'idle';

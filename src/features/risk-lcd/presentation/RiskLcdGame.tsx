@@ -3,6 +3,7 @@ import { useStore } from './hooks/use-store';
 import { useAudio } from './hooks/use-audio';
 import { useInput } from './hooks/use-input';
 import { useGameEngine } from './hooks/use-game-engine';
+import { lastStageIndex } from './hooks/phases/create-game-state';
 import { decodeShareUrl } from '../infrastructure/share';
 import { getDailyId } from '../domain/seeded-random';
 import { isValidDailyGhost } from '../infrastructure/ghost';
@@ -58,6 +59,7 @@ const RiskLcdGame: React.FC = () => {
           <DailyScreen
             active={rs.screen === 'D'}
             dailyData={store.getDailyData()}
+            lastStage={lastStageIndex(store.hasUnlock)}
             hasGhost={isValidDailyGhost(rs.shareData, getDailyId())}
             onStart={() => dispatch('act')}
             onBack={() => dispatch('back')}
