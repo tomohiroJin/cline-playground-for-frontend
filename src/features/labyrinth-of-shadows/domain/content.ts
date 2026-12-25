@@ -58,6 +58,17 @@ export const CONTENT = {
     stoneThrow: [320, 'triangle', 0.12],
     stoneLand: [170, 'square', 0.3],
   },
+  /** 全操作の一覧（遊び方の画面に出す）。操作を変えたら README の表も直す */
+  controls: [
+    { action: '前後に動く', keyboard: 'W / S・↑ / ↓', touch: '▲ / ▼' },
+    { action: '横に動く', keyboard: 'A / D・← / →', touch: '⇦ / ⇨' },
+    { action: '向きを変える', keyboard: 'マウス（画面をクリックして開始）', touch: '◀ / ▶' },
+    { action: '走る', keyboard: 'Shift', touch: '🏃 走る' },
+    { action: '隠れる', keyboard: 'Space', touch: '👁️ 隠れる' },
+    { action: '加速を使う', keyboard: 'E', touch: '⚡ 加速' },
+    { action: '小石を投げる', keyboard: '左クリック', touch: '🪨 小石' },
+    { action: 'ポーズ / 再開', keyboard: 'Esc', touch: '⏸ → 再開' },
+  ],
   demo: [
     {
       title: '🎯 ゲームの目的',

@@ -7,13 +7,15 @@ import {
   HUDPanel,
   BarContainer,
   BarFill,
+  PauseButton,
 } from '../styles/game.styles';
 
 interface HUDProps {
   h: HUDData;
+  onPause: () => void;
 }
 
-export const HUD: React.FC<HUDProps> = ({ h }) => (
+export const HUD: React.FC<HUDProps> = ({ h, onPause }) => (
   <HUDContainer data-testid="hud">
     <HUDGroup>
       <HUDPanel $borderColor="#b45309">
@@ -69,6 +71,9 @@ export const HUD: React.FC<HUDProps> = ({ h }) => (
     </HUDGroup>
 
     <HUDGroup $align="right">
+      <PauseButton onClick={onPause} aria-label="ポーズ">
+        ⏸
+      </PauseButton>
       <HUDPanel $animate={h.time <= 30} $borderColor={h.time <= 30 ? '#ef4444' : undefined}>
         <div style={{ fontSize: '0.75rem', opacity: 0.5, marginBottom: '0.125rem' }}>残り時間</div>
         <div

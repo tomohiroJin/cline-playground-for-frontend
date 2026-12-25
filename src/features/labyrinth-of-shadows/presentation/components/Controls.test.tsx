@@ -49,3 +49,25 @@ describe('Controls 小石ボタン', () => {
     expect(screen.getByRole('button', { name: /小石 x2/ })).toBeInTheDocument();
   });
 });
+
+describe('Controls 移動ボタン', () => {
+  test.each([
+    ['左へ横移動', 'a'],
+    ['右へ横移動', 'd'],
+    ['前へ進む', 'w'],
+    ['後ろへ下がる', 's'],
+    ['左を向く', 'turnleft'],
+    ['右を向く', 'turnright'],
+  ])('「%s」は押している間だけ %s が立ち、指が外れても解除される', (name, key) => {
+    const keysRef = { current: {} as Record<string, boolean> };
+    render(
+      <Controls keysRef={keysRef} hiding={false} energy={100} stamina={100}
+        sprinting={false} speedCharges={0} boostActive={false} stones={3} onThrowStone={jest.fn()} />
+    );
+    const btn = screen.getByRole('button', { name });
+    fireEvent.pointerDown(btn);
+    expect(keysRef.current).toEqual({ [key]: true });
+    fireEvent.pointerLeave(btn);
+    expect(keysRef.current).toEqual({ [key]: false });
+  });
+});

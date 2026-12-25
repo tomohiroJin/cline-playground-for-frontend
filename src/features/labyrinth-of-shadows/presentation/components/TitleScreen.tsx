@@ -20,9 +20,11 @@ import {
   DemoDots,
   DemoDot,
   HelpPanel,
+  HelpButton,
   HelpGrid,
   KeyHelp,
 } from '../styles/game.styles';
+import { HowToPlay } from './HowToPlay';
 
 interface TitleScreenProps {
   onStart: (d: Difficulty) => void;
@@ -33,13 +35,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
   const [demoIdx, setDemoIdx] = useState(-1);
   const [demoActive, setDemoActive] = useState(false);
 
+  const [helpOpen, setHelpOpen] = useState(false);
+  const closeHelp = useCallback(() => setHelpOpen(false), []);
+
+  // 遊び方を読んでいる間は、自動の説明を重ねない
   useEffect(() => {
+    if (helpOpen) return;
     const t = setTimeout(() => {
       setDemoActive(true);
       setDemoIdx(0);
     }, 4000);
     return () => clearTimeout(t);
-  }, []);
+  }, [helpOpen]);
 
   useEffect(() => {
     if (!demoActive || demoIdx < 0) return;
@@ -165,13 +172,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
               </KeyHelp>
             ))}
           </HelpGrid>
-          {!demoActive && (
-            <div style={{ color: '#6b7280', fontSize: '0.75rem', animation: 'pulse 2s infinite' }}>
-              💡 待つと詳しい説明が表示されます
-            </div>
-          )}
+          <HelpButton onClick={() => setHelpOpen(true)}>📖 遊び方と全操作</HelpButton>
         </HelpPanel>
       </TitleContainer>
+
+      {helpOpen && <HowToPlay onClose={closeHelp} />}
     </PageContainer>
   );
 };
