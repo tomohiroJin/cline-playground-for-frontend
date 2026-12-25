@@ -11,6 +11,7 @@ import {
 } from '../IpnePage.styles';
 import { Direction, DirectionValue } from '../../domain/types/world';
 import { Player } from '../../domain/types/player';
+import { ClockProvider } from '../../domain/ports/clock-provider';
 import { DebugState } from '../../infrastructure/debug/debug-service';
 import {
   MovementState,
@@ -32,6 +33,9 @@ export interface GameControlsProps {
   onAttack: () => void;
   onMapToggle: () => void;
   onHelpToggle: () => void;
+  onPauseToggle: () => void;
+  isPaused: boolean;
+  clock: ClockProvider;
   onDebugToggle: (option: keyof Omit<DebugState, 'enabled'>) => void;
   isDying: boolean;
   isAttackReady: boolean;
@@ -51,6 +55,9 @@ export const GameControls: React.FC<GameControlsProps> = ({
   onAttack,
   onMapToggle,
   onHelpToggle,
+  onPauseToggle,
+  isPaused,
+  clock,
   onDebugToggle,
   isDying,
   isAttackReady,
@@ -66,10 +73,17 @@ export const GameControls: React.FC<GameControlsProps> = ({
     }
   }, [movementStateRef]);
 
+  // 止まった時点の押しっぱなしを、再開後に持ち越さない
+  useEffect(() => {
+    if (!isPaused) return;
+    attackHoldRef.current = false;
+    movementStateRef.current = INITIAL_MOVEMENT_STATE;
+  }, [isPaused, movementStateRef]);
+
   // 連続移動のアニメーションループ
   useEffect(() => {
     const tick = () => {
-      const currentTime = Date.now();
+      const currentTime = clock.now();
 
       // プレイヤーの移動速度を考慮した移動間隔を計算
       const effectiveMoveInterval = getEffectiveMoveInterval(
@@ -90,7 +104,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
 
       movementStateRef.current = newState;
 
-      if (shouldMove && newState.activeDirection && !attackHoldRef.current && !isDying) {
+      if (shouldMove && newState.activeDirection && !attackHoldRef.current && !isDying && !isPaused) {
         onMove(newState.activeDirection);
       }
 
@@ -104,7 +118,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [onMove, player, isDying, movementStateRef]);
+  }, [onMove, player, isDying, isPaused, clock, movementStateRef]);
 
   // キーボード入力
   useEffect(() => {
@@ -113,6 +127,23 @@ export const GameControls: React.FC<GameControlsProps> = ({
       if (isDying) return;
 
       const key = e.key.toLowerCase();
+
+      // 一時停止（Escキー。開いている画面があれば閉じる）
+      if (key === 'escape') {
+        e.preventDefault();
+        if (!e.repeat) onPauseToggle();
+        return;
+      }
+
+      // ヘルプ切替（Hキー）
+      if (key === 'h') {
+        e.preventDefault();
+        onHelpToggle();
+        return;
+      }
+
+      // 止まっている間は、手前の画面のボタンにキーを渡す
+      if (isPaused) return;
 
       // 攻撃（Spaceキー）
       if (key === ' ' || key === 'space') {
@@ -126,13 +157,6 @@ export const GameControls: React.FC<GameControlsProps> = ({
       if (key === 'm') {
         e.preventDefault();
         onMapToggle();
-        return;
-      }
-
-      // ヘルプ切替（Hキー）
-      if (key === 'h') {
-        e.preventDefault();
-        onHelpToggle();
         return;
       }
 
@@ -165,7 +189,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
           onTurn(direction);
           return;
         }
-        const currentTime = Date.now();
+        const currentTime = clock.now();
 
         // 最初の1マス目は即座に移動
         if (movementStateRef.current.activeDirection !== direction) {
@@ -207,14 +231,14 @@ export const GameControls: React.FC<GameControlsProps> = ({
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [onMove, onTurn, onAttack, onMapToggle, onHelpToggle, debugState.enabled, onDebugToggle, setAttackHold, isDying, movementStateRef]);
+  }, [onMove, onTurn, onAttack, onMapToggle, onHelpToggle, onPauseToggle, isPaused, clock, debugState.enabled, onDebugToggle, setAttackHold, isDying, movementStateRef]);
 
   // D-pad押下開始時のハンドラー
   const handleDPadPointerDown = useCallback(
     (direction: DirectionValue) => {
       // DYING 状態中は入力無効化
       if (isDying) return;
-      const currentTime = Date.now();
+      const currentTime = clock.now();
       if (attackHoldRef.current) {
         onTurn(direction);
         return;
@@ -228,7 +252,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
         currentTime
       );
     },
-    [onMove, onTurn, isDying, movementStateRef]
+    [onMove, onTurn, isDying, clock, movementStateRef]
   );
 
   // D-pad離し時のハンドラー

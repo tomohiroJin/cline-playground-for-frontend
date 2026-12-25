@@ -280,10 +280,8 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   // ── 共有データ読み込み ──
   const loadShareData = useCallback((params: ShareParams) => {
     if (isValidDailyGhost(params, getDailyId(new Date()))) {
-      ghostPlayerRef.current = new GhostPlayer(params.ghost!);
       patch({ shareData: params, screen: 'D', menuIndex: 1 });
     } else {
-      ghostPlayerRef.current = null;
       patch({ shareData: params });
     }
   }, [patch]);
@@ -355,7 +353,6 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
           patch({ screen: 'TU', tutorialStep: 0 });
         } else {
           rngRef.current = defaultRng;
-          ghostPlayerRef.current = null;
           startGame('normal');
         }
         break;
@@ -372,10 +369,14 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   function dispatchDaily(action: InputAction) {
     if (action === 'act') {
       audio.sel();
+      // 共有 URL のゴーストを優先し、無ければ自己ベストを出す（共有データはタイトルへ戻ると消える）
+      const { shareData } = rsRef.current;
+      const ghost = isValidDailyGhost(shareData, getDailyId(new Date()))
+        ? shareData?.ghost
+        : store.getDailyData()?.ghost;
+      ghostPlayerRef.current = ghost ? new GhostPlayer(ghost) : null;
       startGame('daily');
     } else if (action === 'back' || action === 'left') {
-      // 共有データの表示はタイトルへ戻ると消えるので、再生するゴーストも一緒に消す
-      ghostPlayerRef.current = null;
       goTitle();
     }
   }
@@ -405,7 +406,6 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   // リザルト画面の入力処理
   function dispatchResult(action: InputAction) {
     if (action === 'act' || action === 'left' || action === 'back') {
-      ghostPlayerRef.current = null;
       goTitle();
     }
   }

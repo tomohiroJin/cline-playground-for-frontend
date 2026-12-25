@@ -6,6 +6,7 @@
 import { W, GRS_LY, GRS_EX, VICTORY_TIMER, SHIELD_KILL_INTERVAL } from '../../domain/constants';
 import { assert } from '../../domain/assert';
 import { createInputHelpers } from '../input';
+import { STAGE_TIPS } from '../stage-tips';
 import { TAU } from '../../domain/math';
 import { difficulty } from '../../domain/difficulty';
 
@@ -105,7 +106,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     if (prairie.comboT > 0) prairie.comboT--; // 表示タイマーのみ、コンボは時間でリセットしない
     // シールドオーブ浮遊アニメーション
     prairie.shieldOrbs = prairie.shieldOrbs.filter(o => { o.t++; o.y -= 1.5; o.alpha = Math.max(0, 1 - o.t / 20); return o.t < 20; });
-    if (prairie.won) { prairie.wonT++; if (prairie.wonT === VICTORY_TIMER) transTo('CASTLE', nav.boss, 'SET 6 GEMS'); return; }
+    if (prairie.won) { prairie.wonT++; if (prairie.wonT === VICTORY_TIMER) transTo('CASTLE', nav.boss, 'SET 6 GEMS', STAGE_TIPS.castle); return; }
     prairie.ens.forEach(e => { if (e.dashFlash > 0) e.dashFlash--; if (e.spawnT > 0) e.spawnT--; });
 
     // 攻撃 (↑→↓ = レーン 0,1,2)

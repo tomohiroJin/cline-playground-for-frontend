@@ -1,0 +1,67 @@
+// ============================================================================
+// Deep Sea Interceptor - 遊び方（操作・得点・アイテム）
+// ============================================================================
+
+import React from 'react';
+import { ITEM_CONFIG } from '../../domain/constants';
+import type { ItemType } from '../../domain/types';
+import { HelpHeading, HelpTable, ItemMark } from '../DeepSeaInterceptorGame.styles';
+import { CONTROLS, ITEM_EFFECTS, SCORING_TIPS } from '../how-to-play-info';
+
+/** 操作の一覧 */
+export function ControlsTable() {
+  return (
+    <HelpTable>
+      <thead>
+        <tr>
+          <th scope="col">操作</th>
+          <th scope="col">キーボード</th>
+          <th scope="col">タッチ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {CONTROLS.map(({ action, keyboard, touch }) => (
+          <tr key={action}>
+            <th scope="row">{action}</th>
+            <td>{keyboard}</td>
+            <td>{touch}</td>
+          </tr>
+        ))}
+      </tbody>
+    </HelpTable>
+  );
+}
+
+/** 遊び方の全体 */
+export default function HowToPlay() {
+  return (
+    <>
+      <HelpHeading>操作</HelpHeading>
+      <ControlsTable />
+      <HelpHeading>スコア</HelpHeading>
+      <HelpTable>
+        <tbody>
+          {SCORING_TIPS.map(({ name, text }) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <td>{text}</td>
+            </tr>
+          ))}
+        </tbody>
+      </HelpTable>
+      <HelpHeading>アイテム（近づくと引き寄せられる）</HelpHeading>
+      <HelpTable>
+        <tbody>
+          {(Object.keys(ITEM_CONFIG) as ItemType[]).map(type => (
+            <tr key={type}>
+              <th scope="row">
+                <ItemMark $color={ITEM_CONFIG[type].color}>{ITEM_CONFIG[type].label}</ItemMark>
+              </th>
+              <td>{ITEM_EFFECTS[type]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </HelpTable>
+    </>
+  );
+}

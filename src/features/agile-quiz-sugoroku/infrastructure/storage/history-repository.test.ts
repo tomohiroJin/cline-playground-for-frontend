@@ -73,7 +73,7 @@ describe('HistoryRepository', () => {
         tagStats: {}, incorrectQuestions: [], sprintLog: [],
         grade: 'A', gradeLabel: 'High-Performing',
         teamTypeId: 'synergy', teamTypeName: 'シナジーチーム',
-        timestamp: 12345,
+        timestamp: 12345, difficulty: 'hard',
       };
 
       // Act
@@ -83,6 +83,7 @@ describe('HistoryRepository', () => {
       expect(entry.totalCorrect).toBe(15);
       expect(entry.grade).toBe('A');
       expect(entry.teamTypeId).toBe('synergy');
+      expect(entry.difficulty).toBe('hard');
       expect(entry).not.toHaveProperty('tagStats');
       expect(entry).not.toHaveProperty('incorrectQuestions');
     });
@@ -121,6 +122,8 @@ describe('HistoryRepository', () => {
       const history = repository.loadAll();
       expect(history).toHaveLength(1);
       expect(history[0].timestamp).toBe(5000);
+      // 難易度を記録していなかった頃の結果は、難易度なしのまま移す
+      expect(history[0].difficulty).toBeUndefined();
     });
 
     it('履歴が既にある場合はマイグレーションしない', () => {

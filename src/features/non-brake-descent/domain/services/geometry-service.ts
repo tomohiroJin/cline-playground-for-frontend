@@ -1,3 +1,4 @@
+import { CONFIG } from '../config';
 import { OBSTACLE_TYPE, RAMP_COLORS, RAMP_TYPE } from '../constants';
 import { Obstacle, Ramp, RampGeometry } from '../types';
 import { mathUtils } from '../math-utils';
@@ -43,16 +44,16 @@ export const geometryDomain = {
   /** 障害物のX座標を取得する */
   getObstacleX: (obs: { pos: number }, ramp: Pick<Ramp, 'dir'>, width: number): number =>
     ramp.dir === 1 ? 40 + obs.pos * (width - 80) : width - 40 - obs.pos * (width - 80),
-  /** 敵の揺れによる位置のずれを取得する（描画と当たり判定で共用。dy は下向きが正） */
+  /** 敵の揺れと飛ぶ高さによる、坂の表面からの位置のずれを取得する（描画と当たり判定で共用。dy は下向きが正） */
   getObstacleOffset: (obs: Obstacle, frame: number): { dx: number; dy: number } => {
     switch (obs.t) {
       case OBSTACLE_TYPE.ENEMY:
         return {
-          dx: Math.sin(frame * 0.05 + (obs.walkPos ?? 0)) * 25 * (obs.moveDir ?? 1),
+          dx: Math.sin(frame * 0.05 + (obs.walkPos ?? 0)) * CONFIG.enemy.walkSwing * (obs.moveDir ?? 1),
           dy: Math.sin(frame * 0.15 + (obs.phase ?? 0)) * 2,
         };
       case OBSTACLE_TYPE.ENEMY_V:
-        return { dx: 0, dy: Math.sin(frame * (obs.vSpeed ?? 0.1)) * 20 };
+        return { dx: 0, dy: Math.sin(frame * (obs.vSpeed ?? 0.1)) * CONFIG.enemy.flySwing - CONFIG.enemy.flyHeight };
       default:
         return { dx: 0, dy: 0 };
     }

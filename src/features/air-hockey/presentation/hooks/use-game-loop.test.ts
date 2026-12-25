@@ -12,6 +12,10 @@ import { FIELDS, ITEMS } from '../../domain/config';
 import { CONSTANTS, getPlayerZone } from '../../domain/constants';
 import { entityFactory } from '../../domain/entities';
 import { FREE_BATTLE_CHARACTERS, PLAYER_CHARACTER } from '../../domain/characters';
+import type { ChallengeModifierName } from '../../domain/daily-challenge';
+import { createMatchRules } from '../../domain/match-rules';
+import { AI_BEHAVIOR_PRESETS, buildFreeBattleAiConfig } from '../../domain/story-balance';
+import type { AiPlayStyle } from '../../domain/character-ai-profiles';
 import { renderer } from '../renderer/renderer';
 
 // Canvas モック
@@ -345,6 +349,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         m.frame(16);
         expect(m.game.combo).toEqual({ count: 1, lastScorer: 'player' });
         m.game.pucks = [puckAtTopGoal()];
+        m.game.cpu.x = 60;
         m.frame(CONSTANTS.TIMING.GOAL_EFFECT);
         expect(m.game.combo).toEqual({ count: 2, lastScorer: 'player' });
         m.game.pucks = [puckAtBottomGoal()];
@@ -909,6 +914,240 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         });
         m.frame(16);
         expect(jest.mocked(renderer.drawMallet).mock.calls.map(c => c[5])).toContain(1.2);
+      });
+    });
+
+    describe('デイリーの特殊ルールと、通常の試合との差', () => {
+      const startDaily = (names: ChallengeModifierName[], prepare?: (game: GameState) => void) => {
+        const { field, constants } = createMatchRules({
+          field: FIELDS[0], gameMode: 'free', modifiers: names.map(name => ({ name, description: '' })),
+        });
+        return startMatch({ field, config: { constants }, prepare });
+      };
+      /** 特殊ルールの試合と通常の試合で、同じ測り方をする */
+      const compare = <T>(name: ChallengeModifierName, measure: (names: ChallengeModifierName[]) => T) =>
+        ({ daily: measure([name]), normal: measure([]) });
+
+      it('fastPuck: 同じパックが1フレームに1.4倍進む', () => {
+        const { daily, normal } = compare('fastPuck', names => {
+          const m = startDaily(names, g => { g.pucks = [entityFactory.createPuck(200, H / 2, 5, 0)]; });
+          m.frame(16);
+          return m.game.pucks[0].x - 200;
+        });
+        expect(daily / normal).toBeCloseTo(1.4);
+      });
+
+      it('smallGoal: 通常なら入る端のパックが、入らずに跳ね返る', () => {
+        const { daily, normal } = compare('smallGoal', names => {
+          const m = startDaily(names, g => {
+            g.cpu.x = 60;
+            g.pucks = [entityFactory.createPuck(W / 2 + 65, 40, 0, -8)];
+          });
+          for (let i = 0; i < 10; i++) m.frame(16);
+          return m.refs.scoreRef.current.p;
+        });
+        expect({ daily, normal }).toEqual({ daily: 0, normal: 1 });
+      });
+
+      it('manyItems: 10秒で、通常より多くのアイテムが同時に出ている', () => {
+        const { daily, normal } = compare('manyItems', names => {
+          const m = startDaily(names);
+          let most = 0;
+          for (let i = 0; i < 10; i++) {
+            // 出たアイテムを止めて、ゴールに入らないようにする
+            for (const item of m.game.items) Object.assign(item, { x: 100, y: 500, vx: 0, vy: 0 });
+            m.frame(1001);
+            most = Math.max(most, m.game.items.length);
+          }
+          return most;
+        });
+        expect({ daily, normal }).toEqual({ daily: 4, normal: 1 });
+      });
+
+      it('bigMallet: 通常なら届かない距離のパックを打ち返す', () => {
+        const { daily, normal } = compare('bigMallet', names => {
+          const m = startDaily(names, g => { g.pucks = [entityFactory.createPuck(g.player.x + 75, g.player.y, 0, 1)]; });
+          m.frame(16);
+          return m.game.pucks[0].vx > 0;
+        });
+        expect({ daily, normal }).toEqual({ daily: true, normal: false });
+      });
+
+      it('noItems: 通常ならアイテムが出る時間を過ぎても、出ない', () => {
+        const { daily, normal } = compare('noItems', names => {
+          const m = startDaily(names);
+          m.frame(CONSTANTS.TIMING.ITEM_SPAWN + 1);
+          return m.game.items.length;
+        });
+        expect({ daily, normal }).toEqual({ daily: 0, normal: 1 });
+      });
+    });
+
+    describe('ストーリーのステージごとの調整', () => {
+      const startStage = (stageId: string, prepare?: (game: GameState, refs: GameLoopRefs) => void) => {
+        const { field, constants } = createMatchRules({ field: FIELDS[0], gameMode: 'story', stageId });
+        return startMatch({ field, config: { constants, gameMode: 'story' }, prepare });
+      };
+
+      it.each([['1-2', 4000], ['2-3', 3500]])('%s は %dms ごとにアイテムが出る', (stageId, interval) => {
+        const m = startStage(stageId);
+        m.frame(interval);
+        expect(m.game.items).toHaveLength(0);
+        m.frame(1);
+        expect(m.game.items).toHaveLength(1);
+      });
+
+      it.each(['1-2', '2-3'])('%s は2点差で負けると、マレットが15%%大きく、ゴールが1割狭くなる', stageId => {
+        const measure = (deficit: number) => {
+          jest.mocked(renderer.drawMallet).mockClear();
+          jest.mocked(renderer.drawField).mockClear();
+          const m = startStage(stageId, (_g, refs) => { refs.scoreRef.current = { p: 0, c: deficit }; });
+          m.frame(16);
+          const goalSizeOf = jest.mocked(renderer.drawField).mock.lastCall![5]!;
+          return { mallet: jest.mocked(renderer.drawMallet).mock.lastCall![5], goal: goalSizeOf('player') };
+        };
+        expect(measure(1)).toEqual({ mallet: 1, goal: 160 });
+        const behind = measure(2);
+        expect(behind.mallet).toBeCloseTo(1.15);
+        expect(behind.goal).toBeCloseTo(144);
+      });
+    });
+
+    describe('相手キャラの個性', () => {
+      const withStyle = (style: Partial<AiPlayStyle>): Partial<GameLoopConfig> => {
+        const { playStyle, ...preset } = AI_BEHAVIOR_PRESETS.normal;
+        return { reducedMotion: true, aiConfig: { ...preset, playStyle: { ...playStyle!, ...style } } };
+      };
+      const of = (characterId: string): Partial<GameLoopConfig> =>
+        ({ reducedMotion: true, aiConfig: buildFreeBattleAiConfig('normal', characterId) });
+      const average = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+      /** ゴール方向（縦）から、左右へ開いた角度（度） */
+      const openAngle = ({ vx, vy }: { vx: number; vy: number }) => (Math.atan2(Math.abs(vx), Math.abs(vy)) * 180) / Math.PI;
+
+      /** 左右にずらして、止めた CPU のマレットへ打ち込み、跳ね返った向きを集める */
+      const returnAngles = (config: Partial<GameLoopConfig>) => [-40, -25, -10, 10, 25, 40].map(offset => {
+        const m = startMatch({
+          config: { ...config, aiConfig: { ...config.aiConfig!, maxSpeed: 0 } },
+          prepare: g => {
+            Object.assign(g.cpu, { x: 300, y: 300 });
+            g.pucks = [entityFactory.createPuck(300 + offset, 370, 0, -8)];
+          },
+        });
+        for (let i = 0; i < 20 && m.game.pucks[0].vy < 0; i++) m.frame(16);
+        const [puck] = m.game.pucks;
+        expect(puck.vy).toBeGreaterThan(0);
+        m.unmount();
+        return openAngle(puck);
+      });
+
+      it('壁に当ててくるキャラは、直球のキャラより横へ開いた角度で打ち返す', () => {
+        const straight = average(returnAngles(withStyle({ deflectionBias: -0.5 })));
+        const neutral = average(returnAngles(withStyle({ deflectionBias: 0 })));
+        const bounce = average(returnAngles(withStyle({ deflectionBias: 0.6 })));
+        expect(neutral - straight).toBeGreaterThan(5);
+        expect(bounce - neutral).toBeGreaterThan(5);
+      });
+
+      it('同じ難易度でも、カナタとタクマで打ち返す角度が違う', () => {
+        expect(average(returnAngles(of('kanata')))).toBeGreaterThan(average(returnAngles(of('takuma'))) + 5);
+      });
+
+      it('CPU のマレットが動いて押し出したときも、癖の向きに傾く', () => {
+        const push = (deflectionBias: number) => {
+          const m = startMatch({
+            config: { ...withStyle({ deflectionBias }) },
+            prepare: g => {
+              // 右下へ動いてきたマレットが、パックに食い込んでいる
+              Object.assign(g.cpu, { x: 200, y: 200 });
+              g.cpuTarget = { x: 260, y: 300 };
+              g.pucks = [entityFactory.createPuck(215, 230, 0, -1)];
+            },
+          });
+          m.frame(16);
+          return openAngle(m.game.pucks[0]);
+        };
+        expect(push(0.6)).toBeGreaterThan(push(-0.5) + 5);
+      });
+
+      it('人が動かすマレットは、打ち返す向きが変わらない', () => {
+        const hitBack = (config: Partial<GameLoopConfig>) => {
+          const m = startMatch({
+            config,
+            prepare: g => { g.pucks = [entityFactory.createPuck(g.player.x + 30, g.player.y - 60, 0, 5)]; },
+          });
+          m.frame(16);
+          expect(m.refs.statsRef.current.playerHits).toBe(1);
+          return openAngle(m.game.pucks[0]);
+        };
+        expect(hitBack(of('kanata'))).toBe(hitBack(of('takuma')));
+      });
+
+      /** パックの向きを変えてから、CPU の目標が変わるまでのフレーム数 */
+      const framesToReact = (reactionDelay: number) => {
+        const m = startMatch({
+          config: withStyle({ reactionDelay }),
+          prepare: g => { g.pucks = [entityFactory.createPuck(200, 600, 3, -3)]; },
+        });
+        for (let i = 0; i < 5; i++) m.frame(16);
+        m.game.pucks[0].vx *= -1;
+        const { cpuTarget } = m.game;
+        for (let frames = 1; frames <= 60; frames++) {
+          m.frame(16);
+          if (m.game.cpuTarget !== cpuTarget) return frames;
+        }
+        return Infinity;
+      };
+
+      it('反応の速いキャラほど、パックの向きが変わってから早く目標を変える', () => {
+        expect(framesToReact(30)).toBe(2);
+        expect(framesToReact(200)).toBe(13);
+      });
+
+      it('向きが変わらない間は、反応の遅いキャラも毎フレーム追う', () => {
+        const m = startMatch({
+          config: withStyle({ reactionDelay: 200 }),
+          prepare: g => { g.pucks = [entityFactory.createPuck(200, 600, 3, -3)]; },
+        });
+        m.frame(16);
+        const first = m.game.cpuTarget;
+        m.frame(16);
+        expect(m.game.cpuTarget).not.toBe(first);
+      });
+
+      it.each([
+        ['先頭のパックが離れていくとき', entityFactory.createPuck(520, 900, 0, 4)],
+        ['先頭のパックが遠くからゆっくり来るとき', entityFactory.createPuck(520, 640, 0, -1)],
+      ])('%sも、ゴールに迫る別のパックを止めに行く', (_label, first) => {
+        const m = startMatch({
+          config: { ...withStyle({}), aiConfig: AI_BEHAVIOR_PRESETS.hard },
+          prepare: g => {
+            g.cpu.x = 420;
+            g.pucks = [{ ...first }, entityFactory.createPuck(300, 560, 0, -5)];
+          },
+        });
+        for (let i = 0; i < 120 && m.refs.statsRef.current.cpuHits === 0; i++) m.frame(16);
+        expect(m.refs.statsRef.current.cpuHits).toBe(1);
+        expect(m.refs.scoreRef.current).toEqual({ p: 0, c: 0 });
+      });
+
+      it('CPU が Hide を取ると、CPU の打ったパックが見えなくなり、回数が減る', () => {
+        const m = startMatch({
+          config: withStyle({}),
+          prepare: g => {
+            const hide = ITEMS.find(i => i.id === 'invisible')!;
+            g.items = [{ ...entityFactory.createItem(Math.random, hide, true), x: W / 2, y: 4, vx: 0, vy: -1 }];
+            g.cpu.x = 200;
+            g.pucks = [entityFactory.createPuck(200, 170, 0, -6)];
+          },
+        });
+        for (let i = 0; i < 40 && m.refs.statsRef.current.cpuHits === 0; i++) m.frame(16);
+        expect(m.game.pucks[0].visible).toBe(false);
+        expect(m.game.effects.cpu.invisible).toBe(4);
+        // 相手が Hide を持っていることが、マレットの光で分かる
+        const cpuDraws = jest.mocked(renderer.drawMallet).mock.calls.filter(c => c[1].y < H / 2);
+        expect(cpuDraws.at(-1)?.[3]).toBe(true);
+        for (let i = 0; i < 25; i++) m.frame(16);
+        expect(m.game.pucks[0].visible).toBe(true);
       });
     });
 

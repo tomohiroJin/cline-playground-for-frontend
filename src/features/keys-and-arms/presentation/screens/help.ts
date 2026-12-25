@@ -6,7 +6,7 @@
 import { W, H } from '../../domain/constants';
 import { BG } from '../canvas/palette';
 import { K_R, K_RE, K_F, KEY_D } from '../canvas/sprites';
-import { createInputHelpers } from '../../application/input';
+import { ACTION_LABEL, createInputHelpers } from '../../application/input';
 import type { EngineContext } from '../engine-context';
 
 /**
@@ -39,18 +39,18 @@ export function createHelpScreen(ctx: EngineContext) {
     txt('MOVE / CLIMB', sx + 80, sy + 30, 6);
 
     // アクション
-    txt('Z', sx, sy + 56, 8);
+    txt(ACTION_LABEL, sx, sy + 56, 8);
     txt('GRAB KEY / HIT BAT', sx + 80, sy + 56, 6);
 
-    txt('HOLD Z', sx, sy + 82, 8);
-    txt('OPEN CAGE (HOLD!)', sx + 80, sy + 82, 6);
+    txt('HOLD', sx, sy + 82, 8);
+    txt(`OPEN CAGE (HOLD ${ACTION_LABEL})`, sx + 80, sy + 82, 6);
 
-    txt('MASH Z', sx, sy + 108, 8);
-    txt('FORCE OPEN MIMIC', sx + 80, sy + 108, 6);
+    txt('MASH', sx, sy + 108, 8);
+    txt(`FORCE OPEN MIMIC (MASH ${ACTION_LABEL})`, sx + 80, sy + 108, 6);
 
     // ヒント
     $.globalAlpha = .5;
-    txtC('WATCH FOR TRAPS!', W / 2, sy + 148, 6);
+    txtC('STAY OUT OF ROOMS THAT SHOW "!"', W / 2, sy + 148, 6);
     txtC('PLACE ALL 3 KEYS AT THE DOOR', W / 2, sy + 164, 6);
     $.globalAlpha = 1;
 
@@ -74,21 +74,27 @@ export function createHelpScreen(ctx: EngineContext) {
 
     // ガード
     txt('\u2190', sx, sy + 56, 8);
-    txt('GUARD (BLOCK ATTACK)', sx + 80, sy + 56, 6);
+    txt('GUARD (BLOCK 1 FOE, 3 PER STAGE)', sx + 80, sy + 56, 6);
 
     // コンボ
     txt('COMBO', sx, sy + 82, 8);
     txt('CHAIN HITS FOR BONUS', sx + 80, sy + 82, 6);
 
+    // スウィープ
+    txt('COMBO 4', sx, sy + 108, 8);
+    txt('NEXT ATTACK SWEEPS ALL 3 LANES', sx + 80, sy + 108, 6);
+
+    // シールドの持ち越し
+    txt('5 KILLS', sx, sy + 134, 8);
+    txt('+1 SHIELD FOR THE CASTLE (MAX 4)', sx + 80, sy + 134, 6);
+
     // ヒント
     $.globalAlpha = .5;
-    txtC('TIME YOUR ATTACKS!', W / 2, sy + 120, 6);
-    txtC('GUARD WHEN ENEMIES STRIKE', W / 2, sy + 136, 6);
-    txtC('COMBOS EARN MORE POINTS', W / 2, sy + 152, 6);
+    txtC('ATTACK WHEN "!" SHOWS. A MISS BREAKS THE COMBO', W / 2, sy + 168, 6);
     $.globalAlpha = 1;
 
     // スプライト装飾
-    px(K_F, W / 2 - 30, sy + 180, 3, true);
+    px(K_F, W / 2 - 12, sy + 186, 3, true);
   }
 
   /** 城ステージの操作説明 */
@@ -103,7 +109,7 @@ export function createHelpScreen(ctx: EngineContext) {
     txt('MOVE AROUND RING', sx + 80, sy + 30, 6);
 
     // 宝石設置
-    txt('Z', sx, sy + 56, 8);
+    txt(ACTION_LABEL, sx, sy + 56, 8);
     txt('PLACE GEM', sx + 80, sy + 56, 6);
 
     // シールド
@@ -117,12 +123,12 @@ export function createHelpScreen(ctx: EngineContext) {
     // ヒント
     $.globalAlpha = .5;
     txtC('RETURN TO SAFE ZONE FOR GEMS', W / 2, sy + 148, 6);
-    txtC('SHIELD GEMS FROM BOSS ARMS', W / 2, sy + 164, 6);
+    txtC('PRAIRIE KILLS ADD SHIELDS', W / 2, sy + 164, 6);
     txtC('COUNTER APPROACHING ARMS!', W / 2, sy + 180, 6);
     $.globalAlpha = 1;
 
     // スプライト装飾
-    px(K_RE, W / 2 - 10, sy + 200, 3, true);
+    px(K_RE, W / 2 - 10, sy + 196, 2, true);
   }
 
   /** ヘルプ画面描画 */
@@ -156,7 +162,7 @@ export function createHelpScreen(ctx: EngineContext) {
     // 操作ガイド（点滅）
     if (Math.floor(game.tick / 18) % 2) {
       $.globalAlpha = .5;
-      txtC('Z/ESC: BACK', W / 2, H - 20, 6);
+      txtC(`${ACTION_LABEL} OR ESC/RST: BACK`, W / 2, H - 20, 6);
       $.globalAlpha = 1;
     }
 

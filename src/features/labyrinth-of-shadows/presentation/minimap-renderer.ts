@@ -1,3 +1,4 @@
+import { HIDE_SPOT_COLOR } from './hide-spot-color';
 import type { Entity, Item, Enemy } from '../domain/types';
 
 // ==================== MINIMAP DATA ====================
@@ -5,6 +6,7 @@ export interface MinimapData {
   maze: number[][];
   player: Entity;
   exit: Entity;
+  hideSpots: readonly Entity[];
   items: Item[];
   enemies: Enemy[];
   keys: number;
@@ -20,7 +22,7 @@ const CELL = 4;
 // ==================== MINIMAP RENDERER ====================
 export const minimapRenderer = {
   render(ctx: CanvasRenderingContext2D, data: MinimapData) {
-    const { maze, player, exit, items, enemies, keys, reqKeys, explored, time } = data;
+    const { maze, player, exit, hideSpots, items, enemies, keys, reqKeys, explored, time } = data;
     const size = maze.length;
     const w = size * CELL;
     const h = size * CELL;
@@ -38,6 +40,13 @@ export const minimapRenderer = {
       }
     }
     ctx.globalAlpha = 1;
+
+    // 隠れ場所描画（丸いアイテムと見分けられるよう四角にする）
+    ctx.fillStyle = HIDE_SPOT_COLOR;
+    for (const { x, y } of hideSpots) {
+      const [cx, cy] = [Math.floor(x), Math.floor(y)];
+      if (explored[`${cx},${cy}`]) ctx.fillRect(cx * CELL, cy * CELL, CELL, CELL);
+    }
 
     // アイテム描画
     for (const item of items) {

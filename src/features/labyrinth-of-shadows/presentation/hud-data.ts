@@ -9,6 +9,8 @@ export interface HUDData {
   score: number;
   eNear: number;
   hide: boolean;
+  /** 隠れ場所の中にいるか */
+  canHide: boolean;
   energy: number;
   highScore: number;
   /** 石の所持数 */

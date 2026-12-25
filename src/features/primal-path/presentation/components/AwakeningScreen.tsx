@@ -3,6 +3,7 @@ import type { RunState } from '../../domain/types/game-state';
 import type { CivTypeExt, SfxType } from '../../domain/types/common';
 import type { GameAction } from '../hooks/actions';
 import { AWK_SA, AWK_FA } from '../../domain/constants/awakening';
+import { awkEffectMul } from '../../domain/awakening/awakening-service';
 import { StatLine } from './shared/StatLine';
 import {
   Screen,
@@ -28,6 +29,7 @@ interface Props {
 export const AwakeningScreen: React.FC<Props> = ({ run, awkId: _awkId, awkType, awkTier, dispatch, playSfx, showOverlay }) => {
   const info = awkTier === 1 ? AWK_SA[awkType] : AWK_FA[awkType];
   const isFinal = awkTier === 2;
+  const effectMul = awkEffectMul(run);
   const icon = isFinal ? '⚡' : '🔥';
   const [showFlash, setShowFlash] = useState(false);
 
@@ -61,6 +63,9 @@ export const AwakeningScreen: React.FC<Props> = ({ run, awkId: _awkId, awkType, 
           }}>
             {info.bn}
           </div>
+        )}
+        {effectMul > 1 && (
+          <div style={{ color: '#d060ff', fontSize: 12, marginTop: 6 }}>👻 覚醒効果 ×{Number(effectMul.toFixed(2))}</div>
         )}
         <StatText style={{ marginTop: 8, fontSize: 11 }}>現在: <StatLine run={run} /></StatText>
       </GamePanel>

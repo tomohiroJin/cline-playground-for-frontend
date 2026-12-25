@@ -63,4 +63,14 @@ describe('LabyrinthOfShadowsGame', () => {
 
     expect(sceneProps!.throwRef.current).toBe(true);
   });
+
+  test('ポーズボタンで止まり、「再開」で続きから遊べる', async () => {
+    await startPlaying();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ポーズ' }));
+    expect(sceneProps!.paused).toBe(true);
+
+    fireEvent.click(screen.getByText(/▶️ 再開/));
+    expect(sceneProps!.paused).toBe(false);
+  });
 });

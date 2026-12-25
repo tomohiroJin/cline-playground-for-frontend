@@ -1,0 +1,18 @@
+{
+  // src/ と scripts/ の外にある TypeScript（E2E・設定ファイル・検査のテスト）の型検査用
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "e2e/**/*.ts",
+    "playwright.config.ts",
+    "webpack.config.mts",
+    ".github/__tests__/**/*.ts",
+    "scripts/__tests__/**/*.ts",
+    "src/**/*.d.ts"
+  ],
+  // hyakki-yoi は別セッションが作業中で、型エラーが残っている。直ったらこの行を消す
+  "exclude": ["e2e/hyakki-yoi", "node_modules", "dist"]
+}

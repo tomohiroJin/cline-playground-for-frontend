@@ -7,6 +7,7 @@ import { L1T, KY2, POS, NAV, ROOM_NAMES, W, H, VICTORY_TIMER, PARTICLE_STEP_DUST
 import { assert } from '../../domain/assert';
 
 import { createInputHelpers, isActionHeld } from '../input';
+import { STAGE_TIPS } from '../stage-tips';
 
 import { difficulty } from '../../domain/difficulty';
 
@@ -63,7 +64,7 @@ export function createCaveLogic(ctx: StageLogicContext) {
   // === 洞窟更新 ===
   function cavUpdate(nb: boolean) {
     const cave = game.cav; if (cave.hurtCD > 0) cave.hurtCD--; if (cave.actAnim > 0) cave.actAnim--; if (cave.batHitAnim > 0) cave.batHitAnim--;
-    if (cave.mimicShake > 0) cave.mimicShake--; if (cave.walkAnim > 0) cave.walkAnim--; if (cave.won) { cave.wonT++; if (cave.wonT === VICTORY_TIMER) transTo('PRAIRIE', nav.prairie, 'DEFEAT ENEMIES'); return; }
+    if (cave.mimicShake > 0) cave.mimicShake--; if (cave.walkAnim > 0) cave.walkAnim--; if (cave.won) { cave.wonT++; if (cave.wonT === VICTORY_TIMER) transTo('PRAIRIE', nav.prairie, 'DEFEAT ENEMIES', STAGE_TIPS.prairie); return; }
     if (cave.trailAlpha > 0) cave.trailAlpha -= .03; if (cave.roomNameT > 0) cave.roomNameT--;
     cave.idleT++;
     // 鍵所持中のきらめき

@@ -45,7 +45,8 @@ export function createInitialGameState(
     kd,
 
     // トランジション
-    transition: { t: 0, txt: '', fn: undefined, sub: '' },
+    transition: { t: 0, txt: '', fn: undefined, sub: '', tip: '', hold: 0 },
+    shownTips: [],
 
     // タイトル画面
     blink: 0,

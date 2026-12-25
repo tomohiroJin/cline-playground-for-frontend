@@ -1,16 +1,14 @@
 // ゲームフロー管理フック
 
-import { useState, useCallback, useEffect } from 'react';
-import type { Difficulty, GameStatus } from '../../domain/types';
+import { useCallback } from 'react';
+import type { GameStatus } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../../domain/constants';
 import { gameAudio } from '../../infrastructure/audio';
-import { getHighScore } from '../../../../shared/storage/score-storage';
 
 const { width: W } = CONFIG.grid;
 
 export interface UseGameFlowParams {
-  difficulty: Difficulty;
   gameState: UseGameStateReturn;
   status: GameStatus;
   setStatus: (status: GameStatus) => void;
@@ -30,16 +28,13 @@ export interface UseGameFlowParams {
 export interface UseGameFlowReturn {
   status: GameStatus;
   setStatus: (status: GameStatus) => void;
-  highScore: number;
   startStage: (num: number, score?: number) => void;
   goToTitle: () => void;
   resetGame: () => void;
   nextStage: () => void;
-  loadHighScore: () => void;
 }
 
 export const useGameFlow = ({
-  difficulty,
   gameState,
   status,
   setStatus,
@@ -55,16 +50,6 @@ export const useGameFlow = ({
   spawnTimeRef,
   prevScoreRef,
 }: UseGameFlowParams): UseGameFlowReturn => {
-  const [highScore, setHighScore] = useState<number>(0);
-
-  const loadHighScore = useCallback(() => {
-    getHighScore('falling-shooter', difficulty).then(setHighScore);
-  }, [difficulty]);
-
-  useEffect(() => {
-    loadHighScore();
-  }, [loadHighScore]);
-
   const startStage = useCallback(
     (num: number, score: number = 0) => {
       gameState.resetState(num, score);
@@ -106,11 +91,9 @@ export const useGameFlow = ({
   return {
     status,
     setStatus,
-    highScore,
     startStage,
     goToTitle,
     resetGame,
     nextStage,
-    loadHighScore,
   };
 };

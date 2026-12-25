@@ -11,6 +11,7 @@ import { MazeWalls } from './MazeWalls';
 import { FloorCeiling } from './FloorCeiling';
 import { ItemMeshes } from './ItemMeshes';
 import { ExitMesh } from './ExitMesh';
+import { HideSpotMeshes } from './HideSpotMeshes';
 import { EnemyMeshes } from './EnemyMeshes';
 import { StoneMeshes } from './StoneMeshes';
 import { GameController } from './GameController';
@@ -89,6 +90,7 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
             <FloorCeiling width={maze[0].length} depth={size} />
             <ItemMeshes gameRef={gameRef} />
             <ExitMesh gameRef={gameRef} />
+            <HideSpotMeshes gameRef={gameRef} />
             <EnemyMeshes gameRef={gameRef} />
             <StoneMeshes gameRef={gameRef} />
           </>

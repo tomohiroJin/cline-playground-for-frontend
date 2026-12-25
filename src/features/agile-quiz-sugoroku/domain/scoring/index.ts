@@ -6,3 +6,4 @@ export {
   getDifficultyConfig,
   calculateGradeWithDifficulty,
 } from './difficulty';
+export { calculateStability } from './stability';

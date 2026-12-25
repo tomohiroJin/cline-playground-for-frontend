@@ -7,7 +7,7 @@ import { W } from '../../domain/constants';
 import { ON } from '../canvas/palette';
 import { K_HU } from '../canvas/sprites';
 import { TAU } from '../../domain/math';
-import { createInputHelpers } from '../../application/input';
+import { ACTION_LABEL, createInputHelpers } from '../../application/input';
 import type { EngineContext } from '../engine-context';
 
 /** やり直しの案内を出し、入力を受け付け始める時刻（blink） */
@@ -75,7 +75,7 @@ export function createGameOverScreen(ctx: EngineContext) {
     // リトライプロンプト
     if (game.blink > PROMPT_START) {
       const ra = .6 + Math.sin(game.blink * .08) * .3; $.globalAlpha = Math.floor(game.blink / 18) % 2 === 0 ? ra : 0;
-      txtC('PRESS Z TO RETRY', W / 2, 260, 7); $.globalAlpha = 1;
+      txtC(`PRESS ${ACTION_LABEL} TO RETRY`, W / 2, 260, 7); $.globalAlpha = 1;
     }
   }
 

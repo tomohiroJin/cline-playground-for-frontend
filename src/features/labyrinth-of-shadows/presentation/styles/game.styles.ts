@@ -238,16 +238,8 @@ export const HUDContainer = styled.div`
   pointer-events: none;
 
   /* 左上に固定された共通のホームボタンが、鍵の数の表示を覆わないように右へずらす */
-  ${NARROW_SCREEN} {
-    > :first-child > :first-child {
-      margin-left: 3rem;
-    }
-  }
-
-  ${SHORT_SCREEN} {
-    > :first-child > :first-child {
-      margin-left: 3rem;
-    }
+  > :first-child > :first-child {
+    margin-left: 3rem;
   }
 `;
 
@@ -275,6 +267,20 @@ export const HUDPanel = styled.div<{ $borderColor?: string; $bg?: string; $anima
     css`
       animation: ${pulse} 1s infinite;
     `}
+`;
+
+/** HUD は押下を素通しするので、このボタンだけ受け取れるようにする */
+export const PauseButton = styled.button`
+  pointer-events: auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background-color: rgba(31, 41, 55, 0.95);
+  color: white;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
 `;
 
 export const BarContainer = styled.div`
@@ -351,6 +357,26 @@ export const ControlsContainer = styled.div`
   }
 `;
 
+/** 移動ボタンの並び。上段が横移動と前進、下段が旋回と後退 */
+export const MoveButtons = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 0.25rem 1rem;
+
+  ${NARROW_SCREEN} {
+    column-gap: 0.5rem;
+  }
+
+  ${SHORT_SCREEN} {
+    column-gap: 0.5rem;
+  }
+`;
+
+export const ButtonCaption = styled.span`
+  font-size: 0.625rem;
+  line-height: 1.2;
+`;
+
 /** 走る・隠れる・加速・小石のボタンの並び */
 export const ActionButtons = styled.div`
   display: flex;
@@ -392,6 +418,8 @@ export const ControlBtn = styled.button<{
       width: 3.5rem;
       height: 3.5rem;
       font-size: 1.5rem;
+      line-height: 1;
+      flex-direction: column;
     `}
 
   ${props =>
@@ -436,6 +464,10 @@ export const MessageOverlay = styled.div<{ $visible: boolean }>`
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  /* left: 50% のままだと画面の半分の幅で折り返すので、文の長さに合わせる */
+  width: max-content;
+  max-width: 90%;
+  box-sizing: border-box;
   background-color: rgba(0, 0, 0, 0.8);
   padding: 1rem 2rem;
   border-radius: 0.5rem;
@@ -487,15 +519,71 @@ export const HelpGrid = styled.div`
   font-size: 0.875rem;
   margin-bottom: 0.75rem;
 
+  /* キーボードの無いスマートフォンでは、場所を「遊び方」のボタンに譲る */
   ${SMALL_PORTRAIT} {
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
+    display: none;
   }
 
   ${SHORT_SCREEN} {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.5rem;
-    margin-bottom: 0.375rem;
+    display: none;
+  }
+`;
+
+export const HelpButton = styled.button`
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background-color: rgba(31, 41, 55, 0.95);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+`;
+
+/** 遊び方の箱。項目が多いので、見出しと「閉じる」を残して中だけを送る */
+export const HowToPlayPanel = styled(ModalContent)`
+  max-width: 40rem;
+  max-height: calc(100% - 2rem);
+  padding: 1.25rem;
+  overflow: hidden;
+
+  ${SHORT_SCREEN} {
+    padding: 0.75rem 1rem;
+    overflow: hidden;
+  }
+`;
+
+export const HowToPlayBody = styled.div`
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 0.75rem 0;
+  overflow-y: auto;
+  font-size: 0.875rem;
+  line-height: 1.6;
+
+  h3 {
+    margin: 1rem 0 0.25rem;
+    color: #facc15;
+    font-weight: bold;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    text-align: left;
+  }
+
+  /* ボタンの名前は途中で折り返さない */
+  td:last-child {
+    white-space: nowrap;
   }
 `;
 

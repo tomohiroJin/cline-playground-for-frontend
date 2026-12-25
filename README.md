@@ -46,7 +46,7 @@
 
 ## セットアップ
 
-Node.js 26（LTS）を使います。版は `.nvmrc` に書いてあり、CI も同じ版で動きます（22.22.2 以上でも動作します）。
+Node.js 26（LTS）を使います。版は `.nvmrc` に書いてあり、CI も同じ版で動きます。`package.json` の `engines` も 26 以上です。
 
 npm は 12 を使います（`npm install -g npm@12`）。npm 12 は依存パッケージのインストール時スクリプトを既定で止めるため、
 実行の可否を `package.json` の `allowScripts` に書いています。今の依存は、どれも止めたままで動きます。
@@ -71,9 +71,28 @@ npm run preview
 # テストを実行
 npm test
 
-# テストカバレッジ
+# テストカバレッジ（CI はこちらを実行し、下限を割ると失敗する）
 npm run test:coverage
+
+# scripts/ のテスト
+npm run test:scripts
+
+# E2E（ポート 3000 の開発サーバーを使う。無ければ起動する）
+npm run test:e2e
+
+# 手元の検査一式。CI との違いは、カバレッジの下限と E2E を含まないこと
+npm run ci
 ```
+
+### 検査の範囲
+
+- **型検査**（`npm run typecheck`）: `src/` は `tsconfig.json`、`scripts/` は `scripts/tsconfig.json`、E2E と設定ファイルは `tsconfig.tools.json`。
+  開発サーバーは起動を速くするため型検査をしない。型の誤りはエディタか `npm run typecheck` で確かめる
+- **ESLint**: `src/` だけ。React とブラウザ向けの規則が中心なので、`e2e/` と `scripts/` は型検査で見る
+- **Jest**: git 管理外の作業フォルダ（`.claude/`・`.superpowers/` など）は対象から外し、手元と CI で同じテストを動かす
+- **コミット前のフック**: 置いていない。必須の検査は CI がすべて行い、通らないと `main` に入らないため
+- **Prettier**: 依存には入れず、エディタの拡張（`.vscode/extensions.json`）用に `.prettierrc` だけ置いている。CI では強制しない
+- **browserslist**（`package.json`）: webpack が出力の対象ブラウザを決めるのに使う
 
 ## プロジェクト構成
 

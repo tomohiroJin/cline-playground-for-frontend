@@ -22,7 +22,6 @@ describe('completePuzzle ユースケース', () => {
     const result = completePuzzleUseCase({
       imageId: 'test-image',
       actualMoves: 20,
-      optimalMoves: 10,
       elapsedSeconds: 30,
       hintUsed: false,
       division: 4,
@@ -51,7 +50,6 @@ describe('completePuzzle ユースケース', () => {
     const withHint = completePuzzleUseCase({
       imageId: 'test-image',
       actualMoves: 10,
-      optimalMoves: 10,
       elapsedSeconds: 0,
       hintUsed: true,
       division: 4,
@@ -62,7 +60,6 @@ describe('completePuzzle ユースケース', () => {
     const withoutHint = completePuzzleUseCase({
       imageId: 'test-image',
       actualMoves: 10,
-      optimalMoves: 10,
       elapsedSeconds: 0,
       hintUsed: false,
       division: 4,

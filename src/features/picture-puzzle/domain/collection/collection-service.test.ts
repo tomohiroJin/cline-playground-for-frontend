@@ -1,5 +1,5 @@
-import { aggregateByArtwork, compareRank, buildRoomCollections, buildCollectionSummary } from './collection-service';
-import { PuzzleImage, PuzzleRecord, Theme } from '../types';
+import { aggregateByArtwork, buildRoomCollections, buildCollectionSummary } from './collection-service';
+import { PuzzleImage, PuzzleRecord, Theme, compareRank } from '../types';
 
 const image: PuzzleImage = {
   id: 'moonlight_dancer',

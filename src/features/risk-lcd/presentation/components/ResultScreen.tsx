@@ -2,7 +2,6 @@ import React, { useState, useCallback } from 'react';
 import type { GameState } from '../../domain/types';
 import { computeRank } from '../../domain/scoring';
 import { encodeShareUrl, encodeBuild } from '../../infrastructure/share';
-import { getDailyId } from '../../domain/seeded-random';
 import {
   ResultLayer,
   ResultTitle,
@@ -21,32 +20,31 @@ interface Props {
   active: boolean;
   game: GameState | null;
   hasGold: boolean;
-  equippedStyles?: string[];
 }
 
 // リザルト画面（ランク/統計/PT獲得/共有）
-const ResultScreen: React.FC<Props> = ({ active, game, hasGold, equippedStyles }) => {
+const ResultScreen: React.FC<Props> = ({ active, game, hasGold }) => {
   const [copyText, setCopyText] = useState('COPY');
 
   // 共有URL生成
   const buildShareUrl = useCallback(() => {
     if (!game) return '';
-    const build = encodeBuild(equippedStyles ?? ['standard'], game.perks);
+    const build = encodeBuild(game.loadout, game.perks);
     const ghostData = (game as GameState & { _ghostData?: string })._ghostData;
     return encodeShareUrl({
       score: game.score,
       build,
-      daily: game.dailyMode ? getDailyId(new Date()) : undefined,
+      daily: game.dailyMode ? game.dailyId : undefined,
       ghost: game.dailyMode ? ghostData : undefined,
     });
-  }, [game, equippedStyles]);
+  }, [game]);
 
   // 共有テキスト生成
   const buildShareText = useCallback(() => {
     if (!game) return '';
     const lines: string[] = [];
     if (game.dailyMode) {
-      lines.push(`RISK LCD Daily ${getDailyId(new Date())}`);
+      lines.push(`RISK LCD Daily ${game.dailyId}`);
     } else {
       lines.push('RISK LCD');
     }

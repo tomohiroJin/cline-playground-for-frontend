@@ -185,6 +185,8 @@ describe('自動操作で通しで遊んだ結果の記録', () => {
     mockScreens.length = 0;
     mockSounds.length = 0;
     localStorage.clear();
+    // 初回だけ出るチュートリアルは、ここでは見終えたことにする
+    localStorage.setItem('ipne_tutorial_completed', 'true');
   });
 
   afterEach(() => {

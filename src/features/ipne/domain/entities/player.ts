@@ -56,6 +56,8 @@ export const createPlayer = (
     playerClass,
     level: 1,
     killCount: 0,
+    bossKills: 0,
+    damageTaken: 0,
     stats: { ...INITIAL_STATS[playerClass] },
     slowedUntil: 0,
     // MVP6追加
@@ -134,6 +136,7 @@ export const damagePlayer = (
     player: {
       ...player,
       hp: newHp,
+      damageTaken: player.damageTaken + actualDamage,
       isInvincible: true,
       invincibleUntil: currentTime + invincibleDuration,
     },
@@ -176,10 +179,11 @@ export interface KillCountResult {
 
 /**
  * 撃破数をインクリメント
+ * @param isStageBoss 倒したのがゴールの部屋のボスか
  */
-export const incrementKillCount = (player: Player): KillCountResult => {
+export const incrementKillCount = (player: Player, isStageBoss = false): KillCountResult => {
   const newKillCount = player.killCount + 1;
-  const newPlayer = { ...player, killCount: newKillCount };
+  const newPlayer = { ...player, killCount: newKillCount, bossKills: player.bossKills + (isStageBoss ? 1 : 0) };
   const canLevelUp = shouldLevelUp(player.level, newKillCount);
   return {
     player: newPlayer,

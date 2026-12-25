@@ -2,7 +2,7 @@
  * ゲーム状態管理 Facade フック
  * 各サブフックを統合して一つのインターフェースとして提供する
  */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { createPlayer } from '../../domain/entities/player';
 import {
   ScreenState,
@@ -16,7 +16,10 @@ import { Enemy } from '../../domain/types/enemy';
 import { Item } from '../../domain/types/items';
 import { DebugState, initDebugState } from '../../infrastructure/debug/debug-service';
 import { Trap, Wall } from '../../domain/types/gimmicks';
-import { createTimer } from '../../application/services/timer-service';
+import { ComboState, createComboState } from '../../domain/services/combo-service';
+import { createTimer, getElapsedTime, pauseTimer } from '../../application/services/timer-service';
+import { createRunResult, RunResult } from '../../domain/services/run-result';
+import { saveDeepestRecord } from '../../infrastructure/storage/record-storage';
 import { GameTimer } from '../../domain/types/feedback';
 import { AudioSettings } from '../../domain/types/audio';
 import {
@@ -27,6 +30,9 @@ import {
 } from '../../domain/types/stage';
 import { getStageConfig } from '../../domain/config/stage-config';
 import { useSyncedState } from '../state/use-synced-state';
+import { DateClockProvider } from '../../infrastructure/clock/clock-provider';
+import { PausableClock } from '../../infrastructure/clock/pausable-clock';
+import { usePause } from './use-pause';
 import { useGameSetup } from './use-game-setup';
 import { useScreenTransition } from './use-screen-transition';
 import { useStageManagement } from './use-stage-management';
@@ -79,6 +85,11 @@ export interface GameState {
   timer: GameTimer;
   setTimer: React.Dispatch<React.SetStateAction<GameTimer>>;
   showHelp: boolean;
+  /** ゲーム内の時計（一時停止中は進まない） */
+  clock: PausableClock;
+  isPaused: boolean;
+  showPauseMenu: boolean;
+  showTutorial: boolean;
   clearTime: number;
   setClearTime: React.Dispatch<React.SetStateAction<number>>;
   clearRating: RatingValue;
@@ -93,6 +104,10 @@ export interface GameState {
   currentStage: StageNumber;
   stageRewards: StageRewardHistory[];
   currentStageConfig: StageConfig;
+  comboStateRef: React.MutableRefObject<ComboState>;
+  /** 今回の挑戦の結果を、いまの状態から作る */
+  getRunResult: (cleared: boolean) => RunResult;
+  handlePlayerDeath: () => void;
   // ハンドラー
   handleStartGame: () => void;
   handleClassSelect: (playerClass: PlayerClassValue) => void;
@@ -101,6 +116,8 @@ export interface GameState {
   handleGameOverRetry: () => void;
   handleBackToTitle: () => void;
   handleHelpToggle: () => void;
+  handlePauseToggle: () => void;
+  handleTutorialFinish: () => void;
   handleEnableAudio: () => Promise<void>;
   handleAudioSettingsToggle: () => void;
   handleMasterVolumeChange: (value: number) => void;
@@ -135,9 +152,7 @@ export function useGameState(): GameState {
   const [traps, setTraps, trapsRef] = useSyncedState<Trap[]>([]);
   const [walls, setWalls, wallsRef] = useSyncedState<Wall[]>([]);
   const [pendingLevelPoints, setPendingLevelPoints, pendingLevelPointsRef] = useSyncedState(0);
-  const [showLevelUpModal, setShowLevelUpModal] = useState(false);
   const [timer, setTimer] = useState<GameTimer>(() => createTimer());
-  const [showHelp, setShowHelp] = useState(false);
   const [clearTime, setClearTime] = useState(0);
   const [clearRating, setClearRating] = useState<RatingValue>('d');
   const [isNewBest, setIsNewBest] = useState(false);
@@ -147,20 +162,55 @@ export function useGameState(): GameState {
 
   const currentStageConfig = getStageConfig(currentStage);
 
+  // サブフック: 一時停止（時計・重ねて出す画面）
+  const [clock] = useState(() => new PausableClock(new DateClockProvider()));
+  const {
+    isPaused, showLevelUpModal, setShowLevelUpModal, showHelp, setShowHelp,
+    showPauseMenu, showTutorial,
+    startTutorialIfNeeded, handleTutorialFinish, handleHelpToggle, handlePauseToggle,
+  } = usePause(screen, clock, pendingLevelPoints > 0);
+
   // サブフック: ゲームセットアップ
   const { initStage } = useGameSetup({
     setMap, setPlayer, setEnemies, setItems, setTraps, setWalls,
     setPendingLevelPoints, setIsGameOver, setCombatState, setAttackEffect,
-    setGoalPos, setMapState, setTimer, setShowHelp: setShowHelp,
+    setGoalPos, setMapState, setTimer, setShowHelp,
     setClearTime, setIsNewBest, setShowLevelUpModal,
+  }, clock);
+
+  const comboStateRef = useRef<ComboState>(createComboState());
+
+  // ステージを始めた時点で、そこまで進んだことを記録する
+  const startStage = useCallback<typeof initStage>((stage, playerClass, existingPlayer, existingTimer) => {
+    initStage(stage, playerClass, existingPlayer, existingTimer);
+    const { level, killCount } = playerRef.current;
+    saveDeepestRecord(playerClass, { stage, level, killCount, cleared: false });
+  }, [initStage, playerRef]);
+
+  // 倒れた時点で時間を止め、到達点を記録する
+  const handlePlayerDeath = useCallback(() => {
+    setTimer(prev => pauseTimer(prev, clock.now()));
+    const { level, killCount } = playerRef.current;
+    saveDeepestRecord(selectedClass, { stage: currentStage, level, killCount, cleared: false });
+  }, [clock, playerRef, selectedClass, currentStage]);
+
+  const getRunResult = (cleared: boolean): RunResult => createRunResult({
+    player,
+    stage: currentStage,
+    cleared,
+    time: cleared ? clearTime : getElapsedTime(timer, clock.now()),
+    combo: comboStateRef.current,
+    rewards: stageRewards,
   });
 
   // ゲーム初期化
   const initGame = useCallback((playerClass: PlayerClassValue) => {
     setCurrentStage(1);
     setStageRewards([]);
-    initStage(1, playerClass);
-  }, [initStage]);
+    comboStateRef.current = createComboState();
+    startStage(1, playerClass);
+    startTutorialIfNeeded();
+  }, [startStage, startTutorialIfNeeded]);
 
   // サブフック: 画面遷移
   const screenTransition = useScreenTransition({
@@ -171,17 +221,12 @@ export function useGameState(): GameState {
   // サブフック: ステージ管理
   const stageManagement = useStageManagement({
     currentStage, setCurrentStage, setStageRewards,
-    setScreen, playerRef, setPlayer, selectedClass, timer, initStage,
+    setScreen, playerRef, setPlayer, selectedClass, timer, initStage: startStage,
   });
 
   // サブフック: 音声管理
   const isBossBattle = useBossBattle(screen, enemies, player);
   const audio = useGameAudio(screen, currentStage, isBossBattle);
-
-  // ヘルプトグル
-  const handleHelpToggle = useCallback(() => {
-    setShowHelp(prev => !prev);
-  }, []);
 
   return {
     screen, setScreen,
@@ -200,6 +245,7 @@ export function useGameState(): GameState {
     pendingLevelPoints, setPendingLevelPoints, pendingLevelPointsRef,
     showLevelUpModal, setShowLevelUpModal,
     timer, setTimer,
+    clock, isPaused, showPauseMenu, showTutorial,
     showHelp, clearTime, setClearTime,
     clearRating, setClearRating,
     isNewBest, setIsNewBest,
@@ -208,6 +254,7 @@ export function useGameState(): GameState {
     isAudioReady: audio.isAudioReady,
     showKeyRequiredMessage, setShowKeyRequiredMessage,
     currentStage, stageRewards, currentStageConfig,
+    comboStateRef, getRunResult, handlePlayerDeath,
     // 画面遷移ハンドラー
     handleStartGame: screenTransition.handleStartGame,
     handleClassSelect: screenTransition.handleClassSelect,
@@ -215,7 +262,7 @@ export function useGameState(): GameState {
     handleRetry: screenTransition.handleRetry,
     handleGameOverRetry: screenTransition.handleGameOverRetry,
     handleBackToTitle: screenTransition.handleBackToTitle,
-    handleHelpToggle,
+    handleHelpToggle, handlePauseToggle, handleTutorialFinish,
     // 音声ハンドラー
     handleEnableAudio: audio.handleEnableAudio,
     handleAudioSettingsToggle: audio.handleAudioSettingsToggle,

@@ -52,12 +52,17 @@ export class TestEngine {
   private readonly prairie: Stage;
   private readonly boss: Stage;
   private readonly hud: EngineContext['hud'];
-  private readonly helpScreen: { update(): void };
-  private readonly titleScreen: { startGame(): void };
+  private readonly canvas: CanvasRenderingContext2D;
+  private readonly helpScreen: ReturnType<typeof createHelpScreen>;
+  private readonly titleScreen: ReturnType<typeof createTitleScreen>;
+  private readonly overScreen: ReturnType<typeof createGameOverScreen>;
+  private readonly endingScreen: ReturnType<typeof createEndingScreen>;
+  private readonly trueEndScreen: ReturnType<typeof createTrueEndScreen>;
   private readonly runTick: () => void;
 
   constructor(options: TestEngineOptions = {}) {
     const ctx = createMockCanvasContext();
+    this.canvas = ctx;
     this.input = createInputHandler();
     this.storage = createInMemoryStorageRepository(options.initialHighScore ?? 0);
     const audio = createMockAudioModule();
@@ -96,6 +101,9 @@ export class TestEngine {
     this.boss = createBossStage(engineCtx);
     this.titleScreen = createTitleScreen(engineCtx);
     this.helpScreen = createHelpScreen(engineCtx);
+    this.overScreen = createGameOverScreen(engineCtx);
+    this.endingScreen = createEndingScreen(engineCtx);
+    this.trueEndScreen = createTrueEndScreen(engineCtx);
 
     // 遅延バインド（nav に実体を差し込む）
     this.nav.cave = this.cave.init.bind(this.cave);
@@ -115,9 +123,9 @@ export class TestEngine {
       prairie: this.prairie,
       boss: this.boss,
       helpScreen: this.helpScreen,
-      overScreen: createGameOverScreen(engineCtx),
-      endingScreen: createEndingScreen(engineCtx),
-      trueEndScreen: createTrueEndScreen(engineCtx),
+      overScreen: this.overScreen,
+      endingScreen: this.endingScreen,
+      trueEndScreen: this.trueEndScreen,
       storage: this.storage,
     });
   }
@@ -134,6 +142,25 @@ export class TestEngine {
     for (let i = 0; i < count; i++) {
       this.gameTick();
     }
+  }
+
+  /** 今の画面を1回描き、書かれた文字を順に返す */
+  drawTexts(): string[] {
+    const fillText = jest.mocked(this.canvas.fillText);
+    fillText.mockClear();
+    const drawStage = (stage: Stage) => { stage.draw(); this.hud.drawHUD(); };
+    if (this.game.transition.t > 0) this.hud.drawTrans();
+    else switch (this.game.state) {
+      case 'title': this.titleScreen.draw(); break;
+      case 'help': this.helpScreen.draw(); break;
+      case 'cave': drawStage(this.cave); break;
+      case 'grass': drawStage(this.prairie); break;
+      case 'boss': drawStage(this.boss); break;
+      case 'over': this.overScreen.draw(); break;
+      case 'ending1': this.endingScreen.draw(); break;
+      case 'trueEnd': this.trueEndScreen.draw(); break;
+    }
+    return fillText.mock.calls.map(([text]) => text);
   }
 
   /** キーを押して1ティック進行 */
@@ -161,6 +188,7 @@ export class TestEngine {
   startGame(): void {
     this.game.state = 'title';
     this.pressKeyAndTick('z');
+    this.game.transition.hold = 0; // 要点を読む間は待たない
     // トランジションをスキップ
     while (this.game.transition.t > 0) {
       this.gameTick();

@@ -160,6 +160,23 @@ describe('通路2セル幅化', () => {
   });
 });
 
+describe('隠れ場所', () => {
+  it.each(['EASY', 'NORMAL', 'HARD'] as const)(
+    '%s で、決まった数が通路の別々のセルに置かれ、アイテムや出口と重ならない',
+    difficulty => {
+      const g = gameStateFactory.create(difficulty);
+      const cellOf = (e: { x: number; y: number }) => `${Math.floor(e.x)},${Math.floor(e.y)}`;
+      const spots = g.hideSpots.map(cellOf);
+
+      expect(spots).toHaveLength(CONFIG.difficulties[difficulty].hideSpots);
+      expect(new Set(spots).size).toBe(spots.length);
+      const occupied = [...g.items, g.exit, g.player].map(cellOf);
+      expect(spots.filter(s => occupied.includes(s))).toEqual([]);
+      g.hideSpots.forEach(s => expect(g.maze[Math.floor(s.y)][Math.floor(s.x)]).toBe(0));
+    }
+  );
+});
+
 describe('Phase2: 石と索敵の初期状態', () => {
   it('GameState は石の初期所持数・視界パラメータを難易度から引き継ぐ', () => {
     const g = gameStateFactory.create('NORMAL');

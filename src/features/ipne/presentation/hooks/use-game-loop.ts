@@ -1,6 +1,6 @@
 /**
  * ゲームループフック
- * 200msごとに敵AI・接触・アイテム取得を更新する
+ * 200msごとに敵AI・接触・アイテム取得を更新する（一時停止中は更新しない）
  */
 import { useEffect, useMemo } from 'react';
 import { Player } from '../../domain/types/player';
@@ -11,6 +11,7 @@ import { GameMap, AutoMapState } from '../../domain/types/world';
 import { ScreenState, ScreenStateValue, CombatState } from '../../domain/types/game-state';
 import { MAX_LEVEL } from '../../domain/services/progression-service';
 import { tickGameState } from '../../application/engine/tick-game-state';
+import { ClockProvider } from '../../domain/ports/clock-provider';
 import { MathRandomProvider } from '../../infrastructure/random/random-provider';
 import { FloatingTextManager } from '../effects/floating-text';
 import type { EffectEvent } from '../screens/GameModals';
@@ -38,6 +39,7 @@ interface GameLoopSetters {
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>;
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>;
+  onPlayerDeath: () => void;
 }
 
 /**
@@ -47,9 +49,11 @@ export function useGameLoop(
   screen: ScreenStateValue,
   refs: GameLoopRefs,
   setters: GameLoopSetters,
-  effectQueueRef?: React.MutableRefObject<EffectEvent[]>,
-  stageMaxLevel?: number,
-  floatingTextManagerRef?: React.MutableRefObject<FloatingTextManager>,
+  effectQueueRef: React.MutableRefObject<EffectEvent[]> | undefined,
+  stageMaxLevel: number | undefined,
+  floatingTextManagerRef: React.MutableRefObject<FloatingTextManager> | undefined,
+  clock: ClockProvider,
+  isPaused: boolean,
 ) {
   const {
     mapRef, playerRef, enemiesRef, itemsRef,
@@ -59,21 +63,21 @@ export function useGameLoop(
   const {
     setPlayer, setEnemies, setItems, setTraps,
     setPendingLevelPoints, setCombatState, setMapState,
-    setIsGameOver, setScreen,
+    setIsGameOver, setScreen, onPlayerDeath,
   } = setters;
 
   const randomProvider = useMemo(() => new MathRandomProvider(), []);
 
   const { dispatchTickEffects } = useEffectDispatcher(
-    { mapRef, playerRef, effectQueueRef, floatingTextManagerRef },
-    { setCombatState, setMapState, setIsGameOver, setScreen },
+    { mapRef, playerRef, effectQueueRef, floatingTextManagerRef, clock },
+    { setCombatState, setMapState, setIsGameOver, setScreen, onPlayerDeath },
   );
 
   useEffect(() => {
-    if (screen !== ScreenState.GAME) return;
+    if (screen !== ScreenState.GAME || isPaused) return;
 
     const interval = setInterval(() => {
-      const currentTime = Date.now();
+      const currentTime = clock.now();
       const tickResult = tickGameState({
         map: mapRef.current,
         player: playerRef.current,
@@ -101,6 +105,6 @@ export function useGameLoop(
     enemiesRef, itemsRef, mapRef, pendingLevelPointsRef,
     playerRef, setEnemies, setItems, setPendingLevelPoints,
     setPlayer, setTraps, trapsRef, wallsRef, stageMaxLevel,
-    randomProvider,
+    randomProvider, clock, isPaused,
   ]);
 }

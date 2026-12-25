@@ -20,6 +20,7 @@ function createTestGameState(overrides?: Partial<GameState>): GameState {
   };
 
   return {
+    loadout: ['standard'],
     lane: 1 as GameState['lane'],
     alive: false,
     shields: 0,
@@ -67,7 +68,6 @@ describe('ResultScreen', () => {
     active: true,
     game: createTestGameState(),
     hasGold: false,
-    equippedStyles: ['standard'],
   };
 
   describe('タイトル表示', () => {

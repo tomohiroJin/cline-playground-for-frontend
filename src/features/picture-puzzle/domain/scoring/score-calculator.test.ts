@@ -1,135 +1,109 @@
-import { calculateScore, SCORE_CONSTANTS, determineRank, RANK_THRESHOLDS } from './score-calculator';
+import {
+  calculateScore,
+  SCORE_CONSTANTS,
+  determineRank,
+  RANK_THRESHOLDS,
+  ScoreInput,
+} from './score-calculator';
+import { getDivisionStandard } from './division-standard';
+import { VALID_DIVISIONS } from '../constants';
+
+const { BASE_SCORE, MOVE_WEIGHT, HINT_RATIO } = SCORE_CONSTANTS;
+
+/** 4×4 を目安どおりに解いた入力 */
+const standard4 = getDivisionStandard(4);
+const input = (over: Partial<ScoreInput> = {}): ScoreInput => ({
+  actualMoves: standard4.moves,
+  elapsedSeconds: standard4.seconds,
+  hintUsed: false,
+  division: 4,
+  ...over,
+});
 
 describe('ScoreCalculator', () => {
   describe('calculateScore', () => {
-    it('最小手数・最短時間・ヒント未使用で高スコアを返す', () => {
-      const score = calculateScore({
-        actualMoves: 10,
-        optimalMoves: 10,
-        elapsedSeconds: 0,
-        hintUsed: false,
-        division: 4,
-      });
-      expect(score.totalScore).toBe(SCORE_CONSTANTS.BASE_SCORE);
+    it('目安の手数・時間で解くと満点の★★★になる', () => {
+      const score = calculateScore(input());
+      expect(score.totalScore).toBe(BASE_SCORE);
       expect(score.rank).toBe('★★★');
     });
 
-    it('手数超過でペナルティが適用される', () => {
-      const score = calculateScore({
-        actualMoves: 20,
-        optimalMoves: 10,
-        elapsedSeconds: 0,
-        hintUsed: false,
-        division: 4,
-      });
-      const expectedPenalty = 10 * SCORE_CONSTANTS.MOVE_PENALTY_PER;
-      expect(score.totalScore).toBe(SCORE_CONSTANTS.BASE_SCORE - expectedPenalty);
+    it('目安より速く少ない手数で解いても加点しない', () => {
+      const score = calculateScore(input({ actualMoves: 5, elapsedSeconds: 0 }));
+      expect(score.totalScore).toBe(BASE_SCORE);
     });
 
-    it('経過時間でペナルティが適用される', () => {
-      const score = calculateScore({
-        actualMoves: 10,
-        optimalMoves: 10,
-        elapsedSeconds: 60,
-        hintUsed: false,
-        division: 4,
-      });
-      const expectedPenalty = 60 * SCORE_CONSTANTS.TIME_PENALTY_PER;
-      expect(score.totalScore).toBe(SCORE_CONSTANTS.BASE_SCORE - expectedPenalty);
+    it('手数が目安の2倍だと、手数の分が半分になる', () => {
+      const score = calculateScore(input({ actualMoves: standard4.moves * 2 }));
+      expect(score.totalScore).toBe(BASE_SCORE * (1 - MOVE_WEIGHT / 2));
     });
 
-    it('ヒント使用でペナルティが適用される', () => {
-      const score = calculateScore({
-        actualMoves: 10,
-        optimalMoves: 10,
-        elapsedSeconds: 0,
-        hintUsed: true,
-        division: 4,
-      });
-      expect(score.totalScore).toBe(SCORE_CONSTANTS.BASE_SCORE - SCORE_CONSTANTS.HINT_PENALTY);
+    it('時間が目安の2倍だと、時間の分が半分になる', () => {
+      const score = calculateScore(input({ elapsedSeconds: standard4.seconds * 2 }));
+      expect(score.totalScore).toBe(BASE_SCORE * (1 - (1 - MOVE_WEIGHT) / 2));
     });
 
-    it('難易度倍率が適用される', () => {
-      const scoreDiv2 = calculateScore({
-        actualMoves: 10,
-        optimalMoves: 10,
-        elapsedSeconds: 0,
-        hintUsed: false,
-        division: 2,
-      });
-      const scoreDiv4 = calculateScore({
-        actualMoves: 10,
-        optimalMoves: 10,
-        elapsedSeconds: 0,
-        hintUsed: false,
-        division: 4,
-      });
-      expect(scoreDiv4.totalScore).toBeGreaterThan(scoreDiv2.totalScore);
+    it('ヒント使用で点が下がる', () => {
+      const score = calculateScore(input({ hintUsed: true }));
+      expect(score.totalScore).toBe(BASE_SCORE * HINT_RATIO);
     });
 
-    it('スコアは0未満にならない', () => {
-      const score = calculateScore({
-        actualMoves: 1000,
-        optimalMoves: 10,
-        elapsedSeconds: 10000,
-        hintUsed: true,
-        division: 2,
+    it('同じ出来栄えなら、難易度が高いほど点が高い', () => {
+      const totals = VALID_DIVISIONS.map(division => {
+        const { moves, seconds } = getDivisionStandard(division);
+        return calculateScore(input({ actualMoves: moves, elapsedSeconds: seconds, division }))
+          .totalScore;
       });
-      expect(score.totalScore).toBe(0);
+      expect(totals).toEqual([...totals].sort((a, b) => a - b));
+      expect(new Set(totals).size).toBe(totals.length);
     });
 
-    it.each([
-      [2, 8, 10, 2970, '★☆☆'],
-      [4, 32, 30, 9700, '★★★'],
-      [32, 2048, 300, 140000, '★★★'],
-    ])('%i 分割を最適手数 %i・%i 秒で解くと %i 点・%s', (division, moves, seconds, total, rank) => {
-      const score = calculateScore({
-        actualMoves: moves,
-        optimalMoves: moves,
-        elapsedSeconds: seconds,
-        hintUsed: false,
-        division,
-      });
-      expect(score).toMatchObject({ totalScore: total, rank });
-    });
-
-    it('倍率が決まっていない分割数では倍率 1.0 で計算する', () => {
-      const score = calculateScore({
-        actualMoves: 32,
-        optimalMoves: 32,
-        elapsedSeconds: 30,
-        hintUsed: false,
-        division: 7,
-      });
-      expect(score.totalScore).toBe(9700);
-    });
-
-    it('最適手数より少ない手数で解いても加点しない', () => {
-      const score = calculateScore({
-        actualMoves: 5,
-        optimalMoves: 10,
-        elapsedSeconds: 0,
-        hintUsed: false,
-        division: 4,
-      });
-      expect(score.totalScore).toBe(SCORE_CONSTANTS.BASE_SCORE);
+    it('倍率が決まっていない分割数では、4×4 と同じ基準・倍率 1.0 で計算する', () => {
+      expect(calculateScore(input({ division: 7 })).totalScore).toBe(BASE_SCORE);
     });
 
     it('返却値にすべてのフィールドが含まれる', () => {
-      const score = calculateScore({
-        actualMoves: 10,
-        optimalMoves: 8,
-        elapsedSeconds: 30,
+      expect(calculateScore(input({ actualMoves: 10, elapsedSeconds: 30 }))).toEqual({
+        totalScore: BASE_SCORE,
+        moveCount: 10,
+        elapsedTime: 30,
         hintUsed: false,
         division: 4,
+        rank: '★★★',
+        standardMoves: standard4.moves,
+        standardSeconds: standard4.seconds,
       });
-      expect(score).toHaveProperty('totalScore');
-      expect(score).toHaveProperty('moveCount', 10);
-      expect(score).toHaveProperty('elapsedTime', 30);
-      expect(score).toHaveProperty('hintUsed', false);
-      expect(score).toHaveProperty('division', 4);
-      expect(score).toHaveProperty('rank');
-      expect(score).toHaveProperty('shuffleMoves', 8);
+    });
+  });
+
+  describe('すべての分割数に共通する性質', () => {
+    describe.each([...VALID_DIVISIONS])('%i 分割', division => {
+      const { moves, seconds } = getDivisionStandard(division);
+      const rankAt = (ratio: number) =>
+        calculateScore({
+          actualMoves: moves * ratio,
+          elapsedSeconds: seconds * ratio,
+          hintUsed: false,
+          division,
+        }).rank;
+
+      it('目安に対する比でランクが決まり、★★★からクリアまで取り得る', () => {
+        expect(rankAt(1)).toBe('★★★');
+        expect(rankAt(1.25)).toBe('★★★');
+        expect(rankAt(2)).toBe('★★☆');
+        expect(rankAt(5)).toBe('★☆☆');
+        expect(rankAt(6)).toBe('クリア');
+      });
+
+      it('どれだけ手数と時間がかかっても 0 点にはならない', () => {
+        const score = calculateScore({
+          actualMoves: moves * 100,
+          elapsedSeconds: seconds * 100,
+          hintUsed: true,
+          division,
+        });
+        expect(score.totalScore).toBeGreaterThan(0);
+      });
     });
   });
 

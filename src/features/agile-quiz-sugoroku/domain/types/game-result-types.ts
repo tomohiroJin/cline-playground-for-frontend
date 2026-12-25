@@ -4,6 +4,7 @@
 
 import type { SprintSummary } from './game-types';
 import type { TagStats } from './quiz-types';
+import type { Difficulty } from './scoring-types';
 
 /** 不正解問題の保存用 */
 export interface SavedIncorrectQuestion {
@@ -36,6 +37,8 @@ export interface SavedGameResult {
   /** @deprecated 後方互換性のため。読み込み時に teamTypeName にマッピング */
   engineerTypeName?: string;
   timestamp: number;
+  /** 難易度（この項目が無い古い記録は、どの難易度だったか分からない） */
+  difficulty?: Difficulty;
 }
 
 /** ゲーム履歴の1エントリ */
@@ -52,4 +55,6 @@ export interface GameHistoryEntry {
   teamTypeId: string;
   teamTypeName: string;
   timestamp: number;
+  /** 難易度（この項目が無い古い記録は、どの難易度だったか分からない） */
+  difficulty?: Difficulty;
 }

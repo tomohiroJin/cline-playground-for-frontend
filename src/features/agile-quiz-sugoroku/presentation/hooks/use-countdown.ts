@@ -13,8 +13,8 @@ interface UseCountdownOptions {
 interface UseCountdownReturn {
   /** 現在の残り時間（秒） */
   time: number;
-  /** タイマーを開始 */
-  start: () => void;
+  /** タイマーを開始（seconds を渡すと、その回だけ制限時間を変える） */
+  start: (seconds?: number) => void;
   /** タイマーを停止 */
   stop: () => void;
 }
@@ -58,12 +58,12 @@ export function useCountdown(
     prevTimeRef.current = time;
   }, [time]);
 
-  const start = useCallback(() => {
+  const start = useCallback((seconds: number = limit) => {
     if (intervalRef.current !== null) {
       clearInterval(intervalRef.current);
     }
-    setTime(limit);
-    prevTimeRef.current = limit;
+    setTime(seconds);
+    prevTimeRef.current = seconds;
 
     intervalRef.current = window.setInterval(() => {
       setTime((prev) => {

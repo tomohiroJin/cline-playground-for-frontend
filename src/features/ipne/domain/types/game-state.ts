@@ -4,6 +4,7 @@
  */
 
 import { PlayerClass, type PlayerClassValue } from './player';
+import type { StageNumber } from './stage';
 
 /** ゲーム画面の状態 */
 export const ScreenState = {
@@ -53,8 +54,26 @@ export interface GameRecord {
   rating: RatingValue;
   playerClass: PlayerClassValue;
   date: string;
-  /** 5ステージ制で追加（後方互換性維持） */
+  /** 5ステージ制で追加。無いものは、1ステージだけだった旧版の記録 */
   stagesCleared?: number;
+  /** 5ステージの記録に置き換わった、旧版の記録 */
+  legacy?: GameRecord;
+}
+
+/** 最も深くまで進んだ記録 */
+export interface DeepestRecord {
+  stage: StageNumber;
+  level: number;
+  killCount: number;
+  /** 全ステージを突破したか */
+  cleared: boolean;
+  date: string;
+}
+
+/** 職業ごとに画面へ出す記録 */
+export interface ClassBest {
+  fastest?: GameRecord;
+  deepest?: Pick<DeepestRecord, 'stage' | 'cleared'>;
 }
 
 /** ベスト記録（職業別） */

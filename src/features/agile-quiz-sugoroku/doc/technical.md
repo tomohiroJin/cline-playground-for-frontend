@@ -129,7 +129,7 @@ src/features/agile-quiz-sugoroku/
 | キー | 用途 | 管理クラス |
 |------|------|-----------|
 | `aqs_last_result` | 最新ゲーム結果 | `GameResultRepository` |
-| `aqs_history` | プレイ履歴（最大10件） | `HistoryRepository` |
+| `aqs_history` | プレイ履歴（最大10件。難易度も残す） | `HistoryRepository` |
 | `aqs_save_state` | セーブ/ロード | `SaveRepository` |
 | `aqs_achievements` | 実績進捗 | `AchievementRepository` |
 | `aqs_challenge_highscore` | チャレンジモードハイスコア | `ChallengeRepository` |

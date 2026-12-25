@@ -38,6 +38,7 @@ simulation/
   run-simulator.ts     # 1ラン分の探索を決定論的に再現（本番の pickEvent/processChoice 等を流用）。
                        #   RunResult.fragmentsRead = 探索中に読み解いた断片ID
   policies.ts          # 選択ポリシー: CAREFUL（生還最優先）/ RANDOM（無策）/ LORE（断片を必ず読む）
+                       #   / BALANCED（体力・精神・情報を等しく育てる＝扉の3ルートの比率の計測用）
                        #   / RECKLESS（脱出可なら脱出、なければ最も消耗/状態異常を負う＝到達性検証用）
   career-simulator.ts  # 周回（キャリア）進行。真ルート解禁まで run を繰り返し、
                        #   echoDepth・断片・レガシー解禁の累積を再現

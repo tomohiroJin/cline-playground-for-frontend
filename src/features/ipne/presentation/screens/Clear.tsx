@@ -1,7 +1,7 @@
 /**
  * クリア画面・ゲームオーバー画面コンポーネント
  */
-import React, {  } from 'react';
+import React from 'react';
 import {
   Overlay,
   GameOverTitle,
@@ -12,6 +12,8 @@ import {
   ResultImage,
 } from '../IpnePage.styles';
 
+import { RunSummary } from './RunSummary';
+import { RunResult } from '../../domain/services/run-result';
 import { getGameOverText } from '../../domain/services/ending-service';
 import { getGameOverImage } from '../services/ending-asset-provider';
 
@@ -22,7 +24,8 @@ import { getGameOverImage } from '../services/ending-asset-provider';
 export const GameOverScreen: React.FC<{
   onRetry: () => void;
   onBackToTitle: () => void;
-}> = ({ onRetry, onBackToTitle }) => {
+  result: RunResult;
+}> = ({ onRetry, onBackToTitle, result }) => {
   const gameOverText = getGameOverText();
   const gameOverImage = getGameOverImage();
 
@@ -30,6 +33,7 @@ export const GameOverScreen: React.FC<{
     <Overlay>
       <ResultContainer>
         <GameOverTitle>GAME OVER</GameOverTitle>
+        <RunSummary result={result} />
         <ResultEpilogueTitle>{gameOverText.title}</ResultEpilogueTitle>
         <ResultEpilogueText>{gameOverText.text}</ResultEpilogueText>
         <ResultImage src={gameOverImage} alt="ゲームオーバー" />

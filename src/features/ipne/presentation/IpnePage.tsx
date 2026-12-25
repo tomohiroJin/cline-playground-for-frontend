@@ -14,12 +14,15 @@ import { TitleScreen } from './screens/Title';
 import { PrologueScreen } from './screens/Prologue';
 import { GameScreen } from './screens/Game';
 import { ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from './screens/GameModals';
+import { TutorialOverlay } from './screens/Tutorial';
+import { PauseMenu } from './screens/PauseMenu';
 import { FloatingTextManager } from './effects/floating-text';
 import { GameOverScreen } from './screens/Clear';
 import { StageClearScreen } from './screens/StageClear';
 import { StageStoryScreen } from './screens/StageStory';
 import { StageRewardScreen } from './screens/StageReward';
 import { FinalClearScreen } from './screens/FinalClear';
+import { loadClassBests } from '../infrastructure/storage/record-storage';
 import { getStageStory } from '../domain/config/story';
 
 // カスタムフック
@@ -54,7 +57,8 @@ const IpnePage: React.FC = () => {
     setMapState: state.setMapState,
     setIsGameOver: state.setIsGameOver,
     setScreen: state.setScreen,
-  }, effectQueueRef, state.currentStageConfig.maxLevel, floatingTextManagerRef);
+    onPlayerDeath: state.handlePlayerDeath,
+  }, effectQueueRef, state.currentStageConfig.maxLevel, floatingTextManagerRef, state.clock, state.isPaused);
 
   // MVP3: レベルアップ選択（ポイント制対応）
   const handleLevelUpChoice = useCallback((stat: StatTypeValue) => {
@@ -108,7 +112,7 @@ const IpnePage: React.FC = () => {
   );
 
   // プレイヤーの操作（移動・向き・攻撃）
-  const { comboStateRef, handleMove, handleTurn, handleAttack } = usePlayerActions(state, effectQueueRef, floatingTextManagerRef);
+  const { handleMove, handleTurn, handleAttack } = usePlayerActions(state, effectQueueRef, floatingTextManagerRef);
 
   // 画面に応じたコンテンツをレンダリング
   return (
@@ -127,7 +131,9 @@ const IpnePage: React.FC = () => {
           onTapToStart={state.handleEnableAudio}
         />
       )}
-      {state.screen === ScreenState.CLASS_SELECT && <ClassSelectScreen onSelect={state.handleClassSelect} />}
+      {state.screen === ScreenState.CLASS_SELECT && (
+        <ClassSelectScreen onSelect={state.handleClassSelect} bests={loadClassBests()} />
+      )}
       {state.screen === ScreenState.PROLOGUE && <PrologueScreen onSkip={state.handleSkipPrologue} />}
       {(state.screen === ScreenState.GAME || state.screen === ScreenState.DYING) && (
         <>
@@ -151,12 +157,15 @@ const IpnePage: React.FC = () => {
             timer={state.timer}
             showHelp={state.showHelp}
             onHelpToggle={state.handleHelpToggle}
+            clock={state.clock}
+            isPaused={state.isPaused}
+            onPauseToggle={state.handlePauseToggle}
             showKeyRequiredMessage={state.showKeyRequiredMessage}
             pendingLevelPoints={state.pendingLevelPoints}
             onOpenLevelUpModal={handleOpenLevelUpModal}
             effectQueueRef={effectQueueRef}
             floatingTextManagerRef={floatingTextManagerRef}
-            comboStateRef={comboStateRef}
+            comboStateRef={state.comboStateRef}
             isDying={state.screen === ScreenState.DYING}
             currentStage={state.currentStage}
             maxLevel={state.currentStageConfig.maxLevel}
@@ -170,6 +179,10 @@ const IpnePage: React.FC = () => {
               onClose={handleCloseLevelUpModal}
             />
           )}
+          {state.showPauseMenu && !state.showHelp && (
+            <PauseMenu onResume={state.handlePauseToggle} onHelp={state.handleHelpToggle} />
+          )}
+          {state.showTutorial && <TutorialOverlay onFinish={state.handleTutorialFinish} />}
         </>
       )}
       {state.screen === ScreenState.STAGE_CLEAR && (
@@ -200,10 +213,15 @@ const IpnePage: React.FC = () => {
           clearTime={state.clearTime}
           rating={state.clearRating}
           isNewBest={state.isNewBest}
+          result={state.getRunResult(true)}
         />
       )}
       {state.screen === ScreenState.GAME_OVER && (
-        <GameOverScreen onRetry={state.handleGameOverRetry} onBackToTitle={state.handleBackToTitle} />
+        <GameOverScreen
+          onRetry={state.handleGameOverRetry}
+          onBackToTitle={state.handleBackToTitle}
+          result={state.getRunResult(false)}
+        />
       )}
     </PageContainer>
   );

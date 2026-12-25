@@ -21,7 +21,8 @@ export default function StageGimmicks({ gd, gimmick }: StageGimmicksProps) {
           style={{
             position: 'absolute',
             bottom: 16,
-            left: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
             color: 'rgba(100,180,220,0.4)',
             fontSize: 28,
             pointerEvents: 'none',

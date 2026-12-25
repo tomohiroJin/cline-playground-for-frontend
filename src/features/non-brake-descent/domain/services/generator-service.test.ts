@@ -1,6 +1,8 @@
 import { rampGen, obstacleGen, backgroundGen } from './generator-service';
 import { CONFIG } from '../config';
 import { OBSTACLE_TYPE, RAMP_TYPE } from '../constants';
+import { createSeededRandom } from '../../../../tests/seeded-random';
+import type { Obstacle } from '../types';
 
 describe('obstacleGen', () => {
   let randomSpy: jest.SpyInstance;
@@ -123,6 +125,23 @@ describe('rampGen', () => {
         expect(rampGen.genObs(Math.random, 18, total)).toEqual([]);
         expect(rampGen.genObs(Math.random, 19, total)).toEqual([]);
       });
+    });
+  });
+
+  describe('飛ぶ敵と跳ぶ必要がある障害物の並び', () => {
+    it('同じ坂に出たら、くぐってから跳ぶ順に離れて並ぶこと', () => {
+      randomSpy.mockRestore();
+      const ramps = Array.from({ length: 200 }, (_, seed) => rampGen.generate(createSeededRandom(seed), 100)).flat();
+      const mixed = ramps.filter(
+        ({ obs }) =>
+          obs.some(o => o.t === OBSTACLE_TYPE.ENEMY_V) &&
+          obs.some(o => ([OBSTACLE_TYPE.HOLE_L, OBSTACLE_TYPE.ROCK, OBSTACLE_TYPE.ENEMY] as Obstacle['t'][]).includes(o.t))
+      );
+      expect(mixed.length).toBeGreaterThan(100);
+      for (const { obs } of mixed) {
+        expect(obs[0].t).toBe(OBSTACLE_TYPE.ENEMY_V);
+        expect(obs[1].pos - obs[0].pos).toBeCloseTo(0.6);
+      }
     });
   });
 

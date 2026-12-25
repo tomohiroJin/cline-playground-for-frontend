@@ -15,7 +15,7 @@ export const CONFIG: Config = {
     chance: 0.15,
     duration: { triple: 8000, pierce: 6000, slow: 5000, downshot: 7000 },
   },
-  skill: { chargeRate: 500, maxCharge: 100 },
+  skill: { chargeRate: 800, maxCharge: 100 },
   dangerLine: 2,
   demo: { idleTimeout: 8000, slideInterval: 5000 },
   spawn: { safeZone: 4, maxAttempts: 20 },
@@ -66,7 +66,7 @@ export const SKILLS: Record<SkillType, SkillInfo> = {
     color: '#FF6347',
     key: '2',
   },
-  clear: { icon: '✨', name: 'ライン消去', desc: '最下段を消去', color: '#00CED1', key: '3' },
+  clear: { icon: '✨', name: 'ライン消去', desc: '最下段を1ライン分として消す', color: '#00CED1', key: '3' },
 };
 
 // レスポンシブ ブレイクポイント定数
@@ -119,6 +119,7 @@ export const EFFECT = {
   laser: { duration: 300 },
   explosion: { duration: 250 },
   blast: { duration: 400 },
+  dropTrail: { duration: 250 },
   fireworks: {
     count: 5,
     particlesPerBurst: 12,
@@ -133,13 +134,27 @@ export const EFFECT = {
 export const DEMO_SLIDES: DemoSlide[] = [
   {
     title: '🎮 遊び方',
-    content: ['← → キーで移動', 'スペースキーで発射', 'ブロックを撃って破壊！'],
+    content: [
+      '← → キーで移動',
+      'スペースキーで発射',
+      'ブロックを撃つと、当たったマスが',
+      '真下か両隣の一番低い列へ落ちる',
+    ],
   },
   {
     title: '🎯 クリア条件',
     content: [
       'ラインを揃えて消そう！',
       ...CONFIG.stages.map((n, i) => `Stage ${i + 1}: ${n}ライン`),
+    ],
+  },
+  {
+    title: '💯 得点',
+    content: [
+      '続けて当てるとコンボ！',
+      `ラインの点が最大${COMBO_CONFIG.maxMultiplier}倍になる`,
+      'マスの点はステージごとに上限あり',
+      '稼ぐならラインを揃えよう',
     ],
   },
   {
@@ -156,6 +171,7 @@ export const DEMO_SLIDES: DemoSlide[] = [
   {
     title: '💡 コツ',
     content: [
+      '低い列の近くで撃って、穴を埋めよう',
       '光るブロックでパワーアップ！',
       'ピンチ時は必殺技で打開！',
       '赤線を超えるとゲームオーバー',

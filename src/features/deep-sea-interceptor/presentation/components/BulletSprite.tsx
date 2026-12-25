@@ -10,6 +10,7 @@ import type { Bullet } from '../../domain/types';
 const BulletSprite = memo(function BulletSprite({ bullet }: { bullet: Bullet }) {
   return (
     <div
+      data-testid="player-bullet"
       style={{
         position: 'absolute',
         left: bullet.x - bullet.size / 2,

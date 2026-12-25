@@ -57,7 +57,7 @@ src/features/labyrinth-echo/
   simulation/              # 開発支援: シミュレーション・レポート基盤（本体ビルド非同梱）
     run-simulator.ts       # 1ラン分の探索を決定論再現（fragmentsRead 記録）
     run-cause.ts           # ランの終わり方の種別
-    policies.ts            # 選択ポリシー（careful / random / lore / reckless）
+    policies.ts            # 選択ポリシー（careful / random / balanced / lore / reckless）
     career-simulator.ts    # 周回（キャリア）進行＝真END解禁まで run を反復
     invariants.ts          # 不変条件チェッカ（CIテスト＋レポート警告で共用）
     analysis.ts            # 集計層（生還率/周回/継承/END分布＋違反収集）
@@ -88,6 +88,7 @@ src/features/labyrinth-echo/
 - **階層構造**: 表層回廊→灰色の迷路→深淵の間→忘却の底→迷宮の心臓（全5階層）
 - **難易度**: 探索者（Easy）/ 挑戦者（Normal）/ 求道者（Hard）/ 修羅（Abyss）
 - **アンロックシステム**: 基本・特別・トロフィー・実績の4カテゴリ（40種）
+- **最後の扉**: 知恵（情報値 38 超）・勇気（体力が最大値の6割超）・慈悲（精神が最大値の6割超）の3ルートで脱出できる。体力と精神は割合で量るので、どの難易度でも3ルートとも開きうる。代償で体力や精神が尽きても、脱出できれば 1 は残る
 - **状態異常**: 負傷・混乱・出血・恐怖・呪いの5種（専用オーバーレイ付き）
 - **複数エンディング**: プレイ内容に応じた分岐（11種）
 - **残響システム（Phase 1）**: 生還ごとに残響深度（echoDepth）が深まり、過去の探索者5名の物語断片19件が解禁される。新画面「残響書庫」で読み解き、真相4レイヤーが段階的に開示される
