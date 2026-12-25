@@ -129,7 +129,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
       ? evaluateChallenge({
           elapsedSeconds: score.elapsedTime,
           actualMoves: score.moveCount,
-          optimalMoves: score.division * score.division * 2,
+          division: score.division,
         })
       : undefined;
 

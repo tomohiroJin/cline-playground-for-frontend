@@ -3,6 +3,18 @@ import { GridPosition } from './geometry';
 /** ランク */
 export type PuzzleRank = '★★★' | '★★☆' | '★☆☆' | 'クリア';
 
+/** ランクの優劣順序（大きいほど上位） */
+const RANK_ORDER: Record<PuzzleRank, number> = {
+  'クリア': 0,
+  '★☆☆': 1,
+  '★★☆': 2,
+  '★★★': 3,
+};
+
+/** ランクを比較する。a が上位なら正、同位で 0、下位で負 */
+export const compareRank = (a: PuzzleRank, b: PuzzleRank): number =>
+  RANK_ORDER[a] - RANK_ORDER[b];
+
 /** スコア計算結果 */
 export interface PuzzleScore {
   totalScore: number;
@@ -11,7 +23,10 @@ export interface PuzzleScore {
   hintUsed: boolean;
   division: number;
   rank: PuzzleRank;
-  shuffleMoves: number;
+  /** 目安の手数 */
+  standardMoves: number;
+  /** 目安の時間（秒） */
+  standardSeconds: number;
 }
 
 /** 画像サイズ */

@@ -50,9 +50,9 @@ const ResultScreen: React.FC<ResultScreenProps> = ({
         <ResultLabel>🧩</ResultLabel>
         <ResultValue>{division}×{division}</ResultValue>
         <ResultLabel>⏱</ResultLabel>
-        <ResultValue>{formatElapsedTime(score.elapsedTime)}</ResultValue>
+        <ResultValue>{formatElapsedTime(score.elapsedTime)} / 目安 {formatElapsedTime(score.standardSeconds)}</ResultValue>
         <ResultLabel>👣</ResultLabel>
-        <ResultValue>{score.moveCount}手 / 最適 {score.shuffleMoves}</ResultValue>
+        <ResultValue>{score.moveCount}手 / 目安 {score.standardMoves}手</ResultValue>
         <ResultLabel>📊</ResultLabel>
         <ResultValue>{score.totalScore.toLocaleString()}</ResultValue>
       </ResultList>
