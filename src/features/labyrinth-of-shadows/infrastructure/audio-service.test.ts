@@ -39,6 +39,33 @@ describe('labyrinth-of-shadows/audio', () => {
     });
   });
 
+  describe('一覧へ戻ってから入り直した時', () => {
+    /** 一覧へ戻ると、共通側が全ゲームの音を suspend する */
+    const suspend = () => {
+      const resume = jest.fn(() => Promise.resolve());
+      audioService.ctx = Object.assign(audioService.ensureCtx(), { state: 'suspended', resume });
+      return resume;
+    };
+
+    test.each([
+      ['効果音', () => audioService.play('key')],
+      ['空間音響の効果音', () => audioService.playSpatial('enemy', 0.3, 0.5)],
+      ['BGM', () => audioService.startBGM()],
+    ])('%sを鳴らすと、止まっていた音が再開する', (_, sound) => {
+      const resume = suspend();
+      sound();
+      expect(resume).toHaveBeenCalled();
+    });
+
+    test('動いている間は再開を呼ばない', () => {
+      const resume = suspend();
+      Object.assign(audioService.ensureCtx(), { state: 'running' });
+      resume.mockClear();
+      audioService.play('key');
+      expect(resume).not.toHaveBeenCalled();
+    });
+  });
+
   describe('BGM', () => {
     test('BGMを開始できる', () => {
       audioService.startBGM();
