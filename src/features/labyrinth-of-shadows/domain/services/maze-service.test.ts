@@ -4,13 +4,13 @@ import { bfsPath } from './pathfinding';
 describe('labyrinth-of-shadows/maze-service', () => {
   describe('create', () => {
     test('指定サイズの迷路を生成する', () => {
-      const maze = mazeService.create(9);
+      const maze = mazeService.create(9, Math.random);
       expect(maze.length).toBe(9);
       expect(maze[0].length).toBe(9);
     });
 
     test('外壁は全て壁である', () => {
-      const maze = mazeService.create(9);
+      const maze = mazeService.create(9, Math.random);
       // 上辺・下辺
       for (let x = 0; x < 9; x++) {
         expect(maze[0][x]).toBe(1);
@@ -24,15 +24,15 @@ describe('labyrinth-of-shadows/maze-service', () => {
     });
 
     test('開始地点(1,1)は通路である', () => {
-      const maze = mazeService.create(9);
+      const maze = mazeService.create(9, Math.random);
       expect(maze[1][1]).toBe(0);
     });
   });
 
   describe('getEmptyCells', () => {
     test('空きセルのリストを返す', () => {
-      const maze = mazeService.create(9);
-      const cells = mazeService.getEmptyCells(maze);
+      const maze = mazeService.create(9, Math.random);
+      const cells = mazeService.getEmptyCells(maze, Math.random);
       expect(cells.length).toBeGreaterThan(0);
       cells.forEach(cell => {
         expect(maze[cell.y][cell.x]).toBe(0);
@@ -42,37 +42,37 @@ describe('labyrinth-of-shadows/maze-service', () => {
 
   describe('isWalkable', () => {
     test('通路は歩行可能', () => {
-      const maze = mazeService.create(9);
+      const maze = mazeService.create(9, Math.random);
       expect(mazeService.isWalkable(maze, 1, 1)).toBe(true);
     });
 
     test('壁は歩行不可', () => {
-      const maze = mazeService.create(9);
+      const maze = mazeService.create(9, Math.random);
       expect(mazeService.isWalkable(maze, 0, 0)).toBe(false);
     });
 
     test('範囲外は歩行不可', () => {
-      const maze = mazeService.create(9);
+      const maze = mazeService.create(9, Math.random);
       expect(mazeService.isWalkable(maze, -1, -1)).toBe(false);
     });
   });
 
   describe('hasLineOfSight', () => {
     test('同じ位置からは視線が通る', () => {
-      const maze = mazeService.create(9);
+      const maze = mazeService.create(9, Math.random);
       expect(mazeService.hasLineOfSight(maze, 1.5, 1.5, 1.5, 1.5)).toBe(true);
     });
   });
 
   describe('createPrim', () => {
     test('Prim法で指定サイズの迷路を生成する', () => {
-      const maze = mazeService.createPrim(11);
+      const maze = mazeService.createPrim(11, Math.random);
       expect(maze.length).toBe(11);
       expect(maze[0].length).toBe(11);
     });
 
     test('Prim法の外壁は全て壁である', () => {
-      const maze = mazeService.createPrim(11);
+      const maze = mazeService.createPrim(11, Math.random);
       for (let x = 0; x < 11; x++) {
         expect(maze[0][x]).toBe(1);
         expect(maze[10][x]).toBe(1);
@@ -84,13 +84,13 @@ describe('labyrinth-of-shadows/maze-service', () => {
     });
 
     test('Prim法の開始地点(1,1)は通路である', () => {
-      const maze = mazeService.createPrim(9);
+      const maze = mazeService.createPrim(9, Math.random);
       expect(maze[1][1]).toBe(0);
     });
 
     test('Prim法の迷路にも空きセルが存在する', () => {
-      const maze = mazeService.createPrim(9);
-      const cells = mazeService.getEmptyCells(maze);
+      const maze = mazeService.createPrim(9, Math.random);
+      const cells = mazeService.getEmptyCells(maze, Math.random);
       expect(cells.length).toBeGreaterThan(0);
     });
   });
@@ -120,8 +120,8 @@ describe('labyrinth-of-shadows/maze-service', () => {
 
     test('拡大後も迷路の連結性が保たれる（元の通路間のパスが存在する）', () => {
       // Arrange: 生成迷路を拡大
-      const maze = mazeService.expand(mazeService.create(9), 2);
-      const cells = mazeService.getEmptyCells(maze);
+      const maze = mazeService.expand(mazeService.create(9, Math.random), 2);
+      const cells = mazeService.getEmptyCells(maze, Math.random);
 
       // Act: 最初と最後の通路セル間の BFS パス
       const start = cells[0];
@@ -134,7 +134,7 @@ describe('labyrinth-of-shadows/maze-service', () => {
 
     test('拡大後の通路はすべて2セル幅（直交方向に隣接する通路セルを持つ）', () => {
       // Arrange
-      const maze = mazeService.expand(mazeService.create(9), 2);
+      const maze = mazeService.expand(mazeService.create(9, Math.random), 2);
 
       // Act & Assert: すべての通路セルは横か縦に隣接する通路セルを持つ
       for (let y = 0; y < maze.length; y++) {
