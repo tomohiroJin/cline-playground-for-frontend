@@ -1,5 +1,5 @@
 import { ROSTER } from './roster';
-import { AKATSUKI_LINE_PREFIX, COMMENTARIES, findCommentary, INTRO_TEXT, MISS_TEXT } from './texts';
+import { AKATSUKI_LINE_PREFIX, COMMENTARIES, ENDING_TEXT, findCommentary, INTRO_TEXT, MISS_TEXT } from './texts';
 
 /** 字数。空白や改行を除いた文字の数 */
 const countCharacters = (text: string): number => [...text.replace(/\s/g, '')].length;
@@ -26,7 +26,7 @@ const EXPECTED_AKATSUKI_LINES: Readonly<Record<string, string>> = {
 /** 禁じ手（design.md 5章「文体」） */
 const FORBIDDEN_WORDS = ['空亡', '封印', '契約', '名を返す', '友人', '晴明', '頼政', '名指し', '登録'];
 
-const ALL_TEXTS = [INTRO_TEXT, MISS_TEXT, ...Object.values(COMMENTARIES).flatMap((c) => [c.body, c.akatsukiLine])];
+const ALL_TEXTS = [INTRO_TEXT, ENDING_TEXT, MISS_TEXT, ...Object.values(COMMENTARIES).flatMap((c) => [c.body, c.akatsukiLine])];
 
 const COMMENTARY_CASES = Object.entries(COMMENTARIES).map(([id, commentary]) => [id, commentary] as const);
 
@@ -35,6 +35,18 @@ describe('導入', () => {
     const length = countCharacters(INTRO_TEXT);
 
     expect([length >= 120, length <= 160]).toEqual([true, true]);
+  });
+});
+
+describe('結末', () => {
+  it('1画面に収まる長さ（約170字。150〜190字）である', () => {
+    const length = countCharacters(ENDING_TEXT);
+
+    expect([length >= 150, length <= 190]).toEqual([true, true]);
+  });
+
+  it('赤い円が朝日か守りの火かを、どちらとも決めない', () => {
+    expect([ENDING_TEXT.includes('朝の日と書く者あり'), ENDING_TEXT.includes('守りの火と書く者あり')]).toEqual([true, true]);
   });
 });
 

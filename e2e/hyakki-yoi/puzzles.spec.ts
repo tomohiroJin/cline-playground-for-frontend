@@ -3,7 +3,7 @@
  *
  * 導入と絵巻、10×10 の7問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
  * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、キーボードの十字カーソル、
- * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面を確かめる。
+ * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面、結末と赤い円を確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
@@ -168,8 +168,12 @@ test.describe('百鬼うつし・宵 12問を順に解く', () => {
     }
     await expect(page.getByRole('button', { name: '次の問題へ' })).toHaveCount(0);
 
-    // 絵巻へ戻ると、12枠すべてに名札と朱印が付いている
+    // 12体がそろったので、絵巻へ戻ると先に結末が出る。閉じると絵巻
     await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+    await expect(page.getByText('十二がそろった。', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+
+    // 12枠すべてに名札と朱印が付いている
     for (const { frame } of Object.values(EXPECTED_BY_ID)) {
       await expect(page.getByRole('button', { name: frame })).toBeVisible();
     }
@@ -554,5 +558,110 @@ test.describe('百鬼うつし・宵 15×15 の盤面（パソコン幅）', () 
 
     await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
     await expect(page.locator('button[data-row]')).toHaveCount(0);
+  });
+});
+
+/** 解いた状態の保存を作る。except に挙げた問題だけ、まだ解いていないことにする */
+const buildSolvedProgress = (except: ReadonlyArray<string>): string =>
+  JSON.stringify({
+    progress: {
+      introSeen: true,
+      autoCross: true,
+      puzzles: Object.fromEntries(
+        PUZZLES.filter((puzzle) => !except.includes(puzzle.id)).map((puzzle) => [
+          puzzle.id,
+          { board: puzzle.solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 },
+        ]),
+      ),
+    },
+  });
+
+/** 保存を仕込んでから開く。注意書きが出ていれば閉じる */
+const openWithProgress = async (page: Page, saved: string) => {
+  await page.goto('/hyakki-yoi');
+  await page.evaluate((value) => localStorage.setItem('hyakki-yoi:v1', value), saved);
+  await page.reload();
+  const notice = page.getByRole('dialog', { name: 'ゲーム注意事項' });
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(notice.or(title).first()).toBeVisible();
+  if (await notice.isVisible()) await notice.getByRole('button', { name: 'OK' }).click();
+};
+
+const ENDING_HEAD = '十二がそろった。巻末の余白だけが白い。';
+
+test.describe('百鬼うつし・宵 結末と赤い円', () => {
+  test('最後の1体を写し終えると結末が出て、絵巻の左端に赤い円が残る。読み返せて、開き直しても残る', async ({ page }) => {
+    // 鬼のほかの11体を解いた状態から始める
+    await openWithProgress(page, buildSolvedProgress(['oni']));
+    const sun = page.getByRole('button', { name: '巻末の赤い円（結末を読む）' });
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+    await expect(sun).toHaveCount(0);
+
+    // 最後の1体を写し終えると「巻末へ」が出る
+    await page.getByRole('button', { name: FIRST_FRAME }).click();
+    await expect(page.getByRole('button', { name: '巻末へ' })).toHaveCount(0);
+    await fillSolution(page, 0);
+    await page.getByRole('button', { name: '巻末へ' }).click();
+
+    // 結末は縦書きの1画面。赤い円を置く
+    const ending = page.getByText(ENDING_HEAD, { exact: false });
+    await expect(ending).toBeVisible();
+    expect(await ending.evaluate((el) => getComputedStyle(el).writingMode)).toBe('vertical-rl');
+    await expect(page.getByRole('img', { name: '巻末の赤い円' })).toBeVisible();
+
+    // 閉じると絵巻。赤い円は、十二枠目より左（巻末）にあって、見えている
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+    await expect(sun).toBeInViewport();
+    const sunBox = await sun.boundingBox();
+    const lastFrame = await page.getByRole('button', { name: /^十二 / }).boundingBox();
+    expect(sunBox?.x ?? 0).toBeLessThan(lastFrame?.x ?? 0);
+
+    // 開き直すと絵巻から始まり（結末は出ない）、赤い円から読み返せる
+    await page.reload();
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+    await expect(ending).toHaveCount(0);
+    await sun.click();
+    await expect(ending).toBeVisible();
+  });
+
+  test('12体がそろって結末を見ていなければ、開いたときに結末から始まる。読まずに飛ばせる', async ({ page }) => {
+    await openWithProgress(page, buildSolvedProgress([]));
+
+    await expect(page.getByText(ENDING_HEAD, { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+  });
+
+  test('動きを減らす設定では、赤い円を昇らせない', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openWithProgress(page, buildSolvedProgress([]));
+
+    const endingSun = page.getByRole('img', { name: '巻末の赤い円' });
+    expect(await endingSun.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+    const scrollSun = page.getByRole('button', { name: '巻末の赤い円（結末を読む）' }).locator('[data-sun]');
+    expect(await scrollSun.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  });
+});
+
+test.describe('百鬼うつし・宵 結末（スマホ幅）', () => {
+  test.use({ viewport: PHONE_VIEWPORT, hasTouch: true });
+
+  test('結末は画面の幅に収まり、絵巻の 15×15 の絵も枠に収まる', async ({ page }) => {
+    await openWithProgress(page, buildSolvedProgress([]));
+
+    await expect(page.getByText(ENDING_HEAD, { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await expect(page.getByRole('button', { name: '絵巻へ戻る' })).toBeInViewport();
+
+    // 絵巻の 15×15 の絵（鵺）が、枠の幅からはみ出さない
+    await page.getByRole('button', { name: '絵巻へ戻る' }).tap();
+    const frame = page.getByRole('button', { name: '十二 鵺（朱印：墨）' });
+    const fits = await frame.evaluate((el) => {
+      const picture = el.querySelector('[data-ink]')?.parentElement;
+      return picture !== null && picture !== undefined && picture.getBoundingClientRect().width <= el.clientWidth;
+    });
+    expect(fits).toBe(true);
   });
 });

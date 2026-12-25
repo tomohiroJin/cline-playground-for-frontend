@@ -108,3 +108,26 @@ describe('EmakiScroll（絵巻）', () => {
     ]);
   });
 });
+
+describe('EmakiScroll の巻末の赤い円', () => {
+  it('12体がそろうまでは、赤い円を出さない', () => {
+    renderScroll();
+
+    expect(screen.queryByRole('button', { name: '巻末の赤い円（結末を読む）' })).toBeNull();
+  });
+
+  it('12体がそろうと、いちばん左（並びの最後）に赤い円を置く', () => {
+    render(<EmakiScroll frames={FRAMES} onOpen={() => undefined} onOpenEnding={() => undefined} />);
+
+    expect(screen.getAllByRole('button').at(-1)?.getAttribute('aria-label')).toBe('巻末の赤い円（結末を読む）');
+  });
+
+  it('赤い円を選ぶと、結末を開く', async () => {
+    const onOpenEnding = jest.fn();
+    render(<EmakiScroll frames={FRAMES} onOpen={() => undefined} onOpenEnding={onOpenEnding} />);
+
+    await userEvent.click(screen.getByRole('button', { name: '巻末の赤い円（結末を読む）' }));
+
+    expect(onOpenEnding).toHaveBeenCalledTimes(1);
+  });
+});

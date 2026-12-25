@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import HyakkiYoiPage from './HyakkiYoiPage';
 import { PUZZLES } from '../domain/puzzles';
 import { SOLVE_ORDER } from '../domain/solve-order';
-import { INTRO_TEXT, MISS_TEXT } from '../domain/texts';
+import { ENDING_TEXT, INTRO_TEXT, MISS_TEXT } from '../domain/texts';
 import { readMitateLog } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
 
@@ -73,7 +73,7 @@ const seedSolvedBeforeOni = () => {
     const solution = PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? [];
     return [id, { board: solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 }];
   });
-  writeProgress({ introSeen: false, puzzles: Object.fromEntries(solved), autoCross: true });
+  writeProgress({ introSeen: false, puzzles: Object.fromEntries(solved), autoCross: true, endingSeen: false });
 };
 
 /** 鬼の問題（絵巻の1枠目）が開いた状態にして、導入を閉じ、鬼の問題を開く */
@@ -644,5 +644,80 @@ describe('HyakkiYoiPage の自動×（完成した行・列）', () => {
     fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
 
     expect([readProgress().autoCross, (getSetting() as HTMLInputElement).checked]).toEqual([false, false]);
+  });
+});
+
+describe('HyakkiYoiPage の結末', () => {
+  /** 鬼のほかの11体を解いた状態で保存しておき、鬼の問題を開く */
+  const renderBeforeLastPuzzle = () => {
+    const solved = PUZZLES.filter((puzzle) => puzzle.id !== 'oni').map((puzzle) => [
+      puzzle.id,
+      { board: puzzle.solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 },
+    ]);
+    writeProgress({ introSeen: true, puzzles: Object.fromEntries(solved), autoCross: true, endingSeen: false });
+    const view = render(<HyakkiYoiPage />);
+    fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
+    return view;
+  };
+  const getSun = () => screen.queryByRole('button', { name: '巻末の赤い円（結末を読む）' });
+
+  it('12体がそろうまでは、絵巻に赤い円を出さず、「巻末へ」も出さない', () => {
+    renderBeforeLastPuzzle();
+    const hasEndingButton = screen.queryByRole('button', { name: '巻末へ' }) !== null;
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+
+    expect([hasEndingButton, getSun()]).toEqual([false, null]);
+  });
+
+  it('最後の1体を写し終えると「巻末へ」が出て、結末の文章を表示する', () => {
+    renderBeforeLastPuzzle();
+    fillSolution(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '巻末へ' }));
+
+    expect(screen.getByText(ENDING_TEXT)).toBeInTheDocument();
+  });
+
+  it('「巻末へ」を押さずに絵巻へ戻っても、先に結末を表示する', () => {
+    renderBeforeLastPuzzle();
+    fillSolution(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+
+    expect(screen.getByText(ENDING_TEXT)).toBeInTheDocument();
+  });
+
+  it('結末を閉じると絵巻になり、左端に赤い円がある。見終えたことを保存する', () => {
+    renderBeforeLastPuzzle();
+    fillSolution(0);
+    fireEvent.click(screen.getByRole('button', { name: '巻末へ' }));
+
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+
+    expect([screen.queryByText(ENDING_TEXT), getSun()?.tagName, readProgress().endingSeen]).toEqual([null, 'BUTTON', true]);
+  });
+
+  it('見終えたあとに開き直すと絵巻から始まり、赤い円から結末を読み返せる', () => {
+    const first = renderBeforeLastPuzzle();
+    fillSolution(0);
+    fireEvent.click(screen.getByRole('button', { name: '巻末へ' }));
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+    first.unmount();
+
+    render(<HyakkiYoiPage />);
+    const startsAtScroll = screen.queryByText(ENDING_TEXT) === null;
+    fireEvent.click(getSun() ?? document.body);
+
+    expect([startsAtScroll, screen.getByText(ENDING_TEXT).tagName]).toEqual([true, 'P']);
+  });
+
+  it('12体がそろって結末を見ていないまま開き直すと、結末から始まる', () => {
+    const first = renderBeforeLastPuzzle();
+    fillSolution(0);
+    first.unmount();
+
+    render(<HyakkiYoiPage />);
+
+    expect(screen.getByText(ENDING_TEXT)).toBeInTheDocument();
   });
 });
