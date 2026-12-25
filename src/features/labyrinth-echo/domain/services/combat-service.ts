@@ -138,7 +138,7 @@ export const classifyImpact = (hp: number, mn: number): string | null => {
 
 /**
  * SecondLife 復活判定（純粋関数）
- * HP or MNが0の場合、secondLife効果で半分回復して復活
+ * HP or MNが0の場合、secondLife効果で半分回復して復活（端数はゲーム本体と同じく切り上げ）
  */
 export const checkSecondLife = (
   player: Player,
@@ -154,8 +154,8 @@ export const checkSecondLife = (
     activated: true,
     player: {
       ...player,
-      hp: Math.max(player.hp, Math.floor(player.maxHp * CFG.SECOND_LIFE_RECOVER_RATE)),
-      mn: Math.max(player.mn, Math.floor(player.maxMn * CFG.SECOND_LIFE_RECOVER_RATE)),
+      hp: Math.max(player.hp, Math.ceil(player.maxHp * CFG.SECOND_LIFE_RECOVER_RATE)),
+      mn: Math.max(player.mn, Math.ceil(player.maxMn * CFG.SECOND_LIFE_RECOVER_RATE)),
     },
   };
 };
