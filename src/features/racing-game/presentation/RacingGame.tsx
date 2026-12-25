@@ -56,6 +56,7 @@ import {
   drawFireworks,
   drawHighlightBanner,
 } from '../infrastructure/renderer/canvas-drawing';
+import { findDraftCardAt } from '../infrastructure/renderer/draft-layout';
 import { drawHUD, drawCountdown, drawCpuNotification } from '../infrastructure/renderer/hud-drawing';
 import { OPTIONS } from './constants';
 import { HIGHLIGHT_COLORS } from './highlight-display';
@@ -196,6 +197,10 @@ export default function RacingGame() {
     const clock = createGameClock();
     const gameNow = () => clock.now(Date.now());
 
+    // レースとラップの時間は、カードを選んでいる間も進まない時計で測る
+    const raceClock = createGameClock();
+    const raceNow = () => raceClock.now(Date.now());
+
     const cdStart = gameNow();
     let raceStart = 0;
     let particles: Particle[] = [];
@@ -266,7 +271,7 @@ export default function RacingGame() {
         cpuCardNotification = { cardName: selectedCard.name, cardIcon: selectedCard.icon, startTime: Date.now() };
       }
       players = applyDraftResults(players, decks, 1);
-      players = players.map((p, i) => i === 1 ? { ...p, lapStart: gameNow() } : p);
+      players = players.map((p, i) => i === 1 ? { ...p, lapStart: raceNow() } : p);
     };
 
     /** ドラフト確定処理 */
@@ -282,7 +287,7 @@ export default function RacingGame() {
 
       setTimeout(() => {
         players = applyDraftResults(players, decks, pi);
-        players = players.map((p, i) => i === pi ? { ...p, lapStart: gameNow() } : p);
+        players = players.map((p, i) => i === pi ? { ...p, lapStart: raceNow() } : p);
         draftSt.active = false;
         draftSt.pendingResume = false;
 
@@ -295,8 +300,24 @@ export default function RacingGame() {
       }, 500);
     };
 
+    /** タップしたカードに決める */
+    const handleCanvasTap = (e: PointerEvent) => {
+      if (pausedRef.current || gamePhaseRef.current !== 'draft' || !draftSt.active || draftSt.confirmed) return;
+      const rect = canvas.getBoundingClientRect();
+      const index = findDraftCardAt(
+        (e.clientX - rect.left) * width / rect.width,
+        (e.clientY - rect.top) * height / rect.height,
+        decks[draftSt.currentPlayer].hand.length,
+      );
+      if (index < 0) return;
+      draftSt.selectedIndex = index;
+      confirmDraftSelection();
+    };
+    canvas.addEventListener('pointerdown', handleCanvasTap);
+
     const update = () => {
       clock.setPaused(pausedRef.current, Date.now());
+      raceClock.setPaused(pausedRef.current || gamePhaseRef.current === 'draft', Date.now());
       if (pausedRef.current || !isRunning) return;
       if (demo && Date.now() - demoStart > RACE_TIMING.DEMO) {
         setDemo(false);
@@ -337,10 +358,10 @@ export default function RacingGame() {
       if (gamePhaseRef.current === 'countdown' && !demo) {
         const el = gameNow() - cdStart;
         if (el >= RACE_TIMING.COUNTDOWN && raceStart === 0) {
-          raceStart = gameNow();
+          raceStart = raceNow();
           setPhase('race');
           soundEngine.go();
-          players = players.map(p => ({ ...p, lapStart: gameNow() }));
+          players = players.map(p => ({ ...p, lapStart: raceNow() }));
         }
         return; // カウントダウン中はレースロジックを実行しない
       }
@@ -357,7 +378,7 @@ export default function RacingGame() {
 
       let finished = false;
       const draftTriggers: { playerIndex: number; lap: number }[] = [];
-      const raceTime = raceStart > 0 ? gameNow() - raceStart : 0;
+      const raceTime = raceStart > 0 ? raceNow() - raceStart : 0;
 
       if (gamePhaseRef.current === 'race' || demo) {
         if (!demo && !engineOn) {
@@ -454,11 +475,11 @@ export default function RacingGame() {
                 lapAnn = 'LAP ' + (p.lap + 1);
                 lapAnnT = gameNow();
               }
-              const lapTime = p.lapStart > 0 ? gameNow() - p.lapStart : 0;
+              const lapTime = p.lapStart > 0 ? raceNow() - p.lapStart : 0;
               np.lap++;
               np.checkpointFlags = 0;
               np.lapTimes.push(lapTime);
-              np.lapStart = gameNow();
+              np.lapStart = raceNow();
 
               if (!demo) {
                 const flResult = detectFastestLap(hlTracker, lapTime, i, np.lap - 1, raceTime);
@@ -620,7 +641,7 @@ export default function RacingGame() {
       }
 
       // GO! 表示
-      if ((gamePhaseRef.current === 'race' || demo) && raceStart !== 0 && gameNow() - raceStart < 1000) {
+      if ((gamePhaseRef.current === 'race' || demo) && raceStart !== 0 && raceNow() - raceStart < 1000) {
         ctx.fillStyle = '#ffeb3b';
         ctx.font = 'bold 100px Arial';
         ctx.textAlign = 'center';
@@ -643,7 +664,7 @@ export default function RacingGame() {
 
       // HUD
       if (gamePhaseRef.current === 'race' || gamePhaseRef.current === 'draft' || demo) {
-        drawHUD(ctx, players, cur.name, maxLaps, raceStart, gameNow());
+        drawHUD(ctx, players, cur.name, maxLaps, raceStart, raceNow());
 
         if (lapAnn && gameNow() - lapAnnT < RACE_TIMING.LAP_ANNOUNCE) {
           ctx.fillStyle = '#ffeb3b';
@@ -688,6 +709,7 @@ export default function RacingGame() {
     }
     return () => {
       isRunning = false;
+      canvas.removeEventListener('pointerdown', handleCanvasTap);
       soundEngine.stopEngine();
       soundEngine.cleanup();
     };

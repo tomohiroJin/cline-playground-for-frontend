@@ -9,6 +9,7 @@ import { soundEngine } from '../infrastructure/audio/sound-engine';
 import { movePlayer } from '../domain/player/player';
 import type { Player } from '../domain/player/types';
 import type { TrackInfo } from '../domain/track/types';
+import { createInitialProgress } from '../domain/race/campaign-progress';
 import { RACE_TIMING } from '../domain/race/constants';
 
 jest.mock('../infrastructure/renderer/canvas-drawing');
@@ -24,6 +25,10 @@ jest.mock('../domain/player/player', () => {
 
 const actualMovePlayer = jest.requireActual<typeof import('../domain/player/player')>('../domain/player/player').movePlayer;
 const advance = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
+/** 途中の再描画や effect も実際と同じ順に動くよう、小刻みに進める */
+const advanceInSteps = (ms: number) => {
+  for (let elapsed = 0; elapsed < ms; elapsed += 100) advance(100);
+};
 const pressKey = (key: string) => {
   fireEvent.keyDown(window, { key });
   fireEvent.keyUp(window, { key });
@@ -71,6 +76,7 @@ describe('RacingGame', () => {
 
   afterEach(() => {
     getContext.mockRestore();
+    localStorage.clear();
     jest.useRealTimers();
   });
 
@@ -165,5 +171,130 @@ describe('RacingGame', () => {
     const released = angle();
     advance(100);
     expect(angle()).toBe(released);
+  });
+
+  describe('キャンペーンのステージ紹介', () => {
+    const INTRO = { name: 'ステージ intro' };
+    const openStage = () => {
+      render(<RacingGame />);
+      fireEvent.click(screen.getByText(/CAMPAIGN/));
+      fireEvent.click(screen.getByLabelText(/STAGE 1 FOREST/));
+    };
+
+    it('紹介が出ている間は、カウントダウンもレースも始まらない', () => {
+      openStage();
+      jest.mocked(drawCountdown).mockClear();
+      jest.mocked(movePlayer).mockClear();
+      advanceInSteps(3500);
+
+      expect(screen.getByRole('dialog', INTRO)).toBeInTheDocument();
+      expect(drawCountdown).not.toHaveBeenCalled();
+      expect(movePlayer).not.toHaveBeenCalled();
+    });
+
+    it('何もしなくても4秒で閉じ、カウントダウンが最初から始まる', () => {
+      openStage();
+      advanceInSteps(4100);
+
+      expect(screen.queryByRole('dialog', INTRO)).not.toBeInTheDocument();
+      expect(drawCountdown).toHaveBeenCalled();
+      expect(countdownElapsed()).toBeLessThan(300);
+    });
+
+    it('一度クリアしたステージの紹介は、1.5秒で閉じる', () => {
+      const initial = createInitialProgress();
+      const progress = { ...initial, version: 1, records: { ...initial.records, 1: { bestTimeSec: 40, rank: 'GOLD' } } };
+      localStorage.setItem('racing-campaign-progress-v1', JSON.stringify(progress));
+      openStage();
+      advanceInSteps(1600);
+      expect(screen.queryByRole('dialog', INTRO)).not.toBeInTheDocument();
+    });
+  });
+
+  it('キャンペーンで時間切れになると、エンジン音が止まる', () => {
+    const start = jest.spyOn(soundEngine, 'startEngine');
+    const stop = jest.spyOn(soundEngine, 'stopEngine');
+    render(<RacingGame />);
+    fireEvent.click(screen.getByText(/CAMPAIGN/));
+    fireEvent.click(screen.getByLabelText(/STAGE 1 FOREST/));
+    pressKey('x');
+    // 車を動かさず、チェックポイントの時間延長を受けないまま時間切れにする
+    jest.mocked(movePlayer).mockImplementation((p, ...rest) => ({ ...actualMovePlayer(p, ...rest), player: p }));
+    advanceInSteps(RACE_TIMING.COUNTDOWN + 1000);
+    expect(start).toHaveBeenCalled();
+    stop.mockClear();
+
+    for (let sec = 0; sec < 180 && !screen.queryByText(/RETRY/); sec++) advanceInSteps(1000);
+    expect(screen.getByText(/RETRY/)).toBeInTheDocument();
+    expect(stop).toHaveBeenCalled();
+    expect(stop.mock.invocationCallOrder.at(-1)).toBeGreaterThan(start.mock.invocationCallOrder.at(-1)!);
+  });
+
+  describe('カードのタップ', () => {
+    /** 画面の幅が半分（450×350）のときに、描画の座標 (x, y) をタップする */
+    const tapCanvas = (x: number, y: number) => {
+      const canvas = screen.getByRole('img', { name: 'レーシングゲーム画面' });
+      jest.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 450, 350));
+      // jsdom に PointerEvent が無いので、座標を持てる MouseEvent で代える
+      fireEvent(canvas, new MouseEvent('pointerdown', { clientX: 10 + x / 2, clientY: 20 + y / 2 }));
+    };
+    /** 最後に描いたカード選択の、選択位置と決定済みか */
+    const selection = () => {
+      const call = jest.mocked(drawDraftUI).mock.lastCall!;
+      return { index: call[2], confirmed: call[7] };
+    };
+    const startDraft = () => {
+      startRace();
+      advance(RACE_TIMING.COUNTDOWN + 200);
+      completeLap('P1');
+      advance(1000);
+    };
+
+    it('タップしたカードに決まり、レースへ戻る', () => {
+      // 効果が抽選になるワイルドカードを引かないよう、乱数を固定する
+      const random = jest.spyOn(Math, 'random').mockReturnValue(0.9);
+      startDraft();
+      const hand = jest.mocked(drawDraftUI).mock.lastCall![1];
+      tapCanvas(660, 345); // 3枚目
+      advance(50);
+      expect(selection()).toEqual({ index: 2, confirmed: true });
+
+      advance(1000);
+      random.mockRestore();
+      const p1 = jest.mocked(drawHUD).mock.lastCall![1][0];
+      expect(p1.activeCards).toEqual([hand[2].effect]);
+      jest.mocked(drawDraftUI).mockClear();
+      advance(500);
+      expect(drawDraftUI).not.toHaveBeenCalled();
+    });
+
+    it('カードの外と、ポーズ中のタップでは決まらない', () => {
+      startDraft();
+      tapCanvas(345, 345); // 1枚目と2枚目のすき間
+      tapCanvas(450, 600); // カードの下
+      advance(50);
+      expect(selection()).toEqual({ index: 1, confirmed: false }); // 最初は真ん中
+
+      pressKey('p');
+      tapCanvas(660, 345);
+      pressKey('p');
+      advance(50);
+      expect(selection()).toEqual({ index: 1, confirmed: false });
+    });
+  });
+
+  it('カードを選んでいる時間は、相手のラップタイムに入らない', () => {
+    startRace();
+    advance(RACE_TIMING.COUNTDOWN + 200);
+    completeLap('P2');
+    advance(10000); // P2 が10秒迷う
+    fireEvent.keyDown(window, { key: 'Enter' });
+    advance(1000);
+    fireEvent.keyUp(window, { key: 'Enter' });
+    completeLap('P1');
+
+    const p1 = jest.mocked(drawHUD).mock.lastCall![1][0];
+    expect(p1.lapTimes).toHaveLength(1);
+    expect(p1.lapTimes[0]).toBeLessThan(2000);
   });
 });

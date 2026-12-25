@@ -37,6 +37,15 @@ describe('StageIntroOverlay', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it('途中で親が描き直されても、最初の表示から4秒で onComplete', () => {
+    const onComplete = jest.fn();
+    const { rerender } = render(<StageIntroOverlay {...baseProps} />);
+    act(() => { jest.advanceTimersByTime(3000); });
+    rerender(<StageIntroOverlay {...baseProps} onComplete={onComplete} />);
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
   it('既クリア（リプレイ）は 1.5 秒で onComplete', () => {
     const onComplete = jest.fn();
     render(<StageIntroOverlay {...baseProps} onComplete={onComplete} isReplay={true} />);

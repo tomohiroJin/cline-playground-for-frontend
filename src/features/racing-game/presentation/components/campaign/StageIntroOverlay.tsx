@@ -3,7 +3,7 @@
 // 未クリアは 4.0s、既クリアは 1.5s 表示。任意キーでスキップ。
 // 開始 0.5s 後にスキップヒント表示。
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styled, { keyframes, css } from 'styled-components';
 import { Overlay, TOKENS } from './campaign-styles';
 
@@ -78,14 +78,18 @@ export const StageIntroOverlay: React.FC<StageIntroOverlayProps> = ({
   const [showSkipHint, setShowSkipHint] = useState(false);
   const duration = isReplay ? REPLAY_DURATION_MS : FRESH_DURATION_MS;
 
+  // 親が描き直されて onComplete が新しくなっても、表示時間を数え直さない
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+
   useEffect(() => {
     const hintId = window.setTimeout(() => setShowSkipHint(true), SKIP_HINT_DELAY_MS);
-    const completeId = window.setTimeout(onComplete, duration);
+    const completeId = window.setTimeout(() => onCompleteRef.current(), duration);
     return () => {
       window.clearTimeout(hintId);
       window.clearTimeout(completeId);
     };
-  }, [duration, onComplete]);
+  }, [duration]);
 
   // 任意キー / タップでスキップ
   useEffect(() => {
