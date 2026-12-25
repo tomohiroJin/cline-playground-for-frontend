@@ -2,6 +2,7 @@
  * 画面の状態と、その移り変わり（純粋関数）。
  * 進行（session）に加えて、なぞっている途中の一筆・「矛盾を見る」の結果・直前の見立ての結果・
  * 十字カーソルの位置・自動×の設定を持つ。
+ * 護符の紋（日替わり）は、12問とは別の進行（talisman）に持つ。画面が talisman の間は、盤面の操作はそちらに働く。
  */
 import { crossCompletedLines } from '../domain/auto-cross';
 import { placeMark } from '../domain/board';
@@ -14,6 +15,7 @@ import { restoreSession } from '../domain/saved-progress';
 import type { SavedPuzzles } from '../domain/saved-progress';
 import {
   commitCurrentBoard,
+  createSession,
   getCurrentBoard,
   guessCurrent,
   isAllSolved,
@@ -35,8 +37,8 @@ export type Check = {
 
 export type GuessOutcome = 'hit' | 'miss';
 
-/** 画面。intro: 導入／scroll: 絵巻／puzzle: 問題を解く／ending: 結末 */
-export type Screen = 'intro' | 'scroll' | 'puzzle' | 'ending';
+/** 画面。intro: 導入／scroll: 絵巻／puzzle: 問題を解く／ending: 結末／talisman: 護符の紋を解く */
+export type Screen = 'intro' | 'scroll' | 'puzzle' | 'ending' | 'talisman';
 
 /** 始めるときに渡す、保存してあった進行 */
 export type SavedGame = {
@@ -46,6 +48,8 @@ export type SavedGame = {
   readonly autoCross?: boolean | undefined;
   /** 結末を見終えたか。保存が無ければ、まだ見ていない */
   readonly endingSeen?: boolean | undefined;
+  /** 護符の紋の盤面。保存が無ければ、最初から */
+  readonly talisman?: SavedPuzzles | undefined;
 };
 
 const NO_SAVED_GAME: SavedGame = { introSeen: false, puzzles: {} };
@@ -67,6 +71,8 @@ export type GameState = {
   readonly autoCross: boolean;
   /** 結末を見終えたか。12体がそろって、まだ見ていなければ、絵巻へ戻るときに結末を出す */
   readonly endingSeen: boolean;
+  /** 護符の紋（日替わり）の進行。問題は、その日の1問だけ。紋を渡さずに始めたときは、問題が無い */
+  readonly talisman: Session;
 };
 
 export type GameAction =
@@ -84,7 +90,8 @@ export type GameAction =
   | { readonly type: 'cursorMoved'; readonly row: number; readonly col: number }
   | { readonly type: 'autoCrossToggled' }
   | { readonly type: 'endingOpened' }
-  | { readonly type: 'endingClosed' };
+  | { readonly type: 'endingClosed' }
+  | { readonly type: 'talismanOpened' };
 
 const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
 
@@ -104,6 +111,7 @@ export const createGameState = (
   puzzles: ReadonlyArray<Puzzle>,
   saved: SavedGame = NO_SAVED_GAME,
   orderIds?: ReadonlyArray<string>,
+  talisman?: Puzzle,
 ): GameState => {
   const state: GameState = {
     screen: 'intro',
@@ -115,16 +123,25 @@ export const createGameState = (
     cursor: TOP_LEFT,
     autoCross: saved.autoCross ?? true,
     endingSeen: saved.endingSeen ?? false,
+    talisman: talisman === undefined ? createSession([]) : restoreSession([talisman], saved.talisman ?? {}),
   };
   return saved.introSeen ? goHome(state) : state;
 };
 
+/** いま盤面を操作している進行。護符の紋の画面ならその日の紋、ほかは12問 */
+export const getActiveSession = (state: GameState): Session =>
+  state.screen === 'talisman' ? state.talisman : state.session;
+
+const withActiveSession = (state: GameState, session: Session): GameState =>
+  state.screen === 'talisman' ? { ...state, talisman: session } : { ...state, session };
+
 /** 画面に見せる盤面。なぞっている間は、一筆の途中の盤面 */
-export const getVisibleBoard = (state: GameState): Board => state.stroke?.board ?? getCurrentBoard(state.session);
+export const getVisibleBoard = (state: GameState): Board => state.stroke?.board ?? getCurrentBoard(getActiveSession(state));
 
 /** カーソルを動かす。選んでいる問題の盤面の外なら動かさない */
 const moveCursorTo = (state: GameState, row: number, col: number): GameState => {
-  const clues = state.session.puzzles[state.session.currentIndex]?.clues;
+  const active = getActiveSession(state);
+  const clues = active.puzzles[active.currentIndex]?.clues;
   const inside = clues !== undefined && row >= 0 && row < clues.rows.length && col >= 0 && col < clues.cols.length;
   return inside ? { ...state, cursor: { row, col } } : state;
 };
@@ -144,12 +161,15 @@ const commitBoard = (state: GameState, session: Session, board: Board): Session 
 const commitStroke = (state: GameState): GameState =>
   state.stroke === undefined
     ? state
-    : { ...state, session: commitBoard(state, state.session, state.stroke.board), stroke: undefined };
+    : {
+        ...withActiveSession(state, commitBoard(state, getActiveSession(state), state.stroke.board)),
+        stroke: undefined,
+      };
 
 /** 盤面を変える操作。途中の一筆を確定し、矛盾の表示を消してから行う */
 const changeBoard = (state: GameState, change: (session: Session) => Session): GameState => {
   const committed = commitStroke(state);
-  return { ...committed, session: change(committed.session), check: NOT_CHECKED };
+  return { ...withActiveSession(committed, change(getActiveSession(committed))), check: NOT_CHECKED };
 };
 
 const markCell = (state: GameState, row: number, col: number, mark: PlacedMark): GameState =>
@@ -165,10 +185,11 @@ const markCell = (state: GameState, row: number, col: number, mark: PlacedMark):
 
 const startStroke = (state: GameState, row: number, col: number, tool: PlacedMark): GameState => {
   const committed = commitStroke(state);
-  return isPuzzleSolved(committed.session, committed.session.currentIndex)
+  const active = getActiveSession(committed);
+  return isPuzzleSolved(active, active.currentIndex)
     ? committed
     : moveCursorTo(
-        { ...committed, check: NOT_CHECKED, stroke: beginStroke(getCurrentBoard(committed.session), row, col, tool) },
+        { ...committed, check: NOT_CHECKED, stroke: beginStroke(getCurrentBoard(active), row, col, tool) },
         row,
         col,
       );
@@ -176,21 +197,30 @@ const startStroke = (state: GameState, row: number, col: number, tool: PlacedMar
 
 /** 開いている問題を選んで、問題の画面へ移る。開いていない番号のときは何も変えない */
 const openPuzzle = (state: GameState, index: number): GameState => {
-  const changed = changeBoard(state, (session) => selectPuzzle(session, index));
-  return changed.session.currentIndex === index
-    ? { ...changed, screen: 'puzzle', lastGuess: undefined, cursor: TOP_LEFT }
+  const committed = commitStroke(state);
+  const session = selectPuzzle(committed.session, index);
+  return session.currentIndex === index
+    ? { ...committed, session, check: NOT_CHECKED, screen: 'puzzle', lastGuess: undefined, cursor: TOP_LEFT }
     : state;
 };
 
+/** 護符の紋の画面へ移る。紋を渡さずに始めたときは何も変えない */
+const openTalisman = (state: GameState): GameState =>
+  state.talisman.puzzles.length === 0
+    ? state
+    : { ...commitStroke(state), check: NOT_CHECKED, screen: 'talisman', lastGuess: undefined, cursor: TOP_LEFT };
+
+/** 見立て。護符の紋には名前が無いので、見立てはできない */
 const guess = (state: GameState, yokaiId: string): GameState => {
-  const record = judgeGuess(state.session, yokaiId);
+  const record = state.screen === 'talisman' ? undefined : judgeGuess(state.session, yokaiId);
   return record === undefined
     ? state
     : { ...state, session: guessCurrent(state.session, yokaiId), lastGuess: record.correct ? 'hit' : 'miss' };
 };
 
 const checkContradictions = (state: GameState): GameState => {
-  const puzzle = state.session.puzzles[state.session.currentIndex];
+  const active = getActiveSession(state);
+  const puzzle = active.puzzles[active.currentIndex];
   return puzzle === undefined
     ? state
     : { ...state, check: { checked: true, contradictions: findContradictions(getVisibleBoard(state), puzzle.clues) } };
@@ -228,6 +258,8 @@ export const reduceGame = (state: GameState, action: GameAction): GameState => {
       return guess(state, action.yokaiId);
     case 'cursorMoved':
       return moveCursorTo(state, action.row, action.col);
+    case 'talismanOpened':
+      return openTalisman(state);
     case 'autoCrossToggled':
       return { ...state, autoCross: !state.autoCross };
   }

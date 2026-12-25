@@ -10,6 +10,7 @@ const PROGRESS: SavedProgress = {
   },
   autoCross: true,
   endingSeen: false,
+  talisman: {},
 };
 
 const saveRaw = (progress: unknown) => localStorage.setItem(STORAGE_KEY, JSON.stringify({ progress }));
@@ -20,7 +21,7 @@ describe('進行の保存', () => {
   });
 
   it('何も保存していなければ、最初の状態（導入を見ていない・問題の保存なし）を返す', () => {
-    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true, endingSeen: false });
+    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true, endingSeen: false, talisman: {} });
   });
 
   it('保存した進行を読み出せる', () => {
@@ -46,7 +47,7 @@ describe('進行の保存', () => {
   it('保存した内容が JSON として壊れていれば、最初の状態を返す', () => {
     localStorage.setItem(STORAGE_KEY, '{壊れている');
 
-    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true, endingSeen: false });
+    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true, endingSeen: false, talisman: {} });
   });
 
   it.each([
@@ -76,7 +77,7 @@ describe('進行の保存', () => {
   });
 
   it('自動×の設定を保存し、読み出せる', () => {
-    writeProgress({ introSeen: true, puzzles: {}, autoCross: false, endingSeen: false });
+    writeProgress({ introSeen: true, puzzles: {}, autoCross: false, endingSeen: false, talisman: {} });
 
     expect(readProgress().autoCross).toBe(false);
   });
@@ -88,7 +89,7 @@ describe('進行の保存', () => {
   });
 
   it('結末を見終えたことを保存し、読み出せる', () => {
-    writeProgress({ introSeen: true, puzzles: {}, autoCross: true, endingSeen: true });
+    writeProgress({ introSeen: true, puzzles: {}, autoCross: true, endingSeen: true, talisman: {} });
 
     expect(readProgress().endingSeen).toBe(true);
   });
@@ -97,5 +98,18 @@ describe('進行の保存', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ progress: { introSeen: true, puzzles: {}, endingSeen: 1 } }));
 
     expect(readProgress().endingSeen).toBe(false);
+  });
+
+  it('護符の紋の盤面を保存し、読み出せる', () => {
+    const talisman = { 'talisman-2026-12-25': { board: ['#.', '.x'], missCount: 0 } };
+    writeProgress({ introSeen: true, puzzles: {}, autoCross: true, endingSeen: false, talisman });
+
+    expect(readProgress().talisman).toEqual(talisman);
+  });
+
+  it('護符の紋の保存が無い・壊れているときは、空として扱う', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ progress: { introSeen: true, puzzles: {}, talisman: { a: 1 } } }));
+
+    expect(readProgress().talisman).toEqual({});
   });
 });
