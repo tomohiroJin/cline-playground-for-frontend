@@ -1,5 +1,5 @@
 import React from 'react';
-import { MENUS } from '../ui-config';
+import { MENUS, MENU_SOUND, volumeLabel } from '../ui-config';
 import {
   TitleLayer,
   TitleText,
@@ -21,12 +21,14 @@ interface Props {
   pts: number;
   /** ベストスコア（0 なら非表示） */
   best: number;
+  /** 音量の段階 */
+  volume: number;
   /** メニュー項目クリック時のコールバック */
   onMenuClick?: (index: number) => void;
 }
 
 // タイトル画面（GAME START / PLAY STYLE / UNLOCK / HELP メニュー）
-const TitleScreen: React.FC<Props> = ({ active, menuIndex, pts, best, onMenuClick }) => (
+const TitleScreen: React.FC<Props> = ({ active, menuIndex, pts, best, volume, onMenuClick }) => (
   <TitleLayer $active={active}>
     <TitlePt>PT:{pts}</TitlePt>
     {best > 0 && <TitleBest>BEST:{best}</TitleBest>}
@@ -40,12 +42,12 @@ const TitleScreen: React.FC<Props> = ({ active, menuIndex, pts, best, onMenuClic
       {MENUS.map((label, i) => (
         <TitleMenuItem key={label} $selected={i === menuIndex} onClick={() => onMenuClick?.(i)}>
           <MenuArrow $visible={i === menuIndex}>▶</MenuArrow>
-          <MenuLabel>{label}</MenuLabel>
+          <MenuLabel>{i === MENU_SOUND ? `${label} ${volumeLabel(volume)}` : label}</MenuLabel>
         </TitleMenuItem>
       ))}
     </TitleMenu>
     <TitleHow>
-      ◀▶ 移動 ─ ● 決定 ─ ▲▼ 選択
+      ◀▶ 移動 ─ ● 決定 ─ ▲▼ 選択 ─ Esc・Ⅱ 中断
       <br />
       予告の長さはステージ毎にランダムで各レーンに割振
       <br />

@@ -1,3 +1,5 @@
+import { MAX_VOLUME } from '../domain/save-data/volume-ops';
+
 // ── 演出タイミング（ms） ──
 
 /** 被弾時のシェイク演出時間 */
@@ -22,6 +24,9 @@ export const ANNOUNCE_MOD_DELAY_MS = 300;
 export const ANNOUNCE_WITH_MOD_MS = 2200;
 /** アナウンス表示時間（モディファイアなし） */
 export const ANNOUNCE_BASE_MS = 1500;
+
+/** 中断から戻って、動き出すまでの時間 */
+export const RESUME_READY_MS = 800;
 
 // ── サイクルの演出 ──
 
@@ -67,6 +72,26 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
         nm: 'ステージ修飾',
         ds: 'ST2以降60%の確率でランダム修飾が付く。DOUBLE THREAT(障害増),RUSH HOUR(加速),BONUS ROUND(得点×2)等。',
       },
+    ],
+  },
+  {
+    cat: '後半の仕掛け',
+    items: [
+      { nm: '同時障害', ds: 'ST3以降は、2つのレーンに同時に落ちることがある。空くレーンは必ず1つ残る。' },
+      {
+        nm: 'フェイク「SAFE?」',
+        ds: 'ST4以降に出る。?の列は、落ちてくる場合と消える場合がある。途中で ╳ に変われば危険、SAFE に変われば安全。予告が短いレーンほど変わるのが遅い。',
+      },
+      { nm: '凍結 (FROZEN)', ds: '一発逆転型のシールドが発動すると5サイクル凍結。避けても0点になる。コンボは伸び、障害には当たる。' },
+      { nm: 'HIGH RISK', ds: '最も高い倍率のレーンか、×4以上のレーンで避けた回数。結果画面に出る。' },
+    ],
+  },
+  {
+    cat: '練習・中断・音量',
+    items: [
+      { nm: 'PRACTICE', ds: '本番で到達したステージと、付ける修飾を選んで練習できる。スコアと PT は残らない。' },
+      { nm: '中断', ds: 'プレイ中に Esc キーか、右上の Ⅱ。再開・音量・タイトルへ戻る、を選べる。戻るとそのランの記録と PT は残らない。' },
+      { nm: 'SOUND', ds: 'タイトルか中断中に、音量を3段階と消音から選べる。' },
     ],
   },
   {
@@ -121,4 +146,25 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
 ];
 
 // メニュー項目
-export const MENUS: readonly string[] = ['GAME START', 'DAILY', 'PRACTICE', 'PLAY STYLE', 'UNLOCK', 'HELP'];
+export const MENUS: readonly string[] = ['GAME START', 'DAILY', 'PRACTICE', 'PLAY STYLE', 'UNLOCK', 'HELP', 'SOUND'];
+export const MENU_SOUND = 6;
+
+// 中断メニューの項目
+export const PAUSE_RESUME = 0;
+export const PAUSE_SOUND = 1;
+export const PAUSE_QUIT = 2;
+
+// 練習の設定画面の項目
+export const PRACTICE_STAGE = 0;
+export const PRACTICE_MOD = 1;
+export const PRACTICE_START = 2;
+export const PRACTICE_BACK = 3;
+
+/** チュートリアルで、実際に動いて避けるステップ */
+export const TUTORIAL_TRY_STEP = 1;
+/** そのステップで障害が落ちてくるレーン */
+export const TUTORIAL_DANGER_LANE = 1;
+
+/** 音量の段階の表示 */
+export const volumeLabel = (volume: number): string =>
+  volume === 0 ? 'OFF' : '■'.repeat(volume) + '□'.repeat(MAX_VOLUME - volume);

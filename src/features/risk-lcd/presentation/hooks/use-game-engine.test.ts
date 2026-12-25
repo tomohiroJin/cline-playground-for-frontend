@@ -165,7 +165,7 @@ describe('ゲームサイクル統合テスト', () => {
     expect(result.current.state.menuIndex).toBe(1);
   });
 
-  it('PRACTICE メニュー（index=2）で練習モードが開始される', () => {
+  it('PRACTICE メニュー（index=2）で設定画面を開き、そのまま決定すると練習が始まる', () => {
     const { result } = renderGameEngine();
 
     // PRACTICE を選択（index=2）
@@ -176,9 +176,14 @@ describe('ゲームサイクル統合テスト', () => {
     act(() => {
       result.current.dispatch('act');
     });
+    expect(result.current.state.screen).toBe('P');
+    act(() => {
+      result.current.dispatch('act');
+    });
 
     expect(result.current.state.screen).toBe('G');
     expect(result.current.state.game?.practiceMode).toBe(true);
+    expect(result.current.state.game?.stage).toBe(0);
   });
 
   it('PLAY STYLE メニュー（index=3）でスタイル選択画面に遷移する', () => {

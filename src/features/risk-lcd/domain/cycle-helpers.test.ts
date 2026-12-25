@@ -1,9 +1,11 @@
 import {
   calcCycleTiming,
-  pickFakeObstacle,
+  isFakeRevealed,
+  pickFakeSign,
 } from './cycle-helpers';
 import type { RuntimeStageConfig } from './types';
 import type { RngApi } from './rng';
+import { SeededRand } from './seeded-random';
 
 // テスト用 RNG
 function createMockRng(overrides: Partial<RngApi> = {}): RngApi {
@@ -72,35 +74,39 @@ describe('calcCycleTiming', () => {
   });
 });
 
-describe('pickFakeObstacle', () => {
-  it('fk が false なら -1 を返す', () => {
-    const cfg: RuntimeStageConfig = { cy: 8, spd: 2000, si: 1, fk: false };
-    const rng = createMockRng();
+describe('pickFakeSign', () => {
+  const cfg: RuntimeStageConfig = { cy: 8, spd: 2000, si: 1, fk: true };
 
-    expect(pickFakeObstacle(cfg, [1], rng)).toBe(-1);
+  it('フェイクの無いステージでは出さない', () => {
+    expect(pickFakeSign({ ...cfg, fk: false }, [1], createMockRng())).toBeNull();
   });
 
-  it('障害物が空なら -1 を返す', () => {
-    const cfg: RuntimeStageConfig = { cy: 8, spd: 2000, si: 1, fk: true };
-    const rng = createMockRng();
-
-    expect(pickFakeObstacle(cfg, [], rng)).toBe(-1);
+  it('抽選に外れたら出さない', () => {
+    expect(pickFakeSign(cfg, [1], createMockRng({ chance: () => false }))).toBeNull();
   });
 
-  it('chance が false なら -1 を返す', () => {
-    const cfg: RuntimeStageConfig = { cy: 8, spd: 2000, si: 1, fk: true };
-    const rng = createMockRng({ chance: () => false });
-
-    expect(pickFakeObstacle(cfg, [1], rng)).toBe(-1);
+  it('落ちてくる側は障害のレーン、消える側は安全なレーンに出す', () => {
+    const rng = new SeededRand(1);
+    const seen = new Set<boolean>();
+    for (let i = 0; i < 200; i++) {
+      const obstacles = i % 2 ? [2, 0] : [1];
+      const sign = pickFakeSign(cfg, obstacles, rng);
+      if (!sign) continue;
+      seen.add(sign.falls);
+      expect(obstacles.includes(sign.lane)).toBe(sign.falls);
+    }
+    expect(seen).toEqual(new Set([true, false]));
   });
+});
 
-  it('条件を満たす場合、障害物からランダムに1つ選ぶ', () => {
-    const cfg: RuntimeStageConfig = { cy: 8, spd: 2000, si: 1, fk: true };
-    const rng = createMockRng({
-      chance: () => true,
-      pick: <T,>(a: readonly T[]) => a[0],
-    });
-
-    expect(pickFakeObstacle(cfg, [2, 0], rng)).toBe(2);
+describe('isFakeRevealed', () => {
+  it.each([
+    ['長い予告', 0, 4],
+    ['中くらいの予告', 4, 6],
+    ['短い予告', 6, 6],
+    ['最も短い予告', 7, 6],
+  ])('%s（%i 行目から）は %i 行目で正体が分かる', (_label, forecastRow, revealRow) => {
+    expect(isFakeRevealed(revealRow - 1, forecastRow)).toBe(false);
+    expect(isFakeRevealed(revealRow, forecastRow)).toBe(true);
   });
 });

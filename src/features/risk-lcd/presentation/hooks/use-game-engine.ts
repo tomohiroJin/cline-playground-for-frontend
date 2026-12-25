@@ -7,7 +7,22 @@ import type {
   ModDef,
 } from '../../domain/types';
 import { LANES, ROWS } from '../../domain/game-config';
-import { MENUS } from '../ui-config';
+import {
+  MENUS,
+  MENU_SOUND,
+  PAUSE_QUIT,
+  PAUSE_RESUME,
+  PAUSE_SOUND,
+  PRACTICE_BACK,
+  PRACTICE_MOD,
+  PRACTICE_STAGE,
+  PRACTICE_START,
+  RESUME_READY_MS,
+  TUTORIAL_DANGER_LANE,
+  TUTORIAL_TRY_STEP,
+} from '../ui-config';
+import { DEFAULT_PRACTICE, cyclePracticeMod, cyclePracticeStage, type PracticeSetup } from '../../domain/practice';
+import { PausableTimers } from './pausable-timers';
 import { createSegments, createSegTexts } from './segment-helpers';
 import { rand } from '../../infrastructure/random';
 import { calcEffBf, visLabel } from '../../domain/scoring';
@@ -32,12 +47,15 @@ export type SegState =
   | 'safe'
   | 'near'
   | 'fake'
+  | 'fakeTrail'
+  | 'fakeSafe'
   | 'shield'
   | 'shieldWarn'
   | 'ghostPlayer';
 
 // ── アナウンス表示データ ──
 export interface AnnounceInfo {
+  kind: 'start' | 'clear';
   stage: number;
   cycles: number;
   mod: ModDef | null;
@@ -61,8 +79,15 @@ export interface RenderState {
   popText: { lane: number; text: string; id: number } | null;
   laneArt: ArtKey[];
   emoKey: EmoKey;
+  /** 中断の状態（menu=中断メニュー、ready=再開の直前） */
+  pause: 'menu' | 'ready' | null;
+  pauseIndex: number;
+  /** 練習モードで選んでいる内容 */
+  practice: PracticeSetup;
   /** チュートリアルの現在ステップ */
   tutorialStep?: number;
+  /** チュートリアルの「回避せよ」で試している位置 */
+  tutorialLane: number;
   /** ゴーストのレーン位置（ゴースト再生中のみ） */
   ghostLane?: number;
   /** 共有データ（閲覧モード用） */
@@ -91,7 +116,11 @@ export function initRender(): RenderState {
     popText: null,
     laneArt: ['ghost', 'idle', 'ghost'],
     emoKey: 'idle',
+    pause: null,
+    pauseIndex: 0,
+    practice: DEFAULT_PRACTICE,
     tutorialStep: 0,
+    tutorialLane: TUTORIAL_DANGER_LANE,
     ghostLane: undefined,
     shareData: null,
   };
@@ -106,8 +135,9 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const rsRef = useRef(rs);
   rsRef.current = rs;
 
-  // タイマー管理
-  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // タイマー管理（中断で止められるよう、進行と演出はすべてここへ積む）
+  const [timers] = useState(() => new PausableTimers());
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const popIdRef = useRef(0);
 
   // RNG 管理（通常は rand ラッパー。デイリーは rngFor がステージごとにシード付きへ差し替える）
@@ -124,17 +154,13 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const ghostPlayerRef = useRef<GhostPlayer | null>(null);
 
   // タイマー追加
-  const addTimer = useCallback((fn: () => void, ms: number) => {
-    const t = setTimeout(fn, ms);
-    timersRef.current.push(t);
-    return t;
-  }, []);
+  const addTimer = useCallback((fn: () => void, ms: number) => timers.add(fn, ms), [timers]);
 
   // 全タイマークリア
   const clearTimers = useCallback(() => {
-    timersRef.current.forEach(clearTimeout);
-    timersRef.current = [];
-  }, []);
+    clearTimeout(resumeTimerRef.current);
+    timers.clear();
+  }, [timers]);
 
   // アンマウント時に未発火タイマーを解放（リーク・未マウントへの setState 防止）
   useEffect(() => clearTimers, [clearTimers]);
@@ -277,6 +303,39 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   // フェーズ間コールバックの設定
   callbacksRef.current = { endGame, showPerks, announce };
 
+  // ── 中断 ──
+  const setPause = useCallback((pause: RenderState['pause']) => {
+    // 続けて届く入力が古い状態を読まないよう、ref も同時に更新する
+    rsRef.current = { ...rsRef.current, pause, pauseIndex: 0 };
+    patch({ pause, pauseIndex: 0 });
+  }, [patch]);
+
+  const openPause = useCallback(() => {
+    const g = gRef.current;
+    if (rsRef.current.screen !== 'G' || !g?.alive || g.phase === 'done') return;
+    clearTimeout(resumeTimerRef.current);
+    timers.pause();
+    setPause('menu');
+  }, [timers, setPause]);
+
+  // 盤面を見直す間を置いてから動かす
+  const resume = useCallback(() => {
+    setPause('ready');
+    resumeTimerRef.current = setTimeout(() => {
+      setPause(null);
+      timers.resume();
+    }, RESUME_READY_MS);
+  }, [timers, setPause]);
+
+  // 別のタブやアプリへ移ったら中断する
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) openPause();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [openPause]);
+
   // ── 共有データ読み込み ──
   const loadShareData = useCallback((params: ShareParams) => {
     if (isValidDailyGhost(params, getDailyId(new Date()))) {
@@ -292,6 +351,16 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
       const r = rsRef.current;
       const g = gRef.current;
       const screen = r.screen;
+
+      if (r.pause === 'menu') {
+        dispatchPause(action, r);
+        return;
+      }
+      if (screen === 'G' && action === 'back') {
+        openPause();
+        return;
+      }
+      if (r.pause === 'ready') return;
 
       // ゲーム中パーク選択画面
       if (screen === 'G' && g?.phase === 'perks') {
@@ -321,6 +390,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
         case 'H': dispatchShop(action); break;
         case 'HP': dispatchHelp(action); break;
         case 'D': dispatchDaily(action); break;
+        case 'P': dispatchPractice(action, r); break;
         case 'TU': dispatchTutorial(action, r); break;
         case 'R': dispatchResult(action); break;
         default: break;
@@ -329,6 +399,50 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  // 中断メニューの入力処理（筐体のボタンだけでも選べるよう、左右でも項目を動かす）
+  function dispatchPause(action: InputAction, r: RenderState) {
+    if (action === 'back') {
+      resume();
+    } else if (action === 'act') {
+      if (r.pauseIndex === PAUSE_SOUND) store.cycleVolume();
+      audio.sel();
+      if (r.pauseIndex === PAUSE_RESUME) resume();
+      else if (r.pauseIndex === PAUSE_QUIT) goTitle();
+    } else {
+      const step = action === 'up' || action === 'left' ? -1 : 1;
+      patch({ pauseIndex: Math.min(Math.max(r.pauseIndex + step, 0), PAUSE_QUIT) });
+      audio.mv();
+    }
+  }
+
+  // 練習の設定画面の入力処理
+  function dispatchPractice(action: InputAction, r: RenderState) {
+    const row = r.listIndex;
+    if (action === 'back') {
+      goTitle();
+    } else if (action === 'up' || action === 'down') {
+      const next = row + (action === 'up' ? -1 : 1);
+      patch({ listIndex: Math.min(Math.max(next, 0), PRACTICE_BACK) });
+      audio.mv();
+    } else if (row === PRACTICE_STAGE || row === PRACTICE_MOD) {
+      const dir = action === 'left' ? -1 : 1;
+      patch({
+        practice: row === PRACTICE_STAGE
+          ? cyclePracticeStage(r.practice, dir, store.data.bestSt)
+          : cyclePracticeMod(r.practice, dir),
+      });
+      audio.mv();
+    } else if (action === 'act') {
+      audio.sel();
+      if (row === PRACTICE_START) {
+        rngRef.current = defaultRng;
+        startGame('practice');
+      } else {
+        goTitle();
+      }
+    }
+  }
 
   // タイトル画面の入力処理
   function dispatchTitle(action: InputAction, r: RenderState) {
@@ -339,6 +453,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
       patch({ menuIndex: Math.min(MENUS.length - 1, r.menuIndex + 1) });
       audio.mv();
     } else if (action === 'act') {
+      if (r.menuIndex === MENU_SOUND) store.cycleVolume();
       audio.sel();
       handleMenuSelect(r.menuIndex);
     }
@@ -350,7 +465,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
       case 0: {
         const sd = store.data;
         if (!sd.tutorialDone && sd.plays === 0) {
-          patch({ screen: 'TU', tutorialStep: 0 });
+          patch({ screen: 'TU', tutorialStep: 0, tutorialLane: TUTORIAL_DANGER_LANE });
         } else {
           rngRef.current = defaultRng;
           startGame('normal');
@@ -358,7 +473,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
         break;
       }
       case 1: patch({ screen: 'D' }); break;
-      case 2: rngRef.current = defaultRng; startGame('practice'); break;
+      case 2: patch({ screen: 'P', listIndex: PRACTICE_START }); break;
       case 3: patch({ screen: 'Y', listIndex: 0 }); break;
       case 4: patch({ screen: 'H', listIndex: 0 }); break;
       case 5: patch({ screen: 'HP', listIndex: 0 }); break;
@@ -384,7 +499,15 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   // チュートリアル画面の入力処理
   function dispatchTutorial(action: InputAction, r: RenderState) {
     const curStep = r.tutorialStep ?? 0;
-    if (action === 'act') {
+    const trying = curStep === TUTORIAL_TRY_STEP;
+    if (trying && (action === 'left' || action === 'right')) {
+      const next = r.tutorialLane + (action === 'left' ? -1 : 1);
+      patch({ tutorialLane: Math.min(Math.max(next, 0), LANES.length - 1) });
+      audio.mv();
+    } else if (trying && action === 'act' && r.tutorialLane === TUTORIAL_DANGER_LANE) {
+      // 避けるまで先へ進めない
+      audio.er();
+    } else if (action === 'act') {
       if (curStep >= 3) {
         store.markTutorialDone();
         rngRef.current = defaultRng;
@@ -441,8 +564,10 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const selectAndAct = useCallback((index: number) => {
     const r = rsRef.current;
     const g = gRef.current;
-    let key: 'menuIndex' | 'listIndex' | 'perkIndex';
-    if (r.screen === 'G' && g?.phase === 'perks') {
+    let key: 'menuIndex' | 'listIndex' | 'perkIndex' | 'pauseIndex';
+    if (r.pause) {
+      key = 'pauseIndex';
+    } else if (r.screen === 'G' && g?.phase === 'perks') {
       key = 'perkIndex';
     } else if (r.screen === 'T') {
       key = 'menuIndex';
@@ -461,5 +586,6 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
     selectAndAct,
     getLaneInfo,
     loadShareData,
+    openPause,
   };
 }

@@ -24,7 +24,7 @@ export interface PhaseContext {
   gRef: MutableRefObject<GameState | null>;
   rsRef: MutableRefObject<RenderState>;
   rng: MutableRefObject<RngApi>;
-  addTimer: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
+  addTimer: (fn: () => void, ms: number) => void;
   clearTimers: () => void;
   patch: (partial: Partial<RenderState>) => void;
   syncGame: () => void;

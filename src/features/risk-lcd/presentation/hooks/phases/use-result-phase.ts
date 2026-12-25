@@ -88,6 +88,7 @@ export function useResultPhase(
     patch({
       ...initRender(),
       menuIndex: rsRef.current.menuIndex,
+      practice: rsRef.current.practice,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

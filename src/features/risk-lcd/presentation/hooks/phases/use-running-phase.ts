@@ -21,7 +21,7 @@ import {
   RESOLVE_DELAY_OFFSET,
 } from '../../ui-config';
 import { applyHitStateUpdate, applyDodgeStateUpdate, refillStageShields } from '../../../domain/resolve-helpers';
-import { calcCycleTiming, pickFakeObstacle } from '../../../domain/cycle-helpers';
+import { calcCycleTiming, isFakeRevealed, pickFakeSign, type FakeSign } from '../../../domain/cycle-helpers';
 import { renderCascadeFrame, renderFinalFrame } from '../cascade-renderer';
 import { renderHitEffect, renderDodgeEffect, type RenderEffectContext } from '../render-effects';
 import type { RenderState } from '../use-game-engine';
@@ -108,6 +108,7 @@ export function useRunningPhase(
 
         // クリア演出
         const annInfo: AnnounceInfo = {
+          kind: 'clear',
           stage: g.stage,
           cycles: cfg.cy,
           mod: null,
@@ -174,6 +175,7 @@ export function useRunningPhase(
         shelterLanes: g.st.sf,
         restrictedLanes: g.st.rs,
         laneMultiplier: laneMultiplier(g.lane),
+        topMultiplier: Math.max(...g.st.mu),
         comboCount: g.comboCount,
         comboBonus: g.comboBonus,
         scoreMult: g.scoreMult,
@@ -201,7 +203,7 @@ export function useRunningPhase(
 
   // カスケードアニメーションの1行を処理
   const processCascadeRow = useCallback(
-    (row: number, obs: number[], fakeIdx: number, fog: number) => {
+    (row: number, obs: number[], fake: FakeSign | null, fog: number) => {
       const g2 = gRef.current;
       if (!g2?.alive) return;
 
@@ -209,7 +211,7 @@ export function useRunningPhase(
         calcEffBf(g2.curBf0, l, g2.bfAdj, g2.bfAdjLane, g2.bfAdjExtra, fog);
 
       const { segs, texts, dangerLanes } = renderCascadeFrame({
-        row, obstacles: obs, fakeIdx, calcBf, shelterLanes: g2.st.sf,
+        row, obstacles: obs, fake, calcBf, shelterLanes: g2.st.sf,
       });
 
       // サウンド
@@ -221,7 +223,8 @@ export function useRunningPhase(
         g2.artState = g2.walkFrame % 2 === 0 ? 'walk' : 'idle';
         g2.walkFrame++;
       }
-      if (row >= ROWS - 3 && obs.includes(g2.lane) && !g2.st.sf.includes(g2.lane)) {
+      const hidden = fake?.lane === g2.lane && !isFakeRevealed(row, calcBf(g2.lane));
+      if (row >= ROWS - 3 && obs.includes(g2.lane) && !g2.st.sf.includes(g2.lane) && !hidden) {
         g2.artState = 'danger';
       }
 
@@ -283,7 +286,7 @@ export function useRunningPhase(
     updArt();
 
     const { step } = calcCycleTiming({ cfg, wm: g.st.wm || 0, speedMod: g.speedMod, slowMod: g.slowMod, cycle: g.cycle });
-    const fakeIdx = pickFakeObstacle(cfg, obs, rng);
+    const fake = pickFakeSign(cfg, obs, rng);
     const fog = cfg._fogShift || 0;
 
     // ビートアニメーション
@@ -292,7 +295,7 @@ export function useRunningPhase(
 
     // カスケードアニメーション（各行をタイマーでスケジュール）
     for (let row = 0; row < ROWS; row++) {
-      addTimer(() => processCascadeRow(row, obs, fakeIdx, fog), step * row);
+      addTimer(() => processCascadeRow(row, obs, fake, fog), step * row);
     }
 
     // ファイナル表示
@@ -321,7 +324,7 @@ export function useRunningPhase(
 
     g.curBf0 = rng.shuffle(g.st.bfSet);
     // モディファイア選択
-    g.stageMod = rollStageModifier(g.stage, rngFor(g, rng, modifierPurpose(g.stage)));
+    g.stageMod = g.practiceMode ? g.practiceMod : rollStageModifier(g.stage, rngFor(g, rng, modifierPurpose(g.stage)));
     // ステージ設定生成（domain/stage-progress.ts の純粋関数を使用）
     const cfg = createStageConfig({
       stageIndex: g.stage,
@@ -340,6 +343,7 @@ export function useRunningPhase(
       .join(' / ');
 
     const info: AnnounceInfo = {
+      kind: 'start',
       stage: g.stage,
       cycles: cfg.cy,
       mod: g.stageMod,
@@ -365,7 +369,7 @@ export function useRunningPhase(
     const d = store.data;
     const eq = d.eq.filter((id: string) => d.sty.includes(id));
     if (!eq.length) eq.push('standard');
-    const g = createGameState(eq, store, mode);
+    const g = createGameState(eq, store, mode, ctx.rsRef.current.practice);
     if (mode === 'daily') g.dailyId = getDailyId(new Date());
     const rng = rngFor(g, rngRef.current, 'start');
     // autoBlock の避難所設定（RNG 使用）

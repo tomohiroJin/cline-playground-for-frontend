@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RenderState } from '../hooks/use-game-engine';
-import { Layer } from './styles';
+import { Layer, PauseButton, ReadyBadge } from './styles';
+import PauseOverlay from './PauseOverlay';
 import GameHud from './GameHud';
 import LaneGrid from './LaneGrid';
 import EmotionPanel from './EmotionPanel';
@@ -10,6 +11,9 @@ import PerkSelectScreen from './PerkSelectScreen';
 interface Props {
   active: boolean;
   rs: RenderState;
+  volume: number;
+  onPause: () => void;
+  onPauseItemClick: (index: number) => void;
   getLaneInfo: (lane: number) => {
     mult: number;
     restricted: boolean;
@@ -21,7 +25,7 @@ interface Props {
 }
 
 // ゲーム画面統合（HUD + レーン + キャラ + エモーション）
-const GameScreen: React.FC<Props> = ({ active, rs, getLaneInfo, onPerkClick }) => {
+const GameScreen: React.FC<Props> = ({ active, rs, volume, getLaneInfo, onPerkClick, onPause, onPauseItemClick }) => {
   const { game } = rs;
   if (!game) return <Layer $active={active} />;
 
@@ -41,6 +45,13 @@ const GameScreen: React.FC<Props> = ({ active, rs, getLaneInfo, onPerkClick }) =
         ghostLane={rs.ghostLane}
       />
       <EmotionPanel emoKey={rs.emoKey} frame={game.artFrame} />
+      {game.alive && game.phase !== 'done' && (
+        <PauseButton onClick={onPause} aria-label="中断">Ⅱ</PauseButton>
+      )}
+      {rs.pause === 'menu' && (
+        <PauseOverlay selectedIndex={rs.pauseIndex} volume={volume} onItemClick={onPauseItemClick} />
+      )}
+      {rs.pause === 'ready' && <ReadyBadge>READY?</ReadyBadge>}
       {rs.announce && (
         <AnnounceOverlayComp announce={rs.announce} />
       )}
