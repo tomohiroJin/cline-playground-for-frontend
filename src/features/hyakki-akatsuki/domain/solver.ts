@@ -172,6 +172,23 @@ const buildRelevantMasks = (boards: ReadonlyArray<HourBoard>): ReadonlyArray<Rea
  * 同じマス・同じ見覚え・同じ襟の守りの節どうしは、得点・連続の回数・歌の数で劣るものを捨てる（insert の説明を参照）。
  */
 export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = 'with-charms'): NightBestScore | undefined => {
+  const steps = solveNightSteps(boards, mode);
+  let result = steps.next();
+  while (!result.done) result = steps.next();
+  return result.value;
+};
+
+/** 探索を小分けにするときの、ひと区切りの大きさ（広げる状態のまとまりの数）。ひと区切りは、長くても数ミリ秒 */
+const STATES_PER_SLICE = 512;
+
+/**
+ * solveNight を、小分けに進められる形にしたもの。next() を呼ぶたびに少しだけ進み、終わると結果を返す。
+ * 画面を止めずに最善点を数えるために使う（答えと調べる状態の数は、solveNight と同じ）。
+ */
+export function* solveNightSteps(
+  boards: ReadonlyArray<HourBoard>,
+  mode: CharmMode = 'with-charms'
+): Generator<undefined, NightBestScore | undefined, undefined> {
   const canUseCharms = mode === 'with-charms';
   const charms = canUseCharms ? STARTING_CHARMS : NO_CHARMS;
   const relevantMasks = buildRelevantMasks(boards);
@@ -261,7 +278,10 @@ export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = '
       const relevant = relevantMasks[hour][step];
       const bonus = step === board.turnLimit ? board.surviveBonus : 0;
 
-      layer.forEach((bucket, key) => {
+      let expanded = 0;
+      for (const [key, bucket] of layer) {
+        expanded += 1;
+        if (expanded % STATES_PER_SLICE === 0) yield undefined;
         // packKey の逆
         const waited = key & 1;
         const packed = key >>> 1;
@@ -312,9 +332,10 @@ export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = '
             }
           }
         }
-      });
+      }
       if (next.size === 0) return undefined;
       layer = next;
+      yield undefined;
     }
 
     // 次の刻へ: 開始位置に立ち、連続は切れる。見覚えた種と御札は持ち越す
@@ -352,7 +373,7 @@ export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = '
     }
   }
   return { score: nodeScore[best], routes, explored: nodeScore.length };
-};
+}
 
 /**
  * 1つの刻だけを、最初の状態（見覚えた種なし）から遊んだときの最善点と、その手順を1つ返す。生還できなければ undefined。

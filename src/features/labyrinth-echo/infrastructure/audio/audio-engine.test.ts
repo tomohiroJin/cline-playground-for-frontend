@@ -51,10 +51,12 @@ describe('音声設定の保存と読み込み', () => {
   });
 });
 
-describe('OFF にした時の音の出口', () => {
+describe('音の出口', () => {
   /** 出力に直接つながった音量ノード（音の出口）を記録する */
   const outputs: { gain: { value: number } }[] = [];
   const destination = {};
+  /** 効果音の出口（最初の効果音で1つだけ作られ、使い回される） */
+  let sfxOutput: { gain: { value: number } };
   /** value は、予約された変化がすべて終わった後の値 */
   const param = () => {
     let base = 1;
@@ -87,6 +89,8 @@ describe('OFF にした時の音の出口', () => {
       createBiquadFilter = node;
     }
     Object.defineProperty(window, 'AudioContext', { value: FakeAudioContext, configurable: true });
+    audioEngine.sfx.tick();
+    [sfxOutput] = outputs;
   });
   beforeEach(() => { jest.useFakeTimers(); });
   afterEach(() => { jest.runOnlyPendingTimers(); jest.useRealTimers(); });
@@ -114,10 +118,24 @@ describe('OFF にした時の音の出口', () => {
     outputs.length = 0;
     audioEngine.sfx.ambient(1);
     audioEngine.sfx.levelUp();
-    audioEngine.setSfxEnabled(false);
+    audioEngine.setSfxVolume(0);
     jest.advanceTimersByTime(1000);
-    expect(outputs.map(output => output.gain.value)).toEqual([0]);
-    audioEngine.setSfxEnabled(true);
-    expect(outputs.map(output => output.gain.value)).toEqual([1]);
+    // 出口を通らない音が無いこと
+    expect(outputs).toEqual([]);
+    expect(sfxOutput.gain.value).toBe(0);
+    audioEngine.setSfxVolume(DEFAULT_AUDIO_SETTINGS.sfxVolume);
+    expect(sfxOutput.gain.value).toBe(1);
+  });
+
+  it('効果音の音量は、初期値で元の大きさのまま、上げるほど大きくなる', () => {
+    const { sfxVolume: base } = DEFAULT_AUDIO_SETTINGS;
+    const gainAt = (volume: number) => {
+      audioEngine.setSfxVolume(volume);
+      return sfxOutput.gain.value;
+    };
+    expect(gainAt(base)).toBe(1);
+    expect(gainAt(base / 2)).toBeCloseTo(0.5);
+    expect(gainAt(1)).toBeGreaterThan(1);
+    audioEngine.setSfxVolume(base);
   });
 });

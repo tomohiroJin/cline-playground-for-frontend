@@ -1,12 +1,14 @@
 /**
  * 7×7 の盤面。各マスに座標（data-x・data-y）、プレイヤーと妖怪に識別用の属性を付ける。
  * 「次の手で危険になるマス」は、朱の斜線の模様と「×」の角印で示す（色だけにしない）。
- * 妖怪の札にマウスを乗せるか長押しすると、その妖怪のぶんだけを破線の枠で囲む。
+ * 妖怪の札にマウスを乗せるか長押しすると、その妖怪のぶんだけを破線の枠で囲み、次の3手分の位置に「1」「2」「3」を薄く出す。
+ * 盤面の上で指を 30px 以上動かして離すと、その向きに1手動く（スワイプ）。
+ * 襟の守りが身代わりになった手では、盤面の明かりが1度だけ、ふっと消えて戻る。
  * 行列の妖怪は角丸の枠、辻の妖怪は四角い枠（data-kind）。
  * 通行に関わる目印（川・橋・松）と、朝日の差す列（data-sunlit）も示す。
  */
 import React from 'react';
-import styled, { css } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 import { isSunlitAt, placementsAt, yokaiDangerCellsAt } from '../../domain/danger';
 import type { HourBoard, Terrain } from '../../domain/hour-board';
 import { BOARD_SIZE, isSamePosition, movePosition, toPositionKey } from '../../domain/position';
@@ -16,6 +18,7 @@ import type { GameState } from '../../domain/turn';
 import { yokaiKindOf } from '../../domain/yokai';
 import type { YokaiId, YokaiKind } from '../../domain/yokai';
 import { COLORS } from '../colors';
+import { useSwipe } from '../hooks/use-swipe';
 import type { YokaiFocus } from '../hooks/use-yokai-focus';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 
@@ -39,7 +42,17 @@ const ALL_CELLS: ReadonlyArray<Position> = Array.from({ length: BOARD_SIZE * BOA
   y: Math.floor(index / BOARD_SIZE),
 }));
 
-const Grid = styled.div`
+// 襟の守りが身代わりになったとき: 行列の火が、ふっと消えて戻る（1度だけ。繰り返さない）
+const fireOut = keyframes`
+  0% { filter: brightness(1); }
+  25% { filter: brightness(0.3); }
+  100% { filter: brightness(1); }
+`;
+
+/** 火が消えて戻るまでの長さ（ミリ秒） */
+export const FIRE_OUT_MS = 900;
+
+const Grid = styled.div<{ $guarded: boolean }>`
   display: grid;
   grid-template-columns: repeat(${BOARD_SIZE}, 1fr);
   grid-template-rows: repeat(${BOARD_SIZE}, 1fr);
@@ -47,9 +60,19 @@ const Grid = styled.div`
   aspect-ratio: 1;
   border: 2px solid ${COLORS.sumi};
   background: ${COLORS.kuro};
-  touch-action: manipulation;
+  /* スワイプで動けるよう、盤面の上では、指の動きで画面を動かさない（盤面の外では動かせる） */
+  touch-action: none;
   user-select: none;
   -webkit-touch-callout: none;
+  ${({ $guarded }) =>
+    $guarded &&
+    css`
+      animation: ${fireOut} ${FIRE_OUT_MS}ms ease-out 1;
+    `}
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const dangerPattern = css`
@@ -100,6 +123,21 @@ const cornerMark = css`
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.2;
+`;
+
+// 見ている妖怪の、次の3手分の位置。左下に、何手先かの数字を薄く出す
+const TrailMark = styled.span`
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 0 3px;
+  border: 1px dotted ${COLORS.kinari};
+  background: ${COLORS.shikkoku};
+  color: ${COLORS.kinari};
+  font-size: 0.75rem;
+  line-height: 1.2;
+  opacity: 0.75;
+  z-index: 2;
 `;
 
 const DangerMark = styled.span`
@@ -190,6 +228,8 @@ type CellView = {
   readonly isSunlit: boolean;
   /** 見ている妖怪の、次の手の危険範囲に入っているか */
   readonly rangeOf: YokaiId | undefined;
+  /** 見ている妖怪が、何手先にこのマスへ来るか（1〜3。来なければ空） */
+  readonly trail: ReadonlyArray<number>;
   readonly moveDirection: Direction | undefined;
 };
 
@@ -211,11 +251,26 @@ const yokaiByCell = (board: HourBoard, state: GameState): ReadonlyMap<string, Re
 const focusedRangeKeys = (board: HourBoard, state: GameState, focused: YokaiId | undefined): ReadonlySet<string> =>
   toKeySet(focused ? yokaiDangerCellsAt(board, focused, state.step + 1, state.alerted.includes(focused)) : []);
 
+/** 見ている妖怪の位置を、何手先まで出すか */
+export const TRAIL_STEPS = 3;
+
+// 見ている妖怪の、次の3手分の位置（マス → 何手先か）。送り狼はプレイヤーの動きで位置が決まるので、出さない
+const focusedTrail = (board: HourBoard, state: GameState, focused: YokaiId | undefined): ReadonlyMap<string, ReadonlyArray<number>> =>
+  Array.from({ length: TRAIL_STEPS }, (_, index) => index + 1)
+    .filter((ahead) => focused !== undefined && state.step + ahead <= board.turnLimit)
+    .reduce((cells, ahead) => {
+      const placement = placementsAt(board, state.step + ahead).find(({ yokai }) => yokai === focused);
+      if (placement === undefined) return cells;
+      const key = toPositionKey(placement.position);
+      return new Map([...cells, [key, [...(cells.get(key) ?? []), ahead]]]);
+    }, new Map<string, ReadonlyArray<number>>());
+
 const toCellViews = (board: HourBoard, state: GameState, focused: YokaiId | undefined): ReadonlyArray<CellView> => {
   const isPlaying = state.status === 'playing';
   const nextDangerKeys = toKeySet(isPlaying ? nextDangerCellsOf(board, state) : []);
   const rangeKeys = focusedRangeKeys(board, state, isPlaying ? focused : undefined);
   const yokaiCells = yokaiByCell(board, state);
+  const trail = focusedTrail(board, state, isPlaying ? focused : undefined);
 
   return ALL_CELLS.map((position) => {
     const key = toPositionKey(position);
@@ -230,6 +285,7 @@ const toCellViews = (board: HourBoard, state: GameState, focused: YokaiId | unde
       isNextDanger: nextDangerKeys.has(key),
       isSunlit: isSunlitAt(board, state.step, position),
       rangeOf: rangeKeys.has(key) ? focused : undefined,
+      trail: trail.get(key) ?? [],
       moveDirection: isPlaying
         ? DIRECTIONS.find((direction) => isSamePosition(movePosition(state.player, direction), position))
         : undefined,
@@ -246,60 +302,74 @@ const describeCell = (view: CellView): string =>
     view.alerted.length > 0 ? '気づかれている' : '',
     view.isSunlit ? '朝日' : '',
     view.isNextDanger ? '次の手で危険' : '',
+    ...view.trail.map((ahead) => `見ている妖怪の${ahead}手先`),
   ]
     .filter((part) => part !== '')
     .join('、');
 
-export const Board: React.FC<BoardProps> = ({ board, state, focus, onMove }) => (
-  <Grid role="group" aria-label="辻の盤面">
-    {toCellViews(board, state, focus.focused).map((view) => {
-      const { position, moveDirection } = view;
-      return (
-        <Cell
-          key={toPositionKey(position)}
-          role="img"
-          aria-label={describeCell(view)}
-          data-x={position.x}
-          data-y={position.y}
-          data-terrain={view.terrain}
-          data-danger={view.isNextDanger ? 'next' : undefined}
-          data-range={view.rangeOf}
-          $danger={view.isNextDanger}
-          $terrain={view.terrain}
-          $reachable={moveDirection !== undefined}
-          data-sunlit={view.isSunlit ? 'true' : undefined}
-          $inRange={view.rangeOf !== undefined}
-          $sunlit={view.isSunlit}
-          onClick={moveDirection ? () => onMove(moveDirection) : undefined}
-        >
-          {TERRAIN_MARKS[view.terrain] && <TerrainMark aria-hidden="true">{TERRAIN_MARKS[view.terrain]}</TerrainMark>}
-          {view.yokai.map((yokai) => {
-            const isAlerted = view.alerted.includes(yokai);
-            return (
-              <YokaiPiece
-                key={yokai}
-                data-piece="yokai"
-                data-yokai={yokai}
-                data-kind={yokaiKindOf(yokai)}
-                data-alerted={isAlerted ? 'true' : undefined}
-                aria-hidden="true"
-                $kind={yokaiKindOf(yokai)}
-                $underfoot={view.hasPlayer}
-                {...focus.handlersFor(yokai)}
-              >
-                {YOKAI_FUDA[yokai]}
-                {isAlerted && <AlertMark>!</AlertMark>}
-              </YokaiPiece>
-            );
-          })}
-          {view.hasPlayer && (
-            <PlayerPiece data-piece="player" aria-hidden="true">
-              童
-            </PlayerPiece>
-          )}
-          {view.isNextDanger && <DangerMark aria-hidden="true">×</DangerMark>}
-        </Cell>
-      );
-    })}
-  </Grid>
-);
+export const Board: React.FC<BoardProps> = ({ board, state, focus, onMove }) => {
+  const swipe = useSwipe(onMove);
+  return (
+    <Grid
+      role="group"
+      aria-label="辻の盤面"
+      // 手ごとに作り直して、身代わりが続いても、そのたびに火が消えるようにする
+      key={state.guarded ? `guarded-${state.step}` : 'board'}
+      data-guarded={state.guarded ? 'true' : undefined}
+      $guarded={state.guarded}
+      {...swipe}
+    >
+      {toCellViews(board, state, focus.focused).map((view) => {
+        const { position, moveDirection } = view;
+        return (
+          <Cell
+            key={toPositionKey(position)}
+            role="img"
+            aria-label={describeCell(view)}
+            data-x={position.x}
+            data-y={position.y}
+            data-terrain={view.terrain}
+            data-danger={view.isNextDanger ? 'next' : undefined}
+            data-range={view.rangeOf}
+            data-trail={view.trail.length > 0 ? view.trail.join(' ') : undefined}
+            $danger={view.isNextDanger}
+            $terrain={view.terrain}
+            $reachable={moveDirection !== undefined}
+            data-sunlit={view.isSunlit ? 'true' : undefined}
+            $inRange={view.rangeOf !== undefined}
+            $sunlit={view.isSunlit}
+            onClick={moveDirection ? () => onMove(moveDirection) : undefined}
+          >
+            {TERRAIN_MARKS[view.terrain] && <TerrainMark aria-hidden="true">{TERRAIN_MARKS[view.terrain]}</TerrainMark>}
+            {view.yokai.map((yokai) => {
+              const isAlerted = view.alerted.includes(yokai);
+              return (
+                <YokaiPiece
+                  key={yokai}
+                  data-piece="yokai"
+                  data-yokai={yokai}
+                  data-kind={yokaiKindOf(yokai)}
+                  data-alerted={isAlerted ? 'true' : undefined}
+                  aria-hidden="true"
+                  $kind={yokaiKindOf(yokai)}
+                  $underfoot={view.hasPlayer}
+                  {...focus.handlersFor(yokai)}
+                >
+                  {YOKAI_FUDA[yokai]}
+                  {isAlerted && <AlertMark>!</AlertMark>}
+                </YokaiPiece>
+              );
+            })}
+            {view.hasPlayer && (
+              <PlayerPiece data-piece="player" aria-hidden="true">
+                童
+              </PlayerPiece>
+            )}
+            {view.isNextDanger && <DangerMark aria-hidden="true">×</DangerMark>}
+            {view.trail.length > 0 && <TrailMark aria-hidden="true">{view.trail.join('')}</TrailMark>}
+          </Cell>
+        );
+      })}
+    </Grid>
+  );
+};

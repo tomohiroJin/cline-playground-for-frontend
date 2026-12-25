@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { AkatsukiGame, BEST_SCORE_DELAY_MS } from './AkatsukiGame';
+import { AkatsukiGame, BEST_SCORE_DELAY_MS, BEST_SCORE_SLICE_MS, runBestScoreSlice } from './AkatsukiGame';
+import type { BestScoreJob } from './AkatsukiGame';
 import { PLAY_LOG_KEY, playLogStorage } from '../../infrastructure/play-log-storage';
 import { RECORD_KEY, recordStorage } from '../../infrastructure/record-storage';
 import type { HourBoard } from '../../domain/hour-board';
@@ -36,6 +37,9 @@ const keysOf = (selector: string): ReadonlyArray<string> =>
   Array.from(document.querySelectorAll<HTMLElement>(selector))
     .map((cell) => `${cell.dataset.x},${cell.dataset.y}`)
     .sort();
+
+// styled-components が head に書き出したスタイルの全文
+const styleText = (): string => [...document.querySelectorAll('style')].map((style) => style.textContent ?? '').join('\n');
 
 const nextDangerKeys = (): ReadonlyArray<string> => keysOf('[data-danger="next"]');
 const rangeKeys = (yokai: string): ReadonlyArray<string> => keysOf(`[data-range="${yokai}"]`);
@@ -114,6 +118,63 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
       pressKey(key);
 
       expect(playerPosition()).toBe(expected);
+    });
+
+    describe('スワイプ', () => {
+      const board = (): HTMLElement => screen.getByRole('group', { name: '辻の盤面' });
+      const swipeOnBoard = (dx: number, dy: number): void => {
+        fireEvent.touchStart(board(), { touches: [{ clientX: 200, clientY: 300 }] });
+        fireEvent.touchEnd(board(), { changedTouches: [{ clientX: 200 + dx, clientY: 300 + dy }] });
+      };
+
+      it.each([
+        ['上', 0, -40, '3,2'],
+        ['下', 0, 40, '3,4'],
+        ['左', -40, 0, '2,3'],
+        ['右', 40, 0, '4,3'],
+      ])('盤面の上で%sへ 40px なぞると、その向きに1マス動く', (_name, dx, dy, expected) => {
+        renderGame();
+
+        swipeOnBoard(dx, dy);
+
+        expect(playerPosition()).toBe(expected);
+        expect(status()).toHaveTextContent('残り 11 手');
+      });
+
+      it('30px に満たない動きでは、動かない', () => {
+        renderGame();
+
+        swipeOnBoard(0, 29);
+
+        expect(playerPosition()).toBe('3,3');
+        expect(status()).toHaveTextContent('残り 12 手');
+      });
+
+      it('スワイプの直後に届くクリックでは、もう1手動かない', () => {
+        renderGame();
+
+        swipeOnBoard(0, 40);
+        fireEvent.click(cellAt(3, 5));
+
+        expect(playerPosition()).toBe('3,4');
+        expect(status()).toHaveTextContent('残り 11 手');
+      });
+
+      it('歌を構えていれば、スワイプの手も歌いながら打つ', () => {
+        renderGame();
+        playSequence('↓→・↑→→');
+        fireEvent.click(screen.getByRole('button', { name: /酔ったふりの歌/u }));
+
+        swipeOnBoard(0, 40);
+
+        expect(screen.getByTestId('song')).toHaveTextContent('0');
+      });
+
+      it('盤面の上では、指の動きで画面を動かさない（touch-action: none）', () => {
+        renderGame();
+
+        expect(styleText()).toMatch(/touch-action:\s*none/u);
+      });
     });
 
     it('上下左右の隣のマスをタップすると、そこへ動く', () => {
@@ -241,6 +302,61 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
       fireEvent.mouseLeave(pieceOf('oni'));
 
       expect(rangeKeys('oni')).toEqual([]);
+    });
+
+    describe('次の3手分の位置', () => {
+      const trailOf = (ahead: string): ReadonlyArray<string> => keysOf(`[data-trail~="${ahead}"]`);
+
+      it('札にマウスを乗せると、その妖怪が1手先・2手先・3手先にいるマスに、数字を薄く出す', () => {
+        renderGame();
+
+        fireEvent.mouseEnter(pieceOf('oni'));
+
+        // 鬼は右端の (6,2) から、西へ1マスずつ進む
+        expect([trailOf('1'), trailOf('2'), trailOf('3')]).toEqual([['5,2'], ['4,2'], ['3,2']]);
+        expect(cellAt(5, 2)).toHaveTextContent('1');
+        expect(cellAt(5, 2)).toHaveAccessibleName(expect.stringContaining('見ている妖怪の1手先'));
+      });
+
+      it('マウスを離すと、消える', () => {
+        renderGame();
+        fireEvent.mouseEnter(pieceOf('oni'));
+
+        fireEvent.mouseLeave(pieceOf('oni'));
+
+        expect(document.querySelectorAll('[data-trail]')).toHaveLength(0);
+      });
+
+      it('見ている妖怪のぶんだけを出す', () => {
+        renderGame();
+        playSequence('↓↓');
+
+        fireEvent.mouseEnter(pieceOf('kasa'));
+
+        expect(document.querySelectorAll('[data-trail]')).toHaveLength(3);
+        expect(trailOf('1')).toEqual(rangeKeys('kasa').slice(-1));
+      });
+
+      it('刻の残りの手数より先は、出さない', () => {
+        renderGame();
+        playSequence('↓→・↑→→↓↑↑←');
+
+        fireEvent.mouseEnter(document.querySelector<HTMLElement>('[data-piece="yokai"]') as HTMLElement);
+
+        // 残り2手なので、2手先まで
+        expect(trailOf('3')).toEqual([]);
+        expect(document.querySelectorAll('[data-trail]').length).toBeLessThanOrEqual(2);
+      });
+
+      it('夜が終わったあとは、出さない', () => {
+        renderGame();
+        playSequence('・・・');
+
+        const piece = document.querySelector<HTMLElement>('[data-piece="yokai"]');
+        if (piece) fireEvent.mouseEnter(piece);
+
+        expect(document.querySelectorAll('[data-trail]')).toHaveLength(0);
+      });
     });
 
     describe('長押し', () => {
@@ -415,6 +531,28 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
         expect(status()).toHaveTextContent('残り 10 手');
         expect(collar()).toHaveTextContent('0');
         expect(screen.getByTestId('guarded')).toHaveTextContent('襟の守りが身代わりになった。');
+      });
+
+      it('身代わりになった手では、盤面の明かりが1度だけ消えて戻る（繰り返さない）', () => {
+        renderGame();
+        const board = (): HTMLElement => screen.getByRole('group', { name: '辻の盤面' });
+        expect(board()).not.toHaveAttribute('data-guarded');
+
+        playSequence('・・');
+
+        expect(board()).toHaveAttribute('data-guarded', 'true');
+        // 1度だけ（繰り返しの回数が 1）。動きを減らす設定では、演出をしない
+        expect(styleText()).toMatch(/animation:\s*\S+ 900ms ease-out 1;/u);
+        expect(styleText()).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*animation:\s*none/u);
+      });
+
+      it('次の手では、明かりの演出も消える', () => {
+        renderGame();
+        playSequence('・・');
+
+        pressKey('ArrowDown');
+
+        expect(screen.getByRole('group', { name: '辻の盤面' })).not.toHaveAttribute('data-guarded');
       });
 
       it('知らせは、次の手で消える', () => {
@@ -669,6 +807,140 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
         jest.runOnlyPendingTimers();
       });
       expect(screen.getByTestId('best-score')).toHaveTextContent('あなたは 410 点（72%）');
+    });
+  });
+});
+
+describe('今夜の最善点を、小分けに数えるとき', () => {
+  /** n 回区切ってから score を返す計算 */
+  const jobOf = (pauses: number, score: number, onStep: () => void = () => undefined) =>
+    function* job(): Generator<undefined, number, undefined> {
+      for (let index = 0; index < pauses; index += 1) {
+        onStep();
+        yield undefined;
+      }
+      return score;
+    };
+
+  describe('runBestScoreSlice', () => {
+    // 呼ぶたびに stepMs 進む時計
+    const clockOf = (stepMs: number): (() => number) => {
+      const clock = { now: 0 };
+      return () => {
+        clock.now += stepMs;
+        return clock.now;
+      };
+    };
+
+    it('決めた長さのあいだだけ進めて、終わっていなければ undefined を返す', () => {
+      const onStep = jest.fn();
+      const job: BestScoreJob = jobOf(100, 570, onStep)();
+
+      expect(runBestScoreSlice(job, 8, clockOf(2))).toBeUndefined();
+      // 2ミリ秒ずつ進む時計で、8ミリ秒ぶん
+      expect(onStep.mock.calls.length).toBeGreaterThanOrEqual(3);
+      expect(onStep.mock.calls.length).toBeLessThanOrEqual(5);
+    });
+
+    it('どんなに遅くても、1度に1歩は進む', () => {
+      const onStep = jest.fn();
+      const job: BestScoreJob = jobOf(3, 570, onStep)();
+
+      runBestScoreSlice(job, 8, clockOf(1000));
+
+      expect(onStep).toHaveBeenCalledTimes(1);
+    });
+
+    it('終わったら、最善点を返す', () => {
+      expect(runBestScoreSlice(jobOf(3, 570)(), 8, clockOf(0))).toBe(570);
+      expect(runBestScoreSlice(jobOf(0, 0)(), 8, clockOf(0))).toBe(0);
+    });
+
+    it('続きから進められる', () => {
+      const job: BestScoreJob = jobOf(3, 570)();
+      const clock = clockOf(1000);
+
+      expect([runBestScoreSlice(job, 8, clock), runBestScoreSlice(job, 8, clock), runBestScoreSlice(job, 8, clock)]).toEqual([
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      expect(runBestScoreSlice(job, 8, clock)).toBe(570);
+    });
+  });
+
+  describe('画面', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      // 呼ぶたびに 5 ミリ秒進む時計（1度に続けて進めるのは 8 ミリ秒まで ＝ 2歩ずつ）
+      const clock = { now: 0 };
+      jest.spyOn(performance, 'now').mockImplementation(() => {
+        clock.now += 5;
+        return clock.now;
+      });
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+
+    const tick = (ms: number): void => {
+      act(() => {
+        jest.advanceTimersByTime(ms);
+      });
+    };
+    const bestScore = (): HTMLElement => screen.getByTestId('best-score');
+
+    it('1度に続けて進めるのは、数ミリ秒', () => {
+      expect(BEST_SCORE_SLICE_MS).toBeGreaterThan(0);
+      expect(BEST_SCORE_SLICE_MS).toBeLessThanOrEqual(10);
+    });
+
+    it('計算の途中では「数えている」のまま、区切りごとに画面へ制御を返し、終わると最善点を出す', () => {
+      const onStep = jest.fn();
+      renderGame({ bestScore: jobOf(7, 570, onStep) });
+      playSequence('・・・');
+
+      tick(BEST_SCORE_DELAY_MS);
+      // 最初のひと区切りでは、終わらない
+      expect(onStep.mock.calls.length).toBeGreaterThan(0);
+      expect(onStep.mock.calls.length).toBeLessThan(7);
+      expect(bestScore()).toHaveTextContent('今夜の最善点を数えている…');
+
+      // （にせの時計は、タイマーの中で頼んだ 0 ミリ秒後を 1 ミリ秒後として扱う）
+      tick(1);
+      expect(bestScore()).toHaveTextContent('今夜の最善点を数えている…');
+
+      Array.from({ length: 10 }).forEach(() => tick(1));
+      expect(onStep).toHaveBeenCalledTimes(7);
+      expect(bestScore()).toHaveTextContent('今夜の最善点 570 点。あなたは 0 点（0%）');
+    });
+
+    it('数えている途中でも、ボタンが効く（「もう一度」で、数えるのをやめて最初から）', () => {
+      const onStep = jest.fn();
+      renderGame({ bestScore: jobOf(50, 570, onStep) });
+      playSequence('・・・');
+      tick(BEST_SCORE_DELAY_MS);
+      const stepsBefore = onStep.mock.calls.length;
+
+      fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+      Array.from({ length: 10 }).forEach(() => tick(1));
+
+      expect(status()).toHaveTextContent('残り 12 手');
+      expect(screen.queryByTestId('best-score')).not.toBeInTheDocument();
+      expect(onStep).toHaveBeenCalledTimes(stepsBefore);
+    });
+
+    it('数え終わったら、同じ夜のあいだは数え直さない', () => {
+      const start = jest.fn(jobOf(2, 570));
+      renderGame({ bestScore: start });
+      playSequence('・・・');
+
+      Array.from({ length: 10 }).forEach(() => tick(BEST_SCORE_DELAY_MS));
+
+      expect(bestScore()).toHaveTextContent('今夜の最善点 570 点');
+      expect(start).toHaveBeenCalledTimes(1);
     });
   });
 });

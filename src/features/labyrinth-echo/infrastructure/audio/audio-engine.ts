@@ -111,21 +111,22 @@ export const audioEngine = (() => {
   const resume = () => { safeSync(() => { if (ctx?.state === "suspended") ctx.resume(); }, "Audio.resume"); };
 
   let sfxGain: GainNode | null = null;
-  let sfxEnabled = true;
+  /** 出口の大きさ。各効果音は、音量が初期値の時の大きさで作ってあるので、初期値を1とする */
+  let sfxLevel = 1;
 
-  /** 効果音の出口。OFF にした時に、鳴っている音も予約済みの音もまとめて消すために1つに集める */
+  /** 効果音の出口。音量の変更や OFF を、鳴っている音にも予約済みの音にも効かせるために1つに集める */
   const sfxOut = (c: AudioContext): GainNode => {
     if (!sfxGain) {
       sfxGain = c.createGain();
-      sfxGain.gain.value = sfxEnabled ? 1 : 0;
+      sfxGain.gain.value = sfxLevel;
       sfxGain.connect(c.destination);
     }
     return sfxGain;
   };
 
-  const setSfxEnabled = (enabled: boolean): void => {
-    sfxEnabled = enabled;
-    if (sfxGain) sfxGain.gain.value = enabled ? 1 : 0;
+  const setSfxVolume = (vol: number): void => {
+    sfxLevel = vol / DEFAULT_AUDIO_SETTINGS.sfxVolume;
+    if (sfxGain) sfxGain.gain.value = sfxLevel;
   };
 
   /** 共通パターン: AudioContext 上にノードを作成して再生 */
@@ -278,7 +279,7 @@ export const audioEngine = (() => {
   };
 
   return Object.freeze({
-    init: getCtx, resume, setSfxEnabled, bgm,
+    init: getCtx, resume, setSfxVolume, bgm,
     sfx: Object.freeze({
       tick:     () => tone(600 + Math.random() * 300, 0.025, "sine", 0.012),
       hit:      () => { noise(0.2, 0.12); tone(80, 0.15, "sawtooth", 0.08); },

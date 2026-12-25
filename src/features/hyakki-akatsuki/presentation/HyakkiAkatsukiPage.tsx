@@ -15,7 +15,7 @@ import type { Session } from '../application/session';
 import { parseDateKey } from '../domain/calendar';
 import type { CalendarDate } from '../domain/calendar';
 import { adoptNight } from '../domain/evaluate';
-import { solveNight } from '../domain/solver';
+import { solveNightSteps } from '../domain/solver';
 import { INTRO } from '../domain/story';
 import { dailyStorage } from '../infrastructure/daily-storage';
 import { playLogStorage } from '../infrastructure/play-log-storage';
@@ -147,11 +147,11 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
   const seed = practiceSeed ?? tonight.seed;
   const scale = isTonight ? tonight.scale : 'usual';
   const boards = useMemo(() => adoptNight(seed, scale)?.map(({ board }) => board), [seed, scale]);
-  // 今夜の最善点は数えるのに時間がかかるので、夜が終わってから1度だけ数える
+  // 今夜の最善点は数えるのに時間がかかるので、夜が終わってから、小分けに数える（1度数えたら、覚えておく）
   const countBestScore = useMemo(() => {
     const cache: { score?: number } = {};
-    return (): number => {
-      cache.score ??= boards ? (solveNight(boards)?.score ?? 0) : 0;
+    return function* countInSlices(): Generator<undefined, number, undefined> {
+      cache.score ??= boards ? ((yield* solveNightSteps(boards))?.score ?? 0) : 0;
       return cache.score;
     };
   }, [boards]);

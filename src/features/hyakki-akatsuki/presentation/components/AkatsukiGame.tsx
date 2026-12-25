@@ -234,8 +234,9 @@ type AkatsukiGameProps = {
   /**
    * 今夜の最善点（御札も使って、夜明けまで生き延びたときの最高得点）。
    * 関数を渡すと、夜が終わってから数える（数えるのに時間がかかるので、最初には数えない）。
+   * 関数が「小分けに進む計算」を返すと、数ミリ秒ずつ進めて、あいだに画面へ制御を返す。
    */
-  readonly bestScore: number | (() => number);
+  readonly bestScore: number | (() => number | BestScoreJob);
   /** 盤面の番号（シード） */
   readonly seed: number;
   readonly repository: PlayLogRepository;
@@ -249,18 +250,49 @@ type AkatsukiGameProps = {
 
 /**
  * 最善点を数え始めるまでの待ち時間（ミリ秒）。
- * 数えているあいだ（四刻の通しで 0.2〜0.5 秒ほど）は画面が止まるので、
  * 最後の手の結果と「数えている…」の表示が先に描かれるよう、1コマぶんより長く待つ。
  */
 export const BEST_SCORE_DELAY_MS = 60;
 
+/** 小分けに進む、最善点の計算。next() のたびに少し進み、終わると最善点を返す */
+export type BestScoreJob = Iterator<unknown, number, undefined>;
+
+/** 最善点の計算を、1度に続けて進める長さ（ミリ秒）。これを過ぎたら、いったん画面へ制御を返す */
+export const BEST_SCORE_SLICE_MS = 8;
+
+/**
+ * 計算を budgetMs のあいだだけ進める。終われば最善点を、まだなら undefined を返す。
+ * 時計（now）を渡せるのは、テストのため。
+ */
+export const runBestScoreSlice = (job: BestScoreJob, budgetMs: number, now: () => number): number | undefined => {
+  const startedAt = now();
+  do {
+    const step = job.next();
+    if (step.done) return step.value;
+  } while (now() - startedAt < budgetMs);
+  return undefined;
+};
+
+const readClock = (): number => performance.now();
+
 // 夜が終わったら、最善点を求める。関数で渡されたときは、結果の表示を先に出してから数える
-const useBestScore = (bestScore: number | (() => number), isOver: boolean): number | undefined => {
+const useBestScore = (bestScore: number | (() => number | BestScoreJob), isOver: boolean): number | undefined => {
   const [counted, setCounted] = useState<number | undefined>(undefined);
   useEffect(() => {
     if (!isOver || typeof bestScore === 'number' || counted !== undefined) return undefined;
-    const timer = window.setTimeout(() => setCounted(bestScore()), BEST_SCORE_DELAY_MS);
-    return () => window.clearTimeout(timer);
+    const timer: { id?: number } = {};
+    const advance = (job: BestScoreJob): void => {
+      const score = runBestScoreSlice(job, BEST_SCORE_SLICE_MS, readClock);
+      if (score !== undefined) setCounted(score);
+      // まだ終わっていなければ、画面の描画と操作を先に通してから続ける
+      else timer.id = window.setTimeout(() => advance(job), 0);
+    };
+    timer.id = window.setTimeout(() => {
+      const started = bestScore();
+      if (typeof started === 'number') setCounted(started);
+      else advance(started);
+    }, BEST_SCORE_DELAY_MS);
+    return () => window.clearTimeout(timer.id);
   }, [isOver, bestScore, counted]);
   return typeof bestScore === 'number' ? bestScore : counted;
 };
@@ -391,7 +423,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
       </ActionButton>
       {isZukanOpen && <ZukanPanel record={record} />}
       <Legend>
-        朱の斜線と「×」は、次の手で危険になるマス。角丸の札は行列、四角い札は辻の妖怪。妖怪の上下左右の隣で手を終えると、形を見覚える。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲む。襟の守りは、見つかったとき1度だけ身代わりになる。酔ったふりの歌は、新しい妖怪を3体見覚えるごとに1回分もらえ、押してから打った手は危険が効かない。
+        朱の斜線と「×」は、次の手で危険になるマス。角丸の札は行列、四角い札は辻の妖怪。妖怪の上下左右の隣で手を終えると、形を見覚える。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲み、次の3手分の位置に数字を出す。盤面をなぞっても動ける。襟の守りは、見つかったとき1度だけ身代わりになる。酔ったふりの歌は、新しい妖怪を3体見覚えるごとに1回分もらえ、押してから打った手は危険が効かない。
       </Legend>
       {showDevLog && (
         <DevLogPanel
