@@ -12,7 +12,7 @@ import { createSegments, createSegTexts } from './segment-helpers';
 import { rand } from '../../domain/random';
 import { calcEffBf, visLabel } from '../../domain/scoring';
 import { GhostPlayer, isValidDailyGhost } from '../../infrastructure/ghost';
-import { SeededRand, dateToSeed, getDailyId } from '../../domain/seeded-random';
+import { getDailyId } from '../../domain/seeded-random';
 import type { ShareParams } from '../../infrastructure/share';
 import type { useStore } from './use-store';
 import type { useAudio } from './use-audio';
@@ -110,7 +110,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const popIdRef = useRef(0);
 
-  // RNG 管理（通常: rand ラッパー / デイリー: SeededRand）
+  // RNG 管理（通常は rand ラッパー。デイリーは rngFor がステージごとにシード付きへ差し替える）
   const defaultRng: RngApi = {
     int: (n: number) => rand.int(n),
     pick: <T,>(a: readonly T[]) => rand.pick(a),
@@ -372,10 +372,10 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   function dispatchDaily(action: InputAction) {
     if (action === 'act') {
       audio.sel();
-      const dailyRng = new SeededRand(dateToSeed(getDailyId()));
-      rngRef.current = dailyRng;
       startGame('daily');
     } else if (action === 'back' || action === 'left') {
+      // 共有データの表示はタイトルへ戻ると消えるので、再生するゴーストも一緒に消す
+      ghostPlayerRef.current = null;
       goTitle();
     }
   }

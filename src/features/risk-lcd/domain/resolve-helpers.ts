@@ -1,6 +1,17 @@
 import type { GameState } from './types';
 import type { CycleJudgment } from './judgment';
 
+/**
+ * 「各ST1回」のシールドを満タンに戻す（GameState を直接ミューテーションする）
+ *
+ * 使った分だけ足す。使わずに残したステージで枚数が増えることも、
+ * 初期シールドやパークで得た分が戻ることもない。
+ */
+export function refillStageShields(g: GameState): void {
+  g.shields += g.styleShields - g.stageShields;
+  g.stageShields = g.styleShields;
+}
+
 /** 被弾時の結果区分 */
 export const HIT_OUTCOME = {
   ShieldUsed: 'shield',
@@ -21,7 +32,9 @@ export function applyHitStateUpdate(
   g.artState = 'danger';
 
   if (judgment.shieldUsed) {
+    // スタイルの分（ステージごとに戻る）から先に使う
     g.shields--;
+    if (g.stageShields > 0) g.stageShields--;
     g.frozen = g.st.sp;
     g.comboCount = 0;
     g.artState = 'shield';

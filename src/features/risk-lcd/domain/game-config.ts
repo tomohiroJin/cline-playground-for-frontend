@@ -8,8 +8,8 @@ import type {
   RuntimeStageConfig,
   GameState,
   LaneIndex,
+  PerkRng,
 } from './types';
-import { rand } from './random';
 
 // 基本定数
 export const ROWS = 8;
@@ -306,8 +306,8 @@ export const PERKS: readonly PerkDef[] = [
     ds: 'ランダム1レーン予告-3 ×1.4',
     tp: 'risk',
     ic: '✕',
-    fn: (g: GameState) => {
-      g.bfAdjLane = rand.int(3);
+    fn: (g: GameState, rng: PerkRng) => {
+      g.bfAdjLane = rng.int(3);
       g.bfAdjExtra = 3;
       g.scoreMult *= 1.4;
     },
@@ -318,12 +318,12 @@ export const PERKS: readonly PerkDef[] = [
     ds: '1レーンが避難所化(安全/×0点) ×1.6',
     tp: 'risk',
     ic: '▌',
-    fn: (g: GameState) => {
+    fn: (g: GameState, rng: PerkRng) => {
       const c = LANES.filter(
         l => !g.st.sf.includes(l) && !g.st.rs.includes(l)
       );
       if (c.length >= 2) {
-        const pick = rand.pick(c);
+        const pick = rng.pick(c);
         g.st.sf.push(pick);
         g.scoreMult *= 1.6;
       } else {

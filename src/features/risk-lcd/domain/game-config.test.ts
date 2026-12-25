@@ -1,5 +1,6 @@
 import type { GameState, RuntimeStageConfig } from './types';
 import { MODS, PERKS } from './game-config';
+import { rand } from './random';
 import { mergeStyles } from './style-merge';
 
 /** パークの効果が触る項目だけを持つゲーム状態を作る */
@@ -24,7 +25,7 @@ function applyPerk(id: string, overrides?: Partial<GameState>): GameState {
   const perk = PERKS.find(p => p.id === id);
   if (!perk) throw new Error(`パークがありません: ${id}`);
   const state = createPerkTarget(overrides);
-  perk.fn(state);
+  perk.fn(state, rand);
   return state;
 }
 

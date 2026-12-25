@@ -1,7 +1,7 @@
 import React from 'react';
-import type { DailyData, ModDef } from '../../domain/types';
-import { MODS } from '../../domain/game-config';
-import { SeededRand, dateToSeed, getDailyId } from '../../domain/seeded-random';
+import type { DailyData } from '../../domain/types';
+import { getDailyStageModifier } from '../../domain/daily-rng';
+import { getDailyId } from '../../domain/seeded-random';
 import {
   DailyLayer,
   DailyTitle,
@@ -14,27 +14,18 @@ import {
 interface Props {
   active: boolean;
   dailyData: DailyData | null;
+  /** 最後のステージ（0-indexed） */
+  lastStage: number;
   hasGhost?: boolean;
   onStart?: () => void;
   onBack?: () => void;
 }
 
-// デイリーのモディファイアをプレビュー（シードから決定論的に取得）
-function getDailyMod(): ModDef | null {
-  const id = getDailyId();
-  const rng = new SeededRand(dateToSeed(id));
-  // ステージ1以降で60%の確率でモディファイア付与（announce のロジックと同等）
-  // デイリーでは必ずモディファイアを表示（ステージ0でもシードから決定）
-  if (rng.chance(0.6)) {
-    return rng.pick(MODS);
-  }
-  return null;
-}
-
 // デイリー条件表示画面
-const DailyScreen: React.FC<Props> = ({ active, dailyData, hasGhost, onStart, onBack }) => {
+const DailyScreen: React.FC<Props> = ({ active, dailyData, lastStage, hasGhost, onStart, onBack }) => {
   const dailyId = getDailyId();
-  const mod = getDailyMod();
+  // ST1 には修飾が付かないので、ST2（index 1）から並べる
+  const stages = Array.from({ length: lastStage }, (_, i) => i + 1);
 
   return (
     <DailyLayer $active={active}>
@@ -42,17 +33,15 @@ const DailyScreen: React.FC<Props> = ({ active, dailyData, hasGhost, onStart, on
       <DailyDate>{dailyId}</DailyDate>
 
       <DailyModifier>
-        {mod ? (
-          <>
-            TODAY&apos;S MODIFIER:
-            <br />
-            ▶ {mod.nm}
-            <br />
-            {mod.ds}
-          </>
-        ) : (
-          'NO MODIFIER TODAY'
-        )}
+        TODAY&apos;S MODIFIER:
+        {stages.map((stage) => {
+          const mod = getDailyStageModifier(dailyId, stage);
+          return (
+            <div key={stage}>
+              ST{stage + 1} {mod ? `${mod.nm}（${mod.ds}）` : '---'}
+            </div>
+          );
+        })}
       </DailyModifier>
 
       {dailyData?.played ? (

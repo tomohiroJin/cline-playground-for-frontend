@@ -3,6 +3,7 @@ import type { CycleJudgment } from './judgment';
 import {
   applyHitStateUpdate,
   applyDodgeStateUpdate,
+  refillStageShields,
   HIT_OUTCOME,
 } from './resolve-helpers';
 
@@ -307,5 +308,42 @@ describe('applyDodgeStateUpdate', () => {
 
     // Assert
     expect(g.score).toBe(100); // 変化なし
+  });
+});
+
+describe('refillStageShields', () => {
+  /** スタイルのシールド1枚と、初期シールドやパークで得た1枚を持つ状態 */
+  const createShielded = () => createTestGameState({ shields: 2, styleShields: 1, stageShields: 1 });
+  const useShield = (g: GameState) =>
+    applyHitStateUpdate(g, { shieldUsed: true, reviveUsed: false } as CycleJudgment);
+
+  it('スタイルの分を先に使い、次のステージで戻す', () => {
+    const g = createShielded();
+    useShield(g);
+    expect(g.shields).toBe(1);
+
+    refillStageShields(g);
+
+    expect(g.shields).toBe(2);
+  });
+
+  it('初期シールドやパークで得た分は、使ったら戻さない', () => {
+    const g = createShielded();
+    useShield(g);
+    useShield(g);
+    expect(g.shields).toBe(0);
+
+    refillStageShields(g);
+
+    expect(g.shields).toBe(1);
+  });
+
+  it('使わなければ、何ステージ進んでも増えない', () => {
+    const g = createShielded();
+
+    refillStageShields(g);
+    refillStageShields(g);
+
+    expect(g.shields).toBe(2);
   });
 });
