@@ -14,6 +14,8 @@ import { TitleScreen } from './screens/Title';
 import { PrologueScreen } from './screens/Prologue';
 import { GameScreen } from './screens/Game';
 import { ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from './screens/GameModals';
+import { TutorialOverlay } from './screens/Tutorial';
+import { PauseMenu } from './screens/PauseMenu';
 import { FloatingTextManager } from './effects/floating-text';
 import { GameOverScreen } from './screens/Clear';
 import { StageClearScreen } from './screens/StageClear';
@@ -54,7 +56,7 @@ const IpnePage: React.FC = () => {
     setMapState: state.setMapState,
     setIsGameOver: state.setIsGameOver,
     setScreen: state.setScreen,
-  }, effectQueueRef, state.currentStageConfig.maxLevel, floatingTextManagerRef);
+  }, effectQueueRef, state.currentStageConfig.maxLevel, floatingTextManagerRef, state.clock, state.isPaused);
 
   // MVP3: レベルアップ選択（ポイント制対応）
   const handleLevelUpChoice = useCallback((stat: StatTypeValue) => {
@@ -151,6 +153,9 @@ const IpnePage: React.FC = () => {
             timer={state.timer}
             showHelp={state.showHelp}
             onHelpToggle={state.handleHelpToggle}
+            clock={state.clock}
+            isPaused={state.isPaused}
+            onPauseToggle={state.handlePauseToggle}
             showKeyRequiredMessage={state.showKeyRequiredMessage}
             pendingLevelPoints={state.pendingLevelPoints}
             onOpenLevelUpModal={handleOpenLevelUpModal}
@@ -170,6 +175,10 @@ const IpnePage: React.FC = () => {
               onClose={handleCloseLevelUpModal}
             />
           )}
+          {state.showPauseMenu && !state.showHelp && (
+            <PauseMenu onResume={state.handlePauseToggle} onHelp={state.handleHelpToggle} />
+          )}
+          {state.showTutorial && <TutorialOverlay onFinish={state.handleTutorialFinish} />}
         </>
       )}
       {state.screen === ScreenState.STAGE_CLEAR && (

@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 // Canvas のモック
@@ -129,6 +129,7 @@ import { createPlayer } from '../../domain/entities/player';
 import { createTestMap } from '../../__tests__/test-utils';
 import { createEnemy } from '../../domain/entities/enemy';
 import { createItem } from '../../domain/entities/item';
+import { DateClockProvider } from '../../infrastructure/clock/clock-provider';
 import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
 
 const idGen = new SequentialIdGenerator();
@@ -178,6 +179,9 @@ const createMinimalProps = () => {
     } as GameTimer,
     showHelp: false,
     onHelpToggle: jest.fn(),
+    clock: new DateClockProvider(),
+    isPaused: false,
+    onPauseToggle: jest.fn(),
     showKeyRequiredMessage: false,
     pendingLevelPoints: 0,
     onOpenLevelUpModal: jest.fn(),
@@ -292,5 +296,42 @@ describe('GameScreen 統合テスト', () => {
       const badge = screen.getByLabelText('未割り振りポイント: 3');
       expect(badge).toBeInTheDocument();
     });
+  });
+
+  describe('一時停止', () => {
+    it('ボタンと Esc キーで一時停止を求める', () => {
+      const props = createMinimalProps();
+      render(<GameScreen {...props} />);
+
+      fireEvent.click(screen.getByRole('button', { name: '一時停止' }));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(props.onPauseToggle).toHaveBeenCalledTimes(2);
+    });
+
+    it('止まっている間は、移動と攻撃のキーを受け付けない', () => {
+      const props = { ...createMinimalProps(), isPaused: true };
+      render(<GameScreen {...props} />);
+
+      fireEvent.keyDown(window, { key: ' ' });
+      fireEvent.keyDown(window, { key: 'w' });
+      expect(props.onAttack).not.toHaveBeenCalled();
+      expect(props.onMove).not.toHaveBeenCalled();
+    });
+
+    it('攻撃を押したまま止まっても、再開後は移動できる', () => {
+      const props = createMinimalProps();
+      const { rerender } = render(<GameScreen {...props} />);
+
+      fireEvent.keyDown(window, { key: ' ' });
+      rerender(<GameScreen {...props} isPaused />);
+      rerender(<GameScreen {...props} />);
+      fireEvent.keyDown(window, { key: 'w' });
+      expect(props.onMove).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('回復ボーナスを表示する', () => {
+    render(<GameScreen {...createMinimalProps()} />);
+    expect(screen.getByText('回復ボーナス')).toBeInTheDocument();
   });
 });

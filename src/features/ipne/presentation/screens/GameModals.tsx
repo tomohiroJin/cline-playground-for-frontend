@@ -33,9 +33,11 @@ import {
   HelpKeyDescription,
   HelpCloseButton,
   HelpHint,
+  GuideText,
   ClassImage,
 } from '../IpnePage.styles';
 import { Player, PlayerClass, PlayerClassValue, StatTypeValue } from '../../domain/types/player';
+import { KEY_RULES } from '../../domain/config/guide';
 import { CLASS_CONFIGS } from '../../domain/value-objects/player-class';
 import { LEVEL_UP_CHOICES, canChooseStat } from '../../domain/services/progression-service';
 import type { EffectTypeValue } from '../effects/effect-types';
@@ -187,6 +189,10 @@ export const HelpOverlayComponent: React.FC<{ onClose: () => void }> = ({ onClos
             <HelpKey>↑ ← ↓ →</HelpKey>
             <HelpKeyDescription>矢印キーでも移動可能</HelpKeyDescription>
           </HelpKeyItem>
+          <HelpKeyItem>
+            <HelpKey>▲◀▼▶</HelpKey>
+            <HelpKeyDescription>タッチ操作では画面のボタンで移動</HelpKeyDescription>
+          </HelpKeyItem>
         </HelpKeyList>
       </HelpSection>
 
@@ -194,8 +200,8 @@ export const HelpOverlayComponent: React.FC<{ onClose: () => void }> = ({ onClos
         <HelpSectionTitle>アクション</HelpSectionTitle>
         <HelpKeyList>
           <HelpKeyItem>
-            <HelpKey>Space</HelpKey>
-            <HelpKeyDescription>攻撃（押しながら移動キーで向き変更）</HelpKeyDescription>
+            <HelpKey>Space / ATK</HelpKey>
+            <HelpKeyDescription>攻撃（押したまま方向を入れると、動かずに向きだけ変更）</HelpKeyDescription>
           </HelpKeyItem>
           <HelpKeyItem>
             <HelpKey>M</HelpKey>
@@ -205,20 +211,21 @@ export const HelpOverlayComponent: React.FC<{ onClose: () => void }> = ({ onClos
             <HelpKey>H</HelpKey>
             <HelpKeyDescription>このヘルプを表示/非表示</HelpKeyDescription>
           </HelpKeyItem>
+          <HelpKeyItem>
+            <HelpKey>Esc / ❚❚</HelpKey>
+            <HelpKeyDescription>一時停止（開いている画面があれば閉じる）</HelpKeyDescription>
+          </HelpKeyItem>
         </HelpKeyList>
       </HelpSection>
 
       <HelpSection>
         <HelpSectionTitle>ゲームの目的</HelpSectionTitle>
-        <HelpKeyList>
-          <HelpKeyItem>
-            <HelpKeyDescription>
-              迷宮を探索してゴール（緑色のタイル）を目指しましょう。
-              敵を倒してレベルアップし、アイテムを取得して有利に進めましょう。
-              クリアタイムで評価が決まります！
-            </HelpKeyDescription>
-          </HelpKeyItem>
-        </HelpKeyList>
+        <GuideText>迷宮を探索し、鍵を手に入れてゴールへ。全5ステージの突破が目標です。</GuideText>
+        {KEY_RULES.map(rule => <GuideText key={rule}>{rule}</GuideText>)}
+        <GuideText>
+          敵を倒すとレベルが上がり、「★ 強化」で能力を選べます。全ステージを突破したときのタイムで評価が決まります。
+          ヘルプ・強化の選択・一時停止の間は、敵もタイムも止まります。
+        </GuideText>
       </HelpSection>
 
       <HelpCloseButton onClick={onClose}>閉じる</HelpCloseButton>
