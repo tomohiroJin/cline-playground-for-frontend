@@ -55,6 +55,36 @@ describe('gameReducer', () => {
     });
   });
 
+  // ── 難易度 ──────────────────────────────────
+
+  describe('難易度', () => {
+    const quiz = { question: 'Q', options: ['a', 'b', 'c', 'd'], answer: 0 };
+    const saved = {
+      type: 'RESTORE_SAVE' as const, sprint: 1, stats: { ...INITIAL_GAME_STATS }, log: [],
+      usedQuestions: {}, tagStats: {}, incorrectQuestions: [],
+    };
+
+    it('INIT で選んだ難易度が、不正解時の負債に効く', () => {
+      const started = gameReducer(initialState, { type: 'INIT', difficulty: 'hard' });
+      const impl = started.events.findIndex(e => e.id === 'impl1');
+      const next = gameReducer(
+        { ...started, quiz, eventIndex: impl },
+        { type: 'ANSWER', optionIndex: 1, speed: 3 },
+      );
+      expect(started.difficulty).toBe('hard');
+      expect(next.stats.debt).toBe(10);
+    });
+
+    it('再開すると、中断したときの難易度に戻る', () => {
+      expect(gameReducer(initialState, { ...saved, difficulty: 'extreme' }).difficulty).toBe('extreme');
+    });
+
+    it('難易度の無い古い中断データは normal で再開する', () => {
+      const playing = gameReducer(initialState, { type: 'INIT', difficulty: 'hard' });
+      expect(gameReducer(playing, saved).difficulty).toBe('normal');
+    });
+  });
+
   // ── INIT ────────────────────────────────────
 
   describe('INIT - ゲーム初期化', () => {

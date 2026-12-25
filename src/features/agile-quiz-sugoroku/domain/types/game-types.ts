@@ -3,6 +3,7 @@
  */
 
 import type { AnswerResultWithDetail, TagStats } from './quiz-types';
+import type { Difficulty } from './scoring-types';
 
 /** ゲームのフェーズ */
 export type GamePhase = 'title' | 'story' | 'sprint-start' | 'game' | 'retro' | 'ending' | 'result' | 'guide' | 'study-select' | 'study' | 'achievements' | 'history' | 'challenge' | 'challenge-result' | 'daily-quiz' | 'review-select' | 'review';
@@ -96,4 +97,6 @@ export interface SaveState {
   usedQuestions: Record<string, number[]>;
   tagStats: TagStats;
   incorrectQuestions: AnswerResultWithDetail[];
+  /** 難易度（この項目が無い古いデータは normal として扱う） */
+  difficulty?: Difficulty;
 }

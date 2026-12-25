@@ -13,6 +13,19 @@ describe('TimerDisplay アクセシビリティ', () => {
     expect(timer).toHaveAttribute('aria-live');
   });
 
+  it('棒の長さは、難易度ごとの制限時間に対する割合になる', () => {
+    const barWidth = (timer: number, timeLimit: number): string => {
+      const { unmount } = render(<TimerDisplay timer={timer} answered={false} timeLimit={timeLimit} />);
+      const bar = screen.getByRole('timer').nextElementSibling!.firstElementChild!;
+      const width = getComputedStyle(bar).width;
+      unmount();
+      return width;
+    };
+    expect(barWidth(8, 8)).toBe('100%');
+    expect(barWidth(20, 20)).toBe('100%');
+    expect(barWidth(10, 20)).toBe('50%');
+  });
+
   it('回答済みの場合は何もレンダリングしない', () => {
     const { container } = render(<TimerDisplay timer={5} answered={true} />);
     expect(container.firstChild).toBeNull();

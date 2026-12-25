@@ -45,6 +45,8 @@ interface QuizScreenProps {
   selectedAnswer: number | null;
   stats: GameStats;
   timer: number;
+  /** 難易度ごとの制限時間（秒） */
+  timeLimit?: number;
   visible: boolean;
   onAnswer: (optionIndex: number) => void;
   onNext: () => void;
@@ -60,6 +62,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   selectedAnswer,
   stats,
   timer,
+  timeLimit,
   visible,
   onAnswer,
   onNext,
@@ -135,7 +138,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
         <PhaseGenreTags tagIds={phaseGenres} />
 
-        <TimerDisplay timer={timer} answered={answered} />
+        <TimerDisplay timer={timer} answered={answered} timeLimit={timeLimit} />
         <QuizQuestion>{quiz.question}</QuizQuestion>
         <OptionsPanel quiz={quiz} options={options} selectedAnswer={selectedAnswer} onAnswer={onAnswer} />
 

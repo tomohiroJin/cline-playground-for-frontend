@@ -12,6 +12,7 @@ export function createEvents(
   sprintNumber: number,
   debt: number,
   randomFn: () => number = Math.random,
+  emergencyRateBonus = 0,
 ): GameEvent[] {
   const events = [...EVENTS];
 
@@ -19,7 +20,7 @@ export function createEvents(
   if (sprintNumber > 0) {
     const probability = Math.min(
       CONFIG.emergency.maxProbability,
-      CONFIG.emergency.base + debt * CONFIG.emergency.debtMultiplier,
+      CONFIG.emergency.base + debt * CONFIG.emergency.debtMultiplier + emergencyRateBonus,
     );
 
     if (randomFn() < probability) {

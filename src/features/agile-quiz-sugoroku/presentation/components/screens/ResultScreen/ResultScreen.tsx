@@ -4,8 +4,8 @@
  */
 import React, { useState, useMemo, useCallback } from 'react';
 import { useKeys } from '../../../hooks';
-import type { DerivedStats, GameStats, SprintSummary, TagStats, AnswerResultWithDetail } from '../../../../domain/types';
-import { getGrade } from '../../../../domain/constants';
+import type { Difficulty, DerivedStats, GameStats, SprintSummary, TagStats, AnswerResultWithDetail } from '../../../../domain/types';
+import { calculateGradeWithDifficulty } from '../../../../domain/scoring';
 import { ParticleEffect } from '../../ParticleEffect';
 import {
   PageWrapper,
@@ -31,6 +31,8 @@ interface ResultScreenProps {
   incorrectQuestions?: AnswerResultWithDetail[];
   /** スプリント数 */
   sprintCount?: number;
+  /** 難易度（評価のボーナスに使う） */
+  difficulty?: Difficulty;
 }
 
 /**
@@ -44,13 +46,16 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   tagStats,
   incorrectQuestions,
   sprintCount,
+  difficulty = 'normal',
 }) => {
   const [isSequenceComplete, setIsSequenceComplete] = useState(false);
 
   // グレードを計算
   const grade = useMemo(() => {
-    return getGrade(derived.correctRate, derived.stability, derived.averageSpeed);
-  }, [derived]);
+    return calculateGradeWithDifficulty(
+      derived.correctRate, derived.stability, derived.averageSpeed, difficulty,
+    );
+  }, [derived, difficulty]);
 
   const handleSequenceComplete = useCallback(() => {
     setIsSequenceComplete(true);
