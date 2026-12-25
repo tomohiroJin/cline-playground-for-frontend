@@ -54,7 +54,6 @@ lint_output.txt
 .gemini/
 .mcp.json
 /AGENTS.md
-/CLAUDE.md
 /GEMINI.md
 # シミュレーションレポート出力（開発支援ツール）
 # 先頭の / でリポジトリ直下に限定する。generate-report.ts は
