@@ -15,9 +15,9 @@ export const createDriftState = (): DriftState => ({
 });
 
 /** ドリフト開始判定 */
-export const startDrift = (state: DriftState, speed: number): DriftState => {
+export const startDrift = (state: DriftState, speed: number, minSpeedMultiplier = 1): DriftState => {
   if (state.active) return state;
-  if (speed < DRIFT.MIN_SPEED) return state;
+  if (speed < DRIFT.MIN_SPEED * minSpeedMultiplier) return state;
   return { ...state, active: true, duration: 0, slipAngle: 0 };
 };
 
@@ -91,4 +91,5 @@ export const getDriftBoost = (state: DriftState): number => {
 };
 
 /** ドリフト中の速度維持率を取得 */
-export const getDriftSpeedRetain = (): number => DRIFT.SPEED_RETAIN;
+export const getDriftSpeedRetain = (decelMultiplier = 1): number =>
+  1 - (1 - DRIFT.SPEED_RETAIN) * decelMultiplier;

@@ -38,6 +38,7 @@ export interface DraftTrigger {
 export const applyCardEffectsToPlayer = (player: Player, deck: { active: readonly { shieldCount?: number }[] }): Player => ({
   ...player,
   activeCards: [...deck.active],
+  cardElapsed: 0,
   shieldCount: player.shieldCount + deck.active.reduce((acc, e) => acc + (e.shieldCount ?? 0), 0),
 });
 

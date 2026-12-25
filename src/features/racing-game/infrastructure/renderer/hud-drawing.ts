@@ -11,7 +11,8 @@ export const drawHUD = (
   players: readonly Player[],
   courseName: string,
   maxLaps: number,
-  raceStart: number
+  raceStart: number,
+  now: number = Date.now()
 ): void => {
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 20px Arial';
@@ -34,7 +35,7 @@ export const drawHUD = (
     if (raceStart > 0) {
       ctx.font = '14px Arial';
       ctx.fillStyle = '#ccc';
-      const currentLapTime = Date.now() - p.lapStart;
+      const currentLapTime = now - p.lapStart;
       ctx.fillText(`⏱ ${formatTime(currentLapTime)}`, 20, y + 24);
       if (p.lapTimes.length > 0) {
         const lastLap = p.lapTimes[p.lapTimes.length - 1];

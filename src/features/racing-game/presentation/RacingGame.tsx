@@ -13,8 +13,6 @@ import {
   ResultTitle,
   ActionButton,
   Button,
-  MobileControls,
-  TouchButton,
 } from './RacingGamePage.styles';
 
 import type { DeckState } from '../domain/card/types';
@@ -25,17 +23,18 @@ import { GAME, RACE_TIMING } from '../domain/race/constants';
 import { COURSES } from '../domain/track/course';
 import { clamp, distance, formatTime, min, randomInt, safeIndex } from '../domain/shared/math-utils';
 import { createPlayers } from '../domain/player/player-factory';
-import { movePlayer } from '../domain/player/player';
+import { movePlayer, toMoveInput } from '../domain/player/player';
 import { updateHeat, getHeatBoost } from '../domain/player/heat';
 import { calculateStartLine, getTrackInfo } from '../domain/track/track';
 import { getCourseEffect, getSegmentFriction, getSegmentSpeedModifier } from '../domain/track/course-effect';
 import { allCheckpointsPassed, updateCheckpoints } from '../domain/race/checkpoint';
 import { handleCollision } from '../domain/race/collision';
-import { computeAllCardEffects } from '../domain/card/card-effect';
+import { computeAllCardEffects, isSlipstreaming } from '../domain/card/card-effect';
 import { clearActiveEffects, cpuSelectCard, createDeck, drawCards, selectCard } from '../domain/card/deck';
 import { createTracker as createHighlightTracker, getSummary as getHighlightSummary } from '../domain/highlight/highlight';
 import { detectDriftBonus, detectHeatBoost, detectNearMiss, detectOvertake, detectFastestLap, detectPhotoFinish } from '../domain/highlight/event-detector';
 import { updateParticles, updateSparks, updateConfetti } from '../domain/effect/effect-update';
+import { createGameClock } from '../application/game-clock';
 import { collectPlayerInputs } from '../application/collect-player-inputs';
 import { applyDraftResults, createIdleDraft, moveCursor, startDraft, updateDraftTimer } from '../application/draft-processor';
 import { CANVAS, COLORS, RENDER } from '../infrastructure/renderer/constants';
@@ -62,6 +61,7 @@ import { OPTIONS } from './constants';
 import { HIGHLIGHT_COLORS } from './highlight-display';
 import { useInput } from './hooks/use-input';
 import { useIdle } from './hooks/use-idle';
+import { TouchControls } from './components/TouchControls';
 import { VolumeControl } from './components/VolumeControl';
 import { MenuPanel } from './components/MenuPanel';
 import { ResultPanel } from './components/ResultPanel';
@@ -108,6 +108,11 @@ export default function RacingGame() {
 
   useEffect(() => { pausedRef.current = paused; }, [paused]);
   useEffect(() => { cardsEnabledRef.current = cardsEnabled; }, [cardsEnabled]);
+
+  // キャンペーンは音量を別に持つので、戻ってきたら自由対戦の音量に戻す
+  useEffect(() => {
+    if (!campaignActive) soundEngine.setVolume(vol);
+  }, [campaignActive, vol]);
 
   // P/ESC キーハンドリング
   useEffect(() => {
@@ -187,7 +192,11 @@ export default function RacingGame() {
     // デモ走行は2台とも CPU が運転する
     if (demo) players = players.map(p => ({ ...p, isCpu: true }));
 
-    const cdStart = Date.now();
+    // 残り時間・ラップタイムは、ポーズ中に進まない時計で測る
+    const clock = createGameClock();
+    const gameNow = () => clock.now(Date.now());
+
+    const cdStart = gameNow();
     let raceStart = 0;
     let particles: Particle[] = [];
     let sparks: Spark[] = [];
@@ -234,14 +243,14 @@ export default function RacingGame() {
 
     const pushNotification = (event: HighlightEvent) => {
       if (hlNotifications.length >= MAX_NOTIFICATIONS) hlNotifications.shift();
-      hlNotifications.push({ ...event, displayTime: 0, startTime: Date.now() });
+      hlNotifications.push({ ...event, displayTime: 0, startTime: gameNow() });
     };
 
     /** ドラフト開始処理 */
     const beginDraft = (completedLap: number, playerIndex: number) => {
       draftedLaps.add(`${playerIndex}-${completedLap}`);
       decks = decks.map((d, i) => i === playerIndex ? drawCards(d, 3) : d);
-      draftSt = startDraft(completedLap, playerIndex, Date.now());
+      draftSt = startDraft(completedLap, playerIndex, gameNow());
       soundEngine.stopEngine();
       engineOn = false;
       setPhase('draft');
@@ -257,7 +266,7 @@ export default function RacingGame() {
         cpuCardNotification = { cardName: selectedCard.name, cardIcon: selectedCard.icon, startTime: Date.now() };
       }
       players = applyDraftResults(players, decks, 1);
-      players = players.map((p, i) => i === 1 ? { ...p, lapStart: Date.now() } : p);
+      players = players.map((p, i) => i === 1 ? { ...p, lapStart: gameNow() } : p);
     };
 
     /** ドラフト確定処理 */
@@ -273,7 +282,7 @@ export default function RacingGame() {
 
       setTimeout(() => {
         players = applyDraftResults(players, decks, pi);
-        players = players.map((p, i) => i === pi ? { ...p, lapStart: Date.now() } : p);
+        players = players.map((p, i) => i === pi ? { ...p, lapStart: gameNow() } : p);
         draftSt.active = false;
         draftSt.pendingResume = false;
 
@@ -287,6 +296,7 @@ export default function RacingGame() {
     };
 
     const update = () => {
+      clock.setPaused(pausedRef.current, Date.now());
       if (pausedRef.current || !isRunning) return;
       if (demo && Date.now() - demoStart > RACE_TIMING.DEMO) {
         setDemo(false);
@@ -295,7 +305,7 @@ export default function RacingGame() {
 
       // ドラフト状態の更新
       if (gamePhaseRef.current === 'draft' && draftSt.active) {
-        draftSt = updateDraftTimer(draftSt, Date.now());
+        draftSt = updateDraftTimer(draftSt, gameNow());
 
         if (draftSt.timer <= 0 && !draftSt.confirmed) {
           confirmDraftSelection();
@@ -325,12 +335,12 @@ export default function RacingGame() {
 
       // カウントダウン → レース遷移
       if (gamePhaseRef.current === 'countdown' && !demo) {
-        const el = Date.now() - cdStart;
+        const el = gameNow() - cdStart;
         if (el >= RACE_TIMING.COUNTDOWN && raceStart === 0) {
-          raceStart = Date.now();
+          raceStart = gameNow();
           setPhase('race');
           soundEngine.go();
-          players = players.map(p => ({ ...p, lapStart: Date.now() }));
+          players = players.map(p => ({ ...p, lapStart: gameNow() }));
         }
         return; // カウントダウン中はレースロジックを実行しない
       }
@@ -347,7 +357,7 @@ export default function RacingGame() {
 
       let finished = false;
       const draftTriggers: { playerIndex: number; lap: number }[] = [];
-      const raceTime = raceStart > 0 ? Date.now() - raceStart : 0;
+      const raceTime = raceStart > 0 ? gameNow() - raceStart : 0;
 
       if (gamePhaseRef.current === 'race' || demo) {
         if (!demo && !engineOn) {
@@ -371,14 +381,18 @@ export default function RacingGame() {
           const spdMod = getSegmentSpeedModifier(courseEffect, trackInfo.seg, pts.length);
 
           // カード効果一括計算
-          const ce = computeAllCardEffects(p.activeCards);
+          const rival = players.length >= 2 ? players[1 - i] : undefined;
+          const ce = computeAllCardEffects(p.activeCards, {
+            elapsedSec: p.cardElapsed,
+            slipstreaming: rival !== undefined && isSlipstreaming(p, rival),
+          });
           const effectiveBaseSpd = (baseSpd * friction + spdMod) * ce.speedMul;
 
           const input = playerInputs[i];
           // eslint-disable-next-line prefer-const
           let { player: np, trackInfo: info, wallHit: hit, wallStage } = movePlayer(
             p, effectiveBaseSpd, pts, GAME.TRACK_WIDTH,
-            { handbrake: input.handbrake, steering: input.rot, accelMultiplier: ce.accelMul, driftBoostMultiplier: ce.driftBoostMul }
+            toMoveInput(input.handbrake, input.rot, ce)
           );
 
           if (hit) {
@@ -438,13 +452,13 @@ export default function RacingGame() {
               if (!demo && !p.isCpu) {
                 soundEngine.lap();
                 lapAnn = 'LAP ' + (p.lap + 1);
-                lapAnnT = Date.now();
+                lapAnnT = gameNow();
               }
-              const lapTime = p.lapStart > 0 ? Date.now() - p.lapStart : 0;
+              const lapTime = p.lapStart > 0 ? gameNow() - p.lapStart : 0;
               np.lap++;
               np.checkpointFlags = 0;
               np.lapTimes.push(lapTime);
-              np.lapStart = Date.now();
+              np.lapStart = gameNow();
 
               if (!demo) {
                 const flResult = detectFastestLap(hlTracker, lapTime, i, np.lap - 1, raceTime);
@@ -509,7 +523,7 @@ export default function RacingGame() {
       updateConfetti(confetti, height);
 
       // 通知の表示時間更新
-      const now = Date.now();
+      const now = gameNow();
       for (let n = hlNotifications.length - 1; n >= 0; n--) {
         hlNotifications[n].displayTime = now - hlNotifications[n].startTime;
         if (hlNotifications[n].displayTime > 1200) {
@@ -595,7 +609,7 @@ export default function RacingGame() {
 
       // カウントダウン
       if (gamePhaseRef.current === 'countdown' && !demo) {
-        const el = Date.now() - cdStart;
+        const el = gameNow() - cdStart;
         const count = Math.ceil((RACE_TIMING.COUNTDOWN - el) / 1000);
         if (count !== lastCd && count > 0 && count <= 3) {
           soundEngine.countdown();
@@ -606,7 +620,7 @@ export default function RacingGame() {
       }
 
       // GO! 表示
-      if ((gamePhaseRef.current === 'race' || demo) && raceStart !== 0 && Date.now() - raceStart < 1000) {
+      if ((gamePhaseRef.current === 'race' || demo) && raceStart !== 0 && gameNow() - raceStart < 1000) {
         ctx.fillStyle = '#ffeb3b';
         ctx.font = 'bold 100px Arial';
         ctx.textAlign = 'center';
@@ -618,7 +632,7 @@ export default function RacingGame() {
       if (gamePhaseRef.current === 'draft' && draftSt.active) {
         const pi = draftSt.currentPlayer;
         const hand = decks[pi].hand;
-        const animProgress = Math.min(1, (Date.now() - draftSt.animStart) / 800);
+        const animProgress = Math.min(1, (gameNow() - draftSt.animStart) / 800);
         drawDraftUI(ctx, hand, draftSt.selectedIndex, draftSt.timer, 15, players[pi].name, draftSt.completedLap, draftSt.confirmed, animProgress);
       }
 
@@ -629,9 +643,9 @@ export default function RacingGame() {
 
       // HUD
       if (gamePhaseRef.current === 'race' || gamePhaseRef.current === 'draft' || demo) {
-        drawHUD(ctx, players, cur.name, maxLaps, raceStart);
+        drawHUD(ctx, players, cur.name, maxLaps, raceStart, gameNow());
 
-        if (lapAnn && Date.now() - lapAnnT < RACE_TIMING.LAP_ANNOUNCE) {
+        if (lapAnn && gameNow() - lapAnnT < RACE_TIMING.LAP_ANNOUNCE) {
           ctx.fillStyle = '#ffeb3b';
           ctx.font = 'bold 60px Arial';
           ctx.textAlign = 'center';
@@ -763,25 +777,12 @@ export default function RacingGame() {
           )}
         </CanvasContainer>
 
-        <MobileControls>
-          <TouchButton
-            onTouchStart={() => setTouch('L', true)}
-            onTouchEnd={() => setTouch('L', false)}
-          >
-            ◀
-          </TouchButton>
-          <TouchButton
-            onTouchStart={() => setTouch('R', true)}
-            onTouchEnd={() => setTouch('R', false)}
-          >
-            ▶
-          </TouchButton>
-        </MobileControls>
+        <TouchControls setTouch={setTouch} />
 
         <div style={{ marginTop: '1rem', textAlign: 'center' }}>
           <VolumeControl vol={vol} setVol={setVol} muted={muted} setMuted={setMuted} />
           <p style={{ color: '#9ca3af', fontSize: '0.75rem', marginTop: '0.5rem' }}>
-            P1:A/D{mode !== 'solo' ? ' P2:←/→' : ''} ドリフト:{mode === '2p' ? 'Shift' : 'Space'}+左右 P:ポーズ ESC:終了
+            {mode === '2p' ? 'P1:A/D P2:←/→' : 'A/D または ←/→'} ドリフト:{mode === '2p' ? 'Shift' : 'Space'}+左右 P:ポーズ ESC:終了
           </p>
         </div>
       </GameContainer>

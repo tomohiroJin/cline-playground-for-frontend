@@ -84,7 +84,12 @@
 | driftBoostMultiplier | ドリフトブースト倍率 |
 | wallDamageMultiplier | 壁ダメージ軽減 |
 | heatGainMultiplier | HEAT蓄積速度倍率 |
-| shieldCount | 衝突無効化回数 |
+| shieldCount | 衝突無効化回数（壁の減速、または車に押されること） |
+| duration | 効果が続く秒数（ロケットスタートの3秒） |
+| slipstream | 相手の真後ろ（車間80未満・左右45度以内）にいる間だけ速度が上がる |
+| drift_master | ドリフトを始められる最低速度 -20% |
+| aero | ドリフトで曲がっている間の減速 -30% |
+| recovery_boost | 壁に当たったあと、0.15 の加速が0.3秒かけて弱まる |
 
 ### ハイライトシステム
 
@@ -94,25 +99,7 @@
 
 ### 壁衝突処理
 
-段階的な減速ペナルティとスライドベクトル方式の壁処理を採用。壁に接触し続けると自動的にトラック上にワープして復帰します。
-
-## 既知の不具合
-
-以下の問題が確認されていますが、現時点では未修正です:
-
-### 1. はやい/ふつうスピードでコーナーから脱出できない場合がある
-
-高速でコーナーに突入した際、壁処理の押し出し方向とプレイヤーの進行方向が噛み合わず、コーナーから抜け出せなくなることがあります。壁減速の強化やワープ閾値の短縮を行いましたが、特定のコーナー形状では依然として発生します。
-
-**影響**: シティコースやナイトコースの急カーブで顕著
-**回避策**: ゆっくりスピードでプレイするか、コーナー手前で早めに減速する
-
-### 2. 2P対戦でどちらか一方のラップ完了時に両者がカード選択できる
-
-2P対戦モードにおいて、P1またはP2のいずれかがラップを完了すると、その時点で両者にカード選択画面が表示されます。本来はラップを完了したプレイヤーのみがカード選択できるべきですが、現在の実装ではドラフト発動がプレイヤー単位ではなくラウンド単位で管理されているため、両者が選択対象になります。
-
-**影響**: 2P対戦モード（laps > 1 かつカードON時）
-**回避策**: カードをOFFにして対戦する
+段階的な減速ペナルティとスライドベクトル方式の壁処理を採用。壁に接触し続けると自動的にトラック上にワープして復帰します。角の外へ飛び出したときは、角の先の区間の向きへ戻します。
 
 ## 技術詳細
 
@@ -134,6 +121,7 @@ src/features/racing-game/
     effect/               #   粒子・火花・紙吹雪の型と1フレーム更新
     shared/               #   共通ユーティリティ（math-utils, random, assertions）
   application/            # アプリケーション層
+    game-clock.ts         #   ポーズ中に進まない時計
     collect-player-inputs.ts #  自由対戦の入力収集
     draft-processor.ts    #   自由対戦のカード選択
     game-orchestrator.ts  #   キャンペーンの進行（race-handler, draft-handler, input-processor, orchestrator-state）
@@ -150,7 +138,7 @@ src/features/racing-game/
     RacingGame.tsx        #   自由対戦の画面とゲームループ。キャンペーンへの切り替えも行う
     RacingGameCampaign.tsx#   キャンペーンの画面
     hooks/                #   use-input, use-idle, use-campaign-session, use-campaign-game-loop
-    components/           #   MenuPanel, ResultPanel, VolumeControl
+    components/           #   MenuPanel, ResultPanel, VolumeControl, TouchControls
       campaign/           #   キャンペーンの画面部品（StageSelectScreen, StageHud, EndingScreen 等）
   __tests__/              # 層をまたぐテスト（integration/）とテスト用の補助（helpers/）
                           # 単体テストは対象のファイルの隣に置く

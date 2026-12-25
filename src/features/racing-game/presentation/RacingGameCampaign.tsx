@@ -21,6 +21,7 @@ import { startCampaignStage } from '../application/use-cases/start-campaign-stag
 import { getAllStages } from '../domain/race/stage-catalog';
 import type { GameOrchestratorConfig } from '../application/game-orchestrator';
 import { ReducedMotionGlobalStyle } from './components/campaign/campaign-styles';
+import { TouchControls } from './components/TouchControls';
 import { StageSelectScreen } from './components/campaign/StageSelectScreen';
 import { OptionsModal, DEFAULT_VOLUME_SETTINGS } from './components/campaign/OptionsModal';
 import type { VolumeSettings } from './components/campaign/OptionsModal';
@@ -31,9 +32,14 @@ import { GameOverOverlay } from './components/campaign/GameOverOverlay';
 import { RetryConfirmOverlay } from './components/campaign/RetryConfirmOverlay';
 import { EndingScreen } from './components/campaign/EndingScreen';
 import { StageIntroOverlay } from './components/campaign/StageIntroOverlay';
+import { AUDIO } from '../infrastructure/audio/constants';
+import { soundEngine } from '../infrastructure/audio/sound-engine';
 import { createCampaignSeEngine } from '../infrastructure/audio/campaign-se-engine';
 
 const CAMPAIGN_BASE_SPEED = 3.2;
+
+/** 既定のマスター音量で、エンジン音などが自由対戦の既定と同じ大きさになる倍率 */
+const ENGINE_VOLUME_RATIO = AUDIO.defaultVolume / DEFAULT_VOLUME_SETTINGS.master;
 
 export interface RacingGameCampaignProps {
   /** メニューに戻るコールバック */
@@ -46,7 +52,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   const session = useCampaignSession(port);
   const stages = getAllStages();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { keys, touch } = useInput();
+  const { keys, touch, setTouch } = useInput();
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [volume, setVolume] = useState<VolumeSettings>(DEFAULT_VOLUME_SETTINGS);
   const [orchConfig, setOrchConfig] = useState<GameOrchestratorConfig | null>(null);
@@ -65,9 +71,10 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
     return () => seEngine.cleanup();
   }, [seEngine]);
 
-  // master 音量を SE エンジンへ反映（マウント時の既定値 + スライダー変更の双方を宣言的に処理）
+  // master 音量を SE エンジンと、エンジン音・衝突音へ反映（マウント時の既定値 + スライダー変更の双方を宣言的に処理）
   useEffect(() => {
     seEngine.setMasterVolume(volume.master);
+    soundEngine.setVolume(volume.master * ENGINE_VOLUME_RATIO);
   }, [seEngine, volume.master]);
 
   // F3: ステージ選択 → intro 表示 → racing 突入のフロー
@@ -237,6 +244,8 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
 
         </CanvasContainer>
         )}
+
+        {session.phase === 'racing' && !showingIntro && <TouchControls setTouch={setTouch} />}
 
         {/* OPTIONS は stage_select / racing どちらからも開く可能性があるため
             CanvasContainer の外で fixed Overlay として常時マウント可能に */}

@@ -14,8 +14,8 @@ interface KeyMapping {
 
 /** プレイヤー 1 のキーマッピング（ソロ / CPU モード） */
 const P1_SOLO_KEYS: KeyMapping = {
-  left: ['a', 'A'],
-  right: ['d', 'D'],
+  left: ['a', 'A', 'ArrowLeft'],
+  right: ['d', 'D', 'ArrowRight'],
   handbrake: [' '],
   draftLeft: ['a', 'A', 'ArrowLeft'],
   draftRight: ['d', 'D', 'ArrowRight'],

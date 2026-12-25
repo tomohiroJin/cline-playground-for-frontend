@@ -31,6 +31,12 @@ export const PLAYER_PHYSICS = Object.freeze({
   MIN_SPEED_AFTER_WALL: 0.1,
 });
 
+/** リカバリーブースト（カード）定数。力は残り時間に比例して弱まる */
+export const RECOVERY_BOOST = Object.freeze({
+  POWER: 0.15,
+  DURATION: 0.3,
+});
+
 /** HEAT（ニアミスボーナス）定数 */
 export const HEAT = Object.freeze({
   WALL_THRESHOLD: 25,
