@@ -23,3 +23,14 @@ export type GamePhase =
   | 'totem'
   | 'keystone';
 
+/** ランの進行中にあたるフェーズ */
+const RUN_PHASES: ReadonlySet<GamePhase> = new Set<GamePhase>([
+  'biome', 'evo', 'battle', 'awakening', 'prefinal',
+  'endless_checkpoint', 'ally_revive', 'event', 'keystone',
+]);
+
+/** ランの進行中か（開始前の選択画面・結果画面・メニューは含まない） */
+export function isRunPhase(phase: GamePhase): boolean {
+  return RUN_PHASES.has(phase);
+}
+

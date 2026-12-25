@@ -70,6 +70,25 @@ describe('metaReducer', () => {
     });
   });
 
+  describe('TIME_UP', () => {
+    it.each(['battle', 'evo', 'event', 'biome', 'awakening', 'ally_revive', 'keystone', 'prefinal'] as const)(
+      '%s の画面でも敗北になり、骨が1回だけ加算される',
+      phase => {
+        const run = makeRun({ bE: 50 });
+        const state = makeGameState({ run, phase, save: makeSave({ bones: 100 }) });
+        const next = metaReducer(metaReducer(state, { type: 'TIME_UP' }), { type: 'TIME_UP' });
+        expect(next.phase).toBe('over');
+        expect(next.gameResult).toBe(false);
+        expect(next.save.bones).toBe(100 + calcBoneReward(run, false));
+      },
+    );
+
+    it('ランの外の画面では状態が変化しない', () => {
+      const state = makeGameState({ run: makeRun(), phase: 'title' });
+      expect(metaReducer(state, { type: 'TIME_UP' })).toBe(state);
+    });
+  });
+
   describe('RESET_SAVE', () => {
     it('FRESH_SAVE と同じ構造にリセットされる', () => {
       const state = makeGameState({

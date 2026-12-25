@@ -2,7 +2,7 @@
  * 原始進化録 - PRIMAL PATH - バトル画面
  * サブコンポーネントを統合するオーケストレータ
  */
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useMemo, useCallback } from 'react';
 import type { RunState } from '../../domain/types/game-state';
 import type { BiomeId, SfxType } from '../../domain/types/common';
 import type { TickEvent } from '../../domain/types/tick';
@@ -13,6 +13,7 @@ import { A_SKILLS } from '../../domain/constants/skill';
 import { calcAvlSkills, applySkill } from '../../domain/skill/skill-service';
 import { ProgressBar } from './shared/ProgressBar';
 import { SpeedControl } from './shared/SpeedControl';
+import { ChallengeTimer } from './shared/ChallengeTimer';
 import { renderParticles } from './shared/render-particles';
 import { BattleLog } from './battle/BattleLog';
 import { SkillPanel } from './battle/SkillPanel';
@@ -28,15 +29,7 @@ import {
   BattleScrollArea,
   BiomeBg,
   WeatherParticles,
-  TimerDisplay,
 } from '../styles';
-
-/** 秒を mm:ss 形式にフォーマット */
-const formatTime = (s: number): string => {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${m}:${sec.toString().padStart(2, '0')}`;
-};
 
 /** バイオームラベルを生成 */
 const buildBiomeLabel = (run: RunState, finalMode: boolean, boss: boolean): string => {
@@ -55,9 +48,11 @@ interface Props {
   dispatch: React.Dispatch<GameAction>;
   playSfx: (t: SfxType) => void;
   tickEvents?: TickEvent[];
+  /** 制限時間つきチャレンジの残り秒数 */
+  remaining?: number;
 }
 
-export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispatch, playSfx, tickEvents }) => {
+export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispatch, playSfx, tickEvents, remaining }) => {
   const { enPopups, plPopups, addPopup } = useBattlePopups();
   const { isHit, triggerHit } = useHitFlash();
 
@@ -76,23 +71,6 @@ export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispa
     }
     if (hasShake) triggerHit();
   }, [run.turn, tickEvents, addPopup, triggerHit]);
-
-  // チャレンジタイマー
-  const [now, setNow] = useState(Date.now());
-
-  useEffect(() => {
-    if (!run.timerStart || !run.timeLimit) return;
-    const tid = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(tid);
-  }, [run.timerStart, run.timeLimit]);
-
-  const remaining = (run.timerStart && run.timeLimit)
-    ? Math.max(0, run.timeLimit - Math.floor((now - run.timerStart) / 1000))
-    : undefined;
-
-  useEffect(() => {
-    if (remaining === 0) dispatch({ type: 'GAME_OVER', won: false });
-  }, [remaining, dispatch]);
 
   // バイオーム背景
   const biomeForBg = finalMode ? 'final' : (run.cBT as string);
@@ -121,9 +99,7 @@ export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispa
       <BattleScrollArea>
         <ProgressBar current={Math.min(run.cW, run.wpb + 1)} max={run.wpb + 1} label={lbl} />
 
-        {remaining !== undefined && (
-          <TimerDisplay $urgent={remaining <= 60}>⏱️ {formatTime(remaining)}</TimerDisplay>
-        )}
+        {remaining !== undefined && <ChallengeTimer remaining={remaining} />}
 
         <SpeedBar>
           <SpeedControl battleSpd={battleSpd} dispatch={dispatch} />

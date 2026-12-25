@@ -668,7 +668,8 @@ export const WeatherParticles = styled.div<{ $biome: string }>`
 `;
 
 /** チャレンジタイマー */
-export const TimerDisplay = styled.div<{ $urgent?: boolean }>`
+export const TimerDisplay = styled.div<{ $urgent?: boolean; $floating?: boolean }>`
+  ${p => p.$floating && css`position: absolute; top: 6px; right: 8px; z-index: 2; pointer-events: none;`}
   font-size: var(--fs-small, 12px);
   color: ${p => p.$urgent ? '#f05050' : '#f0c040'};
   text-shadow: 0 0 6px ${p => p.$urgent ? '#f0505060' : '#f0c04040'};

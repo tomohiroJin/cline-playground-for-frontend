@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameState } from './hooks/use-game-state';
 import { useBattle } from './hooks/use-battle';
+import { useChallengeTimer } from './hooks/use-challenge-timer';
 import { useAudio } from './hooks/use-audio';
 import { useOverlay } from './hooks/use-overlay';
 import { usePersistence } from './hooks/use-persistence';
@@ -20,6 +21,7 @@ import { metaStorage } from '../infrastructure/storage';
 
 import { GameContainer, GameShell } from './styles';
 import { Overlay } from './components/Overlay';
+import { ChallengeTimer } from './components/shared/ChallengeTimer';
 import { TitleScreen } from './components/TitleScreen';
 import { DifficultyScreen } from './components/DifficultyScreen';
 import { HowToPlayScreen } from './components/HowToPlayScreen';
@@ -57,6 +59,7 @@ function GameInner() {
   }, [playSfx]);
 
   useBattle(state, dispatch, handleEvents);
+  const remaining = useChallengeTimer(state, dispatch);
 
   // Init audio on first click
   useEffect(() => {
@@ -150,6 +153,9 @@ function GameInner() {
       <GameShell>
         <Overlay overlay={overlay} />
 
+        {/* 戦闘画面は自分で表示する */}
+        {remaining !== undefined && phase !== 'battle' && <ChallengeTimer remaining={remaining} floating />}
+
         {phase === 'title' && (
           <TitleScreen save={save} dispatch={dispatch} playSfx={playSfx} />
         )}
@@ -217,6 +223,7 @@ function GameInner() {
             dispatch={dispatch}
             playSfx={playSfx}
             tickEvents={tickEvents}
+            remaining={remaining}
           />
         )}
 

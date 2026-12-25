@@ -3,6 +3,7 @@
  */
 import type { GameState } from '../../../domain/types/game-state';
 import type { MetaAction } from '../actions';
+import { isRunPhase } from '../../../domain/types/phase';
 import { calcBoneReward, calcRunStats, allyReviveCost } from '../../../domain/progression/run-service';
 import { deadAllies } from '../../../domain/battle/combat-calculator';
 import { applyEndlessLoop, applyFirstBiome } from '../../../domain/progression/biome-service';
@@ -50,6 +51,14 @@ export function metaReducer(state: GameState, action: MetaAction): GameState {
       return { ...state, save, phase: 'over', gameResult: action.won, finalMode: false };
     }
 
+    case 'TIME_UP': {
+      // 制限時間は、戦闘以外の画面でも切れる
+      if (!state.run || !isRunPhase(state.phase)) return state;
+      const boneReward = calcBoneReward(state.run, false);
+      const save = { ...state.save, bones: state.save.bones + boneReward };
+      return { ...state, save, phase: 'over', gameResult: false, finalMode: false };
+    }
+
     case 'RESET_SAVE':
       return { ...state, save: { ...FRESH_SAVE } };
 
@@ -90,7 +99,8 @@ export function metaReducer(state: GameState, action: MetaAction): GameState {
     }
 
     case 'REVIVE_ALLY': {
-      if (!state.run) return state;
+      // 演出の待ち時間のあいだに時間切れになると、終了後に届く
+      if (!state.run || state.phase === 'over') return state;
       const dead = deadAllies(state.run.al);
       const target = dead[action.allyIndex];
       if (!target) return state;

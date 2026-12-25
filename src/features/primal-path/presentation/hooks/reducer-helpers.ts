@@ -83,7 +83,7 @@ export function updateAggregate(prev: AggregateStats, rs: RunStats, run: RunStat
     achievedSynergiesTier2: [...prev.achievedSynergiesTier2],
     clearedChallenges: [...prev.clearedChallenges],
     treeCompletionRate: prev.treeCompletionRate,
-    lastBossDamageTaken: run.dmgTaken,
+    lastBossDamageTaken: run.bossDmgTaken ?? 0,
   };
 
   if (rs.result === 'victory') {
