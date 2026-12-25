@@ -73,10 +73,11 @@ export function metaReducer(state: GameState, action: MetaAction): GameState {
       if (!state.run) return state;
       const result = action.won ? 'victory' as const : 'defeat' as const;
       const boneEarned = calcBoneReward(state.run, action.won);
+      const now = Date.now();
       const playtimeSeconds = state.run.startedAt === undefined
         ? 0
-        : Math.floor((Date.now() - state.run.startedAt) / 1000);
-      const rs = calcRunStats(state.run, result, boneEarned, playtimeSeconds);
+        : Math.floor((now - state.run.startedAt) / 1000);
+      const rs = calcRunStats(state.run, result, boneEarned, now, Math.random, playtimeSeconds);
 
       /* 累計統計の更新 */
       const treeRate = TREE_DATA.length > 0
@@ -128,7 +129,7 @@ export function metaReducer(state: GameState, action: MetaAction): GameState {
     case 'ENDLESS_CONTINUE': {
       if (!state.run) return state;
       // リループ処理: endlessWave +1、バイオームリセット
-      const loopedRun = applyEndlessLoop(state.run);
+      const loopedRun = applyEndlessLoop(state.run, Math.random);
       const nextRun = applyFirstBiome(loopedRun);
       return transitionToEvoPicks(state, nextRun);
     }

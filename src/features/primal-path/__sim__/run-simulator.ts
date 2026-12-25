@@ -156,7 +156,7 @@ function runOneBattle(state: GameState, onTick: () => void): GameState {
   let s = state;
   let guard = 0;
   while (s.phase === 'battle' && s.run?.en && guard++ < 10000) {
-    const { nextRun, events } = tick(s.run, s.finalMode);
+    const { nextRun, events } = tick(s.run, s.finalMode, Math.random);
     s = gameReducer(s, { type: 'BATTLE_TICK', nextRun });
     onTick();
     if (events.some(e => e.type === 'player_dead')) {

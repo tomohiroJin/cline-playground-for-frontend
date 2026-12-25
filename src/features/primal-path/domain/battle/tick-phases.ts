@@ -232,7 +232,7 @@ function resolveEnemyDefeat(next: RunState, e: Enemy, events: TickEvent[], final
 }
 
 /** 1ターン分の戦闘処理 */
-export function tick(r: RunState, finalMode: boolean, rng = Math.random): TickResult {
+export function tick(r: RunState, finalMode: boolean, rng: () => number): TickResult {
   if (process.env.NODE_ENV !== 'production') {
     requireValidPlayer(r);
   }

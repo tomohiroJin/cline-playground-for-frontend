@@ -46,9 +46,6 @@ describe('Player', () => {
     });
 
     describe('不変条件（DbC）', () => {
-      // invariant 関数の console.error ノイズを抑制
-      beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}); });
-      afterEach(() => { jest.restoreAllMocks(); });
       it('hpがmaxHpを超える場合にエラーを投げる', () => {
         // Arrange & Act & Assert
         expect(() =>

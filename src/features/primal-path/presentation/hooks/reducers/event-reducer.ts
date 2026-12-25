@@ -28,7 +28,7 @@ export function eventReducer(state: GameState, action: EventAction): GameState {
       } else if (action.choice.cost?.type === 'hp_damage') {
         nextRun = { ...nextRun, hp: Math.max(1, nextRun.hp - action.choice.cost.amount) };
       }
-      nextRun = applyEventChoice(nextRun, action.choice);
+      nextRun = applyEventChoice(nextRun, action.choice, Math.random);
       return finishEvent(state, nextRun);
     }
 

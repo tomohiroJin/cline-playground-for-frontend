@@ -110,7 +110,7 @@ describe('domain/progression/biome-service', () => {
   describe('applyEndlessLoop', () => {
     it('リループ時にbc/cW/cBがリセットされる', () => {
       const run = makeRun({ bc: 3, cW: 5, cB: 3, endlessWave: 0 });
-      const result = applyEndlessLoop(run);
+      const result = applyEndlessLoop(run, Math.random);
       expect(result.bc).toBe(0);
       expect(result.cW).toBe(0);
       expect(result.cB).toBe(0);
@@ -119,7 +119,7 @@ describe('domain/progression/biome-service', () => {
 
     it('バイオーム順序がリシャッフルされる', () => {
       const run = makeRun({ bc: 3, cW: 5, cB: 3, endlessWave: 0, bms: ['grassland', 'glacier', 'volcano'] });
-      const result = applyEndlessLoop(run);
+      const result = applyEndlessLoop(run, Math.random);
       expect(result.bms).toHaveLength(3);
       // 3つのバイオームが含まれている
       expect(result.bms).toContain('grassland');
@@ -129,13 +129,13 @@ describe('domain/progression/biome-service', () => {
 
     it('cBTが新しいバイオーム順序の最初に設定される', () => {
       const run = makeRun({ bc: 3, cW: 5, cB: 3, endlessWave: 0 });
-      const result = applyEndlessLoop(run);
+      const result = applyEndlessLoop(run, Math.random);
       expect(result.cBT).toBe(result.bms[0]);
     });
 
     it('元のRunStateを変更しない', () => {
       const run = makeRun({ bc: 3, cW: 5, cB: 3, endlessWave: 0 });
-      applyEndlessLoop(run);
+      applyEndlessLoop(run, Math.random);
       expect(run.bc).toBe(3);
       expect(run.endlessWave).toBe(0);
     });
@@ -161,7 +161,7 @@ describe('FB#4: エンドレスチャレンジ', () => {
 
   it('startRunState に isEndless/endlessWave の初期値がある', () => {
     const save = makeSave();
-    const run = startRunState(0, save);
+    const run = startRunState(0, save, Math.random);
     expect(run.isEndless).toBe(false);
     expect(run.endlessWave).toBe(0);
   });
@@ -171,7 +171,7 @@ describe('FB#4: エンドレスチャレンジ', () => {
       bc: 3, cW: 5, isEndless: true, endlessWave: 0,
       bms: ['grassland', 'glacier', 'volcano'],
     });
-    const next = applyEndlessLoop(run);
+    const next = applyEndlessLoop(run, Math.random);
     expect(next.endlessWave).toBe(1);
     expect(next.bc).toBe(0);
     expect(next.cW).toBe(0);
@@ -186,7 +186,7 @@ describe('FB#4: エンドレスチャレンジ', () => {
       bc: 3, cW: 5, isEndless: true, endlessWave: 2,
     });
     const originalBc = run.bc;
-    applyEndlessLoop(run);
+    applyEndlessLoop(run, Math.random);
     expect(run.bc).toBe(originalBc);
     expect(run.endlessWave).toBe(2);
   });

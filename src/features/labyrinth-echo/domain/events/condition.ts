@@ -114,7 +114,6 @@ export const evalCondCompat = (cond: string, player: Player, fx: FxState): boole
     const condition = parseCondition(cond);
     return evaluateCondition(condition, player, fx);
   } catch {
-    console.warn(`[evalCondCompat] Unknown format: "${cond}"`);
     return false;
   }
 };

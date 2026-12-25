@@ -248,7 +248,7 @@ describe('applyEvo の事前条件', () => {
       evs: [MOCK_EVO, MOCK_EVO, MOCK_EVO],
       maxEvo: 2,
     });
-    expect(() => applyEvo(run, MOCK_EVO)).toThrow(/進化数/);
+    expect(() => applyEvo(run, MOCK_EVO, Math.random)).toThrow(/進化数/);
   });
 });
 
@@ -271,7 +271,7 @@ describe('applyEvo', () => {
   it('進化を適用して文明レベルを増加する', () => {
     const run = makeRun();
     const evo = EVOS[0]; // 火おこし: tech, atk+3
-    const { nextRun } = applyEvo(run, evo);
+    const { nextRun } = applyEvo(run, evo, Math.random);
     expect(nextRun.atk).toBe(11); // 8 + 3
     expect(nextRun.cT).toBe(1);
   });
@@ -279,7 +279,7 @@ describe('applyEvo', () => {
   it('元のステートを変更しない', () => {
     const run = makeRun();
     const evo = EVOS[0];
-    applyEvo(run, evo);
+    applyEvo(run, evo, Math.random);
     expect(run.atk).toBe(8);
     expect(run.cT).toBe(0);
   });
@@ -303,7 +303,7 @@ describe('血の契約: applyEvo 結合テスト', () => {
     const run = makeRun({ hp: 80, mhp: 80, atk: 10, aM: 1 });
 
     // Act
-    const { nextRun } = applyEvo(run, bloodPact);
+    const { nextRun } = applyEvo(run, bloodPact, Math.random);
 
     // Assert: HP半減
     expect(nextRun.mhp).toBe(40);
@@ -319,7 +319,7 @@ describe('血の契約: applyEvo 結合テスト', () => {
     const run = makeRun({ hp: 80, mhp: 80, atk: 10, aM: 1 });
 
     // Act
-    applyEvo(run, bloodPact);
+    applyEvo(run, bloodPact, Math.random);
 
     // Assert: イミュータブル
     expect(run.hp).toBe(80);
@@ -332,7 +332,7 @@ describe('血の契約: applyEvo 結合テスト', () => {
     const run = makeRun({ hp: 30, mhp: 80, aM: 1 });
 
     // Act
-    const { nextRun } = applyEvo(run, bloodPact);
+    const { nextRun } = applyEvo(run, bloodPact, Math.random);
 
     // Assert: mhp=40, hp=min(30,40)=30
     expect(nextRun.mhp).toBe(40);
@@ -344,7 +344,7 @@ describe('血の契約: applyEvo 結合テスト', () => {
     const run = makeRun({ aM: 2, hp: 80, mhp: 80 });
 
     // Act
-    const { nextRun } = applyEvo(run, bloodPact);
+    const { nextRun } = applyEvo(run, bloodPact, Math.random);
 
     // Assert: 2 * 2 = 4
     expect(nextRun.aM).toBe(4);

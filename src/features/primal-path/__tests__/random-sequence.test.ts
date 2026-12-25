@@ -58,7 +58,7 @@ describe('乱数の順番と回数', () => {
     const { run } = gameReducer(initialState(), { type: 'START_RUN', di: 0, loopOverride: 0, totemId: 'pack' });
     if (!run) throw new Error('ランが始まっていません');
     const results = RANDOM_EVENTS.flatMap(event => event.choices.map(choice => {
-      const { nextRun, evoName } = computeEventResult(run, choice);
+      const { nextRun, evoName } = computeEventResult(run, choice, Math.random);
       return `${event.id} ${choice.effect.type} hp${nextRun.hp} atk${nextRun.atk} 仲間${nextRun.al.map(a => a.n).join()} 進化${evoName ?? '-'}`;
     }));
     expect({ results, next: random() }).toMatchSnapshot();
