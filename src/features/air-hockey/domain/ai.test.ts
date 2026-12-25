@@ -1,5 +1,5 @@
-import { cpuAi, applyAdaptability } from './ai';
-import { applyDeflectionBias } from './physics';
+import { cpuAi, applyAdaptability, findMostDangerousPuck } from './ai';
+import { aimShot, applyDeflectionBias } from './physics';
 import { entityFactory } from './entities';
 import { CONSTANTS } from './constants';
 import { AI_BEHAVIOR_PRESETS, type AiBehaviorConfig } from './story-balance';
@@ -438,6 +438,51 @@ describe('deflectionBias', () => {
     const result = applyDeflectionBias(0, -1, 0);
     expect(result.nx).toBeCloseTo(0, 5);
     expect(result.ny).toBeCloseTo(-1, 5);
+  });
+
+  it.each([[1, 1], [-1, 1], [1, -1], [-1, -1]])('左右上下のどちらへ打っても、同じだけ壁かゴールへ寄る（%d, %d）', (sx, sy) => {
+    const bounce = applyDeflectionBias(3 * sx, 4 * sy, 0.5);
+    const straight = applyDeflectionBias(3 * sx, 4 * sy, -0.5);
+    expect(Math.sign(bounce.nx)).toBe(sx);
+    expect(Math.sign(bounce.ny)).toBe(sy);
+    expect(Math.abs(bounce.nx)).toBeGreaterThan(3);
+    expect(Math.abs(straight.nx)).toBeLessThan(3);
+    // 速さは変わらない
+    expect(Math.hypot(bounce.nx, bounce.ny)).toBeCloseTo(5);
+    expect(Math.hypot(straight.nx, straight.ny)).toBeCloseTo(5);
+  });
+
+  it('直球はゴール方向を通り越さず、バウンスは真横や後ろへ回らない', () => {
+    const straight = applyDeflectionBias(0.05, 1, -1);
+    expect(straight.nx).toBeCloseTo(0);
+    const alreadyWide = applyDeflectionBias(1, 0.1, 1);
+    expect(alreadyWide.nx).toBeCloseTo(1);
+    expect(alreadyWide.ny).toBeCloseTo(0.1);
+  });
+
+  it('自陣へ戻る向きには傾けない', () => {
+    expect(aimShot(1, -4, { bias: -0.5, forwardY: 1 })).toEqual({ nx: 1, ny: -4 });
+    expect(aimShot(1, -4, { bias: -0.5, forwardY: -1 }).nx).toBeLessThan(1);
+    expect(aimShot(1, 4, undefined)).toEqual({ nx: 1, ny: 4 });
+  });
+});
+
+describe('最も危険なパック', () => {
+  const H = CONSTANTS.CANVAS.HEIGHT;
+  const puck = (y: number, vy: number) => entityFactory.createPuck(300, y, 0, vy);
+
+  it.each([
+    ['1個なら、そのパック', [puck(900, 3)], 0],
+    ['向かって来ないパックより、向かって来るパック', [puck(100, 3), puck(500, -2)], 1],
+    ['早くゴールに着く方', [puck(200, -1), puck(400, -8)], 1],
+    ['遠くの速いパックより、迎え撃つ範囲のパック', [puck(1100, -14), puck(300, -2)], 1],
+    ['どれも向かって来なければ、ゴールに近い方', [puck(700, 3), puck(200, 1)], 1],
+  ])('%sを選ぶ', (_label, pucks, index) => {
+    expect(findMostDangerousPuck(pucks, H)).toBe(pucks[index]);
+  });
+
+  it('パックが無ければ何も選ばない', () => {
+    expect(findMostDangerousPuck([], H)).toBeUndefined();
   });
 });
 
