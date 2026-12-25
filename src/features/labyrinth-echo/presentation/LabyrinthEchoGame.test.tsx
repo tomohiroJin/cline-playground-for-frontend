@@ -6,7 +6,7 @@ jest.mock('../infrastructure/audio/audio-engine', () => ({
   audioEngine: {
     init: jest.fn(),
     resume: jest.fn(),
-    setSfxEnabled: jest.fn(),
+    setSfxVolume: jest.fn(),
     sfx: new Proxy({}, { get: () => () => undefined }),
     bgm: {
       startFloorBgm: jest.fn(), stopBgm: jest.fn(), setEventMood: jest.fn(),
@@ -46,6 +46,23 @@ describe('LabyrinthEchoGame の音声設定', () => {
     await startRun();
     expect(loadAudioSettings()).toEqual(settings);
     expect((audioEngine.bgm.startFloorBgm as jest.Mock).mock.calls.length > 0).toBe(off.bgmEnabled);
+  });
+
+  it.each([
+    ['ON なら設定の音量', true, 0.3],
+    ['OFF なら 0', false, 0],
+  ])('効果音の音量は、%sで鳴らす', async (_, sfxEnabled, expected) => {
+    saveAudioSettings({ ...DEFAULT_AUDIO_SETTINGS, sfxEnabled, sfxVolume: 0.3 });
+    await startRun();
+    expect(audioEngine.setSfxVolume).toHaveBeenLastCalledWith(expected);
+  });
+
+  it('設定画面で効果音の音量を動かすと、すぐに音へ反映する', async () => {
+    render(<LabyrinthEchoGame />);
+    fireEvent.click(await screen.findByRole('button', { name: /設定/ }));
+    fireEvent.change(screen.getByLabelText('効果音音量'), { target: { value: '0.9' } });
+    expect(audioEngine.setSfxVolume).toHaveBeenLastCalledWith(0.9);
+    expect(loadAudioSettings().sfxVolume).toBe(0.9);
   });
 
   it('音が ON なら、探索を始めた時に、止まっていた音を再開する', async () => {
