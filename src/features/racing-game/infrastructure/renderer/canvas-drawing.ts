@@ -7,7 +7,7 @@ import type { Particle, Spark, Confetti, Decoration } from '../../domain/effect/
 import type { Card } from '../../domain/card/types';
 import type { HighlightEvent, HighlightType } from '../../domain/highlight/types';
 import { CANVAS, COLORS, RENDER } from './constants';
-import { DRAFT_CARD, getDraftCardX } from './draft-layout';
+import { getDraftCardPosition, WIDE_DRAFT, type DraftLayout } from './draft-layout';
 import { GAME } from '../../domain/race/constants';
 
 /** レアリティ別背景色 */
@@ -32,18 +32,108 @@ const easeOutBack = (t: number): number => {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 };
 
+/** 幅に収まるよう1文字ずつ折り返して描く */
+const fillWrappedText = (
+  c: CanvasRenderingContext2D, text: string, x: number, top: number, maxWidth: number, lineHeight: number,
+): void => {
+  let line = '';
+  let y = top;
+  for (const ch of text) {
+    const test = line + ch;
+    if (c.measureText(test).width > maxWidth) {
+      c.fillText(line, x, y);
+      line = ch;
+      y += lineHeight;
+    } else {
+      line = test;
+    }
+  }
+  if (line) c.fillText(line, x, y);
+};
+
+/** レアリティの文字の色 */
+const rarityTextColor = (rarity: Card['rarity']): string =>
+  rarity === 'SSR' ? '#ffd700' : rarity === 'SR' ? '#c0c0c0' : '#cd7f32';
+
+/** 縦長のカードの中身（中央ぞろえ） */
+const drawColumnCardText = (
+  c: CanvasRenderingContext2D, card: Card, x: number, y: number, layout: DraftLayout & { direction: 'columns' },
+): void => {
+  const { width, height, font, offset } = layout;
+  const center = x + width / 2;
+
+  c.fillStyle = '#fff';
+  c.font = `${font.icon}px Arial`;
+  c.textAlign = 'center';
+  c.fillText(card.icon, center, y + offset.icon);
+
+  c.font = `bold ${font.name}px Arial`;
+  c.fillText(card.name, center, y + offset.name);
+
+  // レアリティバッジ
+  c.font = `bold ${font.rarity}px Arial`;
+  c.fillStyle = rarityTextColor(card.rarity);
+  c.fillText(`[${card.rarity}]`, center, y + offset.rarity);
+
+  // 区切り線
+  c.strokeStyle = 'rgba(255,255,255,0.3)';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(x + 15, y + offset.divider);
+  c.lineTo(x + width - 15, y + offset.divider);
+  c.stroke();
+
+  // 効果説明文
+  c.fillStyle = '#e2e8f0';
+  c.font = `${font.description}px Arial`;
+  fillWrappedText(c, card.description, center, y + offset.description, width - 30, Math.round(font.description * 1.4));
+
+  // カテゴリ
+  c.fillStyle = 'rgba(255,255,255,0.6)';
+  c.font = `${font.category}px Arial`;
+  c.fillText(CAT_LABELS[card.category] || card.category, center, y + height - offset.category);
+};
+
+/** 横長のカードの中身（左にアイコン、右に名前と説明） */
+const drawRowCardText = (
+  c: CanvasRenderingContext2D, card: Card, x: number, y: number, layout: DraftLayout,
+): void => {
+  const { width, height, font } = layout;
+  const textX = x + 110;
+  const nameY = y + 38;
+
+  c.fillStyle = '#fff';
+  c.font = `${font.icon}px Arial`;
+  c.textAlign = 'center';
+  c.fillText(card.icon, x + 58, y + height / 2);
+
+  c.textAlign = 'left';
+  c.font = `bold ${font.name}px Arial`;
+  c.fillText(card.name, textX, nameY);
+
+  c.textAlign = 'right';
+  c.font = `bold ${font.rarity}px Arial`;
+  c.fillStyle = rarityTextColor(card.rarity);
+  c.fillText(`[${card.rarity}]`, x + width - 20, nameY);
+
+  c.textAlign = 'left';
+  c.fillStyle = '#e2e8f0';
+  c.font = `${font.description}px Arial`;
+  fillWrappedText(c, card.description, textX, y + 96, x + width - 20 - textX, 50);
+};
+
 /** 個別カード描画 */
 const renderDraftCard = (
   c: CanvasRenderingContext2D,
   card: Card,
   x: number,
   y: number,
-  cardW: number,
-  cardH: number,
+  layout: DraftLayout,
   isSelected: boolean,
   confirmed: boolean,
   alpha: number
 ): void => {
+  const { width: cardW, height: cardH } = layout;
   c.globalAlpha = confirmed && !isSelected ? 0.3 : alpha;
 
   // カード影
@@ -61,7 +151,7 @@ const renderDraftCard = (
   // 選択中の光彩
   if (isSelected && !confirmed) {
     c.strokeStyle = '#ffeb3b';
-    c.lineWidth = 3;
+    c.lineWidth = layout.direction === 'rows' ? 8 : 3;
     c.shadowColor = '#ffeb3b';
     c.shadowBlur = 15;
     c.beginPath();
@@ -70,50 +160,45 @@ const renderDraftCard = (
     c.shadowBlur = 0;
   }
 
-  // カード内容
-  c.fillStyle = '#fff';
-  c.font = '36px Arial';
-  c.textAlign = 'center';
-  c.fillText(card.icon, x + cardW / 2, y + 45);
+  if (layout.direction === 'rows') drawRowCardText(c, card, x, y, layout);
+  else drawColumnCardText(c, card, x, y, layout);
+};
 
-  c.font = 'bold 16px Arial';
-  c.fillText(card.name, x + cardW / 2, y + 85);
+/** カード選択の見出しと残り時間 */
+const drawDraftHeading = (
+  c: CanvasRenderingContext2D, layout: DraftLayout, playerName: string, lapNum: number, timer: number, maxTimer: number,
+): void => {
+  const center = CANVAS.WIDTH / 2;
+  const timerColor = timer / maxTimer > 0.3 ? '#4ade80' : '#ef4444';
+  const timerText = `残り ${Math.ceil(timer)}秒`;
+  c.textBaseline = 'middle';
 
-  // レアリティバッジ
-  c.font = 'bold 14px Arial';
-  c.fillStyle = card.rarity === 'SSR' ? '#ffd700' : card.rarity === 'SR' ? '#c0c0c0' : '#cd7f32';
-  c.fillText(`[${card.rarity}]`, x + cardW / 2, y + 110);
-
-  // 区切り線
-  c.strokeStyle = 'rgba(255,255,255,0.3)';
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(x + 15, y + 125);
-  c.lineTo(x + cardW - 15, y + 125);
-  c.stroke();
-
-  // 効果説明文（ワードラップ）
-  c.fillStyle = '#e2e8f0';
-  c.font = '13px Arial';
-  const maxLineW = cardW - 30;
-  let line = '';
-  let lineY = y + 150;
-  for (const ch of card.description) {
-    const test = line + ch;
-    if (c.measureText(test).width > maxLineW) {
-      c.fillText(line, x + cardW / 2, lineY);
-      line = ch;
-      lineY += 18;
-    } else {
-      line = test;
-    }
+  // カードで縦の場所を使い切るので、見出しと残り時間を1行にまとめる
+  if (layout.direction === 'rows') {
+    const { x } = getDraftCardPosition(layout, 0, 1);
+    c.fillStyle = '#fff';
+    c.font = 'bold 40px Arial';
+    c.textAlign = 'left';
+    c.fillText(`${playerName} カードを1枚選ぶ`, x, 48);
+    c.fillStyle = timerColor;
+    c.textAlign = 'right';
+    c.fillText(timerText, x + layout.width, 48);
+    return;
   }
-  if (line) c.fillText(line, x + cardW / 2, lineY);
 
-  // カテゴリ
-  c.fillStyle = 'rgba(255,255,255,0.6)';
-  c.font = '12px Arial';
-  c.fillText(CAT_LABELS[card.category] || card.category, x + cardW / 2, y + cardH - 20);
+  const small = layout !== WIDE_DRAFT;
+  c.fillStyle = '#ffeb3b';
+  c.font = 'bold 28px Arial';
+  c.textAlign = 'center';
+  c.fillText(`ラップ ${lapNum} 完了!`, center, 100);
+
+  c.fillStyle = '#fff';
+  c.font = `${small ? 24 : 18}px Arial`;
+  c.fillText(`${playerName} - カードを1枚選んでください`, center, 140);
+
+  c.fillStyle = timerColor;
+  c.font = `bold ${small ? 24 : 20}px Arial`;
+  c.fillText(timerText, center, 175);
 };
 
 const fillCircle = (c: CanvasRenderingContext2D, x: number, y: number, r: number, col: string) => {
@@ -388,6 +473,7 @@ export const drawDraftUI = (
   lapNum: number,
   confirmed: boolean,
   animProgress: number, // 0〜1 登場アニメーション進行度
+  layout: DraftLayout = WIDE_DRAFT,
 ) => {
   const { WIDTH: width, HEIGHT: height } = CANVAS;
 
@@ -395,45 +481,30 @@ export const drawDraftUI = (
   c.fillStyle = 'rgba(0,0,0,0.7)';
   c.fillRect(0, 0, width, height);
 
-  // タイトル
-  c.fillStyle = '#ffeb3b';
-  c.font = 'bold 28px Arial';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(`ラップ ${lapNum} 完了!`, width / 2, 100);
-
-  c.fillStyle = '#fff';
-  c.font = '18px Arial';
-  c.fillText(`${playerName} - カードを1枚選んでください`, width / 2, 140);
-
-  // タイマー
-  const timerRatio = timer / maxTimer;
-  c.fillStyle = timerRatio > 0.3 ? '#4ade80' : '#ef4444';
-  c.font = 'bold 20px Arial';
-  c.fillText(`残り ${Math.ceil(timer)}秒`, width / 2, 175);
+  drawDraftHeading(c, layout, playerName, lapNum, timer, maxTimer);
 
   // カード描画
   cards.forEach((card, i) => {
-    const x = getDraftCardX(i, cards.length);
+    const { x, y: top } = getDraftCardPosition(layout, i, cards.length);
     const isSelected = i === selectedIndex;
 
     // 登場アニメーション（下からスライドイン）
     const cardAnim = Math.min(1, animProgress * 3 - i * 0.3);
     const animOffset = cardAnim > 0 ? (1 - easeOutBack(Math.min(1, cardAnim))) * 100 : 100;
-    const y = DRAFT_CARD.top + animOffset + (isSelected && !confirmed ? -8 : 0);
+    const y = top + animOffset + (isSelected && !confirmed ? -8 : 0);
     const alpha = cardAnim > 0 ? Math.min(1, cardAnim) : 0;
 
     if (alpha <= 0) return;
 
-    renderDraftCard(c, card, x, y, DRAFT_CARD.width, DRAFT_CARD.height, isSelected, confirmed, alpha);
+    renderDraftCard(c, card, x, y, layout, isSelected, confirmed, alpha);
   });
 
   c.globalAlpha = 1;
 
-  // 操作説明
-  if (!confirmed) {
+  // 操作説明（縦持ちは場所が無く、キーボードも使わないので省く）
+  if (!confirmed && layout.direction === 'columns') {
     c.fillStyle = 'rgba(255,255,255,0.5)';
-    c.font = '14px Arial';
+    c.font = `${layout === WIDE_DRAFT ? 14 : 20}px Arial`;
     c.textAlign = 'center';
     c.fillText('← →キーで選択    Enter/Spaceで決定    カードをタップして決定', width / 2, height - 50);
   }

@@ -56,7 +56,7 @@ import {
   drawFireworks,
   drawHighlightBanner,
 } from '../infrastructure/renderer/canvas-drawing';
-import { findDraftCardAt } from '../infrastructure/renderer/draft-layout';
+import { findDraftCardAt, selectDraftLayout } from '../infrastructure/renderer/draft-layout';
 import { drawHUD, drawCountdown, drawCpuNotification } from '../infrastructure/renderer/hud-drawing';
 import { OPTIONS } from './constants';
 import { HIGHLIGHT_COLORS } from './highlight-display';
@@ -305,6 +305,7 @@ export default function RacingGame() {
       if (pausedRef.current || gamePhaseRef.current !== 'draft' || !draftSt.active || draftSt.confirmed) return;
       const rect = canvas.getBoundingClientRect();
       const index = findDraftCardAt(
+        selectDraftLayout(rect.width),
         (e.clientX - rect.left) * width / rect.width,
         (e.clientY - rect.top) * height / rect.height,
         decks[draftSt.currentPlayer].hand.length,
@@ -650,11 +651,12 @@ export default function RacingGame() {
       }
 
       // ドラフトUI
+      const draftLayout = selectDraftLayout(canvas.getBoundingClientRect().width);
       if (gamePhaseRef.current === 'draft' && draftSt.active) {
         const pi = draftSt.currentPlayer;
         const hand = decks[pi].hand;
         const animProgress = Math.min(1, (gameNow() - draftSt.animStart) / 800);
-        drawDraftUI(ctx, hand, draftSt.selectedIndex, draftSt.timer, 15, players[pi].name, draftSt.completedLap, draftSt.confirmed, animProgress);
+        drawDraftUI(ctx, hand, draftSt.selectedIndex, draftSt.timer, 15, players[pi].name, draftSt.completedLap, draftSt.confirmed, animProgress, draftLayout);
       }
 
       if (gamePhaseRef.current === 'result') {
@@ -662,8 +664,11 @@ export default function RacingGame() {
         drawFireworks(ctx, Date.now());
       }
 
+      // カードを縦に積む配置は画面を全部使うので、選んでいる間は HUD と通知を重ねない
+      const hudHidden = gamePhaseRef.current === 'draft' && draftLayout.direction === 'rows';
+
       // HUD
-      if (gamePhaseRef.current === 'race' || gamePhaseRef.current === 'draft' || demo) {
+      if (!hudHidden && (gamePhaseRef.current === 'race' || gamePhaseRef.current === 'draft' || demo)) {
         drawHUD(ctx, players, cur.name, maxLaps, raceStart, raceNow());
 
         if (lapAnn && gameNow() - lapAnnT < RACE_TIMING.LAP_ANNOUNCE) {
@@ -676,14 +681,14 @@ export default function RacingGame() {
       }
 
       // ハイライト通知バナー
-      if (gamePhaseRef.current === 'race' || gamePhaseRef.current === 'draft') {
+      if (!hudHidden && (gamePhaseRef.current === 'race' || gamePhaseRef.current === 'draft')) {
         hlNotifications.forEach((notif, index) => {
           drawHighlightBanner(ctx, notif, HIGHLIGHT_COLORS, index);
         });
       }
 
       // CPU カード選択通知バナー
-      if (cpuCardNotification) {
+      if (cpuCardNotification && !hudHidden) {
         if (!drawCpuNotification(ctx, cpuCardNotification, width, height)) {
           cpuCardNotification = null;
         }
