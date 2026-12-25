@@ -12,7 +12,7 @@
 import type { CellPos, StageMap } from '../domain/board/stage-map';
 import { fortressCell } from '../domain/board/stage-map';
 import type { CombatState, TickEvent } from '../domain/combat/combat-state';
-import { enemyPosition } from '../domain/combat/step-tick';
+import { enemyPosition } from '../domain/combat/enemy-position';
 import { getCardDefinition } from '../domain/cards/card-pool';
 
 /**

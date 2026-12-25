@@ -14,7 +14,7 @@
  */
 import type { CellPos, StageMap } from '../domain/board/stage-map';
 import type { ActiveEnemy } from '../domain/combat/combat-state';
-import { enemyPosition } from '../domain/combat/step-tick';
+import { enemyPosition } from '../domain/combat/enemy-position';
 
 /** 同一マーカーに束ねる距離のしきい値（セル） */
 const STACK_DISTANCE = 0.5;

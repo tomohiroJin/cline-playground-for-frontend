@@ -5,7 +5,7 @@
  * 守り手は砦以外のどこにでも置けるので、置けるセルに印を付けると盤面のほぼ全部に付き、
  * 何も区別しない。**置けないセルに印を付けて沈める**（ユーザー承認）。
  *
- * 魔力炉の配置待ち（placeCooldown）は domain の placeableCells が見ない（step-tick.ts の
+ * 魔力炉の配置待ち（placeCooldown）は domain の placeableCells が見ない（placement.ts の
  * canPlaceAt）。placeableCells は較正のシミュレーションも使うので、ここで扱う。
  */
 import type { CellPos, StageMap } from '../domain/board/stage-map';
