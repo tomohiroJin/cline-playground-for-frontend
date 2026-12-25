@@ -1,5 +1,5 @@
 /**
- * src/ の import を構文解析で集め、実在するファイルへ解決する
+ * src/ の import を構文解析で集め、実在するファイルへ解決する。保存を直接触る場所も集める
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -14,9 +14,17 @@ export interface ImportEdge {
   readonly isTypeOnly: boolean;
 }
 
+/** ブラウザの保存（localStorage など）を直接触っている場所 */
+export interface StorageAccess {
+  readonly from: string;
+  /** 触っている保存の名前 */
+  readonly to: string;
+}
+
 export interface ImportGraph {
   readonly files: readonly string[];
   readonly edges: readonly ImportEdge[];
+  readonly storageAccesses: readonly StorageAccess[];
 }
 
 interface ImportReference {
@@ -43,6 +51,9 @@ const UNSUPPORTED_SOURCE_PATTERN = /\.([cm]?js|jsx|[cm]ts)$/;
 
 /** 省略された拡張子の候補。並びは webpack の resolve.extensions に合わせる */
 const OMITTED_EXTENSIONS = ['.tsx', '.ts', '.d.ts'] as const;
+
+/** 直接触る場所を限る、ブラウザの保存 */
+const STORAGE_NAMES: readonly string[] = ['localStorage', 'sessionStorage'];
 
 export const isTestFile = (file: string): boolean =>
   TEST_FILE_PATTERNS.some((pattern) => pattern.test(file));
@@ -157,9 +168,34 @@ const readCall = (
   );
 };
 
-const readReferences = (srcDir: string, file: string): readonly ImportReference[] => {
-  const text = fs.readFileSync(path.join(srcDir, file), 'utf-8');
-  const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+/** 名前（localStorage・window.localStorage など）か、window['localStorage'] の形なら、その保存の名前を返す */
+const readStorageName = (node: ts.Node): string | undefined => {
+  const name = ts.isElementAccessExpression(node) ? node.argumentExpression : node;
+  const isName = ts.isIdentifier(name) || (name !== node && ts.isStringLiteralLike(name));
+  return isName && STORAGE_NAMES.includes(name.text) ? name.text : undefined;
+};
+
+const parseFile = (srcDir: string, file: string): ts.SourceFile =>
+  ts.createSourceFile(
+    file,
+    fs.readFileSync(path.join(srcDir, file), 'utf-8'),
+    ts.ScriptTarget.Latest
+  );
+
+const readStorageNames = (sourceFile: ts.SourceFile): readonly string[] => {
+  const names = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    const name = readStorageName(node);
+    if (name !== undefined) {
+      names.add(name);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return [...names];
+};
+
+const readReferences = (sourceFile: ts.SourceFile): readonly ImportReference[] => {
   const isRequireGlobal = !sourceFile.statements.some(definesRequire);
   const references: ImportReference[] = [];
   const visit = (node: ts.Node): void => {
@@ -222,12 +258,15 @@ export const collectImportGraph = (srcDir: string): ImportGraph => {
   const files = listFiles(srcDir).sort();
   const fileSet = new Set(files);
   const edges: ImportEdge[] = [];
+  const storageAccesses: StorageAccess[] = [];
   const problems = files
     .filter((file) => UNSUPPORTED_SOURCE_PATTERN.test(file))
     .map((file) => `${file}（.ts / .tsx 以外のコードは検査できません）`);
 
   for (const from of files.filter((file) => SOURCE_FILE_PATTERN.test(file))) {
-    for (const reference of readReferences(srcDir, from)) {
+    const sourceFile = parseFile(srcDir, from);
+    storageAccesses.push(...readStorageNames(sourceFile).map((to) => ({ from, to })));
+    for (const reference of readReferences(sourceFile)) {
       const result = toEdge(fileSet, from, reference);
       if (typeof result === 'string') {
         problems.push(result);
@@ -240,5 +279,5 @@ export const collectImportGraph = (srcDir: string): ImportGraph => {
   if (problems.length > 0) {
     throw new Error(`src の import を検査できません:\n${problems.join('\n')}`);
   }
-  return { files, edges };
+  return { files, edges, storageAccesses };
 };

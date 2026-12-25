@@ -605,6 +605,68 @@ describe('構造の検査', () => {
     });
   });
 
+  describe('storage-boundary', () => {
+    const FROM = 'features/a/presentation/x.tsx';
+
+    it.each([
+      ["localStorage.getItem('k');", 'localStorage'],
+      ["window.localStorage.getItem('k');", 'localStorage'],
+      ["globalThis?.localStorage.getItem('k');", 'localStorage'],
+      ["window['localStorage'].getItem('k');", 'localStorage'],
+      ['const { localStorage: s } = window;', 'localStorage'],
+      ['const s = localStorage;', 'localStorage'],
+      ["sessionStorage.setItem('k', '1');", 'sessionStorage'],
+    ])('保存の置き場所の外で直接触ると違反: %s', (source, to) => {
+      expect(dependencyViolationsOf({ [FROM]: source })).toEqual([
+        { rule: 'storage-boundary', from: FROM, to },
+      ]);
+    });
+
+    it.each([
+      'components/x.tsx',
+      'infrastructure/x.ts',
+      'shared/utils/x.ts',
+      'shared/storage-x/x.ts',
+      'features/a/x.ts',
+      'features/a/domain/x.ts',
+      'features/a/application/x.ts',
+      'features/a/infrastructure-x/x.ts',
+      'features/a/presentation/infrastructure/x.ts',
+    ])('%s で触ると違反', (from) => {
+      expect(dependencyViolationsOf({ [from]: 'localStorage.clear();' })).toEqual([
+        { rule: 'storage-boundary', from, to: 'localStorage' },
+      ]);
+    });
+
+    it.each([
+      'shared/storage/x.ts',
+      'features/a/infrastructure/x.ts',
+      'features/a/infrastructure/storage/x.ts',
+      'features/a/presentation/x.test.tsx',
+      'features/a/test-helpers/x.ts',
+    ])('%s で触るのは許す', (from) => {
+      expect(dependencyViolationsOf({ [from]: 'localStorage.clear();' })).toEqual([]);
+    });
+
+    it.each([
+      '// localStorage に保存する',
+      '/** localStorage のキー */\nexport const KEY = 1;',
+      "export const text = 'localStorage';",
+      'export const A = () => <p>localStorageに保存します localStorage</p>;',
+    ])('コメントと文章の中の名前は違反にしない: %s', (source) => {
+      expect(dependencyViolationsOf({ [FROM]: source })).toEqual([]);
+    });
+
+    it('同じファイルで何度触っても、保存の種類ごとに1件にまとめる', () => {
+      const source = 'localStorage.clear(); localStorage.clear(); sessionStorage.clear();';
+
+      expect(dependencyViolationsOf({ [FROM]: source })).toEqual([
+        { rule: 'storage-boundary', from: FROM, to: 'localStorage' },
+        { rule: 'storage-boundary', from: FROM, to: 'sessionStorage' },
+      ]);
+    });
+  });
+
   describe('unreachable', () => {
     it('どこからも参照されない本体ファイルだけを、to なしで報告する', () => {
       expect(
@@ -633,6 +695,7 @@ describe('構造の検査', () => {
             { from: 'index.tsx', to: 'test-helpers.ts', ...flags },
             { from: 'test-helpers.ts', to: 'a.ts', ...flags },
           ],
+          storageAccesses: [],
         })
       ).toEqual([{ rule: 'unreachable', from: 'a.ts' }]);
     });
@@ -822,12 +885,16 @@ describe('構造の検査', () => {
     it('結果はグラフの並び順に左右されない', () => {
       writeTree({
         'index.tsx': '',
-        'features/a/x.ts': "import '../b/x'; import '../../utils/y';",
+        'features/a/x.ts': "import '../b/x'; import '../../utils/y'; localStorage.clear();",
         'features/b/x.ts': "import '../a/x';",
         'utils/y.ts': '',
       });
       const graph = collectImportGraph(srcDir);
-      const reversed = { files: [...graph.files].reverse(), edges: [...graph.edges].reverse() };
+      const reversed = {
+        files: [...graph.files].reverse(),
+        edges: [...graph.edges].reverse(),
+        storageAccesses: [...graph.storageAccesses].reverse(),
+      };
 
       expect(findViolations(reversed)).toEqual(findViolations(graph));
     });
