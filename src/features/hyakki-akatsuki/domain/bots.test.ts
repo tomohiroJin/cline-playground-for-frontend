@@ -1,5 +1,5 @@
-import { CAREFUL_BOT, GREEDY_BOT, LOOKAHEAD_BOT, runBot } from './bots';
-import { createBoarHour } from './boar-hour';
+import { CAREFUL_BOT, GREEDY_BOT, LOOKAHEAD_BOT, runBot, runBotNight } from './bots';
+import { createBoarHour } from './hour-board';
 import { NO_CHARMS, createInitialState } from './turn';
 import { FIXED_BOAR_HOUR, playActions } from '../test-helpers';
 
@@ -84,6 +84,35 @@ describe('bots（採用条件を確かめるためのボット）', () => {
 
       expect(score).toBeGreaterThanOrEqual(50);
       expect(score).toBeLessThanOrEqual(410);
+    });
+  });
+
+  describe('runBotNight（刻を通して打たせる）', () => {
+    it('生き延びた刻の得点・見覚えた種・御札を、次の刻へ持ち越す', () => {
+      const runs = runBotNight([FIXED_BOAR_HOUR, FIXED_BOAR_HOUR], LOOKAHEAD_BOT);
+      const [first, second] = runs.map((run) => run.final);
+
+      expect(runs).toHaveLength(2);
+      expect(first.status).toBe('survived');
+      expect(second.step).toBeGreaterThan(0);
+      expect(second.score).toBeGreaterThanOrEqual(first.score);
+      expect(second.memorized.slice(0, first.memorized.length)).toEqual(first.memorized);
+    });
+
+    it('見つかった刻で止まり、あとの刻は打たない', () => {
+      const runs = runBotNight([FIXED_BOAR_HOUR, FIXED_BOAR_HOUR], GREEDY_BOT, NO_CHARMS);
+
+      expect(runs).toHaveLength(1);
+      expect(runs[0].final.status).toBe('caught');
+    });
+
+    it('2つ目の刻では、前の刻で見覚えた種は新しい種に数えない', () => {
+      const [first, second] = runBotNight([FIXED_BOAR_HOUR, FIXED_BOAR_HOUR], LOOKAHEAD_BOT);
+      const firstGain = first.final.score;
+      const secondGain = second.final.score - first.final.score;
+
+      expect(first.final.memorized.length).toBeGreaterThan(0);
+      expect(secondGain).toBeLessThan(firstGain);
     });
   });
 });

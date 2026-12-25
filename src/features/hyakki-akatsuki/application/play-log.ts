@@ -3,7 +3,7 @@
  * 手番ごとの「安全な手の数」「見覚えできる手の数」を残し、
  * 「見覚えできる手と安全な手が分かれていた」手番の割合を出す。
  */
-import type { HourBoard } from '../domain/boar-hour';
+import type { HourBoard } from '../domain/hour-board';
 import { countChoices } from '../domain/choices';
 import type { Direction } from '../domain/position';
 import type { GameState, GameStatus, PlayerAction } from '../domain/turn';

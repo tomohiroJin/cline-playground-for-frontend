@@ -1,11 +1,13 @@
 import { MAX_PLAY_LOGS, recordTurn, summarizePlayLogs, upsertPlayLog } from './play-log';
 import type { PlayLog, TurnLog } from './play-log';
-import type { HourBoard } from '../domain/boar-hour';
+import type { HourBoard } from '../domain/hour-board';
 import { createInitialState, resolveTurn } from '../domain/turn';
 import type { GameState } from '../domain/turn';
+import { BOARD_BASE } from '../test-helpers';
 
 // 狐（斜め4マスが危険）が3行目を右から左へ歩く
 const foxBoard: HourBoard = {
+  ...BOARD_BASE,
   turnLimit: 5,
   playerStart: { x: 5, y: 5 },
   terrainAt: () => 'ground',

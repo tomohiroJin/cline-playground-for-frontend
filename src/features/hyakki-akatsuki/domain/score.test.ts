@@ -1,8 +1,8 @@
 import { SCORE, scoreSightings } from './score';
 
 describe('score（得点）', () => {
-  it('点数は、新しい種 100、見覚え済み 10、連続 10、刻を生き延びる 50 である', () => {
-    expect(SCORE).toEqual({ newSpecies: 100, knownSpecies: 10, streakUnit: 10, hourSurvived: 50 });
+  it('点数は、新しい種 100、見覚え済み 10、連続 10、刻を生き延びる 50、夜明けまで生き延びる 200 である', () => {
+    expect(SCORE).toEqual({ newSpecies: 100, knownSpecies: 10, streakUnit: 10, hourSurvived: 50, dawn: 200 });
   });
 
   describe('scoreSightings', () => {

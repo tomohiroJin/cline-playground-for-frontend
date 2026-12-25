@@ -6,7 +6,7 @@ import styled from 'styled-components';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
 import { toPlayLog } from '../../application/session';
-import type { HourBoard } from '../../domain/boar-hour';
+import type { HourBoard } from '../../domain/hour-board';
 import { countChoices } from '../../domain/choices';
 import type { GameState } from '../../domain/turn';
 import { COLORS } from '../colors';

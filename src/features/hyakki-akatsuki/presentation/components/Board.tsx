@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import styled, { css } from 'styled-components';
-import type { HourBoard, ProcessionMember, Terrain } from '../../domain/boar-hour';
+import type { HourBoard, ProcessionMember, Terrain } from '../../domain/hour-board';
 import { dangerCellsAt, memberDangerCellsAt, memberPositionAt } from '../../domain/danger';
 import { BOARD_SIZE, isSamePosition, movePosition, toPositionKey } from '../../domain/position';
 import type { Direction, Position } from '../../domain/position';

@@ -1,8 +1,10 @@
 import { advanceSession, startSession, toPlayLog } from './session';
-import type { HourBoard } from '../domain/boar-hour';
+import type { HourBoard } from '../domain/hour-board';
+import { BOARD_BASE } from '../test-helpers';
 
 // 狐（斜め4マスが危険）が3行目を右から左へ歩く
 const foxBoard: HourBoard = {
+  ...BOARD_BASE,
   turnLimit: 5,
   playerStart: { x: 5, y: 5 },
   terrainAt: () => 'ground',

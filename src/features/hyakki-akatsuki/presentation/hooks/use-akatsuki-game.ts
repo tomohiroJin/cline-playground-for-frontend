@@ -7,7 +7,7 @@ import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
 import { advanceSession, startSession, toPlayLog } from '../../application/session';
 import type { Session } from '../../application/session';
-import type { HourBoard } from '../../domain/boar-hour';
+import type { HourBoard } from '../../domain/hour-board';
 import type { Direction } from '../../domain/position';
 import type { PlayerAction } from '../../domain/turn';
 

@@ -1,7 +1,7 @@
 /**
  * 1回のプレイ。ゲームの状態と、判定用の手番の記録をいっしょに進める。
  */
-import type { HourBoard } from '../domain/boar-hour';
+import type { HourBoard } from '../domain/hour-board';
 import { createInitialState, resolveTurn } from '../domain/turn';
 import type { GameState, PlayerAction } from '../domain/turn';
 import { recordTurn } from './play-log';

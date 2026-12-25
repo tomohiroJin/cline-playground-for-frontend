@@ -2,25 +2,25 @@
  * 生還できる手順と最善点の探索（.docs/hyakki-20261225-01/design.md「生成と可解性の判定」）。
  * 1手の解決（turn.ts）と同じ決まりを、事前計算した表（stepTableAt）の上でたどる。
  *  - findSurvivalRoute: 御札を使わずに生還できる手順（採用条件1）
- *  - solveBestScore: 最善点。御札を使う手（守りの身代わり、歌いながらの手）も含めて探す
+ *  - solveNight / solveBestScore: 最善点。御札を使う手（守りの身代わり、歌いながらの手）も含めて探す
  *
  * 気づいている妖怪は、ふつうは「手数とマス」から決まる（その時点で隣にいる妖怪）ので、状態に含めない。
  * 守りが身代わりになった直後だけは誰にも気づかれていないので、その印（quiet）を状態に持つ。
+ * 送り狼は「直前の手が待機だったか」だけで決まる（位置はプレイヤーの2手前なので、隣にいるのは片方だけが待機のとき）。
  */
-import { isWalkable } from './boar-hour';
-import type { HourBoard } from './boar-hour';
+import { isWalkable } from './hour-board';
+import type { HourBoard } from './hour-board';
 import { ALL_ACTIONS } from './choices';
-import { stepTableAt, toCellIndex } from './danger';
+import { placementsAt, stepTableAt, toCellIndex, toSpeciesMask } from './danger';
 import { BOARD_SIZE, movePosition } from './position';
 import type { Position } from './position';
-import { CHARM_RULES } from './rules';
-import { SCORE } from './score';
+import { CHARM_RULES, OKAMI_LAG, SCORE } from './rules';
 import { NO_CHARMS, STARTING_CHARMS } from './turn';
 import type { PlayerAction } from './turn';
+import { YOKAI_IDS, yokaiIndexOf } from './yokai';
 
 const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
 const NO_CELL = -1;
-const UNREACHABLE = -1;
 
 const toPosition = (cellIndex: number): Position => ({ x: cellIndex % BOARD_SIZE, y: Math.floor(cellIndex / BOARD_SIZE) });
 
@@ -36,44 +36,60 @@ const buildMoveTable = (board: HourBoard): ReadonlyArray<ReadonlyArray<number>> 
     })
   );
 
-// from のマスで手を終えたあと、次の手（step 手目）で to のマスに入ると見つかるか
-const isCaughtAt = (board: HourBoard, step: number, from: number, to: number): boolean => {
+// from のマスで手を終えたあと、次の手（step 手目）で to のマスに入ると、妖怪に見つかるか（送り狼は別に見る）
+const isSeenAt = (board: HourBoard, step: number, from: number, to: number, isQuiet: boolean): boolean => {
   const table = stepTableAt(board, step);
-  const alertedMask = stepTableAt(board, step - 1).adjacentMask[from];
+  // 0手目と、守りが身代わりになった直後は、誰にも気づかれていない
+  const alertedMask = isQuiet || step === 1 ? 0 : stepTableAt(board, step - 1).adjacentMask[from];
   return table.baseDanger[to] === 1 || (table.adjacentMask[to] & alertedMask) !== 0;
 };
 
-// 0手目は、まだ誰にも気づかれていない
-const isCaughtOnTurn = (board: HourBoard, step: number, from: number, to: number): boolean =>
-  step === 1 ? stepTableAt(board, 1).baseDanger[to] === 1 : isCaughtAt(board, step, from, to);
+const hasOkami = (board: HourBoard): boolean => board.tsuji?.kind === 'okami';
+
+const WAIT_INDEX = ALL_ACTIONS.findIndex((action) => action.kind === 'wait');
+
+// step 手が済んだ状態から待機すると、送り狼に襲われるか（狼が盤面にいて、直前の手も待機だった）
+const isOkamiAttack = (board: HourBoard, step: number, hasWaited: boolean, actionIndex: number): boolean =>
+  hasOkami(board) && actionIndex === WAIT_INDEX && hasWaited && step >= OKAMI_LAG;
+
+// 送り狼がいる刻だけ、直前の手が待機だったかを覚えておく
+const waitedAfter = (board: HourBoard, actionIndex: number): number => (hasOkami(board) && actionIndex === WAIT_INDEX ? 1 : 0);
+
+type Arrival = { readonly from: number; readonly action: number };
 
 /**
  * 御札を使わずに最後まで生き延びる手順を、幅優先探索で1つ探す。無ければ undefined。
  */
 export const findSurvivalRoute = (board: HourBoard): ReadonlyArray<PlayerAction> | undefined => {
   const moves = buildMoveTable(board);
-  const start = toCellIndex(board.playerStart);
-  // layers[step][cell] = その手数でそのマスに生きて立てるなら、そこへ来た手（ALL_ACTIONS の番号）と元のマス
-  const layers: Array<Map<number, { readonly from: number; readonly action: number }>> = [new Map([[start, { from: NO_CELL, action: -1 }]])];
+  // 状態の番号 = マス × 2 + 直前の手が待機だったか
+  const start = toCellIndex(board.playerStart) * 2;
+  // layers[step][状態] = その手数でその状態に生きて立てるなら、そこへ来た手（ALL_ACTIONS の番号）と元の状態
+  const layers: Array<Map<number, Arrival>> = [new Map([[start, { from: NO_CELL, action: -1 }]])];
   for (let step = 1; step <= board.turnLimit; step += 1) {
-    const layer = new Map<number, { readonly from: number; readonly action: number }>();
+    const layer = new Map<number, Arrival>();
     layers[step - 1].forEach((_, from) => {
-      moves[from].forEach((to, action) => {
-        if (to !== NO_CELL && !layer.has(to) && !isCaughtOnTurn(board, step, from, to)) layer.set(to, { from, action });
+      const fromCell = from >> 1;
+      const hasWaited = (from & 1) === 1;
+      moves[fromCell].forEach((to, action) => {
+        const key = to * 2 + waitedAfter(board, action);
+        if (to === NO_CELL || layer.has(key)) return;
+        if (isOkamiAttack(board, step - 1, hasWaited, action) || isSeenAt(board, step, fromCell, to, false)) return;
+        layer.set(key, { from, action });
       });
     });
     if (layer.size === 0) return undefined;
     layers.push(layer);
   }
 
-  // 最後の層のどれか1マスから、来た道を逆にたどる
+  // 最後の層のどれか1つから、来た道を逆にたどる
   const route: PlayerAction[] = [];
-  let cell: number = layers[board.turnLimit].keys().next().value ?? NO_CELL;
+  let key: number = layers[board.turnLimit].keys().next().value ?? NO_CELL;
   for (let step = board.turnLimit; step >= 1; step -= 1) {
-    const arrival = layers[step].get(cell);
+    const arrival = layers[step].get(key);
     if (arrival === undefined) return undefined;
     route.unshift(ALL_ACTIONS[arrival.action]);
-    cell = arrival.from;
+    key = arrival.from;
   }
   return route;
 };
@@ -88,8 +104,6 @@ const scoreSightedMask = (sighted: number, memorized: number, streak: number): n
       countBits(sighted & memorized) * SCORE.knownSpecies +
       (streak >= 2 ? SCORE.streakUnit * streak : 0);
 
-const songsEarnedBy = (speciesCount: number): number => Math.floor(speciesCount / CHARM_RULES.speciesPerSong);
-
 export type BestScore = {
   readonly score: number;
   readonly route: ReadonlyArray<PlayerAction>;
@@ -97,136 +111,192 @@ export type BestScore = {
   readonly explored: number;
 };
 
-// 探索の状態。quiet は「直前の手で襟の守りが身代わりになり、誰にも気づかれていない」
-type SearchState = {
-  readonly step: number;
-  readonly cell: number;
-  readonly memorized: number;
-  readonly streak: number;
-  readonly collar: number;
-  readonly song: number;
-  readonly quiet: boolean;
-};
-
-type SearchMove = {
-  readonly action: PlayerAction;
-  readonly gain: number;
-  readonly next: SearchState;
-};
-
-type SearchValue = {
-  /** ここから先で取れる最高点。生還できなければ UNREACHABLE */
-  readonly value: number;
-  readonly move: SearchMove | undefined;
+export type NightBestScore = {
+  readonly score: number;
+  /** 刻ごとの手順 */
+  readonly routes: ReadonlyArray<ReadonlyArray<PlayerAction>>;
+  readonly explored: number;
 };
 
 const SONG_ACTIONS: ReadonlyArray<PlayerAction> = ALL_ACTIONS.map((action) => ({ ...action, song: true }));
 
+const OKAMI_BIT = 1 << yokaiIndexOf('okami');
+const SPECIES_MASK_COUNT = 1 << YOKAI_IDS.length;
+const CHARM_COUNT = CHARM_RULES.maxTotal + 1;
+const SONG_CYCLE = CHARM_RULES.speciesPerSong;
+/** 刻の変わり目を表す、手ではない印 */
+const HOUR_CHANGE = -1;
+
 /** with-charms: 襟の守り1枚から始め、もらった歌も使う。without-charms: 守りを持たず、歌も使わない */
 export type CharmMode = 'with-charms' | 'without-charms';
 
+// 盤面に出る妖怪（名簿の順のビット）
+const speciesOnBoard = (board: HourBoard): number =>
+  toSpeciesMask([...board.members.map((member) => member.yokai), ...(board.tsuji ? [board.tsuji.kind] : [])]);
+
 /**
- * 最善点（生き延びたときの最高得点）と、その手順を1つ返す。生還できなければ undefined。
- * 届く状態だけを、先の手番から覚えながらたどる（メモ化した深さ優先探索）。
+ * step 手が済んだあとに、まだ見覚える機会のある妖怪（この刻の残りの手番と、あとの刻に出る妖怪）。
+ * もう出会わない妖怪は、見覚えたかどうかを区別しなくてよい（歌のための数だけ覚えておく）。
  */
-export const solveBestScore = (board: HourBoard, mode: CharmMode = 'with-charms'): BestScore | undefined => {
+const buildRelevantMasks = (boards: ReadonlyArray<HourBoard>): ReadonlyArray<ReadonlyArray<number>> => {
+  const laterHours = boards.map((_, hour) => boards.slice(hour + 1).reduce((mask, board) => mask | speciesOnBoard(board), 0));
+  return boards.map((board, hour) => {
+    const okami = hasOkami(board) ? OKAMI_BIT : 0;
+    const masks: number[] = Array.from({ length: board.turnLimit + 1 }, () => laterHours[hour]);
+    for (let step = board.turnLimit - 1; step >= 0; step -= 1) {
+      masks[step] = masks[step + 1] | okami | toSpeciesMask(placementsAt(board, step + 1).map(({ yokai }) => yokai));
+    }
+    return masks;
+  });
+};
+
+/**
+ * 刻を順に通したときの最善点（夜明けまで生き延びたときの最高得点）と、その手順を1つ返す。生還できなければ undefined。
+ * 見覚えた種と御札は、次の刻へ持ち越す。
+ *
+ * 手番ごとに、届く状態を前から順に広げる。状態は
+ *   マス・見覚えた種（まだ出会う妖怪のぶんだけ）・見覚えた数を3で割った余り・襟の守り・歌・
+ *   quiet（直前の手で守りが身代わりになり、誰にも気づかれていない）・waited（直前の手が待機。送り狼のいる刻だけ）
+ * で、同じ状態どうしは「得点」と「連続の回数」の両方で劣るものを捨てる（どちらも多いほうが、先で損をしない）。
+ */
+export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = 'with-charms'): NightBestScore | undefined => {
   const canUseCharms = mode === 'with-charms';
   const charms = canUseCharms ? STARTING_CHARMS : NO_CHARMS;
-  const moves = buildMoveTable(board);
-  const limit = board.turnLimit;
-  const maskCount = 1 << board.members.length;
-  const streakCount = limit + 1;
-  const charmCount = CHARM_RULES.maxTotal + 1;
+  const relevantMasks = buildRelevantMasks(boards);
 
-  const keyOf = (state: SearchState): number =>
-    (((((state.step * CELL_COUNT + state.cell) * maskCount + state.memorized) * streakCount + state.streak) * charmCount +
-      state.collar) *
-      charmCount +
-      state.song) *
-      2 +
-    (state.quiet ? 1 : 0);
+  // 調べた状態（節）。親をたどると手順になる
+  const nodeScore: number[] = [];
+  const nodeStreak: number[] = [];
+  const nodeParent: number[] = [];
+  const nodeAction: number[] = [];
 
-  // state から、actionIndex 番目の手（isSinging なら歌いながら）を打った結果。打てない・見つかって終わる手は undefined
-  const moveFrom = (state: SearchState, actionIndex: number, isSinging: boolean): SearchMove | undefined => {
-    const to = moves[state.cell][actionIndex];
-    if (to === NO_CELL || (isSinging && state.song === 0)) return undefined;
-    const step = state.step + 1;
-    const table = stepTableAt(board, step);
-    const alertedMask = state.quiet || state.step === 0 ? 0 : stepTableAt(board, state.step).adjacentMask[state.cell];
-    const isFound = !isSinging && (table.baseDanger[to] === 1 || (table.adjacentMask[to] & alertedMask) !== 0);
-    const action = (isSinging ? SONG_ACTIONS : ALL_ACTIONS)[actionIndex];
-    const song = isSinging ? state.song - 1 : state.song;
+  const packKey = (cell: number, mask: number, count: number, collar: number, song: number, quiet: number, waited: number): number =>
+    (((((cell * SPECIES_MASK_COUNT + mask) * SONG_CYCLE + count) * CHARM_COUNT + collar) * CHARM_COUNT + song) * 2 + quiet) * 2 + waited;
 
-    if (isFound) {
-      return state.collar === 0
-        ? undefined
-        : {
-            action,
-            gain: 0,
-            next: { step, cell: to, memorized: state.memorized, streak: 0, collar: state.collar - 1, song, quiet: true },
-          };
+  // 同じ状態の節のうち、得点と連続の回数の両方で劣るものは持たない
+  const insert = (layer: Map<number, number[]>, key: number, score: number, streak: number, parent: number, action: number): void => {
+    const bucket = layer.get(key);
+    if (bucket !== undefined && bucket.some((node) => nodeScore[node] >= score && nodeStreak[node] >= streak)) return;
+    const node = nodeScore.length;
+    nodeScore.push(score);
+    nodeStreak.push(streak);
+    nodeParent.push(parent);
+    nodeAction.push(action);
+    layer.set(key, [...(bucket ?? []).filter((other) => nodeScore[other] > score || nodeStreak[other] > streak), node]);
+  };
+
+  let layer = new Map<number, number[]>();
+  insert(layer, packKey(toCellIndex(boards[0].playerStart), 0, 0, charms.collar, charms.song, 0, 0), 0, 0, HOUR_CHANGE, HOUR_CHANGE);
+
+  for (let hour = 0; hour < boards.length; hour += 1) {
+    const board = boards[hour];
+    const moves = buildMoveTable(board);
+    const tables = Array.from({ length: board.turnLimit + 1 }, (_, step) => stepTableAt(board, step));
+    const withOkami = hasOkami(board);
+
+    for (let step = 1; step <= board.turnLimit; step += 1) {
+      const next = new Map<number, number[]>();
+      const { baseDanger, adjacentMask } = tables[step];
+      const previousAdjacent = tables[step - 1].adjacentMask;
+      const relevant = relevantMasks[hour][step];
+      const bonus = step === board.turnLimit ? board.surviveBonus : 0;
+
+      layer.forEach((bucket, key) => {
+        // packKey の逆
+        const waited = key % 2;
+        const quiet = Math.floor(key / 2) % 2;
+        const song = Math.floor(key / 4) % CHARM_COUNT;
+        const collar = Math.floor(key / (4 * CHARM_COUNT)) % CHARM_COUNT;
+        const count = Math.floor(key / (4 * CHARM_COUNT * CHARM_COUNT)) % SONG_CYCLE;
+        const rest = Math.floor(key / (4 * CHARM_COUNT * CHARM_COUNT * SONG_CYCLE));
+        const mask = rest % SPECIES_MASK_COUNT;
+        const cell = Math.floor(rest / SPECIES_MASK_COUNT);
+        // 0手目と、守りが身代わりになった直後は、誰にも気づかれていない
+        const alertedMask = quiet === 1 || step === 1 ? 0 : previousAdjacent[cell];
+
+        for (let actionIndex = 0; actionIndex < ALL_ACTIONS.length; actionIndex += 1) {
+          const to = moves[cell][actionIndex];
+          if (to === NO_CELL) continue;
+          const isWait = actionIndex === WAIT_INDEX;
+          const nextWaited = withOkami && isWait ? 1 : 0;
+          const isSeen =
+            (withOkami && isWait && waited === 1 && step - 1 >= OKAMI_LAG) ||
+            baseDanger[to] === 1 ||
+            (adjacentMask[to] & alertedMask) !== 0;
+          // 送り狼は、この手と直前の手のどちらか一方だけが待機のとき、隣にいる。見覚えるのは最初の1度だけ
+          const okami = withOkami && step >= OKAMI_LAG && nextWaited !== waited && (mask & OKAMI_BIT) === 0 ? OKAMI_BIT : 0;
+          const sighted = adjacentMask[to] | okami;
+          const fresh = countBits(sighted & ~mask);
+          const nextMask = (mask | sighted) & relevant;
+          const nextCount = (count + fresh) % SONG_CYCLE;
+          const earned = Math.floor((count + fresh) / SONG_CYCLE);
+
+          for (let singing = 0; singing <= (canUseCharms && song > 0 ? 1 : 0); singing += 1) {
+            const songLeft = song - singing;
+            const action = actionIndex + singing * ALL_ACTIONS.length;
+            if (isSeen && singing === 0) {
+              // 見つかる手: 襟の守りが身代わりになれば続く（見覚えはない）
+              if (collar === 0) continue;
+              const foundKey = packKey(to, mask & relevant, count, collar - 1, songLeft, 1, nextWaited);
+              bucket.forEach((node) => insert(next, foundKey, nodeScore[node] + bonus, 0, node, action));
+              continue;
+            }
+            const nextSong = Math.min(songLeft + earned, Math.max(CHARM_RULES.maxTotal - collar, songLeft));
+            const safeKey = packKey(to, nextMask, nextCount, collar, nextSong, 0, nextWaited);
+            bucket.forEach((node) => {
+              const streak = sighted === 0 ? 0 : nodeStreak[node] + 1;
+              insert(next, safeKey, nodeScore[node] + scoreSightedMask(sighted, mask, streak) + bonus, streak, node, action);
+            });
+          }
+        }
+      });
+      if (next.size === 0) return undefined;
+      layer = next;
     }
-    const sighted = table.adjacentMask[to];
-    const streak = sighted === 0 ? 0 : state.streak + 1;
-    const memorized = state.memorized | sighted;
-    const earned = songsEarnedBy(countBits(memorized)) - songsEarnedBy(countBits(state.memorized));
-    return {
-      action,
-      gain: scoreSightedMask(sighted, state.memorized, streak),
-      next: {
-        step,
-        cell: to,
-        memorized,
-        streak,
-        collar: state.collar,
-        song: Math.min(song + earned, Math.max(CHARM_RULES.maxTotal - state.collar, song)),
-        quiet: false,
-      },
-    };
-  };
 
-  const memo = new Map<number, SearchValue>();
-  const solve = (state: SearchState): SearchValue => {
-    if (state.step === limit) return { value: SCORE.hourSurvived, move: undefined };
-    const key = keyOf(state);
-    const known = memo.get(key);
-    if (known !== undefined) return known;
-
-    let best: SearchValue = { value: UNREACHABLE, move: undefined };
-    for (const isSinging of canUseCharms ? [false, true] : [false]) {
-      for (let actionIndex = 0; actionIndex < ALL_ACTIONS.length; actionIndex += 1) {
-        const move = moveFrom(state, actionIndex, isSinging);
-        if (move === undefined) continue;
-        const rest = solve(move.next).value;
-        if (rest !== UNREACHABLE && move.gain + rest > best.value) best = { value: move.gain + rest, move };
-      }
+    // 次の刻へ: 開始位置に立ち、連続は切れる。見覚えた種と御札は持ち越す
+    if (hour + 1 < boards.length) {
+      const entry = new Map<number, number[]>();
+      const start = toCellIndex(boards[hour + 1].playerStart);
+      const relevant = relevantMasks[hour + 1][0];
+      layer.forEach((bucket, key) => {
+        const song = Math.floor(key / 4) % CHARM_COUNT;
+        const collar = Math.floor(key / (4 * CHARM_COUNT)) % CHARM_COUNT;
+        const count = Math.floor(key / (4 * CHARM_COUNT * CHARM_COUNT)) % SONG_CYCLE;
+        const mask = Math.floor(key / (4 * CHARM_COUNT * CHARM_COUNT * SONG_CYCLE)) % SPECIES_MASK_COUNT;
+        const entryKey = packKey(start, mask & relevant, count, collar, song, 0, 0);
+        bucket.forEach((node) => insert(entry, entryKey, nodeScore[node], 0, node, HOUR_CHANGE));
+      });
+      layer = entry;
     }
-    memo.set(key, best);
-    return best;
-  };
-
-  const start: SearchState = {
-    step: 0,
-    cell: toCellIndex(board.playerStart),
-    memorized: 0,
-    streak: 0,
-    collar: charms.collar,
-    song: charms.song,
-    quiet: false,
-  };
-  const score = solve(start).value;
-  if (score === UNREACHABLE) return undefined;
-
-  // 覚えておいた「いちばん良い手」を、先頭から順にたどる
-  const route: PlayerAction[] = [];
-  let state = start;
-  while (state.step < limit) {
-    const { move } = solve(state);
-    if (move === undefined) return undefined;
-    route.push(move.action);
-    state = move.next;
   }
-  return { score, route, explored: memo.size };
+
+  // いちばん得点の高い節（同点なら先に見つけたもの）から、親をたどって手順にする
+  let best = HOUR_CHANGE;
+  layer.forEach((bucket) => {
+    bucket.forEach((node) => {
+      if (best === HOUR_CHANGE || nodeScore[node] > nodeScore[best]) best = node;
+    });
+  });
+  const routes: PlayerAction[][] = boards.map(() => []);
+  let hour = boards.length - 1;
+  for (let node = best; nodeParent[node] !== HOUR_CHANGE; node = nodeParent[node]) {
+    const action = nodeAction[node];
+    if (action === HOUR_CHANGE) {
+      hour -= 1;
+    } else {
+      routes[hour].unshift(action < ALL_ACTIONS.length ? ALL_ACTIONS[action] : SONG_ACTIONS[action - ALL_ACTIONS.length]);
+    }
+  }
+  return { score: nodeScore[best], routes, explored: nodeScore.length };
+};
+
+/**
+ * 1つの刻だけを、最初の状態（見覚えた種なし）から遊んだときの最善点と、その手順を1つ返す。生還できなければ undefined。
+ */
+export const solveBestScore = (board: HourBoard, mode: CharmMode = 'with-charms'): BestScore | undefined => {
+  const night = solveNight([board], mode);
+  return night === undefined ? undefined : { score: night.score, route: night.routes[0], explored: night.explored };
 };
 
 /**
