@@ -6,6 +6,7 @@
  * 襟の守りが身代わりになった手では、盤面の明かりが1度だけ、ふっと消えて戻る。
  * 行列の妖怪は角丸の枠、辻の妖怪は四角い枠（data-kind）。
  * 通行に関わる目印（川・橋・松）と、朝日の差す列（data-sunlit）も示す。
+ * 見た目だけの目印: 大路と小路は地の濃淡（data-road）、子の刻の格子戸は盤面の外枠の飾り（data-lattice）。
  */
 import React from 'react';
 import styled, { css, keyframes } from 'styled-components';
@@ -19,6 +20,8 @@ import { yokaiKindOf } from '../../domain/yokai';
 import type { YokaiId, YokaiKind } from '../../domain/yokai';
 import { COLORS } from '../colors';
 import { useSwipe } from '../hooks/use-swipe';
+import { ROAD_NAMES, hasLattice, hasRoads, roadKindAt } from '../landmarks';
+import type { RoadKind } from '../landmarks';
 import type { YokaiFocus } from '../hooks/use-yokai-focus';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 
@@ -49,10 +52,31 @@ const fireOut = keyframes`
   100% { filter: brightness(1); }
 `;
 
+/** 格子戸の飾りが、盤面の外へはみ出す幅（px）。画面の左右の余白（16px）に収まる */
+export const LATTICE_WIDTH_PX = 6;
+
 /** 火が消えて戻るまでの長さ（ミリ秒） */
 export const FIRE_OUT_MS = 900;
 
-const Grid = styled.div<{ $guarded: boolean }>`
+// 子の刻の、家々の格子戸。盤面の外枠にだけ出す（マスの中には描かない）
+const latticeFrame = css`
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -${LATTICE_WIDTH_PX + 2}px;
+    z-index: -1;
+    background-image:
+      repeating-linear-gradient(90deg, ${COLORS.sumi} 0 2px, transparent 2px 7px),
+      repeating-linear-gradient(0deg, ${COLORS.sumi} 0 2px, transparent 2px 7px);
+    pointer-events: none;
+  }
+`;
+
+const Grid = styled.div<{ $guarded: boolean; $lattice: boolean }>`
+  position: relative;
+  /* 外枠の飾りを、盤面の地の下・画面の地の上に重ねるため */
+  isolation: isolate;
+  ${({ $lattice }) => $lattice && latticeFrame}
   display: grid;
   grid-template-columns: repeat(${BOARD_SIZE}, 1fr);
   grid-template-rows: repeat(${BOARD_SIZE}, 1fr);
@@ -75,8 +99,10 @@ const Grid = styled.div<{ $guarded: boolean }>`
   }
 `;
 
+// 危険と朝日の模様は、地の目印（道の濃淡）より優先する。地の模様の刻みを引き継がない
 const dangerPattern = css`
   background-image: repeating-linear-gradient(45deg, ${COLORS.shu} 0 3px, transparent 3px 10px);
+  background-size: auto;
 `;
 
 const wallPattern = css`
@@ -90,6 +116,23 @@ const riverPattern = css`
 
 const sunlitPattern = css`
   background-image: repeating-linear-gradient(90deg, ${COLORS.oudo} 0 1px, transparent 1px 6px);
+  background-size: auto;
+`;
+
+// 道でない地面は、漆黒の細かい点を打って沈める（地の色は、黒と漆黒だけを使う）
+const offRoadPattern = css`
+  background-image: radial-gradient(${COLORS.shikkoku} 0.9px, transparent 1.4px);
+  background-size: 6px 6px;
+`;
+
+// 小路は、マスのまんなか半分の幅だけを道（黒の地）にする
+const kojiPattern = css`
+  background-image:
+    linear-gradient(0deg, transparent 0 25%, ${COLORS.kuro} 25% 75%, transparent 75% 100%),
+    radial-gradient(${COLORS.shikkoku} 0.9px, transparent 1.4px);
+  background-size:
+    100% 100%,
+    6px 6px;
 `;
 
 const rangeFrame = css`
@@ -97,7 +140,14 @@ const rangeFrame = css`
   outline-offset: -4px;
 `;
 
-const Cell = styled.div<{ $danger: boolean; $terrain: Terrain; $reachable: boolean; $inRange: boolean; $sunlit: boolean }>`
+const Cell = styled.div<{
+  $danger: boolean;
+  $terrain: Terrain;
+  $reachable: boolean;
+  $inRange: boolean;
+  $sunlit: boolean;
+  $ground: 'plain' | 'off-road' | RoadKind;
+}>`
   position: relative;
   display: flex;
   align-items: center;
@@ -108,6 +158,8 @@ const Cell = styled.div<{ $danger: boolean; $terrain: Terrain; $reachable: boole
   background-color: ${({ $terrain }) => (WALKABLE_TERRAINS.includes($terrain) ? COLORS.kuro : COLORS.shikkoku)};
   color: ${COLORS.kinari};
   cursor: ${({ $reachable }) => ($reachable ? 'pointer' : 'default')};
+  ${({ $ground }) => $ground === 'off-road' && offRoadPattern}
+  ${({ $ground }) => $ground === 'koji' && kojiPattern}
   ${({ $terrain }) => $terrain === 'wall' && wallPattern}
   ${({ $terrain }) => $terrain === 'river' && riverPattern}
   ${({ $sunlit }) => $sunlit && sunlitPattern}
@@ -230,6 +282,9 @@ type CellView = {
   readonly rangeOf: YokaiId | undefined;
   /** 見ている妖怪が、何手先にこのマスへ来るか（1〜3。来なければ空） */
   readonly trail: ReadonlyArray<number>;
+  /** 見た目だけの目印。道（大路・小路）か、道のある刻の、道でない地面か */
+  readonly road: RoadKind | undefined;
+  readonly isOffRoad: boolean;
   readonly moveDirection: Direction | undefined;
 };
 
@@ -275,9 +330,14 @@ const toCellViews = (board: HourBoard, state: GameState, focused: YokaiId | unde
   return ALL_CELLS.map((position) => {
     const key = toPositionKey(position);
     const yokai = yokaiCells.get(key) ?? [];
+    const terrain = board.terrainAt(position);
+    // 道の目印は、入れる地面のマスにだけ描く
+    const road = terrain === 'ground' ? roadKindAt(board.hour, position) : undefined;
     return {
       position,
-      terrain: board.terrainAt(position),
+      terrain,
+      road,
+      isOffRoad: terrain === 'ground' && road === undefined && hasRoads(board.hour),
       hasPlayer: isSamePosition(position, state.player),
       yokai,
       // 送り狼は見覚えられても気づかない
@@ -297,6 +357,7 @@ const describeCell = (view: CellView): string =>
   [
     `東へ${view.position.x + 1}、南へ${view.position.y + 1}`,
     TERRAIN_NAMES[view.terrain],
+    view.road ? ROAD_NAMES[view.road] : '',
     view.hasPlayer ? '自分' : '',
     ...view.yokai.map((yokai) => YOKAI_FUDA[yokai]),
     view.alerted.length > 0 ? '気づかれている' : '',
@@ -317,6 +378,8 @@ export const Board: React.FC<BoardProps> = ({ board, state, focus, onMove }) => 
       key={state.guarded ? `guarded-${state.step}` : 'board'}
       data-guarded={state.guarded ? 'true' : undefined}
       $guarded={state.guarded}
+      data-lattice={hasLattice(board.hour) ? 'true' : undefined}
+      $lattice={hasLattice(board.hour)}
       {...swipe}
     >
       {toCellViews(board, state, focus.focused).map((view) => {
@@ -329,11 +392,13 @@ export const Board: React.FC<BoardProps> = ({ board, state, focus, onMove }) => 
             data-x={position.x}
             data-y={position.y}
             data-terrain={view.terrain}
+            data-road={view.road}
             data-danger={view.isNextDanger ? 'next' : undefined}
             data-range={view.rangeOf}
             data-trail={view.trail.length > 0 ? view.trail.join(' ') : undefined}
             $danger={view.isNextDanger}
             $terrain={view.terrain}
+            $ground={view.road ?? (view.isOffRoad ? 'off-road' : 'plain')}
             $reachable={moveDirection !== undefined}
             data-sunlit={view.isSunlit ? 'true' : undefined}
             $inRange={view.rangeOf !== undefined}

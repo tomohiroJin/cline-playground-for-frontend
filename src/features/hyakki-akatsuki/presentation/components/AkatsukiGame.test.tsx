@@ -945,6 +945,83 @@ describe('今夜の最善点を、小分けに数えるとき', () => {
   });
 });
 
+describe('見た目だけの目印（大路・小路・格子戸）', () => {
+  const RAT_HOUR: HourBoard = { ...FIXED_BOAR_HOUR, hour: 'rat', terrainAt: () => 'ground' };
+  const OX_HOUR: HourBoard = { ...FIXED_BOAR_HOUR, hour: 'ox', terrainAt: () => 'ground' };
+  const roadKeys = (kind: string): ReadonlyArray<string> => keysOf(`[data-road="${kind}"]`);
+  const board = (): HTMLElement => screen.getByRole('group', { name: '辻の盤面' });
+
+  it('亥の刻は、右端の列（塀の下の6マス）が大路', () => {
+    renderGame();
+
+    expect(roadKeys('oji')).toEqual(['6,1', '6,2', '6,3', '6,4', '6,5', '6,6']);
+    expect(roadKeys('koji')).toEqual([]);
+    expect(cellAt(6, 4)).toHaveAccessibleName(expect.stringContaining('大路'));
+  });
+
+  it('築地塀と門には、道の目印を付けない（通れないマスと見分ける）', () => {
+    renderGame();
+
+    expect(cellAt(6, 0)).toHaveAttribute('data-terrain', 'wall');
+    expect(cellAt(6, 0)).not.toHaveAttribute('data-road');
+    expect(document.querySelectorAll('[data-road]:not([data-terrain="ground"])')).toHaveLength(0);
+  });
+
+  it('子の刻は、まんなかの縦1本が大路、横の2本が小路', () => {
+    renderGame({ boards: [RAT_HOUR] });
+
+    expect(roadKeys('oji')).toHaveLength(7);
+    expect(roadKeys('oji').every((key) => key.startsWith('3,'))).toBe(true);
+    expect(roadKeys('koji')).toHaveLength(12);
+    expect(cellAt(0, 1)).toHaveAccessibleName(expect.stringContaining('小路'));
+  });
+
+  it('格子戸の飾りは、子の刻の盤面の外枠にだけ出す', () => {
+    renderGame({ boards: [RAT_HOUR] });
+
+    expect(board()).toHaveAttribute('data-lattice', 'true');
+    // マスの中には、何も足さない
+    expect(cellAt(0, 0).children).toHaveLength(0);
+  });
+
+  it('亥の刻と丑の刻には、格子戸の飾りを出さない。丑の刻には道の目印も無い', () => {
+    renderGame();
+    expect(board()).not.toHaveAttribute('data-lattice');
+
+    document.body.innerHTML = '';
+    renderGame({ boards: [OX_HOUR] });
+
+    expect(board()).not.toHaveAttribute('data-lattice');
+    expect(document.querySelectorAll('[data-road]')).toHaveLength(0);
+  });
+
+  it('道の目印があっても、どのマスも入れる（道でないマスへも動ける）', () => {
+    renderGame({ boards: [RAT_HOUR] });
+
+    fireEvent.click(cellAt(2, 3));
+
+    expect(playerPosition()).toBe('2,3');
+    expect(cellAt(2, 3)).not.toHaveAttribute('data-road');
+  });
+
+  it('地の模様は、黒と漆黒だけで描く（道でない地面は漆黒の点。朱や生成りを地に使わない）', () => {
+    renderGame({ boards: [RAT_HOUR] });
+
+    const patterns = styleText().match(/radial-gradient\([^)]*\)/gu) ?? [];
+    expect(patterns.length).toBeGreaterThan(0);
+    expect(patterns.every((pattern) => pattern.includes('#0d0015') && !pattern.includes('#eb6101') && !pattern.includes('#fbfaf5'))).toBe(true);
+  });
+
+  it('次の手で危険なマスの印は、道の上でも、これまでどおり出る', () => {
+    renderGame();
+    playSequence('↓↓');
+
+    const dangerOnRoad = [...document.querySelectorAll<HTMLElement>('[data-danger="next"]')];
+    expect(dangerOnRoad.length).toBeGreaterThan(0);
+    dangerOnRoad.forEach((cell) => expect(cell).toHaveTextContent('×'));
+  });
+});
+
 describe('AkatsukiGame（四刻の通し）', () => {
   const hourLabel = (): HTMLElement => screen.getByTestId('hour');
   const gameStatus = (): string | null | undefined => document.querySelector('[data-status]')?.getAttribute('data-status');
