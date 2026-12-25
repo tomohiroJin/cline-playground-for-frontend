@@ -1,3 +1,5 @@
+import { OBSTACLE_TYPE } from '../constants';
+import { buildObstacle } from '../../__tests__/helpers/test-factories';
 import { CONFIG } from '../config';
 import { RAMP_TYPE } from '../constants';
 import type { Ramp } from '../types';
@@ -177,6 +179,25 @@ describe('geometryDomain', () => {
     it('画面外下方のランプを非表示と判定する', () => {
       // Act & Assert
       expect(geometryDomain.isInViewport(CONFIG.screen.height + 21, height, CONFIG.screen.height)).toBe(false);
+    });
+  });
+
+  describe('getObstacleOffset', () => {
+    it('歩く敵は左右に最大25、上下に最大2だけ揺れること', () => {
+      const enemy = buildObstacle({ t: OBSTACLE_TYPE.ENEMY, phase: Math.PI / 2, walkPos: Math.PI / 2, moveDir: 1 });
+      expect(geometryDomain.getObstacleOffset(enemy, 0)).toEqual({ dx: 25, dy: 2 });
+      expect(geometryDomain.getObstacleOffset({ ...enemy, moveDir: -1 }, 0).dx).toBe(-25);
+    });
+
+    it('飛ぶ敵は上下にだけ最大20揺れること', () => {
+      const enemy = buildObstacle({ t: OBSTACLE_TYPE.ENEMY_V, vSpeed: Math.PI / 20 });
+      const offset = geometryDomain.getObstacleOffset(enemy, 10);
+      expect(offset.dx).toBe(0);
+      expect(offset.dy).toBeCloseTo(20);
+    });
+
+    it('敵でない障害物は動かないこと', () => {
+      expect(geometryDomain.getObstacleOffset(buildObstacle({ t: OBSTACLE_TYPE.ROCK }), 10)).toEqual({ dx: 0, dy: 0 });
     });
   });
 });

@@ -117,11 +117,10 @@ const obstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
     </g>
   ),
   [OBSTACLE_TYPE.ENEMY]: ({ ox, oy, frame, obs }) => {
-    const bounce = Math.sin(frame * 0.15 + (obs.phase ?? 0)) * 2;
-    const walk = Math.sin(frame * 0.05 + (obs.walkPos ?? 0)) * 25 * (obs.moveDir ?? 1);
+    const { dx, dy } = geometryDomain.getObstacleOffset(obs, frame);
     return (
       // 敵: 赤系グロー（危険の意味づけ）
-      <g transform={`translate(${walk}, ${bounce})`} filter="url(#enemyGlow)">
+      <g transform={`translate(${dx}, ${dy})`} filter="url(#enemyGlow)">
         <ellipse cx={ox} cy={oy - 8} rx="16" ry="14" fill="#ee4444" stroke="#ffaaaa" strokeWidth="2" />
         {/* 体上面ハイライト（立体感） */}
         <ellipse cx={ox} cy={oy - 13} rx="9" ry="5" fill="rgba(255,200,200,0.25)" />
@@ -133,11 +132,11 @@ const obstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
     );
   },
   [OBSTACLE_TYPE.ENEMY_V]: ({ ox, oy, frame, obs }) => {
-    const v = Math.sin(frame * (obs.vSpeed ?? 0.1)) * 20;
+    const { dx, dy } = geometryDomain.getObstacleOffset(obs, frame);
     const wing = Math.sin(frame * 0.4) * 10;
     return (
       // 飛行敵: 紫系グロー
-      <g transform={`translate(0, ${v})`} filter="url(#enemyGlow)">
+      <g transform={`translate(${dx}, ${dy})`} filter="url(#enemyGlow)">
         <ellipse cx={ox} cy={oy - 12} rx="14" ry="12" fill="#8844ee" stroke="#bbaaff" strokeWidth="2" />
         {/* 胴体ハイライト */}
         <ellipse cx={ox} cy={oy - 16} rx="7" ry="4" fill="rgba(220,200,255,0.28)" />
