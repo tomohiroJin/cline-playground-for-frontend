@@ -569,6 +569,23 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect([m.game.cpu, m.game.enemy].map(scaleOf)).toEqual([1.1, 1.1]);
       });
 
+      it('3点差で負けている側のゴールとシールドは、判定と同じ幅で描く', () => {
+        const base = FIELDS[0].goalSize;
+        const m = startMatch({
+          prepare: (g, refs) => {
+            refs.scoreRef.current = { p: 0, c: 3 };
+            g.effects.player.shield = true;
+            g.effects.cpu.shield = true;
+          },
+        });
+        jest.mocked(renderer.drawField).mockClear();
+        jest.mocked(renderer.drawShield).mockClear();
+        m.frame(16);
+        const goalSizeOf = jest.mocked(renderer.drawField).mock.calls[0][5]!;
+        expect([goalSizeOf('player'), goalSizeOf('cpu')]).toEqual([base * 0.9, base]);
+        expect(jest.mocked(renderer.drawShield).mock.calls.map(c => [c[1], c[2]])).toEqual([[true, base * 0.9], [false, base]]);
+      });
+
       it('3点差で負けている側のマレットは 10% 大きくなる', () => {
         const m = shoot(3);
         m.frame(16);
@@ -685,6 +702,72 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.game.pucks.every(isInsideField)).toBe(true);
         expect(Math.sign(m.game.pucks[0].vy)).toBe(-Math.sign(vy));
         expect(m.callbacks.setScores).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('複数のパックを同時に押し出したとき', () => {
+      /** 真上へ動くマレットで、並んだパックをまとめて押し出す */
+      const pushTogether = (xs: number[]) => {
+        const targetRef = { current: { x: 300, y: 860 } as { x: number; y: number } | null };
+        const m = startMatch({
+          prepare: (g, refs) => {
+            Object.assign(g.player, { x: 300, y: 900 });
+            g.cpu.x = 60;
+            g.pucks = xs.map(x => entityFactory.createPuck(x, 850, 0, 1));
+            refs.playerTargetRef = targetRef;
+          },
+        });
+        m.frame(16);
+        return m;
+      };
+
+      it.each([[[290, 310]], [[280, 300, 320]]])('パックの位置と速さがそろわない（%j）', xs => {
+        const { pucks } = pushTogether(xs).game;
+        expect(new Set(pucks.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)).size).toBe(xs.length);
+        expect(new Set(pucks.map(p => `${p.vx.toFixed(2)},${p.vy.toFixed(2)}`)).size).toBe(xs.length);
+      });
+
+      it('1つのパックは、これまで通りマレットの動いた向きへ飛ぶ', () => {
+        const [puck] = pushTogether([290]).game.pucks;
+        expect(puck.x).toBe(300);
+        expect(puck.vx).toBe(0);
+        expect(puck.vy).toBeLessThan(0);
+      });
+
+      it('真上のゴールに入るのは1つだけで、続けて得点にならない', () => {
+        const m = pushTogether([290, 310]);
+        // ゴールに入り、演出が終わって少しするまで進める
+        for (let i = 0; i < 200; i++) {
+          m.game.cpu.x = 60;
+          m.frame(16);
+        }
+        expect(m.refs.scoreRef.current).toEqual({ p: 1, c: 0 });
+      });
+
+      it('壁との間に2つ挟まれても、重ならずに抜ける', () => {
+        const m = startMatch({
+          prepare: g => {
+            Object.assign(g.player, { x: 47, y: 900 });
+            g.pucks = [entityFactory.createPuck(20, 890, -5, 0), entityFactory.createPuck(18, 895, -5, 0)];
+          },
+        });
+        for (let i = 0; i < 5; i++) m.frame(16);
+        const [a, b] = m.game.pucks;
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(5);
+      });
+
+      it('別々に飛んでいる2つのパックが続けて入ると、これまで通り2点になる', () => {
+        const m = startMatch({
+          prepare: g => {
+            g.cpu.x = 60;
+            g.pucks = [entityFactory.createPuck(W / 2 - 30, 60, 0, -8), entityFactory.createPuck(W / 2 + 30, 120, 0, -8)];
+          },
+        });
+        for (let i = 0; i < 200; i++) {
+          m.game.cpu.x = 60;
+          m.frame(16);
+        }
+        expect(m.refs.scoreRef.current).toEqual({ p: 2, c: 0 });
       });
     });
 

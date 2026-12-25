@@ -1,6 +1,6 @@
 import { CONSTANTS } from './constants';
 import { entityFactory } from './entities';
-import { advancePuck, consumeShield, countDownInvisible, escapeToCenter, pullByMagnets, releaseFromWall } from './puck-motion';
+import { advancePuck, consumeShield, countDownInvisible, escapeToCenter, pullByMagnets, releaseFromWall, separateMergedPucks } from './puck-motion';
 
 const createGame = (is2v2 = false) => entityFactory.createGameState(() => 0.5, 0, CONSTANTS, undefined, is2v2);
 const { WIDTH: W, HEIGHT: H } = CONSTANTS.CANVAS;
@@ -96,5 +96,43 @@ describe('マレットと壁に挟まれたパック', () => {
     releaseFromWall(intoGoal, { x: W / 2, y: H - 47 }, RADIUS, true, CONSTANTS);
     expect(away).toMatchObject({ x: 10, y: 300, vx: -8 });
     expect(intoGoal).toMatchObject({ x: W / 2, y: H + 17, vy: 8 });
+  });
+});
+
+describe('重なったパック', () => {
+  it('位置と速さがそろったパックだけを離し、速さの大きさは変えない', () => {
+    const pucks = [0, 1, 2].map(() => entityFactory.createPuck(300, 800, 0, -10));
+    separateMergedPucks(pucks, CONSTANTS);
+    expect(pucks[0]).toMatchObject({ x: 300, y: 800, vx: 0, vy: -10 });
+    expect(new Set(pucks.map(p => p.x.toFixed(2))).size).toBe(3);
+    for (const p of pucks) expect(Math.hypot(p.vx, p.vy)).toBeCloseTo(10);
+  });
+
+  it.each([
+    ['左の壁ぎわを上へ', 26, 800, 0, -10, 1],
+    ['左の壁ぎわを下へ', 26, 800, 0, 10, 1],
+    ['右の壁ぎわを上へ', W - 26, 800, 0, -10, -1],
+  ])('%s動くときは、中央の側へ離す', (_label, x, y, vx, vy, side) => {
+    const pucks = [entityFactory.createPuck(x, y, vx, vy), entityFactory.createPuck(x, y, vx, vy)];
+    separateMergedPucks(pucks, CONSTANTS);
+    expect(Math.sign(pucks[1].x - x)).toBe(side);
+    expect(Math.sign(pucks[1].vx)).toBe(side);
+  });
+
+  it('向きが同じで速さだけ違うパックも離す', () => {
+    const pucks = [entityFactory.createPuck(26, 800, 0, -33), entityFactory.createPuck(26, 800, 0, -30)];
+    separateMergedPucks(pucks, CONSTANTS);
+    expect(pucks[1].x).toBeGreaterThan(26);
+  });
+
+  it('すれ違うだけのパックと、並んで飛ぶパックは動かさない', () => {
+    const pucks = [
+      entityFactory.createPuck(300, 800, 0, -10),
+      entityFactory.createPuck(300, 800, 10, 0),
+      entityFactory.createPuck(305, 800, 0, -10),
+    ];
+    const before = pucks.map(p => ({ ...p }));
+    separateMergedPucks(pucks, CONSTANTS);
+    expect(pucks).toEqual(before);
   });
 });

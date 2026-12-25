@@ -98,16 +98,15 @@ const drawCenterMarks = (ctx: CanvasRenderingContext2D, field: FieldConfig, cons
   ctx.shadowBlur = 0;
 };
 
-/** 上下のゴール */
-const drawGoals = (ctx: CanvasRenderingContext2D, field: FieldConfig, consts: GameConstants): void => {
+/** 上下のゴール（幅は、点差で狭くなることがある） */
+const drawGoals = (ctx: CanvasRenderingContext2D, goalSizeOf: (side: 'player' | 'cpu') => number, consts: GameConstants): void => {
   const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
   const s = getDrawScale(consts);
 
   // P1-05: ゴールエリア（LED風発光）
-  const gs = field.goalSize;
   const ledH = Math.round(6 * s);
   const ledSpacing = Math.round(12 * s);
-  const drawGoalLED = (y: number, color: string, glowColor: string) => {
+  const drawGoalLED = (y: number, gs: number, color: string, glowColor: string) => {
     const gx = W / 2 - gs / 2;
     ctx.shadowColor = glowColor;
     ctx.shadowBlur = Math.round(25 * s);
@@ -124,8 +123,8 @@ const drawGoals = (ctx: CanvasRenderingContext2D, field: FieldConfig, consts: Ga
       ctx.fill();
     }
   };
-  drawGoalLED(0, '#ff3333', '#ff0000');
-  drawGoalLED(H - ledH, '#33ffff', '#00ffff');
+  drawGoalLED(0, goalSizeOf('cpu'), '#ff3333', '#ff0000');
+  drawGoalLED(H - ledH, goalSizeOf('player'), '#33ffff', '#00ffff');
 };
 
 /** 障害物（壊れたものは、復活の直前だけ点滅する） */
@@ -185,11 +184,12 @@ const drawObstacle = (
 
 /** 台・ゴール・障害物 */
 export const drawField = (
-  ctx: CanvasRenderingContext2D, field: FieldConfig, consts: GameConstants = CONSTANTS, obstacleStates: ObstacleState[] = [], now = 0
+  ctx: CanvasRenderingContext2D, field: FieldConfig, consts: GameConstants = CONSTANTS, obstacleStates: ObstacleState[] = [], now = 0,
+  goalSizeOf: (side: 'player' | 'cpu') => number = () => field.goalSize
 ): void => {
   drawFrame(ctx, field, consts);
   drawCenterMarks(ctx, field, consts);
-  drawGoals(ctx, field, consts);
+  drawGoals(ctx, goalSizeOf, consts);
   field.obstacles.forEach((obstacle, i) => drawObstacle(ctx, field, obstacle, obstacleStates[i], consts, now));
 };
 

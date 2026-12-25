@@ -78,6 +78,18 @@ describe('描画の記録', () => {
     expect(record(ctx => renderer.drawField(ctx, fieldOf('wide'), SMALL))).toMatchSnapshot();
   });
 
+  it('フィールド（下のゴールだけが狭いとき）', () => {
+    const calls = (goalSizeOf?: (side: 'player' | 'cpu') => number) =>
+      record(ctx => renderer.drawField(ctx, fieldOf('classic'), CONSTANTS, [], 0, goalSizeOf));
+    const base = calls();
+    const narrow = calls(side => (side === 'player' ? 144 : 160));
+    // 上のゴールまでは同じで、下のゴールは中央に寄せて 144px で描く
+    const start = base.indexOf('fillRect(220, 1192, 160, 8)');
+    expect(start).toBeGreaterThan(0);
+    expect(narrow.slice(0, start)).toEqual(base.slice(0, start));
+    expect(narrow[start]).toBe('fillRect(228, 1192, 144, 8)');
+  });
+
   it('フィールド（障害物の傷み具合・壊れた直後・復活の直前の点滅）', () => {
     const field = fieldOf('fortress');
     const obstacles = Array.from({ length: 6 }, (_, i) => field.obstacles[i % field.obstacles.length]);
