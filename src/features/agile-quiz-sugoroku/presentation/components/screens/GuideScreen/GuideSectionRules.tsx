@@ -97,7 +97,7 @@ export const DifficultySection: React.FC = () => (
     </div>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
       {[
-        { name: 'Easy', color: COLORS.green, desc: '制限時間20秒 / 負債0.5倍 / ヒント機能付き' },
+        { name: 'Easy', color: COLORS.green, desc: '制限時間20秒 / 負債0.5倍' },
         { name: 'Normal', color: COLORS.accent, desc: '制限時間15秒 / 標準設定' },
         { name: 'Hard', color: COLORS.orange, desc: '制限時間10秒 / 負債2倍 / 緊急対応+20% / グレードボーナス1.1倍' },
         { name: 'Extreme', color: COLORS.red, desc: '制限時間8秒 / 負債3倍（1ミスで最低+15） / 緊急対応+30% / グレードボーナス1.2倍' },

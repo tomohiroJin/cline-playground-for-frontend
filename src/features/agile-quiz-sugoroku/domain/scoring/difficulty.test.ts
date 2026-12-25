@@ -41,17 +41,15 @@ describe('difficulty', () => {
       }
     });
 
-    it('Easyは制限時間20秒でヒント付き', () => {
+    it('Easyは制限時間20秒で負債が0.5倍', () => {
       const easy = getDifficultyConfig('easy');
       expect(easy.timeLimit).toBe(20);
-      expect(easy.hasHint).toBe(true);
       expect(easy.debtMultiplier).toBe(0.5);
     });
 
     it('Normalは制限時間15秒', () => {
       const normal = getDifficultyConfig('normal');
       expect(normal.timeLimit).toBe(15);
-      expect(normal.hasHint).toBe(false);
       expect(normal.debtMultiplier).toBe(1.0);
     });
 

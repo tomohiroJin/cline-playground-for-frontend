@@ -223,7 +223,7 @@ describe('アーキテクチャ: 構造統一(2026-06 リファクタリング)'
 
   it('presentation/ 直下がページ・画像の一覧と components / hooks / styles のみであること', () => {
     const presentationRoot = path.join(FEATURE_ROOT, 'presentation');
-    const ALLOWED = ['AgileQuizSugorokuPage.tsx', 'images.ts', 'components', 'hooks', 'styles'];
+    const ALLOWED = ['AgileQuizSugorokuPage.tsx', 'AgileQuizSugorokuPage.test.tsx', 'images.ts', 'components', 'hooks', 'styles'];
     const violations: string[] = [];
     for (const entry of fs.readdirSync(presentationRoot, { withFileTypes: true })) {
       if (!ALLOWED.includes(entry.name)) {
