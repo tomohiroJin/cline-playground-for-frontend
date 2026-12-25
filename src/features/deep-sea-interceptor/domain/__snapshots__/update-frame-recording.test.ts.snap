@@ -1,0 +1,190 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`1フレームごとの状態の記録 ステージ1 から進める 1`] = `
+{
+  "digest": "e246b08f4fe817cc",
+  "events": [
+    "2762:stageCleared",
+    "5651:gameover",
+  ],
+  "frames": 5651,
+  "next": 0.9696705723181367,
+  "sounds": {
+    "bossAppear": 1,
+    "bossPhaseChange": 2,
+    "destroy": 53,
+    "graze": 9,
+    "hit": 37,
+    "item": 4,
+    "stageClear": 1,
+    "warning": 1,
+  },
+  "ui": {
+    "combo": 0,
+    "difficulty": "standard",
+    "grazeCount": 9,
+    "highScore": 115165,
+    "lives": 0,
+    "maxCombo": 11,
+    "multiplier": 1,
+    "power": 4,
+    "score": 115165,
+    "shieldEndTime": 0,
+    "speedLevel": 0,
+    "spreadTime": 0,
+    "stage": 2,
+    "testMode": false,
+    "weaponType": "sonarWave",
+  },
+}
+`;
+
+exports[`1フレームごとの状態の記録 ステージ2 から進める 1`] = `
+{
+  "digest": "29e3f522341e72f1",
+  "events": [
+    "1693:stageCleared",
+    "2573:gameover",
+  ],
+  "frames": 2573,
+  "next": 0.48274296917952597,
+  "sounds": {
+    "bossAppear": 1,
+    "bossPhaseChange": 2,
+    "destroy": 74,
+    "graze": 4,
+    "hit": 272,
+    "item": 2,
+    "stageClear": 1,
+    "warning": 1,
+  },
+  "ui": {
+    "combo": 0,
+    "difficulty": "abyss",
+    "grazeCount": 4,
+    "highScore": 180028,
+    "lives": 0,
+    "maxCombo": 32,
+    "multiplier": 1,
+    "power": 4,
+    "score": 180028,
+    "shieldEndTime": 0,
+    "speedLevel": 0,
+    "spreadTime": 0,
+    "stage": 3,
+    "testMode": false,
+    "weaponType": "bioMissile",
+  },
+}
+`;
+
+exports[`1フレームごとの状態の記録 ステージ3 から進める 1`] = `
+{
+  "digest": "79008ec7e32a52bb",
+  "events": [
+    "2894:gameover",
+  ],
+  "frames": 2894,
+  "next": 0.8881427538581192,
+  "sounds": {
+    "bossAppear": 1,
+    "bossPhaseChange": 1,
+    "destroy": 27,
+    "graze": 13,
+    "hit": 126,
+    "item": 4,
+    "warning": 1,
+  },
+  "ui": {
+    "combo": 0,
+    "difficulty": "cadet",
+    "grazeCount": 13,
+    "highScore": 103692,
+    "lives": 0,
+    "maxCombo": 3,
+    "multiplier": 1,
+    "power": 4,
+    "score": 103692,
+    "shieldEndTime": 1798156837840,
+    "speedLevel": 1,
+    "spreadTime": 0,
+    "stage": 3,
+    "testMode": false,
+    "weaponType": "torpedo",
+  },
+}
+`;
+
+exports[`1フレームごとの状態の記録 ステージ4 から進める 1`] = `
+{
+  "digest": "05bf55eaf36e608b",
+  "events": [
+    "2687:gameover",
+  ],
+  "frames": 2687,
+  "next": 0.632002305239439,
+  "sounds": {
+    "bossAppear": 1,
+    "bossPhaseChange": 1,
+    "destroy": 42,
+    "graze": 15,
+    "hit": 43,
+    "item": 2,
+    "warning": 1,
+  },
+  "ui": {
+    "combo": 0,
+    "difficulty": "standard",
+    "grazeCount": 15,
+    "highScore": 110365,
+    "lives": 0,
+    "maxCombo": 8,
+    "multiplier": 1,
+    "power": 4,
+    "score": 110365,
+    "shieldEndTime": 0,
+    "speedLevel": 0,
+    "spreadTime": 0,
+    "stage": 4,
+    "testMode": false,
+    "weaponType": "sonarWave",
+  },
+}
+`;
+
+exports[`1フレームごとの状態の記録 ステージ5 から進める 1`] = `
+{
+  "digest": "eede15497d7e6b5d",
+  "events": [
+    "4246:gameover",
+  ],
+  "frames": 4246,
+  "next": 0.080387998605147,
+  "sounds": {
+    "bossAppear": 1,
+    "bossPhaseChange": 1,
+    "destroy": 160,
+    "graze": 29,
+    "hit": 645,
+    "item": 8,
+    "warning": 1,
+  },
+  "ui": {
+    "combo": 0,
+    "difficulty": "abyss",
+    "grazeCount": 29,
+    "highScore": 228494,
+    "lives": 0,
+    "maxCombo": 33,
+    "multiplier": 1,
+    "power": 4,
+    "score": 228494,
+    "shieldEndTime": 0,
+    "speedLevel": 1,
+    "spreadTime": 1798156851456,
+    "stage": 5,
+    "testMode": false,
+    "weaponType": "bioMissile",
+  },
+}
+`;
