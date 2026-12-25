@@ -35,6 +35,8 @@ export interface RunState extends
   EndlessState {
   log: LogEntry[];
   loopCount: number;
+  /** ランの開始時刻（エポックミリ秒。プレイ時間の計算に使う） */
+  startedAt?: number;
   btlCount: number;
   eventCount: number;
   bb: number;

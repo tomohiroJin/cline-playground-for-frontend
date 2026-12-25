@@ -83,19 +83,17 @@ describe('metaReducer', () => {
   });
 
   describe('RECORD_RUN_END', () => {
-    it('ラン終了時に獲得ボーンが save.bones に加算される', () => {
+    it('骨は加算しない（終了時の処理で加算済みのため）', () => {
       const run = makeRun({ bE: 50, bb: 0 });
       const state = makeGameState({ run, save: makeSave({ bones: 100 }) });
       const next = metaReducer(state, { type: 'RECORD_RUN_END', won: false });
-      expect(next.save.bones).toBeGreaterThan(100);
+      expect(next.save.bones).toBe(100);
     });
 
-    it('勝利時はボーナス込みで加算される', () => {
+    it('獲得した骨を統計に記録する', () => {
       const run = makeRun({ bE: 50, bb: 0 });
-      const state = makeGameState({ run, save: makeSave({ bones: 0 }) });
-      const nextLose = metaReducer(state, { type: 'RECORD_RUN_END', won: false });
-      const nextWin = metaReducer(state, { type: 'RECORD_RUN_END', won: true });
-      expect(nextWin.save.bones).toBeGreaterThan(nextLose.save.bones);
+      const next = metaReducer(makeGameState({ run }), { type: 'RECORD_RUN_END', won: true });
+      expect(next.runStats[next.runStats.length - 1].boneEarned).toBe(calcBoneReward(run, true));
     });
   });
 

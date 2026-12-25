@@ -56,28 +56,52 @@ describe('gameReducer', () => {
     });
   });
 
-  describe('RECORD_RUN_END ボーン加算', () => {
-    it('ラン終了時に獲得ボーンが save.bones に加算される', () => {
-      const run = makeRun({ bE: 50, bb: 0 });
+  describe('ラン終了から記録までの骨の加算', () => {
+    const endings = [
+      { name: '敗北', phase: 'battle', action: { type: 'GAME_OVER', won: false } },
+      { name: '降伏', phase: 'battle', action: { type: 'SURRENDER' } },
+      { name: 'エンドレスの撤退', phase: 'endless_checkpoint', action: { type: 'ENDLESS_RETIRE' } },
+    ] as const;
+
+    it.each(endings)('$name では報酬が1回だけ入る', ({ phase, action }) => {
       const state = makeGameState({
-        run,
+        run: makeRun({ bE: 50, bb: 0 }),
+        phase,
         save: { ...FRESH_SAVE, bones: 100 },
       });
-      const next = gameReducer(state, { type: 'RECORD_RUN_END', won: false });
-      // calcBoneReward(run, false) は bE + bb = 50, bm=1, (1+bM=0)=1, 勝利なし → 50
-      expect(next.save.bones).toBeGreaterThan(100);
+      const over = gameReducer(state, action);
+      const recorded = gameReducer(over, { type: 'RECORD_RUN_END', won: false });
+
+      expect(over.phase).toBe('over');
+      expect(over.save.bones).toBeGreaterThan(100);
+      expect(recorded.save.bones).toBe(over.save.bones);
+    });
+  });
+
+  describe('プレイ時間の記録', () => {
+    afterEach(() => { jest.restoreAllMocks(); });
+
+    /** 開始から指定した秒数で勝利したときの状態を返す */
+    const winAfter = (seconds: number) => {
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      const started = gameReducer(makeGameState(), { type: 'START_RUN', di: 0, loopOverride: 0, totemId: 'ember' });
+      clock.mockReturnValue(1_000_000 + seconds * 1000);
+      return gameReducer(started, { type: 'RECORD_RUN_END', won: true });
+    };
+    const isSpeedRunnerUnlocked = (state: ReturnType<typeof winAfter>) =>
+      state.achievementStates.some(a => a.id === 'speed_runner' && a.unlocked);
+
+    it('ランの開始から終了までの秒数を記録する', () => {
+      const next = winAfter(400);
+      expect(next.runStats[next.runStats.length - 1].playtimeSeconds).toBe(400);
     });
 
-    it('勝利時はボーナス込みで加算される', () => {
-      const run = makeRun({ bE: 50, bb: 0 });
-      const state = makeGameState({
-        run,
-        save: { ...FRESH_SAVE, bones: 0 },
-      });
-      const nextLose = gameReducer(state, { type: 'RECORD_RUN_END', won: false });
-      const nextWin = gameReducer(state, { type: 'RECORD_RUN_END', won: true });
-      // 勝利時は 1.5 倍のボーナス
-      expect(nextWin.save.bones).toBeGreaterThan(nextLose.save.bones);
+    it('5分を超えたクリアでは「疾風のごとく」を解除しない', () => {
+      expect(isSpeedRunnerUnlocked(winAfter(301))).toBe(false);
+    });
+
+    it('5分以内のクリアで「疾風のごとく」を解除する', () => {
+      expect(isSpeedRunnerUnlocked(winAfter(300))).toBe(true);
     });
   });
 
