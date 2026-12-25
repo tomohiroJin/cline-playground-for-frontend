@@ -1,0 +1,85 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`乱数の順番と回数 通常モードの乱数 1`] = `
+{
+  "next": 0.6230285661295056,
+  "rounds": [
+    [
+      70,
+      "e",
+      false,
+      "bdeca",
+    ],
+    [
+      4,
+      "b",
+      true,
+      "ebcad",
+    ],
+    [
+      36,
+      "e",
+      false,
+      "bdcae",
+    ],
+    [
+      86,
+      "c",
+      false,
+      "edcba",
+    ],
+    [
+      2,
+      "a",
+      false,
+      "ecdab",
+    ],
+    [
+      71,
+      "e",
+      false,
+      "bedac",
+    ],
+    [
+      48,
+      "a",
+      false,
+      "daecb",
+    ],
+    [
+      94,
+      "a",
+      false,
+      "cdbea",
+    ],
+  ],
+}
+`;
+
+exports[`乱数の順番と回数 重み付きの選択 1`] = `
+{
+  "next": 0.022746370173990726,
+  "picks": [
+    2,
+    2,
+    1,
+    0,
+    2,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    2,
+    2,
+    0,
+    2,
+    2,
+    2,
+    0,
+    2,
+  ],
+}
+`;

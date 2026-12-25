@@ -1,0 +1,161 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`乱数の順番と回数 ID と要素を選ぶ 1`] = `
+[
+  "pcle6kkubb",
+  5,
+  "raa0cohrdal",
+  "a",
+  0.6500774552114308,
+]
+`;
+
+exports[`乱数の順番と回数 ブロックを続けて生成する（置き場所が無くなるまで） 1`] = `
+{
+  "blocks": [
+    "yha29afo94s 3 -6 [[1],[1],[1]] #45B7D1 ",
+    "3718qpvzf3v 5 -5 [[1,1],[0,1]] #96CEB4 ",
+    "aeqgmnh8pii 1 -5 [[1,1],[1,1]] #DDA0DD pierce",
+    "hbbdnvq8w2 7 -4 [[1,1]] #96CEB4 ",
+    "l6xbggcsnv 9 -6 [[1],[1],[1]] #FF6B6B ",
+    "7yy9s0o13iy 10 -5 [[1,1],[1,1]] #DDA0DD ",
+    "tteppibcbs 0 -6 [[1,1],[0,1]] #DDA0DD ",
+    "9cep3y9r9f 2 -6 [[1,1],[0,1]] #FFEAA7 ",
+    "oiyzl9a9xtk 4 -6 [[1,1],[0,1]] #96CEB4 bomb",
+    "jlr985el6fo 6 -5 [[1,1,1]] #DDA0DD ",
+    "s16xr42kcn 8 -5 [[1,1,1]] #DDA0DD ",
+    "shqoauulpt 0 -6 [[1,1],[1,1]] #FFEAA7 ",
+    "1ifd1g84u8v 0 -5 [[1,1,1]] #DDA0DD ",
+    "1zmqvontfqy 0 -5 [[1,1,1]] #4ECDC4 ",
+    "6t5wrfvqwxu 0 -5 [[1,1]] #DDA0DD triple",
+    "zatu5zlg1j 0 -6 [[1,1],[1,1]] #FFEAA7 bomb",
+  ],
+  "next": 0.43216475704684854,
+}
+`;
+
+exports[`乱数の順番と回数 弾を作る 1`] = `
+{
+  "bullets": [
+    {
+      "dx": 0,
+      "dy": -1,
+      "id": "pcle6kkubb",
+      "pierce": false,
+      "x": 5,
+      "y": 10,
+    },
+    {
+      "dx": 0,
+      "dy": -1,
+      "id": "tja32ctl34",
+      "pierce": true,
+      "x": 5,
+      "y": 10,
+    },
+    {
+      "dx": -1,
+      "dy": -1,
+      "id": "raa0cohrdal",
+      "pierce": true,
+      "x": 5,
+      "y": 10,
+    },
+    {
+      "dx": 1,
+      "dy": -1,
+      "id": "6bmre0guw8q",
+      "pierce": true,
+      "x": 5,
+      "y": 10,
+    },
+    {
+      "dx": 0,
+      "dy": -1,
+      "id": "nei0htjar2",
+      "pierce": false,
+      "x": 5,
+      "y": 10,
+    },
+    {
+      "dx": 0,
+      "dy": 1,
+      "id": "31g0ovys24l",
+      "pierce": false,
+      "x": 5,
+      "y": 11,
+    },
+    {
+      "dx": 0,
+      "dy": -1,
+      "id": "7ajzkp9u6qj",
+      "pierce": false,
+      "x": 5,
+      "y": 10,
+    },
+    {
+      "dx": -1,
+      "dy": -1,
+      "id": "1m87oo1zlfv",
+      "pierce": false,
+      "x": 5,
+      "y": 10,
+    },
+    {
+      "dx": 1,
+      "dy": -1,
+      "id": "8fqykt72pzj",
+      "pierce": false,
+      "x": 5,
+      "y": 10,
+    },
+    {
+      "dx": 0,
+      "dy": 1,
+      "id": "d074obn9nnn",
+      "pierce": false,
+      "x": 5,
+      "y": 11,
+    },
+  ],
+  "next": 0.7018467790912837,
+}
+`;
+
+exports[`乱数の順番と回数 弾・爆発・レーザーでブロックを分解する 1`] = `
+{
+  "exploded": [
+    "31g0ovys24l 5 5 [[1]] #FF0000 ",
+    "7ajzkp9u6qj 6 5 [[1]] #FF0000 ",
+    "1m87oo1zlfv 5 6 [[1]] #FF0000 ",
+  ],
+  "lasered": [
+    "8fqykt72pzj 4 5 [[1]] #FF0000 triple",
+    "p9ld2vayi4 6 5 [[1]] #FF0000 ",
+  ],
+  "next": 0.8490249086171389,
+  "shot": [
+    "pcle6kkubb 4 5 [[1]] #FF0000 triple",
+    "tja32ctl34 5 5 [[1]] #FF0000 ",
+    "raa0cohrdal 6 5 [[1]] #FF0000 ",
+  ],
+}
+`;
+
+exports[`乱数の順番と回数 既定の確率で生成する 1`] = `
+{
+  "blocks": [
+    "yha29afo94s 3 -6 [[1],[1],[1]] #45B7D1 ",
+    "wdmu2uz4f7g 3 -5 [[1,1],[0,1]] #FF6B6B ",
+    "7imqguxn9uk 1 -4 [[1,1]] #45B7D1 ",
+    "1jhgfoep40m 7 -4 [[1,1]] #96CEB4 ",
+    "errqfuj2gjf 0 -5 [[1,0],[1,1]] #FFEAA7 ",
+    "bnw3a7kn3bt 6 -5 [[1,1],[0,1]] #DDA0DD ",
+    "tlxboawd9jb 7 -5 [[1,1],[0,1]] #45B7D1 ",
+    "n9d8eza8zk 4 -5 [[1],[1]] #45B7D1 ",
+    "3wuucziarq5 8 -5 [[1,1],[0,1]] #DDA0DD ",
+    "a60ybh5xj9 3 -4 [[1,1]] #45B7D1 ",
+  ],
+  "next": 0.13271692884154618,
+}
+`;

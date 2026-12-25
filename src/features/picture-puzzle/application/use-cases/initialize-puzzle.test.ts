@@ -1,3 +1,4 @@
+import { createSeededRandom } from '../../../../tests/seeded-random';
 import { initializePuzzle } from './initialize-puzzle';
 
 describe('initializePuzzle ユースケース', () => {
@@ -60,5 +61,25 @@ describe('initializePuzzle シード対応', () => {
     [99999999, 3],
   ])('シード %i・分割数 %i でも完成済みボードは返さない', (seed, division) => {
     expect(initializePuzzle(division, { seed }).isCompleted).toBe(false);
+  });
+});
+
+describe('initializePuzzle の乱数の順番と回数', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // 種を固定した乱数での結果の記録。乱数を呼ぶ順番か回数が変わると、値がずれて失敗する
+  it.each([2, 3, 4, 8])('%d 分割の配置が、記録した結果と同じ', division => {
+    const random = createSeededRandom(20261225);
+    jest.spyOn(Math, 'random').mockImplementation(() => random());
+
+    const { pieces, emptyPosition } = initializePuzzle(division);
+
+    expect({
+      pieces: pieces.map(p => `${p.currentPosition.row},${p.currentPosition.col}`).join(' '),
+      emptyPosition,
+      next: random(),
+    }).toMatchSnapshot();
   });
 });
