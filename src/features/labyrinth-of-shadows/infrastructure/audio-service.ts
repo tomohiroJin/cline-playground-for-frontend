@@ -17,6 +17,8 @@ export const audioService = {
         window.AudioContext ||
         (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       )();
+    // 一覧へ戻ると共通側が音を止める。入り直した時に再開しないと、ずっと無音になる
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => undefined);
     return this.ctx;
   },
 
