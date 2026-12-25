@@ -261,12 +261,20 @@ describe('gameReducer', () => {
       const state = createTestState({ phase: 'result', floor: 1, step: 3 });
 
       // Act
-      const next = gameReducer(state, { type: 'CHANGE_FLOOR', floor: 2 });
+      const next = gameReducer(state, { type: 'CHANGE_FLOOR', floor: 2, usedIds: ['e001', 'e002', 'e003'] });
 
       // Assert
       expect(next.phase).toBe('floor_intro');
       expect(next.floor).toBe(2);
       expect(next.step).toBe(0);
+    });
+
+    it('階層の最後のイベントも使用済みに残し、次の階層で同じイベントを出さない', () => {
+      const state = createTestState({ phase: 'result', floor: 1, step: 2, usedIds: ['e001', 'e002'] });
+
+      const next = gameReducer(state, { type: 'CHANGE_FLOOR', floor: 2, usedIds: ['e001', 'e002', 'e003'] });
+
+      expect(next.usedIds).toEqual(['e001', 'e002', 'e003']);
     });
   });
 

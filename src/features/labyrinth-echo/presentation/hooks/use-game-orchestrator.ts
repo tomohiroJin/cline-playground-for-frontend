@@ -99,7 +99,7 @@ export type GameAction =
   | { type: 'SET_VICTORY'; ending: EndingDef; isNewEnding: boolean; isNewDiffClear: boolean }
   | { type: 'SET_GAME_OVER' }
   | { type: 'ADVANCE_STEP'; event: GameEvent; step: number; usedIds: readonly string[] }
-  | { type: 'CHANGE_FLOOR'; floor: number }
+  | { type: 'CHANGE_FLOOR'; floor: number; usedIds: readonly string[] }
   // 終章フェーズ
   | { type: 'OFFER_TRUE_ROUTE' }
   | { type: 'ENTER_FINALE' }
@@ -211,6 +211,7 @@ export const gameReducer = (state: GameReducerState, action: GameAction): GameRe
         phase: 'floor_intro',
         floor: action.floor,
         step: 0,
+        usedIds: [...action.usedIds],
       };
 
     case 'NAVIGATE_MENU':
