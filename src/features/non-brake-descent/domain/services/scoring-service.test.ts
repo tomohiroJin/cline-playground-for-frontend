@@ -130,4 +130,19 @@ describe('scoringDomain', () => {
       expect(bonus).toBe(500);
     });
   });
+
+  describe('getNextRank', () => {
+    it.each([
+      [0, 'C', 5000],
+      [4999, 'C', 1],
+      [5000, 'B', 10000],
+      [49999, 'S', 1],
+    ])('%s 点なら、次は %s で、あと %s 点なこと', (score, rank, remaining) => {
+      expect(scoringDomain.getNextRank(score)).toMatchObject({ rank: { rank }, remaining });
+    });
+
+    it('最高ランクなら、次は無いこと', () => {
+      expect(scoringDomain.getNextRank(50000)).toBeUndefined();
+    });
+  });
 });

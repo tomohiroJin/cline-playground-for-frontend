@@ -28,6 +28,7 @@ import { saveScore } from '../../../../shared/storage/score-storage';
 import { audio } from '../../infrastructure/audio/game-audio';
 import { CONFIG } from '../../domain/config';
 import { GAME_STATE } from '../../domain/constants';
+import { calcFinalScore } from '../../domain/score-breakdown';
 import { useGameEngine } from './use-game-engine';
 
 /** そのフレームで押しているキーを決める */
@@ -135,6 +136,10 @@ const playThrough = async ({ seed, plan, maxFrames, godMode, reducedMotion }: Pl
     jest.advanceTimersByTime(CONFIG.animation.gameOverScreenDelay);
   });
   record();
+  // 終わったあとの内訳の合計は、最終スコアと一致する
+  if (result.current.gameState !== GAME_STATE.PLAY) {
+    expect(calcFinalScore(result.current.points)).toBe(result.current.score);
+  }
   const { gameState, score, hiScore, isNewHighScore, death, nearMissCount, speedBonus, player } = result.current;
   act(() => pressKey('keydown', 'Escape'));
   act(() => {

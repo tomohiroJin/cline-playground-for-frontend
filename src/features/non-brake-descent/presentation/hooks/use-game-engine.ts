@@ -13,6 +13,8 @@ import { dangerDomain } from '../../domain/services/danger-service';
 import { scoringDomain } from '../../domain/services/scoring-service';
 import { speedDomain } from '../../domain/services/speed-service';
 import { mathUtils } from '../../domain/math-utils';
+import { addPoints, calcFinalScore, calcPlayScore, createScoreBreakdown } from '../../domain/score-breakdown';
+import type { ScoreBreakdown, ScoreKind } from '../../domain/score-breakdown';
 import { createSeed, createSeededRandom } from '../../domain/seeded-random';
 import { createPlayer } from '../../domain/entities/player';
 import { rampGen } from '../../domain/services/generator-service';
@@ -64,6 +66,9 @@ export interface UseGameEngineResult {
   readonly speed: number;
   readonly camY: number;
   readonly score: number;
+  /** 得点の内訳 */
+  readonly points: ScoreBreakdown;
+  readonly maxCombo: number;
   readonly effect: EffectState;
   readonly speedBonus: number;
   readonly combo: number;
@@ -82,6 +87,8 @@ export interface UseGameEngineResult {
   /** 直前と同じコースで始める */
   readonly retrySameCourse: () => void;
   readonly goToTitle: () => void;
+  /** ポーズする・再開する */
+  readonly togglePause: () => void;
   readonly touchKeys: React.MutableRefObject<TouchKeys>;
   readonly handleTouch: (
     key: keyof TouchKeys,
@@ -113,10 +120,11 @@ export const useGameEngine = (
   const [speed, setSpeed] = useState<number>(minSpeed);
   const [camY, setCamY] = useState(0);
   const [ramps, setRamps] = useState<Ramp[]>([]);
-  const [score, setScore] = useState(0);
+  const [points, setPoints] = useState<ScoreBreakdown>(createScoreBreakdown);
+  /** 最新の内訳。同じフレームで加点してから終わっても、保存する点に漏れなく入れるために持つ */
+  const pointsRef = useRef(points);
   const [hiScore, setHiScore] = useState(0);
   const [lastRamp, setLastRamp] = useState(0);
-  const [speedBonus, setSpeedBonus] = useState(0);
   const [startTime, setStartTime] = useState(0);
   const [effect, setEffect] = useState<EffectState>({ type: undefined, timer: 0 });
   const [death, setDeath] = useState<DeathState | undefined>(undefined);
@@ -125,9 +133,16 @@ export const useGameEngine = (
   const [isNewHighScore, setIsNewHighScore] = useState(false);
   const [godMode, setGodMode] = useState(false);
   const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
   const [comboTimer, setComboTimer] = useState(0);
   const [dangerLevel, setDangerLevel] = useState(0);
 
+  const isInProgress = state === GAME_STATE.COUNTDOWN || state === GAME_STATE.PLAY || state === GAME_STATE.PAUSED;
+  /** 遊んでいる間はボーナスを除いた点、終わったら内訳の合計 */
+  const score = isInProgress ? calcPlayScore(points) : calcFinalScore(points);
+
+  /** ポーズを始めた時刻 */
+  const pausedAtRef = useRef(0);
   const frameRef = useRef(0);
   /** 今のコースの種。同じ種からは同じコースができる */
   const courseSeedRef = useRef(0);
@@ -165,13 +180,22 @@ export const useGameEngine = (
     setPlayer(next);
   }, []);
 
+  const updatePoints = useCallback((next: ScoreBreakdown) => {
+    pointsRef.current = next;
+    setPoints(next);
+  }, []);
+
+  const gainPoints = useCallback(
+    (kind: ScoreKind, amount: number) => updatePoints(addPoints(pointsRef.current, kind, amount)),
+    [updatePoints]
+  );
+
   const resetGameState = useCallback(() => {
     updatePlayer(createPlayer());
     setSpeed(minSpeed);
     setCamY(0);
-    setScore(0);
+    updatePoints(createScoreBreakdown());
     setLastRamp(0);
-    setSpeedBonus(0);
     setStartTime(Date.now());
     setEffect({ type: undefined, timer: 0 });
     setDeath(undefined);
@@ -179,6 +203,7 @@ export const useGameEngine = (
     setClearAnim({ phase: 0, frame: 0 });
     setIsNewHighScore(false);
     setCombo(0);
+    setMaxCombo(0);
     setComboTimer(0);
     setDangerLevel(0);
     resetEffects();
@@ -189,7 +214,7 @@ export const useGameEngine = (
     prevOnGroundRef.current = true;
     // BGM の速度ランクも初期化（前プレイの HIGH テンポが持ち越されないように）
     audio.setSpeedRank(0);
-  }, [minSpeed, updatePlayer, resetEffects]);
+  }, [minSpeed, updatePlayer, updatePoints, resetEffects]);
 
   const startCourse = useCallback((seed: number) => {
     audio.init();
@@ -218,9 +243,23 @@ export const useGameEngine = (
     audio.playMelody('title');
   }, []);
 
+  /** ポーズする・再開する。止めていた時間は、タイムボーナスの経過時間に含めない */
+  const togglePause = useCallback(() => {
+    if (state === GAME_STATE.PLAY) {
+      pausedAtRef.current = Date.now();
+      audio.stopBGM();
+      setState(GAME_STATE.PAUSED);
+    } else if (state === GAME_STATE.PAUSED) {
+      setStartTime(startTime + Date.now() - pausedAtRef.current);
+      audio.startBGM();
+      setState(GAME_STATE.PLAY);
+    }
+  }, [state, startTime]);
+
+  /** 最終スコアを記録する */
   const commitScore = useCallback(
-    (finalScore: number) => {
-      setScore(finalScore);
+    () => {
+      const finalScore = calcFinalScore(pointsRef.current);
       // 無敵の隠しコマンドで出した点は、記録に残さない
       if (godMode) return;
       setHiScore(prev => {
@@ -240,27 +279,25 @@ export const useGameEngine = (
       audio.stopBGM();
       audio.playMelody('gameOver');
       const rank = speedDomain.getRank(speed);
-      const finalScore = scoringDomain.calcFinal(score, speedBonus);
-      commitScore(finalScore);
+      commitScore();
       setDeath({ type, frame: 0, fast: rank === SPEED_RANK.HIGH });
       setShake(rank === SPEED_RANK.HIGH ? 18 : 6);
       addParticles(player.x, player.ramp * rampHeight - camY + 30, '#ff4444', rank === SPEED_RANK.HIGH ? 15 : 8);
       clockRef.current = triggerHitstop(clockRef.current, scaleFrames(CONFIG.juice.hitstop.death, motionScaleRef.current));
       setState(GAME_STATE.DYING);
     },
-    [speed, score, speedBonus, player, camY, rampHeight, addParticles, setShake, commitScore]
+    [speed, player, camY, rampHeight, addParticles, setShake, commitScore]
   );
 
   const handleClear = useCallback(() => {
     audio.stopBGM();
     const elapsed = (Date.now() - startTime) / 1000;
-    const timeBonus = scoringDomain.calcTimeBonus(elapsed);
-    const finalScore = scoringDomain.calcFinal(score, speedBonus, timeBonus);
-    commitScore(finalScore);
+    gainPoints('time', scoringDomain.calcTimeBonus(elapsed));
+    commitScore();
     setClearAnim({ phase: 1, frame: 0 });
     setState(GAME_STATE.CLEAR);
     audio.playMelody('clear');
-  }, [score, speedBonus, startTime, commitScore]);
+  }, [startTime, gainPoints, commitScore]);
 
   const showGameOver = useCallback(() => setState(GAME_STATE.OVER), []);
 
@@ -275,6 +312,7 @@ export const useGameEngine = (
     clearPhase: clearAnim.phase,
     startCountdown,
     retrySameCourse,
+    togglePause,
     goToTitle,
     onCheat: toggleGodMode,
   });
@@ -322,12 +360,14 @@ export const useGameEngine = (
           const gained = scoreRamp(speed, combo, comboTimer);
           setCombo(gained.combo);
           setComboTimer(gained.comboTimer);
-          setScore(current => current + gained.points);
+          setMaxCombo(current => Math.max(current, gained.combo));
+          gainPoints('ramp', gained.basePoints);
+          gainPoints('combo', gained.comboPoints);
           if (gained.showsCombo) {
             audio.playCombo(gained.combo);
             addScorePopup(screenWidth / 2, 120, `+${gained.points} (${gained.combo}x)`, '#ffaa00');
           }
-          setSpeedBonus(current => current + speedDomain.getBonus(speed));
+          gainPoints('speed', speedDomain.getBonus(speed));
           flashTransition();
         }
       }
@@ -356,7 +396,7 @@ export const useGameEngine = (
           onDie: handleDeath,
           onScore: ox => {
             audio.play('score');
-            setScore(current => current + CONFIG.score.item);
+            gainPoints('item', CONFIG.score.item);
             addParticles(ox, rampY + 25, '#ffdd00', 6);
             addScorePopup(ox, rampY, `+${CONFIG.score.item}`, '#ffdd00');
             hitstop(CONFIG.juice.hitstop.item);
@@ -368,7 +408,7 @@ export const useGameEngine = (
           },
           onEnemyKill: ox => {
             audio.play('enemyKill');
-            setScore(current => current + CONFIG.score.enemy);
+            gainPoints('enemy', CONFIG.score.enemy);
             setSpeed(current => Math.max(minSpeed, current - CONFIG.combat.enemyKillSlowdown));
             addParticles(ox, rampY + 25, '#ff8800', 10);
             addScorePopup(ox, rampY, `+${CONFIG.score.enemy}`, '#ff8800');
@@ -378,7 +418,7 @@ export const useGameEngine = (
           onNearMiss: ox => {
             audio.play('nearMiss');
             setNearMissCount(current => current + 1);
-            setScore(current => current + CONFIG.score.nearMiss);
+            gainPoints('nearMiss', CONFIG.score.nearMiss);
             addNearMissEffect(ox, rampY + 25);
             addScorePopup(ox, rampY - 20, `NEAR MISS +${CONFIG.score.nearMiss}`, '#44ffaa');
             clockRef.current = triggerSlowMo(
@@ -428,7 +468,7 @@ export const useGameEngine = (
   }, [state, screenWidth, screenHeight, minSpeed, rampHeight, keys, touchKeys, updatePlayer,
       advanceEffects, decayShake, flashTransition, addParticles, addScorePopup, addNearMissEffect, addLandingDust,
       speed, player, ramps, camY, effect, combo, comboTimer,
-      lastRamp, godMode, handleDeath, handleClear]);
+      lastRamp, godMode, gainPoints, handleDeath, handleClear]);
 
   // クリーンアップ
   useEffect(() => () => audio.cleanup(), []);
@@ -447,8 +487,10 @@ export const useGameEngine = (
     speed,
     camY,
     score,
+    points,
+    maxCombo,
     effect,
-    speedBonus,
+    speedBonus: points.speed,
     combo,
     comboTimer,
     nearMissCount,
@@ -457,6 +499,7 @@ export const useGameEngine = (
     startCountdown,
     retrySameCourse,
     goToTitle,
+    togglePause,
     touchKeys,
     handleTouch,
     handleTap,
