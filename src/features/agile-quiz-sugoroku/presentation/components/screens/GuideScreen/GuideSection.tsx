@@ -41,7 +41,7 @@ export const AboutSection: React.FC = () => (
     <div style={{ fontSize: 12.5, color: COLORS.text, lineHeight: 1.8 }}>
       アジャイル・クイズすごろくは、スクラム・設計原則・テスト・CI/CD・障害対応など
       ソフトウェア開発の知識を楽しく学べるクイズゲームです。
-      全366問・16ジャンルの4択クイズに挑戦しましょう。
+      全477問・17ジャンルの4択クイズに挑戦しましょう。
     </div>
   </SectionBox>
 );

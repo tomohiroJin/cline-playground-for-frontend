@@ -130,4 +130,46 @@ describe('Agile Quiz Sugoroku - 問題データの構造検証', () => {
       });
     });
   });
+
+  describe('選択肢の長さから正解を当てられない', () => {
+    /** 正解だけが、ほかの3つのどれよりも長い（または短い）問題の割合 */
+    const lengthRatios = (category: string) => {
+      const questions = QUESTIONS[category];
+      let longest = 0;
+      let shortest = 0;
+      questions.forEach(({ options, answer }) => {
+        const others = options.filter((_, i) => i !== answer).map((o) => o.length);
+        if (options[answer].length > Math.max(...others)) longest++;
+        if (options[answer].length < Math.min(...others)) shortest++;
+      });
+      return { longest: longest / questions.length, shortest: shortest / questions.length };
+    };
+
+    it.each(expectedCategories)('%s: 正解だけが最も長い問題は40%以下', (category) => {
+      expect(lengthRatios(category).longest).toBeLessThanOrEqual(0.4);
+    });
+
+    it.each(expectedCategories)('%s: 正解だけが最も短い問題も40%以下', (category) => {
+      expect(lengthRatios(category).shortest).toBeLessThanOrEqual(0.4);
+    });
+  });
+
+  it('問題文が重複していない', () => {
+    const texts = expectedCategories.flatMap((c) => QUESTIONS[c].map((q) => q.question));
+    expect(texts.filter((t, i) => texts.indexOf(t) !== i)).toEqual([]);
+  });
+
+  it('1問の中で選択肢が重複していない', () => {
+    const duplicated = expectedCategories.flatMap((c) =>
+      QUESTIONS[c].filter((q) => new Set(q.options).size !== q.options.length).map((q) => q.question));
+    expect(duplicated).toEqual([]);
+  });
+
+  it.each(expectedCategories)('%s: 全問に難度があり、3段階とも5問以上ある', (category) => {
+    const levels = QUESTIONS[category].map((q) => q.level);
+    [1, 2, 3].forEach((level) => {
+      expect(levels.filter((l) => l === level).length).toBeGreaterThanOrEqual(5);
+    });
+    expect(levels.every((l) => l === 1 || l === 2 || l === 3)).toBe(true);
+  });
 });
