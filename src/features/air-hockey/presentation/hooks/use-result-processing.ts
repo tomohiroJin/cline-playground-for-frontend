@@ -11,7 +11,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { saveScore, getHighScore } from '../../../../shared/storage/score-storage';
-import type { Difficulty, MatchStats } from '../../domain/types';
+import type { Difficulty, ItemType, MatchStats } from '../../domain/types';
 
 import { Achievement, checkAchievements } from '../../domain/achievements';
 import { getUnlockedAchievements, saveUnlockedAchievements } from '../../infrastructure/storage/achievement-storage';
@@ -57,9 +57,8 @@ export function useResultProcessing({
 
   // 実績追跡用 ref
   const winStreakRef = useRef(0);
-  const maxScoreDiffRef = useRef(0);
   const fieldsWonRef = useRef<string[]>([]);
-  const itemTypesUsedRef = useRef<string[]>([]);
+  const itemTypesUsedRef = useRef<ItemType[]>([]);
 
   // ハイスコア読み込み
   useEffect(() => {
@@ -70,13 +69,21 @@ export function useResultProcessing({
   useEffect(() => {
     if (screen !== 'result') return;
 
+    setMatchStats({ ...statsRef.current });
+
+    // 2P 対戦とペアマッチは、1人用の記録・実績・解放の対象にしない
+    if (mode.gameMode === '2p-local' || mode.gameMode === '2v2-local') {
+      setNewAchievements([]);
+      setSuggestedDifficulty(undefined);
+      setNewlyUnlockedCharacterName(undefined);
+      return;
+    }
+
     const margin = scoreRef.current.p - scoreRef.current.c;
     const key = `${mode.difficulty}_${mode.winScore}`;
     saveScore('air_hockey', margin, key).then(() =>
       getHighScore('air_hockey', key).then(setHighScore)
     );
-    setMatchStats({ ...statsRef.current });
-
     const isWin = winner === 'player';
     if (isWin) {
       winStreakRef.current += 1;
@@ -87,6 +94,9 @@ export function useResultProcessing({
       winStreakRef.current = 0;
     }
 
+    // アイテムの種類は、勝敗によらず試合をまたいで集める
+    itemTypesUsedRef.current = [...new Set([...itemTypesUsedRef.current, ...statsRef.current.playerItemTypes])];
+
     // 実績チェック
     const alreadyUnlocked = getUnlockedAchievements();
     const newlyUnlocked = checkAchievements({
@@ -96,7 +106,7 @@ export function useResultProcessing({
       fieldId: mode.field.id,
       stats: statsRef.current,
       winStreak: winStreakRef.current,
-      maxScoreDiff: maxScoreDiffRef.current,
+      maxScoreDiff: statsRef.current.maxDeficit,
       fieldsWon: fieldsWonRef.current,
       itemTypesUsed: itemTypesUsedRef.current,
     }, alreadyUnlocked);

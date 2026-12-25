@@ -6,6 +6,7 @@ import { useResultProcessing } from './use-result-processing';
 import type { UseGameModeReturn } from './use-game-mode';
 import type { UseCharacterDexReturn } from './use-character-dex';
 import { FIELDS } from '../../domain/config';
+import type { MatchStats } from '../../domain/types';
 import { CHAPTER_1_STAGES } from '../../domain/dialogue-data';
 import { entityFactory } from '../../domain/entities';
 import { getUnlockedAchievements } from '../../infrastructure/storage/achievement-storage';
@@ -35,13 +36,14 @@ const createMode = (overrides: Partial<UseGameModeReturn> = {}): UseGameModeRetu
 const finishMatch = async (
   winner: 'player' | 'cpu',
   mode = createMode(),
-  newUnlocks: string[] = []
+  newUnlocks: string[] = [],
+  stats: Partial<MatchStats> = {}
 ) => {
   const checkAndUnlock = jest.fn(() => newUnlocks);
   const params = {
     winner,
     scoreRef: { current: winner === 'player' ? { p: 3, c: 1 } : { p: 1, c: 3 } },
-    statsRef: { current: entityFactory.createMatchStats() },
+    statsRef: { current: { ...entityFactory.createMatchStats(), ...stats } },
     mode,
     dex: { checkAndUnlock } as unknown as UseCharacterDexReturn,
   };
@@ -90,6 +92,36 @@ describe('useResultProcessing', () => {
     const { result } = await finishMatch('player');
     expect(result.current.unlockState.unlockedFields).toContain('pillars');
     expect(getUnlockState().unlockedItems).toContain('shield');
+  });
+
+  it('3点差以上をひっくり返して勝つと「大逆転」が解除される', async () => {
+    const { result } = await finishMatch('player', createMode({ winScore: 7 }), [], { maxDeficit: 3 });
+    expect(result.current.newAchievements.map(a => a.id)).toContain('comeback');
+  });
+
+  it('全種類のアイテムを取ると「アイテムコレクター」が解除される', async () => {
+    const { result } = await finishMatch('player', createMode(), [], {
+      playerItemTypes: ['split', 'speed', 'invisible', 'shield', 'magnet', 'big'],
+    });
+    expect(result.current.newAchievements.map(a => a.id)).toContain('item_master');
+  });
+
+  it.each(['2p-local', '2v2-local'] as const)('%s の結果は、1人用の記録に残さない', async (gameMode) => {
+    const scoreRef = { current: { p: 3, c: 0 } };
+    const statsRef = { current: { ...entityFactory.createMatchStats(), playerHits: 4 } };
+    const dex = { checkAndUnlock: jest.fn(() => []) } as unknown as UseCharacterDexReturn;
+    const { result, rerender } = renderHook(
+      ({ screen }) => useResultProcessing({ screen, winner: 'player', scoreRef, statsRef, mode: createMode({ gameMode }), dex }),
+      { initialProps: { screen: 'game' } }
+    );
+    rerender({ screen: 'result' });
+    await waitFor(() => expect(result.current.matchStats?.playerHits).toBe(4));
+
+    expect(saveScore).not.toHaveBeenCalled();
+    expect(result.current.newAchievements).toEqual([]);
+    expect(getUnlockedAchievements()).toEqual([]);
+    expect(getUnlockState().totalWins).toBe(0);
+    expect(getStreakRecord()).toEqual({ winStreak: 0, loseStreak: 0 });
   });
 
   describe('ストーリー', () => {
