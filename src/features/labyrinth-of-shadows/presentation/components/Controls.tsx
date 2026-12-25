@@ -12,6 +12,10 @@ interface ControlsProps {
   speedCharges: number;
   /** 加速効果中か（ボタン点灯表示に使う） */
   boostActive: boolean;
+  /** 小石の所持数（ボタンのラベル・活性表示に使う） */
+  stones: number;
+  /** 小石を投げる（1回押すごとに1個） */
+  onThrowStone: () => void;
 }
 
 export const Controls: React.FC<ControlsProps> = ({
@@ -23,6 +27,8 @@ export const Controls: React.FC<ControlsProps> = ({
   sprinting,
   speedCharges,
   boostActive,
+  stones,
+  onThrowStone,
 }) => (
   <ControlsContainer>
     <ControlBtn
@@ -158,6 +164,17 @@ export const Controls: React.FC<ControlsProps> = ({
       >
         <div style={{ fontSize: '1.25rem' }}>⚡</div>
         <div style={{ fontSize: '0.75rem' }}>{boostActive ? '加速中!' : `加速 x${speedCharges}`}</div>
+      </ControlBtn>
+      <ControlBtn
+        $variant="action"
+        onPointerDown={e => {
+          e.preventDefault();
+          onThrowStone();
+        }}
+        style={{ backgroundColor: stones > 0 && !hiding ? 'rgba(87, 83, 78, 0.95)' : undefined }}
+      >
+        <div style={{ fontSize: '1.25rem' }}>🪨</div>
+        <div style={{ fontSize: '0.75rem' }}>{`小石 x${stones}`}</div>
       </ControlBtn>
     </div>
   </ControlsContainer>

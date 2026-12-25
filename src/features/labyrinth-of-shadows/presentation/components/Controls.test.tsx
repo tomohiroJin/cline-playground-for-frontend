@@ -7,7 +7,7 @@ describe('Controls 加速ボタン', () => {
     const keysRef = { current: {} as Record<string, boolean> };
     render(
       <Controls keysRef={keysRef} hiding={false} energy={100} stamina={100}
-        sprinting={false} speedCharges={1} boostActive={false} />
+        sprinting={false} speedCharges={1} boostActive={false} stones={3} onThrowStone={jest.fn()} />
     );
     const btn = screen.getByText(/加速/).closest('button')!;
     fireEvent.pointerDown(btn);
@@ -20,8 +20,32 @@ describe('Controls 加速ボタン', () => {
     const keysRef = { current: {} as Record<string, boolean> };
     render(
       <Controls keysRef={keysRef} hiding={false} energy={100} stamina={100}
-        sprinting={false} speedCharges={0} boostActive={true} />
+        sprinting={false} speedCharges={0} boostActive={true} stones={3} onThrowStone={jest.fn()} />
     );
     expect(screen.getByText(/加速中/)).toBeInTheDocument();
+  });
+});
+
+describe('Controls 小石ボタン', () => {
+  const renderControls = (stones: number, hiding = false) => {
+    const onThrowStone = jest.fn();
+    render(
+      <Controls keysRef={{ current: {} }} hiding={hiding} energy={100} stamina={100}
+        sprinting={false} speedCharges={0} boostActive={false} stones={stones} onThrowStone={onThrowStone} />
+    );
+    return onThrowStone;
+  };
+
+  test('1回押すと1個だけ投げる', () => {
+    const onThrowStone = renderControls(3);
+    const btn = screen.getByRole('button', { name: /小石/ });
+    fireEvent.pointerDown(btn);
+    fireEvent.pointerUp(btn);
+    expect(onThrowStone).toHaveBeenCalledTimes(1);
+  });
+
+  test('残りの数を表示する', () => {
+    renderControls(2);
+    expect(screen.getByRole('button', { name: /小石 x2/ })).toBeInTheDocument();
   });
 });

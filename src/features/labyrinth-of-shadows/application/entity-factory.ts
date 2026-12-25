@@ -41,7 +41,7 @@ export const gameStateFactory = {
     const baseMaze = difficulty === 'HARD' && Math.random() < 0.5
       ? mazeService.createPrim(cfg.size)
       : mazeService.create(cfg.size);
-    const maze = mazeService.expand(baseMaze, 2);
+    const maze = mazeService.expand(baseMaze, CONFIG.mazeScale);
     const cells = mazeService.getEmptyCells(maze);
 
     const playerCell = cells.shift()!;

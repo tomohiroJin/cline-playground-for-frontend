@@ -123,6 +123,18 @@ export default function LabyrinthOfShadowsGame() {
     });
   }, []);
 
+  // ポーズから途中でやめる。負けたわけではないので、物語も結果の保存も挟まない
+  const quitToTitle = useCallback(() => {
+    audioService.stopBGM();
+    setPaused(false);
+    setScreen('title');
+  }, []);
+
+  // タッチの小石ボタン。GameController が次のフレームで消費する
+  const throwStone = useCallback(() => {
+    throwRef.current = true;
+  }, []);
+
   // 入力管理
   const { keysRef } = useInput(screen, togglePause);
 
@@ -173,7 +185,8 @@ export default function LabyrinthOfShadowsGame() {
       />
       <HUD h={hud} />
       <Controls keysRef={keysRef} hiding={hud.hide} energy={hud.energy} stamina={hud.stamina}
-        sprinting={hud.sprinting} speedCharges={hud.speedCharges} boostActive={hud.boostActive} />
+        sprinting={hud.sprinting} speedCharges={hud.speedCharges} boostActive={hud.boostActive}
+        stones={hud.stones} onThrowStone={throwStone} />
       {mazeSize > 0 && (
         <Minimap
           canvasRef={minimapCanvasRef}
@@ -200,10 +213,7 @@ export default function LabyrinthOfShadowsGame() {
                 ▶️ 再開
               </ControlBtn>
               <ControlBtn
-                onClick={() => {
-                  setPaused(false);
-                  endGame('gameover');
-                }}
+                onClick={quitToTitle}
                 style={{ width: 'auto', padding: '0.75rem 2rem', backgroundColor: '#991b1b', borderColor: '#ef4444' }}
               >
                 🏠 タイトルへ
