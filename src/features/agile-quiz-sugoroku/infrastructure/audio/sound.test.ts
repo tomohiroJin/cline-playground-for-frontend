@@ -85,6 +85,15 @@ describe('sound mute gate', () => {
       });
     });
 
+    // 一覧へ戻ると、共通側が全ゲームの音を止める
+    it('2回目の initAudio でも音を再開し、シンセは作り直さない', () => {
+      (Tone.start as jest.Mock).mockClear();
+      const synths = (Tone.Synth as unknown as jest.Mock).mock.calls.length;
+      initAudio();
+      expect(Tone.start).toHaveBeenCalledTimes(1);
+      expect(Tone.Synth).toHaveBeenCalledTimes(synths);
+    });
+
     it('ミュート中は playSfxCorrect が Synth.triggerAttackRelease を呼び出さない', () => {
       // Arrange: ミュートを有効にする
       setSoundEnabled(false);

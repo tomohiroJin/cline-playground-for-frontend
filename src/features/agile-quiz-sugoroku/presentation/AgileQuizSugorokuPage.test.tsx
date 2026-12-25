@@ -5,13 +5,17 @@ jest.mock('tone', () => ({
   now: jest.fn(() => 0),
 }));
 jest.mock('../infrastructure/audio/audio-actions', () => {
-  const silent = new Proxy({}, { get: () => () => undefined });
+  const actions = { onInit: jest.fn() };
+  const silent = new Proxy(actions, { get: (target, key) => (key === 'onInit' ? target.onInit : () => undefined) });
   return { createDefaultAudioActions: () => silent };
 });
 
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import AgileQuizSugorokuPage from './AgileQuizSugorokuPage';
+import { createDefaultAudioActions } from '../infrastructure/audio/audio-actions';
+import { SaveRepository, SAVE_VERSION } from '../infrastructure/storage/save-repository';
+import { LocalStorageAdapter } from '../infrastructure/storage/local-storage-adapter';
 
 describe('AgileQuizSugorokuPage', () => {
   // jsdom は window.scrollTo を実装していない
@@ -61,5 +65,24 @@ describe('AgileQuizSugorokuPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Begin Sprint 1/ }));
     act(() => { jest.advanceTimersByTime(1000); });
     expect(screen.getByText(`Sprint 1/${count}`)).toBeInTheDocument();
+  });
+
+  it('続きから始めても、音を使えるようにする', () => {
+    new SaveRepository(new LocalStorageAdapter()).save({
+      version: SAVE_VERSION,
+      timestamp: 0,
+      sprintCount: 3,
+      currentSprint: 1,
+      stats: { totalCorrect: 2, totalQuestions: 4, speeds: [3, 4, 5, 6], debt: 0, combo: 0, maxCombo: 1, emergencyCount: 0, emergencySuccess: 0 },
+      log: [],
+      usedQuestions: {},
+      tagStats: {},
+      incorrectQuestions: [],
+    });
+    const { onInit } = createDefaultAudioActions();
+    render(<AgileQuizSugorokuPage />);
+    (onInit as jest.Mock).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /続きから/ }));
+    expect(onInit).toHaveBeenCalledTimes(1);
   });
 });

@@ -94,6 +94,7 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
   const resume = (saveState: SaveState) => {
     setSprintCount(saveState.sprintCount);
     setStories(getStoriesForSprintCount(saveState.sprintCount));
+    audio.onInit();
     game.restoreFromSave(saveState);
     game.setPhase('sprint-start');
     fadeIn();
