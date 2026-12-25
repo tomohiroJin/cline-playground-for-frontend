@@ -3,6 +3,7 @@
  *
  * 結果画面に出す値はすべて、挑戦中の状態から導く。
  */
+import { findPerk } from './upgrade-service';
 import { ComboState } from './combo-service';
 import { STAGE_REWARD_CHOICES } from '../config/story';
 import { Player } from '../types/player';
@@ -21,6 +22,8 @@ export interface RunResult {
   maxCombo: number;
   /** 選んだステージ報酬の名前（選んだ順） */
   rewards: string[];
+  /** 習得した特性の名前 */
+  perks: string[];
   /** 称号（全ステージを突破したときだけ） */
   titles: string[];
 }
@@ -54,6 +57,7 @@ export const createRunResult = (run: RunState): RunResult => ({
   rewards: run.rewards.flatMap(({ reward }) =>
     STAGE_REWARD_CHOICES.filter(({ type }) => type === reward).map(({ label }) => label)
   ),
+  perks: run.player.perks.flatMap(id => findPerk(id)?.name ?? []),
   titles: run.cleared ? getTitles(run) : [],
 });
 

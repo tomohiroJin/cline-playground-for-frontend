@@ -141,7 +141,10 @@ const play = async ({ seed, playerClass, maxSteps, finalStage, ignoresKey }: Sce
       if (name === 'prologue') call('onSkip');
       if (name === 'stageClear' || name === 'stageStory') call('onNext');
       if (name === 'stageReward') call('onSelect', 'max_hp');
-      if (name === 'levelUp') call('onChoose', StatType.ATTACK_POWER);
+      if (name === 'levelUp') {
+        const offer = props.offer as readonly string[];
+        call('onChoose', offer.includes(StatType.ATTACK_POWER) ? StatType.ATTACK_POWER : offer[0]);
+      }
       if (name === 'game' && game) {
         if (steps % 40 === 0) game.onMapToggle();
         if (game.pendingLevelPoints > 0) game.onOpenLevelUpModal();

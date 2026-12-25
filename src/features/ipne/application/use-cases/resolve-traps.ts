@@ -2,11 +2,11 @@
  * 罠トリガー処理ユースケース
  * プレイヤー位置の罠を検出し、効果を適用する
  */
-import { Player } from '../../domain/types/player';
+import { PerkType, Player } from '../../domain/types/player';
 import { Trap, TrapType } from '../../domain/types/gimmicks';
 import { GameMap } from '../../domain/types/world';
 import { getTrapAt, canTriggerTrap, triggerTrap } from '../../domain/entities/trap';
-import { applySlowEffect } from '../../domain/entities/player';
+import { applySlowEffect, hasPerk } from '../../domain/entities/player';
 import { resolvePlayerDamage } from './resolve-player-damage';
 import { GameTickEffect, TickSoundEffect } from '../engine/tick-game-state';
 import { RandomProvider } from '../../domain/ports/random-provider';
@@ -59,16 +59,18 @@ export function resolveTraps(
   }
 
   const trapResult = d.triggerTrap(trapAtPlayer, player, currentTime, map, random);
+  // 罠よけを習得していると、転移以外の効果を受けない（罠の位置は分かる）
+  const isWarded = hasPerk(player, PerkType.TRAP_WARD);
   const trapDamageResult = d.resolvePlayerDamage({
     player,
-    damage: trapResult.damage,
+    damage: isWarded ? 0 : trapResult.damage,
     currentTime,
     invincibleDuration,
   });
 
   let nextPlayer = trapDamageResult.player;
 
-  if (trapResult.slowDuration > 0) {
+  if (trapResult.slowDuration > 0 && !isWarded) {
     nextPlayer = d.applySlowEffect(nextPlayer, currentTime, trapResult.slowDuration);
   }
 
