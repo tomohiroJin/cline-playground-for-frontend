@@ -7,7 +7,7 @@ import {
   EndingScreen,
   DemoScreen,
 } from './Overlays';
-import { DEMO_SLIDES } from '../../domain/constants';
+import { CONTROL_HELP, DEMO_SLIDES } from '../../domain/constants';
 
 // ShareButton のモック（外部依存を分離）
 jest.mock('../../../../shared/components/ShareButton', () => ({
@@ -31,7 +31,11 @@ describe('StartScreen', () => {
 
   test('操作説明を表示すること', () => {
     render(<StartScreen {...defaultProps} />);
-    expect(screen.getByText('← → Space')).toBeInTheDocument();
+    // 移動・射撃・スキル・ポーズのすべてを、実際のキーの表記で載せる
+    CONTROL_HELP.forEach(({ action, label }) => {
+      expect(screen.getByText(action)).toBeInTheDocument();
+      expect(screen.getByText(label)).toBeInTheDocument();
+    });
   });
 
   test('Startボタンクリック時にonStartが呼ばれること', () => {

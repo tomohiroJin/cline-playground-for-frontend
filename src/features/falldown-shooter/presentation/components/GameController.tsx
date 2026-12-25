@@ -1,30 +1,48 @@
 // ゲームコントローラーコンポーネント
 
-import React from 'react';
+import React, { ReactNode } from 'react';
+import type { HoldAction } from '../../domain/types';
 import { ChevronLeftIcon, ChevronRightIcon, CrosshairIcon } from './ControllerIcons';
 import { ControlsContainer, ControlBtn } from '../FalldownShooterPage.styles';
 
 interface GameControllerProps {
-  onMoveLeft: () => void;
-  onMoveRight: () => void;
-  onFire: () => void;
+  onPress: (action: HoldAction) => void;
+  onRelease: (action: HoldAction) => void;
 }
 
-/** ゲーミングコントローラー風の操作ボタン */
-export const GameController: React.FC<GameControllerProps> = ({
-  onMoveLeft,
-  onMoveRight,
-  onFire,
-}) => (
+const BUTTONS: { action: HoldAction; label: string; icon: ReactNode }[] = [
+  { action: 'left', label: '左に移動', icon: <ChevronLeftIcon /> },
+  { action: 'fire', label: '射撃', icon: <CrosshairIcon /> },
+  { action: 'right', label: '右に移動', icon: <ChevronRightIcon /> },
+];
+
+/** ゲーミングコントローラー風の操作ボタン。押している間、同じ操作をくり返す */
+export const GameController: React.FC<GameControllerProps> = ({ onPress, onRelease }) => (
   <ControlsContainer>
-    <ControlBtn onClick={onMoveLeft} aria-label="左に移動">
-      <ChevronLeftIcon />
-    </ControlBtn>
-    <ControlBtn onClick={onFire} $variant="fire" aria-label="射撃">
-      <CrosshairIcon />
-    </ControlBtn>
-    <ControlBtn onClick={onMoveRight} aria-label="右に移動">
-      <ChevronRightIcon />
-    </ControlBtn>
+    {BUTTONS.map(({ action, label, icon }) => (
+      <ControlBtn
+        key={action}
+        $variant={action === 'fire' ? 'fire' : 'default'}
+        aria-label={label}
+        onPointerDown={e => {
+          if (e.button) return;
+          // 指がボタンの外へずれても、離すまで押したままにする
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          onPress(action);
+        }}
+        onPointerUp={() => onRelease(action)}
+        onPointerCancel={() => onRelease(action)}
+        onLostPointerCapture={() => onRelease(action)}
+        onContextMenu={e => e.preventDefault()}
+        onClick={e => {
+          // 指やマウスは pointerdown で済んでいる。Enter や読み上げソフトからの操作だけを受ける
+          if (e.detail > 0) return;
+          onPress(action);
+          onRelease(action);
+        }}
+      >
+        {icon}
+      </ControlBtn>
+    ))}
   </ControlsContainer>
 );

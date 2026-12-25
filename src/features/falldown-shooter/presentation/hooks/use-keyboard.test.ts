@@ -137,4 +137,13 @@ describe('useKeyboard', () => {
     expect(space.defaultPrevented).toBe(false);
     expect(pause).toHaveBeenCalledTimes(1);
   });
+
+  test('移動と射撃のキーを離したら伝え、ほかのキーでは伝えないこと', () => {
+    const onRelease = jest.fn();
+    renderHook(() => useKeyboard(true, createHandlers(), onRelease));
+    [' ', 'ArrowUp', 'ArrowLeft', 'ArrowRight', '1', 'Escape'].forEach(key =>
+      window.dispatchEvent(new KeyboardEvent('keyup', { key }))
+    );
+    expect(onRelease.mock.calls).toEqual([['fire'], ['fire'], ['left'], ['right']]);
+  });
 });

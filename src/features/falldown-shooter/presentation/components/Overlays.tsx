@@ -3,7 +3,7 @@
 import React, { useState, useEffect, ReactNode } from 'react';
 import { ShareButton } from '../../../../shared/components/ShareButton';
 import type { ParticleData, Difficulty } from '../../domain/types';
-import { CONFIG, EFFECT, DEMO_SLIDES } from '../../domain/constants';
+import { CONFIG, CONTROL_HELP, EFFECT, DEMO_SLIDES } from '../../domain/constants';
 import { uid, pick } from '../../domain/utils';
 import { DifficultySelector } from './DifficultySelector';
 import {
@@ -12,6 +12,7 @@ import {
   OverlayTitle,
   OverlayText,
   Button,
+  ControlList,
   DemoContainer,
   DemoContent,
   DemoTitle,
@@ -68,7 +69,23 @@ export const StartScreen: React.FC<{
 }> = ({ onStart, difficulty, onDifficultyChange, onRanking }) => (
   <OverlayComponent>
     <OverlayTitle $color="#22d3ee">落ち物シューティング</OverlayTitle>
-    <OverlayText>← → Space</OverlayText>
+    <OverlayText>
+      撃ったマスは低い列へ落ちる。
+      <br />
+      穴を埋めてラインを揃えよう！
+    </OverlayText>
+    <ControlList>
+      {CONTROL_HELP.map(({ action, label, note }) => (
+        <React.Fragment key={action}>
+          <dt>{action}</dt>
+          <dd>{label}</dd>
+          <dd>
+            <small>{note}</small>
+          </dd>
+        </React.Fragment>
+      ))}
+    </ControlList>
+    <OverlayText>移動と射撃は、画面のボタンでも長押しできます</OverlayText>
     <DifficultySelector selected={difficulty} onSelect={onDifficultyChange} />
     <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center' }}>
       <Button onClick={onStart}>Start</Button>

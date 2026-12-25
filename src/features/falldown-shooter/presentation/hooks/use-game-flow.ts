@@ -14,12 +14,13 @@ export interface UseGameFlowParams {
   setStatus: (status: GameStatus) => void;
   setPlayerX: (x: number | ((prev: number) => number)) => void;
   resetPowers: () => void;
+  resetCombo: () => void;
   setExplosions: (e: React.SetStateAction<{ id: string; x: number; y: number }[]>) => void;
   setLaserX: (x: number | null) => void;
   setShowBlast: (v: boolean) => void;
   setSkillCharge: (c: number | ((prev: number) => number)) => void;
   setShowDemo: (v: boolean) => void;
-  setCanFire: (v: boolean) => void;
+  resetCooldown: () => void;
   soundEnabled: boolean;
   spawnTimeRef: React.MutableRefObject<number>;
   prevScoreRef: React.MutableRefObject<number>;
@@ -40,12 +41,13 @@ export const useGameFlow = ({
   setStatus,
   setPlayerX,
   resetPowers,
+  resetCombo,
   setExplosions,
   setLaserX,
   setShowBlast,
   setSkillCharge,
   setShowDemo,
-  setCanFire,
+  resetCooldown,
   soundEnabled,
   spawnTimeRef,
   prevScoreRef,
@@ -55,8 +57,9 @@ export const useGameFlow = ({
       gameState.resetState(num, score);
       prevScoreRef.current = score;
       setPlayerX(Math.floor(W / 2));
-      setCanFire(true);
+      resetCooldown();
       resetPowers();
+      resetCombo();
       setExplosions([]);
       setLaserX(null);
       setShowBlast(false);
@@ -64,7 +67,7 @@ export const useGameFlow = ({
       setStatus('playing');
       setShowDemo(false);
     },
-    [gameState, setPlayerX, resetPowers, setExplosions, setLaserX, setShowBlast, setShowDemo, setCanFire, setStatus, spawnTimeRef, prevScoreRef]
+    [gameState, setPlayerX, resetPowers, resetCombo, setExplosions, setLaserX, setShowBlast, setShowDemo, resetCooldown, setStatus, spawnTimeRef, prevScoreRef]
   );
 
   const goToTitle = useCallback(() => {
@@ -72,10 +75,11 @@ export const useGameFlow = ({
     prevScoreRef.current = 0;
     setPlayerX(Math.floor(W / 2));
     resetPowers();
+    resetCombo();
     setExplosions([]);
     setSkillCharge(0);
     setStatus('idle');
-  }, [gameState, setPlayerX, resetPowers, setExplosions, setSkillCharge, setStatus, prevScoreRef]);
+  }, [gameState, setPlayerX, resetPowers, resetCombo, setExplosions, setSkillCharge, setStatus, prevScoreRef]);
 
   const resetGame = useCallback(() => {
     setSkillCharge(0);

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { FalldownShooterGame } from './FalldownShooterGame';
 import { blockDomain } from '../domain/block';
 import { createBlock } from '../__tests__/helpers/factories';
+import { gameAudio } from '../infrastructure/audio';
 
 // ShareButton のモック
 jest.mock('../../../shared/components/ShareButton', () => ({
@@ -348,6 +349,37 @@ describe('FalldownShooterGame 統合テスト', () => {
       expect(container.querySelector('[style*="shake-"]')).toBeNull();
       advanceUntilFloatingScore();
       expect(container.querySelector('[style*="shake-2 200ms"]')).not.toBeNull();
+    });
+  });
+
+  describe('長押し', () => {
+    const shotsDuring = (hold: () => void, release: () => void): number[] => {
+      const { unmount } = render(<FalldownShooterGame />);
+      fireEvent.click(screen.getByText('Start'));
+      const shoot = gameAudio.shoot as jest.Mock;
+      hold();
+      act(() => { jest.advanceTimersByTime(1000); });
+      const held = shoot.mock.calls.length;
+      release();
+      act(() => { jest.advanceTimersByTime(1000); });
+      const after = shoot.mock.calls.length - held;
+      shoot.mockClear();
+      unmount();
+      return [held, after];
+    };
+
+    test('Space でも射撃ボタンでも、押している間だけ同じ間隔で連射すること', () => {
+      const byKey = shotsDuring(
+        () => fireEvent.keyDown(window, { key: ' ' }),
+        () => fireEvent.keyUp(window, { key: ' ' })
+      );
+      const byButton = shotsDuring(
+        () => fireEvent.pointerDown(screen.getByLabelText('射撃')),
+        () => fireEvent.pointerUp(screen.getByLabelText('射撃'))
+      );
+      expect(byKey[0]).toBeGreaterThanOrEqual(5);
+      expect(byKey[1]).toBe(0);
+      expect(byButton).toEqual(byKey);
     });
   });
 });

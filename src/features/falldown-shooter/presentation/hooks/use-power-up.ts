@@ -1,20 +1,22 @@
 // パワーアップ管理フック
 
-import { useState, useCallback, useRef } from 'react';
-import type { PowerType, Powers, ExplosionData } from '../../domain/types';
+import { useState, useCallback, useMemo } from 'react';
+import type { PowerType, PowerTimes, Powers, ExplosionData } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
-import { CONFIG, EFFECT } from '../../domain/constants';
+import { CONFIG, COUNTDOWN_TICK, EFFECT } from '../../domain/constants';
 import { gameAudio } from '../../infrastructure/audio';
 import { gameLogic } from '../../domain/game-logic';
 import { scoringDomain } from '../../domain/scoring';
 import { uid } from '../../domain/utils';
+import { useInterval } from './use-interval';
 import { useSafeTimeout } from './use-safe-timeout';
 
 const { width: W, height: H } = CONFIG.grid;
-const DEFAULT_POWERS: Powers = { triple: false, pierce: false, slow: false, downshot: false };
+const NO_POWER_TIMES: PowerTimes = { triple: 0, pierce: 0, slow: 0, downshot: 0 };
 
 export interface UsePowerUpParams {
   gameState: UseGameStateReturn;
+  isPlaying: boolean;
   soundEnabled: boolean;
   /** 難易度のスコア倍率 */
   scoreMultiplier: number;
@@ -24,36 +26,51 @@ export interface UsePowerUpParams {
 
 export interface UsePowerUpReturn {
   powers: Powers;
-  /** すべてのパワーアップを切り、効果時間のタイマーも取り消す */
+  /** 残り時間（ms） */
+  powerTimes: PowerTimes;
+  /** すべてのパワーアップを切る */
   resetPowers: () => void;
   explosions: ExplosionData[];
   setExplosions: (e: React.SetStateAction<ExplosionData[]>) => void;
   handlePowerUp: (type: PowerType, x: number, y: number) => void;
-  handlePowerExpire: (type: PowerType) => void;
 }
 
 export const usePowerUp = ({
   gameState,
+  isPlaying,
   soundEnabled,
   scoreMultiplier,
   addCharge,
   onBomb,
 }: UsePowerUpParams): UsePowerUpReturn => {
-  const [powers, setPowers] = useState<Powers>(DEFAULT_POWERS);
+  const [powerTimes, setPowerTimes] = useState<PowerTimes>(NO_POWER_TIMES);
   const [explosions, setExplosions] = useState<ExplosionData[]>([]);
-  const { setSafeTimeout, clearSafeTimeout } = useSafeTimeout();
-  // 種類ごとの終了タイマー。取り直しやステージ開始のときに古いものを取り消す
-  const expireTimersRef = useRef<Map<PowerType, ReturnType<typeof setTimeout>>>(new Map());
+  const { setSafeTimeout } = useSafeTimeout();
 
-  const resetPowers = useCallback(() => {
-    expireTimersRef.current.forEach(clearSafeTimeout);
-    expireTimersRef.current.clear();
-    setPowers(DEFAULT_POWERS);
-  }, [clearSafeTimeout]);
+  const powers = useMemo<Powers>(
+    () => ({
+      triple: powerTimes.triple > 0,
+      pierce: powerTimes.pierce > 0,
+      slow: powerTimes.slow > 0,
+      downshot: powerTimes.downshot > 0,
+    }),
+    [powerTimes]
+  );
 
-  const handlePowerExpire = useCallback((type: PowerType) => {
-    setPowers(p => ({ ...p, [type]: false }));
-  }, []);
+  // 遊んでいる間だけ減らす。ポーズ中は残り時間が変わらない
+  useInterval(
+    () =>
+      setPowerTimes(times => ({
+        triple: Math.max(0, times.triple - COUNTDOWN_TICK),
+        pierce: Math.max(0, times.pierce - COUNTDOWN_TICK),
+        slow: Math.max(0, times.slow - COUNTDOWN_TICK),
+        downshot: Math.max(0, times.downshot - COUNTDOWN_TICK),
+      })),
+    COUNTDOWN_TICK,
+    isPlaying && Object.values(powers).some(Boolean)
+  );
+
+  const resetPowers = useCallback(() => setPowerTimes(NO_POWER_TIMES), []);
 
   const handlePowerUp = useCallback(
     (type: PowerType, x: number, y: number) => {
@@ -79,24 +96,18 @@ export const usePowerUp = ({
         }, 0);
       } else {
         if (soundEnabled) gameAudio.power();
-        setPowers(p => ({ ...p, [type]: true }));
-        const previousTimer = expireTimersRef.current.get(type);
-        if (previousTimer !== undefined) clearSafeTimeout(previousTimer);
-        expireTimersRef.current.set(
-          type,
-          setSafeTimeout(() => handlePowerExpire(type), CONFIG.powerUp.duration[type])
-        );
+        setPowerTimes(times => ({ ...times, [type]: CONFIG.powerUp.duration[type] }));
       }
     },
-    [soundEnabled, gameState, scoreMultiplier, addCharge, handlePowerExpire, onBomb, setSafeTimeout, clearSafeTimeout]
+    [soundEnabled, gameState, scoreMultiplier, addCharge, onBomb, setSafeTimeout]
   );
 
   return {
     powers,
+    powerTimes,
     resetPowers,
     explosions,
     setExplosions,
     handlePowerUp,
-    handlePowerExpire,
   };
 };
