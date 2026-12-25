@@ -11,6 +11,7 @@ import type { StageNavigator } from './ports/stage-navigator';
 import type { Stage } from './ports/stage';
 import type { GameStorageRepository } from './ports/storage';
 import { isActionKey } from './input';
+import { isHolding } from '../domain/transition';
 
 /** gameTick が必要とする依存の束 */
 export interface GameTickDeps {
@@ -46,6 +47,7 @@ export function createGameTick(deps: GameTickDeps): () => void {
       game.resetConfirm--;
       if (jAct()) {
         game.resetConfirm = 0; game.state = 'title'; game.blink = 0;
+        game.transition.t = 0; // 切替の途中で戻ったら、次のステージを始めない
         if (game.score > game.hi) { game.hi = game.score; storage.setHighScore(game.hi); }
         clearJ(); return;
       }
@@ -76,6 +78,7 @@ export function createGameTick(deps: GameTickDeps): () => void {
     if (game.shakeT > 0) game.shakeT--;
 
     if (game.transition.t > 0) {
+      if (isHolding(game)) game.transition.hold = jAct() ? 0 : game.transition.hold - 1;
       if (isGameplay()) hud.doBeat();
     } else {
       let nb = false;

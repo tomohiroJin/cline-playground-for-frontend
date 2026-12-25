@@ -6,7 +6,7 @@
 import { W, H } from '../../domain/constants';
 import { BG, ON } from '../canvas/palette';
 import { K_R, KEY_D } from '../canvas/sprites';
-import { createInputHelpers } from '../../application/input';
+import { ACTION_LABEL, createInputHelpers } from '../../application/input';
 import type { EngineContext } from '../engine-context';
 
 /** 続きの案内を出し、入力を受け付け始める時刻（teT） */
@@ -169,7 +169,7 @@ export function createTrueEndScreen(ctx: EngineContext) {
     if (game.teT > PROMPT_START) {
       $.fillStyle = BG; $.globalAlpha = .7; $.fillRect(0, H - 30, W, 30); $.globalAlpha = 1;
       if (Math.floor(game.teT / 16) % 2) {
-        txtC('Z: CONTINUE    ESC: TITLE', W / 2, H - 14, 6);
+        txtC(`${ACTION_LABEL}: CONTINUE    ESC/RST: TITLE`, W / 2, H - 14, 6);
       }
     }
   }

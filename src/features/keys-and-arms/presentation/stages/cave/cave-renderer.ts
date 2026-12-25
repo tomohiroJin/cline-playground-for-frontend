@@ -8,6 +8,7 @@ import {
 } from '../../canvas/sprites';
 import { L1T, L1B, L2T, L2B, L3T, KY1, POS, W, H } from '../../../domain/constants';
 import { BG, ON, GH } from '../../canvas/palette';
+import { ACTION_LABEL } from '../../../application/input';
 
 
 import type { EngineContext } from '../../engine-context';
@@ -86,7 +87,7 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
           $.fillStyle = ON; $.fillRect(bx, by2, Math.floor(bw * cageOpen), bh);
           if (cave.pos === 9 && !cave.carrying && !cave.trapOn)
           { if (cave.cageHolding) { txt('HOLD', cx - 16, L2B - 22, 5); }
-            else { if (Math.floor(game.tick / 16) % 2) txt('HOLD Z', cx - 18, L2B - 22, 5); } } }
+            else { if (Math.floor(game.tick / 16) % 2) txtC('HOLD ' + ACTION_LABEL, cx, L2B - 22, 5); } } }
         // 帯電
         if (cave.trapOn) { onFill(.12 + Math.sin(game.tick * .9) * .06);
           for (let i = 0; i < 6; i++) $.fillRect(cx - 14 + i * 6, L2T + 30 + (i % 2 ? -3 : 3), 5, 2); $.globalAlpha = 1;
@@ -112,7 +113,7 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
         { const bx = cx - 14, by2 = by + 34, bw = 30, bh = 5;
           $.fillStyle = GH; $.fillRect(bx, by2, bw, bh);
           $.fillStyle = ON; $.fillRect(bx, by2, Math.floor(bw * (cave.pryCount / 5)), bh);
-          if (cave.pos === 5 && !cave.carrying && !cave.mimicOpen) { if (Math.floor(game.tick / 16) % 2) txt('MASH Z', cx - 20, by + 42, 5); } } } }
+          if (cave.pos === 5 && !cave.carrying && !cave.mimicOpen) { if (Math.floor(game.tick / 16) % 2) txtC('MASH ' + ACTION_LABEL, cx, by + 42, 5); } } } }
 
     // DOOR（pos 10、グローエフェクト付き）
     { const cx = POS[10].x, by = L3T + 4;

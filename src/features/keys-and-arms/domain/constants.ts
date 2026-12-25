@@ -22,6 +22,8 @@ export const HIT_STOP = { LIGHT: 2, MEDIUM: 3, HEAVY: 4 } as const;
 export const TRANSITION_TOTAL = 56;
 /** トランジション中間点（ステージ init 実行タイミング） */
 export const TRANSITION_MID = TRANSITION_TOTAL / 2;
+/** 切替画面で要点を読ませるために止めるティック数（2.5秒） */
+export const TIP_HOLD = 75;
 /** 勝利演出後の遷移フレーム数（洞窟・草原） */
 export const VICTORY_TIMER = 120;
 /** 勝利演出後の遷移フレーム数（ボス） */

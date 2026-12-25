@@ -10,4 +10,8 @@ export interface TransitionState {
   fn: (() => void) | undefined;
   /** サブテキスト */
   sub: string;
+  /** 要点の1行（出さないときは空文字） */
+  tip: string;
+  /** 要点を読ませるために、幕を閉じたまま待つ残りティック数 */
+  hold: number;
 }
