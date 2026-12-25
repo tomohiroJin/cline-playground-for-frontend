@@ -41,7 +41,8 @@ import MitatePanel from './MitatePanel';
 import ModeSwitch from './ModeSwitch';
 import NonogramBoard from './NonogramBoard';
 import PlayLogPanel from './PlayLogPanel';
-import { COLORS, CONTROL_SIZE_PX, FONT_FAMILY } from './theme';
+import { fitWideText } from './text-width';
+import { COLORS, CONTROL_SIZE_PX, FONT_FAMILY, LINE_HEIGHT } from './theme';
 
 const Screen = styled.div`
   display: flex;
@@ -54,12 +55,14 @@ const Screen = styled.div`
   background: ${COLORS.shikkoku};
   color: ${COLORS.kinari};
   font-family: ${FONT_FAMILY};
+  line-height: ${LINE_HEIGHT};
   text-align: center;
 
-  /* ボタンや入力欄は、既定では書体を引き継がない */
+  /* ボタンや入力欄は、既定では書体も行の高さも引き継がない */
   button,
   select {
     font-family: inherit;
+    line-height: inherit;
   }
 `;
 
@@ -81,6 +84,7 @@ const Controls = styled.div`
 `;
 
 const CheckButton = styled.button`
+  min-width: ${fitWideText(5, 16)};
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 16px;
   border: 2px solid ${COLORS.kinari};
@@ -128,6 +132,7 @@ const SealStamp = styled.span`
 `;
 
 const NextButton = styled.button`
+  min-width: ${fitWideText(5, 24)};
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 24px;
   border: 2px solid ${COLORS.kinari};
@@ -140,6 +145,7 @@ const NextButton = styled.button`
 `;
 
 const BackButton = styled.button`
+  min-width: ${fitWideText(5, 16)};
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 16px;
   border: 2px solid ${COLORS.kinari};
@@ -176,6 +182,7 @@ const Setting = styled.label`
 
 // 護符の紋（日替わり）を開くボタン。絵巻の下に置く
 const TalismanButton = styled.button`
+  min-width: ${fitWideText(12, 20)};
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 20px;
   border: 2px solid ${COLORS.kinari};

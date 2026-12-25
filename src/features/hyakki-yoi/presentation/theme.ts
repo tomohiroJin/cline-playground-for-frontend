@@ -40,4 +40,10 @@ export const CONTROL_SIZE_PX = 48;
  * 書体（reference.md「フォント」）。主は Shippori Mincho（manifest.ts の font で読み込む）。
  * 読み込めないとき・欠けた字は、第2候補の Noto Serif JP、端末の明朝体の順に補う。
  */
+/**
+ * 行の高さ。書体の寸法に任せず、数値で決める。
+ * 書体はページを開いたあとに届くので、任せると届いた瞬間に行の高さが変わり、盤面が動いてしまう。
+ */
+export const LINE_HEIGHT = 1.5;
+
 export const FONT_FAMILY = "'Shippori Mincho', 'Noto Serif JP', serif";

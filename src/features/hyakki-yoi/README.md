@@ -41,6 +41,14 @@
 - 宵の画面に出る字（468字）は、すべて Shippori Mincho に収録されている（2026-12-25 に、配信されているフォントの収録字と突き合わせた）。縦書き用の字形と字送りも持っている。
 - 使う字だけを配信させる `text=` 指定は使っていない（`manifest.ts` の `font` の仕組みでは指定できないため）。
 
+### 書体が遅れて届いても、盤面を動かさない
+
+書体はページを開いたあとに届く。届く前は端末の書体で組むので、行の高さや字の幅を書体に任せると、届いた瞬間に盤面が動き、タップが隣のマスに入ってしまう（実際に、題名と謎かけの行が2pxずつ高くなり、盤面が4px下がった）。そこで、次のように決めてある。
+
+- 行の高さは数値で決める（`presentation/theme.ts` の `LINE_HEIGHT`。ボタンと選択欄にも引き継がせる）。`line-height: normal` に戻さない。
+- 文字の入るボタン・選択欄・行の数字の枠は、字の数から先に幅を取る（`presentation/text-width.ts`）。文言を長くしたら、字の数も直す。
+- `e2e/hyakki-yoi/font-shift.spec.ts` が、書体の応答を遅らせて、届く前後で盤面のマス・数字の枠・ボタンの位置が変わらないことを確かめる。外部には取りに行かず、寸法をわざと大きくした代わりのフォント（`e2e/hyakki-yoi/fixtures/tall-test-font.woff2`。字形が四角だけの自作）を返す。
+
 ## 開発用の描画ページ
 
 - URL に `?dev=1` を付けたときだけ、画面の下に出る（プレイログの表示の下）。本番の導線には出さない。
@@ -124,7 +132,8 @@
 | `presentation/PlayLogPanel.tsx` | 開発用のプレイログ表示 |
 | `presentation/DrawingPanel.tsx` | 開発用の描画ページ |
 | `presentation/HyakkiYoiPage.tsx` | ページ |
-| `presentation/theme.ts` | 色・大きさ・書体 |
+| `presentation/theme.ts` | 色・大きさ・書体・行の高さ |
+| `presentation/text-width.ts` | 字の数から先に取る幅（書体が届いても動かないように） |
 
 ## 問題（ドット絵）を足す・直すとき
 

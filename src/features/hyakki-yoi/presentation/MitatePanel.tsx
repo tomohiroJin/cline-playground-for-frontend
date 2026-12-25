@@ -6,6 +6,7 @@ import styled from 'styled-components';
 import type { Yokai } from '../domain/roster';
 import { MISS_TEXT } from '../domain/texts';
 import type { GuessOutcome } from './game-reducer';
+import { fitWideText } from './text-width';
 import { COLORS, CONTROL_SIZE_PX } from './theme';
 
 type MitatePanelProps = {
@@ -29,7 +30,14 @@ const Panel = styled.div`
   gap: 8px;
 `;
 
+// 見出し。幅を先に決めておく（書体が届いても、右に並ぶ選択欄とボタンが動かないように）
+const ChoicesLabel = styled.label`
+  display: inline-block;
+  min-width: ${fitWideText(3, 0, 0)};
+`;
+
 const Choices = styled.select`
+  width: ${fitWideText(7, 8)};
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 8px;
   border: 2px solid ${COLORS.kinari};
@@ -40,6 +48,7 @@ const Choices = styled.select`
 `;
 
 const GuessButton = styled.button`
+  min-width: ${fitWideText(4, 16)};
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 16px;
   border: 2px solid ${COLORS.kinari};
@@ -69,7 +78,7 @@ const MitatePanel: React.FC<MitatePanelProps> = ({ roster, closed, lastGuess, on
 
   return (
     <Panel>
-      <label htmlFor="hyakki-yoi-mitate">見立て</label>
+      <ChoicesLabel htmlFor="hyakki-yoi-mitate">見立て</ChoicesLabel>
       <Choices
         id="hyakki-yoi-mitate"
         value={selectedId}
