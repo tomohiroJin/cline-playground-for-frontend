@@ -1,6 +1,6 @@
 // 数学ユーティリティ関数（純粋関数）
 
-import { getRandom } from './random';
+import type { RandomFn } from './random';
 
 /** 値を範囲内にクランプ */
 export const clamp = (value: number, min: number, max: number): number => {
@@ -22,12 +22,12 @@ export const distance = (x1: number, y1: number, x2: number, y2: number): number
   Math.hypot(x2 - x1, y2 - y1);
 
 /** ランダム整数 [0, max) */
-export const randomInt = (max: number): number =>
-  Math.floor(getRandom()() * Math.max(1, Math.floor(max)));
+export const randomInt = (random: RandomFn, max: number): number =>
+  Math.floor(random() * Math.max(1, Math.floor(max)));
 
 /** ランダム浮動小数 [min, max) */
-export const randomRange = (min: number, max: number): number =>
-  min >= max ? min : getRandom()() * (max - min) + min;
+export const randomRange = (random: RandomFn, min: number, max: number): number =>
+  min >= max ? min : random() * (max - min) + min;
 
 /** 時間フォーマット（M:SS.C） */
 export const formatTime = (ms: number): string => {

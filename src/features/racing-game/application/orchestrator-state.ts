@@ -87,7 +87,7 @@ export const createInitialState = (config: GameOrchestratorConfig): GameOrchestr
     sparks: [],
     confetti: [],
     shake: 0,
-    decks: players.map(() => createDeck()),
+    decks: players.map(() => createDeck(Math.random)),
     highlightTracker: createTracker(players.length),
     raceStartTime: 0,
     countdownStartTime: Date.now(),

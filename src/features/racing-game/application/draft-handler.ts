@@ -18,8 +18,8 @@ export const processDraftQueue = (
     if (player.isCpu) {
       state.draftQueue.shift();
       // CPU: 3 枚ドローして自動選択
-      state.decks[trigger.playerIndex] = drawCards(state.decks[trigger.playerIndex], 3);
-      state.decks[trigger.playerIndex] = cpuSelectCard(state.decks[trigger.playerIndex], getCpuSkill(config.raceConfig.cpuDifficulty));
+      state.decks[trigger.playerIndex] = drawCards(Math.random, state.decks[trigger.playerIndex], 3);
+      state.decks[trigger.playerIndex] = cpuSelectCard(Math.random, state.decks[trigger.playerIndex], getCpuSkill(config.raceConfig.cpuDifficulty));
       state.players[trigger.playerIndex] = applyCardEffectsToPlayer(state.players[trigger.playerIndex], state.decks[trigger.playerIndex]);
     } else {
       // 人間プレイヤー: ドラフトフェーズに遷移
@@ -30,7 +30,7 @@ export const processDraftQueue = (
       state.draftConfirmed = false;
       state.draftTimer = 15;
       state.draftStartTime = now;
-      state.decks[next.playerIndex] = drawCards(state.decks[next.playerIndex], 3);
+      state.decks[next.playerIndex] = drawCards(Math.random, state.decks[next.playerIndex], 3);
       return;
     }
   }
@@ -55,7 +55,7 @@ export const updateDraftPhase = (
       if (deck.hand.length > 0) {
         const cardId = deck.hand[Math.min(state.draftSelectedIndex, deck.hand.length - 1)]?.id;
         if (cardId) {
-          state.decks[pi] = selectCard(state.decks[pi], cardId);
+          state.decks[pi] = selectCard(Math.random, state.decks[pi], cardId);
           state.players[pi] = applyCardEffectsToPlayer(state.players[pi], state.decks[pi]);
         }
       }
