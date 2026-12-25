@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     'アジャイル開発の知識を試すクイズすごろく。遊びながらスクラムやXPを学べる。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
   loadPage: () => import(/* webpackChunkName: "AgileQuizSugorokuPage" */ './presentation/AgileQuizSugorokuPage'),
 };

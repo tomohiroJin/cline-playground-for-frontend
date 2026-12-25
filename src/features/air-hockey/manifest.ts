@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     'リアルな物理演算で楽しむエアホッケー。直感的な操作でテンポの良い対戦が楽しめます。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
   loadPage: () => import('./presentation/AirHockeyPage'),
 };
