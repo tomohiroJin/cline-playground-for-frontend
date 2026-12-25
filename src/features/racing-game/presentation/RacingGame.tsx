@@ -16,6 +16,7 @@ import {
   Button,
 } from './RacingGamePage.styles';
 
+import { createFrameStepper } from '../application/frame-stepper';
 import { RACE_TIMING } from '../domain/race/constants';
 import { COURSES } from '../domain/track/course';
 import { clamp, formatTime } from '../domain/shared/math-utils';
@@ -35,6 +36,9 @@ import { VolumeControl } from './components/VolumeControl';
 import { MenuPanel } from './components/MenuPanel';
 import { ResultPanel } from './components/ResultPanel';
 import RacingGameCampaign from './RacingGameCampaign';
+
+/** 走っている（または走り出す前の）フェーズ */
+const PLAYING_PHASES = ['countdown', 'race', 'draft'];
 
 export default function RacingGame() {
   const [campaignActive, setCampaignActive] = useState(false);
@@ -63,7 +67,9 @@ export default function RacingGame() {
   const winnerRef = useRef<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { keys, touch, setTouch, onKeyDown } = useInput();
+  const { keys, touch, setTouch, onKeyDown } = useInput(
+    () => PLAYING_PHASES.includes(gamePhaseRef.current) && !pausedRef.current,
+  );
   const [demo, setDemo] = useIdle(state === 'menu', RACE_TIMING.IDLE);
 
   useEffect(() => { pausedRef.current = paused; }, [paused]);
@@ -150,10 +156,17 @@ export default function RacingGame() {
     const handleCanvasTap = (e: PointerEvent) => tapDraftCard(session, controls, canvas, e);
     canvas.addEventListener('pointerdown', handleCanvasTap);
 
-    const loop = () => {
-      updateRace(session, controls);
-      drawRace(ctx, session, gamePhaseRef.current, canvas.getBoundingClientRect().width);
+    const runFrame = (steps: number) => {
+      for (let i = 0; i < steps; i++) updateRace(session, controls);
+      // 進めなかった時は、前と同じ絵になるので描かない
+      if (steps > 0) drawRace(ctx, session, gamePhaseRef.current, canvas.getBoundingClientRect().width);
       if (session.isRunning) requestAnimationFrame(loop);
+    };
+    const stepper = createFrameStepper();
+    const loop = (now: number) => {
+      const { steps, skippedMs } = stepper.advance(now);
+      session.skipTime(skippedMs);
+      runFrame(steps);
     };
 
     if (state === 'result') {
@@ -161,7 +174,7 @@ export default function RacingGame() {
     }
 
     try {
-      loop();
+      runFrame(1);
     } catch (e) {
       console.error('Game Loop Error:', e);
     }

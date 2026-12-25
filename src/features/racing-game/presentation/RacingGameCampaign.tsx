@@ -52,7 +52,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   const session = useCampaignSession(port);
   const stages = getAllStages();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { keys, touch, setTouch } = useInput();
+  const { keys, touch, setTouch } = useInput(() => session.phase === 'racing');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [volume, setVolume] = useState<VolumeSettings>(DEFAULT_VOLUME_SETTINGS);
   const [orchConfig, setOrchConfig] = useState<GameOrchestratorConfig | null>(null);

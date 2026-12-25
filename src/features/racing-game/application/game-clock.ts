@@ -3,7 +3,9 @@
 export interface GameClock {
   /** ポーズの状態を伝える。毎フレーム呼んでよい */
   setPaused(paused: boolean, realNow: number): void;
-  /** ポーズしていた分を除いた時刻（ms） */
+  /** 進めなかった時間（ms）を除く。止めている間は、もう進んでいないので何もしない */
+  skip(ms: number): void;
+  /** 止めていた分を除いた時刻（ms） */
   now(realNow: number): number;
 }
 
@@ -20,6 +22,9 @@ export const createGameClock = (): GameClock => {
         pausedTotal += realNow - pausedAt;
         pausedAt = null;
       }
+    },
+    skip(ms) {
+      if (pausedAt === null) pausedTotal += ms;
     },
     now: (realNow) => (pausedAt ?? realNow) - pausedTotal,
   };

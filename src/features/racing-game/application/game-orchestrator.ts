@@ -28,6 +28,8 @@ export interface GameOrchestrator {
   draw(): void;
   getState(): Readonly<GameOrchestratorState>;
   togglePause(): void;
+  /** 裏のタブなどでレースを進めなかった時間（ms）を、カウントダウンとレースの時間から除く */
+  skipTime(ms: number): void;
   reset(): void;
 }
 
@@ -97,6 +99,14 @@ export const createOrchestrator = (config: GameOrchestratorConfig): GameOrchestr
 
     togglePause(): void {
       state.paused = !state.paused;
+    },
+
+    skipTime(ms: number): void {
+      state.countdownStartTime += ms;
+      state.draftStartTime += ms;
+      if (state.raceStartTime === 0) return;
+      state.raceStartTime += ms;
+      state.players = state.players.map(p => ({ ...p, lapStart: p.lapStart + ms }));
     },
 
     reset(): void {

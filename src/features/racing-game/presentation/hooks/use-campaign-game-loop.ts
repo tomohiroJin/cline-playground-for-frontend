@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import type { GameOrchestrator, GameOrchestratorConfig } from '../../application/game-orchestrator';
 import { createOrchestrator } from '../../application/game-orchestrator';
+import { createFrameStepper } from '../../application/frame-stepper';
 import type { Stage } from '../../domain/race/stage';
 import type { CampaignRuntime } from '../../application/campaign-runtime';
 import { createCampaignRuntime } from '../../application/campaign-runtime';
@@ -188,70 +189,69 @@ export const useCampaignGameLoop = (
     let isRunning = true;
     let lastDisplay = initialDisplay;
 
-    const loop = () => {
+    /** レースを1回進める */
+    const step = () => {
+      orchestrator.update(Date.now());
+      const state = orchestrator.getState();
+
+      setPaused(state.paused);
+      if (state.paused) return;
+
+      // S2 対応: state.players が空の異常状態をガード
+      const player = state.players[0];
+      if (!player || !frameRef.current) return;
+
+      // 純粋関数 shouldRunCampaignTick で判定（テストで境界保証）
+      if (shouldRunCampaignTick(state.phase, player.lap, frameRef.current.lastLap)) {
+        const stepResult = stepCampaignFrame(state, frameRef.current, maxLaps);
+        frameRef.current = stepResult.nextState;
+
+        // UI 更新は秒単位 or 周回の変化があった場合のみ（M2 対応）
+        const newDisplay = toDisplay(stepResult.nextState.runtime, Math.min(player.lap, maxLaps));
+        if (!displaysEqual(newDisplay, lastDisplay)) {
+          lastDisplay = newDisplay;
+          setDisplay(newDisplay);
+        }
+
+        if (stepResult.bonusSec !== undefined) {
+          setBonusEvent({
+            sec: stepResult.bonusSec,
+            key: stepResult.nextState.bonusKey,
+          });
+        }
+
+        setPhase('race');
+        setOutcome(stepResult.outcome);
+
+        if (stepResult.outcome.kind === 'cleared') {
+          setPhase('cleared');
+          isRunning = false;
+        } else if (stepResult.outcome.kind === 'time_up') {
+          // Q2 対応: ここでは「時間切れ」のみを表す。残機評価は
+          // useCampaignSession 側で1度だけ行うため、game_over に
+          // 直接遷移させない（責務の単一化）。
+          const nextLives = decrementLives(livesRemaining);
+          setPhase(isGameOverFn(nextLives) ? 'game_over' : 'time_up');
+          isRunning = false;
+        }
+      } else if (state.phase === 'countdown') {
+        setPhase('countdown');
+      }
+    };
+
+    const stepper = createFrameStepper();
+    const loop = (now: number) => {
       if (!isRunning) return;
       try {
-        orchestrator.update(Date.now());
-        orchestrator.draw();
-        const state = orchestrator.getState();
-
-        if (state.paused) {
-          setPaused(true);
-          requestAnimationFrame(loop);
-          return;
-        }
-        setPaused(false);
-
-        // S2 対応: state.players が空の異常状態をガード
-        const player = state.players[0];
-        if (!player || !frameRef.current) {
-          requestAnimationFrame(loop);
-          return;
-        }
-
-        // 純粋関数 shouldRunCampaignTick で判定（テストで境界保証）
-        if (shouldRunCampaignTick(state.phase, player.lap, frameRef.current.lastLap)) {
-          const stepResult = stepCampaignFrame(state, frameRef.current, maxLaps);
-          frameRef.current = stepResult.nextState;
-
-          // UI 更新は秒単位 or 周回の変化があった場合のみ（M2 対応）
-          const newDisplay = toDisplay(stepResult.nextState.runtime, Math.min(player.lap, maxLaps));
-          if (!displaysEqual(newDisplay, lastDisplay)) {
-            lastDisplay = newDisplay;
-            setDisplay(newDisplay);
-          }
-
-          if (stepResult.bonusSec !== undefined) {
-            setBonusEvent({
-              sec: stepResult.bonusSec,
-              key: stepResult.nextState.bonusKey,
-            });
-          }
-
-          setPhase('race');
-          setOutcome(stepResult.outcome);
-
-          if (stepResult.outcome.kind === 'cleared') {
-            setPhase('cleared');
-            isRunning = false;
-            return;
-          }
-          if (stepResult.outcome.kind === 'time_up') {
-            // Q2 対応: ここでは「時間切れ」のみを表す。残機評価は
-            // useCampaignSession 側で1度だけ行うため、game_over に
-            // 直接遷移させない（責務の単一化）。
-            const nextLives = decrementLives(livesRemaining);
-            setPhase(isGameOverFn(nextLives) ? 'game_over' : 'time_up');
-            isRunning = false;
-            return;
-          }
-        } else if (state.phase === 'countdown') {
-          setPhase('countdown');
-        }
+        const { steps, skippedMs } = stepper.advance(now);
+        if (skippedMs > 0) orchestrator.skipTime(skippedMs);
+        for (let i = 0; i < steps && isRunning; i++) step();
+        // 進めなかった時は、前と同じ絵になるので描かない
+        if (steps > 0) orchestrator.draw();
       } catch (e) {
         console.error('Campaign Loop Error:', e);
       }
-      requestAnimationFrame(loop);
+      if (isRunning) requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
 
