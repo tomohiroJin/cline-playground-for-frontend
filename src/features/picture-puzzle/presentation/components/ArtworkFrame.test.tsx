@@ -14,6 +14,7 @@ const collected: ArtworkStatus = {
   bestTime: 80,
   bestMoves: 40,
   clearCount: 3,
+  medals: [],
   lastClearDate: '2026-07-05T00:00:00.000Z',
 };
 
@@ -24,6 +25,7 @@ const notCollected: ArtworkStatus = {
   isCollected: false,
   bestScore: 0,
   clearCount: 0,
+  medals: [],
 };
 
 describe('ArtworkFrame', () => {
@@ -44,5 +46,25 @@ describe('ArtworkFrame', () => {
     render(<ArtworkFrame artwork={collected} />);
     const expected = `${collected.bestScore.toLocaleString()}pts ・ ${formatElapsedTime(collected.bestTime!)} ・ ${collected.bestMoves}手`;
     expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
+  it('鑑定チャレンジのメダルを難易度ごとに表示する', () => {
+    render(
+      <ArtworkFrame
+        artwork={{
+          ...collected,
+          medals: [
+            { imageId: 'moonlight_dancer', division: 3, medal: 'silver' },
+            { imageId: 'moonlight_dancer', division: 4, medal: 'gold' },
+          ],
+        }}
+      />
+    );
+    expect(screen.getByText('鑑定メダル 銀 3×3・金 4×4')).toBeInTheDocument();
+  });
+
+  it('メダルがなければ、メダルの行を出さない', () => {
+    render(<ArtworkFrame artwork={collected} />);
+    expect(screen.queryByText(/鑑定メダル/)).not.toBeInTheDocument();
   });
 });

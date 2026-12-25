@@ -49,6 +49,7 @@ export type PuzzleBoardProps = {
   onToggleHint: () => void;
   onEmptyPanelClick?: () => void;
   onEndGame?: () => void;
+  exitLabel?: string;
 };
 
 type Direction = 'up' | 'down' | 'left' | 'right';
@@ -83,6 +84,7 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
   onToggleHint,
   onEmptyPanelClick,
   onEndGame,
+  exitLabel,
 }) => {
   // 完成オーバーレイの表示/非表示を管理
   const { overlayVisible, toggleOverlay } = useCompletionOverlay();
@@ -213,6 +215,7 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
             onRetry={onReset}
             onBackToSetup={onEndGame ?? (() => {})}
             challengeMedal={challengeMedal}
+            exitLabel={exitLabel}
           />
         )}
 

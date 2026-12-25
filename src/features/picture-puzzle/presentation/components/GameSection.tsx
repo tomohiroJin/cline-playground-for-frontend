@@ -39,6 +39,12 @@ export type GameSectionProps = {
   emptyPanelClicks: number;
   onCompletePuzzleForDebug: () => void;
   debugMode?: boolean;
+  /** 盤面の上に出す、遊び方ごとの案内（本日の一枚・鑑定チャレンジ） */
+  banner?: React.ReactNode;
+  /** 完成したときに添えるひとこと */
+  completionNote?: string;
+  /** 戻るボタンの行き先の名前 */
+  exitLabel?: string;
 };
 
 /**
@@ -66,10 +72,14 @@ export const GameSectionComponent: React.FC<GameSectionProps> = ({
   emptyPanelClicks,
   onCompletePuzzleForDebug,
   debugMode,
+  banner,
+  completionNote,
+  exitLabel = '設定に戻る',
 }) => (
   <GameSection>
     {imageUrl && originalImageSize && (
       <>
+        {banner}
         <ArtFrame>
           <PuzzleBoard
             imageUrl={imageUrl}
@@ -91,6 +101,7 @@ export const GameSectionComponent: React.FC<GameSectionProps> = ({
             onToggleHint={toggleHintMode}
             onEmptyPanelClick={handleEmptyPanelClick}
             onEndGame={handleEndGame}
+            exitLabel={exitLabel}
           />
         </ArtFrame>
         <>
@@ -105,6 +116,7 @@ export const GameSectionComponent: React.FC<GameSectionProps> = ({
               }}
             >
               <div style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>パズルが完成しました！</div>
+              {completionNote && <div>{completionNote}</div>}
               <ShareButton
                 text={
                   score
@@ -116,7 +128,7 @@ export const GameSectionComponent: React.FC<GameSectionProps> = ({
             </div>
           )}
           <StartButton onClick={handleEndGame} style={{ marginTop: completed ? '10px' : '0' }}>
-            {completed ? '設定に戻る' : 'ゲームを終了して設定に戻る'}
+            {completed ? exitLabel : `ゲームを終了して${exitLabel}`}
           </StartButton>
           {!completed && (debugMode || emptyPanelClicks >= 10) && (
             <StartButton

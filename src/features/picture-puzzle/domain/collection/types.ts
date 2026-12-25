@@ -1,4 +1,5 @@
 import { PuzzleRank } from '../types';
+import { MedalRecord } from '../puzzle/services/challenge-evaluator';
 
 /** 作品1点の収蔵状況（同一 imageId の複数難易度レコードを集約した結果） */
 export interface ArtworkStatus {
@@ -19,6 +20,8 @@ export interface ArtworkStatus {
   readonly bestMoves?: number;
   /** 全難易度合算のクリア回数 */
   readonly clearCount: number;
+  /** 鑑定チャレンジで獲得したメダル（難易度の低い順） */
+  readonly medals: readonly MedalRecord[];
   /** 最終クリア日時（ISO文字列・未収蔵は undefined） */
   readonly lastClearDate?: string;
 }

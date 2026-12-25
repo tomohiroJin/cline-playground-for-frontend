@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useAtom } from 'jotai';
 import {
   PuzzlePageContainer,
   Instructions,
   InstructionsTitle,
   InstructionsList,
+  BackToTitleButton,
 } from './PuzzlePage.styles';
 import ClearHistoryList from './components/ClearHistoryList';
 import { getClearHistory, ClearHistory } from '../infrastructure/storage/clear-history-store';
@@ -17,21 +19,40 @@ import { LocalTotalClearsStorage } from '../infrastructure/storage/total-clears-
 import TitleScreen from './components/TitleScreen';
 import CollectionView from './components/CollectionView';
 import { themes } from '../domain/theme/themes';
-import { PuzzleRecordStorage, TotalClearsStorage } from '../application/ports/storage-port';
+import { LocalDailyRecordStorage } from '../infrastructure/storage/daily-records-store';
+import { LocalMedalStorage } from '../infrastructure/storage/medal-store';
+import {
+  DailyRecordStorage,
+  MedalStorage,
+  PuzzleRecordStorage,
+  TotalClearsStorage,
+} from '../application/ports/storage-port';
 import { selectDailyPuzzle } from '../application/use-cases/select-daily-puzzle';
+import { DailyStatus, getDailyStatus } from '../application/use-cases/get-daily-status';
+import { recordDailyClear } from '../application/use-cases/record-daily-clear';
+import { recordChallengeMedal } from '../application/use-cases/record-challenge-medal';
 import { dateStringToSeed } from '../domain/puzzle/value-objects/seed';
 import { getImageSize } from '../infrastructure/image/get-image-size';
-import { evaluateChallenge } from '../domain/puzzle/services/challenge-evaluator';
+import { evaluateChallenge, MedalRecord } from '../domain/puzzle/services/challenge-evaluator';
+import { ChallengeBanner, DailyBanner } from './components/ModeBanner';
+import { dailyDateAtom, PuzzleMode, puzzleModeAtom } from './store/game-atoms';
+import { toDateKey } from './utils/date-key';
 
 /** デフォルトのストレージインスタンス（コンポーネント外で生成してリレンダリングを防ぐ） */
 const defaultRecordStorage = new LocalPuzzleRecordStorage();
 const defaultTotalClearsStorage = new LocalTotalClearsStorage();
+const defaultDailyRecordStorage = new LocalDailyRecordStorage();
+const defaultMedalStorage = new LocalMedalStorage();
 
 interface PuzzlePageProps {
   /** パズル記録ストレージ（テスト時のモック差し替え用） */
   readonly recordStorage?: PuzzleRecordStorage;
   /** 累計クリア数ストレージ（テスト時のモック差し替え用） */
   readonly totalClearsStorage?: TotalClearsStorage;
+  /** 「本日の一枚」の記録ストレージ（テスト時のモック差し替え用） */
+  readonly dailyRecordStorage?: DailyRecordStorage;
+  /** 鑑定メダルのストレージ（テスト時のモック差し替え用） */
+  readonly medalStorage?: MedalStorage;
 }
 
 /**
@@ -40,6 +61,8 @@ interface PuzzlePageProps {
 const PuzzlePage: React.FC<PuzzlePageProps> = ({
   recordStorage = defaultRecordStorage,
   totalClearsStorage = defaultTotalClearsStorage,
+  dailyRecordStorage = defaultDailyRecordStorage,
+  medalStorage = defaultMedalStorage,
 }) => {
   // タイトル画面の状態
   const [showTitle, setShowTitle] = useState(true);
@@ -47,12 +70,18 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
   // 収蔵目録（コレクション画面）の表示状態
   const [showCollection, setShowCollection] = useState(false);
   // 現在のモード（通常 / 本日の一枚 / 鑑定チャレンジ）
-  const [mode, setMode] = useState<'normal' | 'daily' | 'challenge'>('normal');
+  // 盤面と同じく、ページを離れて戻っても続きから遊べるよう atom に持つ
+  const [mode, setMode] = useAtom(puzzleModeAtom);
+  const [dailyDate, setDailyDate] = useAtom(dailyDateAtom);
 
   // クリア履歴の状態
   const [clearHistory, setClearHistory] = useState<ClearHistory[]>([]);
   const [puzzleRecords, setPuzzleRecords] = useState<PuzzleRecord[]>([]);
   const [totalClears, setTotalClears] = useState(0);
+  const [medals, setMedals] = useState<MedalRecord[]>([]);
+  const [dailyStatus, setDailyStatus] = useState<DailyStatus>();
+  // 完成したときに添えるひとこと
+  const [completionNote, setCompletionNote] = useState<string>();
 
   // 新しいゲームフロー制御フック
   const {
@@ -69,6 +98,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
     emptyPanelClicks,
     toggleHintMode,
     handleImageSelect,
+    clearImage,
     handleDifficultyChange,
     handleStartGame,
     handlePieceMove,
@@ -76,27 +106,47 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
     handleEndGame,
     handleEmptyPanelClick,
     completeForDebug,
-  } = useGameFlow({ recordStorage, totalClearsStorage });
+  } = useGameFlow({
+    recordStorage,
+    totalClearsStorage,
+    onComplete: ({ imageId, score: result }) => {
+      if (mode === 'daily' && dailyDate) {
+        const { streak } = recordDailyClear(
+          { date: dailyDate, imageId, score: result },
+          dailyRecordStorage
+        );
+        setCompletionNote(`本日の一枚を達成。連続 ${streak}日`);
+      } else if (mode === 'challenge') {
+        recordChallengeMedal(imageId, result, medalStorage);
+        setCompletionNote('獲得したメダルは収蔵目録に残ります（難易度ごとに一番上のもの）');
+      } else {
+        setCompletionNote(undefined);
+      }
+    },
+  });
 
   const gameStarted = gamePhase === 'playing';
 
-  // 今日の日付を YYYYMMDD 文字列へ（presentation 層で副作用を閉じる）
-  const todaySeedString = (): string => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}${m}${d}`;
+  /** タイトルから遊び方を選んで進む。別の遊び方の途中だった盤面は終わらせる */
+  const enterMode = (next: PuzzleMode) => {
+    if (mode !== next) {
+      handleEndGame();
+      if (mode === 'daily') clearImage();
+    }
+    setMode(next);
+    setShowTitle(false);
   };
 
   const handleStartDaily = async () => {
-    const seed = dateStringToSeed(todaySeedString());
+    const today = toDateKey(new Date());
+    const seed = dateStringToSeed(today);
     const daily = selectDailyPuzzle(themes, seed);
     const url = `${window.location.origin}/images/default/${daily.filename}`;
     try {
       const { width, height } = await getImageSize(url);
       handleImageSelect(url, width, height);
       setMode('daily');
+      setDailyDate(today);
       setShowTitle(false);
       handleStartGame({ division: daily.division, seed });
     } catch (err) {
@@ -104,9 +154,13 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
     }
   };
 
-  const handleStartChallenge = () => {
-    setMode('challenge');
-    setShowTitle(false);
+  /** タイトルへ戻る */
+  const backToTitle = () => {
+    handleEndGame();
+    // 「本日の一枚」の作品は、まだ開いていない展示室のこともある。通常の設定へ持ち越さない
+    if (mode === 'daily') clearImage();
+    setMode('normal');
+    setShowTitle(true);
   };
 
   // 初回マウント時にデータマイグレーション実行
@@ -121,9 +175,11 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
     setClearHistory(history);
     setPuzzleRecords(recordStorage.getAll());
     setTotalClears(totalClearsStorage.get());
-  }, [gameStarted, recordStorage, totalClearsStorage]);
+    setMedals(medalStorage.getAll());
+    setDailyStatus(getDailyStatus(themes, toDateKey(new Date()), dailyRecordStorage));
+  }, [gameStarted, showTitle, recordStorage, totalClearsStorage, medalStorage, dailyRecordStorage]);
 
-  // 鑑定チャレンジモードかつスコア確定時のみメダルを算出（永続化せず都度評価）
+  // 鑑定チャレンジの今回の判定（これまでの最高は medalStorage に残る）
   const challengeMedal =
     mode === 'challenge' && score
       ? evaluateChallenge({
@@ -133,6 +189,21 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
         })
       : undefined;
 
+  const playingDivision = boardState?.division ?? division;
+  const gameBanner =
+    mode === 'daily' && dailyDate ? (
+      <DailyBanner date={dailyDate} division={playingDivision} />
+    ) : mode === 'challenge' ? (
+      <ChallengeBanner
+        division={playingDivision}
+        progress={{
+          moves: boardState?.moveCount ?? 0,
+          seconds: elapsedTime,
+          completed: boardState?.isCompleted ?? false,
+        }}
+      />
+    ) : undefined;
+
   return (
     <PuzzlePageContainer>
       {showCollection ? (
@@ -140,36 +211,36 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
           themes={themes}
           records={puzzleRecords}
           totalClears={totalClears}
+          medals={medals}
           onBack={() => setShowCollection(false)}
         />
       ) : showTitle ? (
         <TitleScreen
-          onStart={() => {
-            setMode('normal');
-            setShowTitle(false);
-          }}
+          onStart={() => enterMode('normal')}
           onDebugActivate={() => setDebugMode(true)}
           onOpenCollection={() => setShowCollection(true)}
           onStartDaily={handleStartDaily}
-          onStartChallenge={handleStartChallenge}
+          onStartChallenge={() => enterMode('challenge')}
+          dailyStatus={dailyStatus}
         />
       ) : !gameStarted ? (
         <SetupSectionComponent
           handleImageSelect={handleImageSelect}
           handleDifficultyChange={handleDifficultyChange}
-          handleStartGame={handleStartGame}
+          handleStartGame={() => handleStartGame()}
           imageUrl={imageUrl}
           originalImageSize={imageSize}
           division={division}
           records={puzzleRecords}
           totalClears={totalClears}
+          banner={mode === 'challenge' ? <ChallengeBanner division={division} /> : undefined}
         />
       ) : (
         <GameSectionComponent
           imageUrl={imageUrl}
           originalImageSize={imageSize}
           pieces={boardState ? [...boardState.pieces] : []}
-          division={boardState?.division ?? division}
+          division={playingDivision}
           elapsedTime={elapsedTime}
           completed={boardState?.isCompleted ?? false}
           hintModeEnabled={hintModeEnabled}
@@ -183,7 +254,10 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
           handleResetGame={handleResetGame}
           toggleHintMode={toggleHintMode}
           handleEmptyPanelClick={handleEmptyPanelClick}
-          handleEndGame={handleEndGame}
+          handleEndGame={mode === 'daily' ? backToTitle : handleEndGame}
+          exitLabel={mode === 'daily' ? 'タイトルに戻る' : undefined}
+          banner={gameBanner}
+          completionNote={completionNote}
           emptyPanelClicks={emptyPanelClicks}
           onCompletePuzzleForDebug={completeForDebug}
           debugMode={debugMode}
@@ -199,10 +273,13 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
               <li>空白の隣にあるピースをクリックすると、そのピースが空白の位置に移動します。</li>
               <li>すべてのピースを正しい位置に戻すと、パズルが完成します。</li>
               <li>「ヒントを表示」ボタンをクリックすると、元の画像が薄く表示されます。</li>
+              <li>「本日の一枚」は日替わりの1問です。やり直しても同じ配置で、解いた日が続くと連続日数が伸びます。</li>
+              <li>「鑑定チャレンジ」は、手数と時間の条件でメダルを狙います。獲得したメダルは収蔵目録に残ります。</li>
             </InstructionsList>
           </Instructions>
 
           {/* クリア履歴・ベストスコアの表示 */}
+          {!gameStarted && <BackToTitleButton onClick={backToTitle}>タイトルに戻る</BackToTitleButton>}
           {!gameStarted && <ClearHistoryList history={clearHistory} records={puzzleRecords} />}
         </>
       )}

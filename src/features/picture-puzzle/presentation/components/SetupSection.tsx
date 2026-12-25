@@ -20,6 +20,8 @@ export type SetupSectionProps = {
   division: number;
   records: PuzzleRecord[];
   totalClears: number;
+  /** 開始ボタンの上に出す、遊び方ごとの案内 */
+  banner?: React.ReactNode;
 };
 
 /**
@@ -34,6 +36,7 @@ export const SetupSectionComponent: React.FC<SetupSectionProps> = ({
   division,
   records,
   totalClears,
+  banner,
 }) => (
   <SetupSection>
     <ThemeSelector
@@ -43,6 +46,7 @@ export const SetupSectionComponent: React.FC<SetupSectionProps> = ({
       onImageSelect={handleImageSelect}
     />
     <DifficultySelector value={division} onChange={handleDifficultyChange} disabled={!imageUrl} />
+    {banner}
     <StartButton onClick={handleStartGame} disabled={!imageUrl || !originalImageSize}>
       パズルを開始
     </StartButton>
