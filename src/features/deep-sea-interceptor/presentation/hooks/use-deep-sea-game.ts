@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, useCallback, useReducer } from 'react';
 import { getHighScore, saveScore } from '../../../../shared/storage/score-storage';
 import { createAudioSystem } from '../../infrastructure/audio';
 import { CONFIG, DIFFICULTY_CONFIG, WEAPON_COOLDOWN } from '../../domain/constants';
+import { createFramePacer, UPDATE_INTERVAL_MS } from '../../domain/frame-pacer';
 import { createInitialGameState, createInitialUiState } from '../../domain/initial-state';
 import { updateFrame } from '../../domain/game-logic';
 import { calculateRank } from '../../domain/rank';
@@ -96,6 +97,7 @@ function useTestMode({ gameState, audio }: UseTestModeArgs) {
 function handleGameEnd(
   event: 'gameover' | 'ending',
   gameData: GameState,
+  now: number,
   resultUiState: UiState,
   isTestMode: boolean,
   audioRef: ReturnType<typeof createAudioSystem>,
@@ -109,7 +111,7 @@ function handleGameEnd(
   saveScore(GAME_KEY, resultUiState.score);
 
   // 実績チェック
-  const playTime = Date.now() - (gameData.gameStartTime || Date.now());
+  const playTime = now - (gameData.gameStartTime || now);
   const rank = calculateRank(resultUiState.score, resultUiState.lives, resultUiState.difficulty);
   const stats = {
     score: resultUiState.score,
@@ -142,12 +144,12 @@ function handleGameEnd(
 /** 通常ショットの発射処理 */
 function fireShot(
   gameData: GameState,
+  now: number,
   weaponType: WeaponType,
   power: number,
   spreadTime: number,
   audioRef: ReturnType<typeof createAudioSystem>
 ) {
-  const now = Date.now();
   const cooldown = WEAPON_COOLDOWN[weaponType];
   if (now - gameData.lastShotTime >= cooldown) {
     const hasSpread = spreadTime > now;
@@ -198,6 +200,15 @@ export function useDeepSeaGame() {
   const audio = useRef(createAudioSystem());
   const raf = useRef<number | null>(null);
 
+  /**
+   * ゲームの中の時刻
+   *
+   * タブが裏にある間など、更新せずに捨てた時間の分だけ実際の時刻より遅れる。敵の射撃の間隔や
+   * 無敵時間（時刻で決まる）と、敵や弾の動き（更新の回数で決まる）を、一緒に止めるため。
+   */
+  const skippedMs = useRef(0);
+  const gameNow = useCallback(() => Date.now() - skippedMs.current, []);
+
   // テストモード管理
   const { testMode } = useTestMode({ gameState, audio });
 
@@ -214,7 +225,7 @@ export function useDeepSeaGame() {
     setNewAchievements([]);
     const diffConfig = DIFFICULTY_CONFIG[selectedDifficulty];
     gameData.current = createInitialGameState();
-    gameData.current.gameStartTime = Date.now();
+    gameData.current.gameStartTime = gameNow();
     const isTestMode = testMode;
     setUiState(p => ({
       ...p,
@@ -237,7 +248,7 @@ export function useDeepSeaGame() {
       setUiState(p => ({ ...p, highScore }));
     });
     setGameState('playing');
-  }, [selectedWeapon, selectedDifficulty, testMode]);
+  }, [selectedWeapon, selectedDifficulty, testMode, gameNow]);
 
   // チャージ処理
   const handleCharge = useCallback(() => {
@@ -250,17 +261,19 @@ export function useDeepSeaGame() {
       const gd = gameData.current;
       if (e.type === 'touchstart' || e.type === 'mousedown') {
         gd.charging = true;
-        gd.chargeStartTime = Date.now();
+        gd.chargeStartTime = gameNow();
       } else {
         handleCharge();
       }
     },
-    [handleCharge]
+    [handleCharge, gameNow]
   );
 
   // キーボード入力
   const handleInput = useCallback(
     (e: KeyboardEvent) => {
+      // プレイ中だけキーを受け取る。ほかの画面では、Space などでボタンを押せるようにしておく
+      if (gameState !== 'playing') return;
       // Caps Lock や Shift で大文字になっても同じキーとして扱う
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const isDown = e.type === 'keydown';
@@ -269,21 +282,21 @@ export function useDeepSeaGame() {
         gameData.current.keys[k] = isDown;
 
         // ショット発射（z キー）
-        if (isDown && k === 'z' && gameState === 'playing') {
-          fireShot(gameData.current, uiState.weaponType, uiState.power, uiState.spreadTime, audio.current);
+        if (isDown && k === 'z') {
+          fireShot(gameData.current, gameNow(), uiState.weaponType, uiState.power, uiState.spreadTime, audio.current);
         }
         // チャージ操作（x キー）
-        if (k === 'x' && gameState === 'playing') {
+        if (k === 'x') {
           if (isDown && !gameData.current.charging) {
             gameData.current.charging = true;
-            gameData.current.chargeStartTime = Date.now();
+            gameData.current.chargeStartTime = gameNow();
           } else if (!isDown && gameData.current.charging) {
             handleCharge();
           }
         }
       }
     },
-    [gameState, uiState.power, uiState.spreadTime, uiState.weaponType, handleCharge]
+    [gameState, uiState.power, uiState.spreadTime, uiState.weaponType, handleCharge, gameNow]
   );
 
   // キーボードイベントリスナー
@@ -296,43 +309,55 @@ export function useDeepSeaGame() {
     };
   }, [handleInput]);
 
+  // 窓の選択が外れると keyup が届かないので、押していたキーを全て離した扱いにする
+  useEffect(() => {
+    if (gameState !== 'playing') return;
+    const releaseKeys = () => {
+      gameData.current.keys = {};
+      handleCharge();
+    };
+    window.addEventListener('blur', releaseKeys);
+    return () => window.removeEventListener('blur', releaseKeys);
+  }, [gameState, handleCharge]);
+
   // ゲームループ
   useEffect(() => {
     if (gameState !== 'playing') return;
 
     const uiStateRef = { current: uiState };
-    const loop = () => {
-      const now = Date.now();
-      const result = updateFrame(
-        Math.random,
-        gameData.current,
-        uiStateRef.current,
-        now,
-        (name: string) => {
-          if (name === 'warning') {
-            audio.current.playWarningSiren();
-          } else {
-            audio.current.play(name);
-          }
-        }
-      );
+    const planFrame = createFramePacer();
+    const playSound = (name: string) => {
+      if (name === 'warning') {
+        audio.current.playWarningSiren();
+      } else {
+        audio.current.play(name);
+      }
+    };
 
+    /** 1回分の更新を行う。ゲームが終わったら true を返す */
+    const update = (now: number): boolean => {
+      const result = updateFrame(Math.random, gameData.current, uiStateRef.current, now, playSound);
       uiStateRef.current = result.uiState;
-      setUiState(result.uiState);
+      if (result.event !== 'gameover' && result.event !== 'ending') return false;
 
-      if (result.event === 'gameover' || result.event === 'ending') {
-        setGameState(result.event === 'ending' ? 'ending' : 'gameover');
-        handleGameEnd(
-          result.event as 'gameover' | 'ending',
-          gameData.current,
-          result.uiState,
-          testMode,
-          audio.current,
-          setNewAchievements
-        );
+      setGameState(result.event);
+      handleGameEnd(result.event, gameData.current, now, result.uiState, testMode, audio.current, setNewAchievements);
+      return true;
+    };
+
+    const loop = (timestamp: number) => {
+      const plan = planFrame(timestamp);
+      skippedMs.current += plan.skippedMs;
+      const now = gameNow();
+      for (let remaining = plan.updates - 1; remaining >= 0; remaining--) {
+        // まとめて更新するときは、それぞれの更新の時刻を1回分ずつずらす
+        if (update(now - remaining * UPDATE_INTERVAL_MS)) break;
       }
 
-      forceRender();
+      if (plan.updates > 0) {
+        setUiState(uiStateRef.current);
+        forceRender();
+      }
       raf.current = requestAnimationFrame(loop);
     };
     raf.current = requestAnimationFrame(loop);
@@ -344,8 +369,8 @@ export function useDeepSeaGame() {
 
   // タッチ射撃
   const handleTouchShoot = useCallback(() => {
-    fireShot(gameData.current, selectedWeapon, uiState.power, uiState.spreadTime, audio.current);
-  }, [selectedWeapon, uiState.power, uiState.spreadTime]);
+    fireShot(gameData.current, gameNow(), selectedWeapon, uiState.power, uiState.spreadTime, audio.current);
+  }, [selectedWeapon, uiState.power, uiState.spreadTime, gameNow]);
 
   // タッチ移動
   const handleTouchMove = useCallback((dx: number, dy: number) => {
@@ -357,6 +382,8 @@ export function useDeepSeaGame() {
     setGameState,
     uiState,
     gameData,
+    /** ゲームの中の時刻。描画で「いま」と比べるときに使う */
+    now: gameNow(),
     startGame,
     handleCharge: handleChargeEvent,
     handleTouchShoot,

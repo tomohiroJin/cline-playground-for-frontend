@@ -12,10 +12,12 @@ interface HUDProps {
   bossEnemy?: Enemy;
   showGraze?: boolean;
   testMode?: boolean;
+  /** ゲームの中の時刻 */
+  now: number;
 }
 
 /** ゲーム中のスコア・ライフ・パワー表示 */
-const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMode }: HUDProps) {
+const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMode, now }: HUDProps) {
   return (
     <>
       <div
@@ -58,7 +60,7 @@ const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMo
         {'♥'.repeat(Math.max(0, uiState.lives))}
       </div>
       <div style={{ position: 'absolute', top: 72, right: 16, color: '#fa6', fontSize: 16 }}>
-        POW: {uiState.power} {uiState.spreadTime > Date.now() ? '| 3WAY' : ''}
+        POW: {uiState.power} {uiState.spreadTime > now ? '| 3WAY' : ''}
       </div>
       {/* コンボ表示 */}
       {uiState.combo > 0 && (

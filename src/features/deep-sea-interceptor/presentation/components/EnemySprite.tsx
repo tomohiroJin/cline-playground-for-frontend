@@ -349,8 +349,14 @@ function RegularEnemySilhouette({
   );
 }
 
+interface EnemySpriteProps {
+  enemy: Enemy;
+  /** ゲームの中の時刻 */
+  now: number;
+}
+
 /** 通常敵4種の SVG（型別シルエット＋ネオン発光＋危険リング＋発射予兆） */
-function RegularEnemySvg({ enemy }: { enemy: Enemy }) {
+function RegularEnemySvg({ enemy, now }: EnemySpriteProps) {
   const visual = getEnemyVisual(enemy.enemyType);
   if (!visual) {
     // 想定外の通常敵: 従来の汎用描画にフォールバック
@@ -363,7 +369,7 @@ function RegularEnemySvg({ enemy }: { enemy: Enemy }) {
       </svg>
     );
   }
-  const telegraphing = isEnemyTelegraphing(enemy, Date.now());
+  const telegraphing = isEnemyTelegraphing(enemy, now);
   const isHighDanger = visual.danger === 'high';
   return (
     <svg
@@ -379,7 +385,7 @@ function RegularEnemySvg({ enemy }: { enemy: Enemy }) {
         </circle>
       )}
       <RegularEnemySilhouette silhouette={visual.silhouette} color={visual.glowColor} telegraphing={telegraphing} />
-      {isEnemyHitFlashing(enemy, Date.now()) && (
+      {isEnemyHitFlashing(enemy, now) && (
         <ellipse data-testid="enemy-hit-flash" cx="20" cy="20" rx="18" ry="16" fill="#ffffff" opacity="0.65" />
       )}
     </svg>
@@ -387,7 +393,7 @@ function RegularEnemySvg({ enemy }: { enemy: Enemy }) {
 }
 
 /** 敵キャラクターのスプライト */
-const EnemySprite = memo(function EnemySprite({ enemy }: { enemy: Enemy }) {
+const EnemySprite = memo(function EnemySprite({ enemy, now }: EnemySpriteProps) {
   const color = COLOR_PALETTE.enemy[enemy.enemyType] || COLOR_PALETTE.enemy.basic;
   const isBoss = enemy.enemyType === 'boss' || enemy.enemyType.startsWith('boss');
   const isMidboss = enemy.enemyType.startsWith('midboss');
@@ -408,7 +414,7 @@ const EnemySprite = memo(function EnemySprite({ enemy }: { enemy: Enemy }) {
       ) : isMine ? (
         <MineSvg size={enemy.size} color={color} />
       ) : (
-        <RegularEnemySvg enemy={enemy} />
+        <RegularEnemySvg enemy={enemy} now={now} />
       )}
     </div>
   );

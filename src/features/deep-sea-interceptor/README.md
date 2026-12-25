@@ -33,6 +33,7 @@ src/features/deep-sea-interceptor/
     weapon.ts               #   武器ごとの弾の生成
     achievements.ts         #   実績の定義と達成判定
     test-mode.ts            #   テストモードの入力判定
+    frame-pacer.ts          # 描画の速さから、1回の描画で行う更新の回数を決める
     game-logic.ts           #   1フレームの更新（下のファイルを順に呼ぶ）
     initial-state.ts        #   ゲーム状態と画面の状態の初期値
     player-control.ts       #   プレイヤーの入力と移動
@@ -74,6 +75,8 @@ src/features/deep-sea-interceptor/
 ### 状態管理
 
 - `use-deep-sea-game.ts` が、毎フレーム書き換えるゲーム状態を `useRef`、画面に出す状態を `useState` で持つ
+- 更新は画面の描画の速さによらず1秒60回（`domain/frame-pacer.ts`）。長く止まった後は、たまった時間を捨てる
+- 時刻は `use-deep-sea-game.ts` の `now`（ゲームの中の時刻）を使う。捨てた時間の分だけ遅れるので、描画でも `Date.now()` と比べない
 - ハイスコアは共通の `shared/storage/score-storage.ts` に保存する
 
 ### 使用技術
