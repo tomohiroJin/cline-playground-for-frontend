@@ -151,6 +151,7 @@ src/features/ipne/
     hooks/
       use-game-state.ts             #   画面全体の状態をまとめるフック
       use-game-setup.ts             #   マップ生成・初期化
+      use-player-actions.ts         #   プレイヤーの操作（移動・向き・攻撃）
       use-screen-transition.ts      #   画面遷移
       use-stage-management.ts       #   ステージ進行・報酬・引き継ぎ
       use-game-audio.ts             #   BGM の切り替え・音声設定
