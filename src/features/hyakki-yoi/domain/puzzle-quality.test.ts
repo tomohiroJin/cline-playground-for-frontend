@@ -5,7 +5,7 @@ import {
   countEmptyLines,
   countIsolatedCells,
   inspectQuality,
-} from './puzzle-quality-test-helpers';
+} from './puzzle-quality';
 
 const toGrid = (rows: ReadonlyArray<string>): Grid => rows.map((row) => [...row].map((cell) => cell === '#'));
 

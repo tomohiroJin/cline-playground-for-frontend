@@ -35,3 +35,9 @@ export const BLOCK_SIZE = 5;
 
 /** 切り替えや問題選びのボタンの最小の大きさ（CSS px） */
 export const CONTROL_SIZE_PX = 48;
+
+/**
+ * 書体（reference.md「フォント」）。主は Shippori Mincho（manifest.ts の font で読み込む）。
+ * 読み込めないとき・欠けた字は、第2候補の Noto Serif JP、端末の明朝体の順に補う。
+ */
+export const FONT_FAMILY = "'Shippori Mincho', 'Noto Serif JP', serif";
