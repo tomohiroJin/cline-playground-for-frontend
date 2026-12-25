@@ -3,8 +3,9 @@
  * 刻を生き延びたら、得点・見覚えた種・御札を持ち越して、次の刻の盤面へ移る。
  */
 import type { HourBoard } from '../domain/hour-board';
-import { createInitialState, resolveTurn } from '../domain/turn';
+import { createInitialState, finderOf, resolveTurn } from '../domain/turn';
 import type { GameState, PlayerAction } from '../domain/turn';
+import type { YokaiId } from '../domain/yokai';
 import { recordTurn } from './play-log';
 import type { PlayLog, TurnLog } from './play-log';
 
@@ -18,6 +19,10 @@ export type Session = {
   /** いまの刻の状態（得点・見覚えた種・御札は、前の刻から持ち越したもの） */
   readonly game: GameState;
   readonly turns: ReadonlyArray<TurnLog>;
+  /** 直前の手で、今夜はじめて見覚えた妖怪（図鑑文を出す） */
+  readonly newlyMemorized: ReadonlyArray<YokaiId>;
+  /** 見つかって終わったとき、見つけた妖怪 */
+  readonly caughtBy: YokaiId | undefined;
 };
 
 /**
@@ -33,6 +38,8 @@ export const startSession = (boards: ReadonlyArray<HourBoard>, playId: string, s
   hourCount: boards.length,
   game: createInitialState(boards[0]),
   turns: [],
+  newlyMemorized: [],
+  caughtBy: undefined,
 });
 
 export const nightStatusOf = (session: Session): NightStatus =>
@@ -51,6 +58,8 @@ export const advanceSession = (boards: ReadonlyArray<HourBoard>, session: Sessio
         ...session,
         game: result.value,
         turns: [...session.turns, recordTurn(board, session.game, action, result.value)],
+        newlyMemorized: result.value.memorized.slice(session.game.memorized.length),
+        caughtBy: finderOf(board, session.game, result.value),
       }
     : session;
 };
@@ -60,7 +69,12 @@ export const enterNextHour = (boards: ReadonlyArray<HourBoard>, session: Session
   if (nightStatusOf(session) !== 'hour-cleared') return session;
   const hourIndex = session.hourIndex + 1;
   const { score, memorized, charms } = session.game;
-  return { ...session, hourIndex, game: createInitialState(boards[hourIndex], charms, { score, memorized }) };
+  return {
+    ...session,
+    hourIndex,
+    game: createInitialState(boards[hourIndex], charms, { score, memorized }),
+    newlyMemorized: [],
+  };
 };
 
 export const toPlayLog = (session: Session): PlayLog => {

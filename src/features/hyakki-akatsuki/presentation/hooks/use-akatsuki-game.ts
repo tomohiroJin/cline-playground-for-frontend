@@ -1,10 +1,12 @@
 /**
  * 1回のプレイ（application の session）を画面の状態につなぐ。
- * キーボード（矢印キーと WASD）の入力と、判定用のログの保存もここで行う。
+ * キーボード（矢印キーと WASD）の入力と、図鑑と記録・判定用のログの保存もここで行う。
  */
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
+import { mergeRecord } from '../../application/record';
+import type { AkatsukiRecord, RecordRepository } from '../../application/record';
 import { advanceSession, enterNextHour, startSession, toPlayLog } from '../../application/session';
 import type { Session } from '../../application/session';
 import type { HourBoard } from '../../domain/hour-board';
@@ -42,6 +44,8 @@ type Screen = {
 export type AkatsukiGame = {
   readonly session: Session;
   readonly isSongArmed: boolean;
+  /** 図鑑と記録（これまでに覚えた形と、最高点） */
+  readonly record: AkatsukiRecord;
   /** 上下左右か待機の手を打つ。歌を構えていれば、歌いながら打つ */
   readonly act: (action: PlayerAction) => void;
   /** 歌を構える・やめる（歌を持っていて、遊んでいるあいだだけ） */
@@ -57,7 +61,8 @@ const canSing = (session: Session): boolean => session.game.status === 'playing'
 export const useAkatsukiGame = (
   boards: ReadonlyArray<HourBoard>,
   seed: number,
-  repository: PlayLogRepository
+  repository: PlayLogRepository,
+  records: RecordRepository
 ): AkatsukiGame => {
   // 回ごとの id。開いた時刻と通し番号から作る（ログの中で回を見分けるためだけに使う）
   const openedAt = useRef(Date.now().toString(36));
@@ -111,5 +116,14 @@ export const useAkatsukiGame = (
     repository.save(upsertPlayLog(repository.load(), toPlayLog(session)));
   }, [session, repository]);
 
-  return { session, isSongArmed, act, toggleSong, goToNextHour, restart };
+  // 覚えた形は見覚えたその手で、最高点は夜が終わったときに残す（そのあと見つかっても、形は消えない）
+  const [record, setRecord] = useState(records.load);
+  useEffect(() => {
+    const merged = mergeRecord(record, session);
+    if (merged === record) return;
+    records.save(merged);
+    setRecord(merged);
+  }, [session, record, records]);
+
+  return { session, isSongArmed, record, act, toggleSong, goToNextHour, restart };
 };

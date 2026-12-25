@@ -1,4 +1,4 @@
-import { NO_CHARMS, createInitialState, nextDangerCellsOf, okamiPositionOf, resolveTurn } from './turn';
+import { NO_CHARMS, createInitialState, finderOf, nextDangerCellsOf, okamiPositionOf, resolveTurn } from './turn';
 import type { GameState, PlayerAction, TurnResult } from './turn';
 import type { HourBoard } from './hour-board';
 import type { Direction } from './position';
@@ -470,6 +470,54 @@ describe('turn（1手の解決）', () => {
 
       expect(nextDangerCellsOf(okamiBoard, moved)).toEqual([]);
       expect(nextDangerCellsOf(okamiBoard, waited)).toEqual([{ x: 5, y: 3 }]);
+    });
+  });
+
+  describe('finderOf（見つけた妖怪）', () => {
+    // 1手ずつ進めて、最後の手の前後の状態を返す
+    const lastTurn = (board: HourBoard, actions: ReadonlyArray<PlayerAction>): readonly [GameState, GameState] => {
+      const before = play(board, actions.slice(0, -1));
+      return [before, unwrap(resolveTurn(board, before, actions[actions.length - 1]))];
+    };
+
+    it('遊んでいる途中は undefined', () => {
+      const [before, after] = lastTurn(oniBoard, [WAIT]);
+
+      expect(finderOf(oniBoard, before, after)).toBeUndefined();
+    });
+
+    it('危険マスで見つかったら、そのマスを危険にしていた妖怪', () => {
+      // 鬼（周囲8マス）の真下へ入る
+      const [before, after] = lastTurn(oniBoard, [move('up'), WAIT]);
+
+      expect(after.status).toBe('caught');
+      expect(finderOf(oniBoard, before, after)).toBe('oni');
+    });
+
+    it('気づかれた妖怪の隣で見つかったら、その妖怪', () => {
+      // 2手目に狐の真下で見覚え、3手目も真下へついて行く（狐の隣は、気づかれているあいだだけ危険）
+      const [before, after] = lastTurn(foxBoard, [move('right'), move('up'), move('left')]);
+
+      expect(after.status).toBe('caught');
+      expect(finderOf(foxBoard, before, after)).toBe('kitsune');
+    });
+
+    it('危険マスが重なっていたら、行列の前にいる妖怪', () => {
+      const pair: HourBoard = { ...oniBoard, members: [{ yokai: 'kitsune', delay: 0 }, { yokai: 'oni', delay: 1 }] };
+      // 2手目: 狐は (4,2)、鬼は (5,2)。(5,3) は狐の斜めで、鬼の真下
+      const board = { ...pair, playerStart: { x: 5, y: 4 } };
+      const [before, after] = lastTurn(board, [WAIT, move('up')]);
+
+      expect(after.status).toBe('caught');
+      expect(finderOf(board, before, after)).toBe('kitsune');
+    });
+
+    it('待機を続けて襲われたら、送り狼', () => {
+      const okamiBoard: HourBoard = { ...BOARD_BASE, turnLimit: 8, playerStart: { x: 3, y: 3 }, terrainAt: () => 'ground', path: [], members: [], tsuji: { kind: 'okami' } };
+      const [before, after] = lastTurn(okamiBoard, [move('right'), move('right'), WAIT, WAIT]);
+
+      expect(after.status).toBe('caught');
+      expect(finderOf(okamiBoard, before, after)).toBe('okami');
     });
   });
 });

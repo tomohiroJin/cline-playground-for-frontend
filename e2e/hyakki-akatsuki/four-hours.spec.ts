@@ -11,10 +11,10 @@ const SEED = 20261225;
 const GAME_URL = `/hyakki-akatsuki?e2e=1&seed=${SEED}`;
 
 const HOURS = [
-  { label: '亥の刻 ― 美福門の前（1/4）', turns: 12, sequence: '↓↓→↑・・→→↑↑・↑' },
-  { label: '子の刻 ― 東洞院（2/4）', turns: 14, sequence: '↑♪↓→→・→←←・↑↑↑↓↑' },
-  { label: '丑の刻 ― 一条戻橋と堀川（3/4）', turns: 16, sequence: '・・→↑→・→↓←↑↓↓←・←↓' },
-  { label: '寅の刻 ― 大内裏（4/4）', turns: 18, sequence: '↓←↓・←♪↑↑♪・↑・・←↓↓↑↓↑↓' },
+  { label: '亥の刻。美福門の前。（1/4）', turns: 12, sequence: '↓↓→↑・・→→↑↑・↑' },
+  { label: '子の刻。東洞院。（2/4）', turns: 14, sequence: '↑♪↓→→・→←←・↑↑↑↓↑' },
+  { label: '丑の刻。一条戻橋。（3/4）', turns: 16, sequence: '・・→↑→・→↓←↑↓↓←・←↓' },
+  { label: '寅の刻。宴の松原。（4/4）', turns: 18, sequence: '↓←↓・←♪↑↑♪・↑・・←↓↓↑↓↑↓' },
 ];
 
 const KEYS: Readonly<Record<string, string>> = { '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight' };
@@ -24,14 +24,14 @@ const terrain = (page: Page, name: string): Locator => page.locator(`[data-terra
 const yokai = (page: Page, id: string): Locator => page.locator(`[data-piece="yokai"][data-yokai="${id}"]`);
 
 // 1つの刻の入力列を、1手ごとに残りの手数を確かめながら打つ
-const playHour = async (page: Page, sequence: string, turns: number): Promise<void> => {
+const playHour = async (page: Page, sequence: string, turns: number, done = 0): Promise<void> => {
   const status = page.getByRole('status');
   const tokens = sequence.match(/♪?[↑↓←→・]/gu) ?? [];
   for (const [index, token] of tokens.entries()) {
     if (token.startsWith('♪')) await page.getByRole('button', { name: /酔ったふりの歌/ }).click();
     const symbol = token.slice(-1);
     await (symbol === '・' ? page.getByRole('button', { name: 'どっこいしょ' }).click() : page.keyboard.press(KEYS[symbol]));
-    if (index + 1 < turns) await expect(status).toHaveText(`残り ${turns - index - 1} 手`);
+    if (done + index + 1 < turns) await expect(status).toHaveText(`残り ${turns - done - index - 1} 手`);
   }
 };
 
@@ -41,6 +41,12 @@ test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', ()
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(GAME_URL);
 
+    // ---- 導入: 1画面。ボタンひとつで飛ばせる ----
+    await expect(page.getByTestId('intro')).toContainText('朱が足りぬ、と絵師が言った。');
+    await expect(page.locator('[data-x][data-y]')).toHaveCount(0);
+    await page.getByRole('button', { name: '辻へ出る' }).click();
+    await expect(page.getByTestId('intro')).toHaveCount(0);
+
     const status = page.getByRole('status');
     const hour = page.getByTestId('hour');
     const score = page.getByTestId('score');
@@ -49,7 +55,10 @@ test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', ()
     await expect(hour).toHaveText(HOURS[0].label);
     await expect(status).toHaveText('残り 12 手');
     await expect(terrain(page, 'wall')).toHaveCount(6);
-    await playHour(page, HOURS[0].sequence, HOURS[0].turns);
+    // 4手目に傘を見覚えると、その場で図鑑文が出る（最後の1文は、宵の「暁の帖では：…」と同じ）
+    await playHour(page, HOURS[0].sequence.slice(0, 4), HOURS[0].turns);
+    await expect(page.locator('[data-testid="zukan-note"][data-yokai="kasa"]')).toContainText('足の数は覚えていない。');
+    await playHour(page, HOURS[0].sequence.slice(4), HOURS[0].turns, 4);
     await expect(status).toHaveText('亥の刻、12手を生き延びた。');
     await expect(score).toHaveText('410');
 
@@ -94,8 +103,21 @@ test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', ()
     await expect(page.locator('[data-sunlit="true"]')).toHaveCount(21);
     await expect(score).toHaveText('2310');
     await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 2310 点。あなたは 2310 点（100%）', { timeout: 30_000 });
-    // 鵺のほかの11体を見覚えた
+    // 鵺のほかの11体を見覚えた。9体以上の結末が出る
     await expect(page.getByRole('list', { name: '見覚えた妖怪' }).getByRole('listitem')).toHaveCount(11);
+    await expect(page.locator('[data-testid="ending"][data-ending="many"]')).toContainText('絵師は黙って、いちばん右に、青い鬼を描いた。');
+
+    // 図鑑と記録: 覚えた形と最高点が hyakki-akatsuki:v1 に残り、開き直しても図鑑で読める
+    const record = await page.evaluate(() => JSON.parse(localStorage.getItem('hyakki-akatsuki:v1') ?? 'null'));
+    expect(record.highScore).toBe(2310);
+    expect(record.seen).toEqual(['oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten']);
+    await page.reload();
+    await page.getByRole('button', { name: '辻へ出る' }).click();
+    await page.getByRole('button', { name: '図鑑' }).click();
+    await expect(page.getByTestId('seen-count')).toHaveText('11');
+    await expect(page.getByTestId('high-score')).toHaveText('2310');
+    await expect(page.locator('[data-zukan="okami"]')).toContainText('後ろにいた。');
+    await expect(page.locator('[data-zukan="nue"]')).toHaveText('？まだ見ていない。');
 
     // 判定用のログ: 四刻ぶんの60手番が、1回ぶんとして残る
     const logs = await page.evaluate(() => JSON.parse(localStorage.getItem('hyakki-akatsuki:v1:play-log') ?? '[]'));

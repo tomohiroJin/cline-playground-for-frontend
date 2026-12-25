@@ -1,0 +1,170 @@
+import { HOUR_IDS } from './rules';
+import {
+  CAUGHT_CLOSING,
+  CAUGHT_LINES,
+  ENDINGS,
+  HOUR_CALLS,
+  INTRO,
+  ZUKAN_CREDO,
+  ZUKAN_NOTES,
+  endingKindOf,
+} from './story';
+import { YOKAI_IDS } from './yokai';
+
+const lengthOf = (text: string): number => [...text].length;
+const countOf = (text: string, pattern: RegExp): number => (text.match(pattern) ?? []).length;
+/** 最後の1文（句点まで） */
+const lastSentenceOf = (text: string): string => text.match(/[^。]+。$/u)?.[0] ?? '';
+
+/**
+ * 図鑑文の最後の1文。宵の解説文の「暁の帖では：…」と一字一句同じにする決まり（design.md「2本の対応づけ」）。
+ * 2本はコードを共有しないので、同じ文字列を、それぞれのテストに期待値として置く。
+ */
+const LAST_SENTENCES = {
+  oni: '顔は見ていない。',
+  hi: '灯だけが歩いていた。',
+  kasa: '足の数は覚えていない。',
+  biwa: '誰も弾いていないのに鳴った。',
+  wa: '見なかったから、ここにいる。',
+  me: 'おれも控えた。',
+  kubi: '塀の上を顔だけが渡った。',
+  kitsune: '火の数を数えた。',
+  neko: '跳びかかって来たのは、たぶん猫だった。',
+  okami: '後ろにいた。',
+  ten: '誰も投げていない。',
+  nue: '名は、絵師にも分からないだろう。',
+};
+
+/** どの文章にも出さない言葉（design.md 5章「禁じ手」、decisions.md の用語） */
+const FORBIDDEN = ['空亡', '陀羅尼', '封印', '契約', '名を返す', '友人', '晴明', '頼政', '名指し', '登録', '退治', '倒し', '討'];
+
+/** 図鑑文に書かないもの: 妖怪の名前、時代、出典 */
+const NAMES = ['青鬼', '鬼火', '唐傘', 'からかさ', '琵琶', '片輪車', '一つ目小僧', 'ろくろ首', '狐', '猫又', '狼', '天狗', '鵺', 'ぬえ'];
+const ERAS_AND_SOURCES = ['平安', '江戸', '室町', '時代', '今昔', '徒然', '平家', '物語', '絵巻', '伝'];
+
+const ALL_TEXTS: ReadonlyArray<readonly [string, string]> = [
+  ['導入', INTRO],
+  ...HOUR_IDS.map((hour) => [`刻の告げ（${hour}）`, HOUR_CALLS[hour]] as const),
+  ...YOKAI_IDS.map((yokai) => [`図鑑文（${yokai}）`, ZUKAN_NOTES[yokai]] as const),
+  ...YOKAI_IDS.map((yokai) => [`見つかったときの一言（${yokai}）`, CAUGHT_LINES[yokai]] as const),
+  ['見つかったときの結び', CAUGHT_CLOSING],
+  ['図鑑の決まり文句', ZUKAN_CREDO],
+  ['結末（0〜3）', ENDINGS.few],
+  ['結末（4〜8）', ENDINGS.some],
+  ['結末（9〜12）', ENDINGS.many],
+];
+
+describe('story（暁の文章）', () => {
+  describe('どの文章にも共通の決まり', () => {
+    it.each(ALL_TEXTS)('%s に、禁じ手の言葉がない', (_name, text) => {
+      expect(FORBIDDEN.filter((word) => text.includes(word))).toEqual([]);
+    });
+
+    it.each(ALL_TEXTS)('%s は、句点で終わる', (_name, text) => {
+      expect(text.endsWith('。')).toBe(true);
+    });
+
+    it.each(ALL_TEXTS)('%s の一人称は「おれ」だけ', (_name, text) => {
+      expect(text).not.toMatch(/わたし|私|ぼく|僕|俺|わし|自分/u);
+    });
+  });
+
+  describe('導入', () => {
+    it('約150字（120〜180字）で、最初の刻の告げで終わる', () => {
+      expect(lengthOf(INTRO)).toBeGreaterThanOrEqual(120);
+      expect(lengthOf(INTRO)).toBeLessThanOrEqual(180);
+      expect(INTRO.endsWith(HOUR_CALLS.boar)).toBe(true);
+    });
+
+    it('使いの行き先は書かない', () => {
+      expect(INTRO).toContain('今夜のうちに行って来い');
+    });
+  });
+
+  describe('刻の告げ', () => {
+    it.each(HOUR_IDS.map((hour) => [hour, HOUR_CALLS[hour]] as const))('%s は、刻と場所の2語を体言止めで告げる', (_hour, call) => {
+      expect(call).toMatch(/^[亥子丑寅]の刻。[^。]+。$/u);
+    });
+
+    it('亥・子・丑・寅の順に告げる', () => {
+      expect(HOUR_IDS.map((hour) => HOUR_CALLS[hour][0])).toEqual(['亥', '子', '丑', '寅']);
+    });
+  });
+
+  describe('図鑑文（12体）', () => {
+    const NOTES = YOKAI_IDS.map((yokai) => [yokai, ZUKAN_NOTES[yokai]] as const);
+
+    it('名簿の12体ぶんがある', () => {
+      expect(Object.keys(ZUKAN_NOTES).sort()).toEqual([...YOKAI_IDS].sort());
+    });
+
+    it.each(NOTES)('%s は 60〜100字', (_yokai, note) => {
+      expect(lengthOf(note)).toBeGreaterThanOrEqual(60);
+      expect(lengthOf(note)).toBeLessThanOrEqual(100);
+    });
+
+    it.each(NOTES)('%s の最後の1文は、宵の「暁の帖では：…」と一字一句同じ', (yokai, note) => {
+      expect(lastSentenceOf(note)).toBe(LAST_SENTENCES[yokai]);
+    });
+
+    it.each(NOTES)('%s に、妖怪の名前・時代・出典を書かない（宵と対にした最後の1文は除く）', (yokai, note) => {
+      const body = note.slice(0, note.length - LAST_SENTENCES[yokai].length);
+
+      expect([...NAMES, ...ERAS_AND_SOURCES].filter((word) => body.includes(word))).toEqual([]);
+    });
+
+    it.each(NOTES)('%s は、ひらがなが漢字の2倍以上（ひらがな多め）', (_yokai, note) => {
+      expect(countOf(note, /[ぁ-ん]/gu)).toBeGreaterThanOrEqual(countOf(note, /[一-龥]/gu) * 2);
+    });
+
+    it.each(NOTES)('%s は過去形で書く（「た。」で終わる文が半分以上）', (_yokai, note) => {
+      const sentences = note.split('。').filter((sentence) => sentence !== '');
+
+      expect(sentences.filter((sentence) => /[たっ]$|だった$/u.test(sentence)).length * 2).toBeGreaterThanOrEqual(sentences.length);
+    });
+
+    it('最後の1文は、12体でどれも違う', () => {
+      expect(new Set(Object.values(LAST_SENTENCES)).size).toBe(12);
+    });
+  });
+
+  describe('見つかったとき', () => {
+    it.each(YOKAI_IDS.map((yokai) => [yokai, CAUGHT_LINES[yokai]] as const))('%s の一言は、1文で 30字以内', (_yokai, line) => {
+      expect(countOf(line, /。/gu)).toBe(1);
+      expect(lengthOf(line)).toBeLessThanOrEqual(30);
+    });
+
+    it('結びは「その夜の話は、ここで途切れる」', () => {
+      expect(CAUGHT_CLOSING).toBe('その夜の話は、ここで途切れる。');
+    });
+  });
+
+  describe('結末', () => {
+    it.each([
+      [0, 'few'],
+      [3, 'few'],
+      [4, 'some'],
+      [8, 'some'],
+      [9, 'many'],
+      [12, 'many'],
+    ] as const)('見覚えが %d 体なら %s の結末', (count, kind) => {
+      expect(endingKindOf(count)).toBe(kind);
+    });
+
+    it.each(Object.entries(ENDINGS))('%s は 60〜200字', (_kind, text) => {
+      expect(lengthOf(text)).toBeGreaterThanOrEqual(60);
+      expect(lengthOf(text)).toBeLessThanOrEqual(200);
+    });
+
+    it('3通りとも、夜明けと、名を聞かない絵師から始まる', () => {
+      Object.values(ENDINGS).forEach((text) => {
+        expect(text.startsWith('東が赤くなった。')).toBe(true);
+        expect(text).toContain('絵師は名を聞かなかった。形を言え、とだけ言った。');
+      });
+    });
+
+    it('9体以上の結末は、絵師がいちばん右に青い鬼を描いて終わる', () => {
+      expect(ENDINGS.many.endsWith('絵師は黙って、いちばん右に、青い鬼を描いた。')).toBe(true);
+    });
+  });
+});

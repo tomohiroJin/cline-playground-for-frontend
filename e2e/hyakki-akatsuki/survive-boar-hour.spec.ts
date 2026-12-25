@@ -31,6 +31,7 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(GAME_URL);
+    await page.getByRole('button', { name: '辻へ出る' }).click();
 
     const status = page.getByRole('status');
     const score = page.getByTestId('score');
@@ -112,6 +113,7 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
 
   test('見つかったあと、最善点が表示され、「もう一度」で同じ盤面をやり直せる', async ({ page }) => {
     await page.goto(GAME_URL);
+    await page.getByRole('button', { name: '辻へ出る' }).click();
     const status = page.getByRole('status');
     const waitButton = page.getByRole('button', { name: 'どっこいしょ' });
 
@@ -124,6 +126,8 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
     await waitButton.click();
     await expect(status).toHaveText('見つかった。');
     await expect(page.locator('[data-status="caught"]')).toBeAttached();
+    // 見つけた妖怪（鬼）の一言と、結びの1行
+    await expect(page.getByTestId('caught-line')).toHaveText('青いものが、ふり返った。その夜の話は、ここで途切れる。');
     // 今夜の最善点（四刻の通し）は、終わってから数えるので、少し待つ
     await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 2310 点。あなたは 0 点（0%）', { timeout: 30_000 });
 
@@ -138,6 +142,7 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
 
   test('新しい種を3体見覚えると酔ったふりの歌をもらい、歌いながらなら危険マスに入っても続く', async ({ page }) => {
     await page.goto(GAME_URL);
+    await page.getByRole('button', { name: '辻へ出る' }).click();
     const status = page.getByRole('status');
     const waitButton = page.getByRole('button', { name: 'どっこいしょ' });
     const songButton = page.getByRole('button', { name: /酔ったふりの歌/ });
@@ -180,6 +185,7 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
 
   test('「別の盤面」で、次の番号の盤面に替わる', async ({ page }) => {
     await page.goto(GAME_URL);
+    await page.getByRole('button', { name: '辻へ出る' }).click();
 
     await page.getByRole('button', { name: '別の盤面' }).click();
 
