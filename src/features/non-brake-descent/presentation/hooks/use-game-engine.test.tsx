@@ -35,6 +35,7 @@ import { audio } from '../../infrastructure/audio/game-audio';
 import { CONFIG } from '../../domain/config';
 import { GAME_STATE } from '../../domain/constants';
 import { useGameEngine } from './use-game-engine';
+import { createSeededRandom } from '../../domain/seeded-random';
 import { buildObstacle, buildPlayer, buildRamp } from '../../__tests__/helpers/test-factories';
 import { OBSTACLE_TYPE } from '../../domain/constants';
 import { rampGen } from '../../domain/services/generator-service';
@@ -504,7 +505,18 @@ describe('useGameEngine 統合テスト', () => {
 
   // ────────────────────────────────────────────────────────────────────────────
   describe('同じコースでの再挑戦', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
     it('R で直前と同じコースが元の状態で始まり、Space では別のコースになること', async () => {
+      // コースの種を固定し、最初の坂に岩を置いて、何もしなくても必ず同じ時点で転ぶようにする
+      jest.spyOn(Math, 'random').mockImplementation(createSeededRandom(1));
+      const generate = rampGen.generate;
+      jest.spyOn(rampGen, 'generate').mockImplementation((random, total) => {
+        const [first, ...rest] = generate(random, total);
+        return [{ ...first, obs: [buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 })] }, ...rest];
+      });
       const { result } = renderHook(() => useGameEngine());
       await act(async () => {
         await Promise.resolve();
@@ -515,7 +527,7 @@ describe('useGameEngine 統合テスト', () => {
         });
       /** 何も操作せずに、ミスして結果画面が出るまで進める */
       const playToResult = () => {
-        for (let tick = 0; tick < 20000 && result.current.gameState !== GAME_STATE.OVER; tick++) {
+        for (let tick = 0; tick < 300 && result.current.gameState !== GAME_STATE.OVER; tick++) {
           act(() => {
             jest.advanceTimersByTime(17);
           });
