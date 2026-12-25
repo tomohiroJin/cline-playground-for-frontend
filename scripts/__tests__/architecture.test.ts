@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { collectImportGraph, isTestFile, type ImportEdge } from '../architecture/import-graph';
+import { RANDOM_MATH_UTILS } from '../architecture/impure-uses';
 import { findViolations, type Violation } from '../architecture/rules';
 import { compareWithExceptions, type ExceptionEntry } from '../architecture/compare-exceptions';
 
@@ -667,6 +668,119 @@ describe('構造の検査', () => {
     });
   });
 
+  describe('domain-purity', () => {
+    const FROM = 'features/a/domain/x.ts';
+    const MATH_UTILS = 'shared/utils/math-utils.ts';
+
+    const impureNamesOf = (source: string, from = FROM): readonly (string | undefined)[] =>
+      dependencyViolationsOf({ [from]: source, [MATH_UTILS]: '', 'features/a/domain/random.ts': '' })
+        .filter(({ rule }) => rule === 'domain-purity')
+        .map(({ to }) => to);
+
+    it('違反は、ファイルと使ったものの組で報告する', () => {
+      expect(dependencyViolationsOf({ [FROM]: 'export const x = Math.random();' })).toEqual([
+        { rule: 'domain-purity', from: FROM, to: 'Math.random' },
+      ]);
+    });
+
+    it.each([
+      ['Math.random();', 'Math.random'],
+      ['const f = (random = Math.random) => random();', 'Math.random'],
+      ["Math['random']();", 'Math.random'],
+      ['globalThis.Math.random();', 'Math.random'],
+      ['const { random } = Math;', 'Math.random'],
+      ['const { random: r } = Math;', 'Math.random'],
+      ['Date.now();', 'Date.now'],
+      ['const { now } = Date;', 'Date.now'],
+      ['new Date();', 'new Date()'],
+      ['new Date;', 'new Date()'],
+      ['new globalThis.Date();', 'new Date()'],
+      ['Date();', 'new Date()'],
+      ['performance.now();', 'performance.now'],
+      ['window.performance.now();', 'performance.now'],
+      ["console.log('x');", 'console'],
+      ["console?.warn('x');", 'console'],
+      ["globalThis.console.error('x');", 'console'],
+      ['const { info } = console;', 'console'],
+    ])('乱数・時刻・コンソールを直接使うと違反: %s', (source, to) => {
+      expect(impureNamesOf(source)).toEqual([to]);
+    });
+
+    it.each([
+      ["import { randomRange } from '../../../shared/utils/math-utils';", 'randomRange'],
+      ["import { randomInt as int } from '../../../shared/utils/math-utils';", 'randomInt'],
+      ["export { randomBool } from '../../../shared/utils/math-utils';", 'randomBool'],
+      ["import * as m from '../../../shared/utils/math-utils'; m.randomInt(0, 1);", 'randomInt'],
+      ["import { shuffle } from '../../../shared/utils/math-utils'; shuffle([1]);", 'shuffle'],
+      ["import { shuffle as s } from '../../../shared/utils/math-utils'; s([1]);", 'shuffle'],
+      ["import { shuffle } from '../../../shared/utils/math-utils'; shuffle([1], undefined);", 'shuffle'],
+      ["import * as m from '../../../shared/utils/math-utils'; m.shuffle([1]);", 'shuffle'],
+    ])('共通の関数に乱数を引かせると違反: %s', (source, to) => {
+      expect(impureNamesOf(source)).toEqual([to]);
+    });
+
+    it.each([
+      "import { shuffle } from '../../../shared/utils/math-utils'; shuffle([1], random);",
+      "import * as m from '../../../shared/utils/math-utils'; m.shuffle([1], random); m.clamp(1, 0, 2);",
+      "import { clamp } from '../../../shared/utils/math-utils'; clamp(1, 0, 2);",
+      "import { randomRange, shuffle } from './random'; randomRange(random, 0, 1); shuffle([1]);",
+      'random.shuffle([1]); random.randomInt(0, 1);',
+      'Math.floor(random() * 2);',
+      'new Date(now); new Date(2025, 0, 1); Date.UTC(2025, 0, 1);',
+      'clock.now(); game.performance.now(); panel.console.log();',
+      'type R = typeof Math.random; type D = Date;',
+      '// Math.random() と new Date() を使わない',
+      '/** console.log・Date.now() は使わない */\nexport const KEY = 1;',
+      "export const text = 'Math.random() Date.now() console.log';",
+      'export const text = `new Date() performance.now()`;',
+    ])('渡された値で計算するもの・コメント・文字列は違反にしない: %s', (source) => {
+      expect(impureNamesOf(source)).toEqual([]);
+    });
+
+    it.each(['features/a/domain/services/x.ts', 'features/a/domain/x.tsx'])('%s は対象', (from) => {
+      expect(impureNamesOf('Math.random();', from)).toEqual(['Math.random']);
+    });
+
+    it.each([
+      'features/a/application/x.ts',
+      'features/a/presentation/domain/x.ts',
+      'features/a/domain-x/x.ts',
+      'shared/utils/x.ts',
+      'domain/x.ts',
+      'features/a/domain/x.test.ts',
+      'features/a/domain/__tests__/x.ts',
+      'features/a/domain/testing/test-factories.ts',
+    ])('%s は対象にしない', (from) => {
+      expect(impureNamesOf('Math.random();', from)).toEqual([]);
+    });
+
+    it('同じファイルで何度使っても、使ったものごとに1件にまとめる', () => {
+      expect(
+        impureNamesOf('Math.random(); Math.random(); console.log(1); console.warn(2);')
+      ).toEqual(['Math.random', 'console']);
+    });
+
+    it('乱数を引く共通の関数の一覧が、domain から使える実物のコードと合っている', () => {
+      const shared = path.resolve(__dirname, '../../src/shared');
+      const sources = ['utils', 'constants']
+        .map((name) => path.join(shared, name))
+        .filter((directory) => fs.existsSync(directory))
+        .flatMap((directory) =>
+          fs
+            .readdirSync(directory, { recursive: true, encoding: 'utf-8' })
+            .filter((name) => /\.tsx?$/.test(name) && !isTestFile(name))
+            .map((name) => fs.readFileSync(path.join(directory, name), 'utf-8'))
+        );
+      const names = sources
+        .map((source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''))
+        .flatMap((source) => source.split(/^export (?:const|function) /m).slice(1))
+        .filter((declaration) => /Math\.random|\brandom(Range|Int|Bool)\(/.test(declaration))
+        .map((declaration) => /^\w+/.exec(declaration)?.[0]);
+
+      expect(names.sort()).toEqual([...RANDOM_MATH_UTILS].sort());
+    });
+  });
+
   describe('unreachable', () => {
     it('どこからも参照されない本体ファイルだけを、to なしで報告する', () => {
       expect(
@@ -696,6 +810,7 @@ describe('構造の検査', () => {
             { from: 'test-helpers.ts', to: 'a.ts', ...flags },
           ],
           storageAccesses: [],
+          impureUses: [],
         })
       ).toEqual([{ rule: 'unreachable', from: 'a.ts' }]);
     });
@@ -887,6 +1002,7 @@ describe('構造の検査', () => {
         'index.tsx': '',
         'features/a/x.ts': "import '../b/x'; import '../../utils/y'; localStorage.clear();",
         'features/b/x.ts': "import '../a/x';",
+        'features/b/domain/x.ts': 'Math.random(); Date.now();',
         'utils/y.ts': '',
       });
       const graph = collectImportGraph(srcDir);
@@ -894,6 +1010,7 @@ describe('構造の検査', () => {
         files: [...graph.files].reverse(),
         edges: [...graph.edges].reverse(),
         storageAccesses: [...graph.storageAccesses].reverse(),
+        impureUses: [...graph.impureUses].reverse(),
       };
 
       expect(findViolations(reversed)).toEqual(findViolations(graph));
