@@ -19,10 +19,19 @@ export const incrementEchoDepth = (d: number): number =>
 export const isFragmentUnlockable = (f: EchoFragment, echoDepth: number): boolean =>
   f.depthGate <= echoDepth;
 
+/** 収集を始めていない先人の順位（どの先人の残り数よりも大きい値） */
+const NOT_STARTED = Number.MAX_SAFE_INTEGER;
+
+/** 先人を集め終えるまでの残り数。まだ1片も無い先人は後回しにする */
+const remainingOf = (predId: string, collected: readonly string[]): number => {
+  const p = predecessorProgress(predId, collected);
+  return p.collected === 0 ? NOT_STARTED : p.total - p.collected;
+};
+
 /**
- * セーフティネット断片を選ぶ。
- * 解禁済み（depthGate<=echoDepth）かつ未収集の断片から、
- * order 昇順 → predecessorId 昇順で最小の1件を返す。なければ null。
+ * 生還で渡す断片を選ぶ。
+ * 解禁済み（depthGate<=echoDepth）かつ未収集の断片から、集め終わりに近い先人の続きを優先する。
+ * 継承は先人ごとに集め終えると解禁されるため、広く薄く渡すと最初の継承が遠くなる。なければ null。
  */
 export const selectSafetyNetFragment = (
   echoDepth: number,
@@ -30,7 +39,8 @@ export const selectSafetyNetFragment = (
 ): EchoFragment | null => {
   const candidates = ECHO_FRAGMENTS
     .filter(f => isFragmentUnlockable(f, echoDepth) && !collected.includes(f.id))
-    .sort((a, b) => a.order - b.order || a.predecessorId.localeCompare(b.predecessorId));
+    .sort((a, b) => remainingOf(a.predecessorId, collected) - remainingOf(b.predecessorId, collected)
+      || a.order - b.order || a.depthGate - b.depthGate);
   return candidates[0] ?? null;
 };
 

@@ -9,7 +9,7 @@ const baseProps = (): GameRouterProps => ({
   phase: 'archive',
   game: {
     player: null, diff: null, event: null, floor: 1, step: 0, ending: null,
-    isNewEnding: false, isNewDiffClear: false, usedSecondLife: false, chainNext: null,
+    isNewEnding: false, isNewDiffClear: false, victoryReward: null, usedSecondLife: false, chainNext: null,
     log: [], resTxt: '', resChg: null, drainInfo: null, legacyId: null, finaleStep: 0,
   },
   derived: {

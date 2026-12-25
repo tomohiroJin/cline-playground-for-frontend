@@ -213,12 +213,15 @@ describe('gameReducer', () => {
         gradient: 'linear-gradient(#000, #fff)',
       };
 
+      const reward = { kp: 8, kpParts: { base: 3, ending: 5, pressure: 0, revenants: 0 }, fragments: ['f_lian_1'] };
+
       // Act
       const next = gameReducer(state, {
         type: 'SET_VICTORY',
         ending,
         isNewEnding: true,
         isNewDiffClear: false,
+        reward,
       });
 
       // Assert
@@ -226,6 +229,7 @@ describe('gameReducer', () => {
       expect(next.ending).toBe(ending);
       expect(next.isNewEnding).toBe(true);
       expect(next.isNewDiffClear).toBe(false);
+      expect(next.victoryReward).toBe(reward);
     });
   });
 

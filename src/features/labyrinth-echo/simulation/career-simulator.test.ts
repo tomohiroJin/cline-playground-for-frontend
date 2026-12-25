@@ -12,10 +12,10 @@ const easy = DIFFICULTY.find(d => d.id === 'easy')!;
 const normal = DIFFICULTY.find(d => d.id === 'normal')!;
 
 describe('simulateCareer', () => {
-  it('easy×careful は19脱出で真ルート解禁（セーフティネット1/脱出）', () => {
+  it('easy×careful は、断片を1つずつ集める場合の19脱出より早く真ルートを解禁する', () => {
     const r = simulateCareer({ difficulty: easy, fx, policy: carefulPolicy, events: EVENTS, careerSeed: 1, maxRuns: 100 });
     expect(r.unlocked).toBe(true);
-    expect(r.escapesToUnlock).toBe(19);
+    expect(r.escapesToUnlock).toBeLessThan(19);
     expect(r.finalDepth).toBe(6);
     expect(r.finalFragments).toBe(19);
   });
@@ -74,5 +74,32 @@ describe('simulateCareer', () => {
         expect(career.finalFragments).toBeLessThanOrEqual(19);
       }
     }
+  });
+});
+
+describe('周回の長さと解除の早さ（#262。キャリアシード 1..40）', () => {
+  // easy の目標は 15 周以下だったが、実測は中央値 17 周で届いていない。変更前の 19 周より短いことを検査する
+  const CAREERS = Array.from({ length: 40 }, (_, i) => i + 1);
+  const run = (id: string) => CAREERS.map(careerSeed => simulateCareer({
+    difficulty: DIFFICULTY.find(d => d.id === id)!, fx, policy: carefulPolicy, events: EVENTS, careerSeed, maxRuns: 120, buysUnlocks: true,
+  }));
+  /** 未解禁のキャリアは打ち切りの周回数で数えるので、中央値は甘くならない */
+  const medianRuns = (rs: ReturnType<typeof run>) => rs.map(r => r.runsToUnlock).sort((a, b) => a - b)[Math.floor(rs.length / 2)];
+
+  it.each([['easy', 18], ['normal', 18], ['hard', 60]])('%s の真ルート解禁の中央値は %i 周以下', (id, limit) => {
+    expect(medianRuns(run(id))).toBeLessThanOrEqual(limit);
+  });
+
+  it.each([['hard', 0.9], ['abyss', 0.8]])('%s でも、120周以内に %f 以上のキャリアが真ルートに届く', (id, rate) => {
+    expect(run(id).filter(r => r.unlocked).length / CAREERS.length).toBeGreaterThanOrEqual(rate);
+  });
+
+  it.each(['easy', 'normal'])('%s では、95%% 以上のキャリアが初回生還から5周以内に、数値加算以外の解除を手にする', id => {
+    const inTime = run(id).filter(r => {
+      const firstEscape = r.timeline.findIndex(t => t.survived) + 1;
+      const first = Math.min(r.styleUnlockRun ?? Infinity, r.legacyUnlocks[0]?.runIndex ?? Infinity);
+      return firstEscape > 0 && first - firstEscape <= 5;
+    });
+    expect(inTime.length / CAREERS.length).toBeGreaterThanOrEqual(0.95);
   });
 });

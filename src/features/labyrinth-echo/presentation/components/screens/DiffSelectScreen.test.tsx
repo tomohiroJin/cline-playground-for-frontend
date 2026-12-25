@@ -200,3 +200,25 @@ describe('DiffSelectScreen 残響継承', () => {
     expect(screen.getByText('精神 25')).toBeInTheDocument();
   });
 });
+
+describe('DiffSelectScreen 残響圧で変わる報酬と鈍り', () => {
+  it('生還で得る断片の数を、圧に合わせて表示する', () => {
+    render(<DiffSelectScreen {...makeProps({ meta: createMetaState({ echoDepth: 6 }) })} />);
+    expect(screen.getByText('断片 +1')).toBeInTheDocument();
+    expect(screen.queryByText('断片 +7')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '6' }));
+
+    expect(screen.getByText('断片 +7')).toBeInTheDocument();
+  });
+
+  it('圧4から、知見が鈍ることを伝える', () => {
+    render(<DiffSelectScreen {...makeProps({ meta: createMetaState({ echoDepth: 6 }) })} />);
+    fireEvent.click(screen.getByRole('button', { name: '3' }));
+    expect(screen.queryByText(/に鈍り/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '4' }));
+
+    expect(screen.getByText(/75% に鈍り/)).toBeInTheDocument();
+  });
+});

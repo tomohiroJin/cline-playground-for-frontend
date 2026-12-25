@@ -183,6 +183,7 @@ describe('VictoryScreen', () => {
     ending: standardEnding,
     isNewEnding: false,
     isNewDiffClear: false,
+    reward: null,
     diff: normalDiff,
     player: alivePlayer,
     usedSecondLife: false,
@@ -192,6 +193,24 @@ describe('VictoryScreen', () => {
     startRun: jest.fn(),
     setPhase: jest.fn(),
     ...overrides,
+  });
+
+  it('得た断片と、圧の分も含めた知見、解禁された継承を伝える', () => {
+    const lian = ['f_lian_1', 'f_lian_2', 'f_lian_3', 'f_lian_4'];
+    const reward = { kp: 9, kpParts: { base: 3, ending: 1, pressure: 4, revenants: 1 }, fragments: ['f_lian_3', 'f_lian_4'] };
+    render(<VictoryScreen {...makeProps({ reward, meta: { ...baseMeta, fragments: lian } })} />);
+
+    expect(screen.getByText(/獲得知見 \+9pt/)).toBeInTheDocument();
+    expect(screen.getByText(/圧4 \+ 亡霊1/)).toBeInTheDocument();
+    expect(screen.getByText(/残響の断片 \+2/)).toBeInTheDocument();
+    expect(screen.getByText(/「記録者の継承」が解禁された/)).toBeInTheDocument();
+  });
+
+  it('前から持っている継承は、解禁として伝えない', () => {
+    const reward = { kp: 4, kpParts: { base: 3, ending: 1, pressure: 0, revenants: 0 }, fragments: ['f_twins_1'] };
+    render(<VictoryScreen {...makeProps({ reward, meta: { ...baseMeta, fragments: ['f_lian_1', 'f_lian_2', 'f_lian_3', 'f_lian_4', 'f_twins_1'] } })} />);
+
+    expect(screen.queryByText(/解禁された/)).toBeNull();
   });
 
   it('エンディング名が表示される', () => {

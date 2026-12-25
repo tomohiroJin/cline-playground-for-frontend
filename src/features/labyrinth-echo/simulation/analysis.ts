@@ -135,12 +135,14 @@ const buildPoweredSurvival = (seeds: number): PoweredSurvivalMatrix =>
 const buildFullPowerSurvival = (seeds: number): PoweredSurvivalMatrix =>
   buildBestLegacyMatrix(seeds, FULL_FX, (id, p) => survivalRate(id, p, carefulPolicy, seeds, null, FULL_FX));
 
-/** キャリア条件定義（難易度×ポリシーの組み合わせ） */
-const CAREER_CONDS: { label: string; difficultyId: string; policyName: string; policy: RunPolicy }[] = [
+/** キャリア条件定義（難易度×ポリシーの組み合わせ。buysUnlocks は知見を買いながら周回する） */
+const CAREER_CONDS: { label: string; difficultyId: string; policyName: string; policy: RunPolicy; buysUnlocks?: boolean }[] = [
   { label: 'easy × careful', difficultyId: 'easy', policyName: 'careful', policy: carefulPolicy },
   { label: 'easy × lorehunter', difficultyId: 'easy', policyName: 'lorehunter', policy: lorePolicy },
   { label: 'normal × careful', difficultyId: 'normal', policyName: 'careful', policy: carefulPolicy },
   { label: 'normal × lorehunter', difficultyId: 'normal', policyName: 'lorehunter', policy: lorePolicy },
+  { label: 'hard × careful（知見を購入）', difficultyId: 'hard', policyName: 'careful', policy: carefulPolicy, buysUnlocks: true },
+  { label: 'abyss × careful（知見を購入）', difficultyId: 'abyss', policyName: 'careful', policy: carefulPolicy, buysUnlocks: true },
 ];
 
 /** ② 周回キャリアサマリー（条件別）と全 CareerResult を返す */
@@ -157,6 +159,7 @@ const buildCareers = (careers: number, maxRuns: number): { summaries: CareerSumm
         events: EVENTS,
         careerSeed: i + 1,
         maxRuns,
+        buysUnlocks: cond.buysUnlocks,
       }),
     );
     all.push(...results);

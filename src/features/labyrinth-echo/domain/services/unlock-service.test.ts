@@ -1,9 +1,11 @@
 /**
  * UnlockService（アンロック計算サービス）のテスト
  */
-import { computeFx, createNewPlayer } from './unlock-service';
+import { canPurchase, computeFx, createNewPlayer, earnedUnlocks, isGateOpen } from './unlock-service';
 import { createTestFx, createDomainTestDifficulty } from '../../__tests__/helpers/factories';
 import { FX_DEFAULTS } from '../models/unlock';
+import { createMetaState } from '../models/meta-state';
+import { UNLOCKS } from '../constants/unlock-defs';
 
 describe('UnlockService', () => {
   describe('computeFx', () => {
@@ -151,5 +153,31 @@ describe('UnlockService', () => {
         expect(player.maxHp).toBe(1);
       });
     });
+  });
+});
+
+describe('isGateOpen', () => {
+  it('指定の難易度か、それより難しい難易度をクリアしていれば開く', () => {
+    expect(isGateOpen(undefined, [])).toBe(true);
+    expect(isGateOpen('normal', ['easy'])).toBe(false);
+    expect(isGateOpen('normal', ['normal'])).toBe(true);
+    expect(isGateOpen('normal', ['hard'])).toBe(true);
+    expect(isGateOpen('abyss', ['easy', 'normal', 'hard'])).toBe(false);
+  });
+});
+
+describe('遊び方を変える知見の関門', () => {
+  it('探索者のクリアだけで、数値加算ではない特別の知見を1つ購入できる', () => {
+    const meta = createMetaState({ kp: 200, clearedDifficulties: ['easy'] });
+    const opened = UNLOCKS.filter(u => u.category === 'special' && canPurchase(u, meta));
+    expect(opened.map(u => u.id)).toEqual(['u23']);
+    expect(opened[0].effects).toEqual({ chainBoost: true });
+  });
+});
+
+describe('earnedUnlocks', () => {
+  it('条件を満たした未所持のものだけを返す', () => {
+    expect(earnedUnlocks(createMetaState())).toEqual([]);
+    expect(earnedUnlocks(createMetaState({ clearedDifficulties: ['easy', 'normal'], unlocked: ['u31'] }))).toEqual(['u32']);
   });
 });

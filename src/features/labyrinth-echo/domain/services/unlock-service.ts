@@ -9,7 +9,29 @@ import { FX_DEFAULTS, FX_MULT, FX_BOOL } from '../models/unlock';
 import type { FxState, FxMultKey, FxBoolKey, FxAddKey } from '../models/unlock';
 import type { Player } from '../models/player';
 import { createPlayer } from '../models/player';
-import type { DifficultyDef } from '../models/difficulty';
+import type { DifficultyDef, DifficultyId } from '../models/difficulty';
+import type { UnlockDef } from '../models/unlock';
+import type { MetaState } from '../models/meta-state';
+import { DIFFICULTY } from '../constants/difficulty-defs';
+
+/** 解放の関門が開いているか（指定の難易度か、それより難しい難易度をクリア済み） */
+export const isGateOpen = (gate: DifficultyId | undefined, cleared: readonly DifficultyId[]): boolean => {
+  if (!gate) return true;
+  const rank = (id: DifficultyId) => DIFFICULTY.findIndex(d => d.id === id);
+  return cleared.some(id => rank(id) >= rank(gate));
+};
+
+/** 知見ポイントで今すぐ購入できるか */
+export const canPurchase = (def: UnlockDef, meta: MetaState): boolean =>
+  def.cost > 0 && meta.kp >= def.cost && !meta.unlocked.includes(def.id) && isGateOpen(def.gateRequirement, meta.clearedDifficulties);
+
+/** 条件を満たして自動で解放される、未所持のトロフィーと実績の ID */
+export const earnedUnlocks = (meta: MetaState): string[] =>
+  UNLOCKS.filter(u => !meta.unlocked.includes(u.id) && (
+    (u.category === 'trophy' && !!u.difficultyRequirement
+      && ((meta.clearedDifficulties as readonly string[]).includes(u.difficultyRequirement) || meta.endings.includes(u.difficultyRequirement)))
+    || (u.category === 'achieve' && !!u.achievementCondition?.(meta))
+  )).map(u => u.id);
 
 /**
  * アンロック効果を集約する（純粋関数）

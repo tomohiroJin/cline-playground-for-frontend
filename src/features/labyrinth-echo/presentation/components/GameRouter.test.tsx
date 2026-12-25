@@ -26,7 +26,7 @@ const DEFAULT_GAME: GameState = {
   step: 0,
   ending: null,
   isNewEnding: false,
-  isNewDiffClear: false,
+  isNewDiffClear: false, victoryReward: null,
   usedSecondLife: false,
   chainNext: null,
   log: [],

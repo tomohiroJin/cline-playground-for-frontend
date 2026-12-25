@@ -7,7 +7,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { FRESH_META } from '../../domain/models/meta-state';
 import type { MetaState } from '../../domain/models/meta-state';
-import { UNLOCKS } from '../../domain/constants/unlock-defs';
+import { earnedUnlocks } from '../../domain/services/unlock-service';
 
 /** ストレージインターフェース（テスト時にモック可能） */
 export interface StorageInterface {
@@ -83,20 +83,10 @@ export const usePersistenceSync = (storage: StorageInterface): PersistenceSyncRe
   useEffect(() => {
     if (!loaded) return;
     setMeta(prev => {
-      let changed = false;
-      const next = [...prev.unlocked];
-      for (const u of UNLOCKS) {
-        if (next.includes(u.id)) continue;
-        if (u.category === 'trophy' && u.difficultyRequirement && (prev.clearedDifficulties as readonly string[]).includes(u.difficultyRequirement)) { next.push(u.id); changed = true; }
-        if (u.category === 'trophy' && u.difficultyRequirement && prev.endings?.includes(u.difficultyRequirement)) { next.push(u.id); changed = true; }
-        if (u.category === 'achieve' && u.achievementCondition && u.achievementCondition(prev)) { next.push(u.id); changed = true; }
-      }
-      if (changed) {
-        const newItems = next.filter(id => !prev.unlocked.includes(id));
-        newItems.forEach(id => window.dispatchEvent(new CustomEvent('labyrinth-echo-unlock', { detail: id })));
-        return { ...prev, unlocked: next };
-      }
-      return prev;
+      const newItems = earnedUnlocks(prev);
+      if (newItems.length === 0) return prev;
+      newItems.forEach(id => window.dispatchEvent(new CustomEvent('labyrinth-echo-unlock', { detail: id })));
+      return { ...prev, unlocked: [...prev.unlocked, ...newItems] };
     });
   }, [meta.runs, meta.escapes, meta.totalEvents, meta.totalDeaths, meta.endings, meta.clearedDifficulties, loaded, meta.unlocked]);
 
