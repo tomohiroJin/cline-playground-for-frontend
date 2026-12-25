@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
+import { CONTENT } from '../../domain/content';
 import { TitleScreen } from './TitleScreen';
 import { gameStateFactory } from '../../application/entity-factory';
 import type { Difficulty } from '../../domain/types';
@@ -17,5 +18,39 @@ describe('TitleScreen', () => {
     const { maze } = gameStateFactory.create(difficulty);
     expect(`${maze[0].length}×${maze.length}`).toBe(size);
     expect(button).toHaveTextContent(size);
+  });
+
+  test('「遊び方」を1回押すと、小石・加速・ポーズを含む全操作の一覧が開く', () => {
+    render(<TitleScreen onStart={jest.fn()} highScores={{}} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /遊び方/ }));
+
+    const dialog = within(screen.getByRole('dialog', { name: '遊び方' }));
+    for (const { action } of CONTENT.controls) {
+      expect(dialog.getByRole('cell', { name: action })).toBeInTheDocument();
+    }
+    expect(CONTENT.controls.map(c => c.action)).toEqual(
+      expect.arrayContaining(['小石を投げる', '加速を使う', 'ポーズ / 再開'])
+    );
+
+    fireEvent.click(dialog.getByRole('button', { name: '閉じる' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('遊び方を読んでいる間は、自動の説明が重ならない', () => {
+    jest.useFakeTimers();
+    try {
+      render(<TitleScreen onStart={jest.fn()} highScores={{}} />);
+      fireEvent.click(screen.getByRole('button', { name: /遊び方/ }));
+      act(() => jest.advanceTimersByTime(10_000));
+      expect(screen.queryByText('クリックで閉じる')).not.toBeInTheDocument();
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(4000));
+      expect(screen.getByText('クリックで閉じる')).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

@@ -1,5 +1,11 @@
 import React from 'react';
-import { ActionButtons, ControlsContainer, ControlBtn } from '../styles/game.styles';
+import {
+  ActionButtons,
+  ButtonCaption,
+  ControlsContainer,
+  ControlBtn,
+  MoveButtons,
+} from '../styles/game.styles';
 
 interface ControlsProps {
   keysRef: React.RefObject<Record<string, boolean>>;
@@ -18,6 +24,25 @@ interface ControlsProps {
   onThrowStone: () => void;
 }
 
+/** 押している間だけキーが立つボタンの反応。指がボタンの外へ出たら離したとみなす */
+const holdKey = (keysRef: ControlsProps['keysRef'], key: string) => {
+  const set = (pressed: boolean) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    keysRef.current[key] = pressed;
+  };
+  return { onPointerDown: set(true), onPointerUp: set(false), onPointerLeave: set(false) };
+};
+
+/** 移動ボタン。上段が横移動と前進、下段が旋回と後退 */
+const MOVE_BUTTONS = [
+  { key: 'a', icon: '⇦', caption: '横へ', label: '左へ横移動' },
+  { key: 'w', icon: '▲', caption: undefined, label: '前へ進む' },
+  { key: 'd', icon: '⇨', caption: '横へ', label: '右へ横移動' },
+  { key: 'turnleft', icon: '◀', caption: '向き', label: '左を向く' },
+  { key: 's', icon: '▼', caption: undefined, label: '後ろへ下がる' },
+  { key: 'turnright', icon: '▶', caption: '向き', label: '右を向く' },
+] as const;
+
 export const Controls: React.FC<ControlsProps> = ({
   keysRef,
   hiding,
@@ -31,92 +56,19 @@ export const Controls: React.FC<ControlsProps> = ({
   onThrowStone,
 }) => (
   <ControlsContainer data-testid="controls">
-    <ControlBtn
-      $variant="dpad"
-      onPointerDown={e => {
-        e.preventDefault();
-        keysRef.current['turnleft'] = true;
-      }}
-      onPointerUp={e => {
-        e.preventDefault();
-        keysRef.current['turnleft'] = false;
-      }}
-      onPointerLeave={e => {
-        e.preventDefault();
-        keysRef.current['turnleft'] = false;
-      }}
-    >
-      ◀
-    </ControlBtn>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-      <ControlBtn
-        $variant="dpad"
-        onPointerDown={e => {
-          e.preventDefault();
-          keysRef.current['w'] = true;
-        }}
-        onPointerUp={e => {
-          e.preventDefault();
-          keysRef.current['w'] = false;
-        }}
-        onPointerLeave={e => {
-          e.preventDefault();
-          keysRef.current['w'] = false;
-        }}
-      >
-        ▲
-      </ControlBtn>
-      <ControlBtn
-        $variant="dpad"
-        onPointerDown={e => {
-          e.preventDefault();
-          keysRef.current['s'] = true;
-        }}
-        onPointerUp={e => {
-          e.preventDefault();
-          keysRef.current['s'] = false;
-        }}
-        onPointerLeave={e => {
-          e.preventDefault();
-          keysRef.current['s'] = false;
-        }}
-      >
-        ▼
-      </ControlBtn>
-    </div>
-    <ControlBtn
-      $variant="dpad"
-      onPointerDown={e => {
-        e.preventDefault();
-        keysRef.current['turnright'] = true;
-      }}
-      onPointerUp={e => {
-        e.preventDefault();
-        keysRef.current['turnright'] = false;
-      }}
-      onPointerLeave={e => {
-        e.preventDefault();
-        keysRef.current['turnright'] = false;
-      }}
-    >
-      ▶
-    </ControlBtn>
+    <MoveButtons>
+      {MOVE_BUTTONS.map(({ key, icon, caption, label }) => (
+        <ControlBtn key={key} $variant="dpad" aria-label={label} {...holdKey(keysRef, key)}>
+          {icon}
+          {caption && <ButtonCaption>{caption}</ButtonCaption>}
+        </ControlBtn>
+      ))}
+    </MoveButtons>
 
     <ActionButtons>
       <ControlBtn
         $variant="shift"
-        onPointerDown={e => {
-          e.preventDefault();
-          keysRef.current['shift'] = true;
-        }}
-        onPointerUp={e => {
-          e.preventDefault();
-          keysRef.current['shift'] = false;
-        }}
-        onPointerLeave={e => {
-          e.preventDefault();
-          keysRef.current['shift'] = false;
-        }}
+        {...holdKey(keysRef, 'shift')}
         style={{
           backgroundColor: sprinting ? '#16a34a' : stamina > 10 ? 'rgba(21, 128, 61, 0.9)' : undefined,
           boxShadow: sprinting ? '0 0 12px #4ade80' : undefined,
@@ -126,18 +78,7 @@ export const Controls: React.FC<ControlsProps> = ({
       </ControlBtn>
       <ControlBtn
         $variant="action"
-        onPointerDown={e => {
-          e.preventDefault();
-          keysRef.current[' '] = true;
-        }}
-        onPointerUp={e => {
-          e.preventDefault();
-          keysRef.current[' '] = false;
-        }}
-        onPointerLeave={e => {
-          e.preventDefault();
-          keysRef.current[' '] = false;
-        }}
+        {...holdKey(keysRef, ' ')}
         style={{ backgroundColor: hiding ? '#1d4ed8' : undefined }}
       >
         <div style={{ fontSize: '1.25rem' }}>{hiding ? '🙈' : '👁️'}</div>
@@ -145,18 +86,7 @@ export const Controls: React.FC<ControlsProps> = ({
       </ControlBtn>
       <ControlBtn
         $variant="action"
-        onPointerDown={e => {
-          e.preventDefault();
-          keysRef.current['e'] = true;
-        }}
-        onPointerUp={e => {
-          e.preventDefault();
-          keysRef.current['e'] = false;
-        }}
-        onPointerLeave={e => {
-          e.preventDefault();
-          keysRef.current['e'] = false;
-        }}
+        {...holdKey(keysRef, 'e')}
         style={{
           backgroundColor: boostActive ? '#b45309' : speedCharges > 0 ? 'rgba(180, 83, 9, 0.9)' : undefined,
           boxShadow: boostActive ? '0 0 12px #fbbf24' : undefined,

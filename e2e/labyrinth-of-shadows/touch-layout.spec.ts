@@ -53,11 +53,13 @@ const findLayoutProblems = (page: Page) =>
     warning.style.minWidth = '120px';
     hudGroups[1].append(warning);
 
-    const buttons = [...find('controls').querySelectorAll('button')];
+    const pause = find('hud').querySelector('button')!;
+    const moveAndAction = [...find('controls').querySelectorAll('button')];
+    const buttons = [pause, ...moveAndAction];
     const parts = [
       ...hudGroups.flatMap(group => [...group.children]),
       find('minimap'),
-      ...buttons,
+      ...moveAndAction,
       document.querySelector('[aria-label="ホームに戻る"]')!,
     ].map(el => ({ name: el.textContent?.trim() || 'ミニマップ', rect: el.getBoundingClientRect() }));
 
@@ -91,6 +93,15 @@ for (const { name, width, height } of SCREENS) {
     // 物語の文が出そろうと「ゲーム開始」が増え、画面が最も混む
     await page.getByText('ゲーム開始').waitFor({ timeout: 20_000 });
     expect(await findHiddenParts(page)).toEqual([]);
+  });
+
+  test(`${name}で、遊び方の「閉じる」が画面に収まり、一覧を最後まで送れる`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/maze-horror?e2e=1');
+    await page.getByRole('button', { name: /遊び方/ }).tap();
+    await expect(page.getByRole('button', { name: '閉じる' })).toBeInViewport({ ratio: 1 });
+    await page.getByText('スタミナ消費').scrollIntoViewIfNeeded();
+    await expect(page.getByText('スタミナ消費')).toBeInViewport();
   });
 
   // 初級はハートの数が最多、上級はミニマップが最大

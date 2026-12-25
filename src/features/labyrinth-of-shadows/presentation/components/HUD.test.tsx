@@ -11,7 +11,7 @@ const BASE_HUD: HUDData = {
 
 describe('HUD 加速チャージ表示', () => {
   test('⚡ とストック数が表示される', () => {
-    render(<HUD h={BASE_HUD} />);
+    render(<HUD h={BASE_HUD} onPause={jest.fn()} />);
     expect(screen.getByText('⚡')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
   });
