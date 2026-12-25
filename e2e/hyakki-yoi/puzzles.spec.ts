@@ -2,7 +2,8 @@
  * 百鬼うつし・宵 の E2E
  *
  * 導入と絵巻、10×10 の7問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
- * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、スマホ幅での大きさを確かめる。
+ * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、キーボードの十字カーソル、
+ * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面（開発用の試し盤）を確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
@@ -155,8 +156,8 @@ test.describe('百鬼うつし・宵 進行の保存', () => {
     await guess(page, '青鬼');
     await fillSolution(page, 0);
     await page.getByRole('button', { name: '次の問題へ' }).click();
-    await cellAt(page, 1, 5).click();
-    await cellAt(page, 1, 1).click({ button: 'right' });
+    await cellAt(page, 2, 5).click();
+    await cellAt(page, 2, 1).click({ button: 'right' });
 
     // 開き直すと、導入は出ず、絵巻から始まる
     await page.reload();
@@ -165,7 +166,7 @@ test.describe('百鬼うつし・宵 進行の保存', () => {
 
     // 2問目の途中の盤面が残っている
     await page.getByRole('button', { name: SECOND_FRAME }).click();
-    expect(await marksOf(page, [[1, 5], [1, 1], [1, 2]])).toEqual(['filled', 'crossed', 'blank']);
+    expect(await marksOf(page, [[2, 5], [2, 1], [2, 2]])).toEqual(['filled', 'crossed', 'blank']);
   });
 
   test('保存が壊れていたら捨てて、最初の状態から始まる', async ({ page }) => {
@@ -372,5 +373,157 @@ test.describe('百鬼うつし・宵 スマホ幅の盤面', () => {
 
     const ground = await page.locator('#main-content > *').first().evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(ground).toBe(SHIKKOKU_RGB);
+  });
+});
+
+test.describe('百鬼うつし・宵 キーボードと補助の表示', () => {
+  test('矢印キーとスペースで塗れ、選択中の行・列を強調し、済んだ数字を消し込む', async ({ page }) => {
+    await openGame(page);
+
+    // 1行1列から、右へ2つ動いてスペースで塗る（鬼の1行目は、3列目の1マスだけ）
+    await cellAt(page, 1, 1).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(cellAt(page, 1, 3)).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(cellAt(page, 1, 3)).toHaveAttribute('data-mark', 'filled');
+
+    // 下へ動くと、その行と列（10 + 10 - 1 マス）が強調される
+    await page.keyboard.press('ArrowDown');
+    await expect(cellAt(page, 2, 3)).toHaveAttribute('data-cursor', 'true');
+    await expect(page.locator('button[data-lit="true"]')).toHaveCount(19);
+    await expect(page.getByRole('rowheader', { name: '2行目の数字 2 1' })).toHaveAttribute('data-selected', 'true');
+
+    // 盤面の端では止まる
+    await cellAt(page, 1, 1).focus();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowLeft');
+    await expect(cellAt(page, 1, 1)).toBeFocused();
+
+    // 塗り終えた1行目の数字に、取り消し線が付く
+    await expect(page.getByRole('rowheader', { name: '1行目の数字 1' }).locator('s')).toHaveText('1');
+  });
+
+  test('完成した行の残りのマスに×が付き、元に戻すと一緒に戻る。設定で切れて、開き直しても残る', async ({ page }) => {
+    await openGame(page);
+    const setting = page.getByRole('checkbox', { name: '完成した行・列に×を付ける' });
+    await expect(setting).toBeChecked();
+
+    // 鬼の1行目は3列目の1マスだけ。塗ると、残りの9マスに×が付く
+    await cellAt(page, 1, 3).click();
+    await expect(page.locator('button[data-row="1"][data-mark="crossed"]')).toHaveCount(9);
+
+    // 自動の×は、塗った一手と一緒に戻る
+    await page.getByRole('button', { name: '元に戻す' }).click();
+    await expect(page.locator('button[data-row="1"][data-mark="blank"]')).toHaveCount(10);
+
+    // 設定を切ると付かない
+    await setting.uncheck();
+    await cellAt(page, 1, 3).click();
+    await expect(page.locator('button[data-row="1"][data-mark="crossed"]')).toHaveCount(0);
+
+    // 設定は開き直しても残る
+    await page.reload();
+    await page.getByRole('button', { name: FIRST_FRAME }).click();
+    await expect(setting).not.toBeChecked();
+  });
+});
+
+/** 開発用の 15×15 の試し盤（15×15 の問題を収録するまでの、表示と操作の確認用） */
+const SAMPLE_PATH = '/hyakki-yoi?dev=1&sample=15';
+
+const openSample = async (page: Page) => {
+  await page.goto(SAMPLE_PATH);
+  const notice = page.getByRole('dialog', { name: 'ゲーム注意事項' });
+  const cells = page.locator('button[data-row]');
+  await expect(notice.or(cells.first()).first()).toBeVisible();
+  if (await notice.isVisible()) await notice.getByRole('button', { name: 'OK' }).click();
+  await expect(cells).toHaveCount(225);
+};
+
+test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => {
+  test.use({ viewport: PHONE_VIEWPORT, hasTouch: true });
+
+  test('行の数字は左に並べず、上の帯に選択中の行だけを出す。左端には完成の点。画面の幅に収まる', async ({ page }) => {
+    await openSample(page);
+
+    // マスは 24px 以上で、盤面も画面も横にはみ出さない
+    // 当たり判定はマス全体（罫線を含む）なので、外寸で測る
+    const sizes = await page
+      .locator('button[data-row]')
+      .evaluateAll((cells) => cells.map((cell) => Math.min(cell.offsetWidth, cell.offsetHeight)));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(MIN_HIT_SIZE_PX);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    const table = page.getByRole('table');
+    expect(await table.evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+
+    // 行の数字は左に出さない（3行目は「1 11 1」）
+    const thirdRow = page.getByRole('rowheader', { name: '3行目の数字 1 11 1', exact: true });
+    await expect(thirdRow.getByText('11', { exact: true })).toBeHidden();
+
+    // マスをタップすると、その行の数字が上の帯に出る
+    const band = page.getByRole('group', { name: '選択中の行の数字' });
+    await cellAt(page, 3, 8).tap();
+    await expect(band).toBeVisible();
+    await expect(band).toHaveText('3行目1111');
+    await expect(cellAt(page, 3, 8)).toHaveAttribute('data-mark', 'filled');
+
+    // 左端の点は、行が完成すると ● になる（2行目は両端の1マスずつ）
+    const secondRowDot = page.getByRole('rowheader', { name: '2行目の数字 1 1', exact: true }).locator('[data-complete]');
+    await expect(secondRowDot).toBeVisible();
+    await expect(secondRowDot).toHaveText('○');
+    await cellAt(page, 2, 1).tap();
+    await cellAt(page, 2, 15).tap();
+    await expect(secondRowDot).toHaveText('●');
+
+    // 帯の数字も消し込む（2行目は両方とも済み）
+    await expect(band.locator('s')).toHaveCount(2);
+  });
+
+  test('拡大ボタンで盤面を 28〜32px に広げ、盤面の中を横に送れる', async ({ page }) => {
+    await openSample(page);
+    const zoom = page.getByRole('button', { name: '拡大' });
+
+    await zoom.tap();
+
+    await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+    const size = await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth);
+    expect(size).toBeGreaterThanOrEqual(28);
+    expect(size).toBeLessThanOrEqual(32);
+
+    // 画面ははみ出さず、盤面の入れ物の中だけが横に送れる
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    const scroller = page.getByRole('table').locator('..');
+    expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+
+    // 右端のマスも、送れば塗れる
+    await cellAt(page, 1, 15).scrollIntoViewIfNeeded();
+    await cellAt(page, 1, 15).tap();
+    await expect(cellAt(page, 1, 15)).toHaveAttribute('data-mark', 'filled');
+
+    // もう一度押すと戻る
+    await zoom.scrollIntoViewIfNeeded();
+    await zoom.tap();
+    expect(await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth)).toBe(MIN_HIT_SIZE_PX);
+  });
+
+  test('試し盤では、進行を保存しない', async ({ page }) => {
+    await openSample(page);
+
+    await cellAt(page, 1, 1).tap();
+
+    const saved = await page.evaluate(() => localStorage.getItem('hyakki-yoi:v1'));
+    expect(saved ?? '').not.toContain('sample-15');
+  });
+});
+
+test.describe('百鬼うつし・宵 15×15 の盤面（パソコン幅）', () => {
+  test('行の数字を左に並べ、帯と拡大ボタンは出さない', async ({ page }) => {
+    await openSample(page);
+
+    await expect(page.getByRole('rowheader', { name: '3行目の数字 1 11 1', exact: true }).getByText('11', { exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: '選択中の行の数字' })).toBeHidden();
+    await expect(page.getByRole('button', { name: '拡大' })).toBeHidden();
+    expect(await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth)).toBe(28);
   });
 });

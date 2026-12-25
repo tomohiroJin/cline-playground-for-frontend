@@ -4,6 +4,7 @@ import NonogramBoard from './NonogramBoard';
 import type { Board, PlacedMark } from '../domain/board';
 import type { Clues } from '../domain/clues';
 import type { Contradictions } from '../domain/contradictions';
+import type { Cursor } from '../domain/cursor';
 
 const CLUES: Clues = { rows: [[1, 1], [], [3]], cols: [[1, 1], [1], [1, 1]] };
 const BOARD: Board = [
@@ -16,10 +17,21 @@ type Options = {
   readonly locked?: boolean;
   readonly tool?: PlacedMark;
   readonly contradictions?: Contradictions;
+  readonly cursor?: Cursor;
+  readonly clues?: Clues;
+  readonly board?: Board;
 };
 
-const renderBoard = ({ locked = false, tool = 'filled', contradictions = { rows: [], cols: [] } }: Options = {}) => {
+const renderBoard = ({
+  locked = false,
+  tool = 'filled',
+  contradictions = { rows: [], cols: [] },
+  cursor = { row: 0, col: 0 },
+  clues = CLUES,
+  board = BOARD,
+}: Options = {}) => {
   const handlers = {
+    onCursorMove: jest.fn(),
     onStrokeStart: jest.fn(),
     onStrokeMove: jest.fn(),
     onStrokeEnd: jest.fn(),
@@ -27,7 +39,15 @@ const renderBoard = ({ locked = false, tool = 'filled', contradictions = { rows:
     onCross: jest.fn(),
   };
   render(
-    <NonogramBoard clues={CLUES} board={BOARD} contradictions={contradictions} locked={locked} tool={tool} {...handlers} />,
+    <NonogramBoard
+      clues={clues}
+      board={board}
+      contradictions={contradictions}
+      locked={locked}
+      tool={tool}
+      cursor={cursor}
+      {...handlers}
+    />,
   );
   return handlers;
 };
@@ -255,5 +275,176 @@ describe('NonogramBoard のキーボード操作', () => {
     fireEvent.click(getCell('3行2列'), { detail: 0 });
 
     expect(onPaint).not.toHaveBeenCalled();
+  });
+});
+
+describe('NonogramBoard の十字カーソル', () => {
+  it('選択中のマスだけを Tab の行き先にする', () => {
+    renderBoard({ cursor: { row: 1, col: 2 } });
+
+    expect(screen.getAllByRole('button').filter((cell) => cell.tabIndex === 0).map((cell) => cell.getAttribute('aria-label'))).toEqual([
+      '2行3列',
+    ]);
+  });
+
+  it.each([
+    ['ArrowUp', '1行2列'],
+    ['ArrowDown', '3行2列'],
+    ['ArrowLeft', '2行1列'],
+    ['ArrowRight', '2行3列'],
+  ])('%s で隣のマスへフォーカスを移し、そのマスを選ぶ', (key, expected) => {
+    const { onCursorMove } = renderBoard({ cursor: { row: 1, col: 1 } });
+
+    fireEvent.keyDown(getCell('2行2列'), { key });
+
+    const focused = document.activeElement;
+
+    expect([`${focused?.getAttribute('data-row')}行${focused?.getAttribute('data-col')}列`, onCursorMove.mock.calls.at(-1)]).toEqual([
+      expected,
+      [Number(expected[0]) - 1, Number(expected[2]) - 1],
+    ]);
+  });
+
+  it('盤面の端では、矢印キーを押しても動かない', () => {
+    const { onCursorMove } = renderBoard();
+    getCell('1行1列').focus();
+    onCursorMove.mockClear();
+
+    fireEvent.keyDown(getCell('1行1列'), { key: 'ArrowUp' });
+
+    expect([document.activeElement?.getAttribute('aria-label'), onCursorMove.mock.calls]).toEqual(['1行1列', []]);
+  });
+
+  it('固定した盤面でも、矢印キーでマスを見て回れる', () => {
+    renderBoard({ locked: true });
+
+    fireEvent.keyDown(getCell('1行1列'), { key: 'ArrowRight' });
+
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('1行2列 ×印');
+  });
+
+  it('マスにフォーカスが来たら、そのマスを選ぶ', () => {
+    const { onCursorMove } = renderBoard();
+
+    getCell('3行2列').focus();
+
+    expect(onCursorMove.mock.calls).toEqual([[2, 1]]);
+  });
+
+  it('選択中の行と列のマスを強調する', () => {
+    renderBoard({ cursor: { row: 1, col: 2 } });
+
+    const lit = screen.getAllByRole('button').filter((cell) => cell.getAttribute('data-lit') === 'true');
+
+    expect(lit.map((cell) => `${cell.getAttribute('data-row')}-${cell.getAttribute('data-col')}`)).toEqual([
+      '1-3',
+      '2-1',
+      '2-2',
+      '2-3',
+      '3-3',
+    ]);
+  });
+
+  it('選択中の行と列の、数字の見出しを強調する', () => {
+    renderBoard({ cursor: { row: 1, col: 2 } });
+
+    const selected = [...screen.getAllByRole('columnheader'), ...screen.getAllByRole('rowheader')].filter(
+      (header) => header.getAttribute('data-selected') === 'true',
+    );
+
+    expect(selected.map((header) => header.getAttribute('aria-label'))).toEqual(['3列目の数字 1 1', '2行目の数字 0']);
+  });
+});
+
+describe('NonogramBoard の数字の消し込み', () => {
+  /** 済んだ数字（取り消し線）の一覧 */
+  const doneNumbers = (header: HTMLElement): ReadonlyArray<string> =>
+    [...header.querySelectorAll('s')].map((done) => done.textContent ?? '');
+
+  it('端から塗り終えたと分かる数字に、取り消し線を付ける', () => {
+    renderBoard();
+
+    expect(doneNumbers(screen.getByRole('rowheader', { name: '1行目の数字 1 1' }))).toEqual(['1']);
+  });
+
+  it('列の数字も消し込む', () => {
+    renderBoard();
+
+    expect(doneNumbers(screen.getByRole('columnheader', { name: '1列目の数字 1 1' }))).toEqual(['1']);
+  });
+
+  it('まだ塗っていない行の数字には、取り消し線を付けない', () => {
+    renderBoard();
+
+    expect(doneNumbers(screen.getByRole('rowheader', { name: '3行目の数字 3' }))).toEqual([]);
+  });
+
+  it('行の塗りが数字と一致したかを、行の見出しの点で示す', () => {
+    renderBoard({ board: [['filled', 'blank', 'filled'], BOARD[1] ?? [], BOARD[2] ?? []] });
+
+    expect(screen.getAllByRole('rowheader').map((header) => header.querySelector('[data-complete]')?.getAttribute('data-complete'))).toEqual([
+      'true',
+      'true',
+      'false',
+    ]);
+  });
+});
+
+describe('NonogramBoard の 15×15（幅の広い盤面）', () => {
+  /** テスト用の 15×15。1行目だけ「3 1」、ほかは空 */
+  const WIDE_CLUES: Clues = {
+    rows: Array.from({ length: 15 }, (_, row) => (row === 0 ? [3, 1] : row === 4 ? [2] : [])),
+    cols: Array.from({ length: 15 }, () => [1]),
+  };
+  const WIDE_BOARD: Board = Array.from({ length: 15 }, (_, row) =>
+    Array.from({ length: 15 }, (_, col) => (row === 0 && col < 3 ? 'filled' : 'blank')),
+  );
+  const renderWide = (cursor: Cursor = { row: 0, col: 0 }) => renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD, cursor });
+  // 帯と拡大ボタンは、幅の狭い画面でだけ見せる（CSS のメディアクエリ）。jsdom では隠れた扱いになるので hidden も探す
+  const getBand = () => screen.getByRole('group', { name: '選択中の行の数字', hidden: true });
+  const getZoomButton = () => screen.getByRole('button', { name: '拡大', hidden: true });
+
+  it('選択中の行の数字を、盤面の上の帯に出す', () => {
+    renderWide({ row: 4, col: 7 });
+
+    expect(getBand().textContent).toBe('5行目2');
+  });
+
+  it('帯の数字も消し込む', () => {
+    renderWide();
+
+    const band = getBand();
+
+    expect([...band.querySelectorAll('s')].map((done) => done.textContent)).toEqual(['3']);
+  });
+
+  it('拡大ボタンで、盤面の拡大を切り替えられる', () => {
+    renderWide();
+    const zoom = getZoomButton();
+
+    fireEvent.click(zoom);
+
+    expect([zoom.getAttribute('aria-pressed'), document.querySelector('[data-zoomed]')?.getAttribute('data-zoomed')]).toEqual([
+      'true',
+      'true',
+    ]);
+  });
+
+  it('はじめは拡大していない', () => {
+    renderWide();
+
+    expect(getZoomButton().getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('10×10 までの盤面には、帯も拡大ボタンも出さない', () => {
+    renderBoard();
+
+    expect([
+      screen.queryByRole('group', { name: '選択中の行の数字', hidden: true }),
+      screen.queryByRole('button', { name: '拡大', hidden: true }),
+    ]).toEqual([
+      null,
+      null,
+    ]);
   });
 });

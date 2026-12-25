@@ -1,7 +1,8 @@
 /**
  * 百鬼うつし・宵 ― 絵巻を写す
  * 導入 → 絵巻 → 問題 の3画面。絵巻の枠から問題を開き、謎かけを手がかりに、途中でいつでも正体を見立てられる。
- * 写し終えると、名前と朱印と解説文を表示する。進行は localStorage に保存し、開き直しても続きから遊べる。
+ * 写し終えると、名前と朱印と解説文を表示する。進行と設定は localStorage に保存し、開き直しても続きから遊べる。
+ * `?dev=1&sample=15` のときだけ、開発用の 15×15 の試し盤を開く（進行もログも保存しない）。
  */
 import React, { useCallback, useEffect, useReducer, useState } from 'react';
 import styled from 'styled-components';
@@ -9,6 +10,7 @@ import type { PlacedMark } from '../domain/board';
 import { PUZZLES } from '../domain/puzzles';
 import { SOLVE_ORDER } from '../domain/solve-order';
 import { ROSTER } from '../domain/roster';
+import { SAMPLE_WIDE_PUZZLE } from '../domain/sample-wide-puzzle';
 import { snapshotSession } from '../domain/saved-progress';
 import { buildScrollFrames } from '../domain/scroll';
 import { SEAL_LABELS } from '../domain/seal';
@@ -21,7 +23,7 @@ import { manifest } from '../manifest';
 import CommentaryPanel from './CommentaryPanel';
 import EmakiScroll from './EmakiScroll';
 import { createGameState, getVisibleBoard, reduceGame } from './game-reducer';
-import type { Check } from './game-reducer';
+import type { Check, GameState } from './game-reducer';
 import HistoryButtons from './HistoryButtons';
 import IntroScreen from './IntroScreen';
 import MitatePanel from './MitatePanel';
@@ -138,6 +140,22 @@ const ResultActions = styled.div`
   gap: 8px;
 `;
 
+// 設定。ラベル全体を押せるようにし、当たり判定の高さを確保する
+const Setting = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: ${CONTROL_SIZE_PX}px;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  input {
+    width: 20px;
+    height: 20px;
+    accent-color: ${COLORS.shu};
+  }
+`;
+
 const ScrollGuide = styled.p`
   margin: 0;
   font-size: 0.875rem;
@@ -152,12 +170,26 @@ const describeCheck = ({ checked, contradictions }: Check): string => {
 /** 開発用の表示（プレイログ）を出すか。URL に ?dev=1 を付けたときだけ出す */
 const isDevMode = (): boolean => new URLSearchParams(window.location.search).get('dev') === '1';
 
+/** 開発用の 15×15 の試し盤を開くか。?dev=1&sample=15 のときだけ */
+const isSampleMode = (): boolean => isDevMode() && new URLSearchParams(window.location.search).get('sample') === '15';
+
+/** 試し盤は、進行を読まずに、その1問だけを開いた状態で始める（設定だけは引き継ぐ） */
+const createSampleState = (): GameState =>
+  reduceGame(
+    createGameState([SAMPLE_WIDE_PUZZLE], { introSeen: true, puzzles: {}, autoCross: readProgress().autoCross }),
+    { type: 'puzzleSelected', index: 0 },
+  );
+
+const createInitialState = (sample: boolean): GameState =>
+  sample ? createSampleState() : createGameState(PUZZLES, readProgress(), SOLVE_ORDER);
+
 const HyakkiYoiPage: React.FC = () => {
-  const [state, dispatch] = useReducer(reduceGame, undefined, () => createGameState(PUZZLES, readProgress(), SOLVE_ORDER));
+  const [sample] = useState(isSampleMode);
+  const [state, dispatch] = useReducer(reduceGame, sample, createInitialState);
   const [mode, setMode] = useState<PlacedMark>('filled');
   const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
 
-  const { session, screen, introSeen } = state;
+  const { session, screen, introSeen, autoCross } = state;
   const { currentIndex } = session;
   const puzzle = session.puzzles[currentIndex];
   const solved = isPuzzleSolved(session, currentIndex);
@@ -167,8 +199,8 @@ const HyakkiYoiPage: React.FC = () => {
 
   // 進行が変わるたびに保存する（なぞっている途中の一筆は、離して確定してから保存される）
   useEffect(() => {
-    writeProgress({ introSeen, puzzles: snapshotSession(session) });
-  }, [introSeen, session]);
+    if (!sample) writeProgress({ introSeen, puzzles: snapshotSession(session), autoCross });
+  }, [sample, introSeen, session, autoCross]);
 
   const startStroke = useCallback(
     (row: number, col: number, tool: PlacedMark) => dispatch({ type: 'strokeStarted', row, col, tool }),
@@ -176,14 +208,17 @@ const HyakkiYoiPage: React.FC = () => {
   );
   const moveStroke = useCallback((row: number, col: number) => dispatch({ type: 'strokeMoved', row, col }), []);
   const endStroke = useCallback(() => dispatch({ type: 'strokeEnded' }), []);
+  const moveCursor = useCallback((row: number, col: number) => dispatch({ type: 'cursorMoved', row, col }), []);
 
   /** 見立てる。判定用のログ（見立てた時点の塗り進み具合）を残してから、進行に反映する */
   const guess = (yokaiId: string) => {
     const record = judgeGuess(session, yokaiId);
     if (record === undefined) return;
-    const entry: MitateLogEntry = { ...record, at: new Date().toISOString() };
-    appendMitateLog(entry);
-    setLogEntries((entries) => [...entries, entry]);
+    if (!sample) {
+      const entry: MitateLogEntry = { ...record, at: new Date().toISOString() };
+      appendMitateLog(entry);
+      setLogEntries((entries) => [...entries, entry]);
+    }
     dispatch({ type: 'guessed', yokaiId });
   };
 
@@ -223,6 +258,8 @@ const HyakkiYoiPage: React.FC = () => {
           contradictions={state.check.contradictions}
           locked={solved}
           tool={mode}
+          cursor={state.cursor}
+          onCursorMove={moveCursor}
           onStrokeStart={startStroke}
           onStrokeMove={moveStroke}
           onStrokeEnd={endStroke}
@@ -251,6 +288,10 @@ const HyakkiYoiPage: React.FC = () => {
           </ResultActions>
         )}
       </Result>
+      <Setting>
+        <input type="checkbox" checked={autoCross} onChange={() => dispatch({ type: 'autoCrossToggled' })} />
+        完成した行・列に×を付ける
+      </Setting>
     </>
   );
 
