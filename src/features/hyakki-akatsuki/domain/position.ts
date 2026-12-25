@@ -1,7 +1,9 @@
 /**
  * 盤面の座標。x は西（左）から東（右）へ、y は北（上）から南（下）へ、どちらも 0 から数える。
  */
-export const BOARD_SIZE = 7;
+import { BOARD_SIZE } from './rules';
+
+export { BOARD_SIZE };
 
 export type Position = {
   readonly x: number;

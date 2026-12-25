@@ -5,9 +5,9 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
-import { advanceSession, startSession, toPlayLog } from '../../application/session';
+import { advanceSession, enterNextHour, startSession, toPlayLog } from '../../application/session';
 import type { Session } from '../../application/session';
-import type { HourBoard } from '../../domain/boar-hour';
+import type { HourBoard } from '../../domain/hour-board';
 import type { Direction } from '../../domain/position';
 import type { PlayerAction } from '../../domain/turn';
 
@@ -30,6 +30,7 @@ const directionOfKey = (event: KeyboardEvent): Direction | undefined =>
 type SessionEvent =
   | { readonly type: 'act'; readonly action: PlayerAction }
   | { readonly type: 'toggle-song' }
+  | { readonly type: 'next-hour' }
   | { readonly type: 'restart'; readonly playId: string };
 
 type Screen = {
@@ -45,12 +46,19 @@ export type AkatsukiGame = {
   readonly act: (action: PlayerAction) => void;
   /** 歌を構える・やめる（歌を持っていて、遊んでいるあいだだけ） */
   readonly toggleSong: () => void;
+  /** 刻を生き延びたあと、次の刻へ進む */
+  readonly goToNextHour: () => void;
+  /** 同じ番号の夜を、亥の刻からやり直す */
   readonly restart: () => void;
 };
 
 const canSing = (session: Session): boolean => session.game.status === 'playing' && session.game.charms.song > 0;
 
-export const useAkatsukiGame = (board: HourBoard, seed: number, repository: PlayLogRepository): AkatsukiGame => {
+export const useAkatsukiGame = (
+  boards: ReadonlyArray<HourBoard>,
+  seed: number,
+  repository: PlayLogRepository
+): AkatsukiGame => {
   // 回ごとの id。開いた時刻と通し番号から作る（ログの中で回を見分けるためだけに使う）
   const openedAt = useRef(Date.now().toString(36));
   const playCount = useRef(0);
@@ -64,22 +72,25 @@ export const useAkatsukiGame = (board: HourBoard, seed: number, repository: Play
       switch (event.type) {
         case 'act': {
           const action = current.isSongArmed ? { ...event.action, song: true } : event.action;
-          const next = advanceSession(board, current.session, action);
+          const next = advanceSession(boards, current.session, action);
           // 解決できなかった手（入れないマスなど）では、歌を構えたままにする
           return next === current.session ? current : { session: next, isSongArmed: false };
         }
         case 'toggle-song':
           return { ...current, isSongArmed: !current.isSongArmed && canSing(current.session) };
+        case 'next-hour':
+          return { session: enterNextHour(boards, current.session), isSongArmed: false };
         case 'restart':
-          return { session: startSession(board, event.playId, seed), isSongArmed: false };
+          return { session: startSession(boards, event.playId, seed), isSongArmed: false };
       }
     },
     undefined,
-    (): Screen => ({ session: startSession(board, createPlayId(), seed), isSongArmed: false })
+    (): Screen => ({ session: startSession(boards, createPlayId(), seed), isSongArmed: false })
   );
 
   const act = useCallback((action: PlayerAction): void => dispatch({ type: 'act', action }), []);
   const toggleSong = useCallback((): void => dispatch({ type: 'toggle-song' }), []);
+  const goToNextHour = useCallback((): void => dispatch({ type: 'next-hour' }), []);
   const restart = useCallback((): void => dispatch({ type: 'restart', playId: createPlayId() }), [createPlayId]);
 
   useEffect(() => {
@@ -100,5 +111,5 @@ export const useAkatsukiGame = (board: HourBoard, seed: number, repository: Play
     repository.save(upsertPlayLog(repository.load(), toPlayLog(session)));
   }, [session, repository]);
 
-  return { session, isSongArmed, act, toggleSong, restart };
+  return { session, isSongArmed, act, toggleSong, goToNextHour, restart };
 };

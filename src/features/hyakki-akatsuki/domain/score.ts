@@ -1,14 +1,10 @@
 /**
- * 得点（.docs/hyakki-20261225-01/design.md「得点」）。値は仮のもので、12/30 の判定で調整する。
+ * 得点（.docs/hyakki-20261225-01/design.md「得点」）。数値は rules.ts にある。
  */
+import { SCORE } from './rules';
 import type { YokaiId } from './yokai';
 
-export const SCORE = {
-  newSpecies: 100,
-  knownSpecies: 10,
-  streakUnit: 10,
-  hourSurvived: 50,
-} as const;
+export { SCORE };
 
 export type Sightings = {
   /** この手で見覚えた妖怪 */

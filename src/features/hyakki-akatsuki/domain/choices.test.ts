@@ -1,10 +1,12 @@
 import { ALL_ACTIONS, countChoices } from './choices';
-import type { HourBoard } from './boar-hour';
+import type { HourBoard } from './hour-board';
 import { NO_CHARMS, STARTING_CHARMS, createInitialState } from './turn';
 import type { GameState } from './turn';
+import { BOARD_BASE } from '../test-helpers';
 
 // 狐（斜め4マスが危険）が3行目を右から左へ歩く
 const foxBoard: HourBoard = {
+  ...BOARD_BASE,
   turnLimit: 5,
   playerStart: { x: 0, y: 6 },
   terrainAt: () => 'ground',

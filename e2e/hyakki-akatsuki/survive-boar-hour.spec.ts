@@ -3,7 +3,8 @@
  *
  * 盤面は ?seed= の番号から決まり、1手の結果に乱数を使わないので、同じ入力列からはいつも同じ結果になる。
  * 番号 20261225 の盤面: 道筋は T字（右端の3行目から入り、門の前で北へ折れ、塀に沿って右端へ戻る）。
- * 出発の時差は 鬼 0・傘 2・目 3・狐 6。御札を使わない最善は 410 点、御札を使う最善（今夜の最善点）は 530 点。
+ * 出発の時差は 鬼 0・傘 2・目 3・狐 6。亥の刻だけなら、御札を使わない最善は 410 点。
+ * 今夜の最善点（四刻の通し）は 2310 点（four-hours.spec.ts）。
  * 位置は、各マスの data-x・data-y と、駒の data-piece・data-yokai で確かめる。
  */
 import { test, expect } from '@playwright/test';
@@ -26,7 +27,7 @@ const rangeKeys = (page: Page, yokai: string): Promise<string[]> =>
     .evaluateAll((cells) => cells.map((cell) => `${cell.getAttribute('data-x')},${cell.getAttribute('data-y')}`).sort());
 
 test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
-  test('決まった入力列で、傘・目・狐を見覚えて12手生き延び、御札を使わない最善の 410 点を取る', async ({ page }) => {
+  test('決まった入力列で、傘・目・狐を見覚えて亥の刻の12手を生き延び、410 点で子の刻へ進める', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(GAME_URL);
@@ -91,19 +92,21 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
     await expect(score).toHaveText('360');
     await page.keyboard.press('ArrowUp');
 
-    await expect(status).toHaveText('12手、生き延びた。');
-    await expect(page.locator('[data-status="survived"]')).toBeAttached();
+    // 亥の刻を生き延びた。夜は続くので、今夜の最善点はまだ出ない
+    await expect(status).toHaveText('亥の刻、12手を生き延びた。');
+    await expect(page.locator('[data-status="hour-cleared"][data-hour="boar"]')).toBeAttached();
     await expect(playerAt(page, 6, 1)).toBeVisible();
     await expect(score).toHaveText('410');
-    await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 530 点。あなたは 410 点（77%）');
+    await expect(page.getByTestId('best-score')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '子の刻へ' })).toBeVisible();
     await expect(waitButton).toBeDisabled();
 
     // 判定用のログ: 盤面の番号と、12手番ぶんが localStorage に残る
     const logs = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), PLAY_LOG_KEY);
     expect(logs).toHaveLength(1);
-    expect(logs[0]).toMatchObject({ seed: SEED, status: 'survived', score: 410 });
+    expect(logs[0]).toMatchObject({ seed: SEED, status: 'playing', score: 410 });
     expect(logs[0].turns).toHaveLength(12);
-    expect(logs[0].turns[3]).toMatchObject({ step: 4, action: 'up', sighted: ['kasa'] });
+    expect(logs[0].turns[3]).toMatchObject({ hour: 'boar', step: 4, action: 'up', sighted: ['kasa'] });
     expect(errors).toEqual([]);
   });
 
@@ -121,7 +124,8 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
     await waitButton.click();
     await expect(status).toHaveText('見つかった。');
     await expect(page.locator('[data-status="caught"]')).toBeAttached();
-    await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 530 点。あなたは 0 点（0%）');
+    // 今夜の最善点（四刻の通し）は、終わってから数えるので、少し待つ
+    await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 2310 点。あなたは 0 点（0%）', { timeout: 30_000 });
 
     await page.getByRole('button', { name: 'もう一度' }).click();
 

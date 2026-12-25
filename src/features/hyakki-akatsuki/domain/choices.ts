@@ -3,7 +3,7 @@
  * ある手番で選べる5つの手のうち、安全な手と、見覚えできる手の数を数える。
  * 御札は勘定に入れない（歌いながらの手は数えず、襟の守りが身代わりになる手は安全に数えない）。
  */
-import type { HourBoard } from './boar-hour';
+import type { HourBoard } from './hour-board';
 import { resolveTurn } from './turn';
 import type { GameState, PlayerAction } from './turn';
 

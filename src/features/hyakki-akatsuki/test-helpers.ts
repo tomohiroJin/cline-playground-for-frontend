@@ -1,10 +1,19 @@
 /**
  * テスト用の道具。本体のコードからは使わない。
  */
-import { createBoarHour } from './domain/boar-hour';
-import type { HourBoard } from './domain/boar-hour';
+import { createBoarHour } from './domain/hour-board';
+import { SCORE } from './domain/rules';
+import type { HourBoard } from './domain/hour-board';
 import { STARTING_CHARMS, createInitialState, resolveTurn } from './domain/turn';
 import type { Charms, GameState, PlayerAction } from './domain/turn';
+
+/** 手書きの小さな盤面に足す、刻の決まりの既定値（亥の刻と同じ。辻の妖怪も朝日もない） */
+export const BOARD_BASE = {
+  hour: 'boar',
+  tsuji: undefined,
+  sunriseTurns: 0,
+  surviveBonus: SCORE.hourSurvived,
+} as const;
 
 /**
  * 2つ目の区切りまで使っていた固定の盤面。
@@ -87,6 +96,8 @@ const serialize = (state: GameState): string =>
     state.charms.collar,
     state.charms.song,
     state.guarded,
+    state.waitStreak,
+    state.trail.map((position) => `${position.x},${position.y}`).join('+'),
   ].join('|');
 
 /** FNV-1a（32ビット）を8桁の16進数で返す */

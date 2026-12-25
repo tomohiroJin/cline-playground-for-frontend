@@ -1,6 +1,29 @@
-import { adoptBoarHour } from './evaluate';
-import { createInitialState } from './turn';
+import { adoptBoarHour, adoptNight } from './evaluate';
+import { solveNight } from './solver';
+import { createInitialState, resolveTurn } from './turn';
+import type { GameState } from './turn';
 import { FIXED_BOAR_HOUR, hashState, playSequence, toSequence } from '../test-helpers';
+
+// シード 20261225 の四刻: 刻・道筋の型・その刻だけを遊んだときの最善点
+const NIGHT_BOARDS = [
+  ['boar', 'tee', 530],
+  ['rat', 'ell', 640],
+  ['ox', 'cross', 930],
+  ['tiger', 'ell', 1100],
+];
+
+// 四刻を通した最善（2310 点）。鵺のほかの11体を見覚える
+const NIGHT_REPLAY = {
+  score: 2310,
+  sequences: [
+    '↓↓→↑・・→→↑↑・↑',
+    '↑♪↓→→・→←←・↑↑↑↓↑',
+    '・・→↑→・→↓←↑↓↓←・←↓',
+    '↓←↓・←♪↑↑♪・↑・・←↓↓↑↓↑↓',
+  ],
+  hashes: ['c852da57', '4e52b3bf', 'd0e5087e', '4570c1f0'],
+  memorized: ['kasa', 'me', 'kitsune', 'hi', 'wa', 'okami', 'kubi', 'ten', 'oni', 'biwa', 'neko'],
+};
 
 describe('replay（シードと入力列から、最終状態が決まる）', () => {
   // ハッシュは、テスト用の道具 hashState（状態の全項目を FNV-1a でまとめた8桁の16進数）で取る
@@ -18,13 +41,13 @@ describe('replay（シードと入力列から、最終状態が決まる）', (
 
   describe('再生テスト（シードと入力列から、最終状態のハッシュが決まる）', () => {
     it('固定の盤面で、最善の入力列を打つ', () => {
-      expect(hashState(playSequence(FIXED_BOAR_HOUR, '↓→・↑→→↓↑↑←←↓'))).toBe('a0cbb741');
+      expect(hashState(playSequence(FIXED_BOAR_HOUR, '↓→・↑→→↓↑↑←←↓'))).toBe('94ee50f9');
     });
 
     it.each([
-      [20261225, '↓↓→↑・・→→↑↑・↑', 410, 'f0165f84'],
-      [1, '↓↓↑→↑↓↓↑←←・↑', 260, 'e8782281'],
-      [7, '↑↑↓↑←←←・↓・・↑', 400, '3ee421b9'],
+      [20261225, '↓↓→↑・・→→↑↑・↑', 410, 'c852da57'],
+      [1, '↓↓↑→↑↓↓↑←←・↑', 260, '4934bb96'],
+      [7, '↑↑↓↑←←←・↓・・↑', 400, '26e1f8e6'],
     ])('シード %i の盤面で「%s」と打つと %i 点で、ハッシュが期待値と一致する', (seed, sequence, score, hash) => {
       const adopted = adoptBoarHour(seed);
       const final = playSequence(adopted?.board ?? FIXED_BOAR_HOUR, sequence);
@@ -44,8 +67,45 @@ describe('replay（シードと入力列から、最終状態が決まる）', (
         530,
         '↓↓→↑↑・・♪→↑←↓↑',
         530,
-        '76389de6',
+        '0f06e246',
       ]);
+    });
+  });
+
+  describe('四刻の通し（シード 20261225）', () => {
+    // 重いので、テストの外で1度だけ求める
+    const night = adoptNight(20261225) ?? [];
+    const best = solveNight(night.map(({ board }) => board));
+    // 最善の手順を、1手の解決で刻ごとに打ち直す（得点・見覚えた種・御札を持ち越す）
+    const finals = night.reduce<ReadonlyArray<GameState>>((states, { board }, hourIndex) => {
+      const previous = states[states.length - 1];
+      const start = previous
+        ? createInitialState(board, previous.charms, { score: previous.score, memorized: previous.memorized })
+        : createInitialState(board);
+      const final = (best?.routes[hourIndex] ?? []).reduce((state, action) => {
+        const result = resolveTurn(board, state, action);
+        return result.ok ? result.value : state;
+      }, start);
+      return [...states, final];
+    }, []);
+
+    it('四刻の道筋の型と、刻ごとの最善点が決まる', () => {
+      expect(night.map(({ board, shape, bestScore }) => [board.hour, shape, bestScore])).toEqual(NIGHT_BOARDS);
+    });
+
+    it('通しの最善の手順は、刻ごとに 12・14・16・18 手で、打ち直すと最善点になる', () => {
+      expect(best?.routes.map((route) => route.length)).toEqual([12, 14, 16, 18]);
+      expect(finals.map((final) => final.status)).toEqual(['survived', 'survived', 'survived', 'survived']);
+      expect(finals[finals.length - 1].score).toBe(best?.score);
+    });
+
+    it('刻ごとの入力列と、最終状態のハッシュが期待値と一致する', () => {
+      expect({
+        score: best?.score,
+        sequences: best?.routes.map(toSequence),
+        hashes: finals.map(hashState),
+        memorized: finals[finals.length - 1].memorized,
+      }).toEqual(NIGHT_REPLAY);
     });
   });
 });

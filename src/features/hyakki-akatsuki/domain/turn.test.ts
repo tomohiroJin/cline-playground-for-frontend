@@ -1,13 +1,15 @@
-import { NO_CHARMS, createInitialState, resolveTurn } from './turn';
+import { NO_CHARMS, createInitialState, nextDangerCellsOf, okamiPositionOf, resolveTurn } from './turn';
 import type { GameState, PlayerAction, TurnResult } from './turn';
-import type { HourBoard } from './boar-hour';
+import type { HourBoard } from './hour-board';
 import type { Direction } from './position';
+import { BOARD_BASE } from '../test-helpers';
 
 const WAIT: PlayerAction = { kind: 'wait' };
 const move = (direction: Direction): PlayerAction => ({ kind: 'move', direction });
 
 // 鬼が2行目を右から左へ歩くだけの、テスト用の小さな設定（3手で終わる）
 const oniBoard: HourBoard = {
+  ...BOARD_BASE,
   turnLimit: 3,
   playerStart: { x: 3, y: 4 },
   terrainAt: (position) => (position.y === 0 ? 'wall' : 'ground'),
@@ -22,6 +24,7 @@ const oniBoard: HourBoard = {
 
 // 狐（斜め4マスが危険）が3行目を右から左へ歩く。上下左右の隣は、ふだんは安全
 const foxBoard: HourBoard = {
+  ...BOARD_BASE,
   turnLimit: 5,
   playerStart: { x: 3, y: 5 },
   terrainAt: () => 'ground',
@@ -60,6 +63,18 @@ describe('turn（1手の解決）', () => {
         alerted: [],
         charms: { collar: 1, song: 0 },
         guarded: false,
+        waitStreak: 0,
+        trail: [],
+      });
+    });
+
+    it('前の刻までの得点と見覚えた種を、持ち越して始められる', () => {
+      expect(createInitialState(oniBoard, { collar: 0, song: 2 }, { score: 430, memorized: ['kasa', 'me'] })).toMatchObject({
+        step: 0,
+        score: 430,
+        streak: 0,
+        memorized: ['kasa', 'me'],
+        charms: { collar: 0, song: 2 },
       });
     });
 
@@ -339,6 +354,122 @@ describe('turn（1手の解決）', () => {
       resolveTurn(foxBoard, state, move('right'));
 
       expect(state).toEqual(snapshot);
+    });
+  });
+
+  describe('持ち越しと夜明け', () => {
+    it('前の刻で見覚えた種は、もう新しい種に数えない（10点）', () => {
+      // 2手目のあと狐は (4,3)。真下の (4,4) で見覚える
+      const carried = createInitialState(foxBoard, NO_CHARMS, { score: 300, memorized: ['kitsune'] });
+      const state = play(foxBoard, [move('right'), move('up')], carried);
+
+      expect(state).toMatchObject({ score: 310, memorized: ['kitsune'], alerted: ['kitsune'] });
+    });
+
+    it('最後の刻を生き延びると、刻の 50 点に夜明けの 200 点が加わる', () => {
+      const lastHour: HourBoard = { ...oniBoard, hour: 'tiger', surviveBonus: 250 };
+
+      expect(play(lastHour, [WAIT, WAIT, WAIT])).toMatchObject({ status: 'survived', score: 250 });
+    });
+  });
+
+  describe('送り狼', () => {
+    // 送り狼だけがいる盤面（行列はいない）
+    const okamiBoard: HourBoard = {
+      ...BOARD_BASE,
+      hour: 'ox',
+      turnLimit: 8,
+      playerStart: { x: 3, y: 3 },
+      terrainAt: () => 'ground',
+      path: [],
+      members: [],
+      tsuji: { kind: 'okami' },
+    };
+
+    it('2手目が済むと、プレイヤーの2手前の位置（開始位置）に現れる', () => {
+      expect(okamiPositionOf(okamiBoard, play(okamiBoard, [move('right')]))).toBeUndefined();
+      expect(okamiPositionOf(okamiBoard, play(okamiBoard, [move('right'), move('right')]))).toEqual({ x: 3, y: 3 });
+    });
+
+    it('そのあとも、プレイヤーの2手前の位置をたどる', () => {
+      const state = play(okamiBoard, [move('right'), move('right'), move('down')]);
+
+      expect(state.player).toEqual({ x: 5, y: 4 });
+      expect(okamiPositionOf(okamiBoard, state)).toEqual({ x: 4, y: 3 });
+    });
+
+    it('送り狼のいない刻では、どこにもいない', () => {
+      expect(okamiPositionOf(foxBoard, play(foxBoard, [WAIT, WAIT]))).toBeUndefined();
+    });
+
+    it('動き続けているあいだは隣に来ないので、見覚えない', () => {
+      const state = play(okamiBoard, [move('right'), move('right'), move('down'), move('down')]);
+
+      expect(state).toMatchObject({ score: 0, memorized: [] });
+    });
+
+    it('1度待機すると隣に来て、見覚える（新しい種の 100 点）。待機の1手目は襲われない', () => {
+      const state = play(okamiBoard, [move('right'), move('right'), WAIT]);
+
+      expect(okamiPositionOf(okamiBoard, state)).toEqual({ x: 4, y: 3 });
+      expect(state).toMatchObject({ status: 'playing', score: 100, memorized: ['okami'], waitStreak: 1 });
+    });
+
+    it('見覚えたあとは、隣にいても見覚えに数えない（点も連続も増えない）', () => {
+      // 待機の次に動くと、狼は待機していたマス（隣）に来る
+      const state = play(okamiBoard, [move('right'), move('right'), WAIT, move('up')]);
+
+      expect(okamiPositionOf(okamiBoard, state)).toEqual({ x: 5, y: 3 });
+      expect(state).toMatchObject({ score: 100, streak: 0, alerted: [] });
+    });
+
+    it('見覚えられても気づかない（次の手で隣にいても危険にならない）', () => {
+      const state = play(okamiBoard, [move('right'), move('right'), WAIT, move('up'), move('up')]);
+
+      expect(state.status).toBe('playing');
+    });
+
+    it('待機を2手続けると襲われる（御札がなければ終了）', () => {
+      const state = play(okamiBoard, [move('right'), move('right'), WAIT, WAIT]);
+
+      expect(state).toMatchObject({ status: 'caught', step: 4 });
+    });
+
+    it('襟の守りがあれば、襲われても身代わりになって続く', () => {
+      const withCollar = createInitialState(okamiBoard);
+      const state = play(okamiBoard, [move('right'), move('right'), WAIT, WAIT], withCollar);
+
+      expect(state).toMatchObject({ status: 'playing', guarded: true, charms: { collar: 0, song: 0 } });
+    });
+
+    it('歌いながらの待機なら、襲われない', () => {
+      const withSong = createInitialState(okamiBoard, { collar: 0, song: 1 });
+      const state = play(okamiBoard, [move('right'), move('right'), WAIT, { kind: 'wait', song: true }], withSong);
+
+      expect(state).toMatchObject({ status: 'playing', guarded: false });
+    });
+
+    it('あいだに1手動けば、また1度は待機できる', () => {
+      const state = play(okamiBoard, [move('right'), move('right'), WAIT, move('up'), WAIT, move('up'), WAIT]);
+
+      expect(state.status).toBe('playing');
+    });
+
+    it('狼が現れる前（1・2手目）の待機2手は襲われないが、3手目も待機すると襲われる', () => {
+      expect(play(okamiBoard, [WAIT, WAIT]).status).toBe('playing');
+      expect(play(okamiBoard, [WAIT, WAIT, WAIT]).status).toBe('caught');
+    });
+
+    it('送り狼のいない刻では、何手待機しても襲われない', () => {
+      expect(play(foxBoard, [WAIT, WAIT, WAIT]).status).toBe('playing');
+    });
+
+    it('次の待機で襲われるときは、いまいるマスが「次の手で危険になるマス」に入る', () => {
+      const moved = play(okamiBoard, [move('right'), move('right')]);
+      const waited = play(okamiBoard, [move('right'), move('right'), WAIT]);
+
+      expect(nextDangerCellsOf(okamiBoard, moved)).toEqual([]);
+      expect(nextDangerCellsOf(okamiBoard, waited)).toEqual([{ x: 5, y: 3 }]);
     });
   });
 });
