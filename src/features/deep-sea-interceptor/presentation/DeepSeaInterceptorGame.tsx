@@ -28,6 +28,7 @@ export default function DeepSeaInterceptorGame() {
     setGameState,
     uiState,
     gameData,
+    now,
     startGame,
     handleCharge,
     handleTouchShoot,
@@ -70,7 +71,7 @@ export default function DeepSeaInterceptorGame() {
           <ResultScreen
             isCleared={gameState === 'ending'}
             uiState={uiState}
-            playTime={Date.now() - (gd.gameStartTime || Date.now())}
+            playTime={now - (gd.gameStartTime || now)}
             newAchievements={newAchievements}
             onRetry={startGame}
             onBackToTitle={() => setGameState('title')}
@@ -86,7 +87,7 @@ export default function DeepSeaInterceptorGame() {
   );
 
   // グレイズフラッシュ判定（0.3秒以内）
-  const showGraze = Date.now() - gd.grazeFlashTime < 300;
+  const showGraze = now - gd.grazeFlashTime < 300;
 
   // プレイ画面
   return (
@@ -136,20 +137,21 @@ export default function DeepSeaInterceptorGame() {
           bossEnemy={bossEnemy}
           showGraze={showGraze}
           testMode={testMode}
+          now={now}
         />
 
         {/* エンティティ */}
         <PlayerSprite
           x={gd.player.x}
           y={gd.player.y}
-          opacity={gd.invincible && Math.floor(Date.now() / 100) % 2 === 0 ? 0.5 : 1}
-          shield={Date.now() < uiState.shieldEndTime}
+          opacity={gd.invincible && Math.floor(now / 100) % 2 === 0 ? 0.5 : 1}
+          shield={now < uiState.shieldEndTime}
         />
         {gd.bullets.map(b => (
           <BulletSprite key={b.id} bullet={b} />
         ))}
         {gd.enemies.map(e => (
-          <EnemySprite key={e.id} enemy={e} />
+          <EnemySprite key={e.id} enemy={e} now={now} />
         ))}
         {gd.enemyBullets.map(b => (
           <EnemyBulletSprite key={b.id} bullet={b} />
@@ -208,7 +210,7 @@ export default function DeepSeaInterceptorGame() {
         {gd.bossWarning && (
           <BossWarning
             bossName={BOSS_NAMES[uiState.stage] ?? 'UNKNOWN'}
-            elapsed={Date.now() - gd.bossWarningStartTime}
+            elapsed={now - gd.bossWarningStartTime}
           />
         )}
 
@@ -236,7 +238,7 @@ export default function DeepSeaInterceptorGame() {
         )}
 
         {/* STAGE CLEAR表示 */}
-        {gd.stageClearTime > 0 && Date.now() - gd.stageClearTime < 2000 && (
+        {gd.stageClearTime > 0 && now - gd.stageClearTime < 2000 && (
           <StageClearMessage bonus={1000 * (uiState.stage - 1) + gd.maxCombo * 10 + gd.grazeCount * 5} />
         )}
 

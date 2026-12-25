@@ -5,6 +5,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { useDeepSeaGame } from './use-deep-sea-game';
 import { loadAchievements } from '../../infrastructure/achievement-storage';
+import { CONFIG, CURRENT_FORCE, FRAME_MS } from '../../domain/constants';
 import { entityFactory } from '../../domain/entity-factory';
 import { TEST_MODE_SEQUENCE } from '../../domain/test-mode';
 
@@ -13,14 +14,21 @@ type Hook = { current: ReturnType<typeof useDeepSeaGame> };
 /** 予約されている次のフレーム */
 let nextFrame: FrameRequestCallback | null = null;
 
-/** ゲームループを1フレーム進める */
-const step = () => {
+/** 画面の描画の時刻（ミリ秒） */
+let frameTime = 0;
+
+/** 指定した時間がたった後の描画を1回行う */
+const advanceFrame = (elapsedMs: number) => {
+  frameTime += elapsedMs;
   act(() => {
     const frame = nextFrame;
     nextFrame = null;
-    frame?.(0);
+    frame?.(frameTime);
   });
 };
+
+/** ゲームループを1フレーム進める */
+const step = () => advanceFrame(1000 / 60);
 
 const press = (type: 'keydown' | 'keyup', key: string) => {
   act(() => {
@@ -137,6 +145,97 @@ describe('useDeepSeaGame', () => {
       press('keyup', 'A');
 
       expect(hook.current.gameData.current.keys['a']).toBe(false);
+    });
+  });
+
+  describe('画面の更新の速さ', () => {
+    /** 描画の時刻と一緒に進む時計 */
+    const useLinkedClock = () => {
+      const start = Date.now() - frameTime;
+      jest.spyOn(Date, 'now').mockImplementation(() => start + frameTime);
+    };
+
+    test.each([30, 60, 75, 120, 144])('%i Hz の画面でも、左を0.3秒押したときに動く距離が同じであること', async hz => {
+      useLinkedClock();
+      const hook = await openTitle();
+      await startPlaying(hook);
+      advanceFrame(0);
+      const gd = hook.current.gameData.current;
+      // 海流の向きを固定する
+      gd.currentDirection = -1;
+      gd.currentChangeTime = Date.now();
+      const startX = gd.player.x;
+
+      press('keydown', 'ArrowLeft');
+      for (let i = 0; i < Math.round(hz * 0.3); i++) advanceFrame(1000 / hz);
+
+      // 0.3秒は18回分の更新。描画の区切りの都合で1回分まではずれてよい
+      const perUpdate = CONFIG.player.speed + CURRENT_FORCE;
+      expect(startX - gd.player.x).toBeGreaterThan(perUpdate * 16.9);
+      expect(startX - gd.player.x).toBeLessThan(perUpdate * 19.1);
+    });
+
+    test('裏にあったタブに戻っても、たまった時間をまとめて進めないこと', async () => {
+      useLinkedClock();
+      const hook = await openTitle();
+      await startPlaying(hook);
+      step();
+      const gd = hook.current.gameData.current;
+      const spawnTimer = gd.spawnTimer;
+      gd.invincible = true;
+      gd.invincibleEndTime = Date.now() + 1000;
+
+      advanceFrame(60_000);
+
+      expect(gd.spawnTimer - spawnTimer).toBeLessThanOrEqual(FRAME_MS * 4);
+      // 時刻で決まる無敵時間も、裏にある間は減らない
+      expect(gd.invincible).toBe(true);
+      for (let i = 0; i < 62; i++) step();
+      expect(gd.invincible).toBe(false);
+    });
+  });
+
+  describe('ボタンとキーの取り合い', () => {
+    /** Space を押し、ブラウザの既定の動き（ボタンを押す）が止められたかを返す */
+    const isSpaceBlocked = () => {
+      const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+      act(() => {
+        window.dispatchEvent(event);
+      });
+      return event.defaultPrevented;
+    };
+
+    test('タイトルと結果の画面では Space を奪わず、プレイ中だけ止めること', async () => {
+      const hook = await openTitle();
+      expect(isSpaceBlocked()).toBe(false);
+      await startPlaying(hook);
+      expect(isSpaceBlocked()).toBe(true);
+      clearAllStages(hook);
+      expect(isSpaceBlocked()).toBe(false);
+    });
+  });
+
+  describe('窓の選択が外れたとき', () => {
+    const blur = () => {
+      act(() => {
+        window.dispatchEvent(new Event('blur'));
+      });
+    };
+
+    test('押していた移動キーを離した扱いにすること', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      press('keydown', 'ArrowLeft');
+      blur();
+      expect(hook.current.gameData.current.keys['ArrowLeft']).toBeFalsy();
+    });
+
+    test('チャージも離した扱いにすること', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      press('keydown', 'x');
+      blur();
+      expect(hook.current.gameData.current.charging).toBe(false);
     });
   });
 });

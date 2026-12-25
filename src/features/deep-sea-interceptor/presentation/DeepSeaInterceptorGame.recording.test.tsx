@@ -34,6 +34,7 @@ const show = (gameState: string, options: { ui?: Partial<UiState>; game?: Partia
     selectedDifficulty: 'standard',
     newAchievements: [],
     testMode: false,
+    now: NOW,
     startGame: spy('startGame'),
     setGameState: spy('setGameState'),
     setSelectedWeapon: spy('setSelectedWeapon'),
