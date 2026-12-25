@@ -5,24 +5,25 @@
  */
 import { isInsideBoard } from './position';
 import type { Position } from './position';
+import type { YokaiId } from './yokai';
 
 /** 築地塀（wall）と門（gate）には入れない */
 export type Terrain = 'ground' | 'wall' | 'gate';
 
-/** 妖怪の種類。最初の縦切りでは鬼だけ */
-export type YokaiId = 'oni';
-
-/** 行列の1体。path の先頭から、1手に1マスずつ進む */
-export type Procession = {
+/** 行列の1体。出発の時差（delay 手）のあと、道筋の先頭から1手に1マスずつ進む */
+export type ProcessionMember = {
   readonly yokai: YokaiId;
-  readonly path: ReadonlyArray<Position>;
+  readonly delay: number;
 };
 
 export type HourBoard = {
   readonly turnLimit: number;
   readonly playerStart: Position;
   readonly terrainAt: (position: Position) => Terrain;
-  readonly procession: Procession;
+  /** 行列の全員が通る道筋。隣り合うマスは上下左右に1マスだけ離れている */
+  readonly path: ReadonlyArray<Position>;
+  /** 行列の顔ぶれ。同じ妖怪は1体まで */
+  readonly members: ReadonlyArray<ProcessionMember>;
 };
 
 const GATE_X = 3;
@@ -52,7 +53,14 @@ export const BOAR_HOUR: HourBoard = {
   turnLimit: 12,
   playerStart: { x: 3, y: 3 },
   terrainAt: boarHourTerrainAt,
-  procession: { yokai: 'oni', path: BOAR_HOUR_PATH },
+  path: BOAR_HOUR_PATH,
+  // 名簿の順に、2手おきに大宮大路から入る
+  members: [
+    { yokai: 'oni', delay: 0 },
+    { yokai: 'kasa', delay: 2 },
+    { yokai: 'me', delay: 4 },
+    { yokai: 'kitsune', delay: 6 },
+  ],
 };
 
 export const isWalkable = (board: HourBoard, position: Position): boolean =>

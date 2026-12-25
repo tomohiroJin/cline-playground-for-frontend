@@ -1,28 +1,70 @@
 /**
- * 行列の位置と危険マス。どちらも手数だけから決まる（プレイヤーには反応しない）。
+ * 行列の位置と危険マス。位置は手数だけから決まる（プレイヤーには反応しない）。
+ * 見覚えられて気づいた妖怪だけ、上下左右の隣が危険マスに加わる。
  */
-import { addPosition, isInsideBoard, isSamePosition } from './position';
+import { isWalkable } from './boar-hour';
+import type { HourBoard, ProcessionMember } from './boar-hour';
+import { ORTHOGONAL_OFFSETS, addPosition, isSamePosition, subtractPosition, toPositionKey } from './position';
 import type { Position } from './position';
-import type { Procession, YokaiId } from './boar-hour';
+import { dangerOffsetsOf } from './yokai';
+import type { YokaiId } from './yokai';
 
-const SELF_AND_SURROUNDING: ReadonlyArray<Position> = [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((x) => ({ x, y })));
+const pathIndexAt = (member: ProcessionMember, step: number): number => step - member.delay;
 
-// 妖怪ごとの危険マス（自分の位置からのずれ）。妖怪のいるマスそのものも危険に含める
-const DANGER_OFFSETS: Readonly<Record<YokaiId, ReadonlyArray<Position>>> = {
-  oni: SELF_AND_SURROUNDING,
+/** step 手が済んだ時点の位置。出発前と、道筋を通り抜けたあとは undefined */
+export const memberPositionAt = (board: HourBoard, member: ProcessionMember, step: number): Position | undefined =>
+  board.path[pathIndexAt(member, step)];
+
+// 進行方向は次に進むマスの向き。道筋の最後のマスでは直前の向きを保つ
+const headingAt = (path: ReadonlyArray<Position>, index: number): Position =>
+  index + 1 < path.length
+    ? subtractPosition(path[index + 1], path[index])
+    : subtractPosition(path[index], path[Math.max(index - 1, 0)]);
+
+const uniqueCells = (cells: ReadonlyArray<Position>): ReadonlyArray<Position> => [
+  ...new Map(cells.map((cell) => [toPositionKey(cell), cell])).values(),
+];
+
+/** step 手が済んだ時点の、1体ぶんの危険マス（入れるマスだけ） */
+export const memberDangerCellsAt = (
+  board: HourBoard,
+  member: ProcessionMember,
+  step: number,
+  isAlerted: boolean
+): ReadonlyArray<Position> => {
+  const center = memberPositionAt(board, member, step);
+  if (center === undefined) return [];
+
+  const heading = headingAt(board.path, pathIndexAt(member, step));
+  const offsets = [...dangerOffsetsOf(member.yokai, { heading, step }), ...(isAlerted ? ORTHOGONAL_OFFSETS : [])];
+  return uniqueCells(offsets.map((offset) => addPosition(center, offset))).filter((cell) => isWalkable(board, cell));
 };
 
-/** step 手が済んだ時点の行列の位置。道筋を通り抜けたあとは undefined */
-export const processionPositionAt = (procession: Procession, step: number): Position | undefined =>
-  procession.path[step];
+/** step 手が済んだ時点の、全員ぶんの危険マス。alerted は気づいている妖怪 */
+export const dangerCellsAt = (
+  board: HourBoard,
+  step: number,
+  alerted: ReadonlyArray<YokaiId>
+): ReadonlyArray<Position> =>
+  uniqueCells(
+    board.members.flatMap((member) => memberDangerCellsAt(board, member, step, alerted.includes(member.yokai)))
+  );
 
-/** step 手が済んだ時点の危険マス（盤面の中だけ） */
-export const dangerCellsAt = (procession: Procession, step: number): ReadonlyArray<Position> => {
-  const center = processionPositionAt(procession, step);
-  return center === undefined
-    ? []
-    : DANGER_OFFSETS[procession.yokai].map((offset) => addPosition(center, offset)).filter(isInsideBoard);
-};
+export const isDangerAt = (
+  board: HourBoard,
+  step: number,
+  alerted: ReadonlyArray<YokaiId>,
+  position: Position
+): boolean => dangerCellsAt(board, step, alerted).some((cell) => isSamePosition(cell, position));
 
-export const isDangerAt = (procession: Procession, step: number, position: Position): boolean =>
-  dangerCellsAt(procession, step).some((cell) => isSamePosition(cell, position));
+const isOrthogonallyAdjacent = (a: Position, b: Position): boolean =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+
+/** step 手が済んだ時点で、position の上下左右の隣にいる妖怪（行列の順） */
+export const adjacentYokaiAt = (board: HourBoard, step: number, position: Position): ReadonlyArray<YokaiId> =>
+  board.members
+    .filter((member) => {
+      const memberPosition = memberPositionAt(board, member, step);
+      return memberPosition !== undefined && isOrthogonallyAdjacent(memberPosition, position);
+    })
+    .map((member) => member.yokai);

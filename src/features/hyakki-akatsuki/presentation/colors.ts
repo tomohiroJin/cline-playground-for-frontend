@@ -7,6 +7,7 @@ export const COLORS = {
   sumi: '#595857',
   kinari: '#fbfaf5',
   shu: '#eb6101',
+  oudo: '#c39143',
 } as const;
 
 const toLinear = (channel: number): number => {
