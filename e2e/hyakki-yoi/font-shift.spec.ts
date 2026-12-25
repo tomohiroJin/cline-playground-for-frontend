@@ -198,3 +198,38 @@ test.describe('百鬼うつし・宵 書体が遅れて届いたとき（スマ�
     expect(listMoved(before, await measureBoard(page))).toEqual([]);
   });
 });
+
+for (const { name, viewport, puzzleId, cells } of CASES) {
+  test.describe(`百鬼うつし・宵 「矛盾を見る」で「！」が付いたとき（${name}）`, () => {
+    test.use({ viewport, hasTouch: viewport === PHONE_VIEWPORT });
+
+    test('盤面のマスとボタンの位置が、「！」が付く前後で変わらない', async ({ page }) => {
+      await page.route(/fonts\.googleapis\.com\/css2\?family=Shippori/, (route) => route.abort());
+      await page.goto('/hyakki-yoi');
+      await page.evaluate((value) => localStorage.setItem('hyakki-yoi:v1', value), buildProgress(listBefore(puzzleId)));
+      await page.reload();
+      const notice = page.getByRole('dialog', { name: 'ゲーム注意事項' });
+      await expect(notice.or(page.getByRole('heading', { level: 1 })).first()).toBeVisible();
+      if (await notice.isVisible()) await notice.getByRole('button', { name: 'OK' }).click();
+      const yokai = PUZZLES.findIndex((puzzle) => puzzle.id === puzzleId);
+      await page.locator('ol[aria-label="絵巻"] > li').nth(yokai).getByRole('button').click();
+      await expect(page.locator('button[data-row]')).toHaveCount(cells);
+
+      // 1行目と1列目をすべて塗って、行にも列にも矛盾を作る
+      const size = PUZZLES[yokai]?.solution.length ?? 0;
+      for (let index = 1; index <= size; index += 1) {
+        await page.locator(`button[data-row="1"][data-col="${index}"]`).click();
+        if (index > 1) await page.locator(`button[data-row="${index}"][data-col="1"]`).click();
+      }
+      const before = await measureBoard(page);
+
+      await page.getByRole('button', { name: '矛盾を見る' }).click();
+      await expect(page.locator('#main-content th strong[data-shown="true"]').first()).toBeAttached();
+
+      const after = await measureBoard(page);
+      const cellsAndButtons = (layout: Layout): Layout =>
+        Object.fromEntries(Object.entries(layout).filter(([key]) => !key.startsWith('数字の枠')));
+      expect(listMoved(cellsAndButtons(before), cellsAndButtons(after))).toEqual([]);
+    });
+  });
+}

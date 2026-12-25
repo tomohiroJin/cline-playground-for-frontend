@@ -220,9 +220,36 @@ const RowClue = styled.th`
 `;
 
 // 矛盾は色だけで示さず、「！」の記号も添える
+// 「！」の場所は、矛盾が無いときも空けておく（付いたり消えたりしても、盤面が動かないように）
 const ContradictionSign = styled.strong`
+  display: inline-block;
+  min-width: 1em;
   color: ${COLORS.shu};
   font-weight: bold;
+  text-align: center;
+
+  /* 列の数字の上では、1行ぶんの高さを空けておく */
+  ${ColumnClue} & {
+    display: block;
+    height: 1.25em;
+  }
+
+  /* 幅の広い盤面を幅の狭い画面で出すときは、横に余りが無いので、完成の点と同じ場所に出す */
+  ${COMPACT} {
+    ${Frame}[data-wide='true'] ${RowClue} & {
+      display: none;
+      min-width: 10px;
+      font-size: 10px;
+    }
+
+    ${Frame}[data-wide='true'] ${RowClue} &[data-shown='true'] {
+      display: inline-block;
+    }
+
+    ${Frame}[data-wide='true'] ${RowClue} &[data-shown='true'] ~ ${RowDot} {
+      display: none;
+    }
+  }
 `;
 
 const CellSlot = styled.td`
@@ -294,8 +321,11 @@ const renderClueNumbers = (clue: LineClue, done: ReadonlyArray<boolean>) =>
 const describeClue = (position: string, clue: LineClue, contradicted: boolean): string =>
   `${position}の数字 ${toClueNumbers(clue).join(' ')}${contradicted ? '（矛盾）' : ''}`;
 
-const renderContradictionSign = (contradicted: boolean) =>
-  contradicted ? <ContradictionSign aria-hidden="true">！</ContradictionSign> : undefined;
+const renderContradictionSign = (contradicted: boolean) => (
+  <ContradictionSign aria-hidden="true" data-shown={contradicted}>
+    {contradicted ? '！' : ''}
+  </ContradictionSign>
+);
 
 const describeCell = (row: number, col: number, mark: Mark): string =>
   `${row + 1}行${col + 1}列${mark === 'crossed' ? ' ×印' : ''}`;
