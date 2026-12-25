@@ -91,6 +91,10 @@ src/features/agile-quiz-sugoroku/
       ParticleEffect.tsx    # パーティクルエフェクト
       ...その他パーツコンポーネント
     hooks/                  # React カスタムフック
+      use-sprint-flow.ts    # 通常モードの進行（ストーリー〜結果）
+      save-game-result.ts   # 終了時の判定と、結果・履歴・実績の保存
+      use-challenge-flow.ts # チャレンジモードの進行
+      use-study-flow.ts     # 勉強会モード・復習モードの進行
       use-game.ts           # 通常ゲーム状態管理
       use-game-reducer.ts   # Reducer パターンによる状態管理
       use-study.ts          # 勉強会モード・復習モード
