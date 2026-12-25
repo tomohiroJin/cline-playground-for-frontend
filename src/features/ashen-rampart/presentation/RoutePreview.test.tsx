@@ -1,9 +1,11 @@
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
-import { RoutePreview, TEMPO_BADGE_COLORS } from './RoutePreview';
+import { ROUTE_PREVIEW_LEAD, RoutePreview, TEMPO_BADGE_COLORS } from './RoutePreview';
 import { previewExpeditionStages } from '../application/use-cases/preview-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { STAGE_TEMPO_LABEL } from '../domain/expedition/stage-definition';
+import { arrivalText, stageArrivalOf } from './stage-arrival';
+import { STAGES } from '../domain/expedition/stage-pool';
 import { appliedValueOf } from './applied-css';
 
 const stages = previewExpeditionStages(12, createSeededRandom);
@@ -18,6 +20,29 @@ describe('RoutePreview', () => {
     expect(rows).toHaveLength(3);
     stages.forEach((stage, i) => {
       expect(rows[i]).toHaveTextContent(`層${stage.tier} ${stage.name} ${STAGE_TEMPO_LABEL[stage.tempo]}`);
+    });
+  });
+
+  it('絵の読み方と、何のために見るかを1行で言う', () => {
+    render(<RoutePreview stages={stages} />);
+    expect(screen.getByTestId('route-preview')).toHaveTextContent(ROUTE_PREVIEW_LEAD);
+  });
+
+  it('どのカードにも来方の絵があり、序盤と後半の敵の絵が台本どおりに並ぶ', () => {
+    render(<RoutePreview stages={stages} />);
+    const rows = screen.getAllByTestId('route-preview-row');
+    stages.forEach((stage, i) => {
+      const arrival = stageArrivalOf(stage.waves);
+      const picture = within(rows[i]!).getByRole('img', { name: arrivalText(arrival) });
+      const enemyIds = [...picture.querySelectorAll('[data-art]')].map((el) => el.getAttribute('data-art'));
+      expect(enemyIds).toEqual([...arrival.earlyEnemyIds, ...arrival.lateEnemyIds]);
+    });
+  });
+
+  it('片側に並ぶ敵の種類は、どのステージでも用意した幅（5種）に収まる', () => {
+    STAGES.forEach((stage) => {
+      const { earlyEnemyIds, lateEnemyIds } = stageArrivalOf(stage.waves);
+      expect(Math.max(earlyEnemyIds.length, lateEnemyIds.length)).toBeLessThanOrEqual(5);
     });
   });
 
