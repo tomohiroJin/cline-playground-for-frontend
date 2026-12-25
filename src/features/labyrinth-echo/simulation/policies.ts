@@ -29,6 +29,26 @@ export const randomPolicy: RunPolicy = {
   },
 };
 
+/** balanced が「もう十分」とみなす情報値（扉の「知恵」が開く値） */
+const BALANCED_INF_GOAL = 39;
+
+/**
+ * 均等ポリシー: 体力・精神・情報を最大値（情報は目標値）に対する割合で等しく育てる。
+ * 脱出できる選択肢が複数あるときは一様に選ぶ。扉の3ルートの偏りを測るために使う。
+ */
+export const balancedPolicy: RunPolicy = {
+  choose(event, player, fx, diff, rng) {
+    const results = event.ch.map((_, choiceIdx) => processChoice({ event, choiceIdx, player, fx, diff }));
+    const exits = results.flatMap((r, i) => (r.outcome.fl === 'escape' ? [i] : []));
+    if (exits.length > 0) return exits[Math.floor(rng.random() * exits.length)];
+    const scores = results.map(({ drained: p }) =>
+      p.hp <= 0 || p.mn <= 0
+        ? -1
+        : p.hp / p.maxHp + p.mn / p.maxMn + Math.min(p.inf, BALANCED_INF_GOAL) / BALANCED_INF_GOAL);
+    return scores.indexOf(Math.max(...scores));
+  },
+};
+
 /** ロアハンター: 読み解き選択肢(fl:"frag:")があれば必ず読む。なければ careful。 */
 export const lorePolicy: RunPolicy = {
   choose(event, player, fx, diff, rng) {

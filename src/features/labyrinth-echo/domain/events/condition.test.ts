@@ -391,6 +391,33 @@ describe('条件評価 >= / <= 演算子', () => {
   });
 });
 
+describe('最大値に対する割合の条件', () => {
+  it('hp%> と mn%> を読める', () => {
+    expect(parseCondition('hp%>60')).toEqual({ type: 'hpPct', op: '>', value: 60 });
+    expect(parseCondition('mn%<=25')).toEqual({ type: 'mnPct', op: '<=', value: 25 });
+  });
+
+  it('情報値には最大値が無いので、割合の書式を受け付けない', () => {
+    expect(() => parseCondition('inf%>60')).toThrow();
+  });
+
+  it.each([[28, 17, true], [28, 16, false], [66, 40, true], [66, 39, false]])(
+    '最大体力 %i・体力 %i のとき、六割を超えるかは %s', (maxHp, hp, expected) => {
+      expect(evaluateCondition({ type: 'hpPct', op: '>', value: 60 }, makePlayer({ hp, maxHp }), makeFx())).toBe(expected);
+    });
+
+  it('ちょうど六割は「超える」に入らない', () => {
+    expect(evaluateCondition({ type: 'mnPct', op: '>', value: 60 }, makePlayer({ mn: 12, maxMn: 20 }), makeFx())).toBe(false);
+    expect(evaluateCondition({ type: 'mnPct', op: '>=', value: 60 }, makePlayer({ mn: 12, maxMn: 20 }), makeFx())).toBe(true);
+  });
+
+  it('危機察知と交渉術の緩和は、割合の条件にも効く', () => {
+    const player = makePlayer({ hp: 20, maxHp: 50, mn: 15, maxMn: 33 });
+    expect(evaluateCondition({ type: 'hpPct', op: '>', value: 60 }, player, makeFx({ dangerSense: true }))).toBe(true);
+    expect(evaluateCondition({ type: 'mnPct', op: '>', value: 60 }, player, makeFx({ negotiator: true }))).toBe(true);
+  });
+});
+
 describe('イベントデータの条件文字列', () => {
   // 書式の誤りは遊んでいる最中には「条件に合わない」としか見えないため、ここで見つける
   it('すべて parseCondition で読める', () => {

@@ -1,7 +1,7 @@
 /**
  * イベント選択の決定論的テスト
  */
-import { pickEvent, findChainEvent } from './event-utils';
+import { pickEvent, findChainEvent, processChoice } from './event-utils';
 import { SeededRandomSource } from './random';
 import { createTestEvent, createTestFx } from '../../__tests__/helpers/factories';
 import { createMetaState } from '../models/meta-state';
@@ -212,5 +212,22 @@ describe('findChainEvent', () => {
     const events: GameEvent[] = [createTestEvent({ id: 'e001' })];
     const result = findChainEvent(events, 'nonexistent');
     expect(result).toBeNull();
+  });
+});
+
+describe('processChoice の脱出', () => {
+  const makeEvent = (fl?: string): GameEvent => createTestEvent({
+    ch: [{ t: '扉を破る', o: [{ c: 'default', r: '', hp: -30, mn: -30, inf: 0, fl }] }],
+  });
+  const player = { hp: 20, maxHp: 28, mn: 10, maxMn: 13, inf: 0, statuses: [] };
+
+  it('脱出の代償で体力・精神が尽きても、1 は残る', () => {
+    const { drained } = processChoice({ event: makeEvent('escape'), choiceIdx: 0, player, fx: createTestFx(), diff: null });
+    expect(drained).toMatchObject({ hp: 1, mn: 1 });
+  });
+
+  it('脱出でなければ 0 になる', () => {
+    const { drained } = processChoice({ event: makeEvent(), choiceIdx: 0, player, fx: createTestFx(), diff: null });
+    expect(drained).toMatchObject({ hp: 0, mn: 0 });
   });
 });
