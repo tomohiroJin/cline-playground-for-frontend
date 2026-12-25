@@ -1,4 +1,4 @@
-import { calculateKeyScore, calculateVictoryScore, calculateCombo } from './scoring';
+import { calculateKeyScore, calculateScoreBreakdown, calculateCombo } from './scoring';
 
 describe('domain/services/scoring', () => {
   describe('calculateKeyScore', () => {
@@ -11,20 +11,37 @@ describe('domain/services/scoring', () => {
     });
   });
 
-  describe('calculateVictoryScore', () => {
-    test('残り時間に応じたボーナスを計算する', () => {
-      // Arrange: 残り時間 50000ms
-      // Act & Assert: floor(50000/100) + 500 = 500 + 500 = 1000
-      expect(calculateVictoryScore(50000)).toBe(1000);
+  describe('calculateScoreBreakdown', () => {
+    const flawless = {
+      exploreScore: 300, remainingTime: 50000, lives: 3, stats: { spotted: 0, hits: 0 }, multiplier: 1,
+    };
+
+    test('項目ごとの加点と、その合計を返す', () => {
+      expect(calculateScoreBreakdown(flawless)).toEqual({
+        explore: 300, clear: 500, time: 500, lives: 300, noDamage: 300, stealth: 500, multiplier: 1, total: 2400,
+      });
     });
 
-    test('残り時間0の場合は勝利ボーナスのみ', () => {
-      expect(calculateVictoryScore(0)).toBe(500);
+    test('同じクリアでも、被弾なし・未発見のほうが高い', () => {
+      const total = (stats: { spotted: number; hits: number }) =>
+        calculateScoreBreakdown({ ...flawless, stats }).total;
+      expect(total({ spotted: 0, hits: 0 })).toBeGreaterThan(total({ spotted: 0, hits: 1 }));
+      expect(total({ spotted: 0, hits: 0 })).toBeGreaterThan(total({ spotted: 1, hits: 0 }));
+      expect(total({ spotted: 1, hits: 0 })).toBeGreaterThan(total({ spotted: 2, hits: 0 }));
+    });
+
+    test('何度見つかっても、未発見の加点は 0 より下がらない', () => {
+      expect(calculateScoreBreakdown({ ...flawless, stats: { spotted: 9, hits: 0 } }).stealth).toBe(0);
+    });
+
+    test('難易度の倍率は合計に掛かり、端数は四捨五入する', () => {
+      expect(calculateScoreBreakdown({ ...flawless, multiplier: 1.5 }).total).toBe(3600);
+      expect(calculateScoreBreakdown({ ...flawless, exploreScore: 301, multiplier: 1.5 }).total).toBe(3602);
     });
 
     test('残り時間の小数は切り捨てられる', () => {
-      // floor(150/100) + 500 = 1 + 500 = 501
-      expect(calculateVictoryScore(150)).toBe(501);
+      expect(calculateScoreBreakdown({ ...flawless, remainingTime: 150 }).time).toBe(1);
+      expect(calculateScoreBreakdown({ ...flawless, remainingTime: 0 }).time).toBe(0);
     });
   });
 

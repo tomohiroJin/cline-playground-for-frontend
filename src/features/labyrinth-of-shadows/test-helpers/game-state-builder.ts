@@ -53,6 +53,7 @@ export class GameStateBuilder {
       msg: null,
       msgTimer: 0,
       score: 0,
+      stats: { spotted: 0, hits: 0, stonesUsed: 0 },
       combo: 0,
       lastKeyTime: 0,
       explored: { '1,1': true },

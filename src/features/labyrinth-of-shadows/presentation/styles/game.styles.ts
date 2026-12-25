@@ -647,43 +647,60 @@ export const ResultPanel = styled(ModalContent)`
   }
 `;
 
+/** スコアの内訳。縦に伸びないよう2列で並べる */
+export const ResultDetails = styled.dl`
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.25rem 1.25rem;
+  width: 100%;
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  dt {
+    color: #9ca3af;
+  }
+
+  dd {
+    margin: 0;
+    color: white;
+    font-weight: bold;
+    white-space: nowrap;
+  }
+`;
+
 /**
  * 物語の文と結果の置き場所。
- * 広い画面では箱を作らず Overlay に直接並べる（display: contents）。
- * スマートフォンでは下の操作ボタンの分を残した枠にし、入りきらない分は枠の中で送る
+ * 下の操作ボタンの分を残した枠にし、入りきらない分は枠の中で送る
  */
 export const StoryMain = styled.div`
-  display: contents;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 1rem 0;
 
-  ${NARROW_SCREEN} {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 1rem 1rem 0;
-
-    /* justify-content: center だと、はみ出したときに先頭が読めなくなる */
-    > :first-child {
-      margin-top: auto;
-    }
-    > :last-child {
-      margin-bottom: auto;
-    }
+  /* justify-content: center だと、はみ出したときに先頭が読めなくなる */
+  > :first-child {
+    margin-top: auto;
+  }
+  > :last-child {
+    margin-bottom: auto;
   }
 
   /* 高さが足りないので、文と結果を左右に並べる */
   ${SHORT_SCREEN} {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    overflow-y: auto;
-    display: flex;
     flex-direction: row;
     justify-content: center;
-    align-items: center;
     gap: 1rem;
     padding: 0.5rem 1rem 0 4rem;
 
@@ -696,20 +713,12 @@ export const StoryMain = styled.div`
 
 /** 物語の画面の「スキップ」と「ゲーム開始 / タイトルへ」 */
 export const StoryActions = styled.div`
-  position: absolute;
-  bottom: 2.5rem;
   display: flex;
+  flex-shrink: 0;
   gap: 1rem;
-
-  ${NARROW_SCREEN} {
-    position: static;
-    flex-shrink: 0;
-    margin: 1rem 0 2.5rem;
-  }
+  margin: 1rem 0 2.5rem;
 
   ${SHORT_SCREEN} {
-    position: static;
-    flex-shrink: 0;
     margin: 0.5rem 0 1rem;
   }
 `;

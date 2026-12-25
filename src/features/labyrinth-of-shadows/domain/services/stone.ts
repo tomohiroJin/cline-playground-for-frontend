@@ -13,6 +13,7 @@ const { SPEED, THROW_RANGE, NOISE_RADIUS } = GAME_BALANCE.stone;
 export const tryThrowStone = (g: GameState): boolean => {
   if (g.stones <= 0 || g.hiding) return false;
   g.stones--;
+  g.stats.stonesUsed++;
   g.stoneProjectiles.push({
     x: g.player.x,
     y: g.player.y,

@@ -1,4 +1,4 @@
-import { bfsPath } from './pathfinding';
+import { bfsPath, walkingDistances } from './pathfinding';
 import { FIXED_MAZE_9X9, FIXED_MAZE_5X5 } from '../../test-helpers/fixed-maze';
 
 describe('domain/services/pathfinding', () => {
@@ -46,5 +46,18 @@ describe('domain/services/pathfinding', () => {
       const path = bfsPath(blockedMaze, 1.5, 1.5, 3.5, 3.5);
       expect(path).toEqual([]);
     });
+  });
+});
+
+describe('walkingDistances', () => {
+  test('壁を回り込んだ歩数を返し、壁とたどり着けないセルは Infinity になる', () => {
+    const maze = [
+      [0, 1, 0, 1, 0],
+      [0, 0, 0, 1, 0],
+    ];
+    expect(walkingDistances(maze, 0, 0)).toEqual([
+      [0, Infinity, 4, Infinity, Infinity],
+      [1, 2, 3, Infinity, Infinity],
+    ]);
   });
 });
