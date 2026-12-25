@@ -838,7 +838,7 @@ export function updateFrame(
   gd.enemies = collisionResult.enemies;
   gd.combo = collisionResult.comboState.combo;
   gd.comboTimer = collisionResult.comboState.comboTimer || gd.comboTimer;
-  gd.maxCombo = collisionResult.comboState.maxCombo;
+  gd.maxCombo = Math.max(gd.maxCombo, collisionResult.comboState.maxCombo);
   gd.items.push(...collisionResult.items);
   gd.particles.push(...collisionResult.particles);
   audioEvents.push(...collisionResult.audioEvents);
