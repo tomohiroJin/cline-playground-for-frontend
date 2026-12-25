@@ -26,6 +26,7 @@ import { TouchControls } from './components/TouchControls';
 import { StageSelectScreen } from './components/campaign/StageSelectScreen';
 import { OptionsModal, DEFAULT_VOLUME_SETTINGS } from './components/campaign/OptionsModal';
 import type { VolumeSettings } from './components/campaign/OptionsModal';
+import { PauseOverlay } from './components/campaign/PauseOverlay';
 import { StageHud } from './components/campaign/StageHud';
 import { CheckpointBonusToast } from './components/campaign/CheckpointBonusToast';
 import { StageClearOverlay } from './components/campaign/StageClearOverlay';
@@ -55,7 +56,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   const session = useCampaignSession(port);
   const stages = getAllStages();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { keys, touch, setTouch } = useInput(() => session.phase === 'racing');
+  const { keys, touch, setTouch, onKeyDown } = useInput(() => session.phase === 'racing' && !loop.paused);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [volume, setVolume] = useState<VolumeSettings>(DEFAULT_VOLUME_SETTINGS);
   const [crtEnabled, setCrtEnabled] = useState(false);
@@ -135,6 +136,22 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   }, [session.phase, session.currentStage, session.currentBranch, session.livesRemaining, keys, touch, showingIntro]);
 
   const loop = useCampaignGameLoop(canvasRef, orchConfig, session.currentStage, session.livesRemaining);
+  // カウントダウンかレースの最中だけポーズできる（紹介中と、終わった後はできない）
+  const canPause = session.phase === 'racing' && !showingIntro && orchConfig !== null
+    && (loop.phase === 'countdown' || loop.phase === 'race');
+
+  // P でポーズと再開、ESC でポーズ。ポーズ中の ESC はステージセレクトへ戻る（自由対戦と同じ）
+  useEffect(() => {
+    onKeyDown.current = (key: string) => {
+      if (!canPause) return;
+      if (key === 'p' || key === 'P') loop.togglePause();
+      else if (key === 'Escape') {
+        if (loop.paused) session.returnToStageSelect();
+        else loop.togglePause();
+      }
+    };
+    return () => { onKeyDown.current = null; };
+  });
 
   // ループ結果に応じてセッション状態を進める（Q2 対応: 重複呼び出し排除）
   useEffect(() => {
@@ -232,6 +249,10 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
             />
           )}
 
+          {canPause && loop.paused && (
+            <PauseOverlay onResume={loop.togglePause} onBackToStageSelect={session.returnToStageSelect} />
+          )}
+
           {session.phase === 'stage_clear' && loop.outcome.kind === 'cleared' && (
             <StageClearOverlay
               goalTimeSec={loop.outcome.goalTimeSec}
@@ -273,7 +294,12 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
         </CanvasContainer>
         )}
 
-        {session.phase === 'racing' && !showingIntro && <TouchControls setTouch={setTouch} />}
+        {session.phase === 'racing' && !showingIntro && (
+          <TouchControls
+            setTouch={setTouch}
+            onPause={canPause && !loop.paused ? loop.togglePause : undefined}
+          />
+        )}
 
         {/* OPTIONS は stage_select / racing どちらからも開く可能性があるため
             CanvasContainer の外で fixed Overlay として常時マウント可能に */}
@@ -294,7 +320,9 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
         <CrtOverlay enabled={crtEnabled} />
 
         <div style={{ marginTop: '1rem', textAlign: 'center', color: '#9ca3af', fontSize: '0.8rem' }}>
-          ←→: ステージ移動 / Enter: 選択 / Esc: メニューへ戻る
+          {session.phase === 'racing'
+            ? 'A/D または ←/→: 曲がる / Space+左右: ドリフト / P: ポーズ'
+            : '←→: ステージ移動 / Enter: 選択 / Esc: メニューへ戻る'}
         </div>
       </GameContainer>
     </PageContainer>

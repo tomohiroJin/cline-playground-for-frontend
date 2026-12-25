@@ -47,9 +47,23 @@
 
 ### 共通操作
 
-- **P**: ポーズ / 再開
-- **ESC**: ポーズ中 → メニューに戻る / リザルト画面 → メニューに戻る
-- **モバイル**: タッチボタン操作
+- **P**: ポーズ / 再開（キャンペーンも同じ）
+- **ESC**: レース中 → ポーズ / ポーズ中・リザルト画面 → メニューに戻る（キャンペーンではステージセレクトに戻る）
+
+### タッチ操作
+
+自由対戦でもキャンペーンでも使えます。ボタンは、幅 1024px 未満の画面と、マウスの無い機器（横向きのタブレットなど）で出ます。
+
+| 操作 | ボタン |
+|------|------|
+| 旋回 | ◀ / ▶ を押している間 |
+| ドリフト | 旋回しながら DRIFT を押し続け、離すと加速 |
+| ポーズ | ⏸ |
+| カードの選択 | カードをタップ |
+
+2人対戦では、タッチのボタンは P1 だけを動かします。
+
+スマートフォンやタブレットは縦向きで遊んでください。横向きでは、コースとボタンが1画面に収まらず、スクロールが必要です。
 
 ## 主な機能
 
@@ -61,7 +75,7 @@
 
 ### ドリフトシステム
 
-ハンドブレーキ + 旋回でドリフトを開始。継続時間に応じてドリフトブーストが蓄積され、ドリフト終了時に加速ブーストが発動します。
+ハンドブレーキ + 旋回でドリフトを開始。継続時間に応じてドリフトブーストが蓄積され、ドリフト終了時に加速ブーストが発動します。車の下に、ドリフト中は「DRIFT!」、加速している間は「DRIFT BOOST!」と出ます。
 
 ### HEAT システム
 
@@ -147,7 +161,7 @@ src/features/racing-game/
     free-race/            #   自由対戦のレースの状態（race-session）と、1フレームの進行・カード選択・描画
     RacingGameCampaign.tsx#   キャンペーンの画面
     hooks/                #   use-input, use-idle, use-campaign-session, use-campaign-game-loop
-    components/           #   MenuPanel, ResultPanel, VolumeControl, TouchControls
+    components/           #   MenuPanel, ResultPanel, VolumeControl, TouchControls（タッチ用のボタン）
       campaign/           #   キャンペーンの画面部品（StageSelectScreen, BranchSelectScreen, StageHud, EndingScreenFull 等）
   __tests__/              # 層をまたぐテスト（integration/）とテスト用の補助（helpers/）
                           # 単体テストは対象のファイルの隣に置く

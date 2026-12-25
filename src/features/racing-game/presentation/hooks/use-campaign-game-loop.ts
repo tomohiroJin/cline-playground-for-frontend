@@ -185,6 +185,7 @@ export const useCampaignGameLoop = (
     setDisplay(initialDisplay);
     setOutcome({ kind: 'in_progress' });
     setPhase('countdown');
+    setPaused(false);
 
     let isRunning = true;
     let lastDisplay = initialDisplay;

@@ -207,6 +207,7 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
         background: 'rgba(0,0,0,0.3)', borderRadius: '0.5rem',
       }}>
         <p>🏎️ <strong>ドリフト:</strong> Space/Shift+左右キーで横滑り走行。長く維持するほどブースト大!</p>
+        <p>📱 <strong>タッチ:</strong> ◀ ▶ で曲がり、押しながら DRIFT でドリフト（離すと加速）。⏸ でポーズ。カードはタップで決定</p>
         <p>🌡️ <strong>HEAT:</strong> 壁ギリギリ走行や接近で蓄積→速度ブースト発動</p>
         <p>🃏 <strong>カード:</strong> ラップ完了時にカードを1枚選択。速度UP・防御・特殊効果</p>
         <p>⭐ <strong>ハイライト:</strong> ドリフト・逆転・ニアミス等でスコアポイント獲得</p>

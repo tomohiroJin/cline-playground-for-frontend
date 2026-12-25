@@ -269,7 +269,10 @@ export default function RacingGame() {
           )}
         </CanvasContainer>
 
-        <TouchControls setTouch={setTouch} />
+        <TouchControls
+          setTouch={setTouch}
+          onPause={PLAYING_PHASES.includes(state) && !paused ? () => setPaused(true) : undefined}
+        />
 
         <div style={{ marginTop: '1rem', textAlign: 'center' }}>
           <VolumeControl vol={vol} setVol={setVol} muted={muted} setMuted={setMuted} />

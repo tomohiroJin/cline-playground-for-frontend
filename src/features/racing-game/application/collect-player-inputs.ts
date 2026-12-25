@@ -12,6 +12,7 @@ import { GAME } from '../domain/race/constants';
 import { getTrackInfo } from '../domain/track/track';
 import { normalizeAngle } from '../domain/shared/math-utils';
 import { getCardMultiplier } from '../domain/card/card-effect';
+import type { TouchState } from './ports/input-port';
 
 /** デモ走行の CPU の腕前 */
 const DEMO_CPU_SKILL = 0.7;
@@ -31,7 +32,7 @@ export interface PlayerInput {
 export const collectPlayerInputs = (
   players: readonly Player[],
   keys: Record<string, boolean>,
-  touch: { L: boolean; R: boolean },
+  touch: TouchState,
   mode: string,
   demo: boolean,
   cpuSkill: number,
@@ -57,7 +58,7 @@ export const collectPlayerInputs = (
       const arrows = mode !== '2p';
       if (keys.a || keys.A || touch.L || (arrows && keys.ArrowLeft)) rot = -PLAYER.TURN_RATE;
       if (keys.d || keys.D || touch.R || (arrows && keys.ArrowRight)) rot = PLAYER.TURN_RATE;
-      handbrake = mode === '2p' ? !!keys['code:ShiftLeft'] : !!keys[' '];
+      handbrake = touch.D || (mode === '2p' ? !!keys['code:ShiftLeft'] : !!keys[' ']);
     } else {
       if (keys.ArrowLeft) rot = -PLAYER.TURN_RATE;
       if (keys.ArrowRight) rot = PLAYER.TURN_RATE;

@@ -179,18 +179,40 @@ export const ActionButton = styled.button`
   }
 `;
 
+/** タッチ用のボタン。狭い画面と、マウスの無い機器（横向きのタブレットなど）で出す */
 export const MobileControls = styled.div`
-  display: flex;
-  justify-content: space-between;
   width: 100%;
   max-width: 900px;
   padding: 0 1rem;
-  margin-top: 1rem;
+  box-sizing: border-box;
   pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
     display: none;
   }
+`;
+
+export const TouchRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+`;
+
+export const TouchActions = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+`;
+
+export const TouchHint = styled.p`
+  margin: 0.75rem 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #9ca3af;
 `;
 
 export const TouchButton = styled.button`
@@ -210,6 +232,25 @@ export const TouchButton = styled.button`
   &:active {
     background: rgba(107, 114, 128, 1);
   }
+`;
+
+export const TouchDriftButton = styled(TouchButton)`
+  width: 112px;
+  border-radius: 32px;
+  background: rgba(194, 65, 12, 0.9);
+  font-size: 1.125rem;
+  font-weight: 800;
+
+  &:active {
+    background: rgba(249, 115, 22, 1);
+  }
+`;
+
+export const TouchPauseButton = styled(TouchButton)`
+  width: 64px;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 1.25rem;
 `;
 
 export const Btn = styled.button<{ $sel?: boolean; $color?: string }>`
