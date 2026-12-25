@@ -14,6 +14,8 @@ import { AI_BEHAVIOR_PRESETS, buildFreeBattleAiConfig, buildAllyAiConfig, type A
 import { entityFactory, moveMalletTo, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from '../../domain/entities';
 import { getAllMallets, updateExtraMalletAI } from '../../domain/pair-match-logic';
 import { applyItemEffect } from '../../domain/items';
+import { pickGoalReactions } from '../../domain/goal-reaction';
+import type { MatchItem } from '../../domain/unlock';
 import { recordDeficit, recordPlayerItem } from '../../domain/match-stats';
 import { CONSTANTS, DEFAULT_PLAYER_MALLET_COLOR, DEFAULT_CPU_MALLET_COLOR, getPlayerZone, type GameConstants } from '../../domain/constants';
 import { ITEMS } from '../../domain/config';
@@ -33,8 +35,8 @@ import type {
   ShakeState,
   MatchStats,
   HitStopState,
-  SlowMotionState,
   GamepadToast,
+  CharacterReaction,
 } from '../../domain/types';
 import { applyKeyboardMovement } from './use-keyboard-input';
 import type { KeyboardState } from '../../domain/keyboard';
@@ -74,6 +76,11 @@ export type GameLoopConfig = {
   playerMalletColor?: string;
   /** CPU/2P マレットの色（2P 対戦時にキャラカラーを反映） */
   cpuMalletColor?: string;
+  /** 画面の下・上のキャラのセリフ（両方そろったときだけ吹き出しを出す） */
+  playerReaction?: CharacterReaction;
+  cpuReaction?: CharacterReaction;
+  /** 試合に出すアイテム（省略時は全種類） */
+  itemPool?: readonly MatchItem[];
   /** P2 の操作タイプ（2v2 時のみ使用） */
   allyControlType?: 'cpu' | 'human';
   /** 2v2 キャラ ID（キャラ別 AI プロファイル用） */
@@ -125,6 +132,10 @@ export type UseGameLoopParams = {
   callbacks: GameLoopCallbacks;
 };
 
+/** ゴール直後のスローモーション（ゴール演出の時間の中で、最初に挟む） */
+const GOAL_SLOW_MOTION_MS = 400;
+const GOAL_SLOW_MOTION_SCALE = 0.3;
+
 /** 衝突判定早期リターンのマージン（1フレーム移動分バッファ） */
 const QUICK_REJECT_MARGIN = 2;
 
@@ -154,7 +165,7 @@ function applyGamepadToMallet(
  * - callbacks: React state 更新コールバック
  */
 export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGameLoopParams): void {
-  const { difficulty: diff, field, constants: consts = CONSTANTS, winScore, getSound, bgmEnabled, gameMode, aiConfig, playerMalletColor, cpuMalletColor, allyControlType, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id, enemy1ControlType, enemy2ControlType, reducedMotion = false } = config;
+  const { difficulty: diff, field, constants: consts = CONSTANTS, winScore, getSound, bgmEnabled, gameMode, aiConfig, playerMalletColor, cpuMalletColor, allyControlType, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id, enemy1ControlType, enemy2ControlType, reducedMotion = false, playerReaction, cpuReaction, itemPool = ITEMS } = config;
   const pColor = playerMalletColor ?? DEFAULT_PLAYER_MALLET_COLOR;
   const cColor = cpuMalletColor ?? DEFAULT_CPU_MALLET_COLOR;
   const {
@@ -262,22 +273,27 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
       shockwaveMaxRadius: 80,
     };
 
-    // スローモーション状態（US-1.5）
-    const slowMo: SlowMotionState = {
-      active: false,
-      startTime: 0,
-      duration: 400,
-    };
+    // ゴールのスローモーションの長さ（US-1.5）
+    const goalSlowMotionMs = reducedMotion ? 0 : GOAL_SLOW_MOTION_MS;
 
-    // スローモーション倍率を取得
-    const getTimeScale = (now: number): number => {
-      if (!slowMo.active) return 1;
-      const elapsed = now - slowMo.startTime;
-      if (elapsed >= slowMo.duration) {
-        slowMo.active = false;
-        return 1;
+    /** ゴールの揺れと破片を出す */
+    const burstGoal = (game: GameState, scored: 'player' | 'cpu') => {
+      triggerShake(GOAL_SHAKE_INTENSITY, GOAL_SHAKE_DURATION);
+      const goalY = scored === 'cpu' ? 5 : H - 5;
+      const particleColor = scored === 'cpu' ? 'rgb(0, 255, 255)' : 'rgb(255, 68, 68)';
+      for (let pi = 0; pi < GOAL_PARTICLE_COUNT; pi++) {
+        const particle: Particle = {
+          x: W / 2 + randomRange(-30, 30),
+          y: goalY,
+          vx: randomRange(-3, 3),
+          vy: randomRange(-4, 0) * (scored === 'cpu' ? 1 : -1),
+          life: 40,
+          maxLife: 40,
+          color: particleColor,
+          size: randomRange(2, 6),
+        };
+        game.particles.push(particle);
       }
-      return 0.3;
     };
 
     const processCollisions = <T extends Puck | Item>(
@@ -562,12 +578,38 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         }
       }
 
-      // ゴールエフェクト表示中
-      if (game.goalEffect && now - game.goalEffect.time < consts.TIMING.GOAL_EFFECT) {
+      // ゴールエフェクト表示中（決着のゴールでは、結果画面へ進むまで試合を再開しない）
+      const goalEffect = game.goalEffect;
+      if (goalEffect && (now - goalEffect.time < consts.TIMING.GOAL_EFFECT || resultTimerId !== null)) {
+        const elapsed = now - goalEffect.time;
+        const isSlowMotion = elapsed < goalSlowMotionMs;
+        if (!isSlowMotion && !goalEffect.isBurstDone) {
+          goalEffect.isBurstDone = true;
+          burstGoal(game, goalEffect.scorer);
+        }
+
         renderer.clear(ctx, consts, now);
         renderer.drawField(ctx, field, consts, game.obstacleStates, now);
-        renderer.drawParticles(ctx, game.particles);
-        renderer.drawGoalEffect(ctx, game.goalEffect, now, consts);
+        if (isSlowMotion) {
+          const pucks = goalEffect.pucks ?? [];
+          const scoredPuck = pucks[0];
+          if (scoredPuck) {
+            scoredPuck.x += scoredPuck.vx * GOAL_SLOW_MOTION_SCALE;
+            scoredPuck.y += scoredPuck.vy * GOAL_SLOW_MOTION_SCALE;
+          }
+          game.items.forEach((item: Item) => renderer.drawItem(ctx, item, now, consts));
+          pucks.forEach((puck: Puck) => renderer.drawPuck(ctx, puck, consts));
+          drawAllMallets(getMalletScale);
+          renderer.drawParticles(ctx, game.particles);
+          renderer.drawVignette(ctx, consts, 0.5);
+        } else {
+          renderer.drawParticles(ctx, game.particles);
+          renderer.drawGoalEffect(ctx, { ...goalEffect, time: goalEffect.time + goalSlowMotionMs }, now, consts);
+        }
+        if (goalEffect.reactions) {
+          renderer.drawReaction(ctx, goalEffect.reactions.cpu, 'cpu', elapsed, consts);
+          renderer.drawReaction(ctx, goalEffect.reactions.player, 'player', elapsed, consts);
+        }
         animationRef = requestAnimationFrame(gameLoop);
         return;
       }
@@ -763,7 +805,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
       // アイテム生成
       if (now - game.lastItemSpawn > consts.TIMING.ITEM_SPAWN && game.items.length < consts.RULES.MAX_ITEMS) {
-        game.items.push(entityFactory.createItem(randomChoice(ITEMS), Math.random() > 0.5, consts));
+        game.items.push(entityFactory.createItem(randomChoice(itemPool), Math.random() > 0.5, consts));
         game.lastItemSpawn = now;
       }
 
@@ -828,8 +870,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         if (playerSpeedActive) speedMultiplier = puck.y > H / 2 ? 0.5 : 1.5;
         if (cpuSpeedActive) speedMultiplier = puck.y < H / 2 ? 0.5 : 1.5;
 
-        const timeScale = getTimeScale(now);
-        speedMultiplier *= timeScale * consts.RULES.PUCK_SPEED;
+        speedMultiplier *= consts.RULES.PUCK_SPEED;
 
         if (!puck.trail) puck.trail = [];
         puck.trail.push({ x: puck.x, y: puck.y });
@@ -949,8 +990,11 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         }
       }
 
+      // ゴールに入ったパックは、次のパックと入れ替えたあともスローモーションの間は描く
+      let goalPucks: Puck[] | undefined;
       if (scoredIndex >= 0) {
-        game.pucks.splice(scoredIndex, 1);
+        const [scoredPuck] = game.pucks.splice(scoredIndex, 1);
+        goalPucks = [scoredPuck, ...game.pucks];
       }
 
       // パックがなくなったら新規生成
@@ -971,7 +1015,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
       renderer.drawField(ctx, field, consts, game.obstacleStates, now);
       renderer.drawEffectZones(ctx, game.effects, now, consts);
       game.items.forEach((item: Item) => renderer.drawItem(ctx, item, now, consts));
-      game.pucks.forEach((puck: Puck) => renderer.drawPuck(ctx, puck, consts));
+      (goalPucks ?? game.pucks).forEach((puck: Puck) => renderer.drawPuck(ctx, puck, consts));
       drawAllMallets(getMalletScale);
       renderer.drawParticles(ctx, game.particles);
       renderer.drawHUD(ctx, game.effects, now, consts);
@@ -989,10 +1033,6 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         }
       }
 
-      if (slowMo.active) {
-        renderer.drawVignette(ctx, consts, 0.5);
-      }
-
       renderer.drawShockwave(ctx, hitStop);
 
       // ゲームパッドトースト通知（最前面、ヘルプの下）
@@ -1005,12 +1045,6 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
       // ゴール判定とスコア更新
       if (scored) {
-        if (!slowMo.active) {
-          slowMo.active = true;
-          slowMo.startTime = now;
-          slowMo.duration = 400;
-        }
-
         if (scored === 'cpu') {
           scoreRef.current.p++;
         } else {
@@ -1024,39 +1058,28 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         } else {
           sound.lose();
         }
-        game.goalEffect = { scorer: scored, time: now };
+        const scoredBy = scored === 'cpu' ? 'player' : 'cpu';
+        const isMatchOver = Math.max(scoreRef.current.p, scoreRef.current.c) >= winScore;
+        game.goalEffect = {
+          scorer: scored,
+          time: now,
+          pucks: goalPucks,
+          reactions: playerReaction && cpuReaction
+            ? pickGoalReactions({ player: playerReaction, cpu: cpuReaction, scoredBy, isMatchOver })
+            : undefined,
+        };
 
         // コンボシステム
-        const scorerSide = scored === 'cpu' ? 'player' : 'cpu';
-        if (game.combo.lastScorer === scorerSide) {
+        if (game.combo.lastScorer === scoredBy) {
           game.combo.count++;
         } else {
           game.combo.count = 1;
-          game.combo.lastScorer = scorerSide;
+          game.combo.lastScorer = scoredBy;
         }
-
-        triggerShake(GOAL_SHAKE_INTENSITY, GOAL_SHAKE_DURATION);
 
         game.fever = { active: false, lastGoalTime: now, extraPucks: 0 };
         if (bgmEnabled) {
           sound.bgmSetTempo(1.0);
-        }
-
-        // ゴールパーティクル
-        const goalY = scored === 'cpu' ? 5 : H - 5;
-        const particleColor = scored === 'cpu' ? 'rgb(0, 255, 255)' : 'rgb(255, 68, 68)';
-        for (let pi = 0; pi < GOAL_PARTICLE_COUNT; pi++) {
-          const particle: Particle = {
-            x: W / 2 + randomRange(-30, 30),
-            y: goalY,
-            vx: randomRange(-3, 3),
-            vy: randomRange(-4, 0) * (scored === 'cpu' ? 1 : -1),
-            life: 40,
-            maxLife: 40,
-            color: particleColor,
-            size: randomRange(2, 6),
-          };
-          game.particles.push(particle);
         }
 
         if (scoreRef.current.p >= winScore) {
@@ -1067,9 +1090,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
             sound.bgmStop();
             resultTimerId = null;
           }, consts.TIMING.GOAL_EFFECT);
-          return;
-        }
-        if (scoreRef.current.c >= winScore) {
+        } else if (scoreRef.current.c >= winScore) {
           statsRef.current.matchDuration = now - matchStartRef.current;
           resultTimerId = setTimeout(() => {
             setWinner('cpu');
@@ -1077,7 +1098,6 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
             sound.bgmStop();
             resultTimerId = null;
           }, consts.TIMING.GOAL_EFFECT);
-          return;
         }
       }
 
@@ -1130,7 +1150,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
   }, [screen, diff, field, consts, winScore, showHelp, getSound,
       gameRef, canvasRef, lastInputRef, scoreRef,
       setScores, setWinner, setScreen, setShowHelp,
-      phaseRef, countdownStartRef, shakeRef, bgmEnabled, reducedMotion,
+      phaseRef, countdownStartRef, shakeRef, bgmEnabled, reducedMotion, playerReaction, cpuReaction, itemPool,
       statsRef, matchStartRef, keysRef,
       is2PMode, is2v2Mode, pColor, cColor, playerTargetRef, player2KeysRef, multiTouchRef, aiConfig,
       allyControlType, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id, enemy1ControlType, enemy2ControlType, gamepadToastRef]);

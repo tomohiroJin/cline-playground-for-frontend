@@ -18,6 +18,7 @@ import { getExitConfirmMessage } from '../domain/exit-confirm';
 import { CONSTANTS } from '../domain/constants';
 import { FIELDS } from '../domain/config';
 import { createMatchRules } from '../domain/match-rules';
+import { selectMatchItems } from '../domain/unlock';
 import { findCharacterById, PLAYER_CHARACTER } from '../domain/characters';
 import type { GameState, GamePhase, ShakeState, MatchStats, GameMode } from '../domain/types';
 import { ALL_STAGES } from '../domain/dialogue-data';
@@ -265,6 +266,15 @@ const AirHockeyGame: React.FC = () => {
     modifiers: mode.isDailyMode ? mode.dailyChallenge?.modifiers : undefined,
   }), [mode.field, mode.gameMode, mode.currentStage, mode.isDailyMode, mode.dailyChallenge]);
 
+  // 試合に出すアイテム（解放済みのものだけ）
+  const itemPool = React.useMemo(
+    () => selectMatchItems(result.unlockState, mode.isDailyMode),
+    [result.unlockState, mode.isDailyMode]
+  );
+
+  // ペアマッチの相手側は、1人目のセリフを出す
+  const opponentCharacter = is2v2Mode ? pairEnemy1 : resultOpponentCharacter;
+
   useGameLoop({
     screen, showHelp: ui.showHelp,
     config: {
@@ -273,6 +283,9 @@ const AirHockeyGame: React.FC = () => {
       aiConfig: mode.gameMode === 'story' ? storyAiConfig : freeBattleAiConfig,
       playerMalletColor: is2PMode ? mode.player1Character?.color : undefined,
       cpuMalletColor: is2PMode ? mode.player2Character?.color : undefined,
+      playerReaction: resultPlayerCharacter?.reactions,
+      cpuReaction: opponentCharacter?.reactions,
+      itemPool,
       allyControlType: is2v2Mode ? mode.allyControlType : undefined,
       allyCharacterId: is2v2Mode ? pairAlly.id : undefined,
       enemyCharacter1Id: is2v2Mode ? pairEnemy1.id : undefined,
