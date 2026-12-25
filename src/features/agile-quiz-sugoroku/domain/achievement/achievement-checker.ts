@@ -104,7 +104,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     rarity: 'Platinum',
     check: (ctx) => {
       const collectedIds = new Set([
-        ...ctx.history.map(h => h.teamTypeId),
+        ...ctx.pastTotals.teamTypeIds,
         ctx.result.teamTypeId,
       ]);
       return ALL_TEAM_TYPE_IDS.every(id => collectedIds.has(id));
@@ -167,34 +167,28 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     name: 'リピーター',
     description: '3回プレイ',
     rarity: 'Bronze',
-    check: (ctx) => ctx.history.length + 1 >= PLAY_COUNT_3,
+    check: (ctx) => ctx.pastTotals.playCount + 1 >= PLAY_COUNT_3,
   },
   {
     id: 'play-10',
     name: '常連プレイヤー',
     description: '10回プレイ',
     rarity: 'Silver',
-    check: (ctx) => ctx.history.length + 1 >= PLAY_COUNT_10,
+    check: (ctx) => ctx.pastTotals.playCount + 1 >= PLAY_COUNT_10,
   },
   {
     id: 'total-correct-100',
     name: '百問道場',
     description: '累計100問正解',
     rarity: 'Silver',
-    check: (ctx) => {
-      const pastTotal = ctx.history.reduce((sum, h) => sum + h.totalCorrect, 0);
-      return pastTotal + ctx.result.totalCorrect >= TOTAL_CORRECT_100;
-    },
+    check: (ctx) => ctx.pastTotals.totalCorrect + ctx.result.totalCorrect >= TOTAL_CORRECT_100,
   },
   {
     id: 'total-correct-500',
     name: '知識の泉',
     description: '累計500問正解',
     rarity: 'Gold',
-    check: (ctx) => {
-      const pastTotal = ctx.history.reduce((sum, h) => sum + h.totalCorrect, 0);
-      return pastTotal + ctx.result.totalCorrect >= TOTAL_CORRECT_500;
-    },
+    check: (ctx) => ctx.pastTotals.totalCorrect + ctx.result.totalCorrect >= TOTAL_CORRECT_500,
   },
   {
     id: 'improving',

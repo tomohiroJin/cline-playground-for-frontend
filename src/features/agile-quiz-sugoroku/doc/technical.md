@@ -53,6 +53,7 @@ src/features/agile-quiz-sugoroku/
       game-repository.ts    # ゲーム結果
       history-repository.ts # 履歴
       achievement-repository.ts # 実績
+      lifetime-totals-repository.ts # 通算の成績（累計で数える実績用）
       save-repository.ts    # セーブ
       settings-repository.ts    # 設定（サウンド ON/OFF）
       challenge-repository.ts   # チャレンジモードのハイスコア
@@ -130,6 +131,7 @@ src/features/agile-quiz-sugoroku/
 |------|------|-----------|
 | `aqs_last_result` | 最新ゲーム結果 | `GameResultRepository` |
 | `aqs_history` | プレイ履歴（最大10件。難易度も残す） | `HistoryRepository` |
+| `aqs_lifetime_totals` | 通算の成績（遊び終えた回数・累計正解数・出たチームタイプ）。無ければ `aqs_history` の合計から始める | `LifetimeTotalsRepository` |
 | `aqs_save_state` | セーブ/ロード | `SaveRepository` |
 | `aqs_achievements` | 実績進捗 | `AchievementRepository` |
 | `aqs_challenge_highscore` | チャレンジモードハイスコア | `ChallengeRepository` |
