@@ -103,7 +103,10 @@ function prepareQuestion(
 } {
   const eventId = eventList[index].id;
   const questions = QUESTIONS[eventId] ?? QUESTIONS.planning;
-  const { question, index: qIdx } = pickQuestion(questions, used[eventId]);
+  const { question, index: qIdx } = pickQuestion(questions, {
+    usedIndices: used[eventId],
+    randomFn: Math.random,
+  });
 
   const newUsed = { ...used };
   newUsed[eventId] = new Set([...(used[eventId] ?? []), qIdx]);

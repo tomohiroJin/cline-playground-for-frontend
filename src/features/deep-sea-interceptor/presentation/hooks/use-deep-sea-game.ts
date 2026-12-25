@@ -150,6 +150,7 @@ function fireShot(
   if (now - gameData.lastShotTime >= cooldown) {
     const hasSpread = spreadTime > now;
     const newBullets = createBulletsForWeapon(
+      Math.random,
       gameData.player.x,
       gameData.player.y,
       weaponType,
@@ -170,7 +171,7 @@ function releaseCharge(
 ) {
   if (gameData.charging) {
     if (gameData.chargeLevel >= 0.8) {
-      gameData.bullets.push(...createChargedShot(gameData.player.x, gameData.player.y, weaponType));
+      gameData.bullets.push(...createChargedShot(Math.random, gameData.player.x, gameData.player.y, weaponType));
       audioRef.play('charged');
     }
     gameData.charging = false;
@@ -301,6 +302,7 @@ export function useDeepSeaGame() {
     const loop = () => {
       const now = Date.now();
       const result = updateFrame(
+        Math.random,
         gameData.current,
         uiStateRef.current,
         now,

@@ -26,7 +26,6 @@ export interface Position {
 /** 基本エンティティ */
 export interface BaseEntity extends Position {
   id: number;
-  createdAt: number;
 }
 
 /** プレイヤーの弾 */

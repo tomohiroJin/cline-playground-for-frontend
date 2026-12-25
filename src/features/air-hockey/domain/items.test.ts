@@ -7,7 +7,7 @@ import { entityFactory } from './entities';
 
 /** テスト用のゲーム状態を生成 */
 const createTestGameState = (overrides: Partial<GameState> = {}): GameState => ({
-  ...entityFactory.createGameState(),
+  ...entityFactory.createGameState(Math.random, 0),
   ...overrides,
 });
 
@@ -48,14 +48,14 @@ describe('Air Hockey - アイテムエフェクト', () => {
   describe('itemEffects.speed - スピードアップ', () => {
     it('ターゲットのspeedエフェクトが設定される', () => {
       const game = createTestGameState();
-      const result = itemEffects.speed(game, 'player');
+      const result = itemEffects.speed(game, 'player', 1000);
       expect(result.effects!.player.speed).not.toBeNull();
       expect(result.effects!.player.speed!.duration).toBe(8000);
     });
 
     it('cpu側にもスピードエフェクトが設定できる', () => {
       const game = createTestGameState();
-      const result = itemEffects.speed(game, 'cpu');
+      const result = itemEffects.speed(game, 'cpu', 1000);
       expect(result.effects!.cpu.speed).not.toBeNull();
     });
   });
@@ -122,14 +122,14 @@ describe('Shield エフェクト', () => {
 describe('Magnet エフェクト', () => {
   it('magnet エフェクトがターゲットの magnet を有効にする', () => {
     const game = createTestGameState();
-    const result = itemEffects.magnet(game, 'player');
+    const result = itemEffects.magnet(game, 'player', 1000);
     expect(result.effects!.player.magnet).not.toBeNull();
     expect(result.effects!.player.magnet!.duration).toBe(5000);
   });
 
   it('magnet エフェクトが cpu 側にも適用できる', () => {
     const game = createTestGameState();
-    const result = itemEffects.magnet(game, 'cpu');
+    const result = itemEffects.magnet(game, 'cpu', 1000);
     expect(result.effects!.cpu.magnet).not.toBeNull();
   });
 });
@@ -137,14 +137,14 @@ describe('Magnet エフェクト', () => {
 describe('Big エフェクト', () => {
   it('big エフェクトがターゲットの big を有効にする', () => {
     const game = createTestGameState();
-    const result = itemEffects.big(game, 'player');
+    const result = itemEffects.big(game, 'player', 1000);
     expect(result.effects!.player.big).not.toBeNull();
     expect(result.effects!.player.big!.duration).toBe(8000);
   });
 
   it('big 発動中にマレット半径が 1.5 倍になる', () => {
     const game = createTestGameState();
-    const result = itemEffects.big(game, 'player');
+    const result = itemEffects.big(game, 'player', 1000);
     expect(result.effects!.player.big!.scale).toBe(1.5);
   });
 });
@@ -177,7 +177,7 @@ describe('applyItemEffect に新アイテムが統合されている', () => {
 
 describe('全アイテム', () => {
   it('全アイテムエフェクトがゲーム状態に適用できる', () => {
-    const game = entityFactory.createGameState();
+    const game = entityFactory.createGameState(Math.random, 0);
     const items = ['split', 'speed', 'invisible', 'shield', 'magnet', 'big'] as const;
 
     for (const itemId of items) {
@@ -190,7 +190,7 @@ describe('全アイテム', () => {
 
 describe('分裂の細かい条件', () => {
   it('止まっているパックは速さ3で左右へ分かれる', () => {
-    const game = entityFactory.createGameState();
+    const game = entityFactory.createGameState(Math.random, 0);
     game.pucks = [entityFactory.createPuck(300, 600, 0, 0)];
     const [, left, right] = itemEffects.split(game).pucks!;
     expect(Math.hypot(left.vx, left.vy)).toBeCloseTo(3);
@@ -198,10 +198,17 @@ describe('分裂の細かい条件', () => {
   });
 
   it('元のゲーム状態を変えない', () => {
-    const game = entityFactory.createGameState();
+    const game = entityFactory.createGameState(Math.random, 0);
     const before = JSON.parse(JSON.stringify(game)) as unknown;
     applyItemEffect(game, { id: 'split' }, 'player', 0);
     applyItemEffect(game, { id: 'shield' }, 'cpu', 0);
     expect(JSON.parse(JSON.stringify(game))).toEqual(before);
+  });
+});
+
+describe('効果の始まりの時刻', () => {
+  it.each(['speed', 'magnet', 'big'] as const)('%s は、呼ぶ側が渡した時刻から始まる', (id) => {
+    const { effects } = applyItemEffect(createTestGameState(), { id }, 'player', 12_345);
+    expect(effects?.player[id]?.start).toBe(12_345);
   });
 });

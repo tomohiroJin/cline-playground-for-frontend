@@ -137,10 +137,10 @@ src/features/agile-quiz-sugoroku/
 
 ## 設計原則
 
-- **ドメイン層は純粋関数**: React, localStorage, Tone.js に触れない。乱数は既定で `Math.random` を使い、出題とイベント生成は引数で差し替えられる
+- **ドメイン層は純粋関数**: React, localStorage, Tone.js に触れない。乱数と時刻も自分では取らず、呼ぶ側から受け取る
 - **副作用はインフラ層に隔離**: 保存は Port/Adapter パターンで抽象化、音は `AudioActions` を通す
 - **DI（依存性注入）**: リポジトリは保存先を、`useGame` は `AudioActions` を引数で受け取る
-- **テスタビリティ**: 乱数は `randomFn` パラメータで注入可能
+- **テスタビリティ**: 乱数は `randomFn` パラメータで注入する
 
 ## カバレッジ目標
 

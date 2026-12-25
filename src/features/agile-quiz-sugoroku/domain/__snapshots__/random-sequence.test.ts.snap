@@ -1,0 +1,93 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`乱数の順番と回数 キャラクターのコメントを選ぶ 1`] = `
+{
+  "hints": [
+    "原則に立ち返るにゃ",
+    "原則に立ち返るにゃ",
+    "カバレッジぴょん",
+    "よく読むにゃ！",
+  ],
+  "narratives": [
+    "品質を守るぴょん！",
+    "勢いがあるワン！",
+    "学びがあったにゃ",
+  ],
+  "next": 0.732731400988996,
+  "reactions": [
+    "どれだにゃ？",
+    "応援するワン！",
+    "直感もアリにゃ",
+    "ゆっくりでいいワン",
+    "時間がないにゃ！",
+    "時間切れぴょん！",
+    "正解にゃ！",
+    "正解ぴょん！",
+    "ドンマイにゃ",
+    "惜しかったにゃ",
+    "止まらないにゃ！",
+    "絶好調ぴょん！",
+    "落ち着くにゃ！",
+    "対応するにゃ！",
+  ],
+}
+`;
+
+exports[`乱数の順番と回数 スプリントのイベントを続けて作る 1`] = `
+{
+  "next": 0.24702729168348014,
+  "sprints": [
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,emergency,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,emergency,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,test1,refinement,impl2,test2,review",
+  ],
+}
+`;
+
+exports[`乱数の順番と回数 勉強会の問題を集める 1`] = `
+{
+  "all": [
+    "スクラムイベントのタイムボックスを守る主な理由は？",
+    "スプリントレビューの主な目的は？",
+    "レビューでの質疑応答が重要な理由は？",
+    "スプリント終了時のベロシティ変動の扱いとして適切なのは？",
+    "スクラムにおいてプロダクトの価値を最大化する責任を持つ役割は？",
+  ],
+  "limited": [
+    "スプリント終了時のベロシティ変動の扱いとして適切なのは？",
+    "レトロスペクティブで議論すべきことは？",
+    "スクラムの3本柱に含まれないものは？",
+    "境界値分析で重点的にテストする値は？",
+    "レビューでロードマップ変更を議論する理由は？",
+  ],
+  "next": 0.7440436773467809,
+}
+`;
+
+exports[`乱数の順番と回数 問題を使い切った後まで続けて選ぶ 1`] = `
+{
+  "first": 4,
+  "next": 0.6908763234969229,
+  "picked": [
+    2,
+    4,
+    5,
+    1,
+    0,
+    3,
+    4,
+    4,
+    0,
+    0,
+  ],
+}
+`;

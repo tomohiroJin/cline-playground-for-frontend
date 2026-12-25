@@ -46,17 +46,6 @@ describe('pickQuestion - 問題の選択', () => {
     expect(question).toBeDefined();
   });
 
-  it('後方互換: Set<number> を直接渡せる', () => {
-    // Arrange
-    const used = new Set([0]);
-
-    // Act
-    const { question } = pickQuestion(planningQuestions, used);
-
-    // Assert
-    expect(question).toBeDefined();
-  });
-
   // ── ランダム依存: 乱数固定で特定の問題が選択される ──────
 
   describe('乱数固定による確定的選択', () => {

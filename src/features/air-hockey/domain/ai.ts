@@ -1,6 +1,7 @@
 import { CONSTANTS, GameConstants } from './constants';
-import { GameState, Vector } from './types';
-import { clamp, randomRange, distance } from '../../../shared/utils/math-utils';
+import { GameState, RandomFn, Vector } from './types';
+import { randomBetween } from './random';
+import { clamp, distance } from '../../../shared/utils/math-utils';
 import { AiBehaviorConfig, type AiPlayStyle } from './story-balance';
 import { DEFAULT_PLAY_STYLE } from './character-ai-profiles';
 
@@ -117,6 +118,7 @@ const calculateAggressiveY = (
 const DEFENSE_WANDER = 20;
 
 const applyDefenseStyle = (
+  random: RandomFn,
   playStyle: AiPlayStyle,
   puck: { x: number; y: number } | undefined,
   W: number,
@@ -126,8 +128,8 @@ const applyDefenseStyle = (
   const goalLineY = DEFENSIVE_Y;
   const midFieldY = H / 4;
   // 自然なうろつきオフセット（機械的な固定ポジションを避ける）
-  const wanderX = randomRange(-DEFENSE_WANDER, DEFENSE_WANDER);
-  const wanderY = randomRange(-DEFENSE_WANDER / 2, DEFENSE_WANDER / 2);
+  const wanderX = randomBetween(random, -DEFENSE_WANDER, DEFENSE_WANDER);
+  const wanderY = randomBetween(random, -DEFENSE_WANDER / 2, DEFENSE_WANDER / 2);
 
   switch (playStyle.defenseStyle) {
     case 'wide': {
@@ -150,6 +152,7 @@ export const cpuAi = {
    * AiBehaviorConfig ベースのターゲット計算
    */
   calculateTargetWithBehavior(
+    random: RandomFn,
     game: GameState,
     config: AiBehaviorConfig,
     now: number,
@@ -174,7 +177,7 @@ export const cpuAi = {
 
       // ウォブル（ブレ）
       if (config.wobble > 0) {
-        predictedX += randomRange(-config.wobble, config.wobble);
+        predictedX += randomBetween(random, -config.wobble, config.wobble);
       }
 
       // centerWeight: ターゲットを中央に寄せる
@@ -195,7 +198,7 @@ export const cpuAi = {
     }
 
     // パックが相手陣地 or 遠い時: defenseStyle に基づく守備ポジション（#6: この場合のみ適用）
-    return applyDefenseStyle(playStyle, puck, W, H);
+    return applyDefenseStyle(random, playStyle, puck, W, H);
   },
 
   /**
@@ -203,6 +206,7 @@ export const cpuAi = {
    * scoreDiff: CPU が負けている点差（オプショナル・後方互換）
    */
   updateWithBehavior(
+    random: RandomFn,
     game: GameState,
     config: AiBehaviorConfig,
     now: number,
@@ -217,7 +221,7 @@ export const cpuAi = {
 
     // ターゲット状態の同期ロジック
     if (!cpuTarget || now - cpuTargetTime > 2000) {
-      const target = this.calculateTargetWithBehavior(game, effectiveConfig, now, consts);
+      const target = this.calculateTargetWithBehavior(random, game, effectiveConfig, now, consts);
       if (target !== cpuTarget) {
         cpuTarget = target;
         cpuTargetTime = now;
@@ -226,13 +230,13 @@ export const cpuAi = {
 
     let target = cpuTarget!;
     // インターセプトロジックの再検証
-    const immediateTarget = this.calculateTargetWithBehavior(game, effectiveConfig, now, consts);
+    const immediateTarget = this.calculateTargetWithBehavior(random, game, effectiveConfig, now, consts);
     if (!cpuTarget || (immediateTarget.y !== cpuTarget.y && immediateTarget.x !== cpuTarget.x)) {
       target = immediateTarget;
     }
 
     // スキップ率
-    if (effectiveConfig.skipRate > 0 && Math.random() < effectiveConfig.skipRate) {
+    if (effectiveConfig.skipRate > 0 && random() < effectiveConfig.skipRate) {
       return null;
     }
 
