@@ -14,6 +14,7 @@ import { AI_BEHAVIOR_PRESETS, buildFreeBattleAiConfig, buildAllyAiConfig, type A
 import { entityFactory, moveMalletTo, resolveMalletPuckOverlap, resolveMalletMalletOverlaps } from '../../domain/entities';
 import { getAllMallets, updateExtraMalletAI } from '../../domain/pair-match-logic';
 import { applyItemEffect } from '../../domain/items';
+import { recordDeficit, recordPlayerItem } from '../../domain/match-stats';
 import { CONSTANTS, DEFAULT_PLAYER_MALLET_COLOR, DEFAULT_CPU_MALLET_COLOR, getPlayerZone, type GameConstants } from '../../domain/constants';
 import { ITEMS } from '../../domain/config';
 import { magnitude, randomRange, clamp } from '../../../../shared/utils/math-utils';
@@ -802,7 +803,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
           sound.item();
           game.items.splice(i, 1);
           if (scoredTarget === 'player') {
-            statsRef.current.playerItemsCollected++;
+            recordPlayerItem(statsRef.current, item.id);
           } else {
             statsRef.current.cpuItemsCollected++;
           }
@@ -1013,6 +1014,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
           scoreRef.current.p++;
         } else {
           scoreRef.current.c++;
+          recordDeficit(statsRef.current, scoreRef.current);
         }
         setScores({ ...scoreRef.current });
 

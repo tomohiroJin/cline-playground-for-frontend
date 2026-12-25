@@ -10,8 +10,11 @@
  *   - フリーモードに影響がない
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import AirHockeyGame from './AirHockeyGame';
+import { useGameLoop } from './hooks/use-game-loop';
+import { FIELDS } from '../domain/config';
+import { getUnlockState, saveUnlockState } from '../infrastructure/storage/unlock-storage';
 
 // ── 重い依存のモック ──────────────────────────────────
 
@@ -200,6 +203,34 @@ describe('AirHockeyGame 統合テスト', () => {
       // フリー対戦開始ボタンが存在する
       const startButton = screen.getByText('フリー対戦');
       expect(startButton).toBeInTheDocument();
+    });
+  });
+
+  describe('再戦', () => {
+    beforeEach(() => { jest.useFakeTimers(); });
+    afterEach(() => { jest.useRealTimers(); });
+
+    it('壊せる障害物のあるフィールドは、再戦でも障害物を壊せる', () => {
+      const fortress = FIELDS.find(f => f.id === 'fortress')!;
+      saveUnlockState({ ...getUnlockState(), unlockedFields: FIELDS.map(f => f.id) });
+      const loop = () => jest.mocked(useGameLoop).mock.lastCall![0];
+      const obstacles = () => loop().refs.gameRef.current?.obstacleStates;
+
+      render(<AirHockeyGame />);
+      fireEvent.click(screen.getByText(fortress.name));
+      fireEvent.click(screen.getByText('2P 対戦'));
+      fireEvent.click(screen.getByRole('button', { name: '対戦開始！' }));
+      act(() => { jest.advanceTimersByTime(1000); });
+      expect(obstacles()).toHaveLength(fortress.obstacles.length);
+
+      act(() => {
+        loop().callbacks.setWinner('player');
+        loop().callbacks.setScreen('result');
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'REPLAY' }));
+      act(() => { jest.advanceTimersByTime(1000); });
+
+      expect(obstacles()).toHaveLength(fortress.obstacles.length);
     });
   });
 

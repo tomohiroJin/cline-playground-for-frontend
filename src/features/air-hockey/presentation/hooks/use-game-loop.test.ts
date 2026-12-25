@@ -6,7 +6,7 @@
  */
 import { renderHook } from '@testing-library/react';
 import { useGameLoop, type GameLoopConfig, type GameLoopRefs, type GameLoopCallbacks } from './use-game-loop';
-import type { MatchStats, GamePhase, GameState } from '../../domain/types';
+import type { GamePhase, GameState } from '../../domain/types';
 import type { SoundSystem } from '../../domain/types';
 import { FIELDS, ITEMS } from '../../domain/config';
 import { CONSTANTS } from '../../domain/constants';
@@ -96,7 +96,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
     phaseRef: { current: 'countdown' as GamePhase },
     countdownStartRef: { current: Date.now() },
     shakeRef: { current: null },
-    statsRef: { current: { playerHits: 0, cpuHits: 0, maxPuckSpeed: 0, playerItemsCollected: 0, cpuItemsCollected: 0, playerSaves: 0, cpuSaves: 0, matchDuration: 0 } as MatchStats },
+    statsRef: { current: entityFactory.createMatchStats() },
     matchStartRef: { current: Date.now() },
   });
 
@@ -320,6 +320,18 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.game.pucks[0].vy).toBe(1.5);
       });
 
+      it('失点すると、負けている点差が統計に残る', () => {
+        const m = startMatch({
+          config: { winScore: 7 },
+          prepare: (g, refs) => {
+            g.pucks = [puckAtBottomGoal()];
+            refs.scoreRef.current = { p: 1, c: 2 };
+          },
+        });
+        m.frame(16);
+        expect(m.refs.statsRef.current.maxDeficit).toBe(2);
+      });
+
       it('続けて取るとコンボが増え、相手が取ると1に戻る', () => {
         const m = startMatch({
           config: { winScore: 7 },
@@ -537,6 +549,8 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.game.items).toHaveLength(0);
         expect(m.sound.item).toHaveBeenCalledTimes(1);
         expect(m.refs.statsRef.current[counter]).toBe(1);
+        // 種類を残すのはプレイヤーが取ったときだけ（実績「アイテムコレクター」の材料）
+        expect(m.refs.statsRef.current.playerItemTypes).toEqual(side === 'player' ? ['shield'] : []);
       });
 
       it('アイテムは出現間隔を過ぎると出る', () => {

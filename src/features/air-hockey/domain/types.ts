@@ -129,6 +129,10 @@ export type MatchStats = {
   playerSaves: number;
   cpuSaves: number;
   matchDuration: number;
+  /** プレイヤーが負けていた最大の点差 */
+  maxDeficit: number;
+  /** プレイヤーが取ったアイテムの種類（重複なし） */
+  playerItemTypes: ItemType[];
 };
 
 export type GamePhase = 'countdown' | 'playing' | 'paused' | 'finished';

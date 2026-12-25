@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { useGameMode } from './use-game-mode';
-import { FIELDS } from '../../domain/config';
+import { FIELDS, WIN_SCORE_OPTIONS } from '../../domain/config';
 
 describe('useGameMode', () => {
   describe('初期状態', () => {
@@ -80,14 +80,16 @@ describe('useGameMode', () => {
       expect(result.current.winScore).toBe(1);
     });
 
-    it('setWinScore に 10 を超える値を渡すと 10 にクランプされる', () => {
+    it.each(WIN_SCORE_OPTIONS)('タイトルで選べる勝利スコア %i がそのまま設定される', (score) => {
       const { result } = renderHook(() => useGameMode());
+      act(() => { result.current.setWinScore(score); });
+      expect(result.current.winScore).toBe(score);
+    });
 
-      act(() => {
-        result.current.setWinScore(99);
-      });
-
-      expect(result.current.winScore).toBe(10);
+    it('選べる最大の勝利スコアを超える値は、最大値に丸められる', () => {
+      const { result } = renderHook(() => useGameMode());
+      act(() => { result.current.setWinScore(99); });
+      expect(result.current.winScore).toBe(Math.max(...WIN_SCORE_OPTIONS));
     });
 
     it('setWinScore に小数を渡すと切り捨てられる', () => {

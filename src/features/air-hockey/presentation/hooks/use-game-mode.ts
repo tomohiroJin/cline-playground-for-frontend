@@ -2,12 +2,12 @@ import { useState, useCallback } from 'react';
 import type { Character, Difficulty, FieldConfig, GameMode } from '../../domain/types';
 import type { StageDefinition, StoryProgress } from '../../domain/story';
 import type { DailyChallenge } from '../../domain/daily-challenge';
-import { FIELDS, DEFAULT_WIN_SCORE } from '../../domain/config';
+import { FIELDS, DEFAULT_WIN_SCORE, WIN_SCORE_OPTIONS } from '../../domain/config';
 
 /** 勝利スコアの最小値 */
 const MIN_WIN_SCORE = 1;
-/** 勝利スコアの最大値 */
-const MAX_WIN_SCORE = 10;
+/** 勝利スコアの最大値（タイトルで選べる最大値） */
+const MAX_WIN_SCORE = Math.max(...WIN_SCORE_OPTIONS);
 
 /** ゲームモード管理フックの返り値 */
 export type UseGameModeReturn = {

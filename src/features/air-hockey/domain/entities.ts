@@ -205,5 +205,7 @@ export const entityFactory = {
     playerSaves: 0,
     cpuSaves: 0,
     matchDuration: 0,
+    maxDeficit: 0,
+    playerItemTypes: [],
   }),
 };

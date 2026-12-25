@@ -435,7 +435,7 @@ const AirHockeyGame: React.FC = () => {
         <Transition isActive={true} type="fade">
           <ResultScreen
             winner={winner} scores={scores} onBackToMenu={handlers.handleResultBackToMenu}
-            onReplay={mode.gameMode === 'story' ? () => mode.currentStage && handlers.handleSelectStage(mode.currentStage) : startGame}
+            onReplay={mode.gameMode === 'story' ? () => mode.currentStage && handlers.handleSelectStage(mode.currentStage) : () => startGame()}
             stats={result.matchStats} newAchievements={result.newAchievements}
             suggestedDifficulty={mode.gameMode === 'free' ? result.suggestedDifficulty : undefined}
             onAcceptDifficulty={handlers.handleAcceptDifficulty}
