@@ -1,4 +1,5 @@
 import styled, { keyframes, css, createGlobalStyle } from 'styled-components';
+import { EFFECT } from '../domain/constants';
 
 /** 画面シェイク用グローバルキーフレーム */
 export const ShakeKeyframes = createGlobalStyle`
@@ -351,6 +352,26 @@ export const Blast = styled(Effect)`
   inset: 0;
   background-color: rgba(255, 99, 71, 0.5);
   animation: ${ping} 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+`;
+
+const fadeOut = keyframes`
+  from { opacity: 0.8; }
+  to { opacity: 0; }
+`;
+
+export const DropTrail = styled(Effect)<{ $color: string }>`
+  width: 4px;
+  margin-left: -2px;
+  transform-origin: 2px 0;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, transparent, ${props => props.$color});
+  animation: ${fadeOut} ${EFFECT.dropTrail.duration}ms ease-out forwards;
+`;
+
+export const DropFlash = styled(Effect)`
+  border-radius: 0.125rem;
+  background-color: white;
+  animation: ${fadeOut} ${EFFECT.dropTrail.duration}ms ease-out forwards;
 `;
 
 export const SkillGaugeContainer = styled.div`

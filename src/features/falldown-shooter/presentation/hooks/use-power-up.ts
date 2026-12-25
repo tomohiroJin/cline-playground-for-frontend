@@ -6,6 +6,7 @@ import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG, EFFECT } from '../../domain/constants';
 import { gameAudio } from '../../infrastructure/audio';
 import { gameLogic } from '../../domain/game-logic';
+import { scoringDomain } from '../../domain/scoring';
 import { uid } from '../../domain/utils';
 import { useSafeTimeout } from './use-safe-timeout';
 
@@ -17,6 +18,7 @@ export interface UsePowerUpParams {
   soundEnabled: boolean;
   /** 難易度のスコア倍率 */
   scoreMultiplier: number;
+  addCharge?: (points: number) => void;
   onBomb?: () => void;
 }
 
@@ -34,6 +36,7 @@ export const usePowerUp = ({
   gameState,
   soundEnabled,
   scoreMultiplier,
+  addCharge,
   onBomb,
 }: UsePowerUpParams): UsePowerUpReturn => {
   const [powers, setPowers] = useState<Powers>(DEFAULT_POWERS);
@@ -70,8 +73,9 @@ export const usePowerUp = ({
           gameState.updateState({
             blocks: result.blocks,
             grid: result.grid,
-            score: st.score + Math.round(result.score * scoreMultiplier),
+            ...scoringDomain.addCells(st, result.score, scoreMultiplier),
           });
+          if (addCharge) addCharge(result.score * scoreMultiplier);
         }, 0);
       } else {
         if (soundEnabled) gameAudio.power();
@@ -84,7 +88,7 @@ export const usePowerUp = ({
         );
       }
     },
-    [soundEnabled, gameState, scoreMultiplier, handlePowerExpire, onBomb, setSafeTimeout, clearSafeTimeout]
+    [soundEnabled, gameState, scoreMultiplier, addCharge, handlePowerExpire, onBomb, setSafeTimeout, clearSafeTimeout]
   );
 
   return {
