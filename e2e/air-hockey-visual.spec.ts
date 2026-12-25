@@ -42,6 +42,17 @@ async function assertNoHorizontalOverflow(page: Page): Promise<void> {
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 1); // 1px 許容
 }
 
+/**
+ * 画面の高さを中身に合わせて伸ばす（タイトルは内側の要素がスクロールするため、fullPage では下が写らない）
+ */
+async function expandToContent(page: Page): Promise<void> {
+  const contentHeight = await page.evaluate(() =>
+    Math.max(...Array.from(document.querySelectorAll('*'), e => e.scrollHeight))
+  );
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width, height: Math.max(height, contentHeight) });
+}
+
 for (const vp of VIEWPORTS) {
   test.describe(`@${vp.name}`, () => {
     test.use({
@@ -50,9 +61,14 @@ for (const vp of VIEWPORTS) {
     });
 
     test('TitleScreen 全体が視認可能 + 横スクロールなし', async ({ page }) => {
-      await page.goto('/air-hockey');
+      // `?e2e=1` で注意書きと初回の遊び方を出さない（手前に出ると、タイトルが写らず崩れに気づけない）
+      await page.goto('/air-hockey?e2e=1');
       await stabilize(page);
-      await expect(page.getByRole('heading', { name: /Air Hockey/i })).toBeVisible();
+      await expect(page.getByTestId('btn-free-battle')).toBeVisible();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expandToContent(page);
+      // 下端のボタンまで画面に入っていることを確かめてから撮る
+      await expect(page.getByRole('button', { name: 'Daily Challenge' })).toBeInViewport({ ratio: 1 });
       await assertNoHorizontalOverflow(page);
       await expect(page).toHaveScreenshot(`title-${vp.name}.png`, {
         maxDiffPixelRatio: 0.01,
