@@ -33,8 +33,8 @@ const Screen = styled.div`
   align-items: center;
   gap: 12px;
   min-height: 100vh;
-  /* 上の余白は、サイト共通の「戻る」ボタンと題名が重ならないための分 */
-  padding: 64px 16px 24px;
+  /* いちばん上の行（今夜の日付と「暦」）は、サイト共通の「戻る」ボタンの横に置く */
+  padding: 12px 16px 24px;
   box-sizing: border-box;
   background: ${COLORS.shikkoku};
   color: ${COLORS.kinari};
@@ -72,18 +72,32 @@ const TonightBar = styled.div`
   justify-content: space-between;
   gap: 8px;
   width: min(92vw, 420px);
+  min-height: 44px;
+  box-sizing: border-box;
   text-align: left;
+  /* 文書の順は題名が先。見た目では、題名の上（「戻る」ボタンの横）に置く */
+  order: -1;
+
+  /* 幅の狭い画面では、左上の「戻る」ボタン（幅 40px）と重ならないよう、そのぶん右へ寄せる */
+  @media (max-width: 560px) {
+    padding-left: 44px;
+  }
 `;
 
 const TonightLabel = styled.p`
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 `;
 
 const GrandMark = styled.strong`
+  margin-left: 0.5em;
   color: ${COLORS.shu};
   font-family: ${MINCHO};
+`;
+
+const TonightScore = styled.span`
+  margin-left: 0.5em;
 `;
 
 const BarButtons = styled.div`
@@ -162,24 +176,14 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
       <Title>{manifest.title}</Title>
       <TonightBar>
         <TonightLabel data-testid="tonight" data-date={tonight.dateKey} data-scale={scale} data-mode={isTonight ? 'tonight' : 'practice'}>
-          {describeDate(tonight.date)}　{tonight.kanshi}の日
+          {describeDate(tonight.date)} {tonight.kanshi}の日
           <br />
-          {isTonight ? (
-            <>
-              今夜の盤面
-              {tonight.isYagyoDay && (
-                <>
-                  　<GrandMark>百鬼夜行日 ― 大行列</GrandMark>
-                </>
-              )}
-              {tonightScore !== undefined && (
-                <>
-                  　記録 <span data-testid="tonight-score">{tonightScore}</span> 点
-                </>
-              )}
-            </>
-          ) : (
-            '稽古の盤面（今夜の盤面ではない）'
+          {isTonight ? '今夜の盤面' : '稽古の盤面'}
+          {isTonight && tonight.isYagyoDay && <GrandMark>百鬼夜行日 ― 大行列</GrandMark>}
+          {isTonight && tonightScore !== undefined && (
+            <TonightScore>
+              記録 <span data-testid="tonight-score">{tonightScore}</span> 点
+            </TonightScore>
           )}
         </TonightLabel>
         <BarButtons>
