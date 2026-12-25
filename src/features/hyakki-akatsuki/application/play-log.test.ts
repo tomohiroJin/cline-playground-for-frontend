@@ -37,12 +37,13 @@ const playLog = (id: string, turns: ReadonlyArray<TurnLog> = [turn({})]): PlayLo
 
 describe('play-log（判定用のプレイログ）', () => {
   describe('recordTurn', () => {
-    it('手を打つ前の選択肢の数と、打った手と、その手で見覚えた妖怪を記録する', () => {
+    it('どの刻の何手目か、手を打つ前の選択肢の数、打った手、その手で見覚えた妖怪を記録する', () => {
       const before = createInitialState(foxBoard);
       const result = resolveTurn(foxBoard, before, { kind: 'move', direction: 'up' });
       const after: GameState = result.ok ? result.value : before;
 
       expect(recordTurn(foxBoard, before, { kind: 'move', direction: 'up' }, after)).toEqual({
+        hour: 'boar',
         step: 1,
         action: 'up',
         safeMoves: 5,
@@ -73,7 +74,7 @@ describe('play-log（判定用のプレイログ）', () => {
       const before = createInitialState(foxBoard);
       const turn = recordTurn(foxBoard, before, { kind: 'wait' }, { ...before, step: 1 });
 
-      expect(Object.keys(turn).sort()).toEqual(['action', 'memorizeMoves', 'safeMoves', 'sighted', 'step']);
+      expect(Object.keys(turn).sort()).toEqual(['action', 'hour', 'memorizeMoves', 'safeMoves', 'sighted', 'step']);
     });
   });
 

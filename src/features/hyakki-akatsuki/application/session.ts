@@ -1,5 +1,6 @@
 /**
- * 1回のプレイ。ゲームの状態と、判定用の手番の記録をいっしょに進める。
+ * 1回のプレイ（四刻の通し）。ゲームの状態と、判定用の手番の記録をいっしょに進める。
+ * 刻を生き延びたら、得点・見覚えた種・御札を持ち越して、次の刻の盤面へ移る。
  */
 import type { HourBoard } from '../domain/hour-board';
 import { createInitialState, resolveTurn } from '../domain/turn';
@@ -11,19 +12,39 @@ export type Session = {
   readonly playId: string;
   /** 遊んでいる盤面の番号（シード） */
   readonly seed: number;
+  /** いまの刻（0 から）と、刻の数 */
+  readonly hourIndex: number;
+  readonly hourCount: number;
+  /** いまの刻の状態（得点・見覚えた種・御札は、前の刻から持ち越したもの） */
   readonly game: GameState;
   readonly turns: ReadonlyArray<TurnLog>;
 };
 
-export const startSession = (board: HourBoard, playId: string, seed: number): Session => ({
+/**
+ * 夜の通しで見た状況。
+ * hour-cleared: 刻を生き延びて、次の刻へ進める。survived: 最後の刻を生き延びた（夜明け）。
+ */
+export type NightStatus = 'playing' | 'hour-cleared' | 'survived' | 'caught';
+
+export const startSession = (boards: ReadonlyArray<HourBoard>, playId: string, seed: number): Session => ({
   playId,
   seed,
-  game: createInitialState(board),
+  hourIndex: 0,
+  hourCount: boards.length,
+  game: createInitialState(boards[0]),
   turns: [],
 });
 
+export const nightStatusOf = (session: Session): NightStatus =>
+  session.game.status !== 'survived'
+    ? session.game.status
+    : session.hourIndex + 1 < session.hourCount
+      ? 'hour-cleared'
+      : 'survived';
+
 /** 解決できない手（入れないマス、終了後）は、何も変えずに元の session を返す */
-export const advanceSession = (board: HourBoard, session: Session, action: PlayerAction): Session => {
+export const advanceSession = (boards: ReadonlyArray<HourBoard>, session: Session, action: PlayerAction): Session => {
+  const board = boards[session.hourIndex];
   const result = resolveTurn(board, session.game, action);
   return result.ok
     ? {
@@ -34,10 +55,22 @@ export const advanceSession = (board: HourBoard, session: Session, action: Playe
     : session;
 };
 
-export const toPlayLog = (session: Session): PlayLog => ({
-  id: session.playId,
-  seed: session.seed,
-  status: session.game.status,
-  score: session.game.score,
-  turns: session.turns,
-});
+/** 刻を生き延びたあと、次の刻へ移る。移れないとき（遊んでいる途中、見つかったあと、夜明けのあと）は元の session を返す */
+export const enterNextHour = (boards: ReadonlyArray<HourBoard>, session: Session): Session => {
+  if (nightStatusOf(session) !== 'hour-cleared') return session;
+  const hourIndex = session.hourIndex + 1;
+  const { score, memorized, charms } = session.game;
+  return { ...session, hourIndex, game: createInitialState(boards[hourIndex], charms, { score, memorized }) };
+};
+
+export const toPlayLog = (session: Session): PlayLog => {
+  const status = nightStatusOf(session);
+  return {
+    id: session.playId,
+    seed: session.seed,
+    // 刻の変わり目は、まだ遊んでいる途中として残す
+    status: status === 'hour-cleared' ? 'playing' : status,
+    score: session.game.score,
+    turns: session.turns,
+  };
+};

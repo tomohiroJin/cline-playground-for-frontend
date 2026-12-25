@@ -6,11 +6,14 @@
 import type { HourBoard } from '../domain/hour-board';
 import { countChoices } from '../domain/choices';
 import type { Direction } from '../domain/position';
+import type { HourId } from '../domain/rules';
 import type { GameState, GameStatus, PlayerAction } from '../domain/turn';
 import type { YokaiId } from '../domain/yokai';
 
 export type TurnLog = {
-  /** 何手目か（1から） */
+  /** どの刻の手番か。四刻になる前の記録には無い */
+  readonly hour?: HourId;
+  /** その刻の何手目か（1から） */
   readonly step: number;
   readonly action: Direction | 'wait';
   /** この手を打つ前に選べた、見つからない手の数（見覚えできる手を含む） */
@@ -52,6 +55,7 @@ export type PlayLogSummary = {
 export const MAX_PLAY_LOGS = 30;
 
 export const recordTurn = (board: HourBoard, before: GameState, action: PlayerAction, after: GameState): TurnLog => ({
+  hour: board.hour,
   step: after.step,
   action: action.kind === 'move' ? action.direction : 'wait',
   ...countChoices(board, before),

@@ -49,15 +49,24 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
       expect(oniPosition()).toBe('6,3');
     });
 
-    it('同じ番号なら、同じ入力列で同じ結果になる（御札を使わない最善の手順で 410 点、77%）', () => {
+    it('同じ番号なら、同じ入力列で同じ結果になる（亥の刻を 410 点で生き延び、子の刻へ進める）', () => {
       openWith('?seed=20261225');
+      expect(screen.getByTestId('hour')).toHaveTextContent('亥の刻 ― 美福門の前（1/4）');
 
       playSequence('↓↓→↑・・→→↑↑・↑');
 
-      expect(screen.getByRole('status')).toHaveTextContent('12手、生き延びた。');
+      expect(screen.getByRole('status')).toHaveTextContent('亥の刻、12手を生き延びた。');
       expect(screen.getByTestId('score')).toHaveTextContent('410');
-      expect(screen.getByTestId('best-score')).toHaveTextContent('今夜の最善点 530 点');
-      expect(screen.getByTestId('best-score')).toHaveTextContent('77%');
+      // 夜はまだ続くので、今夜の最善点は出さない
+      expect(screen.queryByTestId('best-score')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      expect(screen.getByTestId('hour')).toHaveTextContent('子の刻 ― 東洞院（2/4）');
+      expect(screen.getByRole('status')).toHaveTextContent('残り 14 手');
+      expect(screen.getByTestId('score')).toHaveTextContent('410');
+      // 子の刻の辻には、鬼火（四角い枠）がいる
+      expect(document.querySelector('[data-yokai="hi"]')).toHaveAttribute('data-kind', 'tsuji');
     });
 
     it.each(['?seed=abc', '?seed=-1', '?seed=1.5', '?seed=', '?seed=4294967296'])(

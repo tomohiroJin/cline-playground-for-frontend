@@ -8,7 +8,7 @@ import { isWalkable } from './hour-board';
 import type { HourBoard, ProcessionMember } from './hour-board';
 import { BOARD_SIZE, ORTHOGONAL_OFFSETS, addPosition, isInsideBoard, subtractPosition, toPositionKey } from './position';
 import type { Position } from './position';
-import { HI_BLINK_PERIOD } from './rules';
+import { HI_VISIBLE_PERIOD } from './rules';
 import { dangerOffsetsOf, yokaiIndexOf } from './yokai';
 import type { YokaiId } from './yokai';
 
@@ -52,7 +52,7 @@ const tsujiPositionAt = (board: HourBoard, step: number): Position | undefined =
   if (tsuji === undefined || tsuji.kind === 'okami') return undefined;
   if (tsuji.kind === 'ten') return unlessSunlit(board, step, tsuji.position);
   // 鬼火は偶数手だけ現れる。消えているあいだも周回路を進む
-  return step % HI_BLINK_PERIOD === 0
+  return step % HI_VISIBLE_PERIOD === 0
     ? unlessSunlit(board, step, tsuji.loop[(tsuji.offset + step) % tsuji.loop.length])
     : undefined;
 };

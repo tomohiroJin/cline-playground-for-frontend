@@ -75,7 +75,7 @@ export const PROCESSION_GAP = {
 export const PINE_COUNT = 4;
 
 /** 鬼火が現れる手の周期（偶数手だけ現れる） */
-export const HI_BLINK_PERIOD = 2;
+export const HI_VISIBLE_PERIOD = 2;
 
 /** 送り狼は、プレイヤーの何手前の位置をたどるか */
 export const OKAMI_LAG = 2;
