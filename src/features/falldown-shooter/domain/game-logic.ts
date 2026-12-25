@@ -30,12 +30,12 @@ export const gameLogic = {
       const moved = bulletDomain.move(bullet);
       if (!bulletDomain.isValid(moved, width, height)) return;
 
-      const map = collisionDomain.buildMap(result.blocks, result.grid);
       const positions = [`${bullet.x},${bullet.y}`, `${moved.x},${moved.y}`];
       let hit = false;
 
       for (const pos of positions) {
-        const target = map.get(pos);
+        // 1マス目に当たるとブロックが分解されて ID が変わるので、マスごとに作り直す
+        const target = collisionDomain.buildMap(result.blocks, result.grid).get(pos);
         if (!target) continue;
 
         hit = true;

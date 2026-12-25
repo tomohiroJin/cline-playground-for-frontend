@@ -1,14 +1,13 @@
 // ゲームフロー管理フック
 
 import { useState, useCallback, useEffect } from 'react';
-import type { Difficulty, GameStatus, Powers } from '../../domain/types';
+import type { Difficulty, GameStatus } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../../domain/constants';
 import { gameAudio } from '../../infrastructure/audio';
 import { getHighScore } from '../../../../shared/storage/score-storage';
 
 const { width: W } = CONFIG.grid;
-const DEFAULT_POWERS: Powers = { triple: false, pierce: false, slow: false, downshot: false };
 
 export interface UseGameFlowParams {
   difficulty: Difficulty;
@@ -16,7 +15,7 @@ export interface UseGameFlowParams {
   status: GameStatus;
   setStatus: (status: GameStatus) => void;
   setPlayerX: (x: number | ((prev: number) => number)) => void;
-  setPowers: (p: Powers | ((prev: Powers) => Powers)) => void;
+  resetPowers: () => void;
   setExplosions: (e: React.SetStateAction<{ id: string; x: number; y: number }[]>) => void;
   setLaserX: (x: number | null) => void;
   setShowBlast: (v: boolean) => void;
@@ -45,7 +44,7 @@ export const useGameFlow = ({
   status,
   setStatus,
   setPlayerX,
-  setPowers,
+  resetPowers,
   setExplosions,
   setLaserX,
   setShowBlast,
@@ -72,7 +71,7 @@ export const useGameFlow = ({
       prevScoreRef.current = score;
       setPlayerX(Math.floor(W / 2));
       setCanFire(true);
-      setPowers(DEFAULT_POWERS);
+      resetPowers();
       setExplosions([]);
       setLaserX(null);
       setShowBlast(false);
@@ -80,18 +79,18 @@ export const useGameFlow = ({
       setStatus('playing');
       setShowDemo(false);
     },
-    [gameState, setPlayerX, setPowers, setExplosions, setLaserX, setShowBlast, setShowDemo, setCanFire, setStatus, spawnTimeRef, prevScoreRef]
+    [gameState, setPlayerX, resetPowers, setExplosions, setLaserX, setShowBlast, setShowDemo, setCanFire, setStatus, spawnTimeRef, prevScoreRef]
   );
 
   const goToTitle = useCallback(() => {
     gameState.resetState(1, 0);
     prevScoreRef.current = 0;
     setPlayerX(Math.floor(W / 2));
-    setPowers(DEFAULT_POWERS);
+    resetPowers();
     setExplosions([]);
     setSkillCharge(0);
     setStatus('idle');
-  }, [gameState, setPlayerX, setPowers, setExplosions, setSkillCharge, setStatus, prevScoreRef]);
+  }, [gameState, setPlayerX, resetPowers, setExplosions, setSkillCharge, setStatus, prevScoreRef]);
 
   const resetGame = useCallback(() => {
     setSkillCharge(0);

@@ -7,7 +7,7 @@ describe('gameLogic', () => {
   const makeBlock = createBlock;
 
   describe('calculatePlayerY', () => {
-    test('空グリッドではdangerLineを返すこと', () => {
+    test('空グリッドでは最下段を返すこと', () => {
       const grid = gridDomain.create(12, 18);
       expect(gameLogic.calculatePlayerY(grid)).toBe(17);
     });
