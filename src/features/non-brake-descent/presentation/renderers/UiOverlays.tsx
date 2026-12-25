@@ -412,6 +412,7 @@ export const TouchButton: React.FC<{
   <button
     onTouchStart={onTouchStart}
     onTouchEnd={onTouchEnd}
+    onTouchCancel={onTouchEnd}
     onMouseDown={onTouchStart}
     onMouseUp={onTouchEnd}
     onMouseLeave={onTouchEnd}
