@@ -1,8 +1,7 @@
 // CRT スキャンライン演出（spec §6.8.6 / S2 対応）
 //
 // 全画面 fixed の半透明ストライプで CRT を再現。
-// reduced-motion 環境では自動 OFF。
-// OPTIONS で ON/OFF できるよう enabled prop で制御。
+// 動かない模様なので、reduced-motion でも OPTIONS で選んだとおりに出す。
 
 import React from 'react';
 import styled from 'styled-components';
@@ -19,10 +18,6 @@ const ScanlineLayer = styled.div`
     rgba(0, 0, 0, 0.18) 3px,
     rgba(0, 0, 0, 0.0) 4px
   );
-
-  @media (prefers-reduced-motion: reduce) {
-    display: none;
-  }
 `;
 
 export interface CrtOverlayProps {

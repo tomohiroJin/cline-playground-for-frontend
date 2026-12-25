@@ -77,7 +77,7 @@ const STAGES: readonly Stage[] = [
     intro: '雪の白が視界を覆う。夜明けの色は、ここではまだ見えない。',
     branch: {
       a: { label: '凍結ロング', courseIndex: 5 },  // Snow
-      b: { label: '雪原ショート', courseIndex: 3 },  // Beach を雪原に流用
+      b: { label: '海岸ショート', courseIndex: 3 },  // Beach（雪の無い短い道）
     },
     difficulty: 'hard',
     initialTimeSec: 120,  // 60 × 2 周
@@ -105,13 +105,7 @@ const STAGES: readonly Stage[] = [
     numberLabel: 'STAGE 7',
     intro: '空の端がわずかに白んだ。決着は、夜が明けるまでに。',
     // Stage 7 は専用コース「キャニオン」（index 6）。
-    // S1 対応: difficultyModifiers で修飾子を宣言。orchestrator 統合は別フェーズ。
     courseIndex: 6,  // Canyon（専用）
-    difficultyModifiers: {
-      wallDensityMul: 1.4,
-      decorationDensityMul: 1.2,
-      cpuSpeedMul: 1.1,
-    },
     difficulty: 'extreme',
     initialTimeSec: 150,  // 50 × 3 周
     checkpointBonusSec: 7,
@@ -126,13 +120,7 @@ const STAGES: readonly Stage[] = [
     intro: '夜明けまで、あとひと走りだ。',
     branch: {
       a: { label: '標準ルート', courseIndex: 7 },  // Highway（専用）
-      b: { label: 'ショートカット & 障害物多', courseIndex: 6 },  // Canyon を流用
-    },
-    // Stage 8 は専用コース「ハイウェイ」（index 7）ベースの最高難度バリアント
-    difficultyModifiers: {
-      wallDensityMul: 1.5,
-      decorationDensityMul: 1.3,
-      cpuSpeedMul: 1.15,
+      b: { label: '峡谷ルート', courseIndex: 6 },  // Canyon を流用
     },
     difficulty: 'extreme',
     // 原設計（1 周時 init=46 / gold=50）から gold > init。ランクは累計 elapsedSec 判定で

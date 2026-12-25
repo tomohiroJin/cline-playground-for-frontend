@@ -2,6 +2,10 @@
 
 import {
   createInitialProgress,
+  chooseBranch,
+  getBestRecord,
+  getRecords,
+  isStageUnlocked,
   unlockNextStage,
   updateBestRecord,
   isCampaignCompleted,
@@ -73,6 +77,66 @@ describe('updateBestRecord', () => {
     const p = createInitialProgress();
     const updated = updateBestRecord(p, 3, { bestTimeSec: 70, rank: 'BRONZE', chosenBranch: 'b' });
     expect(updated.records[3].chosenBranch).toBe('b');
+  });
+});
+
+describe('ルートごとの記録', () => {
+  it('a と b のベストを別々に残し、全体のベストは速い方になる', () => {
+    let p = updateBestRecord(createInitialProgress(), 3, { bestTimeSec: 90, rank: 'SILVER', chosenBranch: 'a' });
+    p = updateBestRecord(p, 3, { bestTimeSec: 70, rank: 'GOLD', chosenBranch: 'b' });
+    p = updateBestRecord(p, 3, { bestTimeSec: 80, rank: 'GOLD', chosenBranch: 'a' });
+
+    expect(getBestRecord(p.records[3], 'a')).toEqual({ bestTimeSec: 80, rank: 'GOLD' });
+    expect(getBestRecord(p.records[3], 'b')).toEqual({ bestTimeSec: 70, rank: 'GOLD' });
+    expect(getBestRecord(p.records[3])).toEqual({ bestTimeSec: 70, rank: 'GOLD' });
+  });
+
+  it('全体のベストより遅くても、選んだルートとそのルートのベストは残る', () => {
+    let p = updateBestRecord(createInitialProgress(), 3, { bestTimeSec: 50, rank: 'GOLD', chosenBranch: 'a' });
+    p = updateBestRecord(p, 3, { bestTimeSec: 100, rank: 'SILVER', chosenBranch: 'b' });
+
+    expect(p.records[3]).toMatchObject({ bestTimeSec: 50, rank: 'GOLD', chosenBranch: 'b' });
+    expect(getBestRecord(p.records[3], 'b')?.bestTimeSec).toBe(100);
+  });
+
+  it('走っていないルートの記録は無い', () => {
+    const p = updateBestRecord(createInitialProgress(), 3, { bestTimeSec: 50, rank: 'GOLD', chosenBranch: 'a' });
+    expect(getBestRecord(p.records[3], 'b')).toBeUndefined();
+    expect(getBestRecord(createInitialProgress().records[3])).toBeUndefined();
+  });
+
+  it('クリアする前でも、選んだルートを残せる', () => {
+    const p = chooseBranch(createInitialProgress(), 5, 'b');
+    expect(p.records[5]).toEqual({ rank: 'NONE', chosenBranch: 'b' });
+  });
+});
+
+describe('HARD の記録', () => {
+  const completeNormal = () => updateBestRecord(
+    unlockNextStage(createInitialProgress(), 7), 8, { bestTimeSec: 50, rank: 'GOLD' });
+
+  it('NORMAL の記録とは別に残る', () => {
+    const p = updateBestRecord(completeNormal(), 8, { bestTimeSec: 40, rank: 'SILVER' }, 'HARD');
+    expect(getRecords(p, 'NORMAL')[8].bestTimeSec).toBe(50);
+    expect(getRecords(p, 'HARD')[8].bestTimeSec).toBe(40);
+  });
+
+  it('全ステージをクリアするまでは1つも選べず、クリアすると全ステージを選べる', () => {
+    const before = unlockNextStage(createInitialProgress(), 7);
+    expect(isStageUnlocked(before, 1, 'HARD')).toBe(false);
+    expect(isStageUnlocked(before, 8, 'NORMAL')).toBe(true);
+    expect(isStageUnlocked(completeNormal(), 1, 'HARD')).toBe(true);
+    expect(isStageUnlocked(completeNormal(), 8, 'HARD')).toBe(true);
+  });
+
+  it('HARD の全クリアは、8ステージすべてに記録があること', () => {
+    let p = completeNormal();
+    for (const id of [8, 7, 6, 5, 4, 3, 2] as const) {
+      p = updateBestRecord(p, id, { bestTimeSec: 50, rank: 'GOLD' }, 'HARD');
+    }
+    expect(isCampaignCompleted(p, 'HARD')).toBe(false);
+    p = updateBestRecord(p, 1, { bestTimeSec: 50, rank: 'GOLD' }, 'HARD');
+    expect(isCampaignCompleted(p, 'HARD')).toBe(true);
   });
 });
 

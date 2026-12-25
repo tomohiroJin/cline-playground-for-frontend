@@ -74,6 +74,8 @@ export interface StageHudProps {
   /** ラップ数（lapsToClear が 1 を超えるステージのみ） */
   readonly currentLap?: number;
   readonly maxLaps?: number;
+  /** HARD で走っている時だけ、難易度を出す */
+  readonly isHard?: boolean;
 }
 
 const renderLives = (current: number, max: number): string => {
@@ -91,6 +93,7 @@ export const StageHud: React.FC<StageHudProps> = ({
   maxLives,
   currentLap,
   maxLaps,
+  isHard = false,
 }) => {
   const isTimeWarning = timeRemainingSec <= TIME_WARNING_THRESHOLD_SEC && timeRemainingSec > 0;
   const isLivesWarning = livesRemaining === 1;
@@ -103,7 +106,7 @@ export const StageHud: React.FC<StageHudProps> = ({
       </TimeDisplay>
       <StatusGroup>
         <div>SPEED {Math.round(speed)}</div>
-        <div>STAGE {stageNumber}/{totalStages}</div>
+        <div>STAGE {stageNumber}/{totalStages}{isHard && ' HARD'}</div>
       </StatusGroup>
       <Lives $warning={isLivesWarning} aria-label="残機">
         LIVES {renderLives(livesRemaining, maxLives)}
