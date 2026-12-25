@@ -6,7 +6,7 @@ import { GameMap, Position } from '../../../types/world';
 import { GAME_BALANCE } from '../../../config/game-balance';
 import { detectPlayer, shouldStopChase } from '../ai-geometry';
 import { manhattanDistance as getManhattanDistance } from '../../../services/geometry-service';
-import { moveEnemyTowards, moveEnemyAway } from '../enemy-movement';
+import { moveEnemyTowards, moveEnemyHome, moveEnemyAway } from '../enemy-movement';
 
 /** RANGED敵が維持したい距離 */
 const RANGED_PREFERRED_DISTANCE = GAME_BALANCE.enemyAi.rangedPreferredDistance;
@@ -77,7 +77,7 @@ export const updateRangedEnemy = (
     if (enemy.x === enemy.homePosition.x && enemy.y === enemy.homePosition.y) {
       return { ...enemy, state: EnemyState.IDLE };
     }
-    return moveEnemyTowards(enemy, enemy.homePosition, map);
+    return moveEnemyHome(enemy, map);
   }
 
   return { ...enemy, state: EnemyState.IDLE };

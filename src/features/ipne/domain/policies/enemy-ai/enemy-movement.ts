@@ -7,6 +7,7 @@
 import { Enemy, EnemyState } from '../../types/enemy';
 import { GameMap, Position } from '../../types/world';
 import { canMove } from '../../services/collision-service';
+import { findPath } from '../../services/pathfinder-service';
 import { calculateStep } from './ai-geometry';
 import { manhattanDistance as getManhattanDistance } from '../../services/geometry-service';
 import { defaultRandom } from './ai-random';
@@ -99,6 +100,16 @@ const stepRandom = (enemy: Enemy, map: GameMap): Position => {
 export const moveEnemyTowards = (enemy: Enemy, target: Position, map: GameMap): Enemy => {
   const next = stepTowards(enemy, target, map);
   return { ...enemy, x: next.x, y: next.y };
+};
+
+/**
+ * 初期位置へ1歩戻る
+ *
+ * 向きだけで近づくと、間に壁があるところで止まり続けるため、最短経路をたどる。
+ */
+export const moveEnemyHome = (enemy: Enemy, map: GameMap): Enemy => {
+  const next = findPath(map, { x: enemy.x, y: enemy.y }, enemy.homePosition)[1];
+  return next ? { ...enemy, x: next.x, y: next.y } : moveEnemyTowards(enemy, enemy.homePosition, map);
 };
 
 export const moveEnemyAway = (enemy: Enemy, player: Position, map: GameMap): Enemy => {
