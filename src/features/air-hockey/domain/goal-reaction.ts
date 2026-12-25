@@ -1,7 +1,7 @@
 /**
  * ゴールのときに両者が言うセリフを選ぶ
  */
-import type { CharacterReaction, GoalReactions } from './types';
+import type { CharacterReaction, GoalReactions, RandomFn } from './types';
 
 export type GoalReactionParams = {
   player: CharacterReaction;
@@ -12,14 +12,17 @@ export type GoalReactionParams = {
   isMatchOver: boolean;
 };
 
-const pick = (texts: readonly string[]): string => texts[Math.floor(Math.random() * texts.length)];
+const pick = (random: RandomFn, texts: readonly string[]): string => texts[Math.floor(random() * texts.length)];
 
 /** 得点・失点のセリフを選ぶ。決着のゴールでは勝敗のセリフにする */
-export const pickGoalReactions = ({ player, cpu, scoredBy, isMatchOver }: GoalReactionParams): GoalReactions => {
+export const pickGoalReactions = (
+  random: RandomFn,
+  { player, cpu, scoredBy, isMatchOver }: GoalReactionParams
+): GoalReactions => {
   const [happy, sad] = isMatchOver
     ? (['onWin', 'onLose'] as const)
     : (['onScore', 'onConcede'] as const);
   return scoredBy === 'player'
-    ? { player: pick(player[happy]), cpu: pick(cpu[sad]) }
-    : { player: pick(player[sad]), cpu: pick(cpu[happy]) };
+    ? { player: pick(random, player[happy]), cpu: pick(random, cpu[sad]) }
+    : { player: pick(random, player[sad]), cpu: pick(random, cpu[happy]) };
 };

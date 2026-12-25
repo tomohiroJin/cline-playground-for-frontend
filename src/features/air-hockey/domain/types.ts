@@ -75,6 +75,9 @@ export type Particle = {
   size: number;
 };
 
+/** 0以上1未満の乱数を返す関数（domain は呼ぶ側から受け取る） */
+export type RandomFn = () => number;
+
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export type Obstacle = Vector & { r: number };

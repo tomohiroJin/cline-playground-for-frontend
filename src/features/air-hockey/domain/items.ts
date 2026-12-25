@@ -28,12 +28,12 @@ export const itemEffects = {
     ];
     return { pucks: newPucks };
   },
-  speed: (game: GameState, target: EffectTarget): ItemEffectResult => {
+  speed: (game: GameState, target: EffectTarget, now: number): ItemEffectResult => {
     const newEffects: GameEffects = {
       ...game.effects,
       [target]: {
         ...getEffectState(game.effects, target),
-        speed: { start: Date.now(), duration: 8000 },
+        speed: { start: now, duration: 8000 },
       },
     };
     return { effects: newEffects };
@@ -58,22 +58,22 @@ export const itemEffects = {
     };
     return { effects: newEffects };
   },
-  magnet: (game: GameState, target: EffectTarget): ItemEffectResult => {
+  magnet: (game: GameState, target: EffectTarget, now: number): ItemEffectResult => {
     const newEffects: GameEffects = {
       ...game.effects,
       [target]: {
         ...getEffectState(game.effects, target),
-        magnet: { start: Date.now(), duration: 5000 },
+        magnet: { start: now, duration: 5000 },
       },
     };
     return { effects: newEffects };
   },
-  big: (game: GameState, target: EffectTarget): ItemEffectResult => {
+  big: (game: GameState, target: EffectTarget, now: number): ItemEffectResult => {
     const newEffects: GameEffects = {
       ...game.effects,
       [target]: {
         ...getEffectState(game.effects, target),
-        big: { start: Date.now(), duration: 8000, scale: 1.5 },
+        big: { start: now, duration: 8000, scale: 1.5 },
       },
     };
     return { effects: newEffects };
@@ -100,9 +100,10 @@ export const applyItemEffect = (
     if (item.id === 'split') {
       effectResult = (effect as (g: GameState) => ItemEffectResult)(game);
     } else {
-      effectResult = (effect as (g: GameState, t: EffectTarget) => ItemEffectResult)(
+      effectResult = (effect as (g: GameState, t: EffectTarget, now: number) => ItemEffectResult)(
         game,
-        target
+        target,
+        now
       );
     }
     return { ...result, ...effectResult };

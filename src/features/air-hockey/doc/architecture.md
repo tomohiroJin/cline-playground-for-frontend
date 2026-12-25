@@ -64,7 +64,7 @@ src/features/air-hockey/
 
 ### 層の決まり
 
-- `domain/` は他の層を参照しない。
+- `domain/` は他の層を参照しない。乱数（`RandomFn`）と時刻は、呼ぶ側から受け取る。
 - `infrastructure/` は `domain/` の型と初期値だけを参照する。
 - `presentation/` のフックが `domain/` の計算と `infrastructure/` の読み書きを組み合わせる。`application/` 層は無い。
 
