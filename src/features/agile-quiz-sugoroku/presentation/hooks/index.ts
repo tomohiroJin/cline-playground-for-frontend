@@ -14,3 +14,6 @@ export type { UseStudyReturn } from './use-study';
 export { useChallenge } from './use-challenge';
 export { useQuizFeedback } from './use-quiz-feedback';
 export { useQuizKeys } from './use-quiz-keys';
+export { useSprintFlow } from './use-sprint-flow';
+export { useChallengeFlow } from './use-challenge-flow';
+export { useStudyFlow } from './use-study-flow';
