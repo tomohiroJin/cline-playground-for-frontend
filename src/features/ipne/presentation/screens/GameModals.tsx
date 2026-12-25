@@ -12,6 +12,7 @@ import {
   ClassName,
   ClassDescription,
   ClassStats,
+  ClassBestText,
   ClassSelectButton,
   LevelUpOverlay,
   LevelUpTitle,
@@ -37,6 +38,8 @@ import {
   ClassImage,
 } from '../IpnePage.styles';
 import { Player, PlayerClass, PlayerClassValue, StatTypeValue } from '../../domain/types/player';
+import { ClassBest } from '../../domain/types/game-state';
+import { formatTimeShort } from '../../application/services/timer-service';
 import { KEY_RULES } from '../../domain/config/guide';
 import { CLASS_CONFIGS } from '../../domain/value-objects/player-class';
 import { LEVEL_UP_CHOICES, canChooseStat } from '../../domain/services/progression-service';
@@ -61,12 +64,30 @@ export interface EffectEvent {
   itemType?: string;
 }
 
+/** 職業カードに出す、これまでの記録 */
+const ClassBestRecord: React.FC<{ best: ClassBest }> = ({ best: { fastest, deepest } }) => {
+  if (!fastest && !deepest) return <ClassBestText>記録なし</ClassBestText>;
+  return (
+    <ClassBestText>
+      {deepest && <span>最深到達: {deepest.cleared ? '全ステージ突破' : `STAGE ${deepest.stage}`}</span>}
+      {fastest && (
+        <span>
+          {fastest.stagesCleared === undefined ? '旧版（1ステージ）の最速' : '最速'}: {formatTimeShort(fastest.time)}
+          （{fastest.rating.toUpperCase()}）
+        </span>
+      )}
+    </ClassBestText>
+  );
+};
+
 /**
  * 職業選択画面コンポーネント（MVP3）
  */
 export const ClassSelectScreen: React.FC<{
   onSelect: (playerClass: PlayerClassValue) => void;
-}> = ({ onSelect }) => {
+  /** 職業ごとのこれまでの記録 */
+  bests: Record<PlayerClassValue, ClassBest>;
+}> = ({ onSelect, bests }) => {
   const [selectedClass, setSelectedClass] = useState<PlayerClassValue | null>(null);
 
   const handleConfirm = () => {
@@ -94,6 +115,7 @@ export const ClassSelectScreen: React.FC<{
               <span>HP: 20 / 攻撃力: 2</span>
               <span>攻撃速度: 速 / 回復+1</span>
             </ClassStats>
+            <ClassBestRecord best={bests[PlayerClass.WARRIOR]} />
           </ClassCard>
           <ClassCard
             $classType="thief"
@@ -109,6 +131,7 @@ export const ClassSelectScreen: React.FC<{
               <span>HP: 12 / 攻撃力: 1</span>
               <span>移動速度: 速 / 罠視認: ○</span>
             </ClassStats>
+            <ClassBestRecord best={bests[PlayerClass.THIEF]} />
           </ClassCard>
         </ClassCardsContainer>
         <ClassSelectButton $disabled={!selectedClass} onClick={handleConfirm}>

@@ -2,31 +2,48 @@
 
 exports[`自動操作で通しで遊んだ結果の記録 戦士で遊ぶ 1`] = `
 {
-  "digest": "f64ce083697e5fab",
+  "digest": "121a8930169a1c7b",
   "effects": {
-    "boss_kill": 2,
+    "boss_kill": 1,
     "enemy_attack": 14,
-    "enemy_death": 20,
-    "level_up": 9,
+    "enemy_death": 19,
+    "level_up": 8,
     "trap_damage": 1,
   },
-  "last": {},
-  "next": 0.10471820388920605,
+  "last": {
+    "result": {
+      "cleared": false,
+      "killCount": 19,
+      "level": 9,
+      "maxCombo": 10,
+      "rewards": [
+        "最大HP強化",
+      ],
+      "stage": 2,
+      "time": 55080,
+      "titles": [],
+    },
+  },
+  "next": 0.7567788215819746,
   "saved": [
     [
       "ipne_tutorial_completed",
       "true",
     ],
+    [
+      "ipne_deepest_records",
+      "{"warrior":{"stage":2,"level":9,"killCount":19,"cleared":false,"date":"2026-12-25T00:00:56.560Z"}}",
+    ],
   ],
-  "soundOrder": "dc3b722bf581",
+  "soundOrder": "4381c91de0ac",
   "sounds": {
     "playAttackMissSound": 22,
-    "playAttackSwingSound": 52,
-    "playBossKillSound": 2,
+    "playAttackSwingSound": 50,
+    "playBossKillSound": 1,
     "playDodgeSound": 11,
     "playDoorOpenSound": 1,
     "playDyingSound": 1,
-    "playEnemyDamageSound": 30,
+    "playEnemyDamageSound": 28,
     "playEnemyKillSoundWithPitch:1": 1,
     "playEnemyKillSoundWithPitch:10": 1,
     "playEnemyKillSoundWithPitch:2": 4,
@@ -38,20 +55,20 @@ exports[`自動操作で通しで遊んだ結果の記録 戦士で遊ぶ 1`] = 
     "playEnemyKillSoundWithPitch:8": 1,
     "playEnemyKillSoundWithPitch:9": 1,
     "playKeyPickupSound": 3,
-    "playLevelUpSound": 9,
-    "playMoveStepSound": 369,
-    "playPlayerDamageSound": 16,
+    "playLevelUpSound": 8,
+    "playMoveStepSound": 367,
+    "playPlayerDamageSound": 15,
     "playTrapTriggeredSound": 1,
     "playWallBumpSound": 1,
   },
   "steps": 484,
-  "visited": "title → classSelect → prologue → game → levelUp → game → levelUp → game → levelUp → game → levelUp → game → levelUp → game → stageClear → stageStory → stageReward → game → levelUp → game → levelUp → game → levelUp → game → levelUp → game → gameOver",
+  "visited": "title → classSelect → prologue → game → levelUp → game → levelUp → game → levelUp → game → levelUp → game → levelUp → game → stageClear → stageStory → stageReward → game → levelUp → game → levelUp → game → levelUp → game → gameOver",
 }
 `;
 
 exports[`自動操作で通しで遊んだ結果の記録 最後のステージをクリアする 1`] = `
 {
-  "digest": "1474c54fccbfb6af",
+  "digest": "2af20049ffde8ddd",
   "effects": {
     "enemy_attack": 6,
     "enemy_death": 10,
@@ -63,12 +80,28 @@ exports[`自動操作で通しで遊んだ結果の記録 最後のステージ�
     "clearTime": 17280,
     "isNewBest": true,
     "rating": "s",
+    "result": {
+      "cleared": true,
+      "killCount": 10,
+      "level": 7,
+      "maxCombo": 7,
+      "rewards": [],
+      "stage": 1,
+      "time": 17280,
+      "titles": [
+        "影の潜行者（ボスを1体も倒さず突破）",
+      ],
+    },
   },
   "next": 0.6842331585939974,
   "saved": [
     [
       "ipne_tutorial_completed",
       "true",
+    ],
+    [
+      "ipne_deepest_records",
+      "{"warrior":{"stage":1,"level":7,"killCount":10,"cleared":true,"date":"2026-12-25T00:00:18.240Z"}}",
     ],
     [
       "ipne_best_records",
@@ -104,7 +137,7 @@ exports[`自動操作で通しで遊んだ結果の記録 最後のステージ�
 
 exports[`自動操作で通しで遊んだ結果の記録 盗賊で遊ぶ 1`] = `
 {
-  "digest": "8086ce5a680f3851",
+  "digest": "ce895c1ee6be63b8",
   "effects": {
     "enemy_attack": 13,
     "enemy_death": 13,
@@ -113,21 +146,36 @@ exports[`自動操作で通しで遊んだ結果の記録 盗賊で遊ぶ 1`] = 
     "trap_damage": 1,
     "trap_teleport": 1,
   },
-  "last": {},
+  "last": {
+    "result": {
+      "cleared": false,
+      "killCount": 13,
+      "level": 8,
+      "maxCombo": 7,
+      "rewards": [],
+      "stage": 1,
+      "time": 30000,
+      "titles": [],
+    },
+  },
   "next": 0.9818850252777338,
   "saved": [
     [
       "ipne_tutorial_completed",
       "true",
     ],
+    [
+      "ipne_deepest_records",
+      "{"thief":{"stage":1,"level":8,"killCount":13,"cleared":false,"date":"2026-12-25T00:00:31.000Z"}}",
+    ],
   ],
-  "soundOrder": "6efdebc4b2b2",
+  "soundOrder": "e5f9b4534133",
   "sounds": {
     "playAttackMissSound": 9,
-    "playAttackSwingSound": 31,
+    "playAttackSwingSound": 28,
     "playDodgeSound": 19,
     "playDyingSound": 1,
-    "playEnemyDamageSound": 22,
+    "playEnemyDamageSound": 19,
     "playEnemyKillSoundWithPitch:1": 1,
     "playEnemyKillSoundWithPitch:2": 3,
     "playEnemyKillSoundWithPitch:3": 3,
@@ -139,7 +187,7 @@ exports[`自動操作で通しで遊んだ結果の記録 盗賊で遊ぶ 1`] = 
     "playHealSound": 1,
     "playKeyPickupSound": 1,
     "playLevelUpSound": 7,
-    "playMoveStepSound": 175,
+    "playMoveStepSound": 172,
     "playPlayerDamageSound": 15,
     "playTeleportSound": 1,
     "playTrapTriggeredSound": 1,
@@ -152,7 +200,7 @@ exports[`自動操作で通しで遊んだ結果の記録 盗賊で遊ぶ 1`] = 
 
 exports[`自動操作で通しで遊んだ結果の記録 鍵を持たずにゴールへ行く 1`] = `
 {
-  "digest": "ac23ca1aa46ac47a",
+  "digest": "4fec2ee613bcdfba",
   "effects": {
     "enemy_attack": 8,
     "enemy_death": 4,
@@ -165,6 +213,10 @@ exports[`自動操作で通しで遊んだ結果の記録 鍵を持たずにゴ�
     [
       "ipne_tutorial_completed",
       "true",
+    ],
+    [
+      "ipne_deepest_records",
+      "{"thief":{"stage":1,"level":1,"killCount":0,"cleared":false,"date":"2026-12-25T00:00:00.240Z"}}",
     ],
   ],
   "soundOrder": "2963b72e09fa",

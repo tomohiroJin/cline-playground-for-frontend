@@ -33,6 +33,8 @@ export class PlayerBuilder {
     playerClass: PlayerClass.WARRIOR,
     level: 1,
     killCount: 0,
+    bossKills: 0,
+    damageTaken: 0,
     stats: { ...DEFAULT_STATS },
     slowedUntil: 0,
     hasKey: false,

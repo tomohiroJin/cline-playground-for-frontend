@@ -17,6 +17,8 @@ import {
   NewBestBadge,
   VideoPlayButton,
 } from '../IpnePage.styles';
+import { RunSummary } from './RunSummary';
+import { RunResult } from '../../domain/services/run-result';
 import { RatingValue } from '../../domain/types/game-state';
 import { getRatingColor } from '../../domain/services/ending-service';
 import { getEndingImage, getEndingVideo } from '../services/ending-asset-provider';
@@ -41,6 +43,12 @@ const TIMELINE = [
 const FadeElement = styled.div<{ $visible: boolean }>`
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
   transition: opacity 0.5s ease-in;
+`;
+
+const SummaryElement = styled(FadeElement)`
+  display: flex;
+  justify-content: center;
+  width: 100%;
 `;
 
 const EpilogueParagraph = styled.p<{ $visible: boolean }>`
@@ -85,7 +93,8 @@ export const FinalClearScreen: React.FC<{
   clearTime: number;
   rating: RatingValue;
   isNewBest: boolean;
-}> = ({ onRetry, onBackToTitle, clearTime, rating, isNewBest }) => {
+  result: RunResult;
+}> = ({ onRetry, onBackToTitle, clearTime, rating, isNewBest, result }) => {
   const epilogue = getEndingEpilogue(rating);
   const ratingColor = getRatingColor(rating);
   const endingImage = getEndingImage(rating);
@@ -121,6 +130,9 @@ export const FinalClearScreen: React.FC<{
         <FadeElement $visible={isVisible(3)}>
           <ResultTime>{formatTimeShort(clearTime)}</ResultTime>
         </FadeElement>
+        <SummaryElement $visible={isVisible(3)}>
+          <RunSummary result={result} />
+        </SummaryElement>
         <FadeElement $visible={isVisible(4)}>
           <ResultEpilogueTitle>{epilogue.title}</ResultEpilogueTitle>
         </FadeElement>

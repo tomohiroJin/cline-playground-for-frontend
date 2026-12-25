@@ -4,8 +4,10 @@
  * ゲームクリア記録の保存・読み込み・ベスト記録管理を担当
  */
 
-import { GameRecord, BestRecords, RatingValue } from '../../domain/types/game-state';
-import { PlayerClassValue } from '../../domain/types/player';
+import { GameRecord, BestRecords, ClassBest, DeepestRecord, Rating, RatingValue } from '../../domain/types/game-state';
+import { PlayerClass, PlayerClassValue } from '../../domain/types/player';
+import { isDeeper } from '../../domain/services/run-result';
+import { TOTAL_STAGES, isStageNumber } from '../../domain/config/stage-config';
 import {
   StorageProvider,
   createBrowserStorageProvider,
@@ -17,6 +19,7 @@ import { DateClockProvider } from '../clock/clock-provider';
 /** ローカルストレージのキー */
 export const STORAGE_KEYS = {
   BEST_RECORDS: 'ipne_best_records',
+  DEEPEST_RECORDS: 'ipne_deepest_records',
   TUTORIAL_COMPLETED: 'ipne_tutorial_completed',
 } as const;
 
@@ -100,21 +103,76 @@ export function createRecord(
   };
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+const isGameRecord = (value: unknown): value is GameRecord =>
+  isObject(value) && isCount(value.time) && Object.values<unknown>(Rating).includes(value.rating);
+
+const isDeepestRecord = (value: unknown): value is DeepestRecord =>
+  isObject(value) && isStageNumber(value.stage) && isCount(value.level) && isCount(value.killCount) &&
+  typeof value.cleared === 'boolean';
+
+/** 職業別の記録を読む。壊れた項目は無いものとして扱う */
+function loadByClass<T>(key: string, isValid: (value: unknown) => value is T): Partial<Record<PlayerClassValue, T>> {
+  try {
+    const stored: unknown = JSON.parse(getRecordStorageProvider().getItem(key) ?? '{}');
+    const records: Partial<Record<PlayerClassValue, T>> = {};
+    if (!isObject(stored)) return records;
+    for (const playerClass of Object.values(PlayerClass)) {
+      const record = stored[playerClass];
+      if (isValid(record)) records[playerClass] = record;
+    }
+    return records;
+  } catch {
+    console.warn('記録の読み込みに失敗しました');
+    return {};
+  }
+}
+
 /**
  * ベスト記録をローカルストレージから読み込む
  * @returns ベスト記録（存在しない場合は空オブジェクト）
  */
 export function loadBestRecords(): BestRecords {
-  const storage = getRecordStorageProvider();
+  return loadByClass(STORAGE_KEYS.BEST_RECORDS, isGameRecord);
+}
+
+/**
+ * これまでより深く進んでいれば、最深到達の記録を保存する（途中で倒れた挑戦も含む）
+ */
+export function saveDeepestRecord(playerClass: PlayerClassValue, progress: Omit<DeepestRecord, 'date'>): void {
+  const records = loadByClass(STORAGE_KEYS.DEEPEST_RECORDS, isDeepestRecord);
+  const record: DeepestRecord = { ...progress, date: new Date(recordClockProvider.now()).toISOString() };
+  if (!isDeeper(record, records[playerClass])) return;
   try {
-    const stored = storage.getItem(STORAGE_KEYS.BEST_RECORDS);
-    if (stored) {
-      return JSON.parse(stored) as BestRecords;
-    }
+    getRecordStorageProvider().setItem(
+      STORAGE_KEYS.DEEPEST_RECORDS,
+      JSON.stringify({ ...records, [playerClass]: record })
+    );
   } catch {
-    console.warn('ベスト記録の読み込みに失敗しました');
+    console.warn('最深到達の保存に失敗しました');
   }
-  return {};
+}
+
+/**
+ * 職業ごとの最速タイムと最深到達を読む
+ */
+export function loadClassBests(): Record<PlayerClassValue, ClassBest> {
+  const fastest = loadBestRecords();
+  const deepest = loadByClass(STORAGE_KEYS.DEEPEST_RECORDS, isDeepestRecord);
+  const bestOf = (playerClass: PlayerClassValue): ClassBest => {
+    const record = fastest[playerClass];
+    // 最深到達を保存する前に全ステージを突破していた人は、クリアの記録から補う
+    const clearedAll = (record?.stagesCleared ?? 0) >= TOTAL_STAGES;
+    return {
+      fastest: record,
+      deepest: clearedAll ? { stage: TOTAL_STAGES, cleared: true } : deepest[playerClass],
+    };
+  };
+  return { [PlayerClass.WARRIOR]: bestOf(PlayerClass.WARRIOR), [PlayerClass.THIEF]: bestOf(PlayerClass.THIEF) };
 }
 
 /**
@@ -141,6 +199,10 @@ export function isBestRecord(record: GameRecord, currentBest: GameRecord | undef
   if (!currentBest) {
     return true;
   }
+  // 1ステージだけだった旧版の記録とはタイムを比べられないので、多く突破した方を優先する
+  const stages = record.stagesCleared ?? 1;
+  const bestStages = currentBest.stagesCleared ?? 1;
+  if (stages !== bestStages) return stages > bestStages;
   // タイムが短い方がベスト
   return record.time < currentBest.time;
 }
@@ -158,9 +220,12 @@ export function updateBestRecord(
   const currentBest = records[record.playerClass];
 
   if (isBestRecord(record, currentBest)) {
+    // 旧版の記録は消さずに添えておく
+    const isReplacingLegacy = record.stagesCleared !== undefined && currentBest?.stagesCleared === undefined;
+    const legacy = isReplacingLegacy ? currentBest : currentBest?.legacy;
     const newRecords = {
       ...records,
-      [record.playerClass]: record,
+      [record.playerClass]: legacy ? { ...record, legacy } : record,
     };
     saveBestRecords(newRecords);
     return { records: newRecords, isNewBest: true };

@@ -68,6 +68,13 @@
 
 ボス撃破後、次ステージへ進む前に特別な報酬を1つ選択できる（最大HP+5、攻撃力+1、各種能力強化）。
 
+### 挑戦の結果と記録
+
+- ゲームオーバーと最終クリアの画面に、到達ステージ・経過時間・撃破数・レベル・最大コンボ・選んだ報酬を出す
+- 最終クリアでは、進み方に応じた称号も付く（無傷の踏破／影の潜行者＝ボスを1体も倒さず突破／核の破壊者＝全ステージのボスを撃破）
+- 職業選択の画面に、職業ごとの最速タイムと最深到達を出す。最深到達は、ステージに入った時点・倒れた時点・全ステージ突破の時点で更新する
+- 保存先は、最速タイムが `ipne_best_records`、最深到達が `ipne_deepest_records`。1ステージだけだった旧版の記録もそのまま読め、5ステージのクリアで置き換わるときは `legacy` に残す
+
 ## 操作方法
 
 - **WASD / 矢印キー**: 移動
@@ -112,6 +119,7 @@ src/features/ipne/
       map-service.ts                #   マップの作成
       progression-service.ts        #   レベルアップ・能力値成長・ステージ報酬
       goal-service.ts               #   ゴール判定
+      run-result.ts                 #   挑戦の結果・称号・最深到達の比較
       ending-service.ts             #   クリアタイムの評価・ゲームオーバーの文
       combo-service.ts              #   コンボカウンター
       gimmick-placement/            #   罠と特殊壁の配置（候補の検出・採点・決定）
@@ -157,7 +165,7 @@ src/features/ipne/
     clock/pausable-clock.ts         #   一時停止できるゲーム内の時計
     random/random-provider.ts       #   RandomProvider の実装
     id/sequential-id-generator.ts   #   IdGenerator の実装
-    storage/                        #   localStorage の抽象と、クリア記録の保存
+    storage/                        #   localStorage の抽象と、クリア記録・最深到達の保存
     debug/debug-service.ts          #   デバッグ表示
   presentation/                     # プレゼンテーション層（React UI）
     IpnePage.tsx                    #   ページ（manifest から読み込まれる入口）
@@ -181,6 +189,7 @@ src/features/ipne/
       Tutorial.tsx / PauseMenu.tsx  #   初回のチュートリアル・一時停止
       StageClear.tsx / StageStory.tsx / StageReward.tsx  # ステージの合間
       FinalClear.tsx / Clear.tsx    #   最終クリア・ゲームオーバー
+      RunSummary.tsx                #   挑戦の結果の一覧（上の2画面で共用）
       use-game-render.ts            #   Canvas 描画の呼び出し
       render/                       #   Canvas 描画（地形・敵・プレイヤー・重ね表示）
     sprites/                        #   ドット絵と描画

@@ -65,6 +65,10 @@ export interface Player {
   playerClass: PlayerClassValue;
   level: number;
   killCount: number;
+  /** 倒した各ステージのボスの数 */
+  bossKills: number;
+  /** この挑戦で受けたダメージの合計 */
+  damageTaken: number;
   stats: PlayerStats;
   slowedUntil: number;
   // MVP6追加

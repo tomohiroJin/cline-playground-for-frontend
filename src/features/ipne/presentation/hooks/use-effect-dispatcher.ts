@@ -43,6 +43,8 @@ export interface EffectDispatcherSetters {
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>;
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>;
+  /** 倒れた時点で、経過時間を止めて記録を残す */
+  onPlayerDeath: () => void;
 }
 
 /**
@@ -53,7 +55,7 @@ export function useEffectDispatcher(
   setters: EffectDispatcherSetters,
 ) {
   const { mapRef, playerRef, effectQueueRef, floatingTextManagerRef, clock } = refs;
-  const { setCombatState, setMapState, setIsGameOver, setScreen } = setters;
+  const { setCombatState, setMapState, setIsGameOver, setScreen, onPlayerDeath } = setters;
 
   // 遅延ディスパッチ（GAME_OVER 演出など）の setTimeout を管理し、アンマウント時に解放する
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -71,11 +73,11 @@ export function useEffectDispatcher(
         );
       } else if (effect.kind === 'display') {
         dispatchDisplayEffect(
-          effect, mapRef, setMapState, setIsGameOver, setScreen, timersRef,
+          effect, mapRef, setMapState, setIsGameOver, setScreen, onPlayerDeath, timersRef,
         );
       }
     }
-  }, [mapRef, playerRef, setCombatState, setIsGameOver, setMapState, setScreen, effectQueueRef, floatingTextManagerRef, clock]);
+  }, [mapRef, playerRef, setCombatState, setIsGameOver, setMapState, setScreen, onPlayerDeath, effectQueueRef, floatingTextManagerRef, clock]);
 
   return { dispatchTickEffects };
 }
@@ -212,6 +214,7 @@ function dispatchDisplayEffect(
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>,
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>,
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>,
+  onPlayerDeath: () => void,
   timersRef: React.MutableRefObject<ReturnType<typeof setTimeout>[]>,
 ) {
   switch (effect.type) {
@@ -223,6 +226,7 @@ function dispatchDisplayEffect(
     case TickDisplayEffect.GAME_OVER: {
       // 死亡アニメーション状態に遷移（1.5秒後にゲームオーバー画面へ）。
       // タイマーは ref に登録し、アンマウント時に解放して未マウントへの setState を防ぐ。
+      onPlayerDeath();
       setScreen(ScreenState.DYING);
       const timer = setTimeout(() => {
         setIsGameOver(true);
