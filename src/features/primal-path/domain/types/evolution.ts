@@ -38,9 +38,11 @@ export interface Evolution {
 export type SynergyEffect =
   | { type: 'stat_bonus'; stat: 'atk' | 'hp' | 'def' | 'cr'; value: number }
   | { type: 'damage_multiplier'; target: 'burn' | 'all'; multiplier: number }
+  /** 毎ターン再生する割合（最大HP比）。文明ツリーの再生に足す */
+  | { type: 'regen'; rate: number }
   | { type: 'heal_bonus'; ratio: number }
-  | { type: 'ally_bonus'; stat: 'atk' | 'hp'; value: number }
-  | { type: 'special'; id: 'awakening_boost' | 'awakening_power' | 'env_immune' }
+  | { type: 'ally_bonus'; stat: 'atk' | 'hp' | 'regen'; value: number }
+  | { type: 'special'; id: 'awakening_boost' | 'awakening_power' | 'env_immune' | 'ignite' }
   | { type: 'compound'; effects: readonly SynergyEffect[] };
 
 /** シナジーボーナス定義 */

@@ -2,6 +2,12 @@ import React, { useState } from 'react';
 import type { SfxType, CivType } from '../../domain/types/common';
 import type { GameAction } from '../hooks/actions';
 import { EVOS, SYNERGY_BONUSES, SYNERGY_TAG_INFO } from '../../domain/constants/evolution';
+import { TOTEMS } from '../../domain/constants/totem';
+import { KEYSTONES, DRAFT_KEYSTONE_RATE } from '../../domain/constants/keystone';
+import { CHALLENGES } from '../../domain/constants/achievement';
+import { SPEED_OPTS } from '../../domain/constants/battle';
+import { LOOP_SCALE_FACTOR } from '../../domain/constants/scaling';
+import type { PowerCurve } from '../../domain/types/totem';
 import { Screen, SubTitle, Divider, GameButton, GamePanel, TabBtn } from '../styles';
 
 /** 文明タイプの表示情報 */
@@ -51,7 +57,7 @@ const RulesTab: React.FC = () => (
     <p>バトル中に画面下部のボタンで発動。クールダウンあり。</p>
     <br />
     <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>⏩ 戦闘速度</p>
-    <p>速度ボタン（×1/×2/×4/×8）で自動戦闘のスピードを変更。</p>
+    <p>速度ボタン（{SPEED_OPTS.map(([label]) => label).join('/')}）で自動戦闘のスピードを変更。</p>
     <p>⏸ボタンで一時停止。速度設定はセッション中のラン間で保持されます。</p>
     <br />
     <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🧬 シナジーシステム</p>
@@ -66,9 +72,13 @@ const RulesTab: React.FC = () => (
     <p>バイオームごとに出現しやすいイベントがあります。</p>
     <br />
     <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🏆 実績・チャレンジ</p>
-    <p>タイトル画面から<span style={{ color: '#f0c040' }}>実績</span>（15個）と<span style={{ color: '#f0c040' }}>チャレンジ</span>（3種）を確認できます。</p>
+    <p>タイトル画面から<span style={{ color: '#f0c040' }}>実績</span>（15個）と<span style={{ color: '#f0c040' }}>チャレンジ</span>（{CHALLENGES.length}種）を確認できます。</p>
     <p>実績: 初クリア、全難易度制覇、シナジーマスターなどの達成目標。</p>
-    <p>チャレンジ: HP半減、進化制限、タイムアタックなどの特殊ルール。</p>
+    <p>チャレンジ: HP半減、進化制限、タイムアタック、エンドレスの特殊ルール。</p>
+    <p>エンドレス: 3バイオームを踏破するたびに、続けるか、骨を持ち帰って終えるかを選びます。続けるほど敵が強くなります。</p>
+    <br />
+    <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🔁 周回</p>
+    <p>神話世界をクリアすると次の周回が開きます。1周ごとに敵のHPとATKが+{LOOP_SCALE_FACTOR * 100}%。周回はステージ選択で切り替えられます。</p>
     <br />
     <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>⚔ 戦闘のコツ</p>
     <p>降伏すると骨が半減。復活ツリーで死亡時に復活可能。</p>
@@ -155,13 +165,59 @@ const SynergyTab: React.FC = () => (
   </div>
 );
 
-/** タブ定義 */
-const TABS = ['基本ルール', '進化図鑑', 'シナジー'] as const;
+/** カーブの表示ラベル（いつ強いか） */
+const CURVE_LABEL: Readonly<Record<PowerCurve, string>> = {
+  front: '⚡即効', scaling: '🌱晩成', combo: '🔗コンボ', wild: '🃏ワイルド',
+};
+
+/** トーテムとキーストーンに共通の1件分の表示 */
+const RuleCard: React.FC<{ title: string; curve: PowerCurve; desc: string; note?: string }> = ({ title, curve, desc, note }) => (
+  <GamePanel style={{ padding: '6px 8px', fontSize: 11 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <span style={{ color: '#f0c040', fontSize: 12 }}>{title}</span>
+      <span style={{ color: '#988070' }}>{CURVE_LABEL[curve]}</span>
+    </div>
+    <div style={{ color: '#a09878' }}>{desc}</div>
+    {note && <div style={{ color: '#988070' }}>{note}</div>}
+  </GamePanel>
+);
+
+/** 祖と要石タブ（始祖トーテムとキーストーン） */
+const TotemTab: React.FC = () => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <GamePanel style={{ fontSize: 12, lineHeight: 1.7, padding: '8px 12px' }}>
+      <p style={{ color: '#f0c040' }}>🗿 始祖トーテム</p>
+      <p>ラン開始時に1つ選ぶ、戦い方の軸です。効果はランの最後まで続きます。</p>
+    </GamePanel>
+    {TOTEMS.map(t => (
+      <RuleCard key={t.id} title={`${t.ic} ${t.nm}`} curve={t.curve} desc={t.desc}
+        note={t.unlock > 0 ? `クリア${t.unlock}回で解放` : undefined} />
+    ))}
+    <GamePanel style={{ fontSize: 12, lineHeight: 1.7, padding: '8px 12px' }}>
+      <p style={{ color: '#f0c040' }}>💠 キーストーン</p>
+      <p>戦いのルールを変える力です。1つ目と2つ目のバイオームを踏破したとき、3つの中から1つ選びます。</p>
+      <p>進化の候補にも{Math.round(DRAFT_KEYSTONE_RATE * 100)}%の確率で混ざります。その場合は進化の代わりに取ります。</p>
+      <p>踏破時の候補には、トーテムとカーブやタグが合うものほど出やすくなります（最大3倍）。</p>
+    </GamePanel>
+    {KEYSTONES.map(k => (
+      <RuleCard key={k.id} title={`${k.ic} ${k.nm}`} curve={k.curve} desc={k.desc} />
+    ))}
+  </div>
+);
+
+/** タブ定義（表示順） */
+const TABS: readonly { label: string; Content: React.FC }[] = [
+  { label: '基本ルール', Content: RulesTab },
+  { label: '進化図鑑', Content: EvoDexTab },
+  { label: 'シナジー', Content: SynergyTab },
+  { label: '祖と要石', Content: TotemTab },
+];
 
 export const HowToPlayScreen: React.FC<Props> = ({ dispatch, playSfx }) => {
-  const [activeTab, setActiveTab] = useState<0 | 1 | 2>(0);
+  const [activeTab, setActiveTab] = useState(0);
+  const { Content } = TABS[activeTab];
 
-  const handleTabChange = (tab: 0 | 1 | 2) => {
+  const handleTabChange = (tab: number) => {
     playSfx('click');
     setActiveTab(tab);
   };
@@ -174,17 +230,15 @@ export const HowToPlayScreen: React.FC<Props> = ({ dispatch, playSfx }) => {
 
       {/* タブ切替 */}
       <div style={{ display: 'flex', gap: 4, justifyContent: 'center', margin: '4px 0 6px' }}>
-        {TABS.map((label, i) => (
-          <TabBtn key={label} $active={activeTab === i} onClick={() => handleTabChange(i as 0 | 1 | 2)}>
+        {TABS.map(({ label }, i) => (
+          <TabBtn key={label} $active={activeTab === i} onClick={() => handleTabChange(i)}>
             {label}
           </TabBtn>
         ))}
       </div>
 
       {/* タブコンテンツ */}
-      {activeTab === 0 && <RulesTab />}
-      {activeTab === 1 && <EvoDexTab />}
-      {activeTab === 2 && <SynergyTab />}
+      <Content />
 
       <GameButton style={{ marginTop: 4 }} onClick={() => { playSfx('click'); dispatch({ type: 'RETURN_TO_TITLE' }); }}>
         ◀ もどる
