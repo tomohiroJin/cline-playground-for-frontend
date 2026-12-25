@@ -21,6 +21,8 @@
 | KEYS & ARMS | レトロLCDアクション（React コンポーネント移植済） | [README](src/features/keys-and-arms/README.md) |
 | 原始進化録 - PRIMAL PATH | 三大文明×シナジービルドの自動戦闘ローグライト | [README](src/features/primal-path/README.md) |
 | 灰燼の城壁 - ASHEN RAMPART | カードで砦を築くデッキ構築×タワーディフェンス | [README](src/features/ashen-rampart/README.md) |
+| 百鬼うつし・宵 ― 絵巻を写す（仮題・準備中） | お絵かきロジック | [README](src/features/hyakki-yoi/README.md) |
+| 百鬼うつし・暁 ― 辻をやり過ごす（仮題・準備中） | ターン制の位置取り | [README](src/features/hyakki-akatsuki/README.md) |
 
 ## 主な機能
 

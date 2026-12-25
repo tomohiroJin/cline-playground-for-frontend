@@ -17,6 +17,8 @@ import { manifest as riskLcd } from './features/risk-lcd/manifest';
 import { manifest as keysAndArms } from './features/keys-and-arms/manifest';
 import { manifest as primalPath } from './features/primal-path/manifest';
 import { manifest as ashenRampart } from './features/ashen-rampart/manifest';
+import { manifest as hyakkiYoi } from './features/hyakki-yoi/manifest';
+import { manifest as hyakkiAkatsuki } from './features/hyakki-akatsuki/manifest';
 
 export const GAMES: readonly GameManifest[] = [
   picturePuzzle,
@@ -33,4 +35,6 @@ export const GAMES: readonly GameManifest[] = [
   keysAndArms,
   primalPath,
   ashenRampart,
+  hyakkiYoi,
+  hyakkiAkatsuki,
 ];

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 428" role="img" aria-label="百鬼うつし・宵のカード。絵巻の上にマスで描いた傘">
+  <rect width="760" height="428" fill="#0d0015"/>
+  <rect x="40" y="64" width="680" height="300" fill="#fbfaf5"/>
+  <rect x="40" y="64" width="680" height="10" fill="#595857"/>
+  <rect x="40" y="354" width="680" height="10" fill="#595857"/>
+  <g stroke="#595857" stroke-width="1" fill="none">
+    <path d="M260 94V334M260 94H500"/>
+    <path d="M284 94V334M260 118H500"/>
+    <path d="M308 94V334M260 142H500"/>
+    <path d="M332 94V334M260 166H500"/>
+    <path d="M356 94V334M260 190H500"/>
+    <path d="M380 94V334M260 214H500"/>
+    <path d="M404 94V334M260 238H500"/>
+    <path d="M428 94V334M260 262H500"/>
+    <path d="M452 94V334M260 286H500"/>
+    <path d="M476 94V334M260 310H500"/>
+    <path d="M500 94V334M260 334H500"/>
+  </g>
+  <g fill="#2b2b2b">
+    <rect x="356" y="94" width="24" height="24"/>
+    <rect x="380" y="94" width="24" height="24"/>
+    <rect x="308" y="118" width="24" height="24"/>
+    <rect x="332" y="118" width="24" height="24"/>
+    <rect x="356" y="118" width="24" height="24"/>
+    <rect x="380" y="118" width="24" height="24"/>
+    <rect x="404" y="118" width="24" height="24"/>
+    <rect x="428" y="118" width="24" height="24"/>
+    <rect x="284" y="142" width="24" height="24"/>
+    <rect x="308" y="142" width="24" height="24"/>
+    <rect x="332" y="142" width="24" height="24"/>
+    <rect x="356" y="142" width="24" height="24"/>
+    <rect x="380" y="142" width="24" height="24"/>
+    <rect x="404" y="142" width="24" height="24"/>
+    <rect x="428" y="142" width="24" height="24"/>
+    <rect x="452" y="142" width="24" height="24"/>
+    <rect x="260" y="166" width="24" height="24"/>
+    <rect x="284" y="166" width="24" height="24"/>
+    <rect x="308" y="166" width="24" height="24"/>
+    <rect x="332" y="166" width="24" height="24"/>
+    <rect x="356" y="166" width="24" height="24"/>
+    <rect x="380" y="166" width="24" height="24"/>
+    <rect x="404" y="166" width="24" height="24"/>
+    <rect x="428" y="166" width="24" height="24"/>
+    <rect x="452" y="166" width="24" height="24"/>
+    <rect x="476" y="166" width="24" height="24"/>
+    <rect x="260" y="190" width="24" height="24"/>
+    <rect x="308" y="190" width="24" height="24"/>
+    <rect x="356" y="190" width="24" height="24"/>
+    <rect x="380" y="190" width="24" height="24"/>
+    <rect x="428" y="190" width="24" height="24"/>
+    <rect x="476" y="190" width="24" height="24"/>
+    <rect x="356" y="214" width="24" height="24"/>
+    <rect x="380" y="214" width="24" height="24"/>
+    <rect x="356" y="238" width="24" height="24"/>
+    <rect x="380" y="238" width="24" height="24"/>
+    <rect x="356" y="262" width="24" height="24"/>
+    <rect x="380" y="262" width="24" height="24"/>
+    <rect x="356" y="286" width="24" height="24"/>
+    <rect x="380" y="286" width="24" height="24"/>
+    <rect x="428" y="286" width="24" height="24"/>
+    <rect x="380" y="310" width="24" height="24"/>
+    <rect x="404" y="310" width="24" height="24"/>
+    <rect x="428" y="310" width="24" height="24"/>
+  </g>
+  <rect x="560" y="270" width="52" height="52" fill="none" stroke="#eb6101" stroke-width="6" transform="rotate(-6 586 296)"/>
+  <rect x="574" y="284" width="24" height="24" fill="#eb6101" transform="rotate(-6 586 296)"/>
+  <g fill="#0d0015"><circle cx="120" cy="140" r="14"/><circle cx="150" cy="300" r="9"/><circle cx="660" cy="130" r="11"/><circle cx="96" cy="230" r="6"/></g>
+</svg>
