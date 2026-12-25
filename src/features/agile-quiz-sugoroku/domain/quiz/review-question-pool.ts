@@ -15,7 +15,7 @@ export interface ReviewPoolInput {
   tagId?: string;
   wrong: ReviewEntry[];
   bookmarks: ReviewEntry[];
-  /** タグ id → そのタグを含む全問題 */
+  /** タグ id → そのタグの出題候補 */
   allByTag: Record<string, Question[]>;
 }
 
