@@ -47,17 +47,24 @@ src/features/deep-sea-interceptor/
     achievement-storage.ts  #   実績の保存（localStorage）
   presentation/
     DeepSeaInterceptorPage.tsx        # ページ（薄いラッパー）
-    DeepSeaInterceptorGame.tsx        # タイトル・プレイ・リザルト画面
+    DeepSeaInterceptorGame.tsx        # 画面の切り替えとプレイ画面
     DeepSeaInterceptorGame.styles.ts  # スタイル定義
     visuals.ts                        # 描画ヘルパー（ネオングロー・当たり判定半径・敵弾コア）
+    weapon-info.ts                    # 武器の名前と説明
     hooks/use-deep-sea-game.ts        # 画面状態・入力・ゲームループ
     components/
+      BossWarning.tsx                 #   ボス出現の警告
       BulletSprite.tsx                #   弾描画
       EnemyBulletSprite.tsx           #   敵弾描画
       EnemySprite.tsx                 #   敵描画
       HUD.tsx                         #   ヘッドアップディスプレイ
+      ItemSprite.tsx                  #   アイテム描画
       PlayerSprite.tsx                #   プレイヤー描画
+      ResultScreen.tsx                #   リザルト画面（ランク・実績）
       ShockwaveRing.tsx               #   衝撃波リング（ボス撃破演出）
+      StageClearMessage.tsx           #   ステージクリアの表示
+      StageGimmicks.tsx               #   環境ギミックの表示
+      TitleScreen.tsx                 #   タイトル画面（武器・難易度の選択）
       TouchControls.tsx               #   タッチ操作UI
   test-factories.ts         # テスト用の状態・エンティティの組み立て
 ```
