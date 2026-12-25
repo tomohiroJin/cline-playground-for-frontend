@@ -44,9 +44,19 @@ export type GameEffects = {
 };
 
 export type GoalEffect = {
+  /** パックが入ったゴールの側（得点したのは反対の側） */
   scorer: 'player' | 'cpu';
   time: number;
+  /** スローモーション中に描くパック（先頭がゴールに入ったパック） */
+  pucks?: Puck[];
+  /** 両者のセリフ */
+  reactions?: GoalReactions;
+  /** 揺れと破片を出したか（スローモーションの後に一度だけ出す） */
+  isBurstDone?: boolean;
 };
+
+/** ゴールのときに両者が言うセリフ */
+export type GoalReactions = { player: string; cpu: string };
 
 export type FeverState = {
   active: boolean;
@@ -151,13 +161,6 @@ export type HitStopState = {
   impactY: number;
   shockwaveRadius: number;
   shockwaveMaxRadius: number;
-};
-
-// スローモーション状態（ゴール時の演出）
-export type SlowMotionState = {
-  active: boolean;
-  startTime: number;
-  duration: number;
 };
 
 // キャラクターのリアクションテキスト（得点・失点・勝利・敗北 各複数パターン）

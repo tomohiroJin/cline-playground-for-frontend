@@ -197,6 +197,32 @@ describe('Renderer', () => {
     });
   });
 
+  describe('drawReaction', () => {
+    const draw = (text: string, side: 'player' | 'cpu', elapsed: number) =>
+      renderer.drawReaction(canvas.ctx, text, side, elapsed);
+
+    it('相手のセリフは画面の上、プレイヤーのセリフは下に出す', () => {
+      draw('うわっ！', 'cpu', 0);
+      draw('よし！', 'player', 0);
+      expect(canvas.texts()).toEqual(['うわっ！', 'よし！']);
+      expect(canvas.callsOf('fillText').map(r => r.args[2])).toEqual([H * 0.15, H * 0.85]);
+    });
+
+    it('1.5秒かけて薄くなり、消えたら描かない', () => {
+      draw('よし！', 'player', 750);
+      expect(canvas.callsOf('fillText')[0].globalAlpha).toBeCloseTo(0.5);
+      draw('よし！', 'player', 1500);
+      expect(canvas.texts()).toHaveLength(1);
+    });
+
+    it('長いセリフでも吹き出しが画面からはみ出さない', () => {
+      draw('あ'.repeat(30), 'cpu', 0);
+      const [x, , width] = canvas.callsOf('roundRect')[0].args as number[];
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(W);
+    });
+  });
+
   it('衝撃波はヒットストップ中だけ描く', () => {
     const hitStop: HitStopState = {
       active: false, framesRemaining: 3, impactX: 10, impactY: 20, shockwaveRadius: 40, shockwaveMaxRadius: 80,

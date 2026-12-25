@@ -265,6 +265,9 @@ const AirHockeyGame: React.FC = () => {
     modifiers: mode.isDailyMode ? mode.dailyChallenge?.modifiers : undefined,
   }), [mode.field, mode.gameMode, mode.currentStage, mode.isDailyMode, mode.dailyChallenge]);
 
+  // ペアマッチの相手側は、1人目のセリフを出す
+  const opponentCharacter = is2v2Mode ? pairEnemy1 : resultOpponentCharacter;
+
   useGameLoop({
     screen, showHelp: ui.showHelp,
     config: {
@@ -273,6 +276,8 @@ const AirHockeyGame: React.FC = () => {
       aiConfig: mode.gameMode === 'story' ? storyAiConfig : freeBattleAiConfig,
       playerMalletColor: is2PMode ? mode.player1Character?.color : undefined,
       cpuMalletColor: is2PMode ? mode.player2Character?.color : undefined,
+      playerReaction: resultPlayerCharacter?.reactions,
+      cpuReaction: opponentCharacter?.reactions,
       allyControlType: is2v2Mode ? mode.allyControlType : undefined,
       allyCharacterId: is2v2Mode ? pairAlly.id : undefined,
       enemyCharacter1Id: is2v2Mode ? pairEnemy1.id : undefined,

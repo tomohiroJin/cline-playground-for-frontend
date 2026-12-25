@@ -11,6 +11,7 @@ import type { SoundSystem } from '../../domain/types';
 import { FIELDS, ITEMS } from '../../domain/config';
 import { CONSTANTS } from '../../domain/constants';
 import { entityFactory } from '../../domain/entities';
+import { FREE_BATTLE_CHARACTERS, PLAYER_CHARACTER } from '../../domain/characters';
 import { renderer } from '../renderer/renderer';
 
 // Canvas モック
@@ -56,6 +57,7 @@ jest.mock('../renderer/renderer', () => ({
     drawShield: jest.fn(),
     drawMagnetEffect: jest.fn(),
     drawVignette: jest.fn(),
+    drawReaction: jest.fn(),
     drawToast: jest.fn(),
   },
 }));
@@ -356,9 +358,12 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.game.pucks[0].y).toBeLessThan(H / 2);
       });
 
-      it('ゴールで画面が揺れ、300ms で収まる', () => {
+      it('スローモーションが終わると画面が揺れ、300ms で収まる', () => {
         const m = startMatch({ prepare: g => { g.pucks = [puckAtTopGoal()]; } });
         m.frame(16);
+        m.frame(399);
+        expect(m.refs.shakeRef.current).toBeNull();
+        m.frame(1);
         expect(m.refs.shakeRef.current).toMatchObject({ intensity: 8, duration: 300 });
         m.frame(299);
         expect(m.refs.shakeRef.current).not.toBeNull();
@@ -408,6 +413,119 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.callbacks.setScores).not.toHaveBeenCalled();
         expect(m.game.effects.player.shield).toBe(false);
         expect(m.game.pucks[0].vy).toBeLessThan(0);
+      });
+    });
+
+    describe('ゴールのスローモーション', () => {
+      it.each([
+        ['上', puckAtTopGoal, 0],
+        ['下', puckAtBottomGoal, H],
+      ] as const)('%sのゴールに入ると 400ms のあいだ周辺が暗くなり、パックが0.3倍の速さで進む', (_name, createScored, goalY) => {
+        const drawnPucks = () => jest.mocked(renderer.drawPuck).mock.calls.map(c => c[1]);
+        const m = startMatch({ prepare: g => { g.pucks = [createScored()]; } });
+        m.frame(16);
+        // 得点したフレームでも、次のパックではなく入ったパックを描く
+        expect(drawnPucks()).toHaveLength(1);
+        const [scored] = drawnPucks();
+        const { y, vy } = scored;
+        expect(Math.abs(y - goalY)).toBeLessThan(5);
+        jest.clearAllMocks();
+
+        m.frame(16);
+        expect(renderer.drawVignette).toHaveBeenCalledTimes(1);
+        expect(renderer.drawGoalEffect).not.toHaveBeenCalled();
+        expect(drawnPucks()).toEqual([scored]);
+        expect(scored.y - y).toBeCloseTo(vy * 0.3);
+
+        m.frame(383);
+        expect(renderer.drawVignette).toHaveBeenCalledTimes(2);
+        m.frame(1);
+        expect(renderer.drawVignette).toHaveBeenCalledTimes(2);
+      });
+
+      it('終わると破片が飛び、ゴールの文字が出る', () => {
+        const m = startMatch({ prepare: g => { g.pucks = [puckAtTopGoal()]; } });
+        m.frame(16);
+        m.frame(399);
+        expect(m.game.particles).toHaveLength(0);
+        m.frame(1);
+        expect(m.game.particles).toHaveLength(20);
+        expect(renderer.drawGoalEffect).toHaveBeenCalledTimes(1);
+        m.frame(16);
+        // 破片は一度しか出さない
+        expect(m.game.particles).toHaveLength(20);
+      });
+
+      it('動きを減らす設定では、スローモーションを挟まずにゴールの演出へ進む', () => {
+        const m = startMatch({ config: { reducedMotion: true }, prepare: g => { g.pucks = [puckAtTopGoal()]; } });
+        m.frame(16);
+        m.frame(16);
+        expect(renderer.drawVignette).not.toHaveBeenCalled();
+        expect(renderer.drawGoalEffect).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('ゴールのときのセリフ', () => {
+      const player = PLAYER_CHARACTER.reactions;
+      const cpu = FREE_BATTLE_CHARACTERS.normal.reactions;
+      const goal = (puck: () => ReturnType<typeof puckAtTopGoal>, winScore = 7) => startMatch({
+        config: { winScore, playerReaction: player, cpuReaction: cpu },
+        prepare: g => { g.pucks = [puck()]; },
+      });
+      /** 直前のフレームで描いたセリフを、側ごとに返す */
+      const drawn = () => Object.fromEntries(jest.mocked(renderer.drawReaction).mock.calls.map(c => [c[2], c[1]]));
+
+      it('プレイヤーが決めると、プレイヤーは得点・相手は失点のセリフを言う', () => {
+        const m = goal(puckAtTopGoal);
+        m.frame(16);
+        m.frame(16);
+        expect(player.onScore).toContain(drawn().player);
+        expect(cpu.onConcede).toContain(drawn().cpu);
+      });
+
+      it('相手が決めると、相手は得点・プレイヤーは失点のセリフを言う', () => {
+        const m = goal(puckAtBottomGoal);
+        m.frame(16);
+        m.frame(16);
+        expect(player.onConcede).toContain(drawn().player);
+        expect(cpu.onScore).toContain(drawn().cpu);
+      });
+
+      it.each([
+        ['勝つ', puckAtTopGoal, player.onWin, cpu.onLose],
+        ['負ける', puckAtBottomGoal, player.onLose, cpu.onWin],
+      ] as const)('決着のゴールで%sと、勝敗のセリフに変わる', (_name, puck, playerTexts, cpuTexts) => {
+        const m = goal(puck, 1);
+        m.frame(16);
+        m.frame(16);
+        expect(playerTexts).toContain(drawn().player);
+        expect(cpuTexts).toContain(drawn().cpu);
+      });
+
+      it('同じゴールの間はセリフが変わらず、試合が再開すると消える', () => {
+        const m = goal(puckAtTopGoal);
+        m.frame(16);
+        m.frame(16);
+        const first = drawn();
+        jest.mocked(Math.random).mockReturnValue(0);
+        m.frame(1000);
+        expect(drawn()).toEqual(first);
+        jest.clearAllMocks();
+        m.frame(484);
+        expect(renderer.drawReaction).not.toHaveBeenCalled();
+      });
+
+      it('決着のあとも演出は動き続け、結果画面へ進むまで試合は再開しない', () => {
+        const m = goal(puckAtTopGoal, 1);
+        m.frame(16);
+        m.frame(400);
+        expect(renderer.drawGoalEffect).toHaveBeenCalledTimes(1);
+        const { y } = m.game.pucks[0];
+        // 結果画面へのタイマーより先に、演出の時間を過ぎたフレームが来ても試合を動かさない
+        jest.setSystemTime(Date.now() + 5000);
+        m.frame(0);
+        expect(m.game.pucks[0].y).toBe(y);
+        expect(m.callbacks.setScreen).not.toHaveBeenCalled();
       });
     });
 

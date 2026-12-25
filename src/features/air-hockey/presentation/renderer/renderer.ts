@@ -34,6 +34,9 @@ const BASE_WIDTH = 450;
 /** 描画スケール係数を算出（Canvas 幅 / 基準幅） */
 const getDrawScale = (consts: GameConstants) => consts.CANVAS.WIDTH / BASE_WIDTH;
 
+/** セリフの吹き出しが消えるまでの時間（ms） */
+const REACTION_DURATION = 1500;
+
 // Renderer モジュール - 描画責務のみ
 export const renderer = {
   // 背景グラデーション（静的）
@@ -720,6 +723,49 @@ export const renderer = {
     ctx.strokeStyle = `rgba(255, 200, 100, ${alpha * 0.4})`;
     ctx.lineWidth = 1.5;
     ctx.stroke();
+  },
+
+  // ゴール時のセリフの吹き出し（US-2.1）。1.5秒かけて薄くなる
+  drawReaction(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    side: 'player' | 'cpu',
+    elapsed: number,
+    consts: GameConstants = CONSTANTS
+  ) {
+    const alpha = 1 - elapsed / REACTION_DURATION;
+    if (alpha <= 0) return;
+
+    const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
+    const s = getDrawScale(consts);
+    const y = side === 'cpu' ? H * 0.15 : H * 0.85;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // スマホ幅でも読める大きさ
+    ctx.font = `bold ${Math.round(20 * s)}px ${FONT_STACK_BODY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // 画面の右寄りに置き、長いセリフは枠に収まるところまで左へ寄せる
+    const margin = Math.round(8 * s);
+    const padding = Math.round(12 * s);
+    const textWidth = Math.min(ctx.measureText(text).width, W - (margin + padding) * 2);
+    const width = textWidth + padding * 2;
+    const height = Math.round(40 * s);
+    const x = Math.min(W * 0.7, W - margin - width / 2);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.beginPath();
+    ctx.roundRect(x - width / 2, y - height / 2, width, height, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, x, y, textWidth);
+    ctx.restore();
   },
 
   // ビネット効果描画（US-1.5: ゴールスローモーション演出）
