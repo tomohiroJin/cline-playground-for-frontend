@@ -36,10 +36,11 @@ let bgmLoop: Tone.Loop | null = null;
  * ユーザー操作後に呼び出す必要がある
  */
 export function initAudio(): void {
+  // 一覧へ戻ると共通側が音を止める。入り直した時に鳴るよう、初期化済みでも再開する
+  Tone.start();
   if (isAudioInitialized) return;
 
   isAudioInitialized = true;
-  Tone.start();
 
   // BGM用ポリシンセ
   bgmSynth = new Tone.PolySynth(Tone.Synth, {

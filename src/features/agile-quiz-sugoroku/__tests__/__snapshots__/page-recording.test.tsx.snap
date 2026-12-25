@@ -110,7 +110,7 @@ exports[`ページ全体の動きの記録 通常モードを、途中で保存�
   "時間切れ → Sprint 1/3⚠ 3pt📋プランニング✓⌨️実装（1回目）✓🧪テスト（1回 | 画面 7080857d48637984 | 音 onTick,onTick,onTick,onTick,onTick,onIncorrectAnswer | 保存 654903b033e2831a",
   "キー Enter → RETROSPECTIVESprint 1 振り返り正答率71%平均速度3.0s | 画面 4f86e3d5a5d1e94c | 音 onBgmStop,(先頭へ戻る) | 保存 654903b033e2831a",
   "押す 保存して中断 → AGILE QUIZ SUGOROKUアジャイル・クイズすごろくSprint-D | 画面 3e9adf1b76b2dfec | 音 onBgmStop,(先頭へ戻る) | 保存 0a5e3b66afddbe1e",
-  "押す 続きから → SPRINT2/3STATUS🎯正答率71%⚠️負債3pt🔥Max Combo5 | 画面 7de3b6bb2726ab5c | 音 (先頭へ戻る) | 保存 654903b033e2831a",
+  "押す 続きから → SPRINT2/3STATUS🎯正答率71%⚠️負債3pt🔥Max Combo5 | 画面 7de3b6bb2726ab5c | 音 onInit,(先頭へ戻る) | 保存 654903b033e2831a",
   "押す Begin Sprint 2 → Sprint 2/3⚠ 3pt📋プランニング⌨️実装（1回目）🧪テスト（1回目） | 画面 29ffa9d897f0c4fc | 音 onBgmStart,(先頭へ戻る) | 保存 654903b033e2831a",
   "キー 1 → Sprint 2/3⚠ 3pt📋プランニング⌨️実装（1回目）🧪テスト（1回目） | 画面 930b4be9b62b7dd3 | 音 onIncorrectAnswer | 保存 63617f6821d4bbd9",
   "キー Enter → Sprint 2/3⚠ 3pt📋プランニング✓⌨️実装（1回目）🧪テスト（1回目 | 画面 95a43902be5c8afe | 音 (先頭へ戻る) | 保存 63617f6821d4bbd9",
