@@ -116,7 +116,7 @@ src/
 | 置き場所 | 中身 |
 |----------|------|
 | `shared/utils/`・`shared/constants/` | 計算・整形などの関数と定数。`domain` から使ってよいのはこの2つだけ |
-| `shared/storage/` | 保存（スコアの履歴） |
+| `shared/storage/` | 保存（スコアの履歴・注意書きの受諾） |
 | `shared/components/`・`shared/styles/` | 画面の部品とデザイントークン |
 
 #### 取り外し
@@ -157,6 +157,7 @@ src/
 - `domain` は `application`・`infrastructure`・`presentation`・React などの UI ライブラリを、`application` は `infrastructure`・`presentation` を参照しない
 - `domain`・`application` は層の外を参照しない。feature がルートで参照してよいのは `shared/`・`types/` だけ
 - `manifest.ts` が静的に import してよいのは型とカード画像だけ
+- `localStorage`・`sessionStorage` を直接触ってよいのは、各ゲームの `infrastructure/` と `shared/storage/` だけ
 - 本体のファイルは `src/index.tsx` から import をたどって届く
 
 今ある違反は例外表 `scripts/architecture/exceptions.json`（1行1件）に載せています。表に無い違反があっても、解消済みの行が残っていても失敗するので、例外は減らしていくのが原則です。

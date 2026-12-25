@@ -65,6 +65,52 @@ describe('GamePageWrapper', () => {
     });
   });
 
+  describe('受諾の記録', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('表示しただけでは記録しない', () => {
+      renderWithRouter('/puzzle');
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it.each(['1', 'TRUE', ''])('記録が true でない（%j）なら、注意書きを表示する', (value) => {
+      localStorage.setItem('game-notice-accepted:/puzzle', value);
+      renderWithRouter('/puzzle');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('ほかのゲームの受諾は引き継がない', () => {
+      localStorage.setItem('game-notice-accepted:/air-hockey', 'true');
+      renderWithRouter('/puzzle');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('読み込めない環境では、例外を握りつぶさない', () => {
+      jest.spyOn(console, 'error').mockImplementation();
+      jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      expect(() => renderWithRouter('/puzzle')).toThrow('blocked');
+    });
+
+    it('保存できない環境では、OK を押しても注意書きのまま', () => {
+      const onError = jest.fn((event: ErrorEvent) => event.preventDefault());
+      window.addEventListener('error', onError);
+      jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('quota exceeded');
+      });
+
+      renderWithRouter('/puzzle');
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+      window.removeEventListener('error', onError);
+
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+  });
+
   describe('注意事項がないルート', () => {
     it('トップページではモーダルを表示せずそのまま表示する', () => {
       renderWithRouter('/');

@@ -25,6 +25,14 @@ describe('briefing-seen', () => {
     expect(readBriefingSeen()).toBe(true);
   });
 
+  it("既読は v2 のキーに '1' で保存し、それ以外の値は未読として扱う", () => {
+    markBriefingSeen();
+    expect(localStorage.getItem('ashen-rampart:briefing-seen-v2')).toBe('1');
+
+    localStorage.setItem('ashen-rampart:briefing-seen-v2', 'true');
+    expect(readBriefingSeen()).toBe(false);
+  });
+
   it('localStorage.getItem が例外を投げても未読として扱い、エラーを投げない', () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
     jest.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => {

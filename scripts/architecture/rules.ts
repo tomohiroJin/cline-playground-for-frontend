@@ -1,8 +1,14 @@
 /**
- * 依存の規則と、入口から届かないファイルの検査
+ * 依存の規則・保存を直接触る場所・入口から届かないファイルの検査
  */
 import { CARD_IMAGE_EXTENSIONS } from '../card-image';
-import { isTestFile, SOURCE_FILE_PATTERN, type ImportEdge, type ImportGraph } from './import-graph';
+import {
+  isTestFile,
+  SOURCE_FILE_PATTERN,
+  type ImportEdge,
+  type ImportGraph,
+  type StorageAccess,
+} from './import-graph';
 
 export type RuleId =
   | 'cross-feature'
@@ -13,6 +19,7 @@ export type RuleId =
   | 'layer-escape'
   | 'feature-to-root'
   | 'manifest-imports'
+  | 'storage-boundary'
   | 'unreachable';
 
 export interface Violation {
@@ -42,6 +49,8 @@ const INNER_LAYERS: readonly string[] = ['domain', 'application'];
 const COMMON_AREAS: readonly string[] = ['shared', 'types'];
 /** 共通のコードのうち、画面部品や保存を含まず domain から参照してよいもの */
 const SHARED_FOR_DOMAIN_PATTERN = /^shared\/(utils|constants)\//;
+/** 保存（localStorage など）を直接触ってよい場所 */
+const STORAGE_OWNER_PATTERN = /^(features\/[^/]+\/infrastructure|shared\/storage)\//;
 const PACKAGES_FORBIDDEN_IN_DOMAIN: readonly string[] = [
   'react',
   'react-dom',
@@ -67,7 +76,7 @@ const pointsToSiblingArea = (
   areas: readonly string[]
 ): boolean => !isExternal && from.feature === to.feature && areas.includes(to.area);
 
-const EDGE_RULES: Readonly<Record<Exclude<RuleId, 'unreachable'>, EdgeRule>> = {
+const EDGE_RULES: Readonly<Record<Exclude<RuleId, 'storage-boundary' | 'unreachable'>, EdgeRule>> = {
   'cross-feature': ({ isExternal }, from, to) =>
     !isExternal &&
     from.feature !== undefined &&
@@ -122,7 +131,11 @@ const EDGE_RULES: Readonly<Record<Exclude<RuleId, 'unreachable'>, EdgeRule>> = {
 
 const EDGE_RULE_ENTRIES = Object.entries(EDGE_RULES) as [RuleId, EdgeRule][];
 
-export const RULE_IDS: readonly RuleId[] = [...EDGE_RULE_ENTRIES.map(([rule]) => rule), 'unreachable'];
+export const RULE_IDS: readonly RuleId[] = [
+  ...EDGE_RULE_ENTRIES.map(([rule]) => rule),
+  'storage-boundary',
+  'unreachable',
+];
 
 const findEdgeViolations = (edges: readonly ImportEdge[]): Violation[] =>
   edges.flatMap((edge) => {
@@ -132,6 +145,11 @@ const findEdgeViolations = (edges: readonly ImportEdge[]): Violation[] =>
       ([rule]): Violation => ({ rule, from: edge.from, to: edge.to })
     );
   });
+
+const findStorageViolations = (accesses: readonly StorageAccess[]): Violation[] =>
+  accesses
+    .filter(({ from }) => !isTestFile(from) && !STORAGE_OWNER_PATTERN.test(from))
+    .map(({ from, to }) => ({ rule: 'storage-boundary', from, to }));
 
 /** edges は本体ファイルからの import だけを渡す（テスト経由では届いたことにしない） */
 const findUnreachable = (
@@ -160,7 +178,11 @@ export const violationKey = ({ rule, from, to = '' }: Violation): string =>
 /** 規則・from・to の順に並べ、同じ組は1件にまとめて返す */
 export const findViolations = (graph: ImportGraph): readonly Violation[] => {
   const bodyEdges = graph.edges.filter(({ from }) => !isTestFile(from));
-  const violations = [...findEdgeViolations(bodyEdges), ...findUnreachable(graph.files, bodyEdges)];
+  const violations = [
+    ...findEdgeViolations(bodyEdges),
+    ...findStorageViolations(graph.storageAccesses),
+    ...findUnreachable(graph.files, bodyEdges),
+  ];
   const byKey = new Map(violations.map((violation) => [violationKey(violation), violation]));
   return [...byKey.keys()].sort().flatMap((key) => byKey.get(key) ?? []);
 };

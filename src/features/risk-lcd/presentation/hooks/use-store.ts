@@ -1,52 +1,14 @@
 import { useState, useCallback, useRef } from 'react';
 import type { SaveData, DailyData } from '../../domain/types';
-import { SAVE_KEY, LEGACY_KEYS } from '../../infrastructure/storage-constants';
+import { saveStorage } from '../../infrastructure/save-storage';
 import { getDailyId } from '../../domain/seeded-random';
 import { addPoints, spendPoints } from '../../domain/save-data/point-ops';
 import { toggleEquip, maxEquipSlots } from '../../domain/save-data/style-ops';
 import { recordDaily } from '../../domain/save-data/daily-ops';
 
-// デフォルトセーブデータ
-const DEFAULT: SaveData = {
-  pts: 0,
-  plays: 0,
-  best: 0,
-  bestSt: 0,
-  sty: ['standard'],
-  ui: [],
-  eq: ['standard'],
-};
-
-// localStorage 永続化フック
+// セーブデータの状態管理と永続化のフック
 export function useStore() {
-  const [data, setData] = useState<SaveData>(() => {
-    try {
-      // レガシーキーからのマイグレーション
-      LEGACY_KEYS.forEach((k) => {
-        const old = localStorage.getItem(k);
-        if (old && !localStorage.getItem(SAVE_KEY)) {
-          localStorage.setItem(SAVE_KEY, old);
-          localStorage.removeItem(k);
-        }
-      });
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const parsed = { ...DEFAULT, ...JSON.parse(raw) };
-        // eq が文字列の場合は配列に変換
-        if (typeof parsed.eq === 'string') parsed.eq = [parsed.eq];
-        if (!Array.isArray(parsed.eq) || !parsed.eq.length)
-          parsed.eq = ['standard'];
-        // 既存ユーザーのチュートリアルスキップ
-        if (parsed.plays > 0 && !parsed.tutorialDone) {
-          parsed.tutorialDone = true;
-        }
-        return parsed;
-      }
-    } catch (e) {
-      console.error('[Store] load:', e);
-    }
-    return { ...DEFAULT };
-  });
+  const [data, setData] = useState<SaveData>(saveStorage.load);
 
   // データ参照用 ref（コールバック内で最新値を参照）
   const dataRef = useRef(data);
@@ -56,11 +18,7 @@ export function useStore() {
   const persist = useCallback((next: SaveData) => {
     dataRef.current = next;
     setData(next);
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(next));
-    } catch (e) {
-      console.error('[Store] save:', e);
-    }
+    saveStorage.save(next);
   }, []);
 
   // PT追加
