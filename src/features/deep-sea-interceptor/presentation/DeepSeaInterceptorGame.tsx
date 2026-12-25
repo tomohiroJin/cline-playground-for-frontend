@@ -5,7 +5,7 @@
 import React from 'react';
 import { ShareButton } from '../../../shared/components/ShareButton';
 import { STAGE_CONFIG, ITEM_CONFIG, DIFFICULTY_CONFIG, CONFIG, BOSS_NAMES } from '../domain/constants';
-import { calculateRank } from '../domain/game-logic';
+import { calculateRank } from '../domain/rank';
 import { useDeepSeaGame } from './hooks/use-deep-sea-game';
 import {
   PageContainer,

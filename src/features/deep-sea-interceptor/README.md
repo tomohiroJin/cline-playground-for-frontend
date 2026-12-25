@@ -33,7 +33,15 @@ src/features/deep-sea-interceptor/
     weapon.ts               #   武器ごとの弾の生成
     achievements.ts         #   実績の定義と達成判定
     test-mode.ts            #   テストモードの入力判定
-    game-logic.ts           #   1フレームの更新・環境ギミック・ランク判定
+    game-logic.ts           #   1フレームの更新（下のファイルを順に呼ぶ）
+    initial-state.ts        #   ゲーム状態と画面の状態の初期値
+    player-control.ts       #   プレイヤーの入力と移動
+    stage-gimmicks.ts       #   ステージごとの環境ギミック
+    enemy-update.ts         #   敵の出現・形態の変化・移動・射撃
+    bullet-enemy-collision.ts #  自機の弾と敵の当たり（撃破・得点・落とすアイテム）
+    player-contact.ts       #   アイテムの取得・被弾・グレイズ
+    stage-progression.ts    #   ステージの進行の判定
+    rank.ts                 #   結果のランク
   infrastructure/
     audio.ts                #   効果音（Web Audio API）
     achievement-storage.ts  #   実績の保存（localStorage）

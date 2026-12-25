@@ -6,7 +6,8 @@
  */
 import { createHash } from 'crypto';
 import { createSeededRandom } from '../../../tests/seeded-random';
-import { createInitialGameState, createInitialUiState, updateFrame } from './game-logic';
+import { createInitialGameState, createInitialUiState } from './initial-state';
+import { updateFrame } from './game-logic';
 import type { Difficulty, WeaponType } from './types';
 import { createBulletsForWeapon } from './weapon';
 

@@ -2,7 +2,8 @@
 // Deep Sea Interceptor - 環境ギミックのテスト
 // ============================================================================
 
-import { updateFrame, calculateRank } from './game-logic';
+import { updateFrame } from './game-logic';
+import { calculateRank } from './rank';
 import { buildGameState, buildUiState } from '../test-factories';
 import { CONFIG } from './constants';
 import type { GameState, UiState } from './types';

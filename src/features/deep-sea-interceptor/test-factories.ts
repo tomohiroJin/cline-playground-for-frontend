@@ -3,7 +3,7 @@
 // 全エンティティ用のビルダー関数を提供
 // ============================================================================
 
-import { createInitialGameState, createInitialUiState } from './domain/game-logic';
+import { createInitialGameState, createInitialUiState } from './domain/initial-state';
 import type {
   GameState,
   UiState,
