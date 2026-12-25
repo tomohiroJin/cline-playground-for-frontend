@@ -97,7 +97,7 @@ export function shouldOfferKeystone(r: RunState): boolean {
 }
 
 /** 進化ドラフトに低確率で混入する未取得キーストーンを1枚返す（外れ/未取得0なら undefined） */
-export function rollDraftKeystone(r: RunState, rng: () => number = Math.random): KeystoneDef | undefined {
+export function rollDraftKeystone(r: RunState, rng: () => number): KeystoneDef | undefined {
   if (rng() >= DRAFT_KEYSTONE_RATE) return undefined;
   const pool = unownedKeystones(r);
   if (pool.length === 0) return undefined;
@@ -114,7 +114,7 @@ export function keystoneRollWeight(
 }
 
 /** 節目の3択を抽選する（最大3・distinct・トーテム curve+tag 一致を重み合算で優先） */
-export function rollKeystones(r: RunState, rng: () => number = Math.random): KeystoneDef[] {
+export function rollKeystones(r: RunState, rng: () => number): KeystoneDef[] {
   const pool = unownedKeystones(r);
   // 未取得が3以下なら残り全てを返す
   if (pool.length <= 3) return pool;

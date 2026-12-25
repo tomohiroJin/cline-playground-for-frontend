@@ -5,7 +5,6 @@
  *
  */
 import { invariant } from '../contracts/invariants';
-import { shuffle } from '../../../../shared/utils/math-utils';
 import { evalCondCompat } from './condition';
 import { applyModifiers, applyChangesToPlayer, computeDrain, classifyImpact } from '../services/combat-service';
 import type { Player } from '../models/player';
@@ -136,7 +135,7 @@ export interface PickEventParams {
   readonly usedIds: string[];
   readonly meta: MetaState;
   readonly fx: FxState;
-  readonly rng?: RandomSource;
+  readonly rng: RandomSource;
   /** 残響圧（minPressure ゲート用、既定0） */
   readonly pressure?: number;
 }
@@ -164,9 +163,7 @@ export const pickEvent = ({ events, floor, usedIds, meta, fx, rng, pressure = 0 
       if (hasChain) weighted.push(e);
     }
   }
-  // 乱数ソースが指定されていればそれを使い、なければ旧来のshuffleを使用
-  if (rng) return shuffleWith(weighted, rng)[0];
-  return shuffle(weighted)[0];
+  return shuffleWith(weighted, rng)[0];
 };
 
 /** IDでチェインイベントを検索 */

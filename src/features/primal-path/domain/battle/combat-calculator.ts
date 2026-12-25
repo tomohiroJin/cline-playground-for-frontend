@@ -78,7 +78,7 @@ export function scaleEnemy(
 /* ===== プレイヤー攻撃 ===== */
 
 /** プレイヤー攻撃のダメージ計算（儀式低HP×2、クリティカル、バイオームボーナス含む） */
-export function calcPlayerAtk(r: RunState, rng = Math.random): PlayerAttackResult {
+export function calcPlayerAtk(r: RunState, rng: () => number): PlayerAttackResult {
   let pa = effATK(r);
   if (r.fe === 'rit' && r.hp < r.mhp * RIT_LOW_HP_RATIO) pa *= 2;
   const crit = rng() < r.cr;

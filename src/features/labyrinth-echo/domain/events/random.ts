@@ -13,13 +13,6 @@ export interface RandomSource {
   random(): number;
 }
 
-/** デフォルト乱数ソース（本番用） */
-export class DefaultRandomSource implements RandomSource {
-  random(): number {
-    return Math.random();
-  }
-}
-
 /**
  * seed固定乱数ソース（テスト・デバッグ用）
  * 同一seedからは常に同一の乱数列が生成される
@@ -42,7 +35,7 @@ export class SeededRandomSource implements RandomSource {
 }
 
 /** 乱数ソース注入可能なshuffle（Fisher-Yatesアルゴリズム） */
-export const shuffleWith = <T>(array: readonly T[], rng: RandomSource = new DefaultRandomSource()): T[] => {
+export const shuffleWith = <T>(array: readonly T[], rng: RandomSource): T[] => {
   const result = [...array];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(rng.random() * (i + 1));

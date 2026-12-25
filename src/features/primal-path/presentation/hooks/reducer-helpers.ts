@@ -25,7 +25,7 @@ export const FULL_REVIVE_COST_MULTIPLIER = 1.8;
 export function transitionAfterBiome(state: GameState, run: RunState): GameState {
   // bc >= 3 は prefinal/endless_checkpoint へ直行（節目スキップ）
   if (run.bc < 3 && shouldOfferKeystone(run)) {
-    const keystonePicks = rollKeystones(run);
+    const keystonePicks = rollKeystones(run, Math.random);
     if (keystonePicks.length > 0) {
       return { ...state, run, phase: 'keystone', keystonePicks };
     }
@@ -47,24 +47,24 @@ export function continueAfterBiome(state: GameState, run: RunState): GameState {
     return { ...state, run, phase: 'biome' };
   }
   const autoRun = applyAutoLastBiome(run);
-  const evoPicks = rollE(autoRun);
-  return { ...state, run: autoRun, phase: 'evo', evoPicks, evoKeystone: rollDraftKeystone(autoRun) };
+  const evoPicks = rollE(autoRun, Math.random);
+  return { ...state, run: autoRun, phase: 'evo', evoPicks, evoKeystone: rollDraftKeystone(autoRun, Math.random) };
 }
 
 /** 進化選択フェーズに遷移する（rollE + phase 設定） */
 export function transitionToEvoPicks(state: GameState, run: RunState): GameState {
-  const evoPicks = rollE(run);
-  return { ...state, run, phase: 'evo', evoPicks, evoKeystone: rollDraftKeystone(run) };
+  const evoPicks = rollE(run, Math.random);
+  return { ...state, run, phase: 'evo', evoPicks, evoKeystone: rollDraftKeystone(run, Math.random) };
 }
 
 /** ラン開始時の初期バイオーム選択と進化セットアップ */
 export function setupInitialRun(state: GameState, run: RunState, save: SaveData, extraOverrides?: Partial<GameState>): GameState {
   const pick = pickBiomeAuto(run);
   const next = !pick.needSelection ? applyFirstBiome(run) : run;
-  const evoPicks = rollE(next);
+  const evoPicks = rollE(next, Math.random);
   return {
     ...state, save, run: next, phase: 'evo', finalMode: false,
-    evoPicks, evoKeystone: rollDraftKeystone(next), pendingAwk: null, gameResult: null,
+    evoPicks, evoKeystone: rollDraftKeystone(next, Math.random), pendingAwk: null, gameResult: null,
     ...extraOverrides,
   };
 }

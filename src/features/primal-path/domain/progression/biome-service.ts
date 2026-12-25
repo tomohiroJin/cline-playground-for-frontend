@@ -62,7 +62,7 @@ export function calcEndlessScaleWithAM(wave: number, playerAM: number): number {
 }
 
 /** エンドレスモードのリループ処理（3バイオーム踏破後に再開） */
-export function applyEndlessLoop(r: RunState): RunState {
+export function applyEndlessLoop(r: RunState, rng: () => number): RunState {
   const next = deepCloneRun(r);
   next.endlessWave = (next.endlessWave ?? 0) + 1;
   next.bc = 0;
@@ -71,7 +71,7 @@ export function applyEndlessLoop(r: RunState): RunState {
   // バイオームをリシャッフル
   const bms: BiomeId[] = ['grassland', 'glacier', 'volcano'];
   for (let i = bms.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [bms[i], bms[j]] = [bms[j], bms[i]];
   }
   next.bms = bms;

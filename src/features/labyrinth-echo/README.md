@@ -30,8 +30,8 @@ src/features/labyrinth-echo/
       revenant-events.ts   # 残響の亡霊イベント
       event-utils.ts       # イベントの型・選出・選択肢の処理・検証
       condition.ts         # 条件文字列の評価
-      random.ts            # 乱数ソース（通常 / seed 固定）
-    contracts/             # invariant・safeSync
+      random.ts            # 乱数ソース（型・seed 固定・シャッフル）
+    contracts/             # invariant
   application/
     ports/                 # storage-port.ts（周回データの保存の抽象）
   infrastructure/

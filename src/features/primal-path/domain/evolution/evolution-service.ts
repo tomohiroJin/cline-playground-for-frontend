@@ -21,7 +21,7 @@ export function simEvo(r: RunState, ev: Evolution): { atk: number; hp: number; m
 }
 
 /** 指定数の進化をロールする（文明バランス考慮） */
-export function rollE(r: RunState, rng = Math.random): Evolution[] {
+export function rollE(r: RunState, rng: () => number): Evolution[] {
   const rr = 0.12 + r.tb.rr;
   const n = r.evoN;
   const p: Evolution[] = [];
@@ -60,7 +60,7 @@ export function rollE(r: RunState, rng = Math.random): Evolution[] {
 }
 
 /** 進化を適用する（ステータス更新・文明Lv・仲間追加） */
-export function applyEvo(r: RunState, ev: Evolution, rng = Math.random): ApplyEvoResult {
+export function applyEvo(r: RunState, ev: Evolution, rng: () => number): ApplyEvoResult {
   if (process.env.NODE_ENV !== 'production') {
     requireValidEvolution(r);
   }
