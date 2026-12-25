@@ -71,7 +71,7 @@ export const themes: Theme[] = [
     id: 'sea-and-sky',
     name: '海と空',
     description: '海と空の美しい景色',
-    unlockCondition: { type: 'clearCount', count: 5 },
+    unlockCondition: { type: 'clearCount', count: 5, minDivision: 3 },
     images: [
       {
         id: 'coral_reef_fish',
@@ -100,7 +100,7 @@ export const themes: Theme[] = [
     id: 'four-seasons',
     name: '四季',
     description: '日本の四季を感じる風景',
-    unlockCondition: { type: 'clearCount', count: 10 },
+    unlockCondition: { type: 'clearCount', count: 5, minDivision: 4 },
     images: [
       {
         id: 'cherry_blossom_path',

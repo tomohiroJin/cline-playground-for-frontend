@@ -3,7 +3,7 @@
  *
  * ドメイン層がストレージの具体実装に依存しないようにする。
  */
-import { PuzzleRecord, compareRank } from '../../domain/types';
+import { PuzzleRecord, ThemeId, compareRank } from '../../domain/types';
 import { DailyRecord } from '../../domain/daily/daily-record';
 import { MedalRecord } from '../../domain/puzzle/services/challenge-evaluator';
 
@@ -48,6 +48,14 @@ export interface MedalStorage {
   getAll(): MedalRecord[];
   /** メダルを保存する（同じ作品×難易度のメダルは置き換える） */
   save(record: MedalRecord): void;
+}
+
+/** 条件が変わる前に解放していたテーマのストレージ */
+export interface KeptThemesStorage {
+  /** 控えたテーマを取得する。まだ控えていなければ undefined */
+  get(): ThemeId[] | undefined;
+  /** テーマを控える */
+  save(themeIds: readonly ThemeId[]): void;
 }
 
 /**

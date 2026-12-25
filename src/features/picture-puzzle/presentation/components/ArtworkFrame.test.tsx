@@ -14,6 +14,10 @@ const collected: ArtworkStatus = {
   bestTime: 80,
   bestMoves: 40,
   clearCount: 3,
+  achievements: [
+    { division: 3, rank: '★☆☆' },
+    { division: 4, rank: '★★★' },
+  ],
   medals: [],
   lastClearDate: '2026-07-05T00:00:00.000Z',
 };
@@ -25,6 +29,7 @@ const notCollected: ArtworkStatus = {
   isCollected: false,
   bestScore: 0,
   clearCount: 0,
+  achievements: [],
   medals: [],
 };
 
@@ -66,5 +71,11 @@ describe('ArtworkFrame', () => {
   it('メダルがなければ、メダルの行を出さない', () => {
     render(<ArtworkFrame artwork={collected} />);
     expect(screen.queryByText(/鑑定メダル/)).not.toBeInTheDocument();
+  });
+
+  it('達成した難易度が、それぞれのランクと一緒に分かる', () => {
+    render(<ArtworkFrame artwork={collected} />);
+    expect(screen.getByText('3×3 ★☆☆')).toBeInTheDocument();
+    expect(screen.getByText('4×4 ★★★')).toBeInTheDocument();
   });
 });
