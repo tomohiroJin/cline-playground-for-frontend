@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     '深海を舞台にしたシューティングゲーム。迫りくる敵を迎撃し、海の平和を守れ。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: false, hasFlashing: true, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
   loadPage: () => import(/* webpackChunkName: "DeepSeaInterceptorPage" */ './presentation/DeepSeaInterceptorPage'),
 };
