@@ -75,7 +75,7 @@ AH_TOKENS = {
 - `mystery` (紫): 隠し要素・神秘
 
 ### Canvas フォント統一（S9-V-4 実施済み）
-- `presentation/renderer/renderer.ts` / `presentation/renderer/toast-renderer.ts` の全 `ctx.font` は `presentation/renderer/canvas-fonts.ts` 経由
+- `presentation/renderer/draw-*.ts` / `presentation/renderer/toast-renderer.ts` の全 `ctx.font` は `presentation/renderer/canvas-fonts.ts` 経由
 - 本文系: `FONT_STACK_BODY`（Inter + Noto Sans JP + emoji フォールバック）
 - 見出し系: `FONT_STACK_HEADING`（Orbitron 優先）
 - DOM と Canvas で書体を揃え、日本語混在時の違和感を解消

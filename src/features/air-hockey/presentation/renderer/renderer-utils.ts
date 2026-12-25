@@ -4,6 +4,14 @@
  * - パック速度ベースの表示関数
  */
 
+import type { GameConstants } from '../../domain/constants';
+
+/** 基準解像度（フォントサイズ・レイアウトオフセットのスケール基準） */
+const BASE_WIDTH = 450;
+
+/** 描画スケール係数を算出（Canvas 幅 / 基準幅） */
+export const getDrawScale = (consts: GameConstants): number => consts.CANVAS.WIDTH / BASE_WIDTH;
+
 // パック速度の閾値定数
 export const SPEED_NORMAL = 8;
 export const SPEED_FAST = 13;
