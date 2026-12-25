@@ -3,6 +3,9 @@
  */
 import React from 'react';
 import { COLORS } from '../../domain/constants';
+import { getDifficultyConfig } from '../../domain/scoring';
+import type { Difficulty } from '../../domain/types';
+import { DIFFICULTY_COLORS } from '../styles/difficulty-colors';
 import { FONTS } from '../styles/fonts';
 import { SectionBox } from '../styles';
 
@@ -11,6 +14,7 @@ interface HistoryEntry {
   grade: string;
   correctRate: number;
   teamTypeName: string;
+  difficulty?: Difficulty;
 }
 
 interface HistoryListProps {
@@ -49,7 +53,14 @@ export const HistoryList: React.FC<HistoryListProps> = ({ history }) => (
         <span style={{ fontFamily: FONTS.mono, fontWeight: 700, color: COLORS.accent, minWidth: 24 }}>
           {entry.grade}
         </span>
-        <span style={{ color: COLORS.text }}>
+        {/* 難易度を記録していなかった頃の結果は「—」にする */}
+        <span style={{
+          fontFamily: FONTS.mono, minWidth: 52,
+          color: entry.difficulty ? DIFFICULTY_COLORS[entry.difficulty] : COLORS.muted,
+        }}>
+          {entry.difficulty ? getDifficultyConfig(entry.difficulty).name : '—'}
+        </span>
+        <span style={{ color: COLORS.text, whiteSpace: 'nowrap' }}>
           正答率 {entry.correctRate}%
         </span>
         <span style={{ color: COLORS.muted, marginLeft: 'auto' }}>

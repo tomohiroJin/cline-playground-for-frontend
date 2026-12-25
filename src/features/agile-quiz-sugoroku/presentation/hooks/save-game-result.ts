@@ -62,6 +62,7 @@ export const saveGameResult = (game: FinishedGame, teamType: TeamType): Achievem
     teamTypeId: teamType.id,
     teamTypeName: teamType.name,
     timestamp: Date.now(),
+    difficulty: game.difficulty,
   };
   gameResultRepo.save(result);
   historyRepo.save(HistoryRepository.toHistoryEntry(result));
