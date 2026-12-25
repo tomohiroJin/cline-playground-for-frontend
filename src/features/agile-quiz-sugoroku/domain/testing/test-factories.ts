@@ -17,6 +17,9 @@ import type {
   ClassifyStats,
 } from '../types';
 
+/** テストデータの日時（実行した時刻に左右されないよう固定する） */
+const FIXED_NOW = new Date('2025-06-15T14:00:00');
+
 // ── Question ─────────────────────────────────────
 
 /** テスト用の Question を生成 */
@@ -115,7 +118,7 @@ export function createSavedGameResult(overrides: Partial<SavedGameResult> = {}):
     gradeLabel: 'High-Performing',
     teamTypeId: 'synergy',
     teamTypeName: 'シナジーチーム',
-    timestamp: Date.now(),
+    timestamp: FIXED_NOW.getTime(),
     ...overrides,
   };
 }
@@ -136,7 +139,7 @@ export function createHistoryEntry(overrides: Partial<GameHistoryEntry> = {}): G
     gradeLabel: 'High-Performing',
     teamTypeId: 'synergy',
     teamTypeName: 'シナジーチーム',
-    timestamp: Date.now(),
+    timestamp: FIXED_NOW.getTime(),
     ...overrides,
   };
 }
@@ -150,7 +153,7 @@ export function createAchievementContext(overrides: Partial<AchievementContext> 
     sprintCorrectRates: [70, 75, 70],
     unlockedIds: [],
     history: [],
-    now: new Date('2025-06-15T14:00:00'),
+    now: new Date(FIXED_NOW),
     ...overrides,
   };
 }

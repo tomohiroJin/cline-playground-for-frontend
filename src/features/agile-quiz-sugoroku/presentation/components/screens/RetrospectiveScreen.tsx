@@ -61,7 +61,7 @@ export const RetrospectiveScreen: React.FC<RetrospectiveScreenProps> = ({
     sprintNumber: summary.sprintNumber,
     phase: 'retro',
     correctRate: summary.correctRate,
-  }), [summary.sprintNumber, summary.correctRate]);
+  }, Math.random), [summary.sprintNumber, summary.correctRate]);
 
   const narrativeCharImg = AQS_IMAGES.characters[narrative.characterId as keyof typeof AQS_IMAGES.characters];
 

@@ -57,6 +57,22 @@ describe('play-log（判定用のプレイログ）', () => {
         sighted: [],
       });
     });
+
+    it('歌いながらの手と、襟の守りが身代わりになった手には、印を付ける', () => {
+      const before = createInitialState(foxBoard);
+
+      expect(recordTurn(foxBoard, before, { kind: 'wait', song: true }, { ...before, step: 1 })).toMatchObject({ song: true });
+      expect(recordTurn(foxBoard, before, { kind: 'wait' }, { ...before, step: 1, guarded: true })).toMatchObject({
+        guarded: true,
+      });
+    });
+
+    it('どちらでもない手には、印の項目を持たせない', () => {
+      const before = createInitialState(foxBoard);
+      const turn = recordTurn(foxBoard, before, { kind: 'wait' }, { ...before, step: 1 });
+
+      expect(Object.keys(turn).sort()).toEqual(['action', 'memorizeMoves', 'safeMoves', 'sighted', 'step']);
+    });
   });
 
   describe('upsertPlayLog', () => {

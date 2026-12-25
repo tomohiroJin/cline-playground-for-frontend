@@ -1,5 +1,5 @@
 // RendererPort の Canvas 実装
-// canvas-drawing.ts・hud-drawing.ts の関数を RendererPort の形にそろえる
+// 各描画ファイル（*-drawing.ts）の関数を RendererPort の形にそろえる
 
 import type { RendererPort } from '../../application/ports/renderer-port';
 import type { Player } from '../../domain/player/types';
@@ -15,12 +15,10 @@ import {
   drawTrack,
   drawStartLine,
   drawKart,
-  drawParticles,
-  drawDraftUI,
-  drawHighlightBanner,
-  drawConfetti,
 } from './canvas-drawing';
-import { drawCountdown, drawGo } from './hud-drawing';
+import { drawDraftUI } from './draft-drawing';
+import { drawConfetti, drawParticles } from './effect-drawing';
+import { drawCountdown, drawGo, drawHighlightBanner } from './hud-drawing';
 
 /** Canvas RendererPort の生成 */
 export const createCanvasRenderer = (

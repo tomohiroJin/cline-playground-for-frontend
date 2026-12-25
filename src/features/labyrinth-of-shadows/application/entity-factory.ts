@@ -39,10 +39,10 @@ export const gameStateFactory = {
     // 通路を2セル幅にする（1セル幅では敵・罠の回避が構造的に不可能なため）。
     // 論理迷路を生成してから均一2倍拡大することで連結性と各種処理の互換を保つ
     const baseMaze = difficulty === 'HARD' && Math.random() < 0.5
-      ? mazeService.createPrim(cfg.size)
-      : mazeService.create(cfg.size);
+      ? mazeService.createPrim(cfg.size, Math.random)
+      : mazeService.create(cfg.size, Math.random);
     const maze = mazeService.expand(baseMaze, CONFIG.mazeScale);
-    const cells = mazeService.getEmptyCells(maze);
+    const cells = mazeService.getEmptyCells(maze, Math.random);
 
     const playerCell = cells.shift()!;
     const exitCell = cells.pop()!;

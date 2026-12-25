@@ -266,6 +266,7 @@ const GENERIC_HINTS: CharacterComment[] = [
  */
 export const getRandomReaction = (
   situation: ReactionSituation,
+  randomFn: () => number,
   characterId?: string
 ): CharacterComment => {
   const allComments = REACTION_COMMENTS[situation];
@@ -277,7 +278,7 @@ export const getRandomReaction = (
   const pool =
     characterComments.length > 0 ? characterComments : allComments;
 
-  const randomIndex = Math.floor(Math.random() * pool.length);
+  const randomIndex = Math.floor(randomFn() * pool.length);
   return pool[randomIndex];
 };
 
@@ -287,6 +288,7 @@ export const getRandomReaction = (
  */
 export const getHintForTags = (
   tags: string[],
+  randomFn: () => number,
   characterId?: string,
 ): CharacterComment => {
   // 指定キャラの得意タグにマッチするヒントを探す
@@ -296,7 +298,7 @@ export const getHintForTags = (
       if (expertTags.includes(tag) && HINT_COMMENTS[tag]) {
         const pool = HINT_COMMENTS[tag].filter((c) => c.characterId === characterId);
         if (pool.length > 0) {
-          return pool[Math.floor(Math.random() * pool.length)];
+          return pool[Math.floor(randomFn() * pool.length)];
         }
       }
     }
@@ -306,10 +308,10 @@ export const getHintForTags = (
   for (const tag of tags) {
     if (HINT_COMMENTS[tag]) {
       const pool = HINT_COMMENTS[tag];
-      return pool[Math.floor(Math.random() * pool.length)];
+      return pool[Math.floor(randomFn() * pool.length)];
     }
   }
 
   // どのタグにもマッチしなければ汎用ヒント
-  return GENERIC_HINTS[Math.floor(Math.random() * GENERIC_HINTS.length)];
+  return GENERIC_HINTS[Math.floor(randomFn() * GENERIC_HINTS.length)];
 };

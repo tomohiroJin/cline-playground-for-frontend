@@ -226,7 +226,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
     ) => {
       const sound = createMockSound();
       const callbacks = createMockCallbacks();
-      const game = entityFactory.createGameState(CONSTANTS, field);
+      const game = entityFactory.createGameState(Math.random, Date.now(), CONSTANTS, field);
       const refs: GameLoopRefs = {
         ...createMockRefs(),
         gameRef: { current: game },
@@ -694,7 +694,7 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         const m = startMatch({
           prepare: g => {
             const shield = ITEMS.find(i => i.id === 'shield')!;
-            g.items = [{ ...entityFactory.createItem(shield, true), x: W / 2, y, vx: 0, vy }];
+            g.items = [{ ...entityFactory.createItem(Math.random, shield, true), x: W / 2, y, vx: 0, vy }];
           },
         });
         m.frame(16);

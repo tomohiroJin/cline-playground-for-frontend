@@ -1,6 +1,6 @@
 import { ALL_ACTIONS, countChoices } from './choices';
 import type { HourBoard } from './boar-hour';
-import { createInitialState } from './turn';
+import { NO_CHARMS, STARTING_CHARMS, createInitialState } from './turn';
 import type { GameState } from './turn';
 
 // 狐（斜め4マスが危険）が3行目を右から左へ歩く
@@ -17,7 +17,10 @@ const foxBoard: HourBoard = {
   members: [{ yokai: 'kitsune', delay: 0 }],
 };
 
-const stateAt = (x: number, y: number): GameState => ({ ...createInitialState(foxBoard), player: { x, y } });
+const stateAt = (x: number, y: number, charms = NO_CHARMS): GameState => ({
+  ...createInitialState(foxBoard, charms),
+  player: { x, y },
+});
 
 describe('choices（判定用の、手番ごとの選択肢の数）', () => {
   it('選べる手は、上下左右と待機の5つである', () => {
@@ -34,6 +37,14 @@ describe('choices（判定用の、手番ごとの選択肢の数）', () => {
     expect(countChoices(foxBoard, stateAt(5, 5))).toEqual({ safeMoves: 5, memorizeMoves: 1 });
     // (4,5) からは、上 (4,4) が斜めの隣で見つかる
     expect(countChoices(foxBoard, stateAt(4, 5))).toEqual({ safeMoves: 4, memorizeMoves: 0 });
+  });
+
+  it('襟の守りが身代わりになる手は、安全な手に数えない', () => {
+    expect(countChoices(foxBoard, stateAt(4, 5, STARTING_CHARMS))).toEqual({ safeMoves: 4, memorizeMoves: 0 });
+  });
+
+  it('歌を持っていても、歌いながらの手は数えない', () => {
+    expect(countChoices(foxBoard, stateAt(4, 5, { collar: 0, song: 1 }))).toEqual({ safeMoves: 4, memorizeMoves: 0 });
   });
 
   it('終了したあとは、どちらも 0 である', () => {

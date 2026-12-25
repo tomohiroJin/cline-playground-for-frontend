@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - ゲームロジック（純粋関数）
 // ============================================================================
 
-import { clamp as baseClamp, randomRange } from '../../../shared/utils/math-utils';
+import { clamp as baseClamp } from '../../../shared/utils/math-utils';
 import {
   CONFIG, STAGE_CONFIG, ITEM_CONFIG, DIFFICULTY_CONFIG, COLOR_PALETTE,
   COMBO_TIMEOUT_MS, BOSS_DEFEAT_DELAY_MS,
@@ -23,12 +23,14 @@ import {
   BOSS5_PHASE3_SCREEN_SHAKE, BOSS5_PHASE3_FLASH_HP_RATIO,
   BOSS5_PHASE3_SCREEN_FLASH, BOSS5_SUMMON_X_MIN, BOSS5_SUMMON_X_MAX,
 } from './constants';
-import { entityFactory, randomChoice } from './entity-factory';
+import { entityFactory } from './entity-factory';
 import { isBoss, isMidboss } from './enemy';
 import { movementStrategies } from './movement';
 import { getEnemyVisual, type EnemyMovementKey } from './enemy-visual';
 import { collision } from './collision';
 import { enemyAi } from './enemy-ai';
+import { randomChoice, randomRange } from './random';
+import type { RandomFn } from './random';
 import type { GameState, UiState, Difficulty, Enemy, EnemyType, Bullet, EnemyBullet, Item, Particle, Position, AudioEvent, ThermalVent } from './types';
 
 /** 敵エンティティの移動関数型 */
@@ -131,20 +133,20 @@ function applyCurrentGimmick(gd: GameState, now: number): void {
 }
 
 /** Stage 2: 機雷原 — 機雷スポーン */
-function applyMinefieldGimmick(gd: GameState, now: number, stage: number): void {
+function applyMinefieldGimmick(random: RandomFn, gd: GameState, now: number, stage: number): void {
   if (now % MINE_SPAWN_INTERVAL_MS < FRAME_MS && gd.enemies.filter(e => e.enemyType === 'mine').length < MINE_MAX_COUNT) {
     gd.enemies.push(
-      entityFactory.enemy('mine' as EnemyType, randomRange(80, 720), randomRange(100, 600), stage)
+      entityFactory.enemy(random, 'mine' as EnemyType, randomRange(random, 80, 720), randomRange(random, 100, 600), stage)
     );
   }
 }
 
 /** Stage 3: 熱水柱 — 定期的に噴出（ダメージは processPlayerDamage で判定する） */
-function applyThermalVentGimmick(gd: GameState, now: number): void {
+function applyThermalVentGimmick(random: RandomFn, gd: GameState, now: number): void {
   gd.thermalVentTimer += FRAME_MS;
   if (gd.thermalVentTimer > THERMAL_VENT_INTERVAL_MS) {
     gd.thermalVentTimer = 0;
-    const x = randomRange(80, 720);
+    const x = randomRange(random, 80, 720);
     gd.thermalVents.push({
       x,
       width: THERMAL_VENT_WIDTH,
@@ -165,12 +167,13 @@ function applyThermalVentGimmick(gd: GameState, now: number): void {
 }
 
 /** Stage 4: 発光プランクトン — 光る粒子を生成 */
-function applyBioluminescenceGimmick(gd: GameState, now: number): void {
-  if (Math.random() < BIOLUMINESCENCE_SPAWN_CHANCE && gd.particles.length < 60) {
+function applyBioluminescenceGimmick(random: RandomFn, gd: GameState, now: number): void {
+  if (random() < BIOLUMINESCENCE_SPAWN_CHANCE && gd.particles.length < 60) {
     gd.particles.push(entityFactory.particle(
-      randomRange(20, 780),
-      randomRange(20, 980),
-      { color: '#44ffaa', velocity: { x: (Math.random() - 0.5) * 0.5, y: -0.3 }, life: 120 }
+      random,
+      randomRange(random, 20, 780),
+      randomRange(random, 20, 980),
+      { color: '#44ffaa', velocity: { x: (random() - 0.5) * 0.5, y: -0.3 }, life: 120 }
     ));
   }
   // プレイヤーが発光粒子に近づくと明るくなる
@@ -286,6 +289,7 @@ export interface CollisionResult {
 
 /** 撃破時のパーティクルを生成する */
 function createDefeatParticles(
+  random: RandomFn,
   x: number,
   y: number,
   count: number,
@@ -294,15 +298,17 @@ function createDefeatParticles(
 ): Particle[] {
   return Array.from({ length: count }, () =>
     entityFactory.particle(
-      x + randomRange(-spread, spread),
-      y + randomRange(-spread, spread),
-      { color: randomChoice(colors) },
+      random,
+      x + randomRange(random, -spread, spread),
+      y + randomRange(random, -spread, spread),
+      { color: randomChoice(random, colors) },
     )
   );
 }
 
 /** 2-4: 弾-敵衝突処理（純粋関数） */
 export function processBulletEnemyCollisions(
+  random: RandomFn,
   bullets: Bullet[],
   enemies: Enemy[],
   currentCombo: number,
@@ -348,25 +354,25 @@ export function processBulletEnemyCollisions(
             bossDefeated = true;
             screenShake = BOSS_DEFEAT_SCREEN_SHAKE;
             screenFlash = BOSS_DEFEAT_SCREEN_FLASH;
-            newItems.push(entityFactory.item(e.x, e.y, 'bomb'));
-            newParticles.push(...createDefeatParticles(e.x, e.y, 20, 60, ['#ff6', '#f80', '#fa0', '#ff4']));
+            newItems.push(entityFactory.item(random, e.x, e.y, 'bomb'));
+            newParticles.push(...createDefeatParticles(random, e.x, e.y, 20, 60, ['#ff6', '#f80', '#fa0', '#ff4']));
           } else if (isMidboss(e)) {
             screenShake = MIDBOSS_DEFEAT_SCREEN_SHAKE;
-            const dropItem = Math.random() < 0.5 ? 'life' : 'power';
-            newItems.push(entityFactory.item(e.x, e.y, dropItem as 'life' | 'power'));
-            newParticles.push(...createDefeatParticles(e.x, e.y, 10, 40, ['#88f', '#aaf', '#66f']));
+            const dropItem = random() < 0.5 ? 'life' : 'power';
+            newItems.push(entityFactory.item(random, e.x, e.y, dropItem as 'life' | 'power'));
+            newParticles.push(...createDefeatParticles(random, e.x, e.y, 10, 40, ['#88f', '#aaf', '#66f']));
           } else {
             // 通常敵: 型別カラーの撃破バースト（爽快感）＋従来のアイテムドロップ判定
             const burstColor = getEnemyVisual(e.enemyType)?.glowColor ?? COLOR_PALETTE.particle.death;
             // 注意: createDefeatParticles は乱数を消費する。後段のドロップ抽選より前に
-            // 呼ぶが、Math.random は未シードの独立試行のためドロップ確率は不変（分布中立）。
+            // 呼ぶが、乱数は独立試行のためドロップ確率は不変（分布中立）。
             // この順序を「最適化」目的で入れ替えても確率は変わらないが、将来シード付き
             // リプレイを導入する場合は消費順が再現性に影響する点に注意。
             newParticles.push(
-              ...createDefeatParticles(e.x, e.y, REGULAR_DEFEAT_PARTICLE_COUNT, REGULAR_DEFEAT_PARTICLE_SPREAD, [burstColor, '#ffffff', COLOR_PALETTE.particle.hit])
+              ...createDefeatParticles(random, e.x, e.y, REGULAR_DEFEAT_PARTICLE_COUNT, REGULAR_DEFEAT_PARTICLE_SPREAD, [burstColor, '#ffffff', COLOR_PALETTE.particle.hit])
             );
-            if (Math.random() < CONFIG.spawn.itemChance) {
-              newItems.push(entityFactory.item(e.x, e.y, randomChoice(Object.keys(ITEM_CONFIG) as Array<keyof typeof ITEM_CONFIG>)));
+            if (random() < CONFIG.spawn.itemChance) {
+              newItems.push(entityFactory.item(random, e.x, e.y, randomChoice(random, Object.keys(ITEM_CONFIG) as Array<keyof typeof ITEM_CONFIG>)));
             }
           }
         } else {
@@ -598,6 +604,7 @@ export function checkStageProgression(
 
 /** Boss5 の各フェーズに応じた特殊処理を適用 */
 export function updateBoss5State(
+  random: RandomFn,
   e: Enemy,
   gd: GameState,
   now: number,
@@ -623,7 +630,7 @@ export function updateBoss5State(
       e.lastSummonTime = now;
       for (let i = 0; i < BOSS5_SUMMON_COUNT; i++) {
         summonedEnemies.push(
-          entityFactory.enemy('basic', randomRange(BOSS5_SUMMON_X_MIN, BOSS5_SUMMON_X_MAX), -60, currentUi.stage)
+          entityFactory.enemy(random, 'basic', randomRange(random, BOSS5_SUMMON_X_MIN, BOSS5_SUMMON_X_MAX), -60, currentUi.stage)
         );
       }
     }
@@ -644,6 +651,7 @@ export function updateBoss5State(
 
 /** 単一の敵エンティティを更新（フェーズ遷移・Boss5特殊処理・移動・射撃） */
 function updateSingleEnemy(
+  random: RandomFn,
   e: Enemy,
   gd: GameState,
   now: number,
@@ -653,7 +661,7 @@ function updateSingleEnemy(
 ): Enemy {
   // Boss5 特殊処理（フェーズ遷移前に実行し、外殻開閉等がスキップされないようにする）
   if (e.enemyType === 'boss5') {
-    updateBoss5State(e, gd, now, currentUi, summonedEnemies);
+    updateBoss5State(random, e, gd, now, currentUi, summonedEnemies);
   }
 
   // ボスのフェーズ遷移チェック（3フェーズ対応）
@@ -675,13 +683,14 @@ function updateSingleEnemy(
   const next = moveFn(e);
   if (enemyAi.shouldShoot(e, now)) {
     next.lastShotAt = now;
-    gd.enemyBullets.push(...enemyAi.createBullets(next, gd.player));
+    gd.enemyBullets.push(...enemyAi.createBullets(random, next, gd.player, now));
   }
   return next;
 }
 
 /** 敵のスポーン処理（通常敵・ミッドボス・ボスWARNING） */
 function spawnEnemies(
+  random: RandomFn,
   gd: GameState,
   stg: typeof STAGE_CONFIG[number],
   diffConfig: typeof DIFFICULTY_CONFIG[Difficulty],
@@ -695,8 +704,9 @@ function spawnEnemies(
   if (gd.spawnTimer > stg.rate / diffConfig.spawnRateMultiplier && gd.enemies.length < CONFIG.enemy.maxCount(currentUi.stage)) {
     gd.enemies.push(
       entityFactory.enemy(
-        randomChoice(stg.types),
-        randomRange(60, 740),
+        random,
+        randomChoice(random, stg.types),
+        randomRange(random, 60, 740),
         -80,
         currentUi.stage
       )
@@ -713,7 +723,7 @@ function spawnEnemies(
     !gd.enemies.some(e => isMidboss(e))
   ) {
     const midbossType = `midboss${currentUi.stage}` as EnemyType;
-    gd.enemies.push(entityFactory.enemy(midbossType, 400, -100, currentUi.stage));
+    gd.enemies.push(entityFactory.enemy(random, midbossType, 400, -100, currentUi.stage));
     gd.midBossSpawned = true;
   }
   // ボスWARNING開始
@@ -757,6 +767,7 @@ function updateEntities(gd: GameState, _now: number): void {
 
 /** 1フレームのゲーム状態を更新 */
 export function updateFrame(
+  random: RandomFn,
   gd: GameState,
   uiState: UiState,
   now: number,
@@ -777,13 +788,13 @@ export function updateFrame(
     if (now - gd.bossWarningStartTime > WARNING_DURATION_MS) {
       gd.bossWarning = false;
       const bossType = `boss${currentUi.stage}` as EnemyType;
-      gd.enemies.push(entityFactory.enemy(bossType, 400, -120, currentUi.stage));
+      gd.enemies.push(entityFactory.enemy(random, bossType, 400, -120, currentUi.stage));
       audioEvents.push({ name: 'bossAppear' });
     }
   }
 
   // 泡の更新
-  if (Math.random() < 0.07 && gd.bubbles.length < 35) gd.bubbles.push(entityFactory.bubble());
+  if (random() < 0.07 && gd.bubbles.length < 35) gd.bubbles.push(entityFactory.bubble(random));
   gd.bubbles = gd.bubbles
     .map(movementStrategies.bubble)
     .filter(b => b.y > -10 && b.opacity > 0);
@@ -801,9 +812,9 @@ export function updateFrame(
   // 環境ギミック適用
   switch (stg.gimmick) {
     case 'current': applyCurrentGimmick(gd, now); break;
-    case 'minefield': applyMinefieldGimmick(gd, now, currentUi.stage); break;
-    case 'thermalVent': applyThermalVentGimmick(gd, now); break;
-    case 'bioluminescence': applyBioluminescenceGimmick(gd, now); break;
+    case 'minefield': applyMinefieldGimmick(random, gd, now, currentUi.stage); break;
+    case 'thermalVent': applyThermalVentGimmick(random, gd, now); break;
+    case 'bioluminescence': applyBioluminescenceGimmick(random, gd, now); break;
     case 'pressure': applyPressureGimmick(gd, now); break;
   }
   // ギミック適用後もプレイヤーが画面内に収まるよう再clamp
@@ -811,7 +822,7 @@ export function updateFrame(
   gd.player.y = clamp(30, CONFIG.canvas.height - 100)(gd.player.y);
 
   // 敵スポーン
-  spawnEnemies(gd, stg, diffConfig, currentUi, now, audioEvents);
+  spawnEnemies(random, gd, stg, diffConfig, currentUi, now, audioEvents);
 
   // エンティティ更新
   updateEntities(gd, now);
@@ -821,7 +832,7 @@ export function updateFrame(
 
   // 敵の個別更新（フェーズ遷移・Boss5特殊処理・移動・射撃）
   gd.enemies = gd.enemies
-    .map(e => updateSingleEnemy(e, gd, now, currentUi, audioEvents, summonedEnemies))
+    .map(e => updateSingleEnemy(random, e, gd, now, currentUi, audioEvents, summonedEnemies))
     .filter(e => e.y < CONFIG.canvas.height + 60);
 
   // 召喚された雑魚敵を追加（map完了後に安全に追加）
@@ -830,7 +841,7 @@ export function updateFrame(
   }
 
   // 衝突判定: 弾 → 敵（サブ関数利用）
-  const collisionResult = processBulletEnemyCollisions(gd.bullets, gd.enemies, gd.combo, diffConfig, now);
+  const collisionResult = processBulletEnemyCollisions(random, gd.bullets, gd.enemies, gd.combo, diffConfig, now);
   gd.bullets = collisionResult.bullets;
   gd.enemies = collisionResult.enemies;
   gd.combo = collisionResult.comboState.combo;

@@ -6,6 +6,12 @@ import { magnitude } from '../../../shared/utils/math-utils';
  */
 export type ItemEffectResult = Partial<Pick<GameState, 'pucks' | 'effects' | 'flash'>>;
 
+/** 時間で切れる効果が、まだ続いているか */
+export const isEffectActive = <T extends { start: number; duration: number }>(
+  effect: T | null,
+  now: number
+): effect is T => effect !== null && now - effect.start < effect.duration;
+
 /** 対象のエフェクト状態を安全に取得（ally/enemy が undefined の場合はデフォルト値） */
 function getEffectState(effects: GameEffects, target: EffectTarget): EffectState {
   const state = effects[target];
@@ -28,12 +34,12 @@ export const itemEffects = {
     ];
     return { pucks: newPucks };
   },
-  speed: (game: GameState, target: EffectTarget): ItemEffectResult => {
+  speed: (game: GameState, target: EffectTarget, now: number): ItemEffectResult => {
     const newEffects: GameEffects = {
       ...game.effects,
       [target]: {
         ...getEffectState(game.effects, target),
-        speed: { start: Date.now(), duration: 8000 },
+        speed: { start: now, duration: 8000 },
       },
     };
     return { effects: newEffects };
@@ -58,22 +64,22 @@ export const itemEffects = {
     };
     return { effects: newEffects };
   },
-  magnet: (game: GameState, target: EffectTarget): ItemEffectResult => {
+  magnet: (game: GameState, target: EffectTarget, now: number): ItemEffectResult => {
     const newEffects: GameEffects = {
       ...game.effects,
       [target]: {
         ...getEffectState(game.effects, target),
-        magnet: { start: Date.now(), duration: 5000 },
+        magnet: { start: now, duration: 5000 },
       },
     };
     return { effects: newEffects };
   },
-  big: (game: GameState, target: EffectTarget): ItemEffectResult => {
+  big: (game: GameState, target: EffectTarget, now: number): ItemEffectResult => {
     const newEffects: GameEffects = {
       ...game.effects,
       [target]: {
         ...getEffectState(game.effects, target),
-        big: { start: Date.now(), duration: 8000, scale: 1.5 },
+        big: { start: now, duration: 8000, scale: 1.5 },
       },
     };
     return { effects: newEffects };
@@ -100,9 +106,10 @@ export const applyItemEffect = (
     if (item.id === 'split') {
       effectResult = (effect as (g: GameState) => ItemEffectResult)(game);
     } else {
-      effectResult = (effect as (g: GameState, t: EffectTarget) => ItemEffectResult)(
+      effectResult = (effect as (g: GameState, t: EffectTarget, now: number) => ItemEffectResult)(
         game,
-        target
+        target,
+        now
       );
     }
     return { ...result, ...effectResult };

@@ -24,40 +24,40 @@ describe('collision', () => {
 
   describe('bulletEnemy', () => {
     test('弾と敵が接触していれば衝突すること', () => {
-      const bullet = entityFactory.bullet(100, 100);
-      const enemy = entityFactory.enemy('basic', 103, 100);
+      const bullet = entityFactory.bullet(Math.random, 100, 100);
+      const enemy = entityFactory.enemy(Math.random, 'basic', 103, 100);
       expect(collision.bulletEnemy(bullet, enemy)).toBe(true);
     });
 
     test('弾と敵が離れていれば衝突しないこと', () => {
-      const bullet = entityFactory.bullet(100, 100);
-      const enemy = entityFactory.enemy('basic', 200, 200);
+      const bullet = entityFactory.bullet(Math.random, 100, 100);
+      const enemy = entityFactory.enemy(Math.random, 'basic', 200, 200);
       expect(collision.bulletEnemy(bullet, enemy)).toBe(false);
     });
   });
 
   describe('playerItem', () => {
     test('プレイヤーとアイテムが接触していれば衝突すること', () => {
-      const item = entityFactory.item(105, 100, 'power');
+      const item = entityFactory.item(Math.random, 105, 100, 'power');
       expect(collision.playerItem({ x: 100, y: 100 }, item)).toBe(true);
     });
   });
 
   describe('playerEnemyBullet', () => {
     test('プレイヤーと敵弾の衝突判定ができること', () => {
-      const bullet = entityFactory.enemyBullet(100, 100, { x: 0, y: 1 });
+      const bullet = entityFactory.enemyBullet(Math.random, 100, 100, { x: 0, y: 1 });
       expect(collision.playerEnemyBullet({ x: 100, y: 100 }, bullet)).toBe(true);
     });
 
     test('離れた位置では衝突しないこと', () => {
-      const bullet = entityFactory.enemyBullet(200, 200, { x: 0, y: 1 });
+      const bullet = entityFactory.enemyBullet(Math.random, 200, 200, { x: 0, y: 1 });
       expect(collision.playerEnemyBullet({ x: 100, y: 100 }, bullet)).toBe(false);
     });
   });
 
   describe('playerEnemy', () => {
     test('プレイヤーと敵が接触していれば衝突すること', () => {
-      const enemy = entityFactory.enemy('basic', 105, 100);
+      const enemy = entityFactory.enemy(Math.random, 'basic', 105, 100);
       expect(collision.playerEnemy({ x: 100, y: 100 }, enemy)).toBe(true);
     });
   });

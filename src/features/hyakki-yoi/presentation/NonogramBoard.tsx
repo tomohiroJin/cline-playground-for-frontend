@@ -1,9 +1,9 @@
 /**
  * お絵かきロジックの盤面。列の数字を上、行の数字を左に置き、マスをボタンとして並べる。
  */
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import styled from 'styled-components';
-import type { Board, Mark } from '../domain/board';
+import type { Board, Mark, PlacedMark } from '../domain/board';
 import type { Clues, LineClue } from '../domain/clues';
 import type { Contradictions } from '../domain/contradictions';
 import { BLOCK_SIZE, CELL_SIZE_PX, COLORS } from './theme';
@@ -15,11 +15,22 @@ type NonogramBoardProps = {
   readonly contradictions: Contradictions;
   /** true のとき、盤面を固定して印を変えさせない */
   readonly locked: boolean;
-  /** クリック／タップ。置く印は呼び出し側の「塗／×」の切り替えで決める */
+  /** 「塗／×」の切り替えで選んでいる印。主ボタン・タッチの一筆で使う */
+  readonly tool: PlacedMark;
+  /** マスを押した（一筆の始まり）。右ボタンのときは、切り替えに関係なく×で始める */
+  readonly onStrokeStart: (row: number, col: number, tool: PlacedMark) => void;
+  /** 押したまま別のマスへ動いた */
+  readonly onStrokeMove: (row: number, col: number) => void;
+  /** 離した（一筆の終わり） */
+  readonly onStrokeEnd: () => void;
+  /** キーボード（スペース／Enter）でマスを選んだ。置く印は呼び出し側の切り替えで決める */
   readonly onPaint: (row: number, col: number) => void;
-  /** 右クリックと X キー。切り替えに関係なく×を置く */
+  /** X キー。切り替えに関係なく×を置く */
   readonly onCross: (row: number, col: number) => void;
 };
+
+const MOUSE_MIDDLE_BUTTON = 1;
+const MOUSE_RIGHT_BUTTON = 2;
 
 const Table = styled.table`
   border-collapse: collapse;
@@ -84,7 +95,8 @@ const Cell = styled.button<CellStyleProps>`
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  touch-action: manipulation;
+  /* なぞり入力のあいだ、画面がスクロールしないようにする */
+  touch-action: none;
   user-select: none;
 
   &[data-mark='filled'] {
@@ -120,9 +132,59 @@ const describeCell = (row: number, col: number, mark: Mark): string =>
 /** 盤面の端を除き、5マスごとの区切りかどうか */
 const isBlockEdge = (index: number, size: number): boolean => (index + 1) % BLOCK_SIZE === 0 && index + 1 < size;
 
-const NonogramBoard: React.FC<NonogramBoardProps> = ({ clues, board, contradictions, locked, onPaint, onCross }) => {
+/** 画面上の位置にあるマスの行・列（0始まり）。マスの上でなければ undefined */
+const findCellAt = (event: React.PointerEvent): { readonly row: number; readonly col: number } | undefined => {
+  // タッチでは event.target が押し始めたマスのままになるので、指の下の要素を調べる（jsdom には無いので target で代える）
+  const pointed = document.elementFromPoint?.(event.clientX, event.clientY) ?? event.target;
+  const cell = pointed instanceof Element ? pointed.closest('button[data-row][data-col]') : undefined;
+  const row = Number(cell?.getAttribute('data-row'));
+  const col = Number(cell?.getAttribute('data-col'));
+  return Number.isInteger(row) && Number.isInteger(col) && row > 0 && col > 0 ? { row: row - 1, col: col - 1 } : undefined;
+};
+
+const NonogramBoard: React.FC<NonogramBoardProps> = ({
+  clues,
+  board,
+  contradictions,
+  locked,
+  tool,
+  onStrokeStart,
+  onStrokeMove,
+  onStrokeEnd,
+  onPaint,
+  onCross,
+}) => {
+  // 押している間だけ true。なぞり入力の「動いた」「離した」を、押し始めた一筆にだけ結び付ける
+  const strokingRef = useRef(false);
+
+  // 盤面の外で離しても一筆を終えられるよう、離す合図は window で受ける
+  useEffect(() => {
+    const endStroke = () => {
+      if (!strokingRef.current) return;
+      strokingRef.current = false;
+      onStrokeEnd();
+    };
+    window.addEventListener('pointerup', endStroke);
+    window.addEventListener('pointercancel', endStroke);
+    return () => {
+      window.removeEventListener('pointerup', endStroke);
+      window.removeEventListener('pointercancel', endStroke);
+    };
+  }, [onStrokeEnd]);
+
   const act = (action: (row: number, col: number) => void, row: number, col: number) => {
     if (!locked) action(row, col);
+  };
+
+  const startStroke = (event: React.PointerEvent, row: number, col: number) => {
+    if (locked || event.button === MOUSE_MIDDLE_BUTTON) return;
+    strokingRef.current = true;
+    onStrokeStart(row, col, event.button === MOUSE_RIGHT_BUTTON ? 'crossed' : tool);
+  };
+
+  const moveStroke = (event: React.PointerEvent) => {
+    const cell = strokingRef.current ? findCellAt(event) : undefined;
+    if (cell !== undefined) onStrokeMove(cell.row, cell.col);
   };
 
   const renderCell = (row: number, col: number) => {
@@ -139,11 +201,12 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({ clues, board, contradicti
           data-col={col + 1}
           $thickRight={isBlockEdge(col, clues.cols.length)}
           $thickBottom={isBlockEdge(row, clues.rows.length)}
-          onClick={() => act(onPaint, row, col)}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            act(onCross, row, col);
+          onPointerDown={(event) => startStroke(event, row, col)}
+          onClick={(event) => {
+            // ポインターでの操作は一筆として処理済み。ここではキーボードでの選択（detail が 0）だけを扱う
+            if (event.detail === 0) act(onPaint, row, col);
           }}
+          onContextMenu={(event) => event.preventDefault()}
           onKeyDown={(event) => {
             if (event.key.toLowerCase() === 'x') act(onCross, row, col);
           }}
@@ -155,7 +218,7 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({ clues, board, contradicti
   };
 
   return (
-    <Table>
+    <Table onPointerMove={moveStroke}>
       <thead>
         <tr>
           <td />

@@ -42,22 +42,12 @@ import { AUDIO } from '../infrastructure/audio/constants';
 import { soundEngine } from '../infrastructure/audio/sound-engine';
 import { clearDraftKeys, mapDraftInput } from '../infrastructure/input/draft-keys';
 import { createConfetti, createDecoration, createDriftSmoke, createParticle, createSpark } from '../infrastructure/renderer/effect-factory';
-import {
-  drawBackground,
-  drawDecos,
-  drawTrack,
-  drawCourseEffect,
-  drawStartLine,
-  drawCheckpoints,
-  drawParticles,
-  drawKart,
-  drawDraftUI,
-  drawConfetti,
-  drawFireworks,
-  drawHighlightBanner,
-} from '../infrastructure/renderer/canvas-drawing';
+import { drawBackground, drawTrack, drawStartLine, drawCheckpoints, drawKart } from '../infrastructure/renderer/canvas-drawing';
+import { drawDecos } from '../infrastructure/renderer/decoration-drawing';
+import { drawDraftUI } from '../infrastructure/renderer/draft-drawing';
 import { findDraftCardAt, selectDraftLayout } from '../infrastructure/renderer/draft-layout';
-import { drawHUD, drawCountdown, drawCpuNotification } from '../infrastructure/renderer/hud-drawing';
+import { drawConfetti, drawCourseEffect, drawFireworks, drawParticles } from '../infrastructure/renderer/effect-drawing';
+import { drawHUD, drawCountdown, drawCpuNotification, drawHighlightBanner } from '../infrastructure/renderer/hud-drawing';
 import { OPTIONS } from './constants';
 import { HIGHLIGHT_COLORS } from './highlight-display';
 import { useInput } from './hooks/use-input';
@@ -168,7 +158,7 @@ export default function RacingGame() {
       setState(phase);
     };
 
-    const cIdx = demo ? randomInt(COURSES.length) : clamp(course, 0, COURSES.length - 1);
+    const cIdx = demo ? randomInt(Math.random, COURSES.length) : clamp(course, 0, COURSES.length - 1);
     const cur = COURSES[cIdx] || COURSES[0];
     if (!cur) return;
     const pts = cur.points;
@@ -179,8 +169,8 @@ export default function RacingGame() {
     const sl = calculateStartLine(pts, GAME.TRACK_WIDTH);
 
     const sAngle = pts.length >= 2 ? Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) : 0;
-    const col1 = COLORS.car[demo ? randomInt(6) : clamp(c1, 0, 5)];
-    const col2 = COLORS.car[demo ? randomInt(6) : clamp(c2, 0, 5)];
+    const col1 = COLORS.car[demo ? randomInt(Math.random, 6) : clamp(c1, 0, 5)];
+    const col2 = COLORS.car[demo ? randomInt(Math.random, 6) : clamp(c2, 0, 5)];
 
     const isCpuRival = demo || mode === 'cpu';
     let players = createPlayers(
@@ -215,7 +205,7 @@ export default function RacingGame() {
     const demoStart = demo ? Date.now() : 0;
 
     // ドラフトカード状態
-    let decks: DeckState[] = [createDeck(), createDeck()];
+    let decks: DeckState[] = [createDeck(Math.random), createDeck(Math.random)];
     let draftSt = createIdleDraft();
     const draftedLaps = new Set<string>();
     const pendingDraftQueue: { playerIndex: number; lap: number }[] = [];
@@ -254,7 +244,7 @@ export default function RacingGame() {
     /** ドラフト開始処理 */
     const beginDraft = (completedLap: number, playerIndex: number) => {
       draftedLaps.add(`${playerIndex}-${completedLap}`);
-      decks = decks.map((d, i) => i === playerIndex ? drawCards(d, 3) : d);
+      decks = decks.map((d, i) => i === playerIndex ? drawCards(Math.random, d, 3) : d);
       draftSt = startDraft(completedLap, playerIndex, gameNow());
       soundEngine.stopEngine();
       engineOn = false;
@@ -264,8 +254,8 @@ export default function RacingGame() {
     /** CPUドラフト処理（UIを表示せずバックグラウンドで実行） */
     const handleCpuDraft = (completedLap: number) => {
       draftedLaps.add(`1-${completedLap}`);
-      decks[1] = drawCards(decks[1], 3);
-      decks[1] = cpuSelectCard(decks[1], cpuCfg.skill);
+      decks[1] = drawCards(Math.random, decks[1], 3);
+      decks[1] = cpuSelectCard(Math.random, decks[1], cpuCfg.skill);
       const selectedCard = decks[1].history[decks[1].history.length - 1];
       if (selectedCard) {
         cpuCardNotification = { cardName: selectedCard.name, cardIcon: selectedCard.icon, startTime: Date.now() };
@@ -282,7 +272,7 @@ export default function RacingGame() {
       if (hand.length === 0) return;
 
       const selectedCard = hand[draftSt.selectedIndex] || hand[0];
-      decks[pi] = selectCard(decks[pi], selectedCard.id);
+      decks[pi] = selectCard(Math.random, decks[pi], selectedCard.id);
       draftSt.confirmed = true;
 
       setTimeout(() => {
