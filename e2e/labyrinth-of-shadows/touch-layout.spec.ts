@@ -1,7 +1,8 @@
 /**
- * E2E: スマートフォンの画面で、操作ボタン・HUD・ミニマップが重ならないことの確認
+ * E2E: スマートフォンの画面で、どの画面のボタンも見えて押せ、部品が重ならないことの確認
  *
- * ミニマップが ◀ を覆い、タッチで左を向けなかった不具合の再発を防ぐ。
+ * ミニマップが ◀ を覆い、タッチで左を向けなかった不具合と、
+ * 横持ちのタイトルで見出しと「上級」が画面の外に出ていた不具合の再発を防ぐ。
  */
 import { test, expect, type Page } from '@playwright/test';
 
@@ -21,12 +22,25 @@ const SCREENS = [
 
 const startGame = async (page: Page, difficulty: string) => {
   await page.goto('/maze-horror?e2e=1');
-  await page.getByText(difficulty).waitFor();
-  // 画面が低いとタイトルのボタンが画面の外に出るため、位置によらず押す
-  await page.getByText(difficulty).dispatchEvent('click');
-  await page.getByText('スキップ').dispatchEvent('click');
+  await page.getByText(difficulty).click();
+  await page.getByText('スキップ').click();
   await expect(page.getByTestId('minimap')).toBeVisible();
 };
+
+/** 画面の外に出ている見出し・ボタンと、中央を押しても反応しないボタンを列挙する */
+const findHiddenParts = (page: Page) =>
+  page.evaluate(() => {
+    const problems: string[] = [];
+    document.querySelectorAll('main h1, main p, main button').forEach(el => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      const name = el.textContent?.trim();
+      if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight) problems.push(`画面の外: ${name}`);
+      if (el.tagName !== 'BUTTON') return;
+      const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+      if (!el.contains(hit)) problems.push(`押せない: ${name}`);
+    });
+    return problems;
+  });
 
 /** 部品どうしの重なり・画面からのはみ出し・覆われて押せないボタンを列挙する */
 const findLayoutProblems = (page: Page) =>
@@ -44,6 +58,7 @@ const findLayoutProblems = (page: Page) =>
       ...hudGroups.flatMap(group => [...group.children]),
       find('minimap'),
       ...buttons,
+      document.querySelector('[aria-label="ホームに戻る"]')!,
     ].map(el => ({ name: el.textContent?.trim() || 'ミニマップ', rect: el.getBoundingClientRect() }));
 
     const problems: string[] = [];
@@ -66,6 +81,18 @@ const findLayoutProblems = (page: Page) =>
   });
 
 for (const { name, width, height } of SCREENS) {
+  test(`${name}で、タイトルと物語の見出しとボタンが画面に収まる`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/maze-horror?e2e=1');
+    await page.getByText('上級').waitFor();
+    expect(await findHiddenParts(page)).toEqual([]);
+
+    await page.getByText('上級').click();
+    // 物語の文が出そろうと「ゲーム開始」が増え、画面が最も混む
+    await page.getByText('ゲーム開始').waitFor({ timeout: 20_000 });
+    expect(await findHiddenParts(page)).toEqual([]);
+  });
+
   // 初級はハートの数が最多、上級はミニマップが最大
   for (const difficulty of ['初級', '上級']) {
     test(`${name}・${difficulty}で、操作ボタン・HUD・ミニマップが重ならない`, async ({ page }) => {

@@ -7,6 +7,8 @@ const NARROW_SCREEN = '@media (max-width: 767px)';
  * 幅の条件とも同時に当てはまるため、各スタイルの最後に書いて上書きする
  */
 const SHORT_SCREEN = '@media (max-height: 500px) and (orientation: landscape)';
+/** 縦持ちのうち、特に小さいスマートフォン（320×568 など） */
+const SMALL_PORTRAIT = '@media (max-width: 767px) and (max-height: 600px) and (orientation: portrait)';
 
 export const PageContainer = styled.div`
   position: fixed;
@@ -23,6 +25,15 @@ export const PageContainer = styled.div`
   color: white;
   overflow: hidden;
   font-family: sans-serif;
+
+  ${SMALL_PORTRAIT} {
+    padding-top: 60px;
+  }
+
+  /* 上の余白を取ると、タイトルの見出しとボタンが上下にはみ出す */
+  ${SHORT_SCREEN} {
+    padding-top: 0;
+  }
 `;
 
 // Animations
@@ -54,6 +65,11 @@ export const TitleContainer = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  ${SHORT_SCREEN} {
+    width: 100%;
+    padding: 0 1rem;
+  }
 `;
 
 export const TitleMain = styled.h1`
@@ -69,6 +85,16 @@ export const TitleMain = styled.h1`
   @media (min-width: 768px) {
     font-size: 4rem;
   }
+
+  ${SMALL_PORTRAIT} {
+    font-size: 2.5rem;
+  }
+
+  ${SHORT_SCREEN} {
+    font-size: 1.75rem;
+    margin-bottom: 0;
+    line-height: 1.2;
+  }
 `;
 
 export const TitleSub = styled.p`
@@ -77,12 +103,25 @@ export const TitleSub = styled.p`
   margin-bottom: 0.25rem;
   font-weight: 300;
   letter-spacing: 0.1em;
+
+  ${SHORT_SCREEN} {
+    font-size: 1rem;
+    margin-bottom: 0;
+  }
 `;
 
 export const TitleJapanese = styled.p`
   color: #6b7280;
   font-size: 0.75rem;
   margin-bottom: 1.5rem;
+
+  ${SMALL_PORTRAIT} {
+    margin-bottom: 0.75rem;
+  }
+
+  ${SHORT_SCREEN} {
+    margin-bottom: 0.75rem;
+  }
 `;
 
 export const MenuContainer = styled.div`
@@ -92,6 +131,17 @@ export const MenuContainer = styled.div`
   margin-bottom: 1.5rem;
   width: 100%;
   max-width: 18rem;
+
+  ${SMALL_PORTRAIT} {
+    margin-bottom: 0.75rem;
+  }
+
+  /* 縦に積むと入らないので、3つの難易度を横に並べる */
+  ${SHORT_SCREEN} {
+    flex-direction: row;
+    max-width: 40rem;
+    margin-bottom: 0.75rem;
+  }
 `;
 
 export const DiffButton = styled.button<{ $gradientClass: string }>`
@@ -131,6 +181,10 @@ export const DiffButton = styled.button<{ $gradientClass: string }>`
         return '';
     }
   }}
+
+  ${SHORT_SCREEN} {
+    padding: 0.625rem 0.75rem;
+  }
 `;
 
 export const ButtonContent = styled.div`
@@ -138,6 +192,10 @@ export const ButtonContent = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+
+  ${SHORT_SCREEN} {
+    gap: 0.5rem;
+  }
 `;
 
 export const ButtonInfo = styled.div`
@@ -155,6 +213,16 @@ export const StoryText = styled.p<{ $active: boolean }>`
   opacity: ${props => (props.$active ? 1 : 0.3)};
   text-shadow: ${props => (props.$active ? '0 0 30px rgba(255,255,255,0.5)' : 'none')};
   text-align: center;
+
+  ${SMALL_PORTRAIT} {
+    margin-bottom: 0.5rem;
+    font-size: ${props => (props.$active ? '1.125rem' : '0.875rem')};
+  }
+
+  ${SHORT_SCREEN} {
+    margin-bottom: 0.375rem;
+    font-size: ${props => (props.$active ? '1.125rem' : '0.875rem')};
+  }
 `;
 
 export const HUDContainer = styled.div`
@@ -168,6 +236,19 @@ export const HUDContainer = styled.div`
   align-items: flex-start;
   z-index: 10;
   pointer-events: none;
+
+  /* 左上に固定された共通のホームボタンが、鍵の数の表示を覆わないように右へずらす */
+  ${NARROW_SCREEN} {
+    > :first-child > :first-child {
+      margin-left: 3rem;
+    }
+  }
+
+  ${SHORT_SCREEN} {
+    > :first-child > :first-child {
+      margin-left: 3rem;
+    }
+  }
 `;
 
 export const HUDGroup = styled.div<{ $align?: 'left' | 'right' }>`
@@ -342,6 +423,12 @@ export const ModalContent = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  ${SHORT_SCREEN} {
+    padding: 0.75rem 1.5rem;
+    max-height: calc(100% - 1rem);
+    overflow-y: auto;
+  }
 `;
 
 export const MessageOverlay = styled.div<{ $visible: boolean }>`
@@ -381,6 +468,16 @@ export const HelpPanel = styled.div`
   border: 1px solid rgba(255, 255, 255, 0.1);
   max-width: 18rem;
   text-align: center;
+
+  ${SMALL_PORTRAIT} {
+    padding: 0.5rem;
+  }
+
+  ${SHORT_SCREEN} {
+    max-width: 40rem;
+    width: 100%;
+    padding: 0.5rem;
+  }
 `;
 
 export const HelpGrid = styled.div`
@@ -389,6 +486,17 @@ export const HelpGrid = styled.div`
   gap: 0.75rem;
   font-size: 0.875rem;
   margin-bottom: 0.75rem;
+
+  ${SMALL_PORTRAIT} {
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  ${SHORT_SCREEN} {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 0.375rem;
+  }
 `;
 
 export const KeyHelp = styled.div`
@@ -398,4 +506,122 @@ export const KeyHelp = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  ${SMALL_PORTRAIT} {
+    padding: 0.25rem;
+  }
+
+  ${SHORT_SCREEN} {
+    padding: 0.25rem;
+  }
+`;
+
+export const DemoIcon = styled.div`
+  font-size: 3rem;
+  margin-bottom: 1rem;
+
+  ${SHORT_SCREEN} {
+    font-size: 1.75rem;
+    margin-bottom: 0.25rem;
+  }
+`;
+
+export const DemoTitle = styled.h2`
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #facc15;
+  margin-bottom: 1.5rem;
+
+  ${SHORT_SCREEN} {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+`;
+
+export const DemoList = styled.ul`
+  width: 100%;
+  margin-bottom: 2rem;
+
+  ${SHORT_SCREEN} {
+    margin-bottom: 0.5rem;
+  }
+`;
+
+/** 物語の後に出る、スコアとクリアタイムの箱 */
+export const ResultPanel = styled(ModalContent)`
+  margin-top: 1.5rem;
+  width: 100%;
+  max-width: 32rem;
+
+  ${SMALL_PORTRAIT} {
+    margin-top: 0.75rem;
+    padding: 1rem;
+  }
+`;
+
+/**
+ * 物語の文と結果の置き場所。
+ * 広い画面では箱を作らず Overlay に直接並べる（display: contents）。
+ * スマートフォンでは下の操作ボタンの分を残した枠にし、入りきらない分は枠の中で送る
+ */
+export const StoryMain = styled.div`
+  display: contents;
+
+  ${NARROW_SCREEN} {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem 1rem 0;
+
+    /* justify-content: center だと、はみ出したときに先頭が読めなくなる */
+    > :first-child {
+      margin-top: auto;
+    }
+    > :last-child {
+      margin-bottom: auto;
+    }
+  }
+
+  /* 高さが足りないので、文と結果を左右に並べる */
+  ${SHORT_SCREEN} {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem 0 4rem;
+
+    > * {
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+  }
+`;
+
+/** 物語の画面の「スキップ」と「ゲーム開始 / タイトルへ」 */
+export const StoryActions = styled.div`
+  position: absolute;
+  bottom: 2.5rem;
+  display: flex;
+  gap: 1rem;
+
+  ${NARROW_SCREEN} {
+    position: static;
+    flex-shrink: 0;
+    margin: 1rem 0 2.5rem;
+  }
+
+  ${SHORT_SCREEN} {
+    position: static;
+    flex-shrink: 0;
+    margin: 0.5rem 0 1rem;
+  }
 `;
