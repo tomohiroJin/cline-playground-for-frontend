@@ -96,10 +96,10 @@ describe('useDeepSeaGame', () => {
       const gd = hook.current.gameData.current;
       const initialLives = hook.current.uiState.lives;
 
-      gd.enemies.push(entityFactory.enemy('basic', gd.player.x, gd.player.y));
+      gd.enemies.push(entityFactory.enemy(Math.random, 'basic', gd.player.x, gd.player.y));
       step();
       expect(hook.current.uiState.lives).toBe(initialLives - 1);
-      gd.items.push(entityFactory.item(gd.player.x, gd.player.y, 'life'));
+      gd.items.push(entityFactory.item(Math.random, gd.player.x, gd.player.y, 'life'));
       step();
       expect(hook.current.uiState.lives).toBe(initialLives);
       clearAllStages(hook);

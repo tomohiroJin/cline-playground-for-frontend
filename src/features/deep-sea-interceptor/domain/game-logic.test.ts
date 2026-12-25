@@ -51,7 +51,7 @@ describe('updateFrame', () => {
     const ui = createInitialUiState();
     const now = Date.now();
 
-    updateFrame(gd, ui, now, mockAudioPlay);
+    updateFrame(Math.random, gd, ui, now, mockAudioPlay);
 
     expect(gd.player.x).toBeGreaterThan(400);
   });
@@ -65,8 +65,8 @@ describe('updateFrame', () => {
     const ui = createInitialUiState();
 
     // コンボの制限時間を十分に過ぎたフレームで途切れ、次のフレームでも記録が残る
-    const broken = updateFrame(gd, ui, now + 60000, mockAudioPlay);
-    const next = updateFrame(gd, broken.uiState, now + 60016, mockAudioPlay);
+    const broken = updateFrame(Math.random, gd, ui, now + 60000, mockAudioPlay);
+    const next = updateFrame(Math.random, gd, broken.uiState, now + 60016, mockAudioPlay);
 
     expect(gd.combo).toBe(0);
     expect(gd.maxCombo).toBe(10);
@@ -79,30 +79,30 @@ describe('updateFrame', () => {
     gd.keys['ArrowLeft'] = true;
     const ui = createInitialUiState();
 
-    updateFrame(gd, ui, Date.now(), mockAudioPlay);
+    updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
     expect(gd.player.x).toBeGreaterThanOrEqual(30);
   });
 
   test('弾が画面外に出たら除去されること', () => {
     const gd = createInitialGameState();
-    gd.bullets.push(entityFactory.bullet(200, -30));
+    gd.bullets.push(entityFactory.bullet(Math.random, 200, -30));
     const ui = createInitialUiState();
 
-    updateFrame(gd, ui, Date.now(), mockAudioPlay);
+    updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
     expect(gd.bullets).toHaveLength(0);
   });
 
   test('弾が敵に命中したらスコアが増加すること', () => {
     const gd = createInitialGameState();
-    const bullet = entityFactory.bullet(100, 100);
-    const enemy = entityFactory.enemy('basic', 100, 100);
+    const bullet = entityFactory.bullet(Math.random, 100, 100);
+    const enemy = entityFactory.enemy(Math.random, 'basic', 100, 100);
     gd.bullets.push(bullet);
     gd.enemies.push(enemy);
     const ui = createInitialUiState();
 
-    const result = updateFrame(gd, ui, Date.now(), mockAudioPlay);
+    const result = updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
     // コンボ倍率適用: combo=1, multiplier=1.1, floor(100*1.1)=110
     expect(result.uiState.score).toBe(110);
@@ -111,12 +111,12 @@ describe('updateFrame', () => {
 
   test('ライフが0になったらゲームオーバーイベントが発生すること', () => {
     const gd = createInitialGameState();
-    const enemy = entityFactory.enemy('basic', gd.player.x, gd.player.y);
+    const enemy = entityFactory.enemy(Math.random, 'basic', gd.player.x, gd.player.y);
     gd.enemies.push(enemy);
     const ui = createInitialUiState();
     ui.lives = 1;
 
-    const result = updateFrame(gd, ui, Date.now(), mockAudioPlay);
+    const result = updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
     expect(result.event).toBe('gameover');
     expect(result.uiState.lives).toBe(0);
@@ -124,12 +124,12 @@ describe('updateFrame', () => {
 
   test('被弾時にシールドがあれば無効であること', () => {
     const gd = createInitialGameState();
-    const enemy = entityFactory.enemy('basic', gd.player.x, gd.player.y);
+    const enemy = entityFactory.enemy(Math.random, 'basic', gd.player.x, gd.player.y);
     gd.enemies.push(enemy);
     const ui = createInitialUiState();
     ui.shieldEndTime = Date.now() + 10000;
 
-    const result = updateFrame(gd, ui, Date.now(), mockAudioPlay);
+    const result = updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
     expect(result.uiState.lives).toBe(3);
     expect(result.event).toBe('none');
@@ -139,11 +139,11 @@ describe('updateFrame', () => {
     const gd = createInitialGameState();
     gd.invincible = true;
     gd.invincibleEndTime = Date.now() + 10000;
-    const enemy = entityFactory.enemy('basic', gd.player.x, gd.player.y);
+    const enemy = entityFactory.enemy(Math.random, 'basic', gd.player.x, gd.player.y);
     gd.enemies.push(enemy);
     const ui = createInitialUiState();
 
-    const result = updateFrame(gd, ui, Date.now(), mockAudioPlay);
+    const result = updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
     expect(result.uiState.lives).toBe(3);
   });
@@ -155,7 +155,7 @@ describe('updateFrame', () => {
     const ui = createInitialUiState();
     ui.stage = 1;
 
-    const result = updateFrame(gd, ui, Date.now(), mockAudioPlay);
+    const result = updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
     expect(result.event).toBe('stageCleared');
     expect(result.uiState.stage).toBe(2);
@@ -167,10 +167,10 @@ describe('updateFrame', () => {
     gd.bossDefeatedTime = Date.now() - 3000;
     const clearSounds = () => mockAudioPlay.mock.calls.filter(([name]) => name === 'stageClear').length;
 
-    const cleared = updateFrame(gd, createInitialUiState(), Date.now(), mockAudioPlay);
+    const cleared = updateFrame(Math.random, gd, createInitialUiState(), Date.now(), mockAudioPlay);
     expect(clearSounds()).toBe(1);
 
-    updateFrame(gd, cleared.uiState, Date.now(), mockAudioPlay);
+    updateFrame(Math.random, gd, cleared.uiState, Date.now(), mockAudioPlay);
     expect(clearSounds()).toBe(1);
   });
 
@@ -181,7 +181,7 @@ describe('updateFrame', () => {
     const ui = createInitialUiState();
     ui.stage = 5;
 
-    const result = updateFrame(gd, ui, Date.now(), mockAudioPlay);
+    const result = updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
     expect(result.event).toBe('ending');
   });

@@ -5,7 +5,7 @@ import { entityFactory } from '../../domain/entity-factory';
 
 describe('EnemyBulletSprite', () => {
   test('敵弾を例外なく描画し、白コアを含む', () => {
-    const bullet = entityFactory.enemyBullet(100, 200, { x: 0, y: 4 });
+    const bullet = entityFactory.enemyBullet(Math.random, 100, 200, { x: 0, y: 4 });
     const { container } = render(<EnemyBulletSprite bullet={bullet} />);
     // ルート要素が存在する
     const root = container.firstChild as HTMLElement;
@@ -16,7 +16,7 @@ describe('EnemyBulletSprite', () => {
   });
 
   test('弾の座標が left/top に反映される', () => {
-    const bullet = entityFactory.enemyBullet(120, 240, { x: 0, y: 4 });
+    const bullet = entityFactory.enemyBullet(Math.random, 120, 240, { x: 0, y: 4 });
     const { container } = render(<EnemyBulletSprite bullet={bullet} />);
     const root = container.firstChild as HTMLElement;
     // 中心 (120,240) からサイズ 16 の半分ずれた位置
