@@ -259,7 +259,7 @@
 
 - `presentation/renderer/canvas-fonts.ts` で `FONT_STACK_BODY` / `FONT_STACK_HEADING` / `CANVAS_FONTS` を提供
 - DOM と Canvas の書体を統一（Inter + Noto Sans JP + 絵文字フォールバック）
-- `presentation/renderer/renderer.ts` / `presentation/renderer/toast-renderer.ts` の Arial ハードコードを全面排除
+- `presentation/renderer/draw-*.ts` / `presentation/renderer/toast-renderer.ts` の Arial ハードコードを全面排除
 
 ### VsScreen 2v2 モバイルレスポンシブ（S9-A1）
 

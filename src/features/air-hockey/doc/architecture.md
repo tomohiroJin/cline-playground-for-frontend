@@ -51,7 +51,11 @@ src/features/air-hockey/
     styles.ts               # styled-components
     design-tokens.ts        # ゲーム固有のデザイントークン（AH_TOKENS）
     i18n-strings.ts         # 表示文字列（AH_STRINGS）
-    renderer/               # Canvas 描画（renderer・toast-renderer・色とフォントの補助）
+    renderer/               # Canvas 描画
+      renderer.ts           # 入口（draw-*.ts をまとめる）
+      draw-field.ts / draw-mallet.ts / draw-puck.ts / draw-item.ts # 台・マレット・パック・アイテム
+      draw-effects.ts       # 演出（ゴール・セリフ・破片・衝撃波・フィーバー・コンボ）
+      draw-overlays.ts      # 重ねる案内（カウントダウン・ポーズ・遊び方・知らせ）
     components/             # 画面と部品（タイトル・結果・VS・ダイアログ・図鑑など）
     game-loop/              # ゲームループの中身
       run-frame.ts          # 1フレームの処理の順番（まずここを読む）
@@ -136,7 +140,7 @@ gameMode !== '2p-local' の場合:
 | `presentation/hooks/use-game-loop.recording.test.ts` | 試合の動きの記録（種と時刻を固定。遊びを意図して変えたときだけスナップショットを更新する） |
 | `presentation/hooks/use-result-processing.test.ts` | 試合後の記録・実績・解放・進行 |
 | `presentation/hooks/use-game-handlers.test.ts` | 画面遷移 |
-| `presentation/renderer/*.test.ts` | 描く・描かないの条件、色、フォント |
+| `presentation/renderer/*.test.ts` | 描く・描かないの条件、色、フォント、Canvas への呼び出しの列の記録 |
 | `presentation/components/*.test.tsx` | 画面の表示と操作 |
 
 ### E2E / VRT（S9-V-1 / S9-C1-3）
