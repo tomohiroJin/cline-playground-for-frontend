@@ -63,7 +63,7 @@ const accelRatio = (id: string) =>
   (step(pick(id, { speed: 0.5 })).player.speed - 0.5) / (step(plain({ speed: 0.5 })).player.speed - 0.5);
 /** キーを押した時に曲がる角度が、カード無しの何倍か */
 const turnRatio = (id: string) => {
-  const turnRate = (p: Player) => collectPlayerInputs([p], { d: true }, { L: false, R: false }, 'solo', false, 0, track)[0].turnRate;
+  const turnRate = (p: Player) => collectPlayerInputs([p], { d: true }, { L: false, R: false, D: false }, 'solo', false, 0, track)[0].turnRate;
   return turnRate(pick(id)) / turnRate(plain());
 };
 /** ドリフトを終えた直後の加速の分が、カード無しの何倍か */
@@ -237,7 +237,7 @@ describe('全カードの説明と効果', () => {
   });
 
   it('カードが無ければ、曲がる角度は基準のまま', () => {
-    const [input] = collectPlayerInputs([plain()], { d: true }, { L: false, R: false }, 'solo', false, 0, track);
+    const [input] = collectPlayerInputs([plain()], { d: true }, { L: false, R: false, D: false }, 'solo', false, 0, track);
     expect(input.turnRate).toBeCloseTo(PLAYER.TURN_RATE);
   });
 });

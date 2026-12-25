@@ -4,7 +4,8 @@
 // キャンペーンの canvas-renderer から呼ばれる drawCountdown / drawGo の
 // 描画内容（特にカウント値のクランプ）を保証する。
 
-import { drawCountdown, drawGo } from './hud-drawing';
+import { createTestDrift, createTestPlayer } from '../../__tests__/helpers/test-factories';
+import { drawCountdown, drawDriftIndicator, drawGo } from './hud-drawing';
 import { RACE_TIMING } from '../../domain/race/constants';
 
 /** fillText の呼び出し引数だけを記録する軽量モック ctx */
@@ -15,6 +16,8 @@ const createMockCtx = () => {
     font: '',
     textAlign: '',
     textBaseline: '',
+    save: jest.fn(),
+    restore: jest.fn(),
     fillRect: jest.fn(),
     fillText: jest.fn((text: string) => {
       fillTextCalls.push(text);
@@ -57,5 +60,17 @@ describe('drawGo', () => {
     const { ctx, fillTextCalls } = createMockCtx();
     drawGo(ctx, WIDTH, HEIGHT);
     expect(fillTextCalls).toContain('GO!');
+  });
+});
+
+describe('drawDriftIndicator', () => {
+  it.each([
+    ['ドリフト中は "DRIFT!"', { active: true }, ['DRIFT!']],
+    ['ドリフトを終えて加速している間は "DRIFT BOOST!"', { boostRemaining: 0.5, boostPower: 0.2 }, ['DRIFT BOOST!']],
+    ['どちらでもなければ何も出さない', {}, []],
+  ])('%s', (_name, drift, expected) => {
+    const { ctx, fillTextCalls } = createMockCtx();
+    drawDriftIndicator(ctx, createTestPlayer({ drift: createTestDrift(drift) }));
+    expect(fillTextCalls).toEqual(expected);
   });
 });

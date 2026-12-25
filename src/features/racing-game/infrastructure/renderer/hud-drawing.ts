@@ -49,14 +49,15 @@ export const drawHeatGauge = (c: CanvasRenderingContext2D, heat: HeatState, x: n
   }
 };
 
-/** ドリフトインジケータ描画 */
+/** ドリフト中と、ドリフトを終えて加速している間に、車の下へ出す文字 */
 export const drawDriftIndicator = (c: CanvasRenderingContext2D, p: Player) => {
-  if (!p.drift.active) return;
+  const isBoosting = p.drift.boostRemaining > 0;
+  if (!p.drift.active && !isBoosting) return;
   c.save();
-  c.fillStyle = '#ff8c00';
+  c.fillStyle = p.drift.active ? '#ff8c00' : '#fde047';
   c.font = 'bold 12px Arial';
   c.textAlign = 'center';
-  c.fillText('DRIFT!', p.x, p.y + 25);
+  c.fillText(p.drift.active ? 'DRIFT!' : 'DRIFT BOOST!', p.x, p.y + 25);
   c.restore();
 };
 

@@ -5,6 +5,7 @@
 import type React from 'react';
 import { createGameClock } from '../../application/game-clock';
 import { createIdleDraft, type DraftProcessorState } from '../../application/draft-processor';
+import type { TouchState } from '../../application/ports/input-port';
 import { createDeck } from '../../domain/card/deck';
 import type { DeckState } from '../../domain/card/types';
 import type { Confetti, Decoration, Particle, Spark } from '../../domain/effect/types';
@@ -52,7 +53,7 @@ export interface RaceControls {
   readonly winner: React.RefObject<string | null>;
   readonly cardsEnabled: React.RefObject<boolean>;
   readonly keys: React.RefObject<Record<string, boolean>>;
-  readonly touch: React.RefObject<{ L: boolean; R: boolean }>;
+  readonly touch: React.RefObject<TouchState>;
   setPhase(phase: string): void;
   onDemoEnd(): void;
   /** レースが終わった。p1Time は P1 が完走した時だけ渡す */

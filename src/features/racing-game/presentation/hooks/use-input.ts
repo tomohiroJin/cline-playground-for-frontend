@@ -1,6 +1,7 @@
 // キーボードとタッチの入力フック
 
 import { useEffect, useRef, useCallback } from 'react';
+import type { TouchButtonId, TouchState } from '../../application/ports/input-port';
 
 /** isPlaying が真の間だけ、矢印キーと Space の既定の動作（スクロールとボタンの操作）を止める */
 export const useInput = (isPlaying: () => boolean) => {
@@ -8,7 +9,7 @@ export const useInput = (isPlaying: () => boolean) => {
   useEffect(() => { isPlayingRef.current = isPlaying; });
 
   const keys = useRef<Record<string, boolean>>({});
-  const touch = useRef({ L: false, R: false });
+  const touch = useRef<TouchState>({ L: false, R: false, D: false });
   // キーダウン時に呼ばれるコールバック ref（ポーズ・ESC 等に使用）
   const onKeyDown = useRef<((key: string) => void) | null>(null);
 
@@ -39,8 +40,8 @@ export const useInput = (isPlaying: () => boolean) => {
     };
   }, []);
 
-  const setTouch = useCallback((side: 'L' | 'R', active: boolean) => {
-    if (touch.current) touch.current[side] = active;
+  const setTouch = useCallback((button: TouchButtonId, active: boolean) => {
+    touch.current[button] = active;
   }, []);
 
   return { keys, touch, setTouch, onKeyDown };
