@@ -73,7 +73,8 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
   /* GAME TICK — 状態マシン（application/game-tick.ts） */
   const gameTick = createGameTick({
     game, justPressed, clearJustPressed: clearJ, jAct,
-    hud, audio, nav, cave, prairie, boss, helpScreen, storage,
+    hud, audio, nav, cave, prairie, boss, helpScreen,
+    overScreen: gameOverScreen, endingScreen, trueEndScreen, storage,
   });
 
   /* RENDER — 描画 */

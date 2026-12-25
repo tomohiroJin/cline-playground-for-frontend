@@ -10,6 +10,9 @@ import { TAU } from '../../domain/math';
 import { createInputHelpers } from '../../application/input';
 import type { EngineContext } from '../engine-context';
 
+/** やり直しの案内を出し、入力を受け付け始める時刻（blink） */
+const PROMPT_START = 70;
+
 /**
  * ゲームオーバー画面ファクトリ
  * @param ctx ゲームコンテキスト（状態・描画・音声・パーティクル・HUD）
@@ -70,12 +73,16 @@ export function createGameOverScreen(ctx: EngineContext) {
     if (game.blink > 45) { $.globalAlpha = Math.min(1, (game.blink - 45) / 12);
       txtC('HI ' + String(game.hi).padStart(7, '0'), W / 2, 158, 7); $.globalAlpha = 1; }
     // リトライプロンプト
-    if (game.blink > 70) {
+    if (game.blink > PROMPT_START) {
       const ra = .6 + Math.sin(game.blink * .08) * .3; $.globalAlpha = Math.floor(game.blink / 18) % 2 === 0 ? ra : 0;
       txtC('PRESS Z TO RETRY', W / 2, 260, 7); $.globalAlpha = 1;
     }
-    if (game.blink > 70 && (jAct() || justPressed('enter'))) { nav.startGame(); }
   }
 
-  return { draw: drawOver };
+  /** 入力処理 */
+  function update() {
+    if (game.blink > PROMPT_START && (jAct() || justPressed('enter'))) nav.startGame();
+  }
+
+  return { draw: drawOver, update };
 }

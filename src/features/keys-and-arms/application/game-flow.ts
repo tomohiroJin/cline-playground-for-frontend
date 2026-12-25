@@ -40,6 +40,7 @@ export function createGameFlow(game: GameState, audio: AudioModule, storage: Gam
     audio.sfx.hit();
     if (game.hp <= 0) {
       game.state = 'over';
+      game.blink = 0; // 倒れた直後の連打でやり直さないよう、演出を最初から見せる
       audio.sfx.over();
       if (game.score > game.hi) { game.hi = game.score; storage.setHighScore(game.hi); }
     }
