@@ -66,11 +66,11 @@ const getOpenFrames = () =>
   screen.getAllByRole('button', { name: /謎かけ/ }).filter((button) => !button.hasAttribute('disabled'));
 
 /**
- * 鬼より前に解く問題を、解いた状態で保存しておく。
- * 解く順番は仮の値で、いまは 15×15 の4体が鬼より先になる。順番が変わっても、鬼から始めるテストがそのまま使えるようにする。
+ * 解く順番で、その問題より前にある問題を、解いた状態で保存しておく。
+ * 鬼は解く順番の先頭なので、何も解いていない保存になる（順番が変わっても、鬼から始めるテストがそのまま使えるようにしてある）。
  */
-const seedSolvedBeforeOni = () => {
-  const solved = SOLVE_ORDER.slice(0, SOLVE_ORDER.indexOf('oni')).map((id) => {
+const seedSolvedBefore = (id: string) => {
+  const solved = SOLVE_ORDER.slice(0, SOLVE_ORDER.indexOf(id)).map((id) => {
     const solution = PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? [];
     return [id, { board: solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 }];
   });
@@ -79,7 +79,7 @@ const seedSolvedBeforeOni = () => {
 
 /** 鬼の問題（絵巻の1枠目）が開いた状態にして、導入を閉じ、鬼の問題を開く */
 const renderAtFirstPuzzle = () => {
-  seedSolvedBeforeOni();
+  seedSolvedBefore('oni');
   const view = renderAtScroll();
   fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
   return view;
@@ -141,10 +141,10 @@ describe('HyakkiYoiPage の絵巻', () => {
   });
 
   it('15×15 の問題の枠を選ぶと、15×15 の盤面を表示する', () => {
-    renderAtFirstPuzzle();
-    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+    seedSolvedBefore('rokurokubi');
+    renderAtScroll();
 
-    fireEvent.click(screen.getByRole('button', { name: '十二 鵺（朱印：墨）' }));
+    fireEvent.click(screen.getByRole('button', { name: '七 謎かけ「夜だけ遠出する顔」を写す' }));
 
     expect(document.querySelectorAll('button[data-row]')).toHaveLength(225);
   });
@@ -226,7 +226,7 @@ describe('HyakkiYoiPage の進行の保存', () => {
   });
 
   it('盤面の保存だけが壊れていたら、その問題を最初の盤面に戻す', () => {
-    seedSolvedBeforeOni();
+    seedSolvedBefore('oni');
     const saved = readProgress();
     writeProgress({ ...saved, introSeen: true, puzzles: { ...saved.puzzles, oni: { board: ['#'], missCount: 0 } } });
 
@@ -862,6 +862,68 @@ describe('HyakkiYoiPage の護符の紋（日替わり）', () => {
       '今日の護符の紋',
       '',
       ['talisman-2026-12-26'],
+    ]);
+  });
+});
+
+describe('HyakkiYoiPage の解く順番', () => {
+  const toBoard = (id: string): ReadonlyArray<string> =>
+    (PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? []).map((cells) => cells.map((filled) => (filled ? '#' : '.')).join(''));
+
+  it('はじめに写せるのは、鬼（一枠目）だけである', () => {
+    renderAtScroll();
+
+    expect(getOpenFrames().map((frame) => frame.getAttribute('aria-label'))).toEqual([FIRST_FRAME]);
+  });
+
+  it('10×10 の7体を写し終えると、15×15 の片輪車が開く', () => {
+    seedSolvedBefore('katawaguruma');
+    renderAtScroll();
+
+    expect(getOpenFrames().map((frame) => frame.getAttribute('aria-label'))).toEqual(['五 謎かけ「片方だけの轍」を写す']);
+  });
+
+  it('最後の鵺を写し終えると「巻末へ」が出て、「次の問題へ」は出ない', () => {
+    seedSolvedBefore('nue');
+    renderAtScroll();
+    fireEvent.click(screen.getByRole('button', { name: '十二 謎かけ「名の無い鳴き声」を写す' }));
+
+    fillSolution(PUZZLES.findIndex((puzzle) => puzzle.id === 'nue'));
+
+    expect([screen.getByRole('button', { name: '巻末へ' }).tagName, screen.queryByRole('button', { name: '次の問題へ' })]).toEqual([
+      'BUTTON',
+      null,
+    ]);
+  });
+
+  it('前の順番で進めた保存（ろくろ首は写し終え、送り狼は途中）から続けても、どちらにも入れて、鬼から写せる', () => {
+    const okuriokami = toBoard('okuriokami').map((row, index) => (index === 1 ? row : '.'.repeat(row.length)));
+    writeProgress({
+      introSeen: true,
+      puzzles: {
+        rokurokubi: { board: toBoard('rokurokubi'), missCount: 0 },
+        okuriokami: { board: okuriokami, missCount: 0 },
+      },
+      autoCross: true,
+      endingSeen: false,
+      talisman: {},
+    });
+    render(<HyakkiYoiPage />);
+    const open = getOpenFrames().map((frame) => frame.getAttribute('aria-label'));
+
+    // 写し終えたろくろ首の枠から、写した絵に入れる
+    fireEvent.click(screen.getByRole('button', { name: /^七 ろくろ首/ }));
+    const solvedCells = document.querySelectorAll('button[data-row][data-mark="filled"]').length;
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+
+    // 途中の送り狼は、盤面が残っている
+    fireEvent.click(screen.getByRole('button', { name: '十 謎かけ「後ろの足音」を写す' }));
+    const keptCells = document.querySelectorAll('button[data-row][data-mark="filled"]').length;
+
+    expect([open, solvedCells > 0, keptCells]).toEqual([
+      [FIRST_FRAME, '十 謎かけ「後ろの足音」を写す'],
+      true,
+      okuriokami.join('').split('#').length - 1,
     ]);
   });
 });

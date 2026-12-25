@@ -73,20 +73,26 @@ describe('解く順番（収録の並びと別に決められる）', () => {
     expect(isPuzzleUnlocked(solveSecond(startReversed()), 0)).toBe(true);
   });
 
-  it('getNextIndex は、解く順番で次の問題の番号を返す。最後の問題と収録していない番号では undefined', () => {
+  it('getNextIndex は、解く順番で次の問題の番号を返す。収録していない番号では undefined', () => {
     const session = startReversed();
 
-    expect([getNextIndex(session, 1), getNextIndex(session, 0), getNextIndex(session, 5)]).toEqual([0, undefined, undefined]);
+    expect([getNextIndex(session, 1), getNextIndex(session, 5)]).toEqual([0, undefined]);
+  });
+
+  it('getNextIndex は、最後の問題まで解き終えると undefined', () => {
+    const session = paint(paint(selectPuzzle(solveSecond(startReversed()), 0), 0, 0), 0, 1);
+
+    expect([isAllSolved(session), getNextIndex(session, 0)]).toEqual([true, undefined]);
   });
 
   it('順番を渡さなければ、収録の並びが解く順番になる', () => {
-    expect([getNextIndex(start(), 0), getNextIndex(start(), 1)]).toEqual([1, undefined]);
+    expect([start().currentIndex, getNextIndex(start(), 0)]).toEqual([0, 1]);
   });
 
   it('順番に無い問題は末尾に回し、収録していない id は無視する', () => {
     const session = createSession(PUZZLES, ['unknown', 'second']);
 
-    expect([session.currentIndex, getNextIndex(session, 1), getNextIndex(session, 0)]).toEqual([1, 0, undefined]);
+    expect([session.currentIndex, getNextIndex(session, 1)]).toEqual([1, 0]);
   });
 });
 
@@ -279,5 +285,67 @@ describe('isAllSolved（すべて解いたか）', () => {
 
   it('問題が1つも無ければ false', () => {
     expect(isAllSolved(createSession([]))).toBe(false);
+  });
+});
+
+describe('解く順番を変える前の保存から続けたとき', () => {
+  const THREE = [
+    definePuzzle('a', ['#.', '..']),
+    definePuzzle('b', ['#.', '..']),
+    definePuzzle('c', ['#.', '..']),
+  ];
+  /** 解く順番は a → b → c。index 番の問題の左上を塗って解く（開いていなくても、保存から戻した形にする） */
+  const withBoard = (session: Session, index: number, rows: ReadonlyArray<string>): Session => ({
+    ...session,
+    entries: session.entries.map((entry, position) =>
+      position === index
+        ? { ...entry, board: rows.map((row) => [...row].map((cell) => (cell === '#' ? 'filled' : cell === 'x' ? 'crossed' : 'blank'))) }
+        : entry,
+    ),
+  });
+  const startThree = (): Session => createSession(THREE);
+
+  it('解いてある問題は、解く順番で前の問題を解いていなくても開いている（写した絵を見返せる）', () => {
+    const session = withBoard(startThree(), 2, ['#.', '..']);
+
+    expect([isPuzzleSolved(session, 2), isPuzzleUnlocked(session, 2), isPuzzleUnlocked(session, 1)]).toEqual([true, true, false]);
+  });
+
+  it('手を付けた問題（印を1つでも置いた問題）は、前の問題を解いていなくても開いている', () => {
+    const session = withBoard(startThree(), 2, ['.x', '..']);
+
+    expect([isPuzzleSolved(session, 2), isPuzzleUnlocked(session, 2)]).toEqual([false, true]);
+  });
+
+  it('見立てだけをした問題も、開いている', () => {
+    const base = startThree();
+    const session: Session = {
+      ...base,
+      entries: base.entries.map((entry, index) => (index === 2 ? { ...entry, mitate: { missCount: 1, hitProgress: undefined } } : entry)),
+    };
+
+    expect(isPuzzleUnlocked(session, 2)).toBe(true);
+  });
+
+  it('手を付けていない問題は、これまでどおり、前の問題を解くまで開かない', () => {
+    expect(THREE.map((_, index) => isPuzzleUnlocked(startThree(), index))).toEqual([true, false, false]);
+  });
+
+  it('「次の問題へ」は、すでに解いてある問題を飛ばす', () => {
+    const session = paint(withBoard(startThree(), 1, ['#.', '..']), 0, 0);
+
+    expect(getNextIndex(session, 0)).toBe(2);
+  });
+
+  it('「次の問題へ」は、後ろに残りが無ければ、前に残っている問題へ戻る', () => {
+    const session = withBoard(withBoard(startThree(), 1, ['#.', '..']), 2, ['#.', '..']);
+
+    expect(getNextIndex(session, 2)).toBe(0);
+  });
+
+  it('すべて解いていれば、「次の問題へ」は無い', () => {
+    const session = withBoard(withBoard(withBoard(startThree(), 0, ['#.', '..']), 1, ['#.', '..']), 2, ['#.', '..']);
+
+    expect([isAllSolved(session), getNextIndex(session, 1)]).toEqual([true, undefined]);
   });
 });
