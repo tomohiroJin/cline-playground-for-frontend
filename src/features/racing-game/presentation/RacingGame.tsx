@@ -42,22 +42,12 @@ import { AUDIO } from '../infrastructure/audio/constants';
 import { soundEngine } from '../infrastructure/audio/sound-engine';
 import { clearDraftKeys, mapDraftInput } from '../infrastructure/input/draft-keys';
 import { createConfetti, createDecoration, createDriftSmoke, createParticle, createSpark } from '../infrastructure/renderer/effect-factory';
-import {
-  drawBackground,
-  drawDecos,
-  drawTrack,
-  drawCourseEffect,
-  drawStartLine,
-  drawCheckpoints,
-  drawParticles,
-  drawKart,
-  drawDraftUI,
-  drawConfetti,
-  drawFireworks,
-  drawHighlightBanner,
-} from '../infrastructure/renderer/canvas-drawing';
+import { drawBackground, drawTrack, drawStartLine, drawCheckpoints, drawKart } from '../infrastructure/renderer/canvas-drawing';
+import { drawDecos } from '../infrastructure/renderer/decoration-drawing';
+import { drawDraftUI } from '../infrastructure/renderer/draft-drawing';
 import { findDraftCardAt, selectDraftLayout } from '../infrastructure/renderer/draft-layout';
-import { drawHUD, drawCountdown, drawCpuNotification } from '../infrastructure/renderer/hud-drawing';
+import { drawConfetti, drawCourseEffect, drawFireworks, drawParticles } from '../infrastructure/renderer/effect-drawing';
+import { drawHUD, drawCountdown, drawCpuNotification, drawHighlightBanner } from '../infrastructure/renderer/hud-drawing';
 import { OPTIONS } from './constants';
 import { HIGHLIGHT_COLORS } from './highlight-display';
 import { useInput } from './hooks/use-input';

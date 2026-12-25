@@ -3,7 +3,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import RacingGame from './RacingGame';
-import { drawDraftUI } from '../infrastructure/renderer/canvas-drawing';
+import { drawDraftUI } from '../infrastructure/renderer/draft-drawing';
 import { getDraftCardPosition, selectDraftLayout } from '../infrastructure/renderer/draft-layout';
 import { drawCountdown, drawHUD } from '../infrastructure/renderer/hud-drawing';
 import { soundEngine } from '../infrastructure/audio/sound-engine';
@@ -14,6 +14,9 @@ import { createInitialProgress } from '../domain/race/campaign-progress';
 import { RACE_TIMING } from '../domain/race/constants';
 
 jest.mock('../infrastructure/renderer/canvas-drawing');
+jest.mock('../infrastructure/renderer/decoration-drawing');
+jest.mock('../infrastructure/renderer/draft-drawing');
+jest.mock('../infrastructure/renderer/effect-drawing');
 jest.mock('../infrastructure/renderer/hud-drawing');
 jest.mock('../../../shared/storage/score-storage', () => ({
   saveScore: jest.fn(() => Promise.resolve()),

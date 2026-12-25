@@ -1,0 +1,780 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Canvas への描画の記録 HEAT ゲージ（量 0.2・ブースト残り 0・時刻 1000） 1`] = `
+[
+  "fillStyle = "rgba(0,0,0,0.5)"",
+  "fillRect(250, 52, 80, 8)",
+  "fillStyle = "#3b82f6"",
+  "fillRect(250, 52, 16, 8)",
+  "strokeStyle = "#fff"",
+  "lineWidth = 1",
+  "strokeRect(250, 52, 80, 8)",
+]
+`;
+
+exports[`Canvas への描画の記録 HEAT ゲージ（量 0.5・ブースト残り 0.4・時刻 1000） 1`] = `
+[
+  "fillStyle = "rgba(0,0,0,0.5)"",
+  "fillRect(250, 52, 80, 8)",
+  "fillStyle = "#fff"",
+  "fillRect(250, 52, 40, 8)",
+  "strokeStyle = "#fff"",
+  "lineWidth = 1",
+  "strokeRect(250, 52, 80, 8)",
+  "fillStyle = "#fff"",
+  "font = "bold 10px Arial"",
+  "textAlign = "center"",
+  "fillText("BOOST!", 290, 48)",
+]
+`;
+
+exports[`Canvas への描画の記録 HEAT ゲージ（量 0.5・ブースト残り 0・時刻 1000） 1`] = `
+[
+  "fillStyle = "rgba(0,0,0,0.5)"",
+  "fillRect(250, 52, 80, 8)",
+  "fillStyle = "#eab308"",
+  "fillRect(250, 52, 40, 8)",
+  "strokeStyle = "#fff"",
+  "lineWidth = 1",
+  "strokeRect(250, 52, 80, 8)",
+]
+`;
+
+exports[`Canvas への描画の記録 HEAT ゲージ（量 0.9・ブースト残り 0・時刻 1000） 1`] = `
+[
+  "fillStyle = "rgba(0,0,0,0.5)"",
+  "fillRect(250, 52, 80, 8)",
+  "fillStyle = "#ef4444"",
+  "fillRect(250, 52, 72, 8)",
+  "strokeStyle = "#fff"",
+  "lineWidth = 1",
+  "strokeRect(250, 52, 80, 8)",
+]
+`;
+
+exports[`Canvas への描画の記録 HEAT ゲージ（量 1・ブースト残り 0・時刻 1000） 1`] = `
+[
+  "fillStyle = "rgba(0,0,0,0.5)"",
+  "fillRect(250, 52, 80, 8)",
+  "fillStyle = "#fff"",
+  "fillRect(250, 52, 80, 8)",
+  "strokeStyle = "#fff"",
+  "lineWidth = 1",
+  "strokeRect(250, 52, 80, 8)",
+]
+`;
+
+exports[`Canvas への描画の記録 HEAT ゲージ（量 1・ブースト残り 0・時刻 1100） 1`] = `
+[
+  "fillStyle = "rgba(0,0,0,0.5)"",
+  "fillRect(250, 52, 80, 8)",
+  "fillStyle = "#ef4444"",
+  "fillRect(250, 52, 80, 8)",
+  "strokeStyle = "#fff"",
+  "lineWidth = 1",
+  "strokeRect(250, 52, 80, 8)",
+]
+`;
+
+exports[`Canvas への描画の記録 カード選択 PC の配置 1`] = `
+{
+  "appearing": {
+    "calls": 117,
+    "digest": "836d25832600269c484500191f134d8344590f6a5b8fcf6ea313dee08b441b47",
+  },
+  "choosing": {
+    "calls": 182,
+    "digest": "f998d2bbdc56ec483b60b53a72a7a1fccec80f7a9cfc3bcb2695be1c2b0b4bfd",
+  },
+  "confirmed": {
+    "calls": 170,
+    "digest": "6daa0105294c39dc06e34cd11418cc87d2313bb6cbdad8d6621ceba1232cfe8d",
+  },
+  "lastSeconds": {
+    "calls": 182,
+    "digest": "d6e6c06c4f5834ba460ade0469cf5bf3f31a17d64c5fb5781e2e69d5c6295a5b",
+  },
+}
+`;
+
+exports[`Canvas への描画の記録 カード選択 横持ち の配置 1`] = `
+{
+  "appearing": {
+    "calls": 115,
+    "digest": "1be244e534e26775028d832f256145144fae0215eef138deb13cef8a0ca4eef1",
+  },
+  "choosing": {
+    "calls": 178,
+    "digest": "260128a5dc312c78dc3a96c7cfcf8ef99e69ffd763a4202db070c19abf13891b",
+  },
+  "confirmed": {
+    "calls": 166,
+    "digest": "a95d0e6ed3f0757ca2b209c1c85ff4d993b9f3953cf0449a4a953f70d6d27137",
+  },
+  "lastSeconds": {
+    "calls": 178,
+    "digest": "45c0cf531f72ae05d2182541e268b9536b37aed8d910c02eadd5ed345ab96fb6",
+  },
+}
+`;
+
+exports[`Canvas への描画の記録 カード選択 縦持ち の配置 1`] = `
+{
+  "appearing": {
+    "calls": 96,
+    "digest": "3acc43bd0fa97782da7da168be63c45f1f4522416386931f3118ef3ad23cf9c3",
+  },
+  "choosing": {
+    "calls": 152,
+    "digest": "1ddad83b5c303d720e6a2df6db2c1cbcdd7eaab3fd1c4f88b8ae387625717c53",
+  },
+  "confirmed": {
+    "calls": 144,
+    "digest": "dff81913cd7b203239a95334a69e59225b36a8a6cc2b2e688f7a1f82ed64ad00",
+  },
+  "lastSeconds": {
+    "calls": 152,
+    "digest": "da15819620b7a8fdeaeaadd3da48374e969681be55dca161c035f723f97b2171",
+  },
+}
+`;
+
+exports[`Canvas への描画の記録 コース 1`] = `
+{
+  "background": {
+    "calls": 453,
+    "digest": "bc13eca2ea071befffd92f9bd9140f7c48179daaef380859ef7df8207be7997a",
+  },
+  "checkpoints": [
+    "globalAlpha = 0.3",
+    "strokeStyle = "#ffff00"",
+    "lineWidth = 2",
+    "setLineDash([8,8])",
+    "beginPath()",
+    "arc(60, 380, 90, 0, 6.283185307179586)",
+    "stroke()",
+    "setLineDash([])",
+    "globalAlpha = 0.7",
+    "font = "20px Arial"",
+    "textAlign = "center"",
+    "textBaseline = "middle"",
+    "fillText("🚩", 60, 380)",
+    "globalAlpha = 1",
+    "textBaseline = "alphabetic"",
+    "globalAlpha = 0.3",
+    "strokeStyle = "#ffff00"",
+    "lineWidth = 2",
+    "setLineDash([8,8])",
+    "beginPath()",
+    "arc(450, 80, 90, 0, 6.283185307179586)",
+    "stroke()",
+    "setLineDash([])",
+    "globalAlpha = 0.7",
+    "font = "20px Arial"",
+    "textAlign = "center"",
+    "textBaseline = "middle"",
+    "fillText("🚩", 450, 80)",
+    "globalAlpha = 1",
+    "textBaseline = "alphabetic"",
+    "globalAlpha = 0.3",
+    "strokeStyle = "#ffff00"",
+    "lineWidth = 2",
+    "setLineDash([8,8])",
+    "beginPath()",
+    "arc(840, 380, 90, 0, 6.283185307179586)",
+    "stroke()",
+    "setLineDash([])",
+    "globalAlpha = 0.7",
+    "font = "20px Arial"",
+    "textAlign = "center"",
+    "textBaseline = "middle"",
+    "fillText("🚩", 840, 380)",
+    "globalAlpha = 1",
+    "textBaseline = "alphabetic"",
+  ],
+  "startLine": [
+    "save()",
+    "translate(450, 650)",
+    "rotate(-1.5707963267948966)",
+    "fillStyle = "#fff"",
+    "fillRect(-55, -6, 18.333333333333332, 6)",
+    "fillStyle = "#000"",
+    "fillRect(-55, 0, 18.333333333333332, 6)",
+    "fillStyle = "#000"",
+    "fillRect(-36.66666666666667, -6, 18.333333333333332, 6)",
+    "fillStyle = "#fff"",
+    "fillRect(-36.66666666666667, 0, 18.333333333333332, 6)",
+    "fillStyle = "#fff"",
+    "fillRect(-18.333333333333336, -6, 18.333333333333332, 6)",
+    "fillStyle = "#000"",
+    "fillRect(-18.333333333333336, 0, 18.333333333333332, 6)",
+    "fillStyle = "#000"",
+    "fillRect(0, -6, 18.333333333333332, 6)",
+    "fillStyle = "#fff"",
+    "fillRect(0, 0, 18.333333333333332, 6)",
+    "fillStyle = "#fff"",
+    "fillRect(18.33333333333333, -6, 18.333333333333332, 6)",
+    "fillStyle = "#000"",
+    "fillRect(18.33333333333333, 0, 18.333333333333332, 6)",
+    "fillStyle = "#000"",
+    "fillRect(36.66666666666666, -6, 18.333333333333332, 6)",
+    "fillStyle = "#fff"",
+    "fillRect(36.66666666666666, 0, 18.333333333333332, 6)",
+    "restore()",
+  ],
+  "track": {
+    "calls": 118,
+    "digest": "b54fd0b4b72057b4f1702fe9347a8bcdae900156d08ac46184a6949d1b67dc13",
+  },
+  "trackTooShort": [],
+}
+`;
+
+exports[`Canvas への描画の記録 コース脇の飾り（beach） 1`] = `
+[
+  [
+    "fillStyle = "#2196F3"",
+    "beginPath()",
+    "ellipse(100, 200, 18, 10, 0, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "ellipse(100, 197, 8, 4, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#8B4513"",
+    "fillRect(98, 180, 4, 25)",
+    "fillStyle = "#228B22"",
+    "beginPath()",
+    "arc(108, 182, 10, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#f4a460"",
+    "beginPath()",
+    "ellipse(100, 200, 10, 6, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#2196F3"",
+    "beginPath()",
+    "ellipse(100, 200, 18, 10, 0, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "ellipse(100, 197, 8, 4, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+]
+`;
+
+exports[`Canvas への描画の記録 コース脇の飾り（city） 1`] = `
+[
+  [
+    "fillStyle = "#555"",
+    "fillRect(88, 175, 24, 35)",
+    "fillStyle = "#ff0"",
+    "fillRect(92, 180, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(104, 180, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(92, 190, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(104, 190, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(92, 200, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(104, 200, 5, 6)",
+  ],
+  [
+    "fillStyle = "#444"",
+    "fillRect(92, 165, 16, 45)",
+    "fillStyle = "#0ff"",
+    "fillRect(95, 170, 10, 5)",
+    "fillStyle = "#0ff"",
+    "fillRect(95, 180, 10, 5)",
+    "fillStyle = "#0ff"",
+    "fillRect(95, 190, 10, 5)",
+    "fillStyle = "#0ff"",
+    "fillRect(95, 200, 10, 5)",
+  ],
+  [
+    "fillStyle = "#333"",
+    "fillRect(98, 175, 4, 30)",
+    "fillStyle = "#ff0"",
+    "beginPath()",
+    "arc(100, 173, 5, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#555"",
+    "fillRect(88, 175, 24, 35)",
+    "fillStyle = "#ff0"",
+    "fillRect(92, 180, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(104, 180, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(92, 190, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(104, 190, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(92, 200, 5, 6)",
+    "fillStyle = "#ff0"",
+    "fillRect(104, 200, 5, 6)",
+  ],
+]
+`;
+
+exports[`Canvas への描画の記録 コース脇の飾り（forest） 1`] = `
+[
+  [
+    "fillStyle = "#0a5f0a"",
+    "beginPath()",
+    "arc(100, 200, 15, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#4a2800"",
+    "fillRect(97, 208, 6, 10)",
+  ],
+  [
+    "fillStyle = "#2d5a1d"",
+    "beginPath()",
+    "moveTo(100, 180)",
+    "lineTo(88, 210)",
+    "lineTo(112, 210)",
+    "fill()",
+    "fillStyle = "#4a2800"",
+    "fillRect(98, 210, 4, 8)",
+  ],
+  [
+    "fillStyle = "#654321"",
+    "beginPath()",
+    "ellipse(100, 200, 8, 5, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#0a5f0a"",
+    "beginPath()",
+    "arc(100, 200, 15, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#4a2800"",
+    "fillRect(97, 208, 6, 10)",
+  ],
+]
+`;
+
+exports[`Canvas への描画の記録 コース脇の飾り（mountain） 1`] = `
+[
+  [
+    "fillStyle = "#666"",
+    "beginPath()",
+    "ellipse(100, 200, 14, 9, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#f40"",
+    "beginPath()",
+    "ellipse(100, 200, 10, 6, 0, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#f80"",
+    "beginPath()",
+    "ellipse(100, 200, 5, 3, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#5a4a3a"",
+    "beginPath()",
+    "moveTo(100, 182)",
+    "lineTo(85, 208)",
+    "lineTo(115, 208)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "moveTo(100, 182)",
+    "lineTo(95, 190)",
+    "lineTo(105, 190)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#666"",
+    "beginPath()",
+    "ellipse(100, 200, 14, 9, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+]
+`;
+
+exports[`Canvas への描画の記録 コース脇の飾り（night） 1`] = `
+[
+  [
+    "fillStyle = "#ffeb3b"",
+    "beginPath()",
+    "arc(100, 200, 2, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "rgba(255,235,59,0.15)"",
+    "beginPath()",
+    "arc(100, 200, 6, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#333"",
+    "fillRect(90, 180, 20, 30)",
+    "fillStyle = "#0ff"",
+    "fillRect(93, 185, 6, 8)",
+    "fillStyle = "#0ff"",
+    "fillRect(101, 185, 6, 8)",
+    "fillStyle = "#f0f"",
+    "fillRect(93, 198, 14, 6)",
+  ],
+  [
+    "fillStyle = "#444"",
+    "fillRect(99, 182, 2, 20)",
+    "fillStyle = "#f0f"",
+    "beginPath()",
+    "arc(100, 180, 4, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#ffeb3b"",
+    "beginPath()",
+    "arc(100, 200, 2, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "rgba(255,235,59,0.15)"",
+    "beginPath()",
+    "arc(100, 200, 6, 0, 6.283185307179586)",
+    "fill()",
+  ],
+]
+`;
+
+exports[`Canvas への描画の記録 コース脇の飾り（snow） 1`] = `
+[
+  [
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "arc(100, 205, 10, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "arc(100, 195, 7, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "arc(100, 187, 5, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#333"",
+    "beginPath()",
+    "arc(98, 186, 1.5, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#333"",
+    "beginPath()",
+    "arc(102, 186, 1.5, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#f60"",
+    "beginPath()",
+    "moveTo(100, 188)",
+    "lineTo(104, 189)",
+    "lineTo(100, 190)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#1a5c1a"",
+    "beginPath()",
+    "moveTo(100, 178)",
+    "lineTo(88, 210)",
+    "lineTo(112, 210)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "ellipse(95, 192, 4, 2, 0, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "ellipse(106, 200, 5, 2, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#a0c4e8"",
+    "beginPath()",
+    "ellipse(100, 200, 15, 8, 0, 0, 6.283185307179586)",
+    "fill()",
+  ],
+  [
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "arc(100, 205, 10, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "arc(100, 195, 7, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#fff"",
+    "beginPath()",
+    "arc(100, 187, 5, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#333"",
+    "beginPath()",
+    "arc(98, 186, 1.5, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#333"",
+    "beginPath()",
+    "arc(102, 186, 1.5, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#f60"",
+    "beginPath()",
+    "moveTo(100, 188)",
+    "lineTo(104, 189)",
+    "lineTo(100, 190)",
+    "fill()",
+  ],
+]
+`;
+
+exports[`Canvas への描画の記録 コース脇の飾り（unknown） 1`] = `
+[
+  [],
+  [],
+  [],
+  [],
+]
+`;
+
+exports[`Canvas への描画の記録 ハイライトの通知（drift_bonus・表示から 100 ms・上から 0 番目） 1`] = `
+[
+  "globalAlpha = 0.3",
+  "fillStyle = "#ff8c00"",
+  "beginPath()",
+  "roundRect(712, 8, 180, 24, 6)",
+  "fill()",
+  "fillStyle = "#fff"",
+  "font = "bold 12px Arial"",
+  "textAlign = "center"",
+  "textBaseline = "middle"",
+  "fillText("通知", 802, 20)",
+  "globalAlpha = 1",
+  "textBaseline = "alphabetic"",
+]
+`;
+
+exports[`Canvas への描画の記録 ハイライトの通知（near_miss・表示から 600 ms・上から 0 番目） 1`] = `
+[
+  "globalAlpha = 0.6",
+  "fillStyle = "#ffeb3b"",
+  "beginPath()",
+  "roundRect(712, 8, 180, 24, 6)",
+  "fill()",
+  "fillStyle = "#000"",
+  "font = "bold 12px Arial"",
+  "textAlign = "center"",
+  "textBaseline = "middle"",
+  "fillText("通知", 802, 20)",
+  "globalAlpha = 1",
+  "textBaseline = "alphabetic"",
+]
+`;
+
+exports[`Canvas への描画の記録 ハイライトの通知（overtake・表示から 1300 ms・上から 0 番目） 1`] = `[]`;
+
+exports[`Canvas への描画の記録 ハイライトの通知（photo_finish・表示から 1100 ms・上から 1 番目） 1`] = `
+[
+  "globalAlpha = 0.3",
+  "fillStyle = "#333"",
+  "beginPath()",
+  "roundRect(712, 38, 180, 24, 6)",
+  "fill()",
+  "fillStyle = "#000"",
+  "font = "bold 12px Arial"",
+  "textAlign = "center"",
+  "textBaseline = "middle"",
+  "fillText("通知", 802, 50)",
+  "globalAlpha = 1",
+  "textBaseline = "alphabetic"",
+]
+`;
+
+exports[`Canvas への描画の記録 天気などの効果（leaves） 1`] = `
+{
+  "calls": 62,
+  "digest": "9aad7b06b03a21d2b5761f8b5e4ac2cb86f840e3e51ccd34e549306cf1d26a65",
+}
+`;
+
+exports[`Canvas への描画の記録 天気などの効果（none） 1`] = `[]`;
+
+exports[`Canvas への描画の記録 天気などの効果（rain） 1`] = `
+[
+  "globalAlpha = 0.4",
+  "fillStyle = "#c0d8ff"",
+  "fillRect(103.5, 76, 1.5, 8)",
+  "fillRect(150.5, 107, 1.5, 8)",
+  "fillRect(197.5, 138, 1.5, 8)",
+  "fillRect(244.5, 169, 1.5, 8)",
+  "fillRect(291.5, 200, 1.5, 8)",
+  "fillRect(338.5, 231, 1.5, 8)",
+  "fillRect(385.5, 262, 1.5, 8)",
+  "fillRect(432.5, 293, 1.5, 8)",
+  "fillRect(479.5, 324, 1.5, 8)",
+  "fillRect(526.5, 355, 1.5, 8)",
+  "fillRect(573.5, 386, 1.5, 8)",
+  "fillRect(620.5, 417, 1.5, 8)",
+  "fillRect(667.5, 448, 1.5, 8)",
+  "fillRect(714.5, 479, 1.5, 8)",
+  "fillRect(761.5, 510, 1.5, 8)",
+  "fillRect(808.5, 541, 1.5, 8)",
+  "fillRect(855.5, 572, 1.5, 8)",
+  "fillRect(2.5, 603, 1.5, 8)",
+  "fillRect(49.5, 634, 1.5, 8)",
+  "fillRect(96.5, 665, 1.5, 8)",
+  "fillRect(143.5, 696, 1.5, 8)",
+  "fillRect(190.5, 27, 1.5, 8)",
+  "fillRect(237.5, 58, 1.5, 8)",
+  "fillRect(284.5, 89, 1.5, 8)",
+  "fillRect(331.5, 120, 1.5, 8)",
+  "fillRect(378.5, 151, 1.5, 8)",
+  "fillRect(425.5, 182, 1.5, 8)",
+  "fillRect(472.5, 213, 1.5, 8)",
+  "fillRect(519.5, 244, 1.5, 8)",
+  "fillRect(566.5, 275, 1.5, 8)",
+  "fillRect(613.5, 306, 1.5, 8)",
+  "fillRect(660.5, 337, 1.5, 8)",
+  "fillRect(707.5, 368, 1.5, 8)",
+  "fillRect(754.5, 399, 1.5, 8)",
+  "fillRect(801.5, 430, 1.5, 8)",
+  "fillRect(848.5, 461, 1.5, 8)",
+  "fillRect(895.5, 492, 1.5, 8)",
+  "fillRect(42.5, 523, 1.5, 8)",
+  "fillRect(89.5, 554, 1.5, 8)",
+  "fillRect(136.5, 585, 1.5, 8)",
+  "globalAlpha = 1",
+]
+`;
+
+exports[`Canvas への描画の記録 天気などの効果（snow） 1`] = `
+{
+  "calls": 153,
+  "digest": "70b0f6e32963364c6a1c65579a9e4d5343d693bc34879aeb20b0165ce7a05a37",
+}
+`;
+
+exports[`Canvas への描画の記録 天気などの効果（vignette） 1`] = `
+[
+  "createRadialGradient(450, 350, 175, 450, 350, 420)",
+  "addColorStop(0, "rgba(0,0,0,0)")",
+  "addColorStop(1, "rgba(0,0,0,0.7)")",
+  "fillStyle = {}",
+  "fillRect(0, 0, 900, 700)",
+]
+`;
+
+exports[`Canvas への描画の記録 粒子・火花・紙吹雪 1`] = `
+{
+  "confetti": [
+    "save()",
+    "translate(50, 60)",
+    "rotate(0.7853981633974483)",
+    "fillStyle = "#0f0"",
+    "fillRect(-4, -2, 8, 4)",
+    "restore()",
+    "save()",
+    "translate(50, 60)",
+    "rotate(1.5707963267948966)",
+    "fillStyle = "#0f0"",
+    "fillRect(-4, -2, 8, 4)",
+    "restore()",
+  ],
+  "particles": [
+    "globalAlpha = 0.5",
+    "fillStyle = "#f00"",
+    "beginPath()",
+    "arc(10, 20, 3, 0, 6.283185307179586)",
+    "fill()",
+    "globalAlpha = 0.5",
+    "fillStyle = "#f00"",
+    "beginPath()",
+    "arc(11, 20, 3, 0, 6.283185307179586)",
+    "fill()",
+    "globalAlpha = 0.3",
+    "strokeStyle = "#fff"",
+    "lineWidth = 2",
+    "beginPath()",
+    "moveTo(30, 40)",
+    "lineTo(27, 46)",
+    "stroke()",
+    "globalAlpha = 1",
+  ],
+}
+`;
+
+exports[`Canvas への描画の記録 花火（時刻 0） 1`] = `
+{
+  "calls": 102,
+  "digest": "97242cd7aa939e1fd3a5b286d38a660e94eef1b1800e4e9e3e20429e727664a7",
+}
+`;
+
+exports[`Canvas への描画の記録 花火（時刻 400） 1`] = `
+{
+  "calls": 51,
+  "digest": "cf19e3a009b960246a83dea8c18b322d8c3ace9aaba95f788d4071a5424c846a",
+}
+`;
+
+exports[`Canvas への描画の記録 花火（時刻 900） 1`] = `[]`;
+
+exports[`Canvas への描画の記録 花火（時刻 1700） 1`] = `
+{
+  "calls": 102,
+  "digest": "70216424ecd488ac14251431abd915bcf9e5a58e62d1c1da809e5e4e677439a7",
+}
+`;
+
+exports[`Canvas への描画の記録 車とドリフトの表示 1`] = `
+{
+  "driftOff": [],
+  "driftOn": [
+    "save()",
+    "fillStyle = "#ff8c00"",
+    "font = "bold 12px Arial"",
+    "textAlign = "center"",
+    "fillText("DRIFT!", 123, 259)",
+    "restore()",
+  ],
+  "kart": [
+    "save()",
+    "translate(123, 234)",
+    "rotate(2.0707963267948966)",
+    "fillStyle = "rgba(0,0,0,0.3)"",
+    "beginPath()",
+    "ellipse(3, 3, 12, 8, 0, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#f00"",
+    "beginPath()",
+    "roundRect(-10, -15, 20, 30, 4)",
+    "fill()",
+    "strokeStyle = "#fff"",
+    "lineWidth = 2",
+    "stroke()",
+    "fillStyle = "#FFE4C4"",
+    "beginPath()",
+    "arc(0, -3, 6, 0, 6.283185307179586)",
+    "fill()",
+    "fillStyle = "#f00"",
+    "beginPath()",
+    "arc(0, -6, 5, 3.141592653589793, 0)",
+    "fill()",
+    "fillStyle = "#111"",
+    "fillRect(-14, -15, 6, 10)",
+    "fillRect(8, -15, 6, 10)",
+    "fillRect(-14, 5, 6, 10)",
+    "fillRect(8, 5, 6, 10)",
+    "restore()",
+    "fillStyle = "#fff"",
+    "strokeStyle = "#f00"",
+    "lineWidth = 3",
+    "font = "bold 14px Arial"",
+    "textAlign = "center"",
+    "strokeText("TestPlayer", 123, 206)",
+    "fillText("TestPlayer", 123, 206)",
+  ],
+}
+`;
