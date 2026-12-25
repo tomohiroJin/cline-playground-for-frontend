@@ -17,6 +17,8 @@ export const CONFIG = {
   },
   collision: { groundThreshold: 22, airThreshold: 18, airYThreshold: -18, nearMissThreshold: 40 },
   combo: { timeout: 120, maxMultiplier: 5 },
+  /** 敵の揺れ幅と、飛ぶ敵の高さ（坂の表面からの距離。地上のプレイヤーの頭より必ず上にいる） */
+  enemy: { walkSwing: 25, flyHeight: 34, flySwing: 3 },
   combat: { enemyKillSlowdown: 2, bounceMultiplier: 0.4, bounceSpeed: 5 },
   camera: { followRate: 0.1, offsetDivisor: 3 },
   animation: { deathFrames: 40, clearPhase1Frames: 60, countdownInterval: 800, titleMelodyDelay: 500, gameOverScreenDelay: 300, shakeDecay: 0.88, deathAnimInterval: 35, clearAnimInterval: 30 },

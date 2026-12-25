@@ -254,6 +254,7 @@ export const ScreenOverlay: React.FC<{
           DESCENT
         </div>
         <div style={{ fontSize: isMobile ? 11 : 13, color: '#99bbdd', marginBottom: 25 }}>「止まるために、走り続けろ。」</div>
+        <div style={{ fontSize: 12, color: '#d5c8ff', marginBottom: 20 }}>紫の飛ぶ敵は、跳ばずに下をくぐる</div>
         {!isMobile ? (
           <div
             style={{

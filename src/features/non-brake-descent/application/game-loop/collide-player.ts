@@ -1,4 +1,5 @@
 import { CONFIG } from '../../domain/config';
+import { OBSTACLE_TYPE } from '../../domain/constants';
 import { collisionDomain } from '../../domain/services/collision-service';
 import { geometryDomain } from '../../domain/services/geometry-service';
 import type { Player, Ramp, SpeedRankValue } from '../../domain/types';
@@ -46,9 +47,12 @@ export const collidePlayer = (
     // 敵は揺れて描かれるので、見えている位置で判定する
     const offset = geometryDomain.getObstacleOffset(obstacle, frame);
     const ox = geometryDomain.getObstacleX(obstacle, ramp, screenWidth) + offset.dx;
-    const col = collisionDomain.check(player.x, ox, player.jumping, player.y - offset.dy);
+    const col =
+      obstacle.t === OBSTACLE_TYPE.ENEMY_V
+        ? collisionDomain.checkFlying(player.x, ox, player.jumping, player.y, offset.dy)
+        : collisionDomain.check(player.x, ox, player.jumping, player.y - offset.dy);
     const obstacleId = `${player.ramp}-${obstacle.pos}`;
-    if (collisionDomain.isDangerous(obstacle.t) && col.nearMiss && !passedObstacles.has(obstacleId)) {
+    if (collisionDomain.isThreat(obstacle.t, rank) && col.nearMiss && !passedObstacles.has(obstacleId)) {
       passedObstacles.add(obstacleId);
       callbacks.onNearMiss(ox);
     }

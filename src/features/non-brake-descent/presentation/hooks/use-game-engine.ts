@@ -212,6 +212,8 @@ export const useGameEngine = (
   const commitScore = useCallback(
     (finalScore: number) => {
       setScore(finalScore);
+      // 無敵の隠しコマンドで出した点は、記録に残さない
+      if (godMode) return;
       setHiScore(prev => {
         if (finalScore > prev) {
           setIsNewHighScore(true);
@@ -221,7 +223,7 @@ export const useGameEngine = (
       });
       void saveScore(SCORE_KEY, finalScore);
     },
-    []
+    [godMode]
   );
 
   const handleDeath = useCallback(

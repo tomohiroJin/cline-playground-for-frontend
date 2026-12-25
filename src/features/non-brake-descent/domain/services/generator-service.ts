@@ -48,17 +48,38 @@ export const obstacleGen = {
   },
 } as const;
 
+/** どの速度でも、または HIGH で、跳ばないと越えられない障害物 */
+const JUMP_TYPES: readonly Obstacle['t'][] = [OBSTACLE_TYPE.HOLE_L, OBSTACLE_TYPE.ROCK, OBSTACLE_TYPE.ENEMY];
+
+/** 飛ぶ敵と、跳ぶ必要がある障害物を同じ坂に置くときの位置 */
+const DUCK_THEN_JUMP_POS = { duck: 0.2, jump: 0.8 } as const;
+
+/**
+ * 飛ぶ敵（跳ぶと当たる）と跳ぶ必要がある障害物が同じ坂に並んだら、「くぐってから跳ぶ」順に離して置く。
+ * 逆の順や近い位置だと、最高速では跳んだまま飛ぶ敵に当たり、避けられない
+ */
+const separateDuckAndJump = (obs: Obstacle[]): Obstacle[] => {
+  const flying = obs.find(o => o.t === OBSTACLE_TYPE.ENEMY_V);
+  const jump = obs.find(o => JUMP_TYPES.includes(o.t));
+  if (!flying || !jump) return obs;
+  return [
+    { ...flying, pos: DUCK_THEN_JUMP_POS.duck },
+    { ...jump, pos: DUCK_THEN_JUMP_POS.jump },
+  ];
+};
+
 export const rampGen = {
   genObs: (random: RandomFn, i: number, total: number): Obstacle[] => {
     if (i <= 2 || i >= total - 2) return [];
     const diff = Math.min(1, i / 60);
     const count = mathUtils.randomBool(random, 0.2 + diff * 0.2) ? 2 : 1;
-    return (count === 2
+    const obs = (count === 2
       ? [mathUtils.randomRange(random, 0.2, 0.4), mathUtils.randomRange(random, 0.6, 0.8)]
       : [mathUtils.randomRange(random, 0.3, 0.7)]
     )
       .map(pos => obstacleGen.generate(random, pos))
       .filter(isDefined);
+    return separateDuckAndJump(obs);
   },
   selectType: (random: RandomFn, i: number): Ramp['type'] =>
     i <= 5 || !mathUtils.randomBool(random, 0.25)
