@@ -1,3 +1,4 @@
+import { PUZZLES } from './puzzles';
 import { ROSTER } from './roster';
 import { AKATSUKI_LINE_PREFIX, COMMENTARIES, findCommentary, INTRO_TEXT, MISS_TEXT } from './texts';
 
@@ -6,12 +7,16 @@ const countCharacters = (text: string): number => [...text.replace(/\s/g, '')].l
 
 /**
  * 仕様の期待値。暁の図鑑文の最後の1文と一字一句同じにする（design.md「2本の対応づけ」）。
- * 傘は design.md の見本、鬼と火は「12体の断章の役割」の表から決めた。変えるときは暁の側と同時に変える。
+ * 傘は design.md の見本、ほかは「12体の断章の役割」の表から決めた。変えるときは暁の側と同時に変える。
  */
 const EXPECTED_AKATSUKI_LINES: Readonly<Record<string, string>> = {
   oni: '顔は見ていない。',
   onibi: '灯だけが歩いていた。',
   karakasa: '足の数は覚えていない。',
+  biwa: '誰も弾いていないのに鳴った。',
+  hitotsume: 'おれも控えた。',
+  kitsune: '火の数を数えた。',
+  nekomata: '跳びかかって来たのは、たぶん猫だった。',
 };
 
 /** 禁じ手（design.md 5章「文体」） */
@@ -30,8 +35,8 @@ describe('導入', () => {
 });
 
 describe('解説文', () => {
-  it('先頭3体（鬼・火・傘）のぶんがある', () => {
-    expect(Object.keys(COMMENTARIES)).toEqual(['oni', 'onibi', 'karakasa']);
+  it('収録している問題すべてに、解説文がある', () => {
+    expect(Object.keys(COMMENTARIES)).toEqual(PUZZLES.map((puzzle) => puzzle.id));
   });
 
   it.each(COMMENTARY_CASES)('%s の解説文は 120〜200字である（品質ゲート7）', (_, commentary) => {

@@ -1,7 +1,7 @@
 /**
  * 百鬼うつし・宵 の E2E
  *
- * 導入と絵巻、10×10 の3問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
+ * 導入と絵巻、10×10 の7問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
  * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、スマホ幅での大きさを確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
@@ -82,7 +82,7 @@ test.describe('百鬼うつし・宵 導入と絵巻', () => {
     const frames = page.getByRole('list', { name: '絵巻' }).getByRole('button');
     await expect(frames).toHaveCount(12);
     await expect(frames.and(page.locator(':enabled'))).toHaveCount(1);
-    await expect(page.getByRole('button', { name: /（まだ写せない）$/ })).toHaveCount(9);
+    await expect(page.getByRole('button', { name: /（まだ写せない）$/ })).toHaveCount(5);
 
     // 1枠目が、2枠目より右にある（右から左へ読む）
     const first = await page.getByRole('button', { name: FIRST_FRAME }).boundingBox();
@@ -101,37 +101,45 @@ test.describe('百鬼うつし・宵 導入と絵巻', () => {
   });
 });
 
-test.describe('百鬼うつし・宵 3問を順に解く', () => {
+/** 解く順番（いまは仮の値で、名簿順と同じ）に沿った、期待する表示 */
+const EXPECTED_IN_SOLVE_ORDER = [
+  { id: 'oni', name: '青鬼', frame: '一 青鬼（朱印：墨）', akatsuki: '顔は見ていない。' },
+  { id: 'onibi', name: '鬼火', frame: '二 鬼火（朱印：墨）', akatsuki: '灯だけが歩いていた。' },
+  { id: 'karakasa', name: '唐傘', frame: '三 唐傘（朱印：墨）', akatsuki: '足の数は覚えていない。' },
+  { id: 'biwa', name: '琵琶', frame: '四 琵琶（朱印：墨）', akatsuki: '誰も弾いていないのに鳴った。' },
+  { id: 'hitotsume', name: '一つ目小僧', frame: '六 一つ目小僧（朱印：墨）', akatsuki: 'おれも控えた。' },
+  { id: 'kitsune', name: '狐', frame: '八 狐（朱印：墨）', akatsuki: '火の数を数えた。' },
+  { id: 'nekomata', name: '猫又', frame: '九 猫又（朱印：墨）', akatsuki: '跳びかかって来たのは、たぶん猫だった。' },
+];
+
+test.describe('百鬼うつし・宵 10×10 の7問を順に解く', () => {
   test('前の問題を解くと次が開き、完成するたびに名前と解説文が出て、絵巻に絵が並ぶ', async ({ page }) => {
+    test.setTimeout(120_000);
     await openGame(page);
     const status = page.getByRole('status');
-    await expect(status).toHaveText('');
 
-    // 1問目。解説文と「暁の帖では」の1行が出る
-    await fillSolution(page, 0);
-    await expect(status).toContainText('完成 ― 青鬼');
-    await expect(page.getByLabel('解説')).toContainText('師の控えには、こうある。『先に立つ青』。');
-    await expect(page.getByText('暁の帖では：顔は見ていない。')).toBeVisible();
-    await page.getByRole('button', { name: '次の問題へ' }).click();
+    for (const [position, expected] of EXPECTED_IN_SOLVE_ORDER.entries()) {
+      if (position > 0) await page.getByRole('button', { name: '次の問題へ' }).click();
+      await expect(status).toHaveText('');
 
-    // 2問目
-    await expect(status).toHaveText('');
-    await fillSolution(page, 1);
-    await expect(status).toContainText('完成 ― 鬼火');
-    await expect(page.getByText('暁の帖では：灯だけが歩いていた。')).toBeVisible();
-    await page.getByRole('button', { name: '次の問題へ' }).click();
+      await fillSolution(
+        page,
+        PUZZLES.findIndex((puzzle) => puzzle.id === expected.id),
+      );
 
-    // 3問目
-    await fillSolution(page, 2);
-    await expect(status).toContainText('完成 ― 唐傘');
-    await expect(page.getByText('暁の帖では：足の数は覚えていない。')).toBeVisible();
+      // 名前と、解説文と、「暁の帖では」の1行が出る
+      await expect(status).toContainText(`完成 ― ${expected.name}`);
+      await expect(page.getByLabel('解説')).toContainText('師の控えには');
+      await expect(page.getByText(`暁の帖では：${expected.akatsuki}`)).toBeVisible();
+    }
     await expect(page.getByRole('button', { name: '次の問題へ' })).toHaveCount(0);
 
-    // 絵巻へ戻ると、解いた3枠に名札と朱印が付いている
+    // 絵巻へ戻ると、解いた7枠に名札と朱印が付き、15×15 の5枠は開けないまま残る
     await page.getByRole('button', { name: '絵巻へ戻る' }).click();
-    for (const name of ['一 青鬼（朱印：墨）', '二 鬼火（朱印：墨）', '三 唐傘（朱印：墨）']) {
-      await expect(page.getByRole('button', { name })).toBeVisible();
+    for (const { frame } of EXPECTED_IN_SOLVE_ORDER) {
+      await expect(page.getByRole('button', { name: frame })).toBeVisible();
     }
+    await expect(page.getByRole('button', { name: /（まだ写せない）$/ })).toHaveCount(5);
 
     // 解いた枠から、完成した絵を見返せる
     await page.getByRole('button', { name: '一 青鬼（朱印：墨）' }).click();

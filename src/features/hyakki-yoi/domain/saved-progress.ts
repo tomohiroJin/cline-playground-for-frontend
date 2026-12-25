@@ -55,10 +55,14 @@ const isValidMitate = ({ missCount, hitProgress }: SavedPuzzle): boolean =>
 
 /**
  * 保存から進行を作る。保存の無い問題、壊れた保存の問題は、最初の状態にする。
- * 選んでいる問題は1問目に戻す。
+ * 選んでいる問題は、解く順番の先頭に戻す。
  */
-export const restoreSession = (puzzles: ReadonlyArray<Puzzle>, saved: SavedPuzzles): Session => {
-  const initial = createSession(puzzles);
+export const restoreSession = (
+  puzzles: ReadonlyArray<Puzzle>,
+  saved: SavedPuzzles,
+  orderIds?: ReadonlyArray<string>,
+): Session => {
+  const initial = createSession(puzzles, orderIds);
   return {
     ...initial,
     entries: initial.entries.map((entry, index) => {

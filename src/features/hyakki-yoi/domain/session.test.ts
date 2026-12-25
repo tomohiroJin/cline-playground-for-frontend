@@ -7,6 +7,7 @@ import {
   createSession,
   getCurrentBoard,
   getMitate,
+  getNextIndex,
   getSeal,
   guessCurrent,
   isPuzzleSolved,
@@ -53,6 +54,38 @@ describe('isPuzzleUnlocked（前の問題を解くと次が開く）', () => {
 
   it('収録していない番号は開いていない', () => {
     expect(isPuzzleUnlocked(start(), 2)).toBe(false);
+  });
+});
+
+describe('解く順番（収録の並びと別に決められる）', () => {
+  /** 収録は first → second、解く順番は second → first */
+  const startReversed = (): Session => createSession(PUZZLES, ['second', 'first']);
+  const solveSecond = (session: Session): Session => paint(selectPuzzle(session, 1), 0, 0);
+
+  it('はじめは、解く順番の先頭の問題を選び、それだけが開いている', () => {
+    const session = startReversed();
+
+    expect([session.currentIndex, ...PUZZLES.map((_, index) => isPuzzleUnlocked(session, index))]).toEqual([1, false, true]);
+  });
+
+  it('解く順番で前の問題を解くと、次の問題が開く', () => {
+    expect(isPuzzleUnlocked(solveSecond(startReversed()), 0)).toBe(true);
+  });
+
+  it('getNextIndex は、解く順番で次の問題の番号を返す。最後の問題と収録していない番号では undefined', () => {
+    const session = startReversed();
+
+    expect([getNextIndex(session, 1), getNextIndex(session, 0), getNextIndex(session, 5)]).toEqual([0, undefined, undefined]);
+  });
+
+  it('順番を渡さなければ、収録の並びが解く順番になる', () => {
+    expect([getNextIndex(start(), 0), getNextIndex(start(), 1)]).toEqual([1, undefined]);
+  });
+
+  it('順番に無い問題は末尾に回し、収録していない id は無視する', () => {
+    const session = createSession(PUZZLES, ['unknown', 'second']);
+
+    expect([session.currentIndex, getNextIndex(session, 1), getNextIndex(session, 0)]).toEqual([1, 0, undefined]);
   });
 });
 

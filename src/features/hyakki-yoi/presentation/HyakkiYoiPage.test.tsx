@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import HyakkiYoiPage from './HyakkiYoiPage';
 import { PUZZLES } from '../domain/puzzles';
+import { SOLVE_ORDER } from '../domain/solve-order';
 import { INTRO_TEXT, MISS_TEXT } from '../domain/texts';
 import { readMitateLog } from '../infrastructure/play-log-storage';
 import { readProgress } from '../infrastructure/progress-storage';
@@ -114,10 +115,10 @@ describe('HyakkiYoiPage の絵巻', () => {
     expect(enabled.map((button) => button.getAttribute('aria-label'))).toEqual([FIRST_FRAME]);
   });
 
-  it('まだ問題の無い9枠は、謎かけだけを出して開けない', () => {
+  it('まだ問題の無い5枠（15×15 の5体）は、謎かけだけを出して開けない', () => {
     renderAtScroll();
 
-    expect(screen.getAllByRole('button', { name: /（まだ写せない）$/ })).toHaveLength(9);
+    expect(screen.getAllByRole('button', { name: /（まだ写せない）$/ })).toHaveLength(5);
   });
 
   it('枠を選ぶと、その問題の盤面と謎かけを表示する', () => {
@@ -537,17 +538,16 @@ describe('HyakkiYoiPage の進行', () => {
     expect(document.querySelectorAll('button[data-row][data-mark="blank"]')).toHaveLength(100);
   });
 
-  it('3問を順に解くと、最後の問題の名前を表示し、「次の問題へ」は出さない', () => {
+  it('解く順番のとおりに全部を解くと、最後の問題の名前を表示し、「次の問題へ」は出さない', () => {
     renderAtFirstPuzzle();
 
-    fillSolution(0);
-    fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
-    fillSolution(1);
-    fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
-    fillSolution(2);
+    SOLVE_ORDER.forEach((id, position) => {
+      if (position > 0) fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
+      fillSolution(PUZZLES.findIndex((puzzle) => puzzle.id === id));
+    });
 
     expect([screen.getByRole('status').textContent, screen.queryByRole('button', { name: '次の問題へ' })]).toEqual([
-      '完成 ― 唐傘朱印：墨',
+      '完成 ― 猫又朱印：墨',
       null,
     ]);
   });
