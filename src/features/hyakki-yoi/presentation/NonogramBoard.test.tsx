@@ -1,20 +1,27 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import NonogramBoard from './NonogramBoard';
+import type { Board } from '../domain/board';
 import type { Clues } from '../domain/clues';
 
 const CLUES: Clues = { rows: [[1, 1], [], [3]], cols: [[1, 1], [1], [1, 1]] };
-const BOARD = [
-  [true, false, false],
-  [false, false, false],
-  [false, false, false],
+const BOARD: Board = [
+  ['filled', 'crossed', 'blank'],
+  ['blank', 'blank', 'blank'],
+  ['blank', 'blank', 'blank'],
 ];
 
-const renderBoard = (onToggle: (row: number, col: number) => void = () => undefined) =>
-  render(<NonogramBoard clues={CLUES} board={BOARD} onToggle={onToggle} />);
+type Handlers = {
+  readonly onPaint?: (row: number, col: number) => void;
+  readonly onCross?: (row: number, col: number) => void;
+  readonly locked?: boolean;
+};
 
-describe('NonogramBoard', () => {
+const renderBoard = ({ onPaint = () => undefined, onCross = () => undefined, locked = false }: Handlers = {}) =>
+  render(<NonogramBoard clues={CLUES} board={BOARD} locked={locked} onPaint={onPaint} onCross={onCross} />);
+
+describe('NonogramBoard の表示', () => {
   it('盤面のマスを行数×列数だけ並べる', () => {
     renderBoard();
 
@@ -47,18 +54,79 @@ describe('NonogramBoard', () => {
     expect(screen.getByRole('button', { name: '1行1列' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('塗っていないマスは押されていない状態として伝える', () => {
+  it('何も無いマスは押されていない状態として伝える', () => {
     renderBoard();
 
-    expect(screen.getByRole('button', { name: '1行2列' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '1行3列' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('マスを選ぶと、その行と列の位置を知らせる', async () => {
-    const onToggle = jest.fn();
-    renderBoard(onToggle);
+  it('マスに行と列の番号（1始まり）を属性として付ける', () => {
+    renderBoard();
+
+    const cell = screen.getByRole('button', { name: '3行2列' });
+
+    expect([cell.getAttribute('data-row'), cell.getAttribute('data-col')]).toEqual(['3', '2']);
+  });
+
+  it('×のマスは、名前と記号の両方で×と伝える', () => {
+    renderBoard();
+
+    expect(screen.getByRole('button', { name: '1行2列 ×印' })).toHaveTextContent('×');
+  });
+});
+
+describe('NonogramBoard の操作', () => {
+  it('マスをクリックすると、塗る位置として知らせる', async () => {
+    const onPaint = jest.fn();
+    renderBoard({ onPaint });
 
     await userEvent.click(screen.getByRole('button', { name: '3行2列' }));
 
-    expect(onToggle).toHaveBeenCalledWith(2, 1);
+    expect(onPaint).toHaveBeenCalledWith(2, 1);
+  });
+
+  it('マスを右クリックすると、×を置く位置として知らせる', () => {
+    const onCross = jest.fn();
+    renderBoard({ onCross });
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: '3行2列' }));
+
+    expect(onCross).toHaveBeenCalledWith(2, 1);
+  });
+
+  it('右クリックでブラウザのメニューを出さない', () => {
+    renderBoard();
+
+    const notCancelled = fireEvent.contextMenu(screen.getByRole('button', { name: '3行2列' }));
+
+    expect(notCancelled).toBe(false);
+  });
+
+  it.each(['x', 'X'])('マスにフォーカスして %s キーを押すと、×を置く位置として知らせる', async (key) => {
+    const onCross = jest.fn();
+    renderBoard({ onCross });
+    screen.getByRole('button', { name: '2行3列' }).focus();
+
+    await userEvent.keyboard(key);
+
+    expect(onCross).toHaveBeenCalledWith(1, 2);
+  });
+
+  it('固定した盤面では、クリックしても知らせない', async () => {
+    const onPaint = jest.fn();
+    renderBoard({ onPaint, locked: true });
+
+    await userEvent.click(screen.getByRole('button', { name: '3行2列' }));
+
+    expect(onPaint).not.toHaveBeenCalled();
+  });
+
+  it('固定した盤面では、右クリックしても知らせない', () => {
+    const onCross = jest.fn();
+    renderBoard({ onCross, locked: true });
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: '3行2列' }));
+
+    expect(onCross).not.toHaveBeenCalled();
   });
 });

@@ -1,77 +1,62 @@
-import { createEmptyBoard, isSolved, toggleCell } from './board';
+import { createEmptyBoard, isSolved, placeMark } from './board';
+import type { Board, Mark } from './board';
 import type { Clues } from './clues';
 
 const CLUES: Clues = { rows: [[2], [1]], cols: [[2], [1]] };
 
+const SYMBOLS: Readonly<Record<string, Mark>> = { '#': 'filled', x: 'crossed', '.': 'blank' };
+
+const toBoard = (rows: ReadonlyArray<string>): Board =>
+  rows.map((row) => [...row].map((symbol) => SYMBOLS[symbol] ?? 'blank'));
+
 describe('createEmptyBoard', () => {
-  it('数字の本数と同じ大きさの、何も塗っていない盤面を作る', () => {
-    expect(createEmptyBoard(CLUES)).toEqual([
-      [false, false],
-      [false, false],
-    ]);
+  it('数字の本数と同じ大きさの、何も置いていない盤面を作る', () => {
+    expect(createEmptyBoard(CLUES)).toEqual(toBoard(['..', '..']));
   });
 });
 
-describe('toggleCell', () => {
-  it('塗っていないマスを塗る', () => {
-    const board = toggleCell(createEmptyBoard(CLUES), 1, 0);
-
-    expect(board).toEqual([
-      [false, false],
-      [true, false],
-    ]);
+describe('placeMark', () => {
+  it('何も無いマスに塗りを置く', () => {
+    expect(placeMark(toBoard(['..', '..']), 1, 0, 'filled')).toEqual(toBoard(['..', '#.']));
   });
 
-  it('塗ったマスをもう一度選ぶと元に戻す', () => {
-    const board = toggleCell(toggleCell(createEmptyBoard(CLUES), 1, 0), 1, 0);
+  it('何も無いマスに×を置く', () => {
+    expect(placeMark(toBoard(['..', '..']), 0, 1, 'crossed')).toEqual(toBoard(['.x', '..']));
+  });
 
-    expect(board).toEqual(createEmptyBoard(CLUES));
+  it('同じ印をもう一度置くと、何も無いマスに戻す', () => {
+    expect(placeMark(toBoard(['..', '#.']), 1, 0, 'filled')).toEqual(toBoard(['..', '..']));
+  });
+
+  it('×のマスに塗りを置くと、塗りに替える', () => {
+    expect(placeMark(toBoard(['x.', '..']), 0, 0, 'filled')).toEqual(toBoard(['#.', '..']));
+  });
+
+  it('塗ったマスに×を置くと、×に替える', () => {
+    expect(placeMark(toBoard(['#.', '..']), 0, 0, 'crossed')).toEqual(toBoard(['x.', '..']));
   });
 
   it('元の盤面を書き換えない', () => {
-    const original = createEmptyBoard(CLUES);
+    const original = toBoard(['..', '..']);
 
-    toggleCell(original, 0, 0);
+    placeMark(original, 0, 0, 'filled');
 
-    expect(original).toEqual(createEmptyBoard(CLUES));
+    expect(original).toEqual(toBoard(['..', '..']));
   });
 
   it('盤面の外のマスを選んでも盤面は変わらない', () => {
-    const original = createEmptyBoard(CLUES);
-
-    expect(toggleCell(original, 2, 0)).toEqual(original);
+    expect(placeMark(toBoard(['..', '..']), 2, 0, 'filled')).toEqual(toBoard(['..', '..']));
   });
 });
 
 describe('isSolved（完成判定）', () => {
-  it('何も塗っていない盤面は完成ではない', () => {
-    expect(isSolved(createEmptyBoard(CLUES), CLUES)).toBe(false);
-  });
-
-  it('すべての行と列が数字と一致すると完成になる', () => {
-    const board = [
-      [true, true],
-      [true, false],
-    ];
-
-    expect(isSolved(board, CLUES)).toBe(true);
-  });
-
-  it('行は一致しても列が一致しなければ完成ではない', () => {
-    const board = [
-      [true, true],
-      [false, true],
-    ];
-
-    expect(isSolved(board, CLUES)).toBe(false);
-  });
-
-  it('余分に塗ったマスがあれば完成ではない', () => {
-    const board = [
-      [true, true],
-      [true, true],
-    ];
-
-    expect(isSolved(board, CLUES)).toBe(false);
+  it.each([
+    ['何も置いていない盤面は完成ではない', ['..', '..'], false],
+    ['すべての行と列の塗りが数字と一致すると完成になる', ['##', '#.'], true],
+    ['×は塗りに数えないので、×を置いていても完成になる', ['##', '#x'], true],
+    ['行は一致しても列が一致しなければ完成ではない', ['##', '.#'], false],
+    ['余分に塗ったマスがあれば完成ではない', ['##', '##'], false],
+  ])('%s', (_, rows, expected) => {
+    expect(isSolved(toBoard(rows), CLUES)).toBe(expected);
   });
 });

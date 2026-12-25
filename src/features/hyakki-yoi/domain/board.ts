@@ -3,14 +3,26 @@
  */
 import { computeClues } from './clues';
 import type { Clues, LineClue } from './clues';
-import type { Grid } from './grid';
 
-/** 数字の本数と同じ大きさの、何も塗っていない盤面を作る */
-export const createEmptyBoard = (clues: Clues): Grid => clues.rows.map(() => clues.cols.map(() => false));
+/** マスに置いた印。crossed は「ここは塗らない」の×印 */
+export type Mark = 'blank' | 'filled' | 'crossed';
 
-/** 指定したマスの塗りを反転した新しい盤面を返す。盤面の外を指定したときは同じ内容を返す */
-export const toggleCell = (board: Grid, row: number, col: number): Grid =>
-  board.map((cells, r) => cells.map((filled, c) => (r === row && c === col ? !filled : filled)));
+/** 写し手が置ける印（消すときは同じ印をもう一度置く） */
+export type PlacedMark = Exclude<Mark, 'blank'>;
+
+export type Board = ReadonlyArray<ReadonlyArray<Mark>>;
+
+/** 数字の本数と同じ大きさの、何も置いていない盤面を作る */
+export const createEmptyBoard = (clues: Clues): Board => clues.rows.map(() => clues.cols.map(() => 'blank'));
+
+/**
+ * 指定したマスに印を置いた新しい盤面を返す。
+ * 同じ印がすでにあれば消し、別の印なら置き替える。盤面の外を指定したときは同じ内容を返す。
+ */
+export const placeMark = (board: Board, row: number, col: number, mark: PlacedMark): Board =>
+  board.map((cells, r) =>
+    cells.map((current, c) => (r !== row || c !== col ? current : current === mark ? 'blank' : mark)),
+  );
 
 const matchesLine = (actual: LineClue | undefined, expected: LineClue): boolean =>
   actual !== undefined && actual.length === expected.length && expected.every((run, i) => actual[i] === run);
@@ -19,10 +31,10 @@ const matchesLines = (actual: ReadonlyArray<LineClue>, expected: ReadonlyArray<L
   actual.length === expected.length && expected.every((clue, i) => matchesLine(actual[i], clue));
 
 /**
- * 完成判定。置いた印から求めた数字が、問題の数字とすべて一致するかを見る。
- * 答えの絵とは照合しない（design.md「完成の判定は数字との一致で行う」）。
+ * 完成判定。置いた塗りから求めた数字が、問題の数字とすべて一致するかを見る。
+ * 答えの絵とは照合しない（design.md「完成の判定は数字との一致で行う」）。×は塗りに数えない。
  */
-export const isSolved = (board: Grid, clues: Clues): boolean => {
-  const actual = computeClues(board);
+export const isSolved = (board: Board, clues: Clues): boolean => {
+  const actual = computeClues(board.map((cells) => cells.map((mark) => mark === 'filled')));
   return matchesLines(actual.rows, clues.rows) && matchesLines(actual.cols, clues.cols);
 };
