@@ -120,11 +120,10 @@ export function useStore() {
     return dd?.played ?? false;
   }, [getDailyData]);
 
-  // デイリースコアを記録し、獲得PTを返す
+  // デイリーのスコアとゴーストを、遊んだ日の記録として残し、獲得PTを返す
   const recordDailyPlay = useCallback(
-    (score: number): number => {
-      const today = getDailyId(new Date());
-      const result = recordDaily(dataRef.current, score, today);
+    (score: number, dailyId: string, ghost: string): number => {
+      const result = recordDaily(dataRef.current, score, dailyId, ghost);
       persist(result.data);
       return result.reward;
     },

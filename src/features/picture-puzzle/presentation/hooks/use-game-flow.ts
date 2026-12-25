@@ -75,7 +75,6 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
       const result = completePuzzleUseCase({
         imageId,
         actualMoves: boardState.moveCount,
-        optimalMoves: boardState.division * boardState.division * 2,
         elapsedSeconds: elapsedTimeRef.current,
         hintUsed,
         division: boardState.division,

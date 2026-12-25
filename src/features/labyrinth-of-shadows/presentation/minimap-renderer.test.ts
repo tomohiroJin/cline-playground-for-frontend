@@ -18,7 +18,7 @@ const makeData = (overrides: Partial<MinimapData>): MinimapData => {
     .withEnemy('wanderer', { x: 5.5, y: 5.5, active: true })
     .build();
   return {
-    maze: g.maze, player: g.player, exit: g.exit, items: [], enemies: g.enemies,
+    maze: g.maze, player: g.player, exit: g.exit, hideSpots: [], items: [], enemies: g.enemies,
     keys: 0, reqKeys: 2, explored: { '1,1': true }, time: 0, enemyReveal: false,
     ...overrides,
   };
@@ -43,4 +43,16 @@ describe('minimapRenderer 敵表示', () => {
     minimapRenderer.render(ctx, makeData({ enemyReveal: false, explored: { '5,5': true } }));
     expect(arcs.some(a => a.x === 22 && a.y === 22)).toBe(true);
   });
+});
+
+test('隠れ場所は、探索済みのセルにあるものだけ描画される', () => {
+  const countFillsAtSpot = (explored: Record<string, boolean>) => {
+    const { ctx } = createCtxStub();
+    minimapRenderer.render(ctx, makeData({ hideSpots: [{ x: 5.5, y: 5.5 }], explored }));
+    return jest.mocked(ctx.fillRect).mock.calls.filter(([x, y]) => x === 20 && y === 20).length;
+  };
+
+  // 1回は迷路の床、もう1回が隠れ場所
+  expect(countFillsAtSpot({})).toBe(1);
+  expect(countFillsAtSpot({ '5,5': true })).toBe(2);
 });

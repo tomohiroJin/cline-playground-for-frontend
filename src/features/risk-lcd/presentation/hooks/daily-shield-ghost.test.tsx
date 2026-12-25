@@ -4,10 +4,12 @@
  * fake timers + renderHook で、実際のステージ進行を通して確かめる。
  */
 import React from 'react';
-import { act, render } from '@testing-library/react';
-import { renderGameEngine, setupMockAudioContext } from '../../__tests__/test-helpers';
+import { act, render, renderHook } from '@testing-library/react';
+import { createMockAudio, renderGameEngine, setupMockAudioContext } from '../../__tests__/test-helpers';
 import { GhostRecorder } from '../../infrastructure/ghost';
 import DailyScreen from '../components/DailyScreen';
+import { useGameEngine } from './use-game-engine';
+import { useStore } from './use-store';
 
 setupMockAudioContext();
 
@@ -94,7 +96,7 @@ describe('デイリー・シールド・ゴースト', () => {
       '%s の画面に出す修飾が、実際に各ステージで効く修飾と一致すること',
       (date) => {
         jest.setSystemTime(new Date(`${date}T12:00:00`));
-        const { container, unmount } = render(<DailyScreen active dailyData={null} lastStage={4} />);
+        const { container, unmount } = render(<DailyScreen active dailyData={null} />);
         const shown = container.textContent ?? '';
         unmount();
 
@@ -116,6 +118,32 @@ describe('デイリー・シールド・ゴースト', () => {
       expect(last.perks).not.toEqual(first.perks);
       expect(last.mods).toEqual(first.mods);
       expect(last.obstacles).toEqual(first.obstacles);
+    });
+
+    it('装備とアンロックが違っても、開始時の条件が同じになること', () => {
+      jest.setSystemTime(new Date('2026-12-01T12:00:00'));
+      const startWith = (eq: string[], ui: string[]) => {
+        const { result: hook, unmount } = renderGameEngine({
+          data: { pts: 0, plays: 5, best: 0, bestSt: 0, sty: eq, ui, eq, tutorialDone: true },
+          hasUnlock: jest.fn((id: string) => ui.includes(id)),
+        });
+        startDaily(hook);
+        const state = JSON.parse(JSON.stringify(game(hook)));
+        shelterAllLanes(hook);
+        advanceUntil('ST1 のパーク選択', () => game(hook).phase === 'perks');
+        const offered = game(hook).perkChoices?.map(p => p.id);
+        unmount();
+        return { state, offered };
+      };
+
+      const beginner = startWith(['standard'], []);
+      const veteran = startWith(
+        ['highrisk', 'reversal'],
+        ['start_shield', 'perk4', 'score_base', 'stage6', 'oracle'],
+      );
+
+      expect(veteran).toEqual(beginner);
+      expect(veteran.state.loadout).toEqual(['standard']);
     });
 
     it('「盲目の道」「狭路」を選んでも Math.random を使わないこと', () => {
@@ -197,6 +225,52 @@ describe('デイリー・シールド・ゴースト', () => {
       startDaily(hook);
       playFirstCycle(hook);
 
+      expect(hook.current.state.ghostLane).toBeUndefined();
+    });
+  });
+
+  describe('自己ベストのゴースト', () => {
+    const renderWithSave = () => {
+      const audio = createMockAudio() as unknown as Parameters<typeof useGameEngine>[1];
+      return renderHook(() => useGameEngine(useStore(), audio)).result;
+    };
+
+    it('2回目のデイリーでは、URL なしでも自己ベストの動きが出ること', () => {
+      jest.setSystemTime(new Date('2026-12-01T12:00:00'));
+      const hook = renderWithSave();
+
+      // 1回目: 最初のサイクルを左のレーンで受け、あとは動かずに終わる
+      startDaily(hook);
+      advanceUntil('1サイクル目', () => game(hook).cycle === 1);
+      act(() => hook.current.dispatch('left'));
+      advanceUntil('結果画面', () => hook.current.state.screen === 'R');
+      expect(hook.current.state.ghostLane).toBeUndefined();
+      act(() => hook.current.dispatch('act'));
+
+      // 2回目: 判定が終わるたびに、1回目の同じサイクルの位置が出る
+      startDaily(hook);
+      shelterAllLanes(hook);
+      advanceUntil('1サイクル目', () => game(hook).cycle === 1);
+      expect(hook.current.state.ghostLane).toBeUndefined();
+      advanceUntil('2サイクル目', () => game(hook).cycle === 2);
+      expect(hook.current.state.ghostLane).toBe(0);
+    });
+
+    it('記録が終わったサイクルより先では、ゴーストを消すこと', () => {
+      jest.setSystemTime(new Date('2026-12-01T12:00:00'));
+      const recorder = new GhostRecorder();
+      recorder.record(2);
+      localStorage.setItem('rlcd12', JSON.stringify({
+        plays: 1,
+        daily: { date: '2026-12-01', played: true, bestScore: 10, firstPlayRewarded: true, ghost: recorder.compress() },
+      }));
+      const hook = renderWithSave();
+
+      startDaily(hook);
+      shelterAllLanes(hook);
+      advanceUntil('2サイクル目', () => game(hook).cycle === 2);
+      expect(hook.current.state.ghostLane).toBe(2);
+      advanceUntil('3サイクル目', () => game(hook).cycle === 3);
       expect(hook.current.state.ghostLane).toBeUndefined();
     });
   });

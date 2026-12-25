@@ -14,17 +14,19 @@ interface HUDProps {
   testMode?: boolean;
   /** ゲームの中の時刻 */
   now: number;
+  /** 左上の情報の左端。ページのホームボタンと重なる画面では右へずらす */
+  left?: number;
 }
 
 /** ゲーム中のスコア・ライフ・パワー表示 */
-const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMode, now }: HUDProps) {
+const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMode, now, left = 16 }: HUDProps) {
   return (
     <>
       <div
         style={{
           position: 'absolute',
           top: 16,
-          left: 16,
+          left,
           color: '#6ac',
           fontSize: 18,
           fontWeight: 'bold',
@@ -43,18 +45,6 @@ const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMo
         }}
       >
         SCORE: {uiState.score}
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          top: 16,
-          right: 240,
-          color: '#aaa',
-          fontSize: 18,
-          fontWeight: 'bold',
-        }}
-      >
-        HI: {uiState.highScore}
       </div>
       <div style={{ position: 'absolute', top: 44, right: 16, color: '#f66', fontSize: 22 }}>
         {'♥'.repeat(Math.max(0, uiState.lives))}
@@ -82,6 +72,9 @@ const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMo
       <div style={{ position: 'absolute', top: 128, right: 16, color: '#aac', fontSize: 16 }}>
         GRAZE: {uiState.grazeCount}
       </div>
+      <div style={{ position: 'absolute', top: 152, right: 16, color: '#aaa', fontSize: 16 }}>
+        HI: {uiState.highScore}
+      </div>
       {/* グレイズフラッシュ */}
       {showGraze && (
         <div
@@ -107,8 +100,8 @@ const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMo
           style={{
             position: 'absolute',
             top: 48,
-            left: 16,
-            width: 400,
+            left,
+            width: 290,
           }}
         >
           <div style={{ fontSize: 14, color: '#aac', marginBottom: 4 }}>

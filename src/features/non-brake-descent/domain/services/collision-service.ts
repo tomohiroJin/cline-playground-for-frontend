@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
-import { OBSTACLE_TYPE } from '../constants';
-import { CollisionCheckResult, Obstacle } from '../types';
+import { OBSTACLE_TYPE, SPEED_RANK } from '../constants';
+import { CollisionCheckResult, Obstacle, SpeedRankValue } from '../types';
 
 /** 危険な障害物タイプの一覧 */
 const DANGEROUS_TYPES: Obstacle['t'][] = [
@@ -26,6 +26,24 @@ export const collisionDomain = {
     const air = dist < at && jumping && jumpY > ayt;
     const nearMiss = dist < nmt && dist >= gt && !jumping;
     return { ground, air, hit: ground || air, nearMiss, dist };
+  },
+  /**
+   * 飛ぶ敵との衝突判定を行う（enemyY は坂の表面から見た敵の下端。上が負）。
+   * 跳んで頭が敵の下端より上に出ると当たり、地上にいれば下をくぐれる
+   */
+  checkFlying: (px: number, ox: number, jumping: boolean, jumpY: number, enemyY: number): CollisionCheckResult => {
+    const { airThreshold, nearMissThreshold } = CONFIG.collision;
+    const dist = Math.abs(px - ox);
+    const isAtEnemyHeight = jumping && jumpY - CONFIG.player.height < enemyY;
+    const air = isAtEnemyHeight && dist < airThreshold;
+    const nearMiss = isAtEnemyHeight && dist >= airThreshold && dist < nearMissThreshold;
+    return { ground: false, air, hit: air, nearMiss, dist };
+  },
+  /** その速度ランクで触れると損をする障害物か（ニアミスの対象） */
+  isThreat: (t: Obstacle['t'], rank: SpeedRankValue): boolean => {
+    if (t === OBSTACLE_TYPE.HOLE_S) return rank === SPEED_RANK.LOW;
+    if (t === OBSTACLE_TYPE.ENEMY || t === OBSTACLE_TYPE.ENEMY_V) return rank !== SPEED_RANK.MID;
+    return collisionDomain.isDangerous(t);
   },
   /** 障害物が危険かどうか判定する */
   isDangerous: (t: Obstacle['t']): boolean => DANGEROUS_TYPES.includes(t),

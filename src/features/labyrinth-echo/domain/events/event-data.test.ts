@@ -15,7 +15,7 @@ const events = EV as GameEvent[];
 
 /** 有効な条件文字列のパターン */
 const VALID_CONDITION_PATTERN =
-  /^(default|hp[><]\d+|mn[><]\d+|inf[><]\d+|status:\S+)$/;
+  /^(default|hp%?[><]\d+|mn%?[><]\d+|inf[><]\d+|status:\S+)$/;
 
 /** 有効なフラグ文字列のパターン */
 const VALID_FLAG_PATTERN = /^(add:\S+|remove:\S+|chain:\S+|shortcut|escape)$/;

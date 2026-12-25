@@ -16,6 +16,11 @@ const swcTransform = ['@swc/jest', {
   },
 }];
 
+// git 管理外の作業フォルダ。拾うと、手元と CI でテストの集合が変わる
+const UNTRACKED_DIRS = ['\\.superpowers', '\\.claude', '\\.codex', '\\.gemini', 'build', 'dist'].map(
+  dir => `<rootDir>/${dir}/`
+);
+
 module.exports = {
   testEnvironment: 'jsdom',
   // jsdom がリソースを解放しない問題への対処
@@ -35,7 +40,8 @@ module.exports = {
   },
   transformIgnorePatterns: ['/node_modules/(?!jotai/|three/build/)', '\\.pnp\\.[^\\/]+$'],
   testMatch: ['**/__tests__/**/*.ts?(x)', '**/?(*.)+(spec|test).ts?(x)'],
-  testPathIgnorePatterns: ['/node_modules/', '/__tests__/test-helpers\\.ts$', '/__tests__/helpers/(?!.*\\.test\\.ts)', '/__tests__/mocks/', '/__tests__/builders/(?!.*\\.test\\.ts)', '<rootDir>/scripts/', '<rootDir>/e2e/'],
+  testPathIgnorePatterns: ['/node_modules/', '/__tests__/test-helpers\\.ts$', '/__tests__/helpers/(?!.*\\.test\\.ts)', '/__tests__/mocks/', '/__tests__/builders/(?!.*\\.test\\.ts)', '<rootDir>/scripts/', '<rootDir>/e2e/', ...UNTRACKED_DIRS],
+  modulePathIgnorePatterns: UNTRACKED_DIRS,
   collectCoverage: false,
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
@@ -46,12 +52,20 @@ module.exports = {
     '!src/**/index.ts',
   ],
   coverageReporters: ['json', 'lcov', 'text', 'clover'],
+  // 目標（新規 80%・ビジネスロジック 90%）とは別の、下がったら CI を落とす下限。
+  // 2026-12-26 の実測値より数ポイント下に置いている
   coverageThreshold: {
     global: {
-      branches: 35,
-      functions: 45,
-      lines: 50,
-      statements: 50,
+      branches: 72,
+      functions: 82,
+      lines: 84,
+      statements: 81,
+    },
+    './src/features/ashen-rampart/': {
+      branches: 88,
+      functions: 95,
+      lines: 95,
+      statements: 94,
     },
     './src/features/primal-path/domain/': {
       branches: 70,

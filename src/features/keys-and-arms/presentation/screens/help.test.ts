@@ -54,12 +54,35 @@ describe('ヘルプ画面', () => {
     expect(engine.game.state).toBe('title');
   });
 
-  it('ESCでは確認を挟まずタイトルに戻る（画面の案内「Z/ESC: BACK」どおり）', () => {
+  it('ESCでは確認を挟まずタイトルに戻る（画面の案内どおり）', () => {
     const engine = openHelp();
 
     engine.pressKeyAndTick('Escape');
 
     expect(engine.game.state).toBe('title');
     expect(engine.game.resetConfirm).toBe(0);
+  });
+
+  /** 指定したページの文字 */
+  const pageText = (page: number): string => {
+    const engine = openHelp();
+    engine.game.helpPage = page;
+    engine.game.tick = 18; // 点滅する案内が出ている時刻
+    return engine.drawTexts().join('\n');
+  };
+
+  it('草原のページに、スウィープ・ガードの回数・シールドの持ち越しが書かれている', () => {
+    const text = pageText(1);
+    expect(text).toMatch(/COMBO 4[\s\S]*SWEEPS ALL 3 LANES/);
+    expect(text).toMatch(/GUARD.*3 PER STAGE/);
+    expect(text).toMatch(/5 KILLS[\s\S]*\+1 SHIELD FOR THE CASTLE/);
+  });
+
+  it('城のページに、シールドの増やし方が書かれている', () => {
+    expect(pageText(2)).toMatch(/PRAIRIE KILLS ADD SHIELDS/);
+  });
+
+  it.each([0, 1, 2])('アクションキーを、画面のボタン名（ACT）でも案内する（%dページ目）', page => {
+    expect(pageText(page)).toContain('Z/ACT');
   });
 });

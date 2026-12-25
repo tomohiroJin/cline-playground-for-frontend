@@ -1,5 +1,5 @@
 import { CONSTANTS, GameConstants } from './constants';
-import { GameState, RandomFn, Vector } from './types';
+import type { GameState, Puck, PuckHeading, RandomFn, Vector } from './types';
 import { randomBetween } from './random';
 import { clamp, distance } from '../../../shared/utils/math-utils';
 import { AiBehaviorConfig, type AiPlayStyle } from './story-balance';
@@ -8,7 +8,7 @@ import { DEFAULT_PLAY_STYLE } from './character-ai-profiles';
 /**
  * cpuAi.updateWithBehavior の戻り値型
  */
-export type CpuUpdateResult = Pick<GameState, 'cpu' | 'cpuTarget' | 'cpuTargetTime' | 'cpuStuckTimer'>;
+export type CpuUpdateResult = Pick<GameState, 'cpu' | 'cpuTarget' | 'cpuTargetTime' | 'cpuStuckTimer' | 'cpuSeenHeading'>;
 
 /**
  * 壁バウンス予測: 予測X座標が壁を超える場合に反射をシミュレート
@@ -147,6 +147,35 @@ const applyDefenseStyle = (
   }
 };
 
+/** 自陣から中央を越えて、この距離まで来たパックを迎え撃つ（px） */
+const INTERCEPT_MARGIN = 50;
+
+/** パックが迎え撃つ範囲にいて、自分のゴールへ向かっているか */
+const isIncoming = (puck: Puck, fieldHeight: number): boolean =>
+  puck.vy < 0 && puck.y < fieldHeight / 2 + INTERCEPT_MARGIN;
+
+const minBy = (pucks: readonly Puck[], cost: (puck: Puck) => number): Puck =>
+  pucks.reduce((best, puck) => (cost(puck) < cost(best) ? puck : best));
+
+/**
+ * 自分のゴール（上）にとって最も危険なパックを選ぶ
+ * 迎え撃つ範囲で向かって来るもの、遠くから向かって来るもの、それ以外の順に見て、
+ * 向かって来るものは早く着く方、それ以外はゴールに近い方を選ぶ
+ */
+export const findMostDangerousPuck = (pucks: readonly Puck[], fieldHeight: number): Puck | undefined => {
+  if (pucks.length <= 1) return pucks[0];
+  const incoming = pucks.filter(p => isIncoming(p, fieldHeight));
+  const approaching = incoming.length > 0 ? incoming : pucks.filter(p => p.vy < 0);
+  return approaching.length > 0 ? minBy(approaching, p => p.y / -p.vy) : minBy(pucks, p => p.y);
+};
+
+const headingOf = (puck: Puck | undefined): PuckHeading => ({
+  x: Math.sign(puck?.vx ?? 0),
+  y: Math.sign(puck?.vy ?? 0),
+});
+
+const isSameHeading = (a: PuckHeading | undefined, b: PuckHeading): boolean => a?.x === b.x && a.y === b.y;
+
 export const cpuAi = {
   /**
    * AiBehaviorConfig ベースのターゲット計算
@@ -160,14 +189,14 @@ export const cpuAi = {
   ): Vector {
     const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
     const { cpu, pucks } = game;
-    const puck = pucks[0];
+    const puck = findMostDangerousPuck(pucks, H);
     const playStyle = config.playStyle ?? DEFAULT_PLAY_STYLE;
 
     // 範囲外ならホームポジションに戻る
     if (cpu.x < 50 || cpu.x > W - 50) return { x: W / 2, y: 80 };
 
     // パックが CPU 側に向かっている場合
-    if (puck && puck.vy < 0 && puck.y < H / 2 + 50) {
+    if (puck && isIncoming(puck, H)) {
       let predictedX = puck.x + puck.vx * config.predictionFactor;
 
       // 壁バウンス予測
@@ -216,24 +245,18 @@ export const cpuAi = {
     const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
     // 適応度に基づいてパラメータを動的に調整
     const effectiveConfig = applyAdaptability(config, scoreDiff ?? 0);
-    let cpuTarget = game.cpuTarget;
-    let cpuTargetTime = game.cpuTargetTime;
+    const { reactionDelay } = effectiveConfig.playStyle ?? DEFAULT_PLAY_STYLE;
+    let { cpuTarget, cpuTargetTime, cpuSeenHeading } = game;
 
-    // ターゲット状態の同期ロジック
-    if (!cpuTarget || now - cpuTargetTime > 2000) {
-      const target = this.calculateTargetWithBehavior(random, game, effectiveConfig, now, consts);
-      if (target !== cpuTarget) {
-        cpuTarget = target;
-        cpuTargetTime = now;
-      }
+    // パックの向きが変わったら、反応するまでの間は前の目標へ動き続ける
+    const heading = headingOf(findMostDangerousPuck(game.pucks, H));
+    const isReacting = !isSameHeading(cpuSeenHeading, heading) && now - cpuTargetTime < reactionDelay;
+    if (!cpuTarget || !isReacting) {
+      cpuTarget = this.calculateTargetWithBehavior(random, game, effectiveConfig, now, consts);
+      cpuTargetTime = now;
+      cpuSeenHeading = heading;
     }
-
-    let target = cpuTarget!;
-    // インターセプトロジックの再検証
-    const immediateTarget = this.calculateTargetWithBehavior(random, game, effectiveConfig, now, consts);
-    if (!cpuTarget || (immediateTarget.y !== cpuTarget.y && immediateTarget.x !== cpuTarget.x)) {
-      target = immediateTarget;
-    }
+    const target = cpuTarget;
 
     // スキップ率
     if (effectiveConfig.skipRate > 0 && random() < effectiveConfig.skipRate) {
@@ -285,6 +308,7 @@ export const cpuAi = {
       cpuTarget,
       cpuTargetTime,
       cpuStuckTimer,
+      cpuSeenHeading,
     };
   },
 };

@@ -7,6 +7,8 @@ import {
   SelectArrow,
   Description,
 } from './DifficultySelector.styles';
+import { getDivisionStandard } from '../../domain/scoring/division-standard';
+import { formatDuration } from '../utils/format-duration';
 
 /**
  * 難易度選択コンポーネントのプロパティ
@@ -41,12 +43,12 @@ const DifficultySelector: React.FC<DifficultySelectorProps> = ({
     {
       value: 16,
       label: 'マスター (16x16)',
-      description: '16x16のマスターレベルのパズルです。かなりの忍耐力が必要です。',
+      description: '16x16のマスターレベルのパズルです。1時間以上かかる長丁場で、途中保存はできません。',
     },
     {
       value: 32,
       label: '超難関 (32x32)',
-      description: '32x32の超難関パズルです。本気の挑戦者のみ！',
+      description: '32x32の超難関パズルです。数時間かかる耐久戦で、途中保存はできません。',
     },
   ];
 
@@ -59,6 +61,8 @@ const DifficultySelector: React.FC<DifficultySelectorProps> = ({
     const newValue = parseInt(event.target.value, 10);
     onChange(newValue);
   };
+
+  const standard = getDivisionStandard(value);
 
   return (
     <SelectorContainer>
@@ -80,6 +84,9 @@ const DifficultySelector: React.FC<DifficultySelectorProps> = ({
       </SelectWrapper>
       <Description>
         {difficultyOptions.find(option => option.value === value)?.description || ''}
+      </Description>
+      <Description>
+        目安: {standard.moves.toLocaleString()}手・{formatDuration(standard.seconds)}（近いほど鑑定評価の★が増えます）
       </Description>
     </SelectorContainer>
   );

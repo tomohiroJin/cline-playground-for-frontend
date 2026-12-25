@@ -10,6 +10,7 @@ import { audioService } from '../../infrastructure/audio-service';
 import { readInput } from '../read-input';
 import { cameraYaw, EYE_HEIGHT } from './geometry';
 import { minimapRenderer } from '../minimap-renderer';
+import { isInHideSpot } from '../../domain/services/hide-spot';
 import { normAngle } from '../../domain/services/geometry';
 import type { AlertMarker } from '../components/EnemyIndicators';
 import { clampPitch, type LookRef } from '../hooks/use-pointer-look';
@@ -35,7 +36,7 @@ const advanceGame = createAdvanceGame(audioService);
 /** HUDData の浅い比較（旧描画ループ実装と同一） */
 const hudEqual = (a: HUDData, b: HUDData): boolean =>
   a.keys === b.keys && a.req === b.req && a.time === b.time && a.lives === b.lives &&
-  a.maxL === b.maxL && a.hide === b.hide && a.energy === b.energy && a.eNear === b.eNear &&
+  a.maxL === b.maxL && a.hide === b.hide && a.canHide === b.canHide && a.energy === b.energy && a.eNear === b.eNear &&
   a.score === b.score && a.stamina === b.stamina && a.highScore === b.highScore &&
   a.stones === b.stones && a.sprinting === b.sprinting &&
   a.speedCharges === b.speedCharges && a.boostActive === b.boostActive;
@@ -125,7 +126,7 @@ export function GameController(props: GameControllerProps) {
     const minimapCtx = minimapCanvasRef.current?.getContext('2d');
     if (minimapCtx) {
       minimapRenderer.render(minimapCtx, {
-        maze: g.maze, player: g.player, exit: g.exit, items: g.items, enemies: g.enemies,
+        maze: g.maze, player: g.player, exit: g.exit, hideSpots: g.hideSpots, items: g.items, enemies: g.enemies,
         keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, time: g.gTime / 1000,
         enemyReveal: g.enemyRevealTimer > 0,
       });
@@ -134,7 +135,8 @@ export function GameController(props: GameControllerProps) {
     // HUD更新（変化検知付き）
     const newHud: HUDData = {
       keys: g.keys, req: g.reqKeys, time: Math.ceil(g.time / 1000), lives: g.lives, maxL: g.maxLives,
-      hide: g.hiding, energy: Math.round(g.energy), eNear: Math.max(0, 1 - result.closestEnemy / 7),
+      hide: g.hiding, canHide: isInHideSpot(g.hideSpots, g.player.x, g.player.y),
+      energy: Math.round(g.energy), eNear: Math.max(0, 1 - result.closestEnemy / 7),
       score: g.score, stamina: Math.round(g.player.stamina), highScore: highScores[diff] || 0,
       stones: g.stones, sprinting: g.sprinting,
       speedCharges: g.speedCharges, boostActive: g.speedBoost > 0,

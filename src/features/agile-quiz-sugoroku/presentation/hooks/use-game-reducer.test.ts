@@ -142,6 +142,7 @@ describe('gameReducer', () => {
     it('新しいイベント一覧が設定される', () => {
       const next = gameReducer(initialState, {
         type: 'BEGIN_SPRINT',
+        debt: 0,
         events: [
           { id: 'planning', name: 'プランニング', icon: '📋', description: '', color: '#fff' },
         ],

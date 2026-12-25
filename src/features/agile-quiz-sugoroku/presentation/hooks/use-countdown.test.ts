@@ -119,6 +119,16 @@ describe('useCountdown', () => {
     expect(onExpire).toHaveBeenCalledTimes(1);
   });
 
+  it('秒数を渡して始めると、その回だけ制限時間が変わる', () => {
+    const { result } = renderHook(() => useCountdown(15));
+    act(() => result.current.start(12));
+    expect(result.current.time).toBe(12);
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(result.current.time).toBe(11);
+    act(() => result.current.start());
+    expect(result.current.time).toBe(15);
+  });
+
   it('onExpireが未指定でもエラーにならない', () => {
     const { result } = renderHook(() => useCountdown(2));
 

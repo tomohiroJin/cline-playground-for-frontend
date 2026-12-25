@@ -40,10 +40,31 @@ export const createDivision = (value: number): Division => {
 };
 
 /**
- * 分割数からシャッフル回数を計算する
+ * 分割数から、シャッフルで最低限動かす回数を計算する
  */
 export const calculateShuffleMoves = (division: number): number =>
   division * division * SHUFFLE_FACTOR;
+
+/**
+ * 開始時点で正しい位置に残ってよいピースの割合の上限
+ *
+ * 2×2 は3枚しかないので1枚も残さない。大きい盤面は、手数が増えすぎないよう少し緩める。
+ */
+const MAX_INITIAL_CORRECT_RATIOS: Record<Division, number> = {
+  2: 0,
+  3: 0.15,
+  4: 0.15,
+  5: 0.15,
+  6: 0.15,
+  8: 0.15,
+  10: 0.15,
+  16: 0.2,
+  32: 0.25,
+};
+
+/** 分割数から、開始時点の正位置率の上限（0〜1）を取得する */
+export const getMaxInitialCorrectRatio = (division: Division): number =>
+  MAX_INITIAL_CORRECT_RATIOS[division];
 
 /**
  * 分割数から難易度倍率を取得する

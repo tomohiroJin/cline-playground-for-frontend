@@ -1,6 +1,6 @@
 // campaign-progress-repository の単体テスト
 
-import { createInitialProgress, updateBestRecord, unlockNextStage } from '../../domain/race/campaign-progress';
+import { createInitialProgress, getBestRecord, updateBestRecord, unlockNextStage } from '../../domain/race/campaign-progress';
 import type { StorageLike } from './campaign-progress-repository';
 import { createCampaignProgressRepository } from './campaign-progress-repository';
 
@@ -58,6 +58,51 @@ describe('campaign-progress-repository', () => {
     repo.save(createInitialProgress());
     repo.clear();
     expect(storage._data['racing-campaign-progress-v1']).toBeUndefined();
+  });
+
+  describe('以前の形の保存データ', () => {
+    /** ルートごとの記録と HARD の記録が無かった頃の保存 */
+    const legacy = (records: Record<number, unknown> = {}) => createMockStorage({
+      'racing-campaign-progress-v1': JSON.stringify({
+        version: 1,
+        records: { ...createInitialProgress().records, ...records },
+        highestUnlocked: 8,
+      }),
+    });
+
+    it('分岐ステージの記録は、必ず走っていた A ルートの記録になる', () => {
+      const progress = createCampaignProgressRepository(legacy({
+        1: { bestTimeSec: 40, rank: 'GOLD' },
+        3: { bestTimeSec: 60, rank: 'SILVER' },
+      })).load();
+      expect(progress.highestUnlocked).toBe(8);
+      expect(progress.records[1]).toEqual({ bestTimeSec: 40, rank: 'GOLD' });
+      expect(getBestRecord(progress.records[3])).toEqual({ bestTimeSec: 60, rank: 'SILVER' });
+      expect(getBestRecord(progress.records[3], 'a')).toEqual({ bestTimeSec: 60, rank: 'SILVER' });
+      expect(getBestRecord(progress.records[3], 'b')).toBeUndefined();
+    });
+
+    it('HARD は未クリアから始まる', () => {
+      expect(createCampaignProgressRepository(legacy()).load().hardRecords)
+        .toEqual(createInitialProgress().hardRecords);
+    });
+  });
+
+  it('ルートごとの記録と HARD の記録を保存・復元できる', () => {
+    const repo = createCampaignProgressRepository(createMockStorage());
+    let progress = updateBestRecord(createInitialProgress(), 3, { bestTimeSec: 60, rank: 'SILVER', chosenBranch: 'b' });
+    progress = updateBestRecord(progress, 3, { bestTimeSec: 55, rank: 'GOLD', chosenBranch: 'a' }, 'HARD');
+    repo.save(progress);
+    expect(repo.load()).toEqual(progress);
+  });
+
+  it('HARD の記録だけが壊れていれば、NORMAL の進捗は残す', () => {
+    const { hardRecords: _hard, ...normal } = updateBestRecord(createInitialProgress(), 1, { bestTimeSec: 40, rank: 'GOLD' });
+    const repo = createCampaignProgressRepository(createMockStorage({
+      'racing-campaign-progress-v1': JSON.stringify({ version: 1, ...normal, hardRecords: { 1: { rank: 'PLATINUM' } } }),
+    }));
+    expect(repo.load().records[1].bestTimeSec).toBe(40);
+    expect(repo.load().hardRecords).toEqual(createInitialProgress().hardRecords);
   });
 
   it('chosenBranch を保存・復元できる', () => {

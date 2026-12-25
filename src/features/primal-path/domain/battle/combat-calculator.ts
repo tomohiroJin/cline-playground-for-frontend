@@ -48,8 +48,9 @@ export function biomeBonus(biome: BiomeIdExt, lvs: CivLevels): number {
 
 /* ===== 環境ダメージ ===== */
 
-/** バイオームの環境ダメージを計算する */
-export function calcEnvDmg(biome: BiomeIdExt, envScale: number, tb: TreeBonus, fe: CivTypeExt | null): number {
+/** バイオームの環境ダメージを計算する（immune は氷シナジー Tier2 などによる無効化） */
+export function calcEnvDmg(biome: BiomeIdExt, envScale: number, tb: TreeBonus, fe: CivTypeExt | null, immune = false): number {
+  if (immune) return 0;
   const cfg = ENV_DMG[biome as BiomeId];
   if (!cfg) return 0;
   let d = Math.floor(cfg.base * envScale);

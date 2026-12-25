@@ -90,24 +90,24 @@ describe('checkCareer 故意の不正を検出', () => {
 
 describe('checkRun', () => {
   it('正常なrunは違反なし', () => {
-    const r: RunResult = { survived: true, floorReached: 5, endingId: 'perfect', cause: 'escape', events: 10, fragmentsRead: [] };
+    const r: RunResult = { survived: true, floorReached: 5, endingId: 'perfect', cause: 'escape', events: 10, fragmentsRead: [], exit: null };
     expect(checkRun(r)).toEqual([]);
   });
   it('floorReached が MAX_FLOOR 超過で error', () => {
-    const r: RunResult = { survived: true, floorReached: 9, endingId: 'perfect', cause: 'escape', events: 10, fragmentsRead: [] };
+    const r: RunResult = { survived: true, floorReached: 9, endingId: 'perfect', cause: 'escape', events: 10, fragmentsRead: [], exit: null };
     expect(checkRun(r).some(v => v.rule === 'floor_range')).toBe(true);
   });
   it('未知の endingId で error', () => {
-    const r: RunResult = { survived: true, floorReached: 5, endingId: 'nonexistent_ending', cause: 'escape', events: 10, fragmentsRead: [] };
+    const r: RunResult = { survived: true, floorReached: 5, endingId: 'nonexistent_ending', cause: 'escape', events: 10, fragmentsRead: [], exit: null };
     expect(checkRun(r).some(v => v.rule === 'ending_valid')).toBe(true);
   });
   it('未知の断片IDで error', () => {
-    const r: RunResult = { survived: true, floorReached: 5, endingId: 'perfect', cause: 'escape', events: 10, fragmentsRead: ['f_bogus'] };
+    const r: RunResult = { survived: true, floorReached: 5, endingId: 'perfect', cause: 'escape', events: 10, fragmentsRead: ['f_bogus'], exit: null };
     expect(checkRun(r).some(v => v.rule === 'fragment_valid')).toBe(true);
   });
   it('未知の cause で error', () => {
     // cause は RunCause 型だが、検出器の動作確認のため意図的に範囲外の値を注入する
-    const r: RunResult = { survived: false, floorReached: 3, endingId: null, cause: 'unknown_cause' as RunResult['cause'], events: 1, fragmentsRead: [] };
+    const r: RunResult = { survived: false, floorReached: 3, endingId: null, cause: 'unknown_cause' as RunResult['cause'], events: 1, fragmentsRead: [], exit: null };
     expect(checkRun(r).some(v => v.rule === 'cause_valid')).toBe(true);
   });
 });

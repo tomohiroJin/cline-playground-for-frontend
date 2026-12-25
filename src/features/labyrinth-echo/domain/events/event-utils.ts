@@ -108,7 +108,11 @@ export const processChoice = ({ event, choiceIdx, player, fx, diff }: ProcessCho
   let playerFlag: string | null = chainId ? null : (outcome.fl ?? null);
   if (fx.curseImmune && playerFlag === "add:呪い") playerFlag = null;
   const updated  = applyChangesToPlayer(player, mods, playerFlag);
-  const { player: drained, drain } = computeDrain(updated, fx, diff);
+  const { player: afterDrain, drain } = computeDrain(updated, fx, diff);
+  // 脱出できた者は生きている。代償で 0 になっても 1 は残す（determineEnding の前提でもある）
+  const drained = outcome.fl === 'escape'
+    ? { ...afterDrain, hp: Math.max(1, afterDrain.hp), mn: Math.max(1, afterDrain.mn) }
+    : afterDrain;
   const impact   = classifyImpact(mods.hp, mods.mn);
   return { choice, outcome, mods, chainId, playerFlag, drained, drain, impact };
 };

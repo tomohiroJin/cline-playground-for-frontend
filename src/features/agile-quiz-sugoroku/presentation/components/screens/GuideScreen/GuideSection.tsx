@@ -41,7 +41,7 @@ export const AboutSection: React.FC = () => (
     <div style={{ fontSize: 12.5, color: COLORS.text, lineHeight: 1.8 }}>
       アジャイル・クイズすごろくは、スクラム・設計原則・テスト・CI/CD・障害対応など
       ソフトウェア開発の知識を楽しく学べるクイズゲームです。
-      全366問・16ジャンルの4択クイズに挑戦しましょう。
+      全477問・17ジャンルの4択クイズに挑戦しましょう。
     </div>
   </SectionBox>
 );
@@ -67,7 +67,9 @@ export const RulesSection: React.FC = () => (
     <div style={{ fontSize: 12, color: COLORS.text, lineHeight: 2 }}>
       <div>⏱️ <strong>制限時間</strong>: 難易度により8〜20秒（Normal: {CONFIG.timeLimit}秒）。時間切れは不正解扱い</div>
       <div>⚠️ <strong>技術的負債</strong>: 実装・テスト・リファインメントで不正解だと負債が蓄積</div>
-      <div>🚨 <strong>緊急対応</strong>: 負債が溜まるほど緊急イベント発生率が上昇</div>
+      <div>🚨 <strong>緊急対応</strong>: 負債が溜まるほど緊急イベント発生率が上昇。正解すると負債が{CONFIG.emergency.successRepayment}pt減る</div>
+      <div>🧹 <strong>負債の返済</strong>: 2スプリント目以降の開始画面で選べる。負債が半分になる代わりに、そのスプリントの制限時間が2割短くなる</div>
+      <div>📉 <strong>安定度</strong>: 1スプリントあたりの負債が少ないほど高い</div>
       <div>🔥 <strong>コンボ</strong>: 連続正解でコンボボーナス。連鎖を維持しよう</div>
     </div>
   </SectionBox>

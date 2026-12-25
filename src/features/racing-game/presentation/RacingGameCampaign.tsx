@@ -19,6 +19,7 @@ import { createKeyboardAdapter } from '../infrastructure/input/keyboard-adapter'
 import { createCampaignProgressRepository } from '../infrastructure/storage/campaign-progress-repository';
 import { startCampaignStage } from '../application/use-cases/start-campaign-stage';
 import { getAllStages } from '../domain/race/stage-catalog';
+import { getBestRecord, getRecords, isCampaignCompleted } from '../domain/race/campaign-progress';
 import type { GameOrchestratorConfig } from '../application/game-orchestrator';
 import { ReducedMotionGlobalStyle } from './components/campaign/campaign-styles';
 import { TouchControls } from './components/TouchControls';
@@ -30,7 +31,9 @@ import { CheckpointBonusToast } from './components/campaign/CheckpointBonusToast
 import { StageClearOverlay } from './components/campaign/StageClearOverlay';
 import { GameOverOverlay } from './components/campaign/GameOverOverlay';
 import { RetryConfirmOverlay } from './components/campaign/RetryConfirmOverlay';
-import { EndingScreen } from './components/campaign/EndingScreen';
+import { EndingScreenFull } from './components/campaign/EndingScreenFull';
+import { BranchSelectScreen } from './components/campaign/BranchSelectScreen';
+import { CrtOverlay } from './components/campaign/CrtOverlay';
 import { StageIntroOverlay } from './components/campaign/StageIntroOverlay';
 import { AUDIO } from '../infrastructure/audio/constants';
 import { soundEngine } from '../infrastructure/audio/sound-engine';
@@ -55,6 +58,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   const { keys, touch, setTouch } = useInput(() => session.phase === 'racing');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [volume, setVolume] = useState<VolumeSettings>(DEFAULT_VOLUME_SETTINGS);
+  const [crtEnabled, setCrtEnabled] = useState(false);
   const [orchConfig, setOrchConfig] = useState<GameOrchestratorConfig | null>(null);
   // F3: selectStage 直後 → intro 表示 → racing 開始の順。
   // racing に入った最初の描画から紹介中とみなし、裏でレースを始めない
@@ -62,6 +66,11 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   const showingIntro = session.phase === 'racing' && session.currentStage !== null && !introDone;
   // 直前のベストタイムを記憶し、ステージクリア時に NEW BEST! 判定に使う
   const prevBestRef = useRef<number | undefined>(undefined);
+  // 挑戦中のステージの、今の難易度とルートでの記録
+  const currentRecord = session.currentStage
+    ? getRecords(session.progress, session.difficulty)[session.currentStage.id]
+    : undefined;
+  const currentBest = currentRecord && getBestRecord(currentRecord, session.currentBranch)?.bestTimeSec;
 
   // セッション初期化（マウント時に STAGE SELECT へ）
   useEffect(() => {
@@ -82,13 +91,12 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
   // F3: ステージ選択 → intro 表示 → racing 突入のフロー
   useEffect(() => {
     if (session.phase === 'racing' && session.currentStage) {
-      const stageId = session.currentStage.id;
-      prevBestRef.current = session.progress.records[stageId]?.bestTimeSec;
+      prevBestRef.current = currentBest;
       seEngine.play('info');
     } else {
       setIntroDone(false);
     }
-  }, [session.phase, session.currentStage, session.progress, seEngine]);
+  }, [session.phase, session.currentStage, currentBest, seEngine]);
 
   // racing 突入時に orchestrator config を構築（intro 表示中は遅延）
   useEffect(() => {
@@ -109,6 +117,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
       stage,
       livesRemaining: session.livesRemaining,
       baseSpeed: CAMPAIGN_BASE_SPEED,
+      chosenBranch: session.currentBranch,
     });
     const courseIdx = raceConfig.courseIndex;
     const cur = COURSES[courseIdx];
@@ -123,7 +132,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
       playerColors: [COLORS.car[0], COLORS.car[1]],
       playerNames: ['P1', '—'],
     });
-  }, [session.phase, session.currentStage, session.livesRemaining, keys, touch, showingIntro]);
+  }, [session.phase, session.currentStage, session.currentBranch, session.livesRemaining, keys, touch, showingIntro]);
 
   const loop = useCampaignGameLoop(canvasRef, orchConfig, session.currentStage, session.livesRemaining);
 
@@ -170,6 +179,8 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
           <StageSelectScreen
             stages={stages}
             progress={session.progress}
+            difficulty={session.difficulty}
+            onSelectDifficulty={session.selectDifficulty}
             onSelectStage={session.selectStage}
             onBackToMenu={() => { session.leaveToMenu(); onExit(); }}
             onOpenOptions={() => setOptionsOpen(true)}
@@ -191,6 +202,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
                 maxLives={3}
                 currentLap={loop.display.currentLap}
                 maxLaps={orchConfig?.raceConfig.maxLaps}
+                isHard={session.difficulty === 'HARD'}
               />
               <CheckpointBonusToast
                 bonusSec={loop.bonusEvent?.sec}
@@ -199,13 +211,23 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
             </>
           )}
 
+          {session.phase === 'branch_select' && session.currentStage && currentRecord && (
+            <BranchSelectScreen
+              stage={session.currentStage}
+              defaultChoice={currentRecord.chosenBranch}
+              record={currentRecord}
+              onConfirm={session.confirmBranch}
+              onCancel={session.returnToStageSelect}
+            />
+          )}
+
           {/* F3: ステージ突入時にナラティブを表示してわくわく感を演出 */}
           {session.phase === 'racing' && showingIntro && session.currentStage && (
             <StageIntroOverlay
               numberLabel={session.currentStage.numberLabel}
               title={session.currentStage.title}
               intro={session.currentStage.intro}
-              isReplay={session.progress.records[session.currentStage.id]?.bestTimeSec !== undefined}
+              isReplay={currentBest !== undefined}
               onComplete={() => setIntroDone(true)}
             />
           )}
@@ -239,7 +261,13 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
           )}
 
           {session.phase === 'ending' && (
-            <EndingScreen onBackToStageSelect={session.returnToStageSelect} />
+            <EndingScreenFull
+              stages={stages}
+              progress={session.progress}
+              difficulty={isCampaignCompleted(session.progress, session.difficulty) ? session.difficulty : 'NORMAL'}
+              isReplay={session.endingSeen}
+              onComplete={session.returnToStageSelect}
+            />
           )}
 
         </CanvasContainer>
@@ -258,8 +286,12 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
             volume={volume}
             onVolumeChange={setVolume}
             visibleVolumeChannels={['master']}
+            crtEnabled={crtEnabled}
+            onCrtChange={setCrtEnabled}
           />
         )}
+
+        <CrtOverlay enabled={crtEnabled} />
 
         <div style={{ marginTop: '1rem', textAlign: 'center', color: '#9ca3af', fontSize: '0.8rem' }}>
           ←→: ステージ移動 / Enter: 選択 / Esc: メニューへ戻る

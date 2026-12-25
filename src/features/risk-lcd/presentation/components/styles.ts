@@ -1155,10 +1155,16 @@ export const DailyModifier = styled.div`
   margin: 4px 0;
 `;
 
+export const DailyRule = styled(DailyModifier)`
+  font-size: 9px;
+  color: ${LCD.on};
+  margin: 0;
+`;
+
 export const DailyStatus = styled.div`
   font-family: ${FONT.lcd};
   font-size: 9px;
-  color: ${LCD.dim};
+  color: ${LCD.on};
   letter-spacing: 1px;
 `;
 

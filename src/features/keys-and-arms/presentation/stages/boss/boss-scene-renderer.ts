@@ -9,6 +9,7 @@ import { K_RW, K_F } from '../../canvas/sprites';
 import { TAU } from '../../../domain/math';
 import { difficulty } from '../../../domain/difficulty';
 import type { EngineContext } from '../../engine-context';
+import { ACTION_LABEL } from '../../../application/input';
 import { playerXY } from '../../../domain/boss-helpers';
 
 /**
@@ -191,7 +192,7 @@ export function createBossSceneRenderer(ctx: EngineContext) {
       const pi = boss.pos - 1; const pp = PED_POS[pi];
       if (boss.hasGem && boss.peds[pi] === 0) {
         $.globalAlpha = .45 + Math.sin(game.tick * .12) * .12;
-        txt('Z:SET', pp.x - 14, pp.y + 24, 5); $.globalAlpha = 1;
+        txtC(ACTION_LABEL + ':SET', pp.x, pp.y + 24, 5); $.globalAlpha = 1;
       } else if (boss.peds[pi] === 1 && boss.shields > 0) {
         $.globalAlpha = .45 + Math.sin(game.tick * .12) * .12;
         txt('↑:SHLD', pp.x - 16, pp.y + 24, 5); $.globalAlpha = 1;

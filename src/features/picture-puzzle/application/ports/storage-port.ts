@@ -3,7 +3,7 @@
  *
  * ドメイン層がストレージの具体実装に依存しないようにする。
  */
-import { PuzzleRecord } from '../../domain/types';
+import { PuzzleRecord, compareRank } from '../../domain/types';
 
 /** パズル記録ストレージ */
 export interface PuzzleRecordStorage {
@@ -50,13 +50,15 @@ export const buildRecordScore = (
 ): { isBestScore: boolean } => {
   const existing = storage.get(imageId, division);
   const isBestScore = !existing || score > existing.bestScore;
+  // ランクは点数と別に、これまでの最高を残す（点の付け方が変わる前の記録とも比べられるように）
+  const bestRank = existing && compareRank(existing.bestRank, rank) > 0 ? existing.bestRank : rank;
 
   if (isBestScore) {
     storage.save({
       imageId,
       division,
       bestScore: score,
-      bestRank: rank,
+      bestRank,
       bestTime: existing ? Math.min(existing.bestTime, time) : time,
       bestMoves: existing?.bestMoves !== null && existing?.bestMoves !== undefined
         ? Math.min(existing.bestMoves, moves)
@@ -67,7 +69,8 @@ export const buildRecordScore = (
   } else if (existing) {
     storage.save({
       ...existing,
-      // スコアがベストでなくても、time/moves が改善していれば最良値として独立に更新する
+      bestRank,
+      // スコアがベストでなくても、ランク/time/moves が改善していれば最良値として独立に更新する
       bestTime: Math.min(existing.bestTime, time),
       bestMoves: existing.bestMoves !== null && existing.bestMoves !== undefined
         ? Math.min(existing.bestMoves, moves)

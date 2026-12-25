@@ -3,7 +3,7 @@
 // start-campaign-stage から分離（CLAUDE.md「ユースケースは1ファイル1関数の単一責任」）。
 // テスト容易性のため独立した関数として公開する。
 
-import type { Stage } from '../../domain/race/stage';
+import type { BranchSide, Stage } from '../../domain/race/stage';
 
 /**
  * 分岐ステージで使うコース index を解決する純粋関数。
@@ -18,7 +18,7 @@ import type { Stage } from '../../domain/race/stage';
  */
 export const resolveCourseIndex = (
   stage: Stage,
-  chosenBranch: 'a' | 'b' = 'a',
+  chosenBranch: BranchSide = 'a',
 ): number => {
   if (stage.courseIndex !== undefined) return stage.courseIndex;
   if (stage.branch) return stage.branch[chosenBranch].courseIndex;

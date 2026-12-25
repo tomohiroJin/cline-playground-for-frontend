@@ -29,7 +29,7 @@ export function usePerkPhase(
     const shuffled = rng.shuffle(PERKS).filter(
       (p) => !g.perks.find((x) => x.id === p.id) || STACKABLE_PERKS.has(p.id),
     );
-    const numP = store.hasUnlock('perk4') ? 4 : 3;
+    const numP = !g.dailyMode && store.hasUnlock('perk4') ? 4 : 3;
     const risks = shuffled.filter((p: PerkDef) => p.tp === 'risk');
     const buffs = shuffled.filter((p: PerkDef) => p.tp === 'buff');
 

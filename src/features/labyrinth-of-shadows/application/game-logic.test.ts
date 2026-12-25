@@ -1,6 +1,6 @@
 import { createGameLogic } from './game-logic';
 import { gameStateFactory } from './entity-factory';
-import type { GameState } from '../domain/types';
+import type { Enemy, GameState } from '../domain/types';
 import { GAME_BALANCE } from '../domain/constants';
 import { mazeService } from '../domain/services/maze-service';
 import { createAudioPortStub } from '../test-helpers/audio-port-stub';
@@ -18,6 +18,25 @@ describe('labyrinth-of-shadows/game-logic', () => {
   });
 
   describe('updateHiding', () => {
+    beforeEach(() => {
+      state.hideSpots = [{ x: state.player.x, y: state.player.y }];
+    });
+
+    test('隠れ場所の外では隠れられず、理由が画面に出る', () => {
+      state.hideSpots = [];
+      gameLogic.updateHiding(state, true, 16);
+      expect(state.hiding).toBe(false);
+      expect(state.msg).toContain('ここでは隠れられない');
+    });
+
+    test('初めて隠れ場所に入ったときだけ、隠れ方を案内する', () => {
+      gameLogic.updateHiding(state, false, 16);
+      expect(state.msg).toContain('隠れられる');
+      state.msg = null;
+      gameLogic.updateHiding(state, false, 16);
+      expect(state.msg).toBeNull();
+    });
+
     test('隠れる要求でエネルギーがある場合、隠れ状態になる', () => {
       gameLogic.updateHiding(state, true, 16);
       expect(state.hiding).toBe(true);
@@ -494,6 +513,51 @@ describe('labyrinth-of-shadows/game-logic', () => {
 
       expect(movedNormal).toBeGreaterThan(0);
       expect(movedBoosted).toBeGreaterThan(movedNormal);
+    });
+  });
+
+  describe('隠れているときの敵', () => {
+    /** 広場の隅の隠れ場所にいるプレイヤーと、少し離れてそちらを向く追跡型 */
+    const setup = (enemy: Partial<Enemy>) =>
+      GameStateBuilder.create()
+        .withOpenMaze()
+        .withPlayer({ x: 1.5, y: 1.5 })
+        .withHideSpot(1.5, 1.5)
+        .withEnemySpeed(0.002)
+        .withEnemy('chaser', { x: 4.5, y: 1.5, dir: Math.PI, ...enemy })
+        .build();
+
+    const hideFor = (s: GameState, ms: number) => {
+      for (let t = 0; t < ms; t += 16) {
+        s.gTime += 16;
+        gameLogic.updateHiding(s, true, 16);
+        s.enemies.forEach(e => gameLogic.updateEnemyWithStrategy(s, e, 16));
+      }
+    };
+
+    test('視認中の追跡型の目の前で隠れても、追いつかれてダメージを受ける', () => {
+      const s = setup({ aiState: 'chase', lastSeenX: 1.5, lastSeenY: 1.5 });
+      hideFor(s, 3000);
+      expect(s.hiding).toBe(true);
+      expect(s.lives).toBe(4);
+      expect(s.msg).toBe('💔 触れられて見つかった！');
+    });
+
+    test('見つかる前に隠れれば、正面にいる追跡型にも見つからない', () => {
+      const s = setup({ aiState: 'patrol' });
+      hideFor(s, 160);
+      expect(s.enemies[0].aiState).toBe('patrol');
+    });
+
+    test.each(['wanderer', 'teleporter'] as const)('隠れていても %s に触れられるとダメージを受ける', type => {
+      const s = GameStateBuilder.create()
+        .withOpenMaze()
+        .withPlayer({ x: 1.5, y: 1.5 })
+        .withHideSpot(1.5, 1.5)
+        .withEnemy(type, { x: 1.7, y: 1.5, teleportCooldown: 5000 })
+        .build();
+      hideFor(s, 16);
+      expect(s.lives).toBe(4);
     });
   });
 

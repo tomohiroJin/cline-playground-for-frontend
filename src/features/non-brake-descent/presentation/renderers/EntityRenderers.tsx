@@ -133,26 +133,33 @@ const obstacleRenderers: Record<Obstacle['t'], React.FC<{ ox: number; oy: number
   },
   [OBSTACLE_TYPE.ENEMY_V]: ({ ox, oy, frame, obs }) => {
     const { dx, dy } = geometryDomain.getObstacleOffset(obs, frame);
-    const wing = Math.sin(frame * 0.4) * 10;
+    const wing = Math.sin(frame * 0.4) * 14;
     return (
-      // 飛行敵: 紫系グロー
-      <g transform={`translate(${dx}, ${dy})`} filter="url(#enemyGlow)">
-        <ellipse cx={ox} cy={oy - 12} rx="14" ry="12" fill="#8844ee" stroke="#bbaaff" strokeWidth="2" />
-        {/* 胴体ハイライト */}
-        <ellipse cx={ox} cy={oy - 16} rx="7" ry="4" fill="rgba(220,200,255,0.28)" />
-        <polygon
-          points={`${ox - 20},${oy - 12} ${ox - 8},${oy - 8} ${ox - 8},${oy - 16}`}
-          fill="#6622cc"
-          transform={`rotate(${wing}, ${ox - 8}, ${oy - 12})`}
-        />
-        <polygon
-          points={`${ox + 20},${oy - 12} ${ox + 8},${oy - 8} ${ox + 8},${oy - 16}`}
-          fill="#6622cc"
-          transform={`rotate(${-wing}, ${ox + 8}, ${oy - 12})`}
-        />
-        <circle cx={ox - 4} cy={oy - 14} r="3" fill="#fff" />
-        <circle cx={ox + 4} cy={oy - 14} r="3" fill="#fff" />
-      </g>
+      <>
+        {/* 自分の坂へ下ろす点線と影: 1段上の坂の敵に見えないようにし、下をくぐれることを示す */}
+        <line x1={ox + dx} y1={oy + dy} x2={ox + dx} y2={oy} stroke="#d5c8ff" strokeWidth="1.5" strokeDasharray="3,3" opacity="0.8" />
+        <ellipse cx={ox + dx} cy={oy} rx="13" ry="3.5" fill="rgba(0,0,0,0.55)" stroke="#bbaaff" strokeWidth="1" />
+        {/* 飛行敵: 紫系グロー。下端が当たり判定の高さ（dy）に来る */}
+        <g transform={`translate(${dx}, ${dy})`} filter="url(#enemyGlow)">
+          <polygon
+            points={`${ox - 24},${oy - 14} ${ox - 8},${oy - 5} ${ox - 8},${oy - 13}`}
+            fill="#a070ff"
+            stroke="#d5c8ff"
+            strokeWidth="1"
+            transform={`rotate(${wing}, ${ox - 8}, ${oy - 9})`}
+          />
+          <polygon
+            points={`${ox + 24},${oy - 14} ${ox + 8},${oy - 5} ${ox + 8},${oy - 13}`}
+            fill="#a070ff"
+            stroke="#d5c8ff"
+            strokeWidth="1"
+            transform={`rotate(${-wing}, ${ox + 8}, ${oy - 9})`}
+          />
+          <ellipse cx={ox} cy={oy - 9} rx="12" ry="9" fill="#8844ee" stroke="#d5c8ff" strokeWidth="2" />
+          <circle cx={ox - 4} cy={oy - 10} r="3" fill="#fff" />
+          <circle cx={ox + 4} cy={oy - 10} r="3" fill="#fff" />
+        </g>
+      </>
     );
   },
   [OBSTACLE_TYPE.SCORE]: ({ ox, oy, frame }) => {

@@ -23,9 +23,11 @@
 - **タイムシステム**: 初期持ち時間からのカウントダウン。チェックポイント通過でタイムボーナスが加算され、時間切れでミス
 - **残機制**: 初期残機3。セッション内で引き継がれる
 - **ランク判定**: クリアタイムに応じて GOLD / SILVER / BRONZE を判定
-- **分岐ルート**: 一部のステージ（3 / 5 / 8）は2つのルートを持つ。選択画面（BranchSelectScreen）は未接続で、今は1つ目のルートを走る（#264）
-- **進捗の永続化**: ベストタイム・ランク・解放ステージを localStorage に保存
-- **専用 UI**: ステージセレクト画面、ステージイントロ、クリア / ゲームオーバー演出、エンディング画面
+- **分岐ルート**: ステージ 3 / 5 / 8 では、走る前に A / B の2つのルートから選ぶ。コースが変わり、ベストタイムはルートごとに残る。最後に選んだルートをステージセレクトに表示する
+- **HARD**: 全8ステージをクリアすると、ステージセレクトで選べる。どのステージからでも走れる。持ち時間は 0.8 倍、チェックポイントの延長とランクの基準は 0.85 倍で、記録は NORMAL と別に残る
+- **進捗の永続化**: ベストタイム・ランク・選んだルート・解放ステージを、難易度ごとに localStorage に保存。ルートと HARD が無かった頃の保存も読める（分岐ステージの記録は A ルートのものとする）
+- **エンディング**: ステージ 8 をクリアするたびに、独白とステージの記録を表示する（HARD は8ステージがそろった時）。OPTIONS の REPLAY ENDING で見直せる
+- **OPTIONS**: 音量、画面に走査線を重ねる CRT 表示、エンディングの見直し、進捗の消去
 
 ## 操作方法
 
@@ -86,12 +88,14 @@
 | driftBoostMultiplier | ドリフトブースト倍率 |
 | wallDamageMultiplier | 壁ダメージ軽減 |
 | heatGainMultiplier | HEAT蓄積速度倍率 |
-| shieldCount | 衝突無効化回数（壁の減速、または車に押されること） |
+| shieldCount | 衝突無効化回数（壁の減速、または車に押されること。どちらもドリフトが切れない） |
 | duration | 効果が続く秒数（ロケットスタートの3秒） |
 | slipstream | 相手の真後ろ（車間80未満・左右45度以内）にいる間だけ速度が上がる |
 | drift_master | ドリフトを始められる最低速度 -20% |
 | aero | ドリフトで曲がっている間の減速 -30% |
 | recovery_boost | 壁に当たったあと、0.15 の加速が0.3秒かけて弱まる |
+
+ソロとキャンペーンではカードを配りません。全14枚が説明文どおりに効くことは `__tests__/integration/all-cards.test.ts` で確かめています。カードを足したり説明を変えたりする時は、ここに確かめ方も足します。
 
 ### ハイライトシステム
 
@@ -144,14 +148,12 @@ src/features/racing-game/
     RacingGameCampaign.tsx#   キャンペーンの画面
     hooks/                #   use-input, use-idle, use-campaign-session, use-campaign-game-loop
     components/           #   MenuPanel, ResultPanel, VolumeControl, TouchControls
-      campaign/           #   キャンペーンの画面部品（StageSelectScreen, StageHud, EndingScreen 等）
+      campaign/           #   キャンペーンの画面部品（StageSelectScreen, BranchSelectScreen, StageHud, EndingScreenFull 等）
   __tests__/              # 層をまたぐテスト（integration/）とテスト用の補助（helpers/）
                           # 単体テストは対象のファイルの隣に置く
 ```
 
 ゲームループは2つあります。自由対戦は `RacingGame.tsx` のループ、キャンペーンは `game-orchestrator.ts` です。車の動き・壁・HEAT・カードなどの計算は、どちらも `domain/` の同じ関数を使います。CPU のドリフト中の舵・ラップの判定・画面の揺れ方などは、2つのループで違います。
-
-次のファイルは作成済みですが、まだ画面につながっていません（#264）: `BranchSelectScreen.tsx`・`CrtOverlay.tsx`・`EndingScreenFull.tsx`・`domain/race/difficulty.ts`。
 
 ### 状態管理
 

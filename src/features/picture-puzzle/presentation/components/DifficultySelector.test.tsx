@@ -27,4 +27,13 @@ describe('DifficultySelector Component', () => {
     // onChange が正しい値で呼ばれていることの確認
     expect(onChangeMock).toHaveBeenCalledWith(6);
   });
+
+  it('選んだ難易度の目安の手数と時間が表示されること', () => {
+    const { rerender } = render(<DifficultySelector value={4} onChange={jest.fn()} />);
+    expect(screen.getByText(/目安: 100手・2分30秒/)).toBeInTheDocument();
+
+    rerender(<DifficultySelector value={32} onChange={jest.fn()} />);
+    expect(screen.getByText(/目安: 13,500手・5時間30分/)).toBeInTheDocument();
+    expect(screen.getByText(/途中保存はできません/)).toBeInTheDocument();
+  });
 });

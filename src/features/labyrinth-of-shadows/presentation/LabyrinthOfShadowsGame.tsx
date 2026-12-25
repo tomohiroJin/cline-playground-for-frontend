@@ -36,6 +36,7 @@ export default function LabyrinthOfShadowsGame() {
     lives: 3,
     maxL: 3,
     hide: false,
+    canHide: false,
     energy: 100,
     eNear: 0,
     score: 0,
@@ -183,8 +184,8 @@ export default function LabyrinthOfShadowsGame() {
         throwRef={throwRef}
         onAlert={onAlert}
       />
-      <HUD h={hud} />
-      <Controls keysRef={keysRef} hiding={hud.hide} energy={hud.energy} stamina={hud.stamina}
+      <HUD h={hud} onPause={togglePause} />
+      <Controls keysRef={keysRef} hiding={hud.hide} canHide={hud.canHide} energy={hud.energy} stamina={hud.stamina}
         sprinting={hud.sprinting} speedCharges={hud.speedCharges} boostActive={hud.boostActive}
         stones={hud.stones} onThrowStone={throwStone} />
       {mazeSize > 0 && (
@@ -203,7 +204,7 @@ export default function LabyrinthOfShadowsGame() {
               ⏸️ ポーズ
             </h2>
             <p style={{ color: '#9ca3af', marginBottom: '1.5rem' }}>
-              Escapeキーで再開
+              「再開」ボタンか Esc キーで続きから遊べます
             </p>
             <div style={{ display: 'flex', gap: '1rem' }}>
               <ControlBtn

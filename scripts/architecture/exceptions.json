@@ -7,7 +7,6 @@
 {"rule":"unreachable","from":"features/ashen-rampart/domain/combat/run-simulation.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/expedition/axis-knockout.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/expedition/axis-strategy.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/ashen-rampart/domain/expedition/stage-difficulty.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/shared/holm.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/shared/mcnemar.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/presentation/applied-css.ts","reason":"tool"},
@@ -19,9 +18,5 @@
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/report/render-html.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/report/report-data.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/run-cause.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/labyrinth-echo/simulation/run-simulator.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/racing-game/domain/race/difficulty.ts","reason":"planned","issue":264},
-{"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/BranchSelectScreen.tsx","reason":"planned","issue":264},
-{"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/CrtOverlay.tsx","reason":"planned","issue":264},
-{"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/EndingScreenFull.tsx","reason":"planned","issue":264}
+{"rule":"unreachable","from":"features/labyrinth-echo/simulation/run-simulator.ts","reason":"tool"}
 ]

@@ -6,6 +6,7 @@
 import { W, GRS_LY, GRS_EX, VICTORY_TIMER, SHIELD_KILL_INTERVAL } from '../../domain/constants';
 import { assert } from '../../domain/assert';
 import { createInputHelpers } from '../input';
+import { STAGE_TIPS } from '../stage-tips';
 import { TAU } from '../../domain/math';
 import { difficulty } from '../../domain/difficulty';
 
@@ -22,7 +23,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
   const { sfx } = audio;
   const { rng, rngInt } = ctx.rand;
   const { particleSystem, popups } = particles;
-  const { beatLength, twoBeatDuration, doHurt, transTo } = hud;
+  const { beatLength, twoBeatDuration, doHurt, transTo, addScore, record } = hud;
 
   // --- 入力ヘルパー ---
   const { justPressed } = createInputHelpers(game.jp);
@@ -57,6 +58,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
   function grsComboHit(prairie: PrairieState) {
     prairie.kills++; prairie.combo++; prairie.comboT = beatLength() * 5;
     if (prairie.combo > prairie.maxCombo) prairie.maxCombo = prairie.combo;
+    record({ maxCombo: prairie.combo });
   }
 
   /** 敵ファクトリ — difficulty.ts から構成 */
@@ -105,7 +107,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     if (prairie.comboT > 0) prairie.comboT--; // 表示タイマーのみ、コンボは時間でリセットしない
     // シールドオーブ浮遊アニメーション
     prairie.shieldOrbs = prairie.shieldOrbs.filter(o => { o.t++; o.y -= 1.5; o.alpha = Math.max(0, 1 - o.t / 20); return o.t < 20; });
-    if (prairie.won) { prairie.wonT++; if (prairie.wonT === VICTORY_TIMER) transTo('CASTLE', nav.boss, 'SET 6 GEMS'); return; }
+    if (prairie.won) { prairie.wonT++; if (prairie.wonT === VICTORY_TIMER) transTo('CASTLE', nav.boss, 'SET 6 GEMS', STAGE_TIPS.castle); return; }
     prairie.ens.forEach(e => { if (e.dashFlash > 0) e.dashFlash--; if (e.spawnT > 0) e.spawnT--; });
 
     // 攻撃 (↑→↓ = レーン 0,1,2)
@@ -122,7 +124,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
               const e = prairie.ens[i];
               if (!e.dead && e.step === 0) {
                 e.dead = true; grsComboHit(prairie);
-                const pts = (200 + prairie.combo * 60) * game.loop; game.score += pts; hit = true;
+                const pts = (200 + prairie.combo * 60) * game.loop; addScore(pts); hit = true;
                 addPopup(GRS_EX[0] + 75, GRS_LY[e.lane] + 4, 'SWEEP +' + pts);
                 grsDeathParticles(e.lane, 10, 2);
                 prairie.slash.push({ lane: e.lane, life: 6, hit: true });
@@ -138,7 +140,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
               if (!e.dead && e.lane === l && e.step === 0) {
                 e.dead = true; grsComboHit(prairie);
                 if (prairie.combo > 1) sfx.combo(Math.min(prairie.combo, 8));
-                const pts = (100 + prairie.combo * 40) * game.loop; game.score += pts; hit = true;
+                const pts = (100 + prairie.combo * 40) * game.loop; addScore(pts); hit = true;
                 addPopup(GRS_EX[0] + 75, GRS_LY[l] + 4, prairie.combo > 2 ? pts + ' x' + prairie.combo : '+' + pts);
                 grsDeathParticles(l, 8, 1.5);
                 break;
@@ -160,7 +162,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
       for (let i = 0; i < prairie.ens.length; i++) {
         const e = prairie.ens[i];
         if (!e.dead && e.step === 0) {
-          e.dead = true; prairie.kills++; game.score += 50 * game.loop;
+          e.dead = true; prairie.kills++; addScore(50 * game.loop);
           addPopup(GRS_EX[0] + 75, GRS_LY[e.lane] + 4, '+' + 50 * game.loop);
           grsDeathParticles(e.lane, 4, 1);
           break;
@@ -204,7 +206,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     }
 
     prairie.ens = prairie.ens.filter(e => !e.dead);
-    if (prairie.kills >= prairie.goal && !prairie.won) { prairie.won = true; prairie.wonT = 0; sfx.clear(); game.score += 3000 * game.loop; if (game.hp < game.maxHp) game.hp++; }
+    if (prairie.kills >= prairie.goal && !prairie.won) { prairie.won = true; prairie.wonT = 0; sfx.clear(); addScore(3000 * game.loop); if (game.hp < game.maxHp) game.hp++; }
   }
 
   return { grsInit, grsUpdate };

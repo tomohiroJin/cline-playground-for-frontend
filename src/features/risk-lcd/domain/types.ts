@@ -127,6 +127,8 @@ export interface DailyData {
   bestScore: number;
   /** 初回プレイ報酬を受領済みか */
   firstPlayRewarded: boolean;
+  /** ベストを出したときの動き（圧縮済み）。この項目ができる前の記録には無い */
+  ghost?: string;
 }
 
 // セーブデータ
@@ -146,6 +148,8 @@ export interface SaveData {
 
 // ゲーム状態
 export interface GameState {
+  /** このランで使っているスタイル */
+  loadout: string[];
   st: MergedStyle;
   score: number;
   stage: number;

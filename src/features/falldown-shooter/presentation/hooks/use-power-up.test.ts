@@ -16,7 +16,10 @@ const setup = (initial: GameState = createGameState(), scoreMultiplier = 1) => {
     },
     resetState: jest.fn(),
   };
-  const hook = renderHook(() => usePowerUp({ gameState, soundEnabled: false, scoreMultiplier }));
+  const hook = renderHook(
+    ({ isPlaying }) => usePowerUp({ gameState, isPlaying, soundEnabled: false, scoreMultiplier }),
+    { initialProps: { isPlaying: true } }
+  );
   return { ...hook, stateRef };
 };
 
@@ -69,6 +72,25 @@ describe('usePowerUp', () => {
     act(() => result.current.handlePowerUp('triple', 0, 0));
     advance(CONFIG.powerUp.duration.triple - 1);
     expect(result.current.powers.triple).toBe(true);
+  });
+
+  test('ポーズ中は残り時間が変わらず、再開した所から続くこと', () => {
+    const { result, rerender } = setup();
+    act(() => result.current.handlePowerUp('triple', 0, 0));
+    advance(3000);
+    const before = result.current.powerTimes.triple;
+    expect(before).toBe(CONFIG.powerUp.duration.triple - 3000);
+
+    rerender({ isPlaying: false });
+    advance(60_000);
+    expect(result.current.powerTimes.triple).toBe(before);
+
+    rerender({ isPlaying: true });
+    expect(result.current.powerTimes.triple).toBe(before);
+    advance(before - 100);
+    expect(result.current.powers.triple).toBe(true);
+    advance(100);
+    expect(result.current.powers.triple).toBe(false);
   });
 
   test('爆弾の点に難易度のスコア倍率が掛かること', () => {

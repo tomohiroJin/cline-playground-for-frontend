@@ -24,8 +24,8 @@ export const drawMallets = (
   scaleOf?: (effect: EffectState | undefined, isPlayerTeam: boolean) => number | undefined
 ): void => {
   const { cpu, enemy, ally, player, effects } = game;
-  renderer.drawMallet(ctx, cpu, cpuColor, false, consts, scaleOf?.(effects.cpu, false));
-  if (enemy) renderer.drawMallet(ctx, enemy, cpuColor, false, consts, scaleOf?.(effects.enemy, false));
+  renderer.drawMallet(ctx, cpu, cpuColor, effects.cpu.invisible > 0, consts, scaleOf?.(effects.cpu, false));
+  if (enemy) renderer.drawMallet(ctx, enemy, cpuColor, (effects.enemy?.invisible ?? 0) > 0, consts, scaleOf?.(effects.enemy, false));
   if (ally) renderer.drawMallet(ctx, ally, playerColor, (effects.ally?.invisible ?? 0) > 0, consts, scaleOf?.(effects.ally, true));
   renderer.drawMallet(ctx, player, playerColor, effects.player.invisible > 0, consts, scaleOf?.(effects.player, true));
 };

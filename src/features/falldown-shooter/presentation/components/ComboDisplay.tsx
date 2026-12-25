@@ -9,9 +9,9 @@ interface ComboDisplayProps {
 }
 
 const popIn = keyframes`
-  0% { transform: scale(0); opacity: 0; }
-  60% { transform: scale(1.2); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% { transform: translateX(-50%) scale(0.8); }
+  60% { transform: translateX(-50%) scale(1.1); }
+  100% { transform: translateX(-50%) scale(1); }
 `;
 
 /** コンボ数に応じた色を返す */
@@ -22,21 +22,25 @@ const getComboColor = (count: number): string => {
   return '#ffffff';                   // 白
 };
 
-/** コンボ数に応じたフォントサイズを返す */
+/** コンボ数に応じたフォントサイズを返す。弾が当たるたびに出るので、落ちてくるブロックを隠さない大きさにする */
 const getComboFontSize = (count: number): string => {
-  if (count >= 10) return '2.5rem';
-  if (count >= 5) return '2rem';
-  return '1.5rem';
+  if (count >= 10) return '1.25rem';
+  if (count >= 5) return '1.125rem';
+  return '1rem';
 };
 
 const ComboContainer = styled.div`
   position: absolute;
-  top: 20px;
+  top: 6px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
-  text-align: center;
-  animation: ${popIn} 0.3s ease-out;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  white-space: nowrap;
+  opacity: 0.8;
+  animation: ${popIn} 0.2s ease-out;
   pointer-events: none;
 `;
 
@@ -54,7 +58,6 @@ const MultiplierText = styled.div<{ $color: string }>`
   font-weight: 700;
   color: ${props => props.$color};
   opacity: 0.9;
-  margin-top: 2px;
 `;
 
 /** ゲーム画面上にコンボ情報を表示するコンポーネント */

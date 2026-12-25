@@ -7,6 +7,7 @@
 import React, { useState, useCallback } from 'react';
 import type { Character, Difficulty } from '../../domain/types';
 import { PLAYER_CHARACTER, ALWAYS_UNLOCKED_IDS } from '../../domain/characters';
+import { describePlayStyle, getCharacterAiProfile } from '../../domain/character-ai-profiles';
 
 /** 難易度→デフォルトキャラ ID のマッピング */
 const DEFAULT_CHARACTER_BY_DIFFICULTY: Record<Difficulty, string> = {
@@ -168,6 +169,14 @@ const STYLES = {
     color: '#ddd',
     textAlign: 'center' as const,
   },
+  // 選んだ相手の癖
+  playStyle: {
+    margin: '0 0 16px',
+    fontSize: '13px',
+    lineHeight: 1.6,
+    color: '#ccc',
+    textAlign: 'center' as const,
+  },
   // 開始ボタン
   startButton: {
     width: '100%',
@@ -276,6 +285,10 @@ export const FreeBattleCharacterSelect: React.FC<FreeBattleCharacterSelectProps>
           );
         })}
       </div>
+
+      <p style={STYLES.playStyle} aria-live="polite">
+        {selected.name}: {describePlayStyle(getCharacterAiProfile(selected.id))}
+      </p>
 
       {/* 対戦開始ボタン */}
       <button style={STYLES.startButton} onClick={handleConfirm} data-testid="btn-free-battle-confirm">

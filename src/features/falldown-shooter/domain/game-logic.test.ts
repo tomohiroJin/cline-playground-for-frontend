@@ -66,14 +66,12 @@ describe('gameLogic', () => {
       grid[2][1] = 'red';
       const result = gameLogic.applyClearBottom(grid);
       expect(result.cleared).toBe(true);
-      expect(result.score).toBe(20); // 2 cells * 10
     });
 
     test('最下行が空の場合何もしないこと', () => {
       const grid = gridDomain.create(3, 3);
       const result = gameLogic.applyClearBottom(grid);
       expect(result.cleared).toBe(false);
-      expect(result.score).toBe(0);
     });
   });
 

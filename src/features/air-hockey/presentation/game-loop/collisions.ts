@@ -7,7 +7,7 @@ import { computeImpact } from '../../domain/impact';
 import { getObstacleRadius } from '../../domain/obstacles';
 import { getAllMallets } from '../../domain/pair-match-logic';
 import { addHitSparks, addObstacleParticles } from '../../domain/particles';
-import { physics, quickReject } from '../../domain/physics';
+import { aimShot, physics, quickReject } from '../../domain/physics';
 import type { GameState, Item, MatchStats, Puck } from '../../domain/types';
 import { vibrate } from '../../infrastructure/device/haptics';
 import type { GameLoopContext } from './context';
@@ -51,7 +51,7 @@ const playHitFeedback = ({ config, refs, hitStop }: GameLoopContext, game: GameS
 const collideWithMallets = <T extends Puck | Item>(
   loop: GameLoopContext, game: GameState, target: T, radius: number, now: number
 ): T => {
-  const { consts, refs, sound } = loop;
+  const { consts, refs, sound, shotStyles } = loop;
   let obj = target;
   for (const { mallet, isPlayer, side } of getAllMallets(game)) {
     const effect = game.effects[side];
@@ -66,7 +66,12 @@ const collideWithMallets = <T extends Puck | Item>(
     obj = physics.resolveCollision(obj, collision, power, mallet.vx, mallet.vy, 0.4);
 
     const puck = isPuck(obj) ? obj : undefined;
-    if (puck && isPlayer && effect.invisible > 0) {
+    if (puck) {
+      const { nx, ny } = aimShot(puck.vx, puck.vy, shotStyles[side]);
+      puck.vx = nx;
+      puck.vy = ny;
+    }
+    if (puck && effect.invisible > 0) {
       puck.visible = false;
       puck.invisibleCount = 25;
       effect.invisible--;

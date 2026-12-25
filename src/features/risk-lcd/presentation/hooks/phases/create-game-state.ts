@@ -1,5 +1,6 @@
 import type { GameState, LaneIndex } from '../../../domain/types';
 import { mergeStyles } from '../../../domain/style-merge';
+import { DAILY_LAST_STAGE, DAILY_LOADOUT } from '../../../domain/daily-rng';
 import type { useStore } from '../use-store';
 import type { GameMode } from './use-running-phase';
 
@@ -17,28 +18,34 @@ const UNLOCKED_MAX_STAGE = 5;
 const INITIAL_LANE: LaneIndex = 1;
 
 /** 最後のステージ（0-indexed）。裏ステージを解禁していれば1つ増える */
-export function lastStageIndex(hasUnlock: (id: string) => boolean): number {
+function lastStageIndex(hasUnlock: (id: string) => boolean): number {
   return hasUnlock('stage6') ? UNLOCKED_MAX_STAGE : DEFAULT_MAX_STAGE;
 }
 
 /**
  * ゲーム状態の初期オブジェクトを生成するファクトリ関数
+ *
+ * デイリーは全員が同じ条件になるよう、装備と UNLOCK の効果を使わない。
  */
 export function createGameState(
   eq: string[],
   store: StoreApi,
   mode: GameMode = 'normal',
 ): GameState {
-  const base = mergeStyles(eq);
-  const mx = mode === 'practice' ? 0 : lastStageIndex(store.hasUnlock);
+  const loadout = mode === 'daily' ? [...DAILY_LOADOUT] : [...eq];
+  const hasUnlock = (id: string) => mode !== 'daily' && store.hasUnlock(id);
+  const base = mergeStyles(loadout);
+  const sh = base.sh + (hasUnlock('start_shield') ? 1 : 0);
+  const mx = mode === 'practice' ? 0 : mode === 'daily' ? DAILY_LAST_STAGE : lastStageIndex(hasUnlock);
   const state: GameState = {
+    loadout,
     st: {
       mu: [...base.mu],
       rs: [...base.rs],
       sf: [],
       wm: base.wm,
       cm: base.cm,
-      sh: base.sh,
+      sh,
       sp: base.sp,
       db: base.db,
       cb: base.cb,
@@ -51,7 +58,7 @@ export function createGameState(
     lane: INITIAL_LANE,
     alive: true,
     phase: 'idle',
-    shields: base.sh,
+    shields: sh,
     styleShields: base.sh,
     stageShields: base.sh,
     frozen: 0,
@@ -67,10 +74,10 @@ export function createGameState(
     slowMod: 0,
     speedMod: 0,
     revive: 0,
-    bfAdj: store.hasUnlock('oracle') ? ORACLE_BF_ADJ : 0,
+    bfAdj: hasUnlock('oracle') ? ORACLE_BF_ADJ : 0,
     bfAdjLane: DEFAULT_BF_ADJ_LANE,
     bfAdjExtra: 0,
-    baseBonus: store.hasUnlock('score_base') ? SCORE_BASE_BONUS : 0,
+    baseBonus: hasUnlock('score_base') ? SCORE_BASE_BONUS : 0,
     perks: [],
     perkChoices: null,
     stageMod: null,

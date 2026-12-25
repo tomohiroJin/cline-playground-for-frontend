@@ -38,6 +38,8 @@ export interface RunResult {
   readonly events: number;
   /** 探索中に「読み解いた」断片 id 群（キャリアシミュレーション用） */
   readonly fragmentsRead: readonly string[];
+  /** 脱出を決めたイベントと選択肢（死亡時は null） */
+  readonly exit: { readonly eventId: string; readonly choiceIdx: number } | null;
 }
 
 /** 選択方針 */
@@ -46,7 +48,7 @@ export interface RunPolicy {
 }
 
 // ポリシー実体は policies.ts に集約（type-only 依存のため循環参照にならない）
-export { carefulPolicy, randomPolicy, lorePolicy } from './policies';
+export { carefulPolicy, randomPolicy, lorePolicy, balancedPolicy } from './policies';
 
 /** シミュレータ専用の固定メタ（初回相当: echoDepth0 / 履歴なし） */
 const SIM_META: MetaState = createMetaState();
@@ -110,7 +112,7 @@ export const simulateRun = (params: {
   let event = pickEvent({ events: [...events], floor, usedIds, meta, fx, rng, pressure });
 
   const fail = (cause: RunCause): RunResult =>
-    ({ survived: false, floorReached: floor, endingId: null, cause, events: eventsConsumed, fragmentsRead });
+    ({ survived: false, floorReached: floor, endingId: null, cause, events: eventsConsumed, fragmentsRead, exit: null });
 
   while (event) {
     const choiceIdx = policy.choose(event, player, fx, difficulty, rng);
@@ -129,7 +131,7 @@ export const simulateRun = (params: {
       // なので、消化数長の合成ログを渡して log ベース END（歴戦の探索者）も sim で評価可能にする。
       const syntheticLog: LogEntry[] = Array.from({ length: eventsConsumed }, () => SYNTHETIC_LOG_ENTRY);
       const endingId = determineEnding(player, syntheticLog, difficulty).id;
-      return { survived: true, floorReached: floor, endingId, cause: RUN_CAUSE.ESCAPE, events: eventsConsumed, fragmentsRead };
+      return { survived: true, floorReached: floor, endingId, cause: RUN_CAUSE.ESCAPE, events: eventsConsumed, fragmentsRead, exit: { eventId: event.id, choiceIdx } };
     }
     if (player.hp <= 0 || player.mn <= 0) {
       return fail(player.hp <= 0 ? RUN_CAUSE.HP_DEPLETED : RUN_CAUSE.MN_DEPLETED);
@@ -152,14 +154,13 @@ export const simulateRun = (params: {
       ? Math.min(floor + 2, CFG.MAX_FLOOR)
       : (nextStep >= CFG.EVENTS_PER_FLOOR ? floor + 1 : floor);
 
+    // 本番の CHANGE_FLOOR・ADVANCE_STEP と同じく、終えたイベントは階層をまたいでも使用済みにする
+    usedIds = [...usedIds, event.id];
     if (nextFloor > floor && nextFloor <= CFG.MAX_FLOOR) {
-      // フロア遷移イベントは本番 CHANGE_FLOOR が usedIds に積まないため除外しない（再出現しうる）
       floor = nextFloor; step = 0;
       event = pickEvent({ events: [...events], floor, usedIds, meta, fx, rng, pressure });
       continue;
     }
-    // 同フロア継続・ボス再戦は本番 ADVANCE_STEP が usedIds に積む
-    usedIds = [...usedIds, event.id];
     if (nextFloor > CFG.MAX_FLOOR) {
       const r = resolveBossStep(usedIds, floor, events, fx, rng, pressure, meta);
       if ('gameover' in r) return fail(RUN_CAUSE.MN_DEPLETED);

@@ -12,6 +12,7 @@ interface DifficultySelectorProps {
 
 const Container = styled.div`
   display: flex;
+  justify-content: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
 `;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { GAME_STATE } from '../../domain/constants';
+import { getCourseSection } from '../../domain/course-sections';
 import { scoringDomain } from '../../domain/services/scoring-service';
 import { speedDomain } from '../../domain/services/speed-service';
 import {
@@ -33,26 +34,20 @@ const ComboDisplay: React.FC<{ combo: number; timer: number }> = ({ combo, timer
 
 // ステージインジケーターコンポーネント
 const StageIndicator: React.FC<{ rampIndex: number; total: number }> = ({ rampIndex, total }) => {
-  const progress = rampIndex / total;
-  const cfg =
-    progress < 0.33
-      ? { z: 'ZONE 1', c: '#44aaff' }
-      : progress < 0.66
-        ? { z: 'ZONE 2', c: '#ffaa44' }
-        : { z: 'FINAL ZONE', c: '#ff4444' };
+  const section = getCourseSection(rampIndex, total);
   return (
     <div
       style={{
         position: 'absolute',
         top: 50,
         left: 10,
-        color: cfg.c,
+        color: section.color,
         fontSize: 10,
         fontWeight: 'bold',
         opacity: 0.8,
       }}
     >
-      {cfg.z}
+      {section.name}
     </div>
   );
 };
@@ -203,6 +198,31 @@ const RankDisplay: React.FC<{ score: number; frame: number }> = ({ score, frame 
   );
 };
 
+/** 画面のタップ（開始・再挑戦）とは別の操作をするボタン */
+export const OverlayButton: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
+  <button
+    type="button"
+    onClick={event => {
+      event.stopPropagation();
+      onClick();
+    }}
+    style={{
+      margin: '4px 0',
+      padding: '10px 18px',
+      minHeight: 44,
+      background: 'rgba(0,150,200,0.2)',
+      border: '1px solid rgba(0,200,255,0.5)',
+      borderRadius: 8,
+      color: '#cceeff',
+      fontFamily: 'inherit',
+      fontSize: 13,
+      cursor: 'pointer',
+    }}
+  >
+    {children}
+  </button>
+);
+
 // スクリーンオーバーレイコンポーネント（タイトル、ゲームオーバー、クリア画面）
 export const ScreenOverlay: React.FC<{
   type: GameStateValue;
@@ -213,7 +233,8 @@ export const ScreenOverlay: React.FC<{
   isNewHighScore: boolean;
   clearAnim: ClearAnim;
   isMobile: boolean;
-}> = ({ type, score, hiScore, reachedRamp, totalRamps, isNewHighScore, clearAnim, isMobile }) => {
+  onRetrySameCourse?: () => void;
+}> = ({ type, score, hiScore, reachedRamp, totalRamps, isNewHighScore, clearAnim, isMobile, onRetrySameCourse }) => {
   const frame = clearAnim.frame;
   const phase = clearAnim.phase;
   const base = {
@@ -225,6 +246,9 @@ export const ScreenOverlay: React.FC<{
     justifyContent: 'center',
     zIndex: 30,
   } as const;
+  const sameCourseButton = onRetrySameCourse && (
+    <OverlayButton onClick={onRetrySameCourse}>{isMobile ? '' : 'R: '}同じコースでもう一度</OverlayButton>
+  );
   const style = (bg: string) => ({ ...base, background: bg });
   if (type === GAME_STATE.TITLE)
     return (
@@ -254,6 +278,7 @@ export const ScreenOverlay: React.FC<{
           DESCENT
         </div>
         <div style={{ fontSize: isMobile ? 11 : 13, color: '#99bbdd', marginBottom: 25 }}>「止まるために、走り続けろ。」</div>
+        <div style={{ fontSize: 12, color: '#d5c8ff', marginBottom: 20 }}>紫の飛ぶ敵は、跳ばずに下をくぐる</div>
         {!isMobile ? (
           <div
             style={{
@@ -313,6 +338,7 @@ export const ScreenOverlay: React.FC<{
             <div style={{ fontSize: 12, color: '#888' }}>T: タイトルへ</div>
           </>
         ) : undefined}
+        {sameCourseButton}
       </div>
     );
   if (type === GAME_STATE.CLEAR) {
@@ -396,6 +422,7 @@ export const ScreenOverlay: React.FC<{
             <div style={{ fontSize: 12, color: '#888' }}>T: タイトルへ</div>
           </>
         ) : undefined}
+        {sameCourseButton}
       </div>
     );
   }

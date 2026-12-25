@@ -1,6 +1,6 @@
 import { CONSTANTS, GameConstants } from './constants';
 import { GameState, Mallet, Puck, Item, ItemType, FieldConfig, ObstacleState, MatchStats, EffectState, RandomFn } from './types';
-import { applyDeflectionBias } from './physics';
+import { aimShot, type ShotStyle } from './physics';
 import { randomBetween } from './random';
 
 /** マレットを目標位置に移動し速度を設定する */
@@ -26,7 +26,7 @@ export function resolveMalletPuckOverlap(
   malletRadius: number,
   puckRadius: number,
   maxPower: number,
-  deflectionBias: number = 0
+  shotStyle?: ShotStyle
 ): void {
   for (const puck of pucks) {
     const dx = puck.x - mallet.x;
@@ -54,10 +54,8 @@ export function resolveMalletPuckOverlap(
       pushNy = -1;
     }
 
-    // deflectionBias による法線バイアス適用（CPU マレットのみ非ゼロ値が渡される）
-    const { nx: biasedNx, ny: biasedNy } = deflectionBias !== 0
-      ? applyDeflectionBias(pushNx, pushNy, deflectionBias)
-      : { nx: pushNx, ny: pushNy };
+    // 打ち方の癖で向きを傾ける（CPU が動かすマレットだけに渡される）
+    const { nx: biasedNx, ny: biasedNy } = aimShot(pushNx, pushNy, shotStyle);
 
     // パックをマレットの移動方向に押し出す
     puck.x = mallet.x + biasedNx * (minDist + 1);

@@ -1,5 +1,6 @@
 import { CONFIG } from '../domain/config';
 import type { Difficulty, EntityType, EnemyType, Player, Enemy, Item, Entity, GameState } from '../domain/types';
+import { chooseHideSpots } from '../domain/services/hide-spot';
 import { manhattan } from '../domain/services/geometry';
 import { mazeService } from '../domain/services/maze-service';
 import { GAME_BALANCE } from '../domain/constants';
@@ -92,6 +93,9 @@ export const gameStateFactory = {
       lives: cfg.lives,
       maxLives: cfg.lives,
       hiding: false,
+      // アイテム・出口・開始地点を除いた残りから選ぶ
+      hideSpots: chooseHideSpots(maze, cells, cfg.hideSpots),
+      hideSpotIntroduced: false,
       energy: 100,
       invince: 0,
       sprinting: false,

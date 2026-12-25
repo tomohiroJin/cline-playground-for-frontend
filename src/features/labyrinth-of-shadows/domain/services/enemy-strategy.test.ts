@@ -153,6 +153,16 @@ describe('TeleporterStrategy 視認ベース追跡', () => {
     expect(movedTowardPlayer).toBe(false);
   });
 
+  it('追っている最中に隠れても追跡を続け、追われる前に隠れていれば追わない', () => {
+    const gapAfterUpdate = (aiState: Enemy['aiState']) => {
+      const e = { ...createTeleporter(3.5, 3.5), dir: Math.PI, aiState };
+      strategy.update(baseParams(e, { isPlayerHiding: true }));
+      return Math.hypot(e.x - 5.5, e.y - 3.5);
+    };
+    expect(gapAfterUpdate('chase')).toBeLessThan(2);
+    expect(gapAfterUpdate('patrol')).toBeGreaterThan(2);
+  });
+
   it('遮蔽のない近距離プレイヤーは追跡する', () => {
     const e = createTeleporter(3.5, 3.5); // プレイヤー (5.5,3.5) と同一通路・距離2
     const before = Math.hypot(e.x - 5.5, e.y - 3.5);
@@ -202,6 +212,21 @@ describe('ChaserStrategy 状態機械', () => {
     expect(e.loseSightTimer).toBe(0);
   });
 
+  it('chase: 見えている間に隠れても追跡を続け、視線が切れた後なら見失う', () => {
+    const watching = createChaser(1.5, 3.5, 0);
+    watching.aiState = 'chase';
+    strategy.update(baseParams(watching, { isPlayerHiding: true }));
+    expect(watching.loseSightTimer).toBe(0);
+    expect(watching.lastSeenX).toBe(5.5);
+
+    const lost = createChaser(1.5, 3.5, 0);
+    lost.aiState = 'chase'; lost.lastSeenX = 4.5; lost.lastSeenY = 3.5;
+    lost.loseSightTimer = 16;
+    strategy.update(baseParams(lost, { isPlayerHiding: true }));
+    expect(lost.loseSightTimer).toBe(32);
+    expect(lost.lastSeenX).toBe(4.5);
+  });
+
   it('chase: 視線を失い猶予時間を超えると search に遷移する', () => {
     const e = createChaser(1.5, 3.5, 0);
     e.aiState = 'chase';
@@ -219,6 +244,7 @@ describe('ChaserStrategy 状態機械', () => {
     const e = createChaser(3.5, 3.5, 0);
     e.aiState = 'chase';
     e.lastSeenX = 3.6; e.lastSeenY = 3.5; // 到達済み（< LAST_SEEN_REACH_DISTANCE）
+    e.loseSightTimer = 16; // 視線は切れている（見えている間に隠れても見失わない）
     strategy.update(baseParams(e, { isPlayerHiding: true }));
     expect(e.aiState).toBe('search');
   });

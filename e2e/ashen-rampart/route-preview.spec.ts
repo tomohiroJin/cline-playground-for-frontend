@@ -9,7 +9,7 @@
  * 3. 始めた遠征の最初のステージ名が、予告の層1 の名前と一致する。上の帯は 360px 幅でも
  *    広い画面と同じ高さを保つ（折り返さない）。カードの文字は「層N 名前 型」の順
  * 4. 遠征に敗れて結果がすぐ出て、「デッキを組み直す」を押すと構築画面に戻り（直接遠征に入らない）、
- *    予告が出る。シード欄は画面に無い
+ *    予告が出る。シード欄は画面に無い。結果画面には戦った面の来方の振り返りが出る
  */
 import { test, expect, type Page } from '@playwright/test';
 import { advanceTicks, expectFullyVisible, ashenRampartPath, NOTICE_STORAGE_KEY, startExpedition } from './layout-helpers';
@@ -64,9 +64,10 @@ for (const viewport of VIEWPORTS) {
       const previewBox = await preview.boundingBox();
       const presetBox = await page.getByRole('button', { name: /速攻型 を読み込む/ }).boundingBox();
       expect(previewBox && presetBox && previewBox.y + previewBox.height <= presetBox.y).toBe(true);
-      // 3枚それぞれも中にある（予約した高さの中で切れていない）
+      // 3枚それぞれも、その中の来方の絵も中にある（予約した高さの中で切れていない）
       for (const row of await page.getByTestId('route-preview-row').all()) {
         await expectFullyVisible(page, row);
+        await expectFullyVisible(page, row.getByRole('img', { name: /敵の体力の割合/ }));
       }
     });
 
@@ -117,6 +118,8 @@ test('敗北後の「デッキを組み直す」は構築画面に戻り、予�
   await startExpedition(page, { installClock: true });
   await advanceTicks(page, IDLE_DEFEAT_TICKS);
   await page.getByRole('button', { name: '遠征の結果へ' }).click();
+  // 結果画面で、戦った面（層1 だけ）の来方を同じカードで振り返る（Issue #244）
+  await expect(page.getByTestId('arrival-review').getByTestId('route-preview-row')).toHaveCount(1);
   await page.getByRole('button', { name: 'デッキを組み直す' }).click();
   // 直接遠征に入らず、構築画面に戻る
   await expect(page.getByRole('heading', { name: 'デッキを組む' })).toBeVisible();

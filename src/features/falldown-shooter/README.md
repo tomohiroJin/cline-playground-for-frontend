@@ -2,27 +2,39 @@
 
 ## 概要
 
-上から落ちてくるブロックを弾で撃って消すシューティングゲーム。
+上から落ちてくるブロックを撃ち落とし、低い列へ積んでラインを揃えるシューティングゲーム。
 ステージが進むと難易度が上昇し、パワーアップアイテムやスキルを駆使して高得点を目指す。
 
 ## 機能
 
 - **ステージ制**: ライン消去で進行、最終ステージクリアでエンディング
+- **撃ち落とし**: 落下中のブロックを撃つと、当たったマスが真下か両隣の一番低い列へ落ちて積もる
 - **難易度選択**: Easy / Normal / Hard の3段階（スコア倍率・落下速度・パワーアップ確率が変化）
-- **ポーズ機能**: ゲーム中に一時停止可能（Escape / P キー）
+- **ポーズ機能**: ゲーム中に一時停止可能（Esc / P キー）
 - **ランキング**: 難易度別トップ10スコアを表示
 - **パワーアップ**: トリプルショット、貫通弾、ダウンショット、スロー、爆弾
-- **スキルシステム**: 3種類のスキル（レーザー / ブラスト / クリア）
+- **スキルシステム**: 3種類のスキル（縦レーザー / 全画面爆破 / ライン消去）
+
+## 撃つことと揃えること
+
+- 落下中のマスは撃つと、真下と両隣のうち一番低い列へ落ちる（`gameLogic.dropCells`）。同じ高さなら真下、左、右の順。撃った高さより上へは動かず、行き先が無ければ消える
+- 積もったマスは下方射撃で削れる（落ちずに消える）
+- 弾が当たるたびにコンボが1つ進み、2秒当たらないと切れる。コンボの倍率はラインの点に掛かる（10コンボで最大5倍）
+- 壊したマスの点は、ステージごとに「必要ライン数 × 12マス × 10点」（難易度倍率を掛ける前）で頭打ちになる。ラインを揃えずに撃ち続けても稼げない（`domain/scoring.ts`）
+- ライン消去スキルは最下段を1ライン分として数える。最下段が空なら発動せず、ゲージも減らない
+- スキルゲージは当てたマスと消したラインで溜まる。コンボ・ステージの倍率と得点の上限は影響しない
 
 ## 操作方法
 
 | 操作 | キー | 説明 |
 |------|------|------|
-| 移動 | ← → | 左右移動 |
-| 射撃 | Space / ↑ | 弾を発射 |
-| スキル | 1 / 2 / 3 | レーザー / ブラスト / クリア |
-| ポーズ | Escape / P | 一時停止トグル |
-| モバイル | タッチボタン | 画面下部のコントロールボタン |
+| 移動 | ← → | 左右移動。長押しで連続 |
+| 射撃 | Space / ↑ | 弾を発射。長押しで連射 |
+| スキル | 1 / 2 / 3 | 縦レーザー / 全画面爆破 / ライン消去（ゲージ100%で） |
+| ポーズ | Esc / P | 一時停止と再開 |
+| 画面のボタン | - | 移動・射撃（長押しも同じ動き）とスキル |
+
+キーと表記は `domain/constants.ts` の `KEY_BINDINGS` にまとめてあり、実際のキー・スタート画面・遊び方・スキルのボタンはここから作る。パワーアップの残り時間とコンボの待ち時間は、ポーズ中は減らない。
 
 ## 難易度パラメータ
 
@@ -48,9 +60,11 @@ src/features/falldown-shooter/
     block.ts              # ブロック生成・移動判定（blockDomain）
     bullet.ts             # 弾の生成・移動（bulletDomain）
     grid.ts               # グリッド操作（gridDomain）
+    combo.ts              # コンボ倍率
+    scoring.ts            # 得点とライン成立のルール（scoringDomain）
     stage.ts              # ステージの初期状態・最終判定（stageDomain）
     collision.ts          # 衝突判定（collisionDomain）
-    game-logic.ts         # 弾の処理・爆発・スキル・落下・ゲームオーバー判定（gameLogic）
+    game-logic.ts         # 弾の処理・撃ち落とし・爆発・スキル・落下・ゲームオーバー判定（gameLogic）
     utils.ts              # ID 生成・ランダム選択・タイミング計算
 
   infrastructure/
@@ -62,10 +76,14 @@ src/features/falldown-shooter/
     FalldownShooterGame.tsx        # メインゲームコンポーネント
     hooks/
       use-game-state.ts        # ゲーム状態管理（stateRef, updateState）
-      use-game-flow.ts         # ゲームフロー（開始・タイトル・次ステージ・ハイスコア読み込み）
+      use-game-flow.ts         # ゲームフロー（開始・タイトル・次ステージ）
+      use-high-score.ts        # ハイスコア読み込み
       use-game-controls.ts     # 操作（左右移動・射撃）
-      use-game-loop.ts         # ゲームループ（時間・出現・弾・落下、スコア計算と保存）
-      use-skill-system.ts      # スキルのチャージと発動
+      use-game-loop.ts         # ゲームループ（時間・出現・弾・落下）
+      use-line-settlement.ts   # ライン成立の後始末（得点・保存・ステージの行方）
+      use-skill-charge.ts      # スキルゲージ
+      use-drop-trails.ts       # 撃ち落としたマスの軌跡
+      use-skill-system.ts      # スキルの発動
       use-power-up.ts          # パワーアップ管理
       use-combo-system.ts      # コンボ管理
       use-floating-scores.ts   # 浮かぶスコア表示の管理
@@ -74,6 +92,7 @@ src/features/falldown-shooter/
       use-test-mode.ts         # テストモードの切り替え（隠しコマンド）
       use-test-mode-actions.ts # テストモードの操作
       use-keyboard.ts          # キーボード入力
+      use-held-input.ts        # 押し続けている操作のくり返し（キーとボタンで共用）
       use-idle-timer.ts        # 無操作の検知（デモ表示）
       use-interval.ts          # 一定間隔の実行
       use-safe-timeout.ts      # アンマウント時に解放されるタイマー
@@ -82,10 +101,10 @@ src/features/falldown-shooter/
       CellView.tsx             # セル
       BulletView.tsx           # 弾
       PlayerShip.tsx           # プレイヤー（SVG）
-      Effects.tsx              # レーザー・爆発・ブラスト
+      Effects.tsx              # レーザー・爆発・ブラスト・撃ち落としの軌跡
       StatusBar.tsx            # ステージ・ライン・スコア
       SkillGauge.tsx           # スキルゲージ（ARIA対応）
-      PowerUpIndicator.tsx     # パワーアップ状態
+      PowerUpIndicator.tsx     # 効いているパワーアップと残り時間
       ComboDisplay.tsx         # コンボ表示
       FloatingScore.tsx        # 浮かぶスコア
       HighScoreEffect.tsx      # ハイスコア更新の演出
@@ -100,6 +119,7 @@ src/features/falldown-shooter/
       TestModePanel.tsx        # テストモードの操作パネル
 
   __tests__/helpers/factories.ts  # テスト用のデータ生成
+  __tests__/helpers/autopilot.ts  # 本番と同じ刻みで遊ぶ自動操作（難しさの確認にも使う）
 ```
 
 テストは対象のファイルの隣に `*.test.ts(x)` で置く。スコアの保存・取得は共通の `src/shared/storage/score-storage.ts` を使う（難易度別キー対応）。

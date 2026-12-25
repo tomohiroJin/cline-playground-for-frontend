@@ -35,6 +35,12 @@ describe('loadAchievements', () => {
     expect(result.lastUpdated).toBe(12345);
   });
 
+  it.each(['null', '{}', '[]', '{"unlockedIds":"first_sortie"}'])('形の違うデータ %s の場合は初期値を返すこと', raw => {
+    localStorage.setItem('deep_sea_interceptor_achievements', raw);
+
+    expect(loadAchievements()).toEqual({ unlockedIds: [], lastUpdated: 0 });
+  });
+
   it('不正なJSONの場合は初期値を返すこと', () => {
     // Arrange
     localStorage.setItem('deep_sea_interceptor_achievements', '{invalid json}');

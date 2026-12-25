@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { ExpeditionSummary, expeditionHeadline } from './ExpeditionSummary';
+import { ExpeditionSummary, NEXT_ARRIVAL_NOTE, expeditionHeadline } from './ExpeditionSummary';
+import { arrivalReviewText } from './stage-arrival';
 import { PRESET_DECKS, getCardDefinition } from '../domain/cards/card-pool';
 import {
   chooseAcquisition,
@@ -109,5 +110,30 @@ describe('ExpeditionSummary', () => {
   it('倒した数の分からない決着があれば、倒した敵の行は出さない', () => {
     renderSummary(failedAtTier2());
     expect(screen.queryByText(/倒した敵/)).not.toBeInTheDocument();
+  });
+
+  it('戦った面の来方を予告と同じカードで出し、潰えた面の来方を文で言う（Issue #244）', () => {
+    const exp = failedAtTier2();
+    renderSummary(exp);
+
+    const review = screen.getByTestId('arrival-review');
+    const cards = within(review).getAllByTestId('route-preview-row');
+    // 届かなかった層3 は出さない
+    expect(cards.map((card) => card.textContent)).toEqual([
+      expect.stringContaining(exp.stages[0]!.name),
+      expect.stringContaining(exp.stages[1]!.name),
+    ]);
+    expect(review).toHaveTextContent(arrivalReviewText(exp.stages[1]!));
+    expect(review).toHaveTextContent(NEXT_ARRIVAL_NOTE);
+    expect(screen.getByTestId('summary-body')).toContainElement(review);
+  });
+
+  it('踏破したら3面とも出し、潰えた面の文は出さない', () => {
+    const exp = cleared();
+    renderSummary(exp);
+
+    const review = screen.getByTestId('arrival-review');
+    expect(within(review).getAllByTestId('route-preview-row')).toHaveLength(3);
+    exp.stages.forEach((stage) => expect(review).not.toHaveTextContent(arrivalReviewText(stage)));
   });
 });

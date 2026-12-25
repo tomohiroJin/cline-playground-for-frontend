@@ -3,6 +3,7 @@
  */
 import React from 'react';
 import { COLORS } from '../../domain/constants';
+import { DIFFICULTY_COLORS } from '../styles/difficulty-colors';
 import { FONTS } from '../styles/fonts';
 import { DIFFICULTY_CONFIGS } from '../../domain/scoring';
 import { Difficulty } from '../../domain/types';
@@ -12,14 +13,6 @@ interface DifficultySelectorProps {
   value: Difficulty;
   onChange: (difficulty: Difficulty) => void;
 }
-
-/** 難易度ごとの表示色 */
-const DIFFICULTY_COLORS: Record<Difficulty, string> = {
-  easy: COLORS.green,
-  normal: COLORS.accent,
-  hard: COLORS.orange,
-  extreme: COLORS.red,
-};
 
 export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
   value,

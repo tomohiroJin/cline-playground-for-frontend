@@ -1,5 +1,6 @@
 import React from 'react';
 import type { HUDData } from '../hud-data';
+import { HIDE_SPOT_COLOR } from '../hide-spot-color';
 import { formatTime } from '../format-time';
 import {
   HUDContainer,
@@ -7,13 +8,15 @@ import {
   HUDPanel,
   BarContainer,
   BarFill,
+  PauseButton,
 } from '../styles/game.styles';
 
 interface HUDProps {
   h: HUDData;
+  onPause: () => void;
 }
 
-export const HUD: React.FC<HUDProps> = ({ h }) => (
+export const HUD: React.FC<HUDProps> = ({ h, onPause }) => (
   <HUDContainer data-testid="hud">
     <HUDGroup>
       <HUDPanel $borderColor="#b45309">
@@ -69,6 +72,9 @@ export const HUD: React.FC<HUDProps> = ({ h }) => (
     </HUDGroup>
 
     <HUDGroup $align="right">
+      <PauseButton onClick={onPause} aria-label="ポーズ">
+        ⏸
+      </PauseButton>
       <HUDPanel $animate={h.time <= 30} $borderColor={h.time <= 30 ? '#ef4444' : undefined}>
         <div style={{ fontSize: '0.75rem', opacity: 0.5, marginBottom: '0.125rem' }}>残り時間</div>
         <div
@@ -84,14 +90,14 @@ export const HUD: React.FC<HUDProps> = ({ h }) => (
       </HUDPanel>
       <HUDPanel
         $bg={h.hide ? 'rgba(30, 58, 138, 0.4)' : undefined}
-        $borderColor={h.hide ? '#60a5fa' : undefined}
+        $borderColor={h.hide || h.canHide ? HIDE_SPOT_COLOR : undefined}
       >
         <div
           style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}
         >
           <span style={{ fontSize: '1.125rem' }}>{h.hide ? '🙈' : '👁️'}</span>
           <span style={{ fontSize: '0.75rem', opacity: 0.6 }}>
-            {h.hide ? '隠れ中' : '隠れゲージ'}
+            {h.hide ? '隠れ中' : h.canHide ? '隠れられる' : '隠れゲージ'}
           </span>
         </div>
         <div

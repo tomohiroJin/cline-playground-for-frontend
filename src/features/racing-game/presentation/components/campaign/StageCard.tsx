@@ -3,8 +3,8 @@
 
 import React, { forwardRef } from 'react';
 import styled from 'styled-components';
-import type { Stage } from '../../../domain/race/stage';
-import type { StageRecord } from '../../../domain/race/campaign-progress';
+import type { BranchSide, Stage } from '../../../domain/race/stage';
+import { getBestRecord, type StageRecord } from '../../../domain/race/campaign-progress';
 import type { StageRank } from '../../../domain/race/rank';
 import { rankGlyph } from '../../../domain/race/rank';
 import { formatTimeMS } from '../../../domain/race/time-format';
@@ -68,6 +68,36 @@ const LastPlayed = styled.div`
   opacity: 0.6;
 `;
 
+const RouteName = styled.div`
+  font-size: 11px;
+  color: ${TOKENS.accentGold};
+`;
+
+const SIDES: readonly BranchSide[] = ['a', 'b'];
+
+/** 分岐ステージの、最後に選んだルートとルートごとのベスト */
+const BranchLines: React.FC<{ stage: Stage; record: StageRecord }> = ({ stage, record }) => (
+  <>
+    {stage.branch && record.chosenBranch && <RouteName>{stage.branch[record.chosenBranch].label}</RouteName>}
+    {SIDES.map((side) => {
+      const best = getBestRecord(record, side);
+      return (
+        <TimeLine key={side}>
+          {record.chosenBranch === side ? '▶ ' : ''}{side.toUpperCase()} {best ? formatTimeMS(best.bestTimeSec) : '--:--'}
+        </TimeLine>
+      );
+    })}
+  </>
+);
+
+/** ボタンの読み上げ名。選んだルートも伝える */
+const toLabel = (stage: Stage, record: StageRecord, isLocked: boolean): string => {
+  const route = stage.branch && record.chosenBranch
+    ? ` ${record.chosenBranch.toUpperCase()} ルート: ${stage.branch[record.chosenBranch].label}`
+    : '';
+  return `STAGE ${stage.id} ${stage.title}${isLocked ? ' (locked)' : route}`;
+};
+
 export interface StageCardProps {
   readonly stage: Stage;
   readonly record: StageRecord;
@@ -84,7 +114,7 @@ export const StageCard = forwardRef<HTMLButtonElement, StageCardProps>(
       $locked={isLocked}
       onClick={onSelect}
       onFocus={onFocus}
-      aria-label={`STAGE ${stage.id} ${stage.title}${isLocked ? ' (locked)' : ''}`}
+      aria-label={toLabel(stage, record, isLocked)}
       aria-disabled={isLocked}
     >
       <StageNumber>[ {stage.id.toString().padStart(2, '0')} ]</StageNumber>
@@ -92,9 +122,13 @@ export const StageCard = forwardRef<HTMLButtonElement, StageCardProps>(
         {isLocked ? '🔒' : rankGlyph(record.rank)}
       </RankRow>
       <StageTitle>{isLocked ? '?????' : stage.title}</StageTitle>
-      <TimeLine>
-        {record.bestTimeSec !== undefined ? formatTimeMS(record.bestTimeSec) : '--:--'}
-      </TimeLine>
+      {stage.branch && !isLocked ? (
+        <BranchLines stage={stage} record={record} />
+      ) : (
+        <TimeLine>
+          {record.bestTimeSec !== undefined ? formatTimeMS(record.bestTimeSec) : '--:--'}
+        </TimeLine>
+      )}
       {lastPlayed && <LastPlayed>LAST: {lastPlayed}</LastPlayed>}
     </Card>
   ),

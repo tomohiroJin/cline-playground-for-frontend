@@ -19,6 +19,8 @@ export type Condition =
   | { type: 'hp'; op: ComparisonOp; value: number }
   | { type: 'mn'; op: ComparisonOp; value: number }
   | { type: 'inf'; op: ComparisonOp; value: number }
+  /** 最大値に対する割合（value は百分率）。難易度や強化で最大値が変わっても、同じ重さの条件になる */
+  | { type: 'hpPct' | 'mnPct'; op: ComparisonOp; value: number }
   | { type: 'status'; statusId: StatusEffectId };
 
 /** 比較演算を実行する */
@@ -67,6 +69,14 @@ export const evaluateCondition = (condition: Condition, player: Player, fx: FxSt
     }
     case 'inf':
       return compare(player.inf, condition.op, condition.value);
+    case 'hpPct': {
+      const hpValue = condition.op === '>' ? getEffectiveHp(player, fx) : player.hp;
+      return compare(hpValue * 100, condition.op, condition.value * player.maxHp);
+    }
+    case 'mnPct': {
+      const mnValue = condition.op === '>' ? getEffectiveMn(player, fx) : player.mn;
+      return compare(mnValue * 100, condition.op, condition.value * player.maxMn);
+    }
   }
 };
 
@@ -83,6 +93,12 @@ export const parseCondition = (condStr: string): Condition => {
     invariant(statusId.length > 0, 'parseCondition', 'ステータスIDが空です');
     invariant(isStatusEffectId(statusId), 'parseCondition', `不正なステータスID: "${statusId}"`);
     return { type: 'status', statusId };
+  }
+
+  // hp%>, hp%<, mn%>, mn%< をパース（最大値に対する割合）
+  const pct = condStr.match(/^(hp|mn)%([><]=?)(\d+)$/);
+  if (pct) {
+    return { type: pct[1] === 'hp' ? 'hpPct' : 'mnPct', op: pct[2] as ComparisonOp, value: parseInt(pct[3], 10) };
   }
 
   // hp>, hp<, mn>, mn<, inf>, inf< をパース

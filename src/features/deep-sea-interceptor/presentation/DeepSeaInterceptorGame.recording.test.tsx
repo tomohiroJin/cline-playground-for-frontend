@@ -12,6 +12,8 @@ import {
   buildBubble, buildBullet, buildEnemy, buildEnemyBullet, buildGameState, buildItem, buildParticle, buildUiState,
   resetTestIdCounter,
 } from '../test-factories';
+import { ACHIEVEMENT_LIST } from '../domain/achievements';
+import { ITEM_EFFECTS } from './how-to-play-info';
 import type { GameState, ItemType, UiState, WeaponType } from '../domain/types';
 
 const NOW = new Date('2026-12-25T00:00:00Z').getTime();
@@ -39,7 +41,8 @@ const show = (gameState: string, options: { ui?: Partial<UiState>; game?: Partia
     setGameState: spy('setGameState'),
     setSelectedWeapon: spy('setSelectedWeapon'),
     setSelectedDifficulty: spy('setSelectedDifficulty'),
-    handleCharge: spy('handleCharge'),
+    togglePause: spy('togglePause'),
+    handleTouchCharge: spy('handleTouchCharge'),
     handleTouchShoot: spy('handleTouchShoot'),
     handleTouchMove: spy('handleTouchMove'),
     ...rest,
@@ -97,7 +100,7 @@ describe('各画面の記録', () => {
       ui: { stage: 5, score: 98765, lives: 5, maxCombo: 42, grazeCount: 7, difficulty: 'abyss', weaponType: 'bioMissile' },
       newAchievements: [{ id: 'a', name: '実績A', description: '説明A' }, { id: 'b', name: '実績B', description: '説明B' }],
     }],
-    ...[0, 3000, 8000, 15000, 30000, 60000].map(score => [`得点 ${score}`, 'ending', { ui: { score } }] as const),
+    ...[0, 2, 5, 9].map(livesLost => [`被弾 ${livesLost}`, 'ending', { ui: { maxCombo: 100 }, game: { livesLost } }] as const),
   ] as const)('結果: %s', (_name, state, options) => {
     expect(summarize(show(state, options as Parameters<typeof show>[1]))).toMatchSnapshot();
   });
@@ -127,6 +130,43 @@ describe('各画面の記録', () => {
     ['テストモード', { testMode: true, ui: { testMode: true, lives: 99 } }],
   ])('プレイ: %s', (_name, options) => {
     expect(summarize(show('playing', options))).toMatchSnapshot();
+  });
+
+  it('ポーズ: 画面のボタンで止め、窓のボタンで再開かタイトルへ進む', () => {
+    const playing = show('playing');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ポーズ' }));
+    playing.remove();
+
+    show('paused');
+    expect(screen.getByRole('dialog', { name: 'ポーズ中' })).toHaveTextContent('グレイズ');
+    fireEvent.click(screen.getByRole('button', { name: '再開' }));
+    fireEvent.click(screen.getByRole('button', { name: /やめてタイトルへ/ }));
+    expect(mockCalls).toEqual(['togglePause', 'togglePause', 'setGameState:title']);
+  });
+
+  it('タイトルから遊び方を開くと、全てのアイテムの効果を読めること', () => {
+    show('title');
+    fireEvent.click(screen.getByRole('button', { name: /遊び方/ }));
+    const dialog = screen.getByRole('dialog', { name: '遊び方' });
+    for (const text of ['コンボ', 'グレイズ', ...Object.values(ITEM_EFFECTS)]) expect(dialog).toHaveTextContent(text);
+    fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('タイトルから実績の一覧を開くと、10個すべての解除の状況と条件を読めること', () => {
+    localStorage.setItem('deep_sea_interceptor_achievements', JSON.stringify({ unlockedIds: ['first_sortie', 'rank_s'], lastUpdated: 1 }));
+    show('title');
+    fireEvent.click(screen.getByRole('button', { name: '実績を見る' }));
+    const dialog = screen.getByRole('dialog', { name: '実績' });
+    expect(dialog).toHaveTextContent('解除 2 / 10');
+    expect(screen.getAllByText('★ 解除')).toHaveLength(2);
+    expect(screen.getAllByText('☆ 未解除')).toHaveLength(8);
+    for (const { name, description } of ACHIEVEMENT_LIST) {
+      expect(dialog).toHaveTextContent(name);
+      expect(dialog).toHaveTextContent(description);
+    }
+    localStorage.clear();
   });
 
   it('プレイ: 全ての種類の物が重なる順番', () => {

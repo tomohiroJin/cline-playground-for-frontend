@@ -6,25 +6,14 @@ export type StageId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export type StageDifficultyHint = 'easy' | 'normal' | 'hard' | 'extreme';
 
+/** 分岐ステージのルート */
+export type BranchSide = 'a' | 'b';
+
 export type Branch = {
   /** プレイヤーに見せる選択肢のラベル（例: "海岸線ルート"） */
   readonly label: string;
   /** 採用する既存コース index（COURSES 配列のインデックス） */
   readonly courseIndex: number;
-};
-
-/**
- * 高難度バリアント用のコース修飾子（spec §2.2 注釈）。
- * Stage 7/8 のように同じ既存コースを使いつつ、走行難度を上げるための係数。
- * Phase 1 では型のみ用意。orchestrator-config 構築時に参照する設計を予定。
- */
-export type StageDifficultyModifiers = {
-  /** 壁密度倍率（1.0 = 通常）。orchestrator 側で wall 配置を増やす */
-  readonly wallDensityMul?: number;
-  /** デコレーション密度倍率 */
-  readonly decorationDensityMul?: number;
-  /** CPU 速度倍率（1.0 = 通常）。 cpuDifficulty を上書きする補助係数 */
-  readonly cpuSpeedMul?: number;
 };
 
 export type Stage = {
@@ -51,11 +40,6 @@ export type Stage = {
   readonly silverRankTimeSec: number;
   /** クリア必須のラップ数。本キャンペーンは原則 1 */
   readonly lapsToClear: number;
-  /**
-   * 高難度バリアントの修飾子（任意）。Stage 7/8 のような既存コース流用ステージで設定。
-   * 未設定なら通常コース挙動。
-   */
-  readonly difficultyModifiers?: StageDifficultyModifiers;
 };
 
 /**

@@ -1,5 +1,5 @@
 import { FIELDS } from './config';
-import { generateDailySeed, generateDailyChallenge } from './daily-challenge';
+import { generateDailySeed, generateDailyChallenge, summarizeDailyClears } from './daily-challenge';
 
 describe('generateDailySeed', () => {
   it('同一日付で同一シード値が生成される', () => {
@@ -74,5 +74,19 @@ describe('日ごとの変化', () => {
     for (const { title } of challengesFrom(2026, 0, 365)) counts.set(title, (counts.get(title) ?? 0) + 1);
     expect(counts.size).toBe(7);
     expect(Math.min(...counts.values())).toBeGreaterThanOrEqual(30);
+  });
+});
+
+describe('summarizeDailyClears', () => {
+  it.each([
+    ['1日もクリアしていない', [], '2026-03-07', 0, 0],
+    ['今日を含めて続いている', ['2026-03-05', '2026-03-06', '2026-03-07'], '2026-03-07', 3, 3],
+    ['今日がまだでも、昨日までの連続は残る', ['2026-03-05', '2026-03-06'], '2026-03-07', 2, 2],
+    ['1日あくと、連続は切れる', ['2026-03-04', '2026-03-05'], '2026-03-07', 0, 2],
+    ['途中であいた日より前は数えない', ['2026-03-04', '2026-03-06', '2026-03-07'], '2026-03-07', 2, 3],
+    ['月と年をまたぐ', ['2025-12-31', '2026-01-01'], '2026-01-01', 2, 2],
+    ['うるう年の2月をまたぐ', ['2028-02-28', '2028-02-29', '2028-03-01'], '2028-03-01', 3, 3],
+  ])('%s', (_label, dates, today, streak, total) => {
+    expect(summarizeDailyClears(dates, today)).toEqual({ streak, total });
   });
 });

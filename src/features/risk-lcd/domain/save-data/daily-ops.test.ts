@@ -98,6 +98,36 @@ describe('daily-ops', () => {
       expect(result.reward).toBeGreaterThanOrEqual(50);
     });
 
+    describe('自己ベストのゴースト', () => {
+      const withBest = (overrides: Partial<DailyData>) => createDefault({
+        daily: { date: TODAY, played: true, bestScore: 300, firstPlayRewarded: true, ...overrides },
+      });
+      const ghostAfter = (data: SaveData, score: number) =>
+        recordDaily(data, score, TODAY, 'new').data.daily?.ghost;
+
+      it('初回は、0点でも保存する', () => {
+        expect(ghostAfter(createDefault(), 0)).toBe('new');
+      });
+
+      it('ベストを更新したら入れ替える', () => {
+        expect(ghostAfter(withBest({ ghost: 'old' }), 301)).toBe('new');
+      });
+
+      it('ベストに届かなければ、前の記録を残す', () => {
+        expect(ghostAfter(withBest({ ghost: 'old' }), 300)).toBe('old');
+      });
+
+      it('ゴーストの無い古い記録は、同点なら補い、下回れば無いままにする', () => {
+        expect(ghostAfter(withBest({}), 300)).toBe('new');
+        expect(ghostAfter(withBest({}), 299)).toBeUndefined();
+      });
+
+      it('前日のゴーストは引き継がない', () => {
+        const data = withBest({ date: '2026-03-12', bestScore: 9999, ghost: 'old' });
+        expect(ghostAfter(data, 1)).toBe('new');
+      });
+    });
+
     it('PT が報酬分加算される', () => {
       // Arrange
       const data = createDefault({ pts: 100 });

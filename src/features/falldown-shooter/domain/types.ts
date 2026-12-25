@@ -75,6 +75,8 @@ export interface GameState {
   blocks: BlockData[];
   bullets: BulletData[];
   score: number;
+  /** このステージで、壊したマスから入った点（難易度倍率を掛ける前） */
+  cellPoints: number;
   stage: number;
   lines: number;
   linesNeeded: number;
@@ -105,12 +107,34 @@ export interface Powers {
   downshot: boolean;
 }
 
+/** パワーアップごとの残り時間（ms） */
+export type PowerTimes = Record<keyof Powers, number>;
+
 export interface CollisionTarget {
   type: 'grid' | 'block';
   blockId?: string;
   x: number;
   y: number;
   power?: PowerType | null;
+}
+
+/** 撃ち落とされた、落下中のブロックのマス */
+export interface KnockedCell extends Cell {
+  color: string;
+}
+
+/** 撃ち落とされたマスの動き。(x, y) から (toX, toY) へ落ちる */
+export interface CellDrop extends KnockedCell {
+  toX: number;
+  toY: number;
+}
+
+/** ライン成立の結果。実際に入る点は Math.round(baseScore * bonusMultiplier) */
+export interface LineSettlement {
+  changes: Pick<GameState, 'grid' | 'playerY' | 'score' | 'lines'>;
+  baseScore: number;
+  bonusMultiplier: number;
+  outcome: GameStatus;
 }
 
 export interface BulletProcessResult {
@@ -120,6 +144,7 @@ export interface BulletProcessResult {
   score: number;
   hitCount: number;
   pendingBombs: { x: number; y: number }[];
+  knocked: KnockedCell[];
 }
 
 export interface ComboState {
@@ -150,6 +175,9 @@ export interface DemoSlide {
 
 /** 0以上1未満の乱数を返す関数 */
 export type RandomFn = () => number;
+
+/** 押し続けるとくり返す操作 */
+export type HoldAction = 'left' | 'right' | 'fire';
 
 export interface KeyboardHandlers {
   left: () => void;
