@@ -30,13 +30,21 @@ const advance = (ms: number) => {
   for (let rest = ms; rest > 0; rest -= 1000) act(() => { jest.advanceTimersByTime(Math.min(rest, 1000)); });
 };
 
+/** 遊び始める時刻。画面の日付が変わらないよう、動かす環境の時刻で9時にそろえる */
+const START = new Date(2025, 0, 6, 9, 0, 0);
+/** 記録を取った環境（日本時間）での START */
+const RECORDED_START_MS = Date.UTC(2025, 0, 6, 0, 0, 0);
+/** 保存された時刻（ミリ秒）を記録と同じ環境の値に読み替え、時差で記録が変わらないようにする */
+const withRecordedTime = (text: string) =>
+  text.replace(/\b\d{13}\b/g, ms => String(Number(ms) - START.getTime() + RECORDED_START_MS));
+
 let log: string[];
 
 /** 操作の後の画面・音・保存データを1行で残す */
 const note = (action: string) => {
   const text = pageText();
   const storage = Object.keys(localStorage).sort().map(key => `${key}=${localStorage.getItem(key)}`).join('\n');
-  log.push(`${action} → ${[...text].slice(0, 40).join('')} | 画面 ${digest(text)} | 音 ${mockSounds.splice(0).join(',') || 'なし'} | 保存 ${digest(storage)}`);
+  log.push(`${action} → ${[...text].slice(0, 40).join('')} | 画面 ${digest(text)} | 音 ${mockSounds.splice(0).join(',') || 'なし'} | 保存 ${digest(withRecordedTime(storage))}`);
 };
 const findButton = (label: string | RegExp) =>
   [...document.querySelectorAll('button')].find(b => {
@@ -88,7 +96,7 @@ describe('ページ全体の動きの記録', () => {
     localStorage.clear();
     log = [];
     mockSounds.length = 0;
-    jest.useFakeTimers({ now: new Date(2025, 0, 6, 9, 0, 0) });
+    jest.useFakeTimers({ now: START });
     jest.spyOn(Math, 'random').mockImplementation(createSeededRandom(20251225));
     jest.spyOn(window, 'scrollTo').mockImplementation(() => { mockSounds.push('(先頭へ戻る)'); });
   });
