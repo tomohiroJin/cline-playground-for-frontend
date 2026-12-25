@@ -5,9 +5,12 @@
 import { Difficulty } from './types';
 import { FIELDS } from './config';
 
+/** 特殊ルールの種類（効果は match-rules.ts で決める） */
+export type ChallengeModifierName = 'fastPuck' | 'smallGoal' | 'manyItems' | 'bigMallet' | 'noItems';
+
 /** チャレンジの特殊ルール修飾子 */
 export type ChallengeModifier = {
-  name: string;
+  name: ChallengeModifierName;
   description: string;
 };
 
@@ -94,11 +97,14 @@ export function generateDailySeed(date: Date): number {
  * 同一シードでは常に同じ系列を生成する
  */
 function seededRandom(seed: number): () => number {
-  let s = seed;
+  // 隣り合う日付でも値がばらけるよう、種をかき混ぜてから使う
+  let s = Math.imul(seed ^ (seed >>> 16), 0x85ebca6b);
+  s = Math.imul(s ^ (s >>> 13), 0xc2b2ae35);
+  s = (s ^ (s >>> 16)) || 1;
   return () => {
     // xorshift32
     s ^= s << 13;
-    s ^= s >> 17;
+    s ^= s >>> 17;
     s ^= s << 5;
     return ((s >>> 0) / 0xFFFFFFFF);
   };

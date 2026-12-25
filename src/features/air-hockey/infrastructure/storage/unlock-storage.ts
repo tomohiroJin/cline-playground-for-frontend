@@ -5,11 +5,26 @@ import { createInitialUnlockState, type UnlockState } from '../../domain/unlock'
 
 const STORAGE_KEY = 'ah_unlock_state';
 
-/** アンロック状態を読み込む */
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(item => typeof item === 'string');
+
+/** 型ガード: UnlockState の構造を検証する */
+const isUnlockState = (value: unknown): value is UnlockState => {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    isStringArray(candidate.unlockedFields) &&
+    isStringArray(candidate.unlockedItems) &&
+    typeof candidate.totalWins === 'number'
+  );
+};
+
+/** アンロック状態を読み込む（形の違うデータは初期値に戻す） */
 export function getUnlockState(): UnlockState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    const parsed: unknown = raw ? JSON.parse(raw) : undefined;
+    if (isUnlockState(parsed)) return parsed;
   } catch {
     // 読み込み失敗時はデフォルト値
   }

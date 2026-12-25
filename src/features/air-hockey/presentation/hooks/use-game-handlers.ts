@@ -121,9 +121,10 @@ export const useGameHandlers = ({
 
   // ── VS 画面 ──
   const handleVsComplete = useCallback(() => {
-    const sf = mode.currentStage ? (FIELDS.find(f => f.id === mode.currentStage!.fieldId) ?? FIELDS[0]) : mode.field;
+    // currentStage はストーリーを離れても残るので、ストーリーのときだけ使う
+    const sf = mode.gameMode === 'story' && mode.currentStage ? (FIELDS.find(f => f.id === mode.currentStage!.fieldId) ?? FIELDS[0]) : mode.field;
     startGame(sf);
-  }, [mode.currentStage, mode.field, startGame]);
+  }, [mode.gameMode, mode.currentStage, mode.field, startGame]);
 
   // ── ゲーム中 ──
   const handleGameMenuClick = useCallback(() => { ui.setShowExitConfirm(true); }, [ui]);

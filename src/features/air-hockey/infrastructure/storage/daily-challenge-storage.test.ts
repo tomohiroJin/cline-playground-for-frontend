@@ -39,6 +39,13 @@ describe('getDailyChallengeResult / saveDailyChallengeResult', () => {
     expect(loaded!.playerScore).toBe(5);
   });
 
+  it('クリアした日に再戦で負けても、クリアの記録は消えない', () => {
+    const cleared = { date: '2026-03-07', isCleared: true, playerScore: 3, cpuScore: 1 };
+    saveDailyChallengeResult(cleared);
+    saveDailyChallengeResult({ date: '2026-03-07', isCleared: false, playerScore: 0, cpuScore: 3 });
+    expect(getDailyChallengeResult('2026-03-07')).toEqual(cleared);
+  });
+
   it('異なる日付の結果は独立している', () => {
     saveDailyChallengeResult({
       date: '2026-03-07',
@@ -56,4 +63,12 @@ describe('壊れたデータ', () => {
     localStorage.setItem('ah_daily_challenge', '{broken');
     expect(getDailyChallengeResult('2026-03-07')).toBeUndefined();
   });
+});
+
+it.each(['null', '[]', '3', '{"2026-03-07":5}'])('形の違うデータ（%s）は無いものとして扱い、上書きできる', (raw) => {
+  localStorage.setItem('ah_daily_challenge', raw);
+  expect(getDailyChallengeResult('2026-03-07')).toBeUndefined();
+  const result = { date: '2026-03-07', isCleared: true, playerScore: 3, cpuScore: 0 };
+  saveDailyChallengeResult(result);
+  expect(getDailyChallengeResult('2026-03-07')).toEqual(result);
 });

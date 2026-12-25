@@ -53,3 +53,12 @@ describe('壊れたデータ', () => {
     });
   });
 });
+
+it.each(['null', '{}', '{"unlockedFields":"classic","unlockedItems":[],"totalWins":0}', '{"unlockedFields":[],"unlockedItems":[],"totalWins":"3"}'])(
+  '形の違うデータ（%s）なら初期値を返す',
+  (raw) => {
+    localStorage.setItem('ah_unlock_state', raw);
+    expect(getUnlockState().unlockedFields).toEqual(['classic', 'wide']);
+    expect(getUnlockState().totalWins).toBe(0);
+  }
+);

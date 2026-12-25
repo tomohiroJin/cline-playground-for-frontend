@@ -152,7 +152,7 @@ describe('useResultProcessing', () => {
   });
 
   it.each([['player', true, 3, 1], ['cpu', false, 1, 3]] as const)(
-    'デイリーチャレンジは %s の勝ちの結果を保存し、デイリーを終える',
+    'デイリーチャレンジは %s の勝ちの結果を保存する',
     async (winner, isCleared, playerScore, cpuScore) => {
       const mode = createMode({
         isDailyMode: true,
@@ -160,7 +160,8 @@ describe('useResultProcessing', () => {
       });
       await finishMatch(winner, mode);
       expect(getDailyChallengeResult('2026-03-07')).toEqual({ date: '2026-03-07', isCleared, playerScore, cpuScore });
-      expect(mode.setIsDailyMode).toHaveBeenCalledWith(false);
+      // 再戦も同じ特殊ルールで遊べるよう、メニューに戻るまでデイリーのまま
+      expect(mode.setIsDailyMode).not.toHaveBeenCalled();
     }
   );
 });

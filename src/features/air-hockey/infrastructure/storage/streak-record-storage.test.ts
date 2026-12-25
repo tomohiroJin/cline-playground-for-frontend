@@ -41,3 +41,8 @@ describe('壊れたデータ', () => {
     expect(getStreakRecord()).toEqual({ winStreak: 0, loseStreak: 0 });
   });
 });
+
+it.each(['null', '{}', '{"winStreak":"1","loseStreak":0}'])('形の違うデータ（%s）なら初期値を返す', (raw) => {
+  localStorage.setItem('ah_streak_record', raw);
+  expect(getStreakRecord()).toEqual({ winStreak: 0, loseStreak: 0 });
+});

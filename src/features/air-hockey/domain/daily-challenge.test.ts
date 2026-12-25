@@ -54,3 +54,25 @@ describe('generateDailyChallenge', () => {
     expect(c1.date).not.toBe(c2.date);
   });
 });
+
+describe('日ごとの変化', () => {
+  /** 指定した日から days 日分のチャレンジ */
+  const challengesFrom = (year: number, month: number, days: number) =>
+    Array.from({ length: days }, (_, i) => generateDailyChallenge(new Date(year, month, 1 + i, 12)));
+
+  it('どの月でも、特殊ルール・フィールド・難易度が片寄らない', () => {
+    for (let month = 0; month < 12; month++) {
+      const challenges = challengesFrom(2026, month, 28);
+      expect(new Set(challenges.map(c => c.title)).size).toBeGreaterThanOrEqual(5);
+      expect(new Set(challenges.map(c => c.fieldId)).size).toBeGreaterThanOrEqual(4);
+      expect(new Set(challenges.map(c => c.difficulty)).size).toBe(3);
+    }
+  });
+
+  it('1年で、7種類のルールがどれも30日以上出る', () => {
+    const counts = new Map<string, number>();
+    for (const { title } of challengesFrom(2026, 0, 365)) counts.set(title, (counts.get(title) ?? 0) + 1);
+    expect(counts.size).toBe(7);
+    expect(Math.min(...counts.values())).toBeGreaterThanOrEqual(30);
+  });
+});

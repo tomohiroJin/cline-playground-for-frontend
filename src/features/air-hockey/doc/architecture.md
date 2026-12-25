@@ -30,6 +30,8 @@ src/features/air-hockey/
     unlock.ts               # フィールド / アイテムの解放条件
     difficulty-adjust.ts    # 連勝・連敗による難易度の提案
     daily-challenge.ts      # デイリーチャレンジの生成
+    match-rules.ts          # 試合のルール（ステージの調整・デイリーの特殊ルール・ペアマッチのゴール幅）
+    match-stats.ts          # 試合の統計の記録
     audio-settings.ts       # 音量設定の型と初期値
     exit-confirm.ts         # 終了確認の文言
   infrastructure/
