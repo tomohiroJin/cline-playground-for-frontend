@@ -72,9 +72,17 @@ const play = ({ seed, frames, fieldId = 'classic', gameMode, stageId, modifiers 
   const events: string[] = [];
   const counts: Record<string, number> = {};
   let frame = 0;
-  record = (name, args) => {
-    // 毎回同じ大きな値は、名前に置き換えて軽くする
-    digest.update(name + JSON.stringify(args.map(arg => (arg === constants ? 'constants' : arg === field ? 'field' : arg))));
+  record = (name, allArgs) => {
+    const args = allArgs.flatMap(arg => {
+      // 毎回同じ大きな値は、名前に置き換えて軽くする
+      if (arg === constants) return ['constants'];
+      if (arg === field) return ['field'];
+      // ゴールの幅は関数で渡る。点差で狭くなっているときだけ、幅を残す
+      if (typeof arg !== 'function') return [arg];
+      const goalSizes = [arg('player'), arg('cpu')];
+      return goalSizes.every(size => size === field.goalSize) ? [] : [goalSizes];
+    });
+    digest.update(name + JSON.stringify(args));
     counts[name] = (counts[name] ?? 0) + 1;
     // 打撃と壁の音・振動は数が多いので、文字では残さない（順番は digest が見る）
     if (!/^draw:|:hit$|:wall$|^vibrate$/.test(name)) events.push(`${frame} ${name} ${JSON.stringify(args)}`);

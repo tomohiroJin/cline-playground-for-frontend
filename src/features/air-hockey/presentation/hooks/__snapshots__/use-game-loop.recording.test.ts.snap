@@ -24,7 +24,7 @@ exports[`試合の動きの記録 2v2: 3点差で勝っていて、相手の2人
     "sound:wall": 32,
     "vibrate": 9,
   },
-  "digest": "a1b7f61f2d3986c4dd62f983265550fb8cc52b6890c467f2a7b24776e01bdba0",
+  "digest": "29e591b9af350d49bbcf8c81d3ee8a81183dc97cc079248fbe6df5429f95b1dc",
   "events": [
     "1 sound:countdown []",
     "63 sound:countdown []",
@@ -90,7 +90,7 @@ exports[`試合の動きの記録 2v2: 味方はタッチと WASD、敵の2人�
     "sound:wall": 69,
     "vibrate": 23,
   },
-  "digest": "4724d6b99eeb6012d840de55c9af6c95b9c410c21ad83b23eb658436e4646a51",
+  "digest": "b39f4791542444704c561158e106fd0c130efcd9b56e33d8ba22e4712f69f45c",
   "events": [
     "1 sound:countdown []",
     "63 sound:countdown []",
@@ -309,7 +309,7 @@ exports[`試合の動きの記録 2人対戦: キーボードとタッチで動�
     "sound:wall": 130,
     "vibrate": 59,
   },
-  "digest": "e3c37ab2b7631e337b84f99482921b6861a1bef6ba2bd5def138ea342a8a1bf3",
+  "digest": "8997cd5ccea2da8cb0c0da19904e8c62c5b2ae5c32dfb752688bd92e3b910f9b",
   "events": [
     "1 sound:countdown []",
     "63 sound:countdown []",
@@ -392,7 +392,7 @@ exports[`試合の動きの記録 ストーリー: 動きを減らす設定で�
     "sound:lose": 7,
     "sound:wall": 30,
   },
-  "digest": "1961c751e1974019ad371ea7217a25fb79b71c4b52a85c8271a7a6588fd51aeb",
+  "digest": "912253913943d2a0424c4390729b66ad92901b4a755d3f547bfea868bb0f5ace",
   "events": [
     "1 sound:countdown []",
     "63 sound:countdown []",
@@ -666,7 +666,7 @@ exports[`試合の動きの記録 通常: 壊せる障害物のあるフィー�
     "sound:wall": 54,
     "vibrate": 16,
   },
-  "digest": "963b8533bf72896f5d1f2ac5eab7d1a0aeeb271297d47251203992106d50a4ae",
+  "digest": "6882cb89e924482836fc77ea6c32bcaa7ed898f89f90d3d7bb1d9b12eee10642",
   "events": [
     "1 sound:countdown []",
     "63 sound:countdown []",

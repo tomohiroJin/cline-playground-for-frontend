@@ -33,6 +33,8 @@ export type GameLoopContext = {
   readonly particles: { obstacle: number; shield: number; goal: number; limit: number; feverLimit: number };
   /** アイテム用: カムバックの補正をかけない、元の幅のゴールに入っているか */
   readonly isInBaseGoal: (x: number) => boolean;
+  /** 今の点差でのゴールの幅（パックの判定と描画で同じ値を使う） */
+  readonly goalSizeOf: (side: 'player' | 'cpu') => number;
   /** パック用: 今の点差での幅のゴールに入っているか（壁の跳ね返りと得点の判定で同じ幅を使う） */
   readonly isInGoal: Readonly<Record<'player' | 'cpu', (x: number) => boolean>>;
   /** 止まったパックを見つけるための、パックごとの低速フレーム数（ループを作り直しても引き継ぐ） */
@@ -53,8 +55,7 @@ export const createGameLoopContext = (params: GameLoopContextParams): GameLoopCo
   const particleScale = is2v2Mode ? 0.5 : 1;
   const particleLimit = is2v2Mode ? 80 : 160;
   const { goalSize } = config.field;
-  const isInGoalOf = (side: 'player' | 'cpu') => (x: number) =>
-    isWithinGoal(x, getGoalSize(goalSize, side, refs.scoreRef.current, consts), consts);
+  const goalSizeOf = (side: 'player' | 'cpu') => getGoalSize(goalSize, side, refs.scoreRef.current, consts);
 
   return {
     ...params,
@@ -74,7 +75,11 @@ export const createGameLoopContext = (params: GameLoopContextParams): GameLoopCo
       feverLimit: Math.round(particleLimit * 1.5),
     },
     isInBaseGoal: x => isWithinGoal(x, goalSize, consts),
-    isInGoal: { player: isInGoalOf('player'), cpu: isInGoalOf('cpu') },
+    goalSizeOf,
+    isInGoal: {
+      player: x => isWithinGoal(x, goalSizeOf('player'), consts),
+      cpu: x => isWithinGoal(x, goalSizeOf('cpu'), consts),
+    },
     hitStop: {
       active: false,
       framesRemaining: 0,

@@ -11,9 +11,9 @@ import type { GameLoopContext } from './context';
 type Ctx = CanvasRenderingContext2D;
 
 /** 画面を消して、フィールドを描く */
-export const drawBackground = (ctx: Ctx, { config, consts }: GameLoopContext, game: GameState, now: number): void => {
+export const drawBackground = (ctx: Ctx, { config, consts, goalSizeOf }: GameLoopContext, game: GameState, now: number): void => {
   renderer.clear(ctx, consts, now);
-  renderer.drawField(ctx, config.field, consts, game.obstacleStates, now);
+  renderer.drawField(ctx, config.field, consts, game.obstacleStates, now, goalSizeOf);
 };
 
 /** 全部のマレットを、奥から手前の順に描く（scaleOf を省くと、元の大きさで描く） */
@@ -50,7 +50,7 @@ export const drawScaledMallets = (ctx: Ctx, loop: GameLoopContext, game: GameSta
 export const drawPlaying = (
   ctx: Ctx, loop: GameLoopContext, game: GameState, pucks: readonly Puck[], now: number
 ): void => {
-  const { config, consts, hitStop, refs, showHelp } = loop;
+  const { config, consts, goalSizeOf, hitStop, refs, showHelp } = loop;
   const { effects } = game;
   drawBackground(ctx, loop, game, now);
   renderer.drawEffectZones(ctx, effects, now, consts);
@@ -62,8 +62,8 @@ export const drawPlaying = (
   renderer.drawFeverEffect(ctx, game.fever.active, now, consts);
   renderer.drawCombo(ctx, game.combo, now, consts);
 
-  if (effects.player.shield || effects.ally?.shield) renderer.drawShield(ctx, true, config.field.goalSize, consts);
-  if (effects.cpu.shield || effects.enemy?.shield) renderer.drawShield(ctx, false, config.field.goalSize, consts);
+  if (effects.player.shield || effects.ally?.shield) renderer.drawShield(ctx, true, goalSizeOf('player'), consts);
+  if (effects.cpu.shield || effects.enemy?.shield) renderer.drawShield(ctx, false, goalSizeOf('cpu'), consts);
   for (const { mallet, side } of getAllMallets(game)) {
     if (isEffectActive(effects[side]?.magnet ?? null, now)) renderer.drawMagnetEffect(ctx, mallet, now);
   }

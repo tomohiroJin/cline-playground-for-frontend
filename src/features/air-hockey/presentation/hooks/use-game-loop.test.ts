@@ -569,6 +569,23 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect([m.game.cpu, m.game.enemy].map(scaleOf)).toEqual([1.1, 1.1]);
       });
 
+      it('3点差で負けている側のゴールとシールドは、判定と同じ幅で描く', () => {
+        const base = FIELDS[0].goalSize;
+        const m = startMatch({
+          prepare: (g, refs) => {
+            refs.scoreRef.current = { p: 0, c: 3 };
+            g.effects.player.shield = true;
+            g.effects.cpu.shield = true;
+          },
+        });
+        jest.mocked(renderer.drawField).mockClear();
+        jest.mocked(renderer.drawShield).mockClear();
+        m.frame(16);
+        const goalSizeOf = jest.mocked(renderer.drawField).mock.calls[0][5]!;
+        expect([goalSizeOf('player'), goalSizeOf('cpu')]).toEqual([base * 0.9, base]);
+        expect(jest.mocked(renderer.drawShield).mock.calls.map(c => [c[1], c[2]])).toEqual([[true, base * 0.9], [false, base]]);
+      });
+
       it('3点差で負けている側のマレットは 10% 大きくなる', () => {
         const m = shoot(3);
         m.frame(16);
