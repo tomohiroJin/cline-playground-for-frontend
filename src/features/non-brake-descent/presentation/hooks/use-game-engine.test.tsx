@@ -497,8 +497,44 @@ describe('useGameEngine 統合テスト', () => {
       });
 
       expect(result.current.gameState).toBe(GAME_STATE.PLAY);
-      expect(result.current.score).toBe(CONFIG.score.nearMiss + CONFIG.score.enemy);
+      expect(result.current.score).toBe(CONFIG.score.enemy);
       expect(result.current.speed).toBeLessThan(speedBefore);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('無敵の隠しコマンド', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('無敵で出した点は、保存もハイスコアの更新もしないこと', async () => {
+      jest.spyOn(rampGen, 'generate').mockReturnValue([buildRamp({ isGoal: true })]);
+      const { result } = renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+      for (const key of 'jinjinjin') {
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+        });
+      }
+      act(() => {
+        result.current.startCountdown();
+      });
+      act(() => {
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
+      });
+      for (let tick = 0; tick < 300 && result.current.gameState !== GAME_STATE.CLEAR; tick++) {
+        act(() => {
+          jest.advanceTimersByTime(17);
+        });
+      }
+
+      expect(result.current.gameState).toBe(GAME_STATE.CLEAR);
+      expect(result.current.score).toBeGreaterThan(0);
+      expect(saveScore).not.toHaveBeenCalled();
+      expect(result.current).toMatchObject({ hiScore: 0, isNewHighScore: false });
     });
   });
 
@@ -633,25 +669,26 @@ describe('useGameEngine 統合テスト', () => {
     });
 
     it.each([
-      ['揺れの中央にいる敵は飛び越えられる', 0, false],
-      ['上へ20ずれた敵には、同じジャンプで当たる', -20, true],
-    ])('飛ぶ敵: %s こと', async (_name, dy, isHit) => {
-      jest.spyOn(geometryDomain, 'getObstacleOffset').mockReturnValue({ dx: 0, dy });
+      ['地上を走れば下をくぐれる', false],
+      ['手前で跳ぶと当たる', true],
+    ])('飛ぶ敵: %s こと', async (_name, jumps) => {
       const enemy = buildObstacle({ t: OBSTACLE_TYPE.ENEMY_V, pos: 0.5 });
       const { result } = await startCourse([buildRamp({ obs: [enemy] }), buildRamp({ dir: -1 })]);
 
-      // 敵（x=200）の少し手前で1回だけ跳ぶ
+      // 跳ぶ場合は、敵（x=200）の少し手前で1回だけ
       tickUntil(() => result.current.player.x > 170);
-      act(() => {
-        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }));
-      });
-      tickUntil(() => result.current.player.jumping);
-      act(() => {
-        window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyX' }));
-      });
+      if (jumps) {
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }));
+        });
+        tickUntil(() => result.current.player.jumping);
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyX' }));
+        });
+      }
       tickUntil(() => result.current.player.x > 225 || countCalls(audio.play, 'hit') > 0);
 
-      expect(countCalls(audio.play, 'hit') > 0).toBe(isHit);
+      expect(countCalls(audio.play, 'hit') > 0).toBe(jumps);
     });
   });
 
