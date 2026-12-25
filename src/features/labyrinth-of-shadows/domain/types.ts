@@ -66,6 +66,10 @@ export interface GameState {
   lives: number;
   maxLives: number;
   hiding: boolean;
+  /** 隠れ場所の中心。この中でだけ隠れられる */
+  hideSpots: readonly Entity[];
+  /** 隠れ場所に初めて入ったときの案内を出したか */
+  hideSpotIntroduced: boolean;
   energy: number;
   invince: number;
   sprinting: boolean;

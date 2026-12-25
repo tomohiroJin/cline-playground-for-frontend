@@ -32,6 +32,7 @@ export const CONFIG = {
       sightRange: 5,
       searchDuration: 2500,
       stonePickups: 2,
+      hideSpots: 6,
     },
     NORMAL: {
       size: 11,
@@ -51,6 +52,7 @@ export const CONFIG = {
       sightRange: 7,
       searchDuration: 4000,
       stonePickups: 2,
+      hideSpots: 8,
     },
     HARD: {
       size: 14,
@@ -70,6 +72,7 @@ export const CONFIG = {
       sightRange: 9,
       searchDuration: 6000,
       stonePickups: 3,
+      hideSpots: 10,
     },
   },
 } as const;

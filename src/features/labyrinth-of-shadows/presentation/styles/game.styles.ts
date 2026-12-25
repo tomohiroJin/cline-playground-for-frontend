@@ -464,6 +464,10 @@ export const MessageOverlay = styled.div<{ $visible: boolean }>`
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  /* left: 50% のままだと画面の半分の幅で折り返すので、文の長さに合わせる */
+  width: max-content;
+  max-width: 90%;
+  box-sizing: border-box;
   background-color: rgba(0, 0, 0, 0.8);
   padding: 1rem 2rem;
   border-radius: 0.5rem;

@@ -179,6 +179,8 @@ export class ChaserStrategy implements EnemyStrategy {
 
   private canSee(params: EnemyUpdateParams): boolean {
     const { enemy: e, playerX, playerY, isPlayerHiding, maze, sightRange } = params;
+    // 直前まで見えていた相手は、目の前で隠れても見失わない。一度視線を切ってから隠れれば見つからない
+    const watching = e.aiState === 'chase' && e.loseSightTimer === 0;
     return canSeePlayer({
       maze,
       enemyX: e.x,
@@ -186,7 +188,7 @@ export class ChaserStrategy implements EnemyStrategy {
       enemyDir: e.dir,
       playerX,
       playerY,
-      isPlayerHiding,
+      isPlayerHiding: isPlayerHiding && !watching,
       sightRange,
       fovAngle: FOV_ANGLE,
     });
@@ -293,7 +295,13 @@ export class TeleporterStrategy implements EnemyStrategy {
       }
     }
 
-    if (!isPlayerHiding && d < TELEPORT_CHASE_RANGE && hasLineOfSight(maze, e.x, e.y, playerX, playerY)) {
+    // 追っている最中に隠れても見失わない（追跡型と同じ規則）
+    const canChase =
+      (!isPlayerHiding || e.aiState === 'chase') &&
+      d < TELEPORT_CHASE_RANGE &&
+      hasLineOfSight(maze, e.x, e.y, playerX, playerY);
+    e.aiState = canChase ? 'chase' : 'patrol';
+    if (canChase) {
       e.dir = Math.atan2(playerY - e.y, playerX - e.x);
       const nx = e.x + Math.cos(e.dir) * enemySpeed * TELEPORTER_CHASE_SPEED_MULTIPLIER * dt;
       const ny = e.y + Math.sin(e.dir) * enemySpeed * TELEPORTER_CHASE_SPEED_MULTIPLIER * dt;
