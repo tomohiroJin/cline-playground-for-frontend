@@ -5,7 +5,7 @@ import { PUZZLES } from '../domain/puzzles';
 import { SOLVE_ORDER } from '../domain/solve-order';
 import { INTRO_TEXT, MISS_TEXT } from '../domain/texts';
 import { readMitateLog } from '../infrastructure/play-log-storage';
-import { readProgress } from '../infrastructure/progress-storage';
+import { readProgress, writeProgress } from '../infrastructure/progress-storage';
 
 /** マスを行・列の番号（1始まり）で探す。役割での検索は 100 マスでは遅いので、属性で探す */
 const getCell = (row: number, col: number): HTMLElement => {
@@ -60,8 +60,25 @@ const renderAtScroll = () => {
   return view;
 };
 
-/** 導入を閉じ、絵巻の1枠目から1問目を開く */
+/** 絵巻で、いま写せる（まだ解いていない、開いている）枠 */
+const getOpenFrames = () =>
+  screen.getAllByRole('button', { name: /謎かけ/ }).filter((button) => !button.hasAttribute('disabled'));
+
+/**
+ * 鬼より前に解く問題を、解いた状態で保存しておく。
+ * 解く順番は仮の値で、いまは 15×15 の4体が鬼より先になる。順番が変わっても、鬼から始めるテストがそのまま使えるようにする。
+ */
+const seedSolvedBeforeOni = () => {
+  const solved = SOLVE_ORDER.slice(0, SOLVE_ORDER.indexOf('oni')).map((id) => {
+    const solution = PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? [];
+    return [id, { board: solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 }];
+  });
+  writeProgress({ introSeen: false, puzzles: Object.fromEntries(solved), autoCross: true });
+};
+
+/** 鬼の問題（絵巻の1枠目）が開いた状態にして、導入を閉じ、鬼の問題を開く */
 const renderAtFirstPuzzle = () => {
+  seedSolvedBeforeOni();
   const view = renderAtScroll();
   fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
   return view;
@@ -107,18 +124,28 @@ describe('HyakkiYoiPage の絵巻', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(12);
   });
 
-  it('はじめに選べるのは、1枠目だけ', () => {
+  it('はじめに選べるのは、解く順番の先頭の問題の枠だけ', () => {
     renderAtScroll();
+    const firstRiddle = PUZZLES.find((puzzle) => puzzle.id === SOLVE_ORDER[0])?.riddle;
 
-    const enabled = screen.getAllByRole('button', { name: /謎かけ/ }).filter((button) => !button.hasAttribute('disabled'));
-
-    expect(enabled.map((button) => button.getAttribute('aria-label'))).toEqual([FIRST_FRAME]);
+    expect(getOpenFrames().map((button) => button.getAttribute('aria-label')?.replace(/^\S+ /, ''))).toEqual([
+      `謎かけ「${firstRiddle}」を写す`,
+    ]);
   });
 
-  it('まだ問題の無い5枠（15×15 の5体）は、謎かけだけを出して開けない', () => {
+  it('12枠とも問題があり、「まだ写せない」枠は無い', () => {
     renderAtScroll();
 
-    expect(screen.getAllByRole('button', { name: /（まだ写せない）$/ })).toHaveLength(5);
+    expect(screen.queryAllByRole('button', { name: /（まだ写せない）$/ })).toEqual([]);
+  });
+
+  it('15×15 の問題の枠を選ぶと、15×15 の盤面を表示する', () => {
+    renderAtFirstPuzzle();
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+
+    fireEvent.click(screen.getByRole('button', { name: '十二 鵺（朱印：墨）' }));
+
+    expect(document.querySelectorAll('button[data-row]')).toHaveLength(225);
   });
 
   it('枠を選ぶと、その問題の盤面と謎かけを表示する', () => {
@@ -198,10 +225,9 @@ describe('HyakkiYoiPage の進行の保存', () => {
   });
 
   it('盤面の保存だけが壊れていたら、その問題を最初の盤面に戻す', () => {
-    localStorage.setItem(
-      'hyakki-yoi:v1',
-      JSON.stringify({ progress: { introSeen: true, puzzles: { oni: { board: ['#'], missCount: 0 } } } }),
-    );
+    seedSolvedBeforeOni();
+    const saved = readProgress();
+    writeProgress({ ...saved, introSeen: true, puzzles: { ...saved.puzzles, oni: { board: ['#'], missCount: 0 } } });
 
     render(<HyakkiYoiPage />);
     fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
@@ -540,15 +566,17 @@ describe('HyakkiYoiPage の進行', () => {
   });
 
   it('解く順番のとおりに全部を解くと、最後の問題の名前を表示し、「次の問題へ」は出さない', () => {
-    renderAtFirstPuzzle();
+    renderAtScroll();
+    fireEvent.click(getOpenFrames()[0] ?? document.body);
 
     SOLVE_ORDER.forEach((id, position) => {
       if (position > 0) fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
       fillSolution(PUZZLES.findIndex((puzzle) => puzzle.id === id));
     });
+    const lastName = PUZZLES.find((puzzle) => puzzle.id === SOLVE_ORDER.at(-1))?.name;
 
     expect([screen.getByRole('status').textContent, screen.queryByRole('button', { name: '次の問題へ' })]).toEqual([
-      '完成 ― 猫又朱印：墨',
+      `完成 ― ${lastName}朱印：墨`,
       null,
     ]);
   });
@@ -616,37 +644,5 @@ describe('HyakkiYoiPage の自動×（完成した行・列）', () => {
     fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
 
     expect([readProgress().autoCross, (getSetting() as HTMLInputElement).checked]).toEqual([false, false]);
-  });
-});
-
-describe('HyakkiYoiPage の開発用の試し盤（?dev=1&sample=15）', () => {
-  beforeEach(() => {
-    window.history.pushState({}, '', '/hyakki-yoi?dev=1&sample=15');
-  });
-
-  afterEach(() => {
-    window.history.pushState({}, '', '/hyakki-yoi');
-  });
-
-  it('15×15 の盤面を、導入も絵巻も通らずに開く', () => {
-    render(<HyakkiYoiPage />);
-
-    expect(document.querySelectorAll('button[data-row]')).toHaveLength(225);
-  });
-
-  it('試し盤では、進行を保存しない', () => {
-    render(<HyakkiYoiPage />);
-
-    pick(1, 1);
-
-    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true });
-  });
-
-  it('dev=1 が無ければ、試し盤は開かない', () => {
-    window.history.pushState({}, '', '/hyakki-yoi?sample=15');
-
-    render(<HyakkiYoiPage />);
-
-    expect(screen.getByRole('button', { name: '絵巻をひらく' })).toBeInTheDocument();
   });
 });
