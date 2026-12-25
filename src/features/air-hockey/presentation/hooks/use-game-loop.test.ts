@@ -552,6 +552,23 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.callbacks.setScores).not.toHaveBeenCalled();
       });
 
+      it('2v2 で3点差が付くと、負けているチームの2人だけが大きくなる', () => {
+        const m = startMatch({
+          config: { gameMode: '2v2-local' },
+          prepare: (g, refs) => {
+            const pair = entityFactory.createGameState(Math.random, Date.now(), CONSTANTS, FIELDS[0], true);
+            Object.assign(g, pair);
+            refs.scoreRef.current = { p: 3, c: 0 };
+          },
+        });
+        jest.mocked(renderer.drawMallet).mockClear();
+        m.frame(16);
+        const scaleOf = (mallet: unknown) =>
+          jest.mocked(renderer.drawMallet).mock.calls.find(c => c[1] === mallet)?.[5];
+        expect([m.game.player, m.game.ally].map(scaleOf)).toEqual([1, 1]);
+        expect([m.game.cpu, m.game.enemy].map(scaleOf)).toEqual([1.1, 1.1]);
+      });
+
       it('3点差で負けている側のマレットは 10% 大きくなる', () => {
         const m = shoot(3);
         m.frame(16);

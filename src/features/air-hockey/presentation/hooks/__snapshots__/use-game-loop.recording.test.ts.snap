@@ -1,5 +1,66 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`試合の動きの記録 2v2: 3点差で勝っていて、相手の2人のマレットだけが大きくなる 1`] = `
+{
+  "counts": {
+    "draw:clear": 900,
+    "draw:drawCombo": 667,
+    "draw:drawCountdown": 218,
+    "draw:drawEffectZones": 681,
+    "draw:drawFeverEffect": 667,
+    "draw:drawField": 900,
+    "draw:drawFlash": 667,
+    "draw:drawHUD": 667,
+    "draw:drawItem": 630,
+    "draw:drawMagnetEffect": 88,
+    "draw:drawMallet": 3600,
+    "draw:drawParticles": 681,
+    "draw:drawPuck": 681,
+    "draw:drawShockwave": 681,
+    "draw:drawToast": 667,
+    "sound:bgmStart": 1,
+    "sound:countdown": 3,
+    "sound:go": 1,
+    "sound:hit": 117,
+    "sound:item": 1,
+    "sound:wall": 119,
+    "vibrate": 8,
+  },
+  "digest": "92725e9f6199ffe6d1e60d74eec53a77c9b0b4d74e2aeafab7ccd6a35504400e",
+  "events": [
+    "1 sound:countdown []",
+    "63 sound:countdown []",
+    "125 sound:countdown []",
+    "188 sound:go []",
+    "219 sound:bgmStart []",
+    "857 sound:item []",
+  ],
+  "stats": {
+    "cpuHits": 2,
+    "cpuItemsCollected": 1,
+    "cpuSaves": 0,
+    "matchDuration": 0,
+    "maxDeficit": 0,
+    "maxPuckSpeed": 152.1597673258257,
+    "playerHits": 100,
+    "playerItemTypes": [],
+    "playerItemsCollected": 0,
+    "playerSaves": 0,
+  },
+  "timeline": [
+    "100: countdown 0-0 / パック (300, 600) / マレット (150, 1080) (150, 120) (450, 1080) (450, 120) / アイテム - / 粒 0 / 乱数 2",
+    "200: countdown 0-0 / パック (300, 600) / マレット (150, 1080) (150, 120) (450, 1080) (450, 120) / アイテム - / 粒 0 / 乱数 2",
+    "300: playing 3-0 / パック (342.387, 687.487) / マレット (354.451, 1040) (271.062, 152.811) (333.808, 839.31) (352.759, 172.344) / アイテム - / 粒 3 / 乱数 355",
+    "400: playing 3-0 / パック (402.031, 572.599) / マレット (329.5, 1040) (366.444, 180.854) (332.761, 884.876) (288.48, 149.589) / アイテム magnet / 粒 0 / 乱数 753",
+    "500: playing 3-0 / パック (574, 287.226) / マレット (474.714, 1040) (474.308, 283.437) (374.548, 900.826) (470.715, 84.61) / アイテム magnet / 粒 0 / 乱数 1086",
+    "600: playing 3-0 / パック (410.606, 468.47) / マレット (474.714, 1040) (262.169, 186.845) (296.833, 900.59) (335.373, 145.647) / アイテム magnet / 粒 0 / 乱数 1613",
+    "700: playing 3-0 / パック (49.43, 832.702) / マレット (47, 1040) (253.582, 215.97) (115.34, 800.617) (282.106, 136.961) / アイテム magnet / 粒 3 / 乱数 2062",
+    "800: playing 3-0 / パック (574, 1040) / マレット (408.223, 1040) (274.476, 183.643) (344.077, 916.269) (351.913, 151.093) / アイテム magnet,invisible / 粒 0 / 乱数 2538",
+    "900: playing 3-0 / パック (617, 1040) / マレット (553, 1040) (489.316, 162.884) (394.298, 898.85) (300.574, 164.791) / アイテム invisible / 粒 0 / 乱数 3172",
+  ],
+}
+`;
+
 exports[`試合の動きの記録 2v2: 味方はタッチと WASD、敵の2人はゲームパッドで動かす 1`] = `
 {
   "counts": {

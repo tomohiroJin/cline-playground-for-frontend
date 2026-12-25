@@ -26,8 +26,10 @@ export type GoalResult = {
 /** マレットの移動で食い込んだパックを、衝突の処理の前に弾き出す */
 export const pushOutOverlaps = ({ consts, refs }: GameLoopContext, game: GameState, now: number): void => {
   const puckRadius = consts.SIZES.PUCK;
-  for (const { mallet, side } of getAllMallets(game)) {
-    const radius = consts.SIZES.MALLET * getMalletScale(game.effects, side, refs.scoreRef.current, now, consts);
+  for (const { mallet, side, isPlayer } of getAllMallets(game)) {
+    const effect = game.effects[side];
+    if (!effect) continue;
+    const radius = consts.SIZES.MALLET * getMalletScale(effect, isPlayer, refs.scoreRef.current, now, consts);
     const maxDist = radius + puckRadius;
     const nearPucks = game.pucks.filter(p => !quickReject(mallet, p, maxDist));
     if (nearPucks.length > 0) {

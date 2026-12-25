@@ -268,6 +268,17 @@ describe('試合の動きの記録', () => {
     })).toMatchSnapshot();
   });
 
+  it('2v2: 3点差で勝っていて、相手の2人のマレットだけが大きくなる', () => {
+    expect(play({
+      seed: 577, frames: 900, gameMode: '2v2-local',
+      config: { winScore: 7, allyControlType: 'cpu', allyCharacterId: 'hiro', enemyCharacter1Id: 'misaki', enemyCharacter2Id: 'takuma' },
+      script: (frame, game, refs) => {
+        chasePuck(frame, game, refs);
+        if (frame === 230) Object.assign(refs.scoreRef.current, { p: 3, c: 0 });
+      },
+    })).toMatchSnapshot();
+  });
+
   it('2v2: 味方はタッチと WASD、敵の2人はゲームパッドで動かす', () => {
     let tick = 0;
     Object.defineProperty(navigator, 'getGamepads', {

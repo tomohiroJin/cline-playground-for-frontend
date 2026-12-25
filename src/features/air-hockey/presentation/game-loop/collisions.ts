@@ -2,7 +2,7 @@
  * パックとアイテムが、マレットと障害物に当たったときの処理
  */
 import { magnitude } from '../../../../shared/utils/math-utils';
-import { getCollisionMalletRadius } from '../../domain/comeback';
+import { getMalletScale } from '../../domain/comeback';
 import { computeImpact } from '../../domain/impact';
 import { getObstacleRadius } from '../../domain/obstacles';
 import { getAllMallets } from '../../domain/pair-match-logic';
@@ -56,7 +56,7 @@ const collideWithMallets = <T extends Puck | Item>(
   for (const { mallet, isPlayer, side } of getAllMallets(game)) {
     const effect = game.effects[side];
     if (!effect) continue;
-    const malletRadius = getCollisionMalletRadius(effect, isPlayer, refs.scoreRef.current, now, consts);
+    const malletRadius = consts.SIZES.MALLET * getMalletScale(effect, isPlayer, refs.scoreRef.current, now, consts);
     if (quickReject(obj, mallet, radius + malletRadius + QUICK_REJECT_MARGIN)) continue;
 
     const collision = physics.detectCollision(obj.x, obj.y, radius, mallet.x, mallet.y, malletRadius);
