@@ -129,17 +129,19 @@ function GameInner() {
   // SFX ヘルパー
   const sfx = useCallback((fn: () => void) => { if (audioSettings.sfxEnabled) fn(); }, [audioSettings.sfxEnabled]);
 
+  /** 設定を音に反映する。一覧へ戻った時などに止まった音も、ここで再開する */
+  const applyAudioSettings = useCallback((next: AudioSettings) => {
+    if (next.bgmEnabled || next.sfxEnabled) { audioEngine.init(); audioEngine.resume(); }
+    audioEngine.bgm.setBgmVolume(next.bgmEnabled ? next.bgmVolume : 0);
+  }, []);
   // オーディオ設定ハンドラ
   const handleAudioSettingsChange = useCallback((next: AudioSettings) => {
     setAudioSettings(next);
     saveAudioSettings(next);
-    if (next.bgmEnabled || next.sfxEnabled) { audioEngine.init(); audioEngine.resume(); }
-    audioEngine.bgm.setBgmVolume(next.bgmEnabled ? next.bgmVolume : 0);
-  }, []);
-  const enableAudio = useCallback(() => {
-    const next = { ...audioSettings, sfxEnabled: true, bgmEnabled: true };
-    handleAudioSettingsChange(next);
-  }, [audioSettings, handleAudioSettingsChange]);
+    applyAudioSettings(next);
+  }, [applyAudioSettings]);
+  /** ユーザー操作の中で、音を鳴らせる状態にする。OFF の設定は変えない */
+  const enableAudio = useCallback(() => applyAudioSettings(audioSettings), [audioSettings, applyAudioSettings]);
   const toggleAudio = useCallback(() => {
     const allOn = audioSettings.sfxEnabled && audioSettings.bgmEnabled;
     const next = { ...audioSettings, sfxEnabled: !allOn, bgmEnabled: !allOn };
