@@ -27,7 +27,7 @@ export interface AudioEngineInterface {
   sfx: Record<string, (...args: never[]) => void>;
   bgm: {
     startFloorBgm: (floor: number) => void;
-    stopBgm: () => void;
+    stopBgm: (fadeMs?: number) => void;
     setEventMood: (mood: string) => void;
     updateCrisis: (hpRatio: number, mnRatio: number) => void;
     setBgmVolume: (vol: number) => void;
@@ -52,25 +52,35 @@ const BGM_STOP_PHASES: readonly UIPhase[] = [
   'title', 'gameover', 'victory', 'titles', 'unlocks', 'settings', 'records',
 ];
 
-/** BGM 制御（フェーズ変更時） */
+/** 層の曲が流れるフェーズ */
+const BGM_PLAY_PHASES: readonly UIPhase[] = ['floor_intro', 'event', 'result', 'finale'];
+
+/** 自分で OFF にした時に、BGM が消えるまでの時間（ミリ秒） */
+const BGM_OFF_FADE_MS = 100;
+
+/** BGM 制御（フェーズと設定の変更時） */
 const useBgmControl = (params: AudioEffectsParams): void => {
   const { phase, floor, event, bgmEnabled, bgmVolume, audioEngine } = params;
+  // 曲を鳴らしている層。鳴っていなければ null
+  const playingFloorRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!bgmEnabled) {
-      audioEngine.bgm.stopBgm();
+      audioEngine.bgm.stopBgm(BGM_OFF_FADE_MS);
+      playingFloorRef.current = null;
       return;
     }
     audioEngine.bgm.setBgmVolume(bgmVolume);
     if (BGM_STOP_PHASES.includes(phase)) {
       audioEngine.bgm.stopBgm();
-    } else if (phase === 'floor_intro') {
-      audioEngine.bgm.startFloorBgm(floor);
-      audioEngine.bgm.setEventMood('exploration');
-    } else if (phase === 'event' && event) {
-      audioEngine.bgm.setEventMood(event.tp);
-    } else if (phase === 'result') {
-      audioEngine.bgm.setEventMood('exploration');
+      playingFloorRef.current = null;
+    } else if (BGM_PLAY_PHASES.includes(phase)) {
+      // 途中で ON にした時もここで始まる。鳴っている間は始め直さず、雰囲気だけを変える
+      if (playingFloorRef.current !== floor) {
+        audioEngine.bgm.startFloorBgm(floor);
+        playingFloorRef.current = floor;
+      }
+      audioEngine.bgm.setEventMood(phase === 'event' && event ? event.tp : 'exploration');
     }
   }, [phase, floor, bgmEnabled, bgmVolume, event, audioEngine]);
 };

@@ -5,7 +5,7 @@
  */
 import { renderHook } from '@testing-library/react';
 import { useAudioEffects } from './use-audio-effects';
-import type { ChoiceFeedback } from './use-audio-effects';
+import type { AudioEffectsParams, ChoiceFeedback } from './use-audio-effects';
 
 describe('useAudioEffects', () => {
   let mockAudioEngine: {
@@ -128,6 +128,65 @@ describe('useAudioEffects', () => {
 
       // Assert
       expect(mockAudioEngine.bgm.stopBgm).toHaveBeenCalled();
+      expect(mockAudioEngine.bgm.startFloorBgm).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('探索の途中での BGM の ON/OFF と音量', () => {
+    const inRun = { floor: 3, player: null, feedback: null, sfxEnabled: true, bgmEnabled: true, bgmVolume: 0.5 };
+    const setup = (initialProps: Partial<AudioEffectsParams>) => renderHook(
+      (props: Partial<AudioEffectsParams>) =>
+        useAudioEffects({ ...inRun, phase: 'floor_intro', event: null, audioEngine: mockAudioEngine, ...props }),
+      { initialProps },
+    );
+
+    it.each([
+      ['ボス戦', { phase: 'event' as const, event: { tp: 'boss' } }, 'boss'],
+      ['休息', { phase: 'event' as const, event: { tp: 'rest' } }, 'rest'],
+      ['結果の画面', { phase: 'result' as const, event: { tp: 'boss' } }, 'exploration'],
+      ['終章', { phase: 'finale' as const, event: { tp: 'boss' } }, 'exploration'],
+    ])('%sで ON にすると、その層の曲をその場面の雰囲気で始める', (_, scene, mood) => {
+      const { rerender } = setup({ ...scene, bgmEnabled: false });
+      expect(mockAudioEngine.bgm.startFloorBgm).not.toHaveBeenCalled();
+      rerender({ ...scene, bgmEnabled: true });
+      expect(mockAudioEngine.bgm.startFloorBgm).toHaveBeenCalledTimes(1);
+      expect(mockAudioEngine.bgm.startFloorBgm).toHaveBeenCalledWith(3);
+      expect(mockAudioEngine.bgm.setEventMood).toHaveBeenLastCalledWith(mood);
+    });
+
+    it('OFF にして ON に戻すと、もう一度始める', () => {
+      const scene = { phase: 'event' as const, event: { tp: 'trap' } };
+      const { rerender } = setup({});
+      rerender(scene);
+      rerender({ ...scene, bgmEnabled: false });
+      expect(mockAudioEngine.bgm.stopBgm).toHaveBeenCalledTimes(1);
+      // 自分で OFF にした時は、長く消えていかずにすぐ止める
+      expect(mockAudioEngine.bgm.stopBgm).toHaveBeenCalledWith(100);
+      rerender(scene);
+      expect(mockAudioEngine.bgm.startFloorBgm).toHaveBeenCalledTimes(2);
+    });
+
+    it('鳴っている間は、場面や音量や効果音の設定が変わっても始め直さない', () => {
+      const event = { tp: 'encounter' };
+      const { rerender } = setup({ bgmVolume: 0 });
+      rerender({ phase: 'event', event, bgmVolume: 0 });
+      rerender({ phase: 'event', event, bgmVolume: 0.8 });
+      rerender({ phase: 'event', event, bgmVolume: 0.8, sfxEnabled: false });
+      rerender({ phase: 'result', event, bgmVolume: 0.8 });
+      expect(mockAudioEngine.bgm.startFloorBgm).toHaveBeenCalledTimes(1);
+      expect(mockAudioEngine.bgm.setBgmVolume).toHaveBeenLastCalledWith(0.8);
+    });
+
+    it('次の層に入ると、その層の曲に変える', () => {
+      const { rerender } = setup({});
+      rerender({ phase: 'result' });
+      rerender({ phase: 'floor_intro', floor: 4 });
+      expect(mockAudioEngine.bgm.startFloorBgm.mock.calls).toEqual([[3], [4]]);
+    });
+
+    it.each(['title', 'settings', 'diff_select', 'gameover'] as const)('探索の外（%s）では ON にしても始めない', phase => {
+      const { rerender } = setup({ phase, bgmEnabled: false });
+      rerender({ phase, bgmEnabled: true });
       expect(mockAudioEngine.bgm.startFloorBgm).not.toHaveBeenCalled();
     });
   });

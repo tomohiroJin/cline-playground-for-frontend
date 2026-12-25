@@ -110,6 +110,24 @@ export const audioEngine = (() => {
 
   const resume = () => { safeSync(() => { if (ctx?.state === "suspended") ctx.resume(); }, "Audio.resume"); };
 
+  let sfxGain: GainNode | null = null;
+  let sfxEnabled = true;
+
+  /** 効果音の出口。OFF にした時に、鳴っている音も予約済みの音もまとめて消すために1つに集める */
+  const sfxOut = (c: AudioContext): GainNode => {
+    if (!sfxGain) {
+      sfxGain = c.createGain();
+      sfxGain.gain.value = sfxEnabled ? 1 : 0;
+      sfxGain.connect(c.destination);
+    }
+    return sfxGain;
+  };
+
+  const setSfxEnabled = (enabled: boolean): void => {
+    sfxEnabled = enabled;
+    if (sfxGain) sfxGain.gain.value = enabled ? 1 : 0;
+  };
+
   /** 共通パターン: AudioContext 上にノードを作成して再生 */
   const play = (setup: (c: AudioContext) => void, tag?: string) => { safeSync(() => { const c = getCtx(); if (c) setup(c); }, `Audio.${tag}`); };
 
@@ -122,7 +140,7 @@ export const audioEngine = (() => {
     g.gain.setValueAtTime(vol, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
     const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 600;
-    src.connect(f); f.connect(g); g.connect(c.destination);
+    src.connect(f); f.connect(g); g.connect(sfxOut(c));
     src.start(); src.stop(c.currentTime + dur);
   }, "noise");
 
@@ -131,7 +149,7 @@ export const audioEngine = (() => {
     o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(vol, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
-    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+    o.connect(g); g.connect(sfxOut(c)); o.start(); o.stop(c.currentTime + dur);
   }, "tone");
 
   const sweep = (sf: number, ef: number, dur: number, type: OscillatorType = "sine", vol: number = 0.04): void => play(c => {
@@ -141,7 +159,7 @@ export const audioEngine = (() => {
     o.frequency.exponentialRampToValueAtTime(Math.max(ef, 0.01), c.currentTime + dur);
     g.gain.setValueAtTime(vol, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
-    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+    o.connect(g); g.connect(sfxOut(c)); o.start(); o.stop(c.currentTime + dur);
   }, "sweep");
 
   /** 固定間隔でトーンのシーケンスを再生 */
@@ -167,7 +185,10 @@ export const audioEngine = (() => {
     stopBgm: (fadeMs: number = 1000) => { safeSync(() => {
       if (!bgmState || !ctx) return;
       const t = ctx.currentTime;
-      bgmMasterOut!.gain.setValueAtTime(bgmMasterOut!.gain.value, t);
+      const volume = bgmMasterOut!.gain.value;
+      // 始まってすぐ止めた時に、始まりの音量の予約が残っていると、止めた後に大きくなる
+      bgmMasterOut!.gain.cancelScheduledValues(t);
+      bgmMasterOut!.gain.setValueAtTime(volume, t);
       bgmMasterOut!.gain.linearRampToValueAtTime(0, t + fadeMs / 1000);
       const s = bgmState;
       setTimeout(() => {
@@ -178,6 +199,8 @@ export const audioEngine = (() => {
         } catch { /* 停止済みノードの停止エラーは無視 */ }
       }, fadeMs + 100);
       bgmState = null;
+      // 止めた曲の音量を、後から変えないようにする（すぐに ON に戻すと二重に鳴る）
+      bgmMasterOut = null;
     }, "stopBgm"); },
     startFloorBgm: (floor: number) => { safeSync(() => {
       const c = getCtx(); if (!c) return;
@@ -255,7 +278,7 @@ export const audioEngine = (() => {
   };
 
   return Object.freeze({
-    init: getCtx, resume, bgm,
+    init: getCtx, resume, setSfxEnabled, bgm,
     sfx: Object.freeze({
       tick:     () => tone(600 + Math.random() * 300, 0.025, "sine", 0.012),
       hit:      () => { noise(0.2, 0.12); tone(80, 0.15, "sawtooth", 0.08); },
@@ -273,7 +296,7 @@ export const audioEngine = (() => {
       unlock:   () => { seq([523,659,784,1047], 80, 0.1, "sine", 0.08); setTimeout(()=>noise(0.2, 0.02), 320); },
       titleGlow:() => sweep(200, 400, 1.0, "sine", 0.03),
       endingFanfare: () => { seq([523,659,784,880,1047,1319], 100, 0.15, "sine", 0.1); setTimeout(() => tone(200, 2.0, "sine", 0.05), 600); },
-      curseApply: () => { sweep(100, 50, 0.8, "sawtooth", 0.06); setTimeout(() => play(c=>{const o1=c.createOscillator(),o2=c.createOscillator(),g=c.createGain();o1.frequency.value=400;o2.frequency.value=401;g.gain.value=0.04;o1.connect(g);o2.connect(g);g.connect(c.destination);o1.start();o2.start();o1.stop(c.currentTime+1);o2.stop(c.currentTime+1);}), 800); },
+      curseApply: () => { sweep(100, 50, 0.8, "sawtooth", 0.06); setTimeout(() => play(c=>{const o1=c.createOscillator(),o2=c.createOscillator(),g=c.createGain();o1.frequency.value=400;o2.frequency.value=401;g.gain.value=0.04;o1.connect(g);o2.connect(g);g.connect(sfxOut(c));o1.start();o2.start();o1.stop(c.currentTime+1);o2.stop(c.currentTime+1);}), 800); },
       secondLife: () => { seq([262,330,392,523], 60, 0.2, "sine", 0.1); sweep(100, 800, 0.5, "sine", 0.05); },
       ambient:  (fl: number) => play(c => {
         const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
@@ -282,7 +305,7 @@ export const audioEngine = (() => {
         g.gain.setValueAtTime(0, c.currentTime);
         g.gain.linearRampToValueAtTime(0.025, c.currentTime + 1);
         g.gain.linearRampToValueAtTime(0, c.currentTime + 4);
-        o.connect(f); f.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 4);
+        o.connect(f); f.connect(g); g.connect(sfxOut(c)); o.start(); o.stop(c.currentTime + 4);
       }, "ambient"),
     }),
   });

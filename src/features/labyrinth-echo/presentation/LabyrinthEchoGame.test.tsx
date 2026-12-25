@@ -6,6 +6,7 @@ jest.mock('../infrastructure/audio/audio-engine', () => ({
   audioEngine: {
     init: jest.fn(),
     resume: jest.fn(),
+    setSfxEnabled: jest.fn(),
     sfx: new Proxy({}, { get: () => () => undefined }),
     bgm: {
       startFloorBgm: jest.fn(), stopBgm: jest.fn(), setEventMood: jest.fn(),

@@ -1,4 +1,4 @@
-import { DEFAULT_AUDIO_SETTINGS, loadAudioSettings, saveAudioSettings } from './audio-engine';
+import { audioEngine, DEFAULT_AUDIO_SETTINGS, loadAudioSettings, saveAudioSettings } from './audio-engine';
 import type { AudioSettings } from './audio-engine';
 import { AUDIO_SETTINGS_KEY } from '../storage/local-storage-adapter';
 
@@ -48,5 +48,76 @@ describe('音声設定の保存と読み込み', () => {
     jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
     expect(loadAudioSettings()).toEqual(DEFAULT_AUDIO_SETTINGS);
     expect(() => saveAudioSettings(DEFAULT_AUDIO_SETTINGS)).not.toThrow();
+  });
+});
+
+describe('OFF にした時の音の出口', () => {
+  /** 出力に直接つながった音量ノード（音の出口）を記録する */
+  const outputs: { gain: { value: number } }[] = [];
+  const destination = {};
+  /** value は、予約された変化がすべて終わった後の値 */
+  const param = () => {
+    let base = 1;
+    let events: { value: number; time: number }[] = [];
+    const add = (value: number, time: number) => {
+      events = [...events, { value, time }].sort((a, b) => a.time - b.time);
+    };
+    return {
+      get value() { return events.at(-1)?.value ?? base; },
+      set value(next: number) { base = next; },
+      setValueAtTime: add, linearRampToValueAtTime: add, exponentialRampToValueAtTime: add,
+      cancelScheduledValues: (from: number) => { events = events.filter(event => event.time < from); },
+    };
+  };
+  const node = () => {
+    const self = {
+      gain: param(), frequency: param(), detune: param(), start: jest.fn(), stop: jest.fn(), disconnect: jest.fn(),
+      connect: (to: unknown) => { if (to === destination) outputs.push(self); },
+    };
+    return self;
+  };
+
+  beforeAll(() => {
+    class FakeAudioContext {
+      state = 'running';
+      currentTime = 0;
+      destination = destination;
+      createOscillator = node;
+      createGain = node;
+      createBiquadFilter = node;
+    }
+    Object.defineProperty(window, 'AudioContext', { value: FakeAudioContext, configurable: true });
+  });
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.runOnlyPendingTimers(); jest.useRealTimers(); });
+  afterAll(() => { Reflect.deleteProperty(window, 'AudioContext'); });
+
+  it('すぐに ON に戻しても、止めた BGM の音量は戻らない', () => {
+    outputs.length = 0;
+    audioEngine.bgm.setBgmVolume(0.5);
+    audioEngine.bgm.startFloorBgm(1);
+    audioEngine.bgm.stopBgm();
+    audioEngine.bgm.setBgmVolume(0.5);
+    audioEngine.bgm.startFloorBgm(1);
+    expect(outputs.map(output => output.gain.value)).toEqual([0, 0.5]);
+    audioEngine.bgm.stopBgm();
+  });
+
+  it('始まってすぐに短く止めても、始まりの音量の予約が残らない', () => {
+    outputs.length = 0;
+    audioEngine.bgm.startFloorBgm(1);
+    audioEngine.bgm.stopBgm(100);
+    expect(outputs.map(output => output.gain.value)).toEqual([0]);
+  });
+
+  it('効果音を OFF にすると、鳴っている音も、後から鳴る予約の音も聞こえない', () => {
+    outputs.length = 0;
+    audioEngine.sfx.ambient(1);
+    audioEngine.sfx.levelUp();
+    audioEngine.setSfxEnabled(false);
+    jest.advanceTimersByTime(1000);
+    expect(outputs.map(output => output.gain.value)).toEqual([0]);
+    audioEngine.setSfxEnabled(true);
+    expect(outputs.map(output => output.gain.value)).toEqual([1]);
   });
 });

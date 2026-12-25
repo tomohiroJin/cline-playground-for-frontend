@@ -132,6 +132,7 @@ function GameInner() {
   /** 設定を音に反映する。一覧へ戻った時などに止まった音も、ここで再開する */
   const applyAudioSettings = useCallback((next: AudioSettings) => {
     if (next.bgmEnabled || next.sfxEnabled) { audioEngine.init(); audioEngine.resume(); }
+    audioEngine.setSfxEnabled(next.sfxEnabled);
     audioEngine.bgm.setBgmVolume(next.bgmEnabled ? next.bgmVolume : 0);
   }, []);
   // オーディオ設定ハンドラ
