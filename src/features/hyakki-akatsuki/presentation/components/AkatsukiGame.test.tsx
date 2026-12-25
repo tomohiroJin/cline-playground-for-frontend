@@ -290,10 +290,10 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
       expect(score()).toHaveTextContent('50');
     });
 
-    it('危険マスに入ると、見つかったことを表示する', () => {
+    it('襟の守りを使ったあとで危険マスに入ると、見つかったことを表示する', () => {
       renderGame();
 
-      playSequence('・・');
+      playSequence('・・・');
 
       expect(status()).toHaveTextContent('見つかった。');
       expect(document.querySelector('[data-status="caught"]')).toBeInTheDocument();
@@ -301,7 +301,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
 
     it('終わったあとは、操作を受け付けない', () => {
       renderGame();
-      playSequence('・・');
+      playSequence('・・・');
 
       pressKey('ArrowDown');
 
@@ -313,7 +313,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
   describe('やり直し', () => {
     it('「もう一度」で、得点も見覚えも手数も最初に戻る', () => {
       renderGame();
-      playSequence('↓→・↑←');
+      playSequence('↓→・↑←→');
       expect(status()).toHaveTextContent('見つかった。');
 
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
@@ -353,13 +353,13 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
 
     it('やり直すと、別の回として記録する', () => {
       renderGame();
-      playSequence('・・');
+      playSequence('・・・');
 
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
       playSequence('↓');
 
       expect(storedLogs().map((log) => [log.status, log.turns.length])).toEqual([
-        ['caught', 2],
+        ['caught', 3],
         ['playing', 1],
       ]);
     });
@@ -387,6 +387,134 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
       expect(panel).toHaveTextContent('1回・4手番');
       expect(panel).toHaveTextContent('分かれていた手番 1（25%）');
       expect(panel).toHaveTextContent('いまの手番: 安全な手 3、見覚えできる手 1');
+    });
+  });
+
+  describe('御札', () => {
+    const collar = (): HTMLElement => screen.getByTestId('collar');
+    const songButton = (): HTMLElement => screen.getByRole('button', { name: /酔ったふりの歌/ });
+    const songCount = (): HTMLElement => screen.getByTestId('song');
+
+    it('最初は、襟の守りが1枚、酔ったふりの歌は0回分で、歌のボタンは押せない', () => {
+      renderGame();
+
+      expect(collar()).toHaveTextContent('1');
+      expect(songCount()).toHaveTextContent('0');
+      expect(songButton()).toBeDisabled();
+    });
+
+    describe('襟の守り', () => {
+      it('危険マスに入ると、守りが身代わりになって続き、そのことを知らせる', () => {
+        renderGame();
+
+        playSequence('・・');
+
+        expect(status()).toHaveTextContent('残り 10 手');
+        expect(collar()).toHaveTextContent('0');
+        expect(screen.getByTestId('guarded')).toHaveTextContent('襟の守りが身代わりになった。');
+      });
+
+      it('知らせは、次の手で消える', () => {
+        renderGame();
+        playSequence('・・');
+
+        pressKey('ArrowDown');
+
+        expect(screen.queryByTestId('guarded')).not.toBeInTheDocument();
+      });
+
+      it('経文は画面に出さない（名前だけ）', () => {
+        renderGame();
+        playSequence('・・');
+
+        expect(document.body).not.toHaveTextContent(/陀羅尼|尊勝/);
+      });
+    });
+
+    describe('酔ったふりの歌', () => {
+      // 傘・目・狐を続けて見覚えると、歌を1回分もらう（6手目のあと、プレイヤーは右端の (6,3)）
+      const earnSong = (): void => playSequence('↓→・↑→→');
+
+      it('新しい種を3体見覚えると、1回分もらい、ボタンが押せるようになる', () => {
+        renderGame();
+
+        earnSong();
+
+        expect(songCount()).toHaveTextContent('1');
+        expect(songButton()).toBeEnabled();
+        expect(songButton()).toHaveAttribute('aria-pressed', 'false');
+      });
+
+      it('ボタンを押すと構えになり、冒頭の「カタシハヤ」だけを出す', () => {
+        renderGame();
+        earnSong();
+
+        fireEvent.click(songButton());
+
+        expect(songButton()).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByTestId('song-chant')).toHaveTextContent('カタシハヤ');
+        expect(songCount()).toHaveTextContent('1');
+      });
+
+      it('もう一度押すと、構えをやめる', () => {
+        renderGame();
+        earnSong();
+
+        fireEvent.click(songButton());
+        fireEvent.click(songButton());
+
+        expect(songButton()).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.queryByTestId('song-chant')).not.toBeInTheDocument();
+      });
+
+      it('構えてから打った手は、危険マスに入っても見つからず、守りも減らない。歌は1回分減る', () => {
+        renderGame();
+        earnSong();
+        // 7手目に安全なのは下だけ。上の (6,2) は危険マス
+        expect(nextDangerKeys()).toContain('6,2');
+
+        fireEvent.click(songButton());
+        pressKey('ArrowUp');
+
+        expect(playerPosition()).toBe('6,2');
+        expect(status()).toHaveTextContent('残り 5 手');
+        expect(collar()).toHaveTextContent('1');
+        expect(songCount()).toHaveTextContent('0');
+        expect(songButton()).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.queryByTestId('guarded')).not.toBeInTheDocument();
+      });
+
+      it('構えずに同じ手を打つと、守りが身代わりになる', () => {
+        renderGame();
+        earnSong();
+
+        pressKey('ArrowUp');
+
+        expect(collar()).toHaveTextContent('0');
+        expect(songCount()).toHaveTextContent('1');
+      });
+
+      it('入れないマスへ打った手では、構えたままで、歌は減らない', () => {
+        renderGame();
+        earnSong();
+
+        fireEvent.click(songButton());
+        pressKey('ArrowRight');
+
+        expect(playerPosition()).toBe('6,3');
+        expect(songButton()).toHaveAttribute('aria-pressed', 'true');
+        expect(songCount()).toHaveTextContent('1');
+      });
+
+      it('歌いながら打った手は、ログに印が残る', () => {
+        renderGame();
+        earnSong();
+
+        fireEvent.click(songButton());
+        pressKey('ArrowUp');
+
+        expect(storedLogs()[0].turns[6]).toMatchObject({ step: 7, action: 'up', song: true });
+      });
     });
   });
 
@@ -421,7 +549,8 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
     it('見つかったあとにも表示する', () => {
       renderGame();
 
-      playSequence('↓→・↑←');
+      // 5手目は襟の守りが身代わりになり、6手目に目の視線の先へ入って見つかる
+      playSequence('↓→・↑←→');
 
       expect(bestScore()).toHaveTextContent('今夜の最善点 410 点');
       expect(bestScore()).toHaveTextContent('あなたは 100 点（24%）');
@@ -429,7 +558,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
 
     it('「もう一度」で消える', () => {
       renderGame();
-      playSequence('・・');
+      playSequence('・・・');
 
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
 

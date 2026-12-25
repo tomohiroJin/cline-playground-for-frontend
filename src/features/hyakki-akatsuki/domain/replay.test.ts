@@ -18,13 +18,13 @@ describe('replay（シードと入力列から、最終状態が決まる）', (
 
   describe('再生テスト（シードと入力列から、最終状態のハッシュが決まる）', () => {
     it('固定の盤面で、最善の入力列を打つ', () => {
-      expect(hashState(playSequence(FIXED_BOAR_HOUR, '↓→・↑→→↓↑↑←←↓'))).toBe('f503a4f2');
+      expect(hashState(playSequence(FIXED_BOAR_HOUR, '↓→・↑→→↓↑↑←←↓'))).toBe('a0cbb741');
     });
 
     it.each([
-      [20261225, '↓↓→↑・・→→↑↑・↑', 410, '3f63095f'],
-      [1, '↓↓↑→↑↓↓↑←←・↑', 260, '410fb3c5'],
-      [7, '↑↑↓↑←←←・↓・・↑', 400, 'd114d06a'],
+      [20261225, '↓↓→↑・・→→↑↑・↑', 410, 'f0165f84'],
+      [1, '↓↓↑→↑↓↓↑←←・↑', 260, 'e8782281'],
+      [7, '↑↑↓↑←←←・↓・・↑', 400, '3ee421b9'],
     ])('シード %i の盤面で「%s」と打つと %i 点で、ハッシュが期待値と一致する', (seed, sequence, score, hash) => {
       const adopted = adoptBoarHour(seed);
       const final = playSequence(adopted?.board ?? FIXED_BOAR_HOUR, sequence);
@@ -33,11 +33,19 @@ describe('replay（シードと入力列から、最終状態が決まる）', (
       expect(hashState(final)).toBe(hash);
     });
 
-    it('入力列は、その盤面の最善の手順で、得点は最善点と同じである', () => {
+    it('御札を使う入力列（♪ は歌いながらの手）でも、ハッシュが期待値と一致する', () => {
       const adopted = adoptBoarHour(20261225);
+      const sequence = toSequence(adopted?.bestRoute ?? []);
+      const final = playSequence(adopted?.board ?? FIXED_BOAR_HOUR, sequence);
 
-      expect(adopted).toMatchObject({ shape: 'tee', bestScore: 410 });
-      expect(toSequence(adopted?.bestRoute ?? [])).toBe('↓↓→↑・・→→↑↑・↑');
+      // 5手目は危険マスへ入って襟の守りを使い、8手目は歌いながら鬼の隣へ入る
+      expect([adopted?.shape, adopted?.bestScore, sequence, final.score, hashState(final)]).toEqual([
+        'tee',
+        530,
+        '↓↓→↑↑・・♪→↑←↓↑',
+        530,
+        '76389de6',
+      ]);
     });
   });
 });

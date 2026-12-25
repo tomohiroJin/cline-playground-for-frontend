@@ -19,6 +19,10 @@ export type TurnLog = {
   readonly memorizeMoves: number;
   /** この手で見覚えた妖怪 */
   readonly sighted: ReadonlyArray<YokaiId>;
+  /** 酔ったふりの歌を歌いながら打った手なら true（そうでなければ項目ごと無い） */
+  readonly song?: true;
+  /** 襟の守りが身代わりになった手なら true（そうでなければ項目ごと無い） */
+  readonly guarded?: true;
 };
 
 export type PlayLog = {
@@ -52,6 +56,8 @@ export const recordTurn = (board: HourBoard, before: GameState, action: PlayerAc
   action: action.kind === 'move' ? action.direction : 'wait',
   ...countChoices(board, before),
   sighted: after.alerted,
+  ...(action.song === true ? { song: true as const } : {}),
+  ...(after.guarded ? { guarded: true as const } : {}),
 });
 
 export const upsertPlayLog = (logs: ReadonlyArray<PlayLog>, play: PlayLog): ReadonlyArray<PlayLog> =>
