@@ -3,6 +3,7 @@
  */
 import React from 'react';
 import styled from 'styled-components';
+import { fitWideText } from './text-width';
 import { COLORS, CONTROL_SIZE_PX } from './theme';
 
 type HistoryButtonsProps = {
@@ -18,6 +19,7 @@ const Group = styled.div`
 `;
 
 const HistoryButton = styled.button`
+  min-width: ${fitWideText(4, 12)};
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 12px;
   border: 2px solid ${COLORS.kinari};

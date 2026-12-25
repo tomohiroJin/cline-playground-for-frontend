@@ -11,6 +11,7 @@ import type { Contradictions } from '../domain/contradictions';
 import { moveCursor } from '../domain/cursor';
 import type { Cursor, Direction } from '../domain/cursor';
 import { findDoneRuns, getColumn, isLineComplete } from '../domain/line-progress';
+import { CLUE_GAP_EM, fitWideText, getRowClueWidthEm } from './text-width';
 import {
   BLOCK_SIZE,
   CELL_SIZE_PX,
@@ -109,7 +110,7 @@ const SelectedRowName = styled.span`
 `;
 
 const ZoomButton = styled.button`
-  min-width: ${CONTROL_SIZE_PX}px;
+  min-width: ${fitWideText(2, 12)};
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 12px;
   border: 2px solid ${COLORS.kinari};
@@ -168,9 +169,13 @@ const ColumnClue = styled.th`
   }
 `;
 
+// 行の数字。枠の幅は、いちばん長い行の字の数から先に決めておく（書体が届いても、盤面が横に動かないように）
 const RowNumbers = styled.span`
+  display: inline-block;
+  min-width: var(--row-clue-width);
+
   * + * {
-    margin-left: 0.4em;
+    margin-left: ${CLUE_GAP_EM}em;
   }
 
   ${COMPACT} {
@@ -200,6 +205,7 @@ const RowClue = styled.th`
   text-align: right;
   white-space: nowrap;
   font-weight: normal;
+  line-height: 1;
 
   &[data-selected='true'] {
     color: ${COLORS.shu};
@@ -423,7 +429,11 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
         </WideBar>
       )}
       <Scroller>
-        <Table ref={tableRef} onPointerMove={moveStroke}>
+        <Table
+          ref={tableRef}
+          style={{ '--row-clue-width': `${getRowClueWidthEm(clues.rows)}em` } as React.CSSProperties}
+          onPointerMove={moveStroke}
+        >
           <thead>
             <tr>
               <td />
