@@ -97,6 +97,20 @@ export const clickEnemyOnBoard = async (page: Page, enemyName: string): Promise<
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 };
 
+/**
+ * 盤面の敵を押して、能力表示を開く
+ *
+ * 敵は1 tick（100ms）ごとに進み、押したマスにいる敵だけが選ばれる。位置を読んでから押すまでの間に
+ * 敵が隣のマスへ移ると何も開かないので、開くまで押し直す（開いた後に押すと閉じるので、先に確かめる）。
+ */
+export const openEnemyPanel = async (page: Page, enemyName: string): Promise<void> => {
+  const panel = page.getByTestId('enemy-inspect-panel');
+  await expect(async () => {
+    if (!(await panel.isVisible())) await clickEnemyOnBoard(page, enemyName);
+    await expect(panel).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+};
+
 export interface Box {
   top: number;
   left: number;

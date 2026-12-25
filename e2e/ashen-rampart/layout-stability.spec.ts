@@ -12,7 +12,7 @@
  * 寸法は 1280×720 と 360×740（反復7 画面の寸法・設計書 §3.4 の測り方。1280×800 は外した）。
  */
 import { test, expect, type Page } from '@playwright/test';
-import { ashenRampartPath, clickEnemyOnBoard, WIDEST_HAND_SEED } from './layout-helpers';
+import { ashenRampartPath, openEnemyPanel, WIDEST_HAND_SEED } from './layout-helpers';
 
 /** localStorage のキー（expedition-flow.spec.ts と同じ） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/ashen-rampart';
@@ -138,8 +138,7 @@ for (const viewport of VIEWPORTS) {
     await expect(page.getByTestId('board-wrapper').getByRole('img', { name: /雑兵/ }).first()).toBeVisible({
       timeout: ENEMY_APPEAR_TIMEOUT_MS,
     });
-    await clickEnemyOnBoard(page, '雑兵');
-    await expect(page.getByTestId('enemy-inspect-panel')).toBeVisible();
+    await openEnemyPanel(page, '雑兵');
     samples.push(await measure(page, '敵の能力表示'));
 
     // 時間経過で起きる一時表示（予告の切り替え・手札の満杯と溢れ・漏れ）を観測する
