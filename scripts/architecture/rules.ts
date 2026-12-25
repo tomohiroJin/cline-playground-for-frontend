@@ -1,5 +1,5 @@
 /**
- * 依存の規則・保存を直接触る場所・入口から届かないファイルの検査
+ * 依存の規則・保存を直接触る場所・domain の乱数と時刻・入口から届かないファイルの検査
  */
 import { CARD_IMAGE_EXTENSIONS } from '../card-image';
 import {
@@ -7,6 +7,7 @@ import {
   SOURCE_FILE_PATTERN,
   type ImportEdge,
   type ImportGraph,
+  type ImpureUse,
   type StorageAccess,
 } from './import-graph';
 
@@ -20,6 +21,7 @@ export type RuleId =
   | 'feature-to-root'
   | 'manifest-imports'
   | 'storage-boundary'
+  | 'domain-purity'
   | 'unreachable';
 
 export interface Violation {
@@ -76,7 +78,9 @@ const pointsToSiblingArea = (
   areas: readonly string[]
 ): boolean => !isExternal && from.feature === to.feature && areas.includes(to.area);
 
-const EDGE_RULES: Readonly<Record<Exclude<RuleId, 'storage-boundary' | 'unreachable'>, EdgeRule>> = {
+type EdgeRuleId = Exclude<RuleId, 'storage-boundary' | 'domain-purity' | 'unreachable'>;
+
+const EDGE_RULES: Readonly<Record<EdgeRuleId, EdgeRule>> = {
   'cross-feature': ({ isExternal }, from, to) =>
     !isExternal &&
     from.feature !== undefined &&
@@ -134,6 +138,7 @@ const EDGE_RULE_ENTRIES = Object.entries(EDGE_RULES) as [RuleId, EdgeRule][];
 export const RULE_IDS: readonly RuleId[] = [
   ...EDGE_RULE_ENTRIES.map(([rule]) => rule),
   'storage-boundary',
+  'domain-purity',
   'unreachable',
 ];
 
@@ -150,6 +155,15 @@ const findStorageViolations = (accesses: readonly StorageAccess[]): Violation[] 
   accesses
     .filter(({ from }) => !isTestFile(from) && !STORAGE_OWNER_PATTERN.test(from))
     .map(({ from, to }) => ({ rule: 'storage-boundary', from, to }));
+
+/** 乱数・時刻は引数で受け取り、コンソールへの出力は外側の層に任せる */
+const findPurityViolations = (uses: readonly ImpureUse[]): Violation[] =>
+  uses
+    .filter(({ from }) => {
+      const { feature, area } = locate(from);
+      return feature !== undefined && area === 'domain' && !isTestFile(from);
+    })
+    .map(({ from, to }) => ({ rule: 'domain-purity', from, to }));
 
 /** edges は本体ファイルからの import だけを渡す（テスト経由では届いたことにしない） */
 const findUnreachable = (
@@ -181,6 +195,7 @@ export const findViolations = (graph: ImportGraph): readonly Violation[] => {
   const violations = [
     ...findEdgeViolations(bodyEdges),
     ...findStorageViolations(graph.storageAccesses),
+    ...findPurityViolations(graph.impureUses),
     ...findUnreachable(graph.files, bodyEdges),
   ];
   const byKey = new Map(violations.map((violation) => [violationKey(violation), violation]));

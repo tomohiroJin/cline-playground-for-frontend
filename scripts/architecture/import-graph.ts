@@ -1,9 +1,11 @@
 /**
- * src/ の import を構文解析で集め、実在するファイルへ解決する。保存を直接触る場所も集める
+ * src/ の import を構文解析で集め、実在するファイルへ解決する。
+ * 保存を直接触る場所と、乱数・時刻・コンソールを直接使う場所も集める
  */
 import * as fs from 'fs';
 import * as path from 'path';
 import * as ts from 'typescript';
+import { readImpureUses } from './impure-uses';
 
 /** パスは src からの相対で、区切りは '/'。外部パッケージの to は書かれた名前のまま */
 export interface ImportEdge {
@@ -21,10 +23,18 @@ export interface StorageAccess {
   readonly to: string;
 }
 
+/** 乱数・時刻・コンソールを直接使っている場所 */
+export interface ImpureUse {
+  readonly from: string;
+  /** 使っているものの名前（Math.random など） */
+  readonly to: string;
+}
+
 export interface ImportGraph {
   readonly files: readonly string[];
   readonly edges: readonly ImportEdge[];
   readonly storageAccesses: readonly StorageAccess[];
+  readonly impureUses: readonly ImpureUse[];
 }
 
 interface ImportReference {
@@ -259,6 +269,7 @@ export const collectImportGraph = (srcDir: string): ImportGraph => {
   const fileSet = new Set(files);
   const edges: ImportEdge[] = [];
   const storageAccesses: StorageAccess[] = [];
+  const impureUses: ImpureUse[] = [];
   const problems = files
     .filter((file) => UNSUPPORTED_SOURCE_PATTERN.test(file))
     .map((file) => `${file}（.ts / .tsx 以外のコードは検査できません）`);
@@ -266,6 +277,9 @@ export const collectImportGraph = (srcDir: string): ImportGraph => {
   for (const from of files.filter((file) => SOURCE_FILE_PATTERN.test(file))) {
     const sourceFile = parseFile(srcDir, from);
     storageAccesses.push(...readStorageNames(sourceFile).map((to) => ({ from, to })));
+    const resolve = (specifier: string): string | undefined =>
+      isRelative(specifier) ? resolveRelative(fileSet, from, specifier) : undefined;
+    impureUses.push(...readImpureUses(sourceFile, resolve).map((to) => ({ from, to })));
     for (const reference of readReferences(sourceFile)) {
       const result = toEdge(fileSet, from, reference);
       if (typeof result === 'string') {
@@ -279,5 +293,5 @@ export const collectImportGraph = (srcDir: string): ImportGraph => {
   if (problems.length > 0) {
     throw new Error(`src の import を検査できません:\n${problems.join('\n')}`);
   }
-  return { files, edges, storageAccesses };
+  return { files, edges, storageAccesses, impureUses };
 };

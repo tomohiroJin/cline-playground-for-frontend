@@ -158,6 +158,7 @@ src/
 - `domain`・`application` は層の外を参照しない。feature がルートで参照してよいのは `shared/`・`types/` だけ
 - `manifest.ts` が静的に import してよいのは型とカード画像だけ
 - `localStorage`・`sessionStorage` を直接触ってよいのは、各ゲームの `infrastructure/` と `shared/storage/` だけ
+- `domain` は乱数・時刻・コンソールを直接使わない（`Math.random`・`Date.now()`・引数なしの `new Date()`・`performance.now()`・`console`、乱数を中で引く `shared/utils/math-utils` の関数）。乱数と時刻は引数で受け取る
 - 本体のファイルは `src/index.tsx` から import をたどって届く
 
 今ある違反は例外表 `scripts/architecture/exceptions.json`（1行1件）に載せています。表に無い違反があっても、解消済みの行が残っていても失敗するので、例外は減らしていくのが原則です。
