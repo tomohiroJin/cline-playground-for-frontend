@@ -8,7 +8,7 @@ import { HOUR_IDS, HOUR_RULES } from './rules';
 import type { HourId } from './rules';
 import { NO_CHARMS, STARTING_CHARMS, createInitialState } from './turn';
 import type { Charms, PlayerAction } from './turn';
-import { FIXED_BOAR_HOUR, addTallies, countSplitTurns, playActions } from '../test-helpers';
+import { FIXED_BOAR_HOUR, MAX_EXPLORED_STATES, addTallies, countSplitTurns, playActions } from '../test-helpers';
 import type { SplitTally } from '../test-helpers';
 
 const SEEDS = Array.from({ length: 100 }, (_, index) => index + 1);
@@ -345,7 +345,7 @@ describe('evaluate（盤面の採用条件）', () => {
     //    計測なしなら 3 + 1.0 × 42000 ÷ 1000 ≒ 45 ミリ秒（2.2 分の 1）に当たる
     // この上限が言えるのは「このコンテナと同じくらいの速さの機械で、判定を1つだけ動かしたとき」。
     // ほかのテストと並列に動く CI（以前、単独の8倍遅かった）での実時間までは約束しない。
-    const MAX_EXPLORED_STATES = 42000;
+    // 上限の値は test-helpers.ts の MAX_EXPLORED_STATES（日替わりの大行列の盤面のテストでも使う）
 
     const exploredMaxOf = (hour: HourId): number =>
       Math.max(...ADOPTED_BY_HOUR[hour].map(({ report }) => report.best?.explored ?? Infinity));

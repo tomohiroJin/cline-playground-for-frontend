@@ -136,3 +136,9 @@ export const countSplitTurns = (
 
 export const addTallies = (tallies: ReadonlyArray<SplitTally>): SplitTally =>
   tallies.reduce((total, tally) => ({ split: total.split + tally.split, turns: total.turns + tally.turns }), { split: 0, turns: 0 });
+
+/**
+ * 1盤面の判定で、最善点の探索が調べてよい状態の数の上限（「1盤面の判定が100ミリ秒以内」に当たる量）。
+ * 根拠は domain/evaluate.test.ts の「判定の重さ」と README にある。
+ */
+export const MAX_EXPLORED_STATES = 42000;

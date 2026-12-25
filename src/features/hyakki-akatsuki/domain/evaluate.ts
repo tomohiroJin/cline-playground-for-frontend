@@ -23,7 +23,7 @@ import { toPositionKey } from './position';
 import { countSafeCells, findSurvivalRoute, solveBestScore } from './solver';
 import type { BestScore } from './solver';
 import { ADOPTION, HOUR_IDS } from './rules';
-import type { HourId } from './rules';
+import type { HourId, ProcessionScale } from './rules';
 import type { PlayerAction } from './turn';
 
 /** 1つのシードで作り直す回数の上限 */
@@ -94,8 +94,8 @@ export const evaluateBoard = (board: HourBoard): BoardReport => {
   };
 };
 
-const tryAdopt = (seed: number, hour: HourId, attempt: number): AdoptedBoard | undefined => {
-  const generated = generateHour(seed, hour, attempt);
+const tryAdopt = (seed: number, hour: HourId, attempt: number, scale: ProcessionScale): AdoptedBoard | undefined => {
+  const generated = generateHour(seed, hour, attempt, scale);
   // 重い探索の前に、すぐ分かる決まりで落とす
   if (hasLayoutFault(generated.board)) return undefined;
   const report = evaluateBoard(generated.board);
@@ -108,16 +108,19 @@ const tryAdopt = (seed: number, hour: HourId, attempt: number): AdoptedBoard | u
  * シードから、採用条件に合う hour の刻の盤面を作る。合わなければ MAX_ATTEMPTS 回まで作り直す。
  * それでも合わなければ undefined。
  */
-export const adoptHour = (seed: number, hour: HourId): AdoptedBoard | undefined =>
+export const adoptHour = (seed: number, hour: HourId, scale: ProcessionScale = 'usual'): AdoptedBoard | undefined =>
   Array.from({ length: MAX_ATTEMPTS }, (_, attempt) => attempt).reduce<AdoptedBoard | undefined>(
-    (adopted, attempt) => adopted ?? tryAdopt(seed, hour, attempt),
+    (adopted, attempt) => adopted ?? tryAdopt(seed, hour, attempt, scale),
     undefined
   );
 
 export const adoptBoarHour = (seed: number): AdoptedBoard | undefined => adoptHour(seed, 'boar');
 
-/** シードから、四刻（亥・子・丑・寅）の盤面を作る。どれか1つでも作れなければ undefined */
-export const adoptNight = (seed: number): ReadonlyArray<AdoptedBoard> | undefined => {
-  const hours = HOUR_IDS.map((hour) => adoptHour(seed, hour));
+/**
+ * シードから、四刻（亥・子・丑・寅）の盤面を作る。どれか1つでも作れなければ undefined。
+ * scale が grand なら、各刻の行列が1体多い（百鬼夜行日の「大行列」）。採用条件は、ふだんの盤面と同じ。
+ */
+export const adoptNight = (seed: number, scale: ProcessionScale = 'usual'): ReadonlyArray<AdoptedBoard> | undefined => {
+  const hours = HOUR_IDS.map((hour) => adoptHour(seed, hour, scale));
   return hours.every((hour): hour is AdoptedBoard => hour !== undefined) ? hours : undefined;
 };

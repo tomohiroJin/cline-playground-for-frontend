@@ -1,7 +1,9 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import HyakkiAkatsukiPage from './HyakkiAkatsukiPage';
+import type { CalendarDate } from '../domain/calendar';
 import { INTRO } from '../domain/story';
+import { DAILY_KEY } from '../infrastructure/daily-storage';
 import { PLAY_LOG_KEY } from '../infrastructure/play-log-storage';
 import { RECORD_KEY } from '../infrastructure/record-storage';
 
@@ -25,11 +27,15 @@ const playSequence = (sequence: string): void =>
 const leaveIntro = (): boolean => fireEvent.click(screen.getByRole('button', { name: '辻へ出る' }));
 
 /** ページを開く。導入は、確かめるテストのほかでは飛ばす */
-const openWith = (search: string, options: { readonly keepIntro?: boolean } = {}): void => {
+const openWith = (search: string, options: { readonly keepIntro?: boolean; readonly today?: CalendarDate } = {}): void => {
   window.history.replaceState({}, '', `/hyakki-akatsuki${search}`);
-  render(<HyakkiAkatsukiPage />);
+  render(<HyakkiAkatsukiPage readToday={() => options.today ?? CHRISTMAS} />);
   if (!options.keepIntro) leaveIntro();
 };
+
+const CHRISTMAS: CalendarDate = { year: 2026, month: 12, day: 25 };
+const NEW_YEAR: CalendarDate = { year: 2027, month: 1, day: 1 };
+const tonightLabel = (): HTMLElement => screen.getByTestId('tonight');
 
 describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () => {
   beforeEach(() => {
@@ -131,25 +137,185 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
     });
 
     it.each(['?seed=abc', '?seed=-1', '?seed=1.5', '?seed=', '?seed=4294967296'])(
-      '%s のように番号として読めないときは、時刻から番号を決める',
+      '%s のように番号として読めないときは、今夜の盤面にする',
       (search) => {
-        jest.spyOn(Date, 'now').mockReturnValue(1_700_000_123_456);
-
         openWith(search);
 
-        expect(seedLabel()).toHaveTextContent('123456');
+        expect(seedLabel()).toHaveTextContent('20261225');
+        expect(tonightLabel()).toHaveAttribute('data-mode', 'tonight');
       }
     );
+
+    it('seed を指定した盤面は、稽古の盤面（日付と関わりがなく、行列はふだんの数）', () => {
+      openWith('?seed=20270101', { today: NEW_YEAR });
+
+      expect(tonightLabel()).toHaveAttribute('data-mode', 'practice');
+      expect(tonightLabel()).toHaveAttribute('data-scale', 'usual');
+      expect(tonightLabel()).toHaveTextContent('稽古の盤面');
+    });
   });
 
-  describe('seed の指定がないとき', () => {
-    it('開いた時刻から番号を決める', () => {
-      jest.spyOn(Date, 'now').mockReturnValue(1_700_000_654_321);
+  describe('今夜の盤面（日替わり）', () => {
+    it('seed の指定がなければ、今日の日付から番号を決める', () => {
+      openWith('');
+
+      expect(seedLabel()).toHaveTextContent('20261225');
+      expect(tonightLabel()).toHaveTextContent('2026年12月25日 癸酉の日');
+      expect(tonightLabel()).toHaveTextContent('今夜の盤面');
+      expect(tonightLabel()).toHaveAttribute('data-date', '2026-12-25');
+      expect(document.querySelectorAll('[data-x][data-y]')).toHaveLength(49);
+    });
+
+    it('同じ日に開き直せば、同じ盤面になる', () => {
+      openWith('');
+      const first = [oniPosition(), seedLabel().textContent];
+      cleanup();
 
       openWith('');
 
-      expect(seedLabel()).toHaveTextContent('654321');
-      expect(document.querySelectorAll('[data-x][data-y]')).toHaveLength(49);
+      expect([oniPosition(), seedLabel().textContent]).toEqual(first);
+    });
+
+    it('日が替われば、番号も替わる', () => {
+      openWith('', { today: { year: 2026, month: 12, day: 26 } });
+
+      expect(seedLabel()).toHaveTextContent('20261226');
+    });
+
+    it('ふつうの日は、ふだんの数の行列で、大行列とは書かない', () => {
+      openWith('');
+
+      expect(tonightLabel()).toHaveAttribute('data-scale', 'usual');
+      expect(tonightLabel()).not.toHaveTextContent('大行列');
+    });
+
+    it('百鬼夜行日は、大行列になる', () => {
+      openWith('', { today: NEW_YEAR });
+
+      expect(tonightLabel()).toHaveAttribute('data-scale', 'grand');
+      expect(tonightLabel()).toHaveTextContent('2027年1月1日 庚辰の日');
+      expect(tonightLabel()).toHaveTextContent('百鬼夜行日 ― 大行列');
+      expect(seedLabel()).toHaveTextContent('20270101');
+    });
+
+    it('URL の date で、日付を指定できる', () => {
+      openWith('?date=2027-01-13');
+
+      expect(tonightLabel()).toHaveAttribute('data-date', '2027-01-13');
+      expect(tonightLabel()).toHaveAttribute('data-scale', 'grand');
+      expect(seedLabel()).toHaveTextContent('20270113');
+    });
+
+    it.each(['?date=2027-02-30', '?date=きょう', '?date='])('%s のように日付として読めないときは、今日の日付にする', (search) => {
+      openWith(search);
+
+      expect(tonightLabel()).toHaveAttribute('data-date', '2026-12-25');
+    });
+
+    it('導入のあいだも、今夜の日付を出す', () => {
+      openWith('', { keepIntro: true, today: NEW_YEAR });
+
+      expect(tonightLabel()).toHaveTextContent('百鬼夜行日 ― 大行列');
+    });
+
+    it('「別の盤面」で稽古の盤面に移り、「今夜へ」で今夜の盤面に戻る', () => {
+      openWith('', { today: NEW_YEAR });
+      expect(screen.queryByRole('button', { name: '今夜へ' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '別の盤面' }));
+
+      // 明日の今夜の盤面（20270102）を先に見せない
+      expect(seedLabel()).toHaveTextContent('270102');
+      expect(tonightLabel()).toHaveAttribute('data-mode', 'practice');
+      expect(tonightLabel()).toHaveAttribute('data-scale', 'usual');
+
+      fireEvent.click(screen.getByRole('button', { name: '別の盤面' }));
+      expect(seedLabel()).toHaveTextContent('270103');
+
+      fireEvent.click(screen.getByRole('button', { name: '今夜へ' }));
+
+      expect(seedLabel()).toHaveTextContent('20270101');
+      expect(tonightLabel()).toHaveAttribute('data-scale', 'grand');
+      expect(screen.getByRole('status')).toHaveTextContent('残り 12 手');
+    });
+  });
+
+  describe('日替わりの記録', () => {
+    // 2026-12-25 の亥の刻: 3手待つと見つかり、襟の守りも尽きる手順を使う
+    const playUntilCaught = (): void => {
+      Array.from({ length: 30 }).forEach(() => {
+        const wait = screen.getByRole('button', { name: 'どっこいしょ' });
+        if (!wait.hasAttribute('disabled')) fireEvent.click(wait);
+        else screen.queryByRole('button', { name: /の刻へ$/u })?.click();
+      });
+    };
+
+    it('遊んでいる途中は、まだ残さない', () => {
+      openWith('');
+      playSequence('↓↓');
+
+      expect(localStorage.getItem(DAILY_KEY)).toBeNull();
+      expect(screen.queryByTestId('tonight-score')).not.toBeInTheDocument();
+    });
+
+    it('今夜の盤面で夜が終わると、その日の得点を hyakki-akatsuki:v1:daily に残し、画面にも出す', () => {
+      openWith('?date=2026-12-25');
+      playSequence('↓↓→↑・・→→↑↑・↑');
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      act(() => playUntilCaught());
+
+      const score = Number(screen.getByTestId('score').textContent);
+      expect(document.querySelector('[data-status]')).toHaveAttribute('data-status', 'caught');
+      expect(score).toBeGreaterThanOrEqual(410);
+      expect(JSON.parse(localStorage.getItem(DAILY_KEY) ?? '{}')).toEqual({ '2026-12-25': { score, result: 'caught' } });
+      expect(screen.getByTestId('tonight-score')).toHaveTextContent(String(score));
+    });
+
+    it('開き直しても、今夜の記録が出る。暦にも、その日の得点が出る', () => {
+      localStorage.setItem(DAILY_KEY, JSON.stringify({ '2026-12-25': { score: 1230, result: 'survived' } }));
+
+      openWith('');
+      fireEvent.click(screen.getByRole('button', { name: '暦' }));
+
+      expect(screen.getByTestId('tonight-score')).toHaveTextContent('1230');
+      expect(document.querySelector('[data-day="25"]')).toHaveTextContent('1230');
+    });
+
+    it('稽古の盤面の結果は、日替わりの記録に残さない', () => {
+      openWith('?seed=20261225');
+      playSequence('↓↓→↑・・→→↑↑・↑');
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      act(() => playUntilCaught());
+
+      expect(document.querySelector('[data-status]')).toHaveAttribute('data-status', 'caught');
+      expect(localStorage.getItem(DAILY_KEY)).toBeNull();
+    });
+
+    it('保存してあった値が壊れていたら、捨てて空の記録から始める', () => {
+      localStorage.setItem(DAILY_KEY, '{"2026-12-25":"こわれた"}');
+
+      openWith('');
+
+      expect(screen.queryByTestId('tonight-score')).not.toBeInTheDocument();
+      expect(localStorage.getItem(DAILY_KEY)).toBeNull();
+    });
+  });
+
+  describe('暦', () => {
+    it('「暦」で、今夜の月の暦を開き、もう一度押すと閉じる', () => {
+      openWith('', { keepIntro: true, today: NEW_YEAR });
+      expect(screen.queryByTestId('koyomi')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '暦' }));
+
+      expect(screen.getByRole('region', { name: '暦' })).toHaveTextContent('2027年1月');
+      expect(screen.getByRole('button', { name: '暦' })).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.click(screen.getByRole('button', { name: '暦' }));
+
+      expect(screen.queryByTestId('koyomi')).not.toBeInTheDocument();
     });
   });
 
