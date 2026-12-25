@@ -27,6 +27,22 @@ describe('音声設定の保存と読み込み', () => {
     expect(loadAudioSettings()).toEqual(DEFAULT_AUDIO_SETTINGS);
   });
 
+  it.each([
+    ['音量が文字列', { bgmVolume: '0.8' }],
+    ['音量が null', { sfxVolume: null }],
+    ['音量が 0〜1 の範囲外', { bgmVolume: 5 }],
+    ['ON/OFF が真偽値でない', { sfxEnabled: 'false' }],
+  ])('%s の項目があれば、全体を既定値に戻す', (_name, broken) => {
+    const saved = { sfxEnabled: false, bgmEnabled: false, bgmVolume: 0.1, sfxVolume: 0.1, ...broken };
+    localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(saved));
+    expect(loadAudioSettings()).toEqual(DEFAULT_AUDIO_SETTINGS);
+  });
+
+  it.each(['[0.1]', '"abc"', '3', 'null'])('保存データが設定の形でなければ既定値を返す: %s', raw => {
+    localStorage.setItem(AUDIO_SETTINGS_KEY, raw);
+    expect(loadAudioSettings()).toEqual(DEFAULT_AUDIO_SETTINGS);
+  });
+
   it('localStorage が使えなくても例外を投げない', () => {
     jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('SecurityError'); });
     jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });

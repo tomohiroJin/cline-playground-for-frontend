@@ -421,6 +421,12 @@ describe('CombatService', () => {
       expect(result.player.mn).toBe(20); // maxMn / 2
     });
 
+    it('最大値が奇数なら、回復量をゲームと同じく切り上げる', () => {
+      const player = createDomainTestPlayer({ hp: 0, maxHp: 55, mn: 0, maxMn: 35 });
+      const result = checkSecondLife(player, createTestFx({ secondLife: true }), false);
+      expect(result.player).toMatchObject({ hp: 28, mn: 18 });
+    });
+
     it('secondLife未取得の場合は復活しない', () => {
       // Arrange
       const player = createDomainTestPlayer({ hp: 0, maxHp: 60 });

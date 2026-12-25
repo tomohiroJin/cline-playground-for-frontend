@@ -22,12 +22,33 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   sfxVolume: 0.7,
 };
 
-/** localStorage から音声設定を読み込み */
+const isVolume = (value: unknown): boolean => typeof value === 'number' && value >= 0 && value <= 1;
+
+const isBoolean = (value: unknown): boolean => typeof value === 'boolean';
+
+/** 音声設定の項目ごとの検証 */
+const AUDIO_SETTINGS_VALIDATORS: Record<keyof AudioSettings, (value: unknown) => boolean> = {
+  sfxEnabled: isBoolean,
+  bgmEnabled: isBoolean,
+  bgmVolume: isVolume,
+  sfxVolume: isVolume,
+};
+
+/** 保存データが音声設定の形か（無い項目は既定値で埋めるため、あってよい） */
+const isStoredAudioSettings = (value: unknown): value is Partial<AudioSettings> => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const stored = new Map(Object.entries(value));
+  return Object.entries(AUDIO_SETTINGS_VALIDATORS)
+    .every(([key, isValid]) => !stored.has(key) || isValid(stored.get(key)));
+};
+
+/** localStorage から音声設定を読み込み（形が違えば既定値に戻す） */
 export const loadAudioSettings = (): AudioSettings => {
   try {
     const raw = localStorage.getItem(AUDIO_SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_AUDIO_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<AudioSettings>;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isStoredAudioSettings(parsed)) return { ...DEFAULT_AUDIO_SETTINGS };
     return { ...DEFAULT_AUDIO_SETTINGS, ...parsed };
   } catch {
     return { ...DEFAULT_AUDIO_SETTINGS };
