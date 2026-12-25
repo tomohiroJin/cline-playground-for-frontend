@@ -11,6 +11,8 @@ export const CONFIG = {
     speedBoostMult: 1.3,
     mapRevealRadius: 10,  // 迷路2倍拡大に合わせて2倍
   },
+  /** 通路を2セル幅にするための拡大率。実際に遊ぶ迷路は1辺が size × mazeScale になる */
+  mazeScale: 2,
   difficulties: {
     EASY: {
       size: 9,

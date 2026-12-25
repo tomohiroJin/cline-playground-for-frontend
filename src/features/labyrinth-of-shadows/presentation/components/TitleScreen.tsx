@@ -143,7 +143,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
                 <div>{cfg.label}</div>
                 <ButtonInfo>
                   <div>
-                    {cfg.size}×{cfg.size}
+                    {cfg.size * CONFIG.mazeScale}×{cfg.size * CONFIG.mazeScale}
                   </div>
                   <div>
                     {cfg.time}秒 | ❤️×{cfg.lives}
