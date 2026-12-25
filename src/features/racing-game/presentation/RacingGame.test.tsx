@@ -4,6 +4,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import RacingGame from './RacingGame';
 import { drawDraftUI } from '../infrastructure/renderer/canvas-drawing';
+import { getDraftCardPosition, selectDraftLayout } from '../infrastructure/renderer/draft-layout';
 import { drawCountdown, drawHUD } from '../infrastructure/renderer/hud-drawing';
 import { soundEngine } from '../infrastructure/audio/sound-engine';
 import { movePlayer } from '../domain/player/player';
@@ -231,12 +232,19 @@ describe('RacingGame', () => {
   });
 
   describe('カードのタップ', () => {
-    /** 画面の幅が半分（450×350）のときに、描画の座標 (x, y) をタップする */
-    const tapCanvas = (x: number, y: number) => {
+    /** 画面に出ている Canvas の幅（既定は PC の 900 より縮んだ 720） */
+    const showCanvasAt = (displayWidth: number) => {
       const canvas = screen.getByRole('img', { name: 'レーシングゲーム画面' });
-      jest.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 450, 350));
+      jest.spyOn(canvas, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(10, 20, displayWidth, displayWidth * 700 / 900));
+      return canvas;
+    };
+    /** 描画の座標 (x, y) をタップする */
+    const tapCanvas = (x: number, y: number, displayWidth = 720) => {
+      const canvas = showCanvasAt(displayWidth);
+      const scale = displayWidth / 900;
       // jsdom に PointerEvent が無いので、座標を持てる MouseEvent で代える
-      fireEvent(canvas, new MouseEvent('pointerdown', { clientX: 10 + x / 2, clientY: 20 + y / 2 }));
+      fireEvent(canvas, new MouseEvent('pointerdown', { clientX: 10 + x * scale, clientY: 20 + y * scale }));
     };
     /** 最後に描いたカード選択の、選択位置と決定済みか */
     const selection = () => {
@@ -266,6 +274,34 @@ describe('RacingGame', () => {
       jest.mocked(drawDraftUI).mockClear();
       advance(500);
       expect(drawDraftUI).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['縦持ち', 309],
+      ['横持ち', 601],
+    ])('%sのスマートフォンでも、描いた位置のカードをタップすると決まる', (_, displayWidth) => {
+      startDraft();
+      showCanvasAt(displayWidth);
+      advance(50);
+      const layout = jest.mocked(drawDraftUI).mock.lastCall![9]!;
+      expect(layout).toBe(selectDraftLayout(displayWidth));
+
+      const { x, y } = getDraftCardPosition(layout, 2, 3);
+      tapCanvas(x + layout.width / 2, y + layout.height / 2, displayWidth);
+      advance(50);
+      expect(selection()).toEqual({ index: 2, confirmed: true });
+    });
+
+    it('カードを縦に積む幅では、選んでいる間だけ HUD を重ねない', () => {
+      startDraft();
+      showCanvasAt(309);
+      jest.mocked(drawHUD).mockClear();
+      advance(100);
+      expect(drawHUD).not.toHaveBeenCalled();
+
+      tapCanvas(450, 390, 309); // 2枚目
+      advance(1000);
+      expect(drawHUD).toHaveBeenCalled();
     });
 
     it('カードの外と、ポーズ中のタップでは決まらない', () => {
