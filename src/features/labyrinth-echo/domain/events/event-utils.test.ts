@@ -231,3 +231,33 @@ describe('processChoice の脱出', () => {
     expect(drained).toMatchObject({ hp: 0, mn: 0 });
   });
 });
+
+describe('pickEvent の種別の絞り込み（道）', () => {
+  const events: GameEvent[] = [
+    createTestEvent({ id: 'a', fl: [1], tp: 'exploration' }),
+    createTestEvent({ id: 'b', fl: [1], tp: 'trap' }),
+  ];
+  const pick = (extra: { types?: string[]; exceptType?: string | null }) =>
+    [101, 2002, 30003, 400004, 5000005, 60000006].map(seed => pickEvent({
+      events, floor: 1, usedIds: [], meta: createMetaState(), fx: createTestFx(), rng: new SeededRandomSource(seed), ...extra,
+    })?.id);
+
+  it('types を渡すと、その種別だけから選ぶ', () => {
+    expect(new Set(pick({ types: ['trap'] }))).toEqual(new Set(['b']));
+  });
+
+  it('exceptType を渡すと、その種別を出さない', () => {
+    expect(new Set(pick({ exceptType: 'trap' }))).toEqual(new Set(['a']));
+    expect(new Set(pick({ exceptType: null }))).toEqual(new Set(['a', 'b']));
+  });
+});
+
+describe('processChoice の損失の揺らぎ', () => {
+  const event = createTestEvent({ ch: [{ t: '進む', o: [{ c: 'default', r: '', hp: -10, mn: 10, inf: 10 }] }] });
+  const player = { hp: 50, maxHp: 50, mn: 10, maxMn: 50, inf: 0, statuses: [] };
+
+  it('体力の減少だけが揺れ、回復と情報は変わらない', () => {
+    const { mods } = processChoice({ event, choiceIdx: 0, player, fx: createTestFx(), diff: null, damageSwing: 1.3 });
+    expect(mods).toEqual({ hp: -13, mn: 10, inf: 10 });
+  });
+});

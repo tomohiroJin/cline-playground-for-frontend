@@ -30,6 +30,14 @@ export const ENDINGS: readonly EndingDef[] = Object.freeze([
     color: "#f59e0b", icon: "🔥", bonusKp: 2, gradient: "linear-gradient(135deg, #f59e0b, #d97706, #92400e)",
   },
   // ── 汎用エンディング ──
+  // 呪いを抱えた者は「傷ひとつない」帰還にはならないので、perfect・scholar より先に見る
+  {
+    id: "cursed", name: "呪われし帰還者", subtitle: "CURSED RETURNER",
+    description: "脱出は果たした。だが迷宮の呪いは身体に刻まれたまま。\nあの闇の一部が、今もあなたの中にいる。",
+    cond: (p: Player) => p.statuses.includes("呪い") || (p.statuses.includes("出血") && p.statuses.includes("恐怖")),
+    color: "#fb923c", icon: "⛧", bonusKp: 2, gradient: "linear-gradient(135deg, #fb923c, #9a3412)",
+    hint: "呪いか、出血と恐怖の両方を抱えたまま脱出する。呪いは第3層より深い罠に潜む。",
+  },
   {
     id: "perfect", name: "完全なる帰還", subtitle: "THE PERFECT RETURN",
     description: "傷ひとつなく、正気を保ち、迷宮の全てを理解した上での脱出。\nこれ以上ない完璧な探索だった。",
@@ -47,24 +55,21 @@ export const ENDINGS: readonly EndingDef[] = Object.freeze([
     description: "傷だらけでも折れなかった。痛みを超え、意志の力だけで帰還を果たした。",
     cond: (p: Player) => p.hp > p.maxHp * CFG.ENDING_IRON_HP_RATIO && p.statuses.length > 0,
     color: "#f97316", icon: "🔥", bonusKp: 2, gradient: "linear-gradient(135deg, #f97316, #ef4444)",
+    hint: "負傷や混乱などを抱えたまま、体力を半分より多く残して脱出する。ただし呪いは別の結末を招く。",
   },
   {
     id: "battered", name: "満身創痍の脱出", subtitle: "BARELY ALIVE",
     description: "意識が朦朧とする中、最後の一歩を踏み出した。\n生きている。それだけが、全てだ。",
     cond: (p: Player) => p.hp <= p.maxHp * CFG.ENDING_BATTERED_HP_RATIO && p.hp > 0,
     color: "#ef4444", icon: "💔", bonusKp: 1, gradient: "linear-gradient(135deg, #ef4444, #991b1b)",
+    hint: "体力が四分の一以下で脱出する。扉を力ずくで破ると、体は大きく傷つく。",
   },
   {
     id: "madness", name: "狂気の淵より", subtitle: "EDGE OF MADNESS",
     description: "現実と幻覚の境界が曖昧なまま出口に辿り着いた。\n自分の名前を思い出すのに、数分かかった。",
     cond: (p: Player) => p.mn <= p.maxMn * CFG.ENDING_MADNESS_MN_RATIO && p.mn > 0,
     color: "#a78bfa", icon: "🌀", bonusKp: 1, gradient: "linear-gradient(135deg, #a78bfa, #6d28d9)",
-  },
-  {
-    id: "cursed", name: "呪われし帰還者", subtitle: "CURSED RETURNER",
-    description: "脱出は果たした。だが迷宮の呪いは身体に刻まれたまま。\nあの闇の一部が、今もあなたの中にいる。",
-    cond: (p: Player) => p.statuses.includes("呪い") || (p.statuses.includes("出血") && p.statuses.includes("恐怖")),
-    color: "#fb923c", icon: "⛧", bonusKp: 2, gradient: "linear-gradient(135deg, #fb923c, #9a3412)",
+    hint: "精神が四分の一以下で脱出する。扉に語りかけると、心は大きく削られる。",
   },
   {
     id: "veteran", name: "歴戦の探索者", subtitle: "SEASONED EXPLORER",
