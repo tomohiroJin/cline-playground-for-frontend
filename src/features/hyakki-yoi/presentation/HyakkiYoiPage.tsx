@@ -1,12 +1,16 @@
 /**
- * 百鬼うつし・宵 ― 絵巻を写す 仮ページ
- * 登録だけを先に行うための置き場。ゲーム本体はこのページを差し替えて作る。
+ * 百鬼うつし・宵 ― 絵巻を写す
+ * 最初の縦切り: 5×5 の固定問題を1問、塗って完成判定が出るところまで。
  */
-import React from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
+import { createEmptyBoard, isSolved, toggleCell } from '../domain/board';
+import { FIRST_PUZZLE } from '../domain/first-puzzle';
+import type { Grid } from '../domain/grid';
 import { manifest } from '../manifest';
+import NonogramBoard from './NonogramBoard';
+import { COLORS } from './theme';
 
-// 色は .docs/hyakki-20261225-01/reference.md の「見た目」による（地は漆黒、文字は生成り色）
 const Screen = styled.div`
   display: flex;
   flex-direction: column;
@@ -15,8 +19,8 @@ const Screen = styled.div`
   gap: 16px;
   min-height: 100vh;
   padding: 24px;
-  background: #0d0015;
-  color: #fbfaf5;
+  background: ${COLORS.shikkoku};
+  color: ${COLORS.kinari};
   text-align: center;
 `;
 
@@ -25,11 +29,31 @@ const Title = styled.h1`
   font-size: 1.5rem;
 `;
 
-const HyakkiYoiPage: React.FC = () => (
-  <Screen>
-    <Title>{manifest.title}</Title>
-    <p>ただいま準備中です。</p>
-  </Screen>
-);
+// 完成の前後で盤面が動かないよう、表示の高さを先に確保する
+const Completion = styled.p`
+  min-height: 2em;
+  margin: 0;
+  color: ${COLORS.shu};
+  font-size: 1.5rem;
+  font-weight: bold;
+`;
+
+const HyakkiYoiPage: React.FC = () => {
+  const { clues } = FIRST_PUZZLE;
+  const [board, setBoard] = useState<Grid>(() => createEmptyBoard(clues));
+  const solved = isSolved(board, clues);
+
+  return (
+    <Screen>
+      <Title>{manifest.title}</Title>
+      <NonogramBoard
+        clues={clues}
+        board={board}
+        onToggle={(row, col) => setBoard((current) => toggleCell(current, row, col))}
+      />
+      <Completion role="status">{solved ? '完成' : ''}</Completion>
+    </Screen>
+  );
+};
 
 export default HyakkiYoiPage;
