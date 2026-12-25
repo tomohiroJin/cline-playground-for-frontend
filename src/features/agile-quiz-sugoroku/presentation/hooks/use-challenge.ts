@@ -7,14 +7,11 @@ import { useState, useCallback, useRef } from 'react';
 import { Question, AnswerResult } from '../../domain/types';
 import { QUESTIONS } from '../../domain/quiz/questions';
 import { shuffle } from '../../../../shared/utils/math-utils';
-import { pickQuestion } from '../../domain/quiz';
+import { pickChallengeQuestion } from '../../domain/quiz';
 import { ChallengeRepository } from '../../infrastructure/storage/challenge-repository';
 import { LocalStorageAdapter } from '../../infrastructure/storage/local-storage-adapter';
 
 const challengeRepo = new ChallengeRepository(new LocalStorageAdapter());
-
-/** 全カテゴリのキー一覧 */
-const ALL_CATEGORIES = Object.keys(QUESTIONS);
 
 interface UseChallengeReturn {
   /** 現在の問題 */
@@ -56,20 +53,16 @@ export function useChallenge(): UseChallengeReturn {
   // loadNextQuestion は依存配列が空のため、最新の正解数を ref で参照する
   const correctCountRef = useRef(0);
 
-  /** ランダムカテゴリから問題を取得 */
+  /** 全カテゴリから、正解数に応じた難度の問題を取得 */
   const loadNextQuestion = useCallback(() => {
-    const shuffledCategories = shuffle([...ALL_CATEGORIES]);
-    for (const category of shuffledCategories) {
-      const questions = QUESTIONS[category];
-      if (!questions || questions.length === 0) continue;
-      const used = usedQuestions.current[category];
-      if (used && used.size >= questions.length) continue;
-
-      const { question, index } = pickQuestion(questions, { usedIndices: used, randomFn: Math.random });
-      if (!usedQuestions.current[category]) {
-        usedQuestions.current[category] = new Set();
-      }
-      usedQuestions.current[category].add(index);
+    const picked = pickChallengeQuestion(QUESTIONS, {
+      usedByCategory: usedQuestions.current,
+      correctCount: correctCountRef.current,
+      randomFn: Math.random,
+    });
+    if (picked) {
+      const { category, question, index } = picked;
+      usedQuestions.current[category] = new Set([...(usedQuestions.current[category] ?? []), index]);
 
       setQuiz(question);
       setOptions(shuffle([0, 1, 2, 3]));

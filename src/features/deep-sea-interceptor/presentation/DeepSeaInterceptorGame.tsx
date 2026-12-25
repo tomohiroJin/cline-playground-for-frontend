@@ -89,6 +89,7 @@ export default function DeepSeaInterceptorGame() {
           <ResultScreen
             isCleared={gameState === 'ending'}
             uiState={uiState}
+            livesLost={gd.livesLost}
             playTime={now - (gd.gameStartTime || now)}
             newAchievements={newAchievements}
             onRetry={startGame}

@@ -45,7 +45,7 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
   const input = createInputHandler();
   const { justPressed, clearJustPressed: clearJ, isAction: jAct } = input;
   const storage = createLocalStorageRepository();
-  const game = createInitialGameState(input.kd, input.jp, storage.getHighScore());
+  const game = createInitialGameState(input.kd, input.jp, storage.getHighScore(), storage.getRecords());
   const draw = createRendering($);
   const audio = createAudio(game);
   const rand = createRng(() => Math.random());

@@ -503,6 +503,39 @@ describe('useGameEngine 統合テスト', () => {
   });
 
   // ────────────────────────────────────────────────────────────────────────────
+  describe('同じコースでの再挑戦', () => {
+    it('R で直前と同じコースが元の状態で始まり、Space では別のコースになること', async () => {
+      const { result } = renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const press = (code: string) =>
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+        });
+      /** 何も操作せずに、ミスして結果画面が出るまで進める */
+      const playToResult = () => {
+        for (let tick = 0; tick < 20000 && result.current.gameState !== GAME_STATE.OVER; tick++) {
+          act(() => {
+            jest.advanceTimersByTime(17);
+          });
+        }
+        expect(result.current.gameState).toBe(GAME_STATE.OVER);
+      };
+
+      press('Space');
+      const first = JSON.stringify(result.current.ramps);
+      playToResult();
+      press('KeyR');
+      expect(result.current.gameState).toBe(GAME_STATE.COUNTDOWN);
+      expect(JSON.stringify(result.current.ramps)).toBe(first);
+      playToResult();
+      press('Space');
+      expect(JSON.stringify(result.current.ramps)).not.toBe(first);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
   describe('無敵の隠しコマンド', () => {
     afterEach(() => {
       jest.restoreAllMocks();

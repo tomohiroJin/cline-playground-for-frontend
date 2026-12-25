@@ -1,6 +1,6 @@
 // ゲーム操作管理フック
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { BulletData, Powers } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../../domain/constants';
@@ -20,8 +20,8 @@ export interface UseGameControlsParams {
 export interface UseGameControlsReturn {
   playerX: number;
   setPlayerX: (x: number | ((prev: number) => number)) => void;
-  canFire: boolean;
-  setCanFire: (v: boolean) => void;
+  /** 次の弾をすぐ撃てる状態に戻す */
+  resetCooldown: () => void;
   moveLeft: () => void;
   moveRight: () => void;
   fire: () => void;
@@ -33,14 +33,19 @@ export const useGameControls = ({
   soundEnabled,
 }: UseGameControlsParams): UseGameControlsReturn => {
   const [playerX, setPlayerX] = useState<number>(Math.floor(W / 2));
-  const [canFire, setCanFire] = useState<boolean>(true);
+  // 連射の間隔が再描画に左右されないよう、state ではなく ref で持つ
+  const canFireRef = useRef(true);
   const { setSafeTimeout } = useSafeTimeout();
 
   const moveLeft = useCallback(() => setPlayerX(x => clamp(x - 1, 0, W - 1)), []);
   const moveRight = useCallback(() => setPlayerX(x => clamp(x + 1, 0, W - 1)), []);
 
+  const resetCooldown = useCallback(() => {
+    canFireRef.current = true;
+  }, []);
+
   const fire = useCallback(() => {
-    if (!canFire) return;
+    if (!canFireRef.current) return;
     if (soundEnabled) gameAudio.shoot();
     const y = gameState.stateRef.current.playerY - 1;
 
@@ -58,15 +63,14 @@ export const useGameControls = ({
     gameState.updateState({
       bullets: [...gameState.stateRef.current.bullets, ...newBullets],
     });
-    setCanFire(false);
-    setSafeTimeout(() => setCanFire(true), CONFIG.timing.bullet.cooldown);
-  }, [canFire, playerX, powers, soundEnabled, gameState, setSafeTimeout]);
+    canFireRef.current = false;
+    setSafeTimeout(resetCooldown, CONFIG.timing.bullet.cooldown);
+  }, [playerX, powers, soundEnabled, gameState, setSafeTimeout, resetCooldown]);
 
   return {
     playerX,
     setPlayerX,
-    canFire,
-    setCanFire,
+    resetCooldown,
     moveLeft,
     moveRight,
     fire,

@@ -18,6 +18,7 @@ export type {
 
 export type {
   Question,
+  QuestionLevel,
   QuestionsByCategory,
   AnswerResult,
   AnswerResultWithDetail,

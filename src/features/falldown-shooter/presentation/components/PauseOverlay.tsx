@@ -1,6 +1,7 @@
 // ポーズ画面コンポーネント
 
 import React from 'react';
+import { KEY_BINDINGS } from '../../domain/constants';
 import {
   OverlayContainer,
   OverlayContent,
@@ -18,7 +19,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ onResume, onTitle })
   <OverlayContainer>
     <OverlayContent>
       <OverlayTitle $color="#fbbf24">⏸ PAUSED</OverlayTitle>
-      <OverlayText>Esc / P キーで再開</OverlayText>
+      <OverlayText>{KEY_BINDINGS.pause.label} キーで再開</OverlayText>
       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center' }}>
         <Button onClick={onResume}>▶ Resume</Button>
         <Button onClick={onTitle} $variant="secondary">

@@ -28,6 +28,13 @@ function assertQuestionArray(data: unknown, category: string): Question[] {
       );
     }
 
+    const level = (item as { level?: unknown }).level;
+    if (level !== 1 && level !== 2 && level !== 3) {
+      throw new Error(
+        `[agile-quiz-sugoroku] Invalid level: ${category}[${index}]`
+      );
+    }
+
     const tags = (item as { tags?: unknown }).tags;
     if (tags !== undefined) {
       if (

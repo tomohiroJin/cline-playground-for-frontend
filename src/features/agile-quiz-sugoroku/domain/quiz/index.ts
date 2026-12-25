@@ -4,6 +4,13 @@
 export { pickQuestion } from './question-picker';
 export type { PickQuestionOptions } from './question-picker';
 export {
+  getChallengeLevel,
+  pickChallengeQuestion,
+  CHALLENGE_LEVEL2_FROM,
+  CHALLENGE_LEVEL3_FROM,
+} from './challenge-question';
+export type { PickChallengeQuestionOptions } from './challenge-question';
+export {
   computeAnswerResult,
   computeDebtDelta,
   nextGameStats,

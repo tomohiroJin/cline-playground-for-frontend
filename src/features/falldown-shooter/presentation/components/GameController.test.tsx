@@ -58,9 +58,8 @@ describe('ControllerIcons', () => {
 });
 
 describe('GameController', () => {
-  const mockMoveLeft = jest.fn();
-  const mockMoveRight = jest.fn();
-  const mockFire = jest.fn();
+  const mockPress = jest.fn();
+  const mockRelease = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -68,11 +67,7 @@ describe('GameController', () => {
 
   it('3つのボタンをレンダリングする', () => {
     render(
-      <GameController
-        onMoveLeft={mockMoveLeft}
-        onMoveRight={mockMoveRight}
-        onFire={mockFire}
-      />
+      <GameController onPress={mockPress} onRelease={mockRelease} />
     );
     expect(screen.getByLabelText('左に移動')).toBeInTheDocument();
     expect(screen.getByLabelText('射撃')).toBeInTheDocument();
@@ -81,51 +76,48 @@ describe('GameController', () => {
 
   it('左ボタンクリックでonMoveLeftが呼ばれる', () => {
     render(
-      <GameController
-        onMoveLeft={mockMoveLeft}
-        onMoveRight={mockMoveRight}
-        onFire={mockFire}
-      />
+      <GameController onPress={mockPress} onRelease={mockRelease} />
     );
     fireEvent.click(screen.getByLabelText('左に移動'));
-    expect(mockMoveLeft).toHaveBeenCalledTimes(1);
+    expect(mockPress.mock.calls).toEqual([['left']]);
+    expect(mockRelease.mock.calls).toEqual([['left']]);
   });
 
   it('右ボタンクリックでonMoveRightが呼ばれる', () => {
     render(
-      <GameController
-        onMoveLeft={mockMoveLeft}
-        onMoveRight={mockMoveRight}
-        onFire={mockFire}
-      />
+      <GameController onPress={mockPress} onRelease={mockRelease} />
     );
     fireEvent.click(screen.getByLabelText('右に移動'));
-    expect(mockMoveRight).toHaveBeenCalledTimes(1);
+    expect(mockPress.mock.calls).toEqual([['right']]);
   });
 
   it('射撃ボタンクリックでonFireが呼ばれる', () => {
     render(
-      <GameController
-        onMoveLeft={mockMoveLeft}
-        onMoveRight={mockMoveRight}
-        onFire={mockFire}
-      />
+      <GameController onPress={mockPress} onRelease={mockRelease} />
     );
     fireEvent.click(screen.getByLabelText('射撃'));
-    expect(mockFire).toHaveBeenCalledTimes(1);
+    expect(mockPress.mock.calls).toEqual([['fire']]);
   });
 
   it('SVGアイコンを使用している（テキスト記号ではない）', () => {
     render(
-      <GameController
-        onMoveLeft={mockMoveLeft}
-        onMoveRight={mockMoveRight}
-        onFire={mockFire}
-      />
+      <GameController onPress={mockPress} onRelease={mockRelease} />
     );
     // 矢印テキストや絵文字が含まれないことを確認
     expect(screen.queryByText('←')).not.toBeInTheDocument();
     expect(screen.queryByText('→')).not.toBeInTheDocument();
     expect(screen.queryByText('🎯')).not.toBeInTheDocument();
+  });
+
+  it('指で押すと押し始め、離すと押し終わりを伝え、続く click では二重に動かない', () => {
+    render(<GameController onPress={mockPress} onRelease={mockRelease} />);
+    const button = screen.getByLabelText('右に移動');
+    fireEvent.pointerDown(button);
+    expect(mockPress.mock.calls).toEqual([['right']]);
+    expect(mockRelease).not.toHaveBeenCalled();
+    fireEvent.pointerUp(button);
+    expect(mockRelease).toHaveBeenCalledWith('right');
+    fireEvent.click(button, { detail: 1 });
+    expect(mockPress).toHaveBeenCalledTimes(1);
   });
 });

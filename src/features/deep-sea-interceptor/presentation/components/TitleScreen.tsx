@@ -4,10 +4,12 @@
 
 import React, { useState } from 'react';
 import { DIFFICULTY_CONFIG } from '../../domain/constants';
+import { loadAchievements } from '../../infrastructure/achievement-storage';
 import type { Difficulty, WeaponType } from '../../domain/types';
 import { Button, FullScreenOverlay, GameSubTitle, GameTitle, InfoBox, SmallButton } from '../DeepSeaInterceptorGame.styles';
 import { WEAPON_INFO } from '../weapon-info';
 import Dialog from './Dialog';
+import AchievementList from './AchievementList';
 import HowToPlay, { ControlsTable } from './HowToPlay';
 
 interface TitleScreenProps {
@@ -31,6 +33,8 @@ export default function TitleScreen({
   onStart,
 }: TitleScreenProps) {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  /** 開いた時に読んだ、解除した実績。閉じているときは null */
+  const [unlockedIds, setUnlockedIds] = useState<readonly string[] | null>(null);
 
   return (
     <>
@@ -122,7 +126,19 @@ export default function TitleScreen({
         <div style={{ marginTop: 20, fontSize: 20, color: '#aaa' }}>
           HIGH SCORE: {highScore}
         </div>
+        <SmallButton
+          type="button"
+          style={{ marginTop: 12 }}
+          onClick={() => setUnlockedIds(loadAchievements().unlockedIds)}
+        >
+          実績を見る
+        </SmallButton>
       </FullScreenOverlay>
+      {unlockedIds && (
+        <Dialog title="実績" primaryLabel="閉じる" onPrimary={() => setUnlockedIds(null)}>
+          <AchievementList unlockedIds={unlockedIds} />
+        </Dialog>
+      )}
       {isHelpOpen && (
         <Dialog title="遊び方" primaryLabel="閉じる" onPrimary={() => setIsHelpOpen(false)}>
           <HowToPlay />

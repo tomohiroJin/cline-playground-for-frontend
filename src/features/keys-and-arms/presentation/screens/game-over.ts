@@ -72,6 +72,18 @@ export function createGameOverScreen(ctx: EngineContext) {
     }
     if (game.blink > 45) { $.globalAlpha = Math.min(1, (game.blink - 45) / 12);
       txtC('HI ' + String(game.hi).padStart(7, '0'), W / 2, 158, 7); $.globalAlpha = 1; }
+    // ステージ別の内訳
+    if (game.blink > 55) {
+      $.globalAlpha = Math.min(1, (game.blink - 55) / 12);
+      const { cave, grass, boss } = game.stageScores;
+      const columns: [string, number][] = [['CAVE', cave], ['PRAIRIE', grass], ['CASTLE', boss]];
+      columns.forEach(([name, points], i) => {
+        const x = W / 2 + (i - 1) * 110;
+        txtC(name, x, 216, 6);
+        txtC(String(points), x, 228, 7);
+      });
+      $.globalAlpha = 1;
+    }
     // リトライプロンプト
     if (game.blink > PROMPT_START) {
       const ra = .6 + Math.sin(game.blink * .08) * .3; $.globalAlpha = Math.floor(game.blink / 18) % 2 === 0 ? ra : 0;

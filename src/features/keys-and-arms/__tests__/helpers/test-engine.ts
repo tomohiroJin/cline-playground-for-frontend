@@ -17,6 +17,7 @@ import { createParticles } from '../../presentation/canvas/particles';
 import { createHUD } from '../../presentation/canvas/hud';
 import { createInputHandler } from '../../application/input';
 import type { InputHandler } from '../../application/input';
+import type { GameRecords } from '../../domain/records';
 import { createInitialGameState } from '../../domain/game-state';
 import { createInMemoryStorageRepository } from './in-memory-storage-repository';
 import type { GameStorageRepository } from '../../application/ports/storage';
@@ -34,6 +35,7 @@ import { createMockAudioModule, createMockCanvasContext } from './mock-factories
 /** テスト用エンジンの設定 */
 export interface TestEngineOptions {
   initialHighScore?: number;
+  initialRecords?: GameRecords;
 }
 
 /**
@@ -64,13 +66,14 @@ export class TestEngine {
     const ctx = createMockCanvasContext();
     this.canvas = ctx;
     this.input = createInputHandler();
-    this.storage = createInMemoryStorageRepository(options.initialHighScore ?? 0);
+    this.storage = createInMemoryStorageRepository(options.initialHighScore, options.initialRecords);
     const audio = createMockAudioModule();
 
     this.game = createInitialGameState(
       this.input.kd,
       this.input.jp,
       this.storage.getHighScore(),
+      this.storage.getRecords(),
     );
 
     const draw = createRendering(ctx);
@@ -146,8 +149,15 @@ export class TestEngine {
 
   /** 今の画面を1回描き、書かれた文字を順に返す */
   drawTexts(): string[] {
-    const fillText = jest.mocked(this.canvas.fillText);
-    fillText.mockClear();
+    return this.drawTextStyles().map(({ text }) => text);
+  }
+
+  /** 今の画面を1回描き、書かれた文字と、そのときの色を順に返す */
+  drawTextStyles(): { text: string; style: unknown }[] {
+    const drawn: { text: string; style: unknown }[] = [];
+    jest.mocked(this.canvas.fillText).mockImplementation(text => {
+      drawn.push({ text, style: this.canvas.fillStyle });
+    });
     const drawStage = (stage: Stage) => { stage.draw(); this.hud.drawHUD(); };
     if (this.game.transition.t > 0) this.hud.drawTrans();
     else switch (this.game.state) {
@@ -160,7 +170,7 @@ export class TestEngine {
       case 'ending1': this.endingScreen.draw(); break;
       case 'trueEnd': this.trueEndScreen.draw(); break;
     }
-    return fillText.mock.calls.map(([text]) => text);
+    return drawn;
   }
 
   /** キーを押して1ティック進行 */

@@ -95,15 +95,16 @@ describe('checkNewAchievements', () => {
       expect(result.some(a => a.id === 'no_damage')).toBe(true);
     });
 
-    it('50000点以上で「スコアハンター」が解除されること', () => {
+    it('300000点以上で「スコアハンター」が解除されること', () => {
       // Arrange
-      const stats = buildPlayStats({ score: 50000 });
+      const stats = buildPlayStats({ score: 300000 });
 
       // Act
       const result = checkNewAchievements(stats, emptySaved);
 
       // Assert
       expect(result.some(a => a.id === 'score_hunter')).toBe(true);
+      expect(checkNewAchievements(buildPlayStats({ score: 299999 }), emptySaved).some(a => a.id === 'score_hunter')).toBe(false);
     });
 
     it('15分以内クリアで「スピードランナー」が解除されること', () => {

@@ -60,8 +60,10 @@ export const Header = styled.div`
   flex-wrap: wrap;
 
   @media (max-width: 480px) {
-    gap: 0.25rem;
-    margin-bottom: 0.125rem;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+    /* 左上のホームボタンを避ける */
+    padding-left: 3rem;
   }
 `;
 
@@ -70,8 +72,13 @@ export const Title = styled.h1`
   font-weight: 700;
   color: white;
 
+  /* 幅が狭いとホームボタンに重なるので、見た目だけ隠す（題名はスタート画面に出る） */
   @media (max-width: 480px) {
-    font-size: 0.875rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 `;
 
@@ -167,6 +174,11 @@ export const OverlayContainer = styled.div`
   align-items: center;
   justify-content: center;
   background-color: rgba(0, 0, 0, 0.8);
+
+  /* 横向きのスマートフォンでは盤面が画面より高い。ボタンが画面の外へ出ないよう上に寄せる */
+  @media (max-height: 480px) {
+    align-items: flex-start;
+  }
 `;
 
 export const RankingContainer = styled.div`
@@ -252,7 +264,9 @@ export const ControlBtn = styled.button<{ $variant?: 'fire' | 'default' }>`
   color: white;
   cursor: pointer;
   user-select: none;
-  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  /* 長押し中に画面が動いたり、押した扱いが切れたりしないようにする */
+  touch-action: none;
   transition: transform 0.1s, box-shadow 0.2s, border-color 0.2s;
 
   &:active {
@@ -323,11 +337,6 @@ const ping = keyframes`
   75%, 100% { transform: scale(2); opacity: 0; }
 `;
 
-const bounce = keyframes`
-  0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8,0,1,1); }
-  50% { transform: none; animation-timing-function: cubic-bezier(0,0,0.2,1); }
-`;
-
 export const Laser = styled(Effect)<{ $x: number; $height: number; $size: number }>`
   left: ${props => props.$x * props.$size}px;
   top: 0;
@@ -376,20 +385,22 @@ export const DropFlash = styled(Effect)`
 
 export const SkillGaugeContainer = styled.div`
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.25rem;
 
   @media (max-width: 480px) {
-    gap: 0.25rem;
-    margin-bottom: 0.25rem;
+    /* 左上のホームボタンを避ける */
+    padding-left: 3rem;
   }
 `;
 
 export const GaugeBar = styled.div`
-  width: 8rem;
+  width: 6rem;
   height: 1rem;
+  @media (max-width: 480px) {
+    width: 4rem;
+  }
   background-color: #374151;
   border-radius: 9999px;
   overflow: hidden;
@@ -414,43 +425,71 @@ export const SkillButtons = styled.div`
 `;
 
 export const SkillBtn = styled.button<{ $color: string }>`
-  padding: 0.75rem 1rem;
+  min-width: 52px;
+  height: 36px;
   border-radius: 0.5rem;
   font-weight: 700;
+  color: #111827;
   border: none;
   cursor: pointer;
   background-color: ${props => props.$color};
-  min-width: 70px;
-  animation: ${bounce} 1s infinite;
+  touch-action: manipulation;
   transition: transform 0.1s;
 
-  &:hover {
-    transform: scale(1.1);
+  &:disabled {
+    cursor: default;
+    color: #9ca3af;
+    background-color: #374151;
+    opacity: 0.7;
   }
-  &:active {
+  &:not(:disabled) {
+    box-shadow: 0 0 10px ${props => props.$color};
+  }
+  &:active:not(:disabled) {
     transform: scale(0.95);
   }
+`;
+
+/** ステージ・ライン・点と、効いているパワーアップ。パワーアップの有無で高さが変わると盤面が動くので、高さを固定する */
+export const HudRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 1.5rem;
+  margin-bottom: 0.25rem;
 `;
 
 export const PowerIndicator = styled.div`
   display: flex;
   gap: 0.25rem;
-  margin-bottom: 0.25rem;
 `;
 
 export const PowerBadge = styled.span<{ $color: string }>`
-  padding: 0 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 1.75rem;
+  padding: 1px 2px 2px;
   border-radius: 0.25rem;
   font-size: 0.75rem;
-  font-weight: 700;
+  line-height: 1.2;
   background-color: ${props => props.$color};
-  animation: ${pulse} 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+`;
+
+/** パワーアップの残り時間 */
+export const PowerTimeBar = styled.span.attrs<{ $ratio: number }>(({ $ratio }) => ({
+  style: { transform: `scaleX(${$ratio})` },
+}))<{ $ratio: number }>`
+  width: 100%;
+  height: 3px;
+  background-color: white;
+  transform-origin: left;
 `;
 
 export const StatusBarContainer = styled.div`
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 0.25rem;
   color: white;
   font-size: 0.75rem;
   font-weight: 700;
@@ -474,6 +513,9 @@ export const LandscapeLayout = styled.div`
 `;
 
 export const SidePanel = styled.div`
+  /* 盤面に合わせて画面を下げても、操作ボタンを見える所に残す */
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -494,7 +536,7 @@ export const DemoContainer = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.9);
+  background-color: rgba(0, 0, 0, 0.96);
   cursor: pointer;
 `;
 
@@ -517,4 +559,26 @@ export const DemoDot = styled.div<{ $active: boolean }>`
   height: 0.5rem;
   border-radius: 9999px;
   background-color: ${props => (props.$active ? '#22d3ee' : '#4b5563')};
+`;
+
+export const ControlList = styled.dl`
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 0.25rem 0.75rem;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+  font-size: 0.8rem;
+  text-align: left;
+
+  dt {
+    color: #9ca3af;
+  }
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+  small {
+    color: #d1d5db;
+    font-weight: 400;
+  }
 `;

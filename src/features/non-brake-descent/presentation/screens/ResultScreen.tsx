@@ -17,6 +17,7 @@ interface ResultScreenProps {
   readonly isNewHighScore: boolean;
   readonly clearAnim: ClearAnim;
   readonly isMobile: boolean;
+  readonly onRetrySameCourse: () => void;
 }
 
 /** リザルト画面（ゲームオーバー・クリア共通） */
@@ -29,6 +30,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   isNewHighScore,
   clearAnim,
   isMobile,
+  onRetrySameCourse,
 }) => (
   <ScreenOverlay
     type={type}
@@ -39,5 +41,6 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     isNewHighScore={isNewHighScore}
     clearAnim={clearAnim}
     isMobile={isMobile}
+    onRetrySameCourse={onRetrySameCourse}
   />
 );
