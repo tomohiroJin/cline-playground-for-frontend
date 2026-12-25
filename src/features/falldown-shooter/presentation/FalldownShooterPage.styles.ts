@@ -117,6 +117,7 @@ export const CellWrapper = styled.div<{
   $size: number;
   $color: string;
   $hasPower: boolean;
+  $hard: boolean;
 }>`
   position: absolute;
   left: ${props => props.$x * props.$size}px;
@@ -124,7 +125,7 @@ export const CellWrapper = styled.div<{
   width: ${props => props.$size - 1}px;
   height: ${props => props.$size - 1}px;
   background-color: ${props => props.$color};
-  border: 1px solid #4b5563;
+  border: ${props => (props.$hard ? '3px double #f9fafb' : '1px solid #4b5563')};
   border-radius: 0.125rem;
   display: flex;
   align-items: center;
@@ -173,7 +174,7 @@ export const OverlayContainer = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.8);
+  background-color: rgba(0, 0, 0, 0.88);
 
   /* 横向きのスマートフォンでは盤面が画面より高い。ボタンが画面の外へ出ないよう上に寄せる */
   @media (max-height: 480px) {
@@ -580,5 +581,24 @@ export const ControlList = styled.dl`
   small {
     color: #d1d5db;
     font-weight: 400;
+  }
+`;
+
+export const StatList = styled.dl`
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.125rem 1rem;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+  font-size: 0.8rem;
+  text-align: left;
+
+  dt {
+    color: #9ca3af;
+  }
+  dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
   }
 `;

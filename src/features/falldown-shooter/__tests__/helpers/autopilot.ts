@@ -75,7 +75,7 @@ export const runAutopilot = ({
     if (now - hitAt >= COMBO_CONFIG.windowMs) combo = 0;
 
     if (now - spawnedAt > gameLogic.getSpawnInterval(state.time, stage, spawnMultiplier) && gameLogic.canSpawnBlock(state.blocks)) {
-      state.blocks = [...state.blocks, blockDomain.create(random, W, state.blocks, 0)];
+      state.blocks = [...state.blocks, blockDomain.create(random, W, state.blocks, 0, stageDomain.getRule(stage).hardChance)];
       spawnedAt = now;
     }
 

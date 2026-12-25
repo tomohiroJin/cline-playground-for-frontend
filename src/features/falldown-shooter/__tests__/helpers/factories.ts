@@ -41,5 +41,6 @@ export const createGameState = (overrides: Partial<GameState> = {}): GameState =
   linesNeeded: 1,
   playerY: 16,
   time: 0,
+  stats: { lines: 0, shotCells: 0, maxCombo: 0, seconds: 0 },
   ...overrides,
 });

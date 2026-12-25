@@ -8,10 +8,6 @@ import { useSkillSystem } from './use-skill-system';
 import { DIFFICULTIES } from '../../domain/difficulty';
 import { createBlock, createGameState, createGrid } from '../../__tests__/helpers/factories';
 
-jest.mock('../../../../shared/storage/score-storage', () => ({
-  saveScore: jest.fn().mockResolvedValue(undefined),
-}));
-
 const createSkillGrid = () => {
   const grid = createGrid();
   grid[17][5] = 'red';
@@ -39,7 +35,7 @@ const runSkill = (skill: SkillType, difficulty: Difficulty = 'normal', grid = cr
       difficulty,
       comboMultiplier: 1,
       setStatus: jest.fn(),
-      loadHighScore: jest.fn(),
+      saveRecord: jest.fn(),
       addCharge: charge.addCharge,
     });
     const { scoreMultiplier } = DIFFICULTIES[difficulty];

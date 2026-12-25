@@ -59,6 +59,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 color={block.color}
                 size={cellSize}
                 power={i === 0 ? block.power : null}
+                hard={block.hard}
               />
             )
         )

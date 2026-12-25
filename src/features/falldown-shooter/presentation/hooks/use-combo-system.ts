@@ -24,6 +24,7 @@ const INITIAL_STATE: ComboState = {
 };
 
 interface ComboHitResult {
+  count: number;
   skillBonus: number;
 }
 
@@ -78,7 +79,7 @@ export const useComboSystem = (isPlaying = true): UseComboSystemReturn => {
       displayText,
     });
 
-    return { skillBonus };
+    return { count: newCount, skillBonus };
   }, []);
 
   return { comboState, registerHit, resetCombo };
