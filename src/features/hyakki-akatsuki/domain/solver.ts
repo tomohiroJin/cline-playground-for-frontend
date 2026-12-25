@@ -93,6 +93,8 @@ const songsEarnedBy = (speciesCount: number): number => Math.floor(speciesCount 
 export type BestScore = {
   readonly score: number;
   readonly route: ReadonlyArray<PlayerAction>;
+  /** 探索で調べた状態の数（判定の重さの目安。実時間と違い、実行環境で変わらない） */
+  readonly explored: number;
 };
 
 // 探索の状態。quiet は「直前の手で襟の守りが身代わりになり、誰にも気づかれていない」
@@ -224,7 +226,7 @@ export const solveBestScore = (board: HourBoard, mode: CharmMode = 'with-charms'
     route.push(move.action);
     state = move.next;
   }
-  return { score, route };
+  return { score, route, explored: memo.size };
 };
 
 /**

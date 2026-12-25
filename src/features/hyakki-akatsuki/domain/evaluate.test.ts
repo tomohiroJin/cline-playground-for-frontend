@@ -179,22 +179,28 @@ describe('evaluate（盤面の採用条件）', () => {
     });
   });
 
-  describe('判定の速さ', () => {
-    it('1盤面の判定が100ミリ秒以内に終わる（盤面ごとに3回測った最短で比べる）', () => {
-      const fastestOf = (board: HourBoard): number =>
-        Math.min(
-          ...[1, 2, 3].map(() => {
-            // 事前計算の表も含めて測るため、毎回、新しい盤面として作り直す
-            const fresh: HourBoard = { ...board };
-            const startedAt = performance.now();
-            evaluateBoard(fresh);
-            return performance.now() - startedAt;
-          })
-        );
+  describe('判定の重さ', () => {
+    // 目標は「1盤面の判定が100ミリ秒以内」。実時間は、カバレッジ計測や並列実行、実行機の速さで何倍も変わるので、
+    // ここでは実行環境で変わらない量（最善点の探索で調べた状態の数）に上限を置いて確かめる。
+    // 上限の根拠: 手元では、判定の全体（探索・ボット・安全なマスの数え上げ）が1状態あたり約 2.5 マイクロ秒
+    // （100盤面で 157181 状態、約390ミリ秒）。その10倍遅い実行機（CI のカバレッジ計測つきで約8倍だった）でも
+    // 100ミリ秒に収まるのは 100ms ÷ 25µs = 4000 状態まで。
+    const MAX_EXPLORED_STATES = 4000;
 
-      const slowest = Math.max(...ADOPTED.map(({ board }) => fastestOf(board)));
+    it('1盤面の最善点の探索で調べる状態が、100ミリ秒ぶんの上限（4000）以内に収まる', () => {
+      const explored = ADOPTED.map(({ board }) => evaluateBoard(board).best?.explored ?? Infinity);
 
-      expect(slowest).toBeLessThan(100);
+      expect(Math.max(...explored)).toBeLessThanOrEqual(MAX_EXPLORED_STATES);
+    });
+
+    it('調べた状態の数は、同じ盤面なら何度測っても同じ（計測値: 最大 2768、合計 157181）', () => {
+      const measure = (): ReadonlyArray<number> => ADOPTED.map(({ board }) => evaluateBoard({ ...board }).best?.explored ?? 0);
+
+      const first = measure();
+
+      expect(measure()).toEqual(first);
+      expect(Math.max(...first)).toBe(2768);
+      expect(first.reduce((sum, count) => sum + count, 0)).toBe(157181);
     });
   });
 });
