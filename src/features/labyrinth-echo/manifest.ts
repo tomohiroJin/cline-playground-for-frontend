@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     'テキスト探索×判断×ローグライトRPG。不確かな情報の中で選択を重ね、迷宮からの生還を目指せ。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: false, hasFlashing: false, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
   loadPage: () => import(/* webpackChunkName: "LabyrinthEchoPage" */ './presentation/LabyrinthEchoPage'),
 };

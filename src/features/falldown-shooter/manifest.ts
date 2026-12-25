@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     '落下しながら敵を撃破するシューティングゲーム。反射神経と判断力が試される。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: false, hasFlashing: true, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
   loadPage: () => import('./presentation/FalldownShooterPage'),
 };
