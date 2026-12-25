@@ -56,3 +56,8 @@ describe('音量設定の保存・読み込み', () => {
     expect(result).toEqual(DEFAULT_AUDIO_SETTINGS);
   });
 });
+
+it.each(['null', '{}', '{"bgmVolume":"50","seVolume":50,"muted":false}'])('形の違うデータ（%s）ならデフォルト設定を返す', (raw) => {
+  localStorageMock.getItem.mockReturnValueOnce(raw);
+  expect(loadAudioSettings()).toEqual(DEFAULT_AUDIO_SETTINGS);
+});

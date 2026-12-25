@@ -6,6 +6,8 @@ export type GameConstants = {
   CPU: { easy: number; normal: number; hard: number };
   FEVER: { MAX_EXTRA_PUCKS: number };
   COMEBACK: { THRESHOLD: number; MALLET_BONUS: number; GOAL_REDUCTION: number };
+  /** 試合ごとに変えられるルール（パックの速さとマレットの大きさの倍率、同時に出るアイテムの上限） */
+  RULES: { PUCK_SPEED: number; MALLET_SCALE: number; MAX_ITEMS: number };
 };
 
 /** マレットと壁の間のマージン（px） */
@@ -107,4 +109,5 @@ export const CONSTANTS: GameConstants = {
   CPU: { easy: 2.0, normal: 4.7, hard: 8.0 },
   FEVER: { MAX_EXTRA_PUCKS: 2 },
   COMEBACK: { THRESHOLD: 3, MALLET_BONUS: 0.1, GOAL_REDUCTION: 0.1 },
+  RULES: { PUCK_SPEED: 1, MALLET_SCALE: 1, MAX_ITEMS: 2 },
 };

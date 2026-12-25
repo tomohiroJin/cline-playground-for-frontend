@@ -62,6 +62,8 @@ const GOAL_SHAKE_DURATION = 300;
 export type GameLoopConfig = {
   difficulty: Difficulty;
   field: FieldConfig;
+  /** 試合ごとの定数（ステージの調整・デイリーの特殊ルール）。省略時は標準の定数 */
+  constants?: GameConstants;
   winScore: number;
   getSound: () => SoundSystem;
   bgmEnabled: boolean;
@@ -152,7 +154,7 @@ function applyGamepadToMallet(
  * - callbacks: React state 更新コールバック
  */
 export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGameLoopParams): void {
-  const { difficulty: diff, field, winScore, getSound, bgmEnabled, gameMode, aiConfig, playerMalletColor, cpuMalletColor, allyControlType, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id, enemy1ControlType, enemy2ControlType, reducedMotion = false } = config;
+  const { difficulty: diff, field, constants: consts = CONSTANTS, winScore, getSound, bgmEnabled, gameMode, aiConfig, playerMalletColor, cpuMalletColor, allyControlType, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id, enemy1ControlType, enemy2ControlType, reducedMotion = false } = config;
   const pColor = playerMalletColor ?? DEFAULT_PLAYER_MALLET_COLOR;
   const cColor = cpuMalletColor ?? DEFAULT_CPU_MALLET_COLOR;
   const {
@@ -171,7 +173,6 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
   useEffect(() => {
     if (screen !== 'game') return;
 
-    const consts = CONSTANTS;
     const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
     const { MALLET: MR, PUCK: BR, ITEM: IR } = consts.SIZES;
 
@@ -299,7 +300,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         const scoreDiff = isPlayer ? cScore - pScore : pScore - cScore;
         const comebackScale = scoreDiff >= consts.COMEBACK.THRESHOLD ? 1 + consts.COMEBACK.MALLET_BONUS : 1;
 
-        const effectiveMR = MR * bigScale * comebackScale;
+        const effectiveMR = MR * consts.RULES.MALLET_SCALE * bigScale * comebackScale;
 
         // 衝突判定の早期リターン（S7-3a）
         if (quickReject(obj, mallet, radius + effectiveMR + QUICK_REJECT_MARGIN)) continue;
@@ -501,7 +502,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
       // マレットサイズスケール計算
       const getMalletScale = (side: 'player' | 'cpu' | 'ally' | 'enemy'): number => {
-        let scale = 1;
+        let scale = consts.RULES.MALLET_SCALE;
         const sideEffects = game.effects[side];
         if (!sideEffects) return scale;
         const bigEff = sideEffects.big;
@@ -761,7 +762,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
       }
 
       // アイテム生成
-      if (now - game.lastItemSpawn > consts.TIMING.ITEM_SPAWN && game.items.length < 2) {
+      if (now - game.lastItemSpawn > consts.TIMING.ITEM_SPAWN && game.items.length < consts.RULES.MAX_ITEMS) {
         game.items.push(entityFactory.createItem(randomChoice(ITEMS), Math.random() > 0.5, consts));
         game.lastItemSpawn = now;
       }
@@ -828,7 +829,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         if (cpuSpeedActive) speedMultiplier = puck.y < H / 2 ? 0.5 : 1.5;
 
         const timeScale = getTimeScale(now);
-        speedMultiplier *= timeScale;
+        speedMultiplier *= timeScale * consts.RULES.PUCK_SPEED;
 
         if (!puck.trail) puck.trail = [];
         puck.trail.push({ x: puck.x, y: puck.y });
@@ -1126,7 +1127,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
       }
       perfProbe?.detachLongTaskObserver();
     };
-  }, [screen, diff, field, winScore, showHelp, getSound,
+  }, [screen, diff, field, consts, winScore, showHelp, getSound,
       gameRef, canvasRef, lastInputRef, scoreRef,
       setScores, setWinner, setScreen, setShowHelp,
       phaseRef, countdownStartRef, shakeRef, bgmEnabled, reducedMotion,

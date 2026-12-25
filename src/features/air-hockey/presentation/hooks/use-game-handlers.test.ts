@@ -95,9 +95,15 @@ describe('useGameHandlers', () => {
   });
 
   it('対戦画面が終わると、ステージのフィールドで試合を始める', () => {
-    const { handlers, startGame } = setup({ currentStage: stageOf('1-2') });
+    const { handlers, startGame } = setup({ gameMode: 'story', currentStage: stageOf('1-2') });
     handlers.handleVsComplete();
     expect(startGame).toHaveBeenCalledWith(FIELDS.find(f => f.id === stageOf('1-2').fieldId));
+  });
+
+  it('フリー対戦では、前に選んだステージではなく、選んだフィールドで始まる', () => {
+    const { handlers, startGame } = setup({ gameMode: 'free', field: FIELDS[1], currentStage: stageOf('1-2') });
+    handlers.handleVsComplete();
+    expect(startGame).toHaveBeenCalledWith(FIELDS[1]);
   });
 
   describe('試合が終わったあと', () => {

@@ -10,7 +10,8 @@ export const getUnlockedAchievements = (): string[] => {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
     if (!data) return [];
-    return JSON.parse(data) as string[];
+    const parsed: unknown = JSON.parse(data);
+    return Array.isArray(parsed) && parsed.every(id => typeof id === 'string') ? parsed : [];
   } catch {
     return [];
   }

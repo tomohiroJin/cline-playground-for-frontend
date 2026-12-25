@@ -51,3 +51,8 @@ describe('壊れたデータ', () => {
     expect(getUnlockedAchievements()).toEqual([]);
   });
 });
+
+it.each(['null', '{}', '[1]'])('形の違うデータ（%s）なら初期値を返す', (raw) => {
+  localStorage.setItem('air_hockey_achievements', raw);
+  expect(getUnlockedAchievements()).toEqual([]);
+});

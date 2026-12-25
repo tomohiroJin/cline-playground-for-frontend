@@ -503,6 +503,41 @@ describe('useGameLoop（プレゼンテーション層）', () => {
       });
     });
 
+    describe('試合ごとのルール', () => {
+      const withRules = (rules: Partial<typeof CONSTANTS.RULES>) =>
+        ({ constants: { ...CONSTANTS, RULES: { ...CONSTANTS.RULES, ...rules } } });
+
+      it('パックの速さの倍率だけ、1フレームに進む距離が伸びる', () => {
+        const m = startMatch({
+          config: withRules({ PUCK_SPEED: 1.5 }),
+          prepare: g => { g.pucks = [entityFactory.createPuck(W / 2, H / 2, 4, 0)]; },
+        });
+        m.frame(16);
+        expect(m.game.pucks[0].x).toBeCloseTo(W / 2 + 6);
+      });
+
+      it('アイテムの上限が0なら、間隔を過ぎても出ない', () => {
+        const m = startMatch({ config: withRules({ MAX_ITEMS: 0 }) });
+        m.frame(CONSTANTS.TIMING.ITEM_SPAWN + 1);
+        expect(m.game.items).toHaveLength(0);
+      });
+
+      it('マレットの倍率が、描画の大きさに反映される', () => {
+        const m = startMatch({ config: withRules({ MALLET_SCALE: 1.4 }) });
+        m.frame(16);
+        expect(jest.mocked(renderer.drawMallet).mock.calls.map(c => c[5])).toEqual([1.4, 1.4]);
+      });
+
+      it('ステージの補正の条件（2点差など）が使われる', () => {
+        const m = startMatch({
+          config: { constants: { ...CONSTANTS, COMEBACK: { THRESHOLD: 2, MALLET_BONUS: 0.2, GOAL_REDUCTION: 0.1 } } },
+          prepare: (_g, refs) => { refs.scoreRef.current = { p: 0, c: 2 }; },
+        });
+        m.frame(16);
+        expect(jest.mocked(renderer.drawMallet).mock.calls.map(c => c[5])).toContain(1.2);
+      });
+    });
+
     describe('壊せる障害物', () => {
       // Bastion の中央の障害物（300, 560）に下から当てる（傷つくほど当たる半径が小さくなる）
       const hitObstacle = (hp: number) => startMatch({

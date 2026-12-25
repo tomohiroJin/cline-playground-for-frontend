@@ -141,7 +141,6 @@ export function useResultProcessing({
         playerScore: scoreRef.current.p,
         cpuScore: scoreRef.current.c,
       });
-      mode.setIsDailyMode(false);
     }
 
     // ストーリーモード: クリア処理

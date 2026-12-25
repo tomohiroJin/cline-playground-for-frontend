@@ -16,7 +16,8 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 import { entityFactory } from '../domain/entities';
 import { getExitConfirmMessage } from '../domain/exit-confirm';
 import { CONSTANTS } from '../domain/constants';
-import { FIELDS, PAIR_MATCH_GOAL_SIZES } from '../domain/config';
+import { FIELDS } from '../domain/config';
+import { createMatchRules } from '../domain/match-rules';
 import { findCharacterById, PLAYER_CHARACTER } from '../domain/characters';
 import type { GameState, GamePhase, ShakeState, MatchStats, GameMode } from '../domain/types';
 import { ALL_STAGES } from '../domain/dialogue-data';
@@ -127,16 +128,7 @@ const AirHockeyGame: React.FC = () => {
     const baseField = fieldOverride ?? mode.field;
     const effectiveGameMode = gameModeOverride ?? mode.gameMode;
     const is2v2 = effectiveGameMode === '2v2-local';
-    // 2v2 時はゴールサイズを固定値で拡大
-    const pairGoalSize = PAIR_MATCH_GOAL_SIZES[baseField.id];
-    const activeField = is2v2 && pairGoalSize
-      ? { ...baseField, goalSize: pairGoalSize }
-      : baseField;
-    // 2v2 時はフィールドを mode に反映して useGameLoop に伝播
-    if (is2v2 && pairGoalSize) {
-      mode.setField(activeField);
-    }
-    gameRef.current = entityFactory.createGameState(CONSTANTS, activeField, is2v2);
+    gameRef.current = entityFactory.createGameState(CONSTANTS, baseField, is2v2);
     scoreRef.current = { p: 0, c: 0 };
     setScores({ p: 0, c: 0 });
     setWinner(null);
@@ -148,7 +140,7 @@ const AirHockeyGame: React.FC = () => {
     statsRef.current = entityFactory.createMatchStats();
     matchStartRef.current = Date.now();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mode全体を依存に入れるとゲーム開始時に不要な再レンダリングが発生するため、必要な値のみ指定。ui.setShowHelp は useState の setter で安定参照のため省略可
-  }, [mode.field, mode.gameMode, mode.setField, navigateWithTransition]);
+  }, [mode.field, mode.gameMode, navigateWithTransition]);
 
   const togglePause = useCallback(() => {
     if (phaseRef.current === 'playing') phaseRef.current = 'paused';
@@ -265,10 +257,18 @@ const AirHockeyGame: React.FC = () => {
 
   const prefersReducedMotion = useReducedMotion();
 
+  // 試合のルール（ペアマッチのゴール幅・ステージの調整・デイリーの特殊ルール）
+  const matchRules = React.useMemo(() => createMatchRules({
+    field: mode.field,
+    gameMode: mode.gameMode,
+    stageId: mode.currentStage?.id,
+    modifiers: mode.isDailyMode ? mode.dailyChallenge?.modifiers : undefined,
+  }), [mode.field, mode.gameMode, mode.currentStage, mode.isDailyMode, mode.dailyChallenge]);
+
   useGameLoop({
     screen, showHelp: ui.showHelp,
     config: {
-      difficulty: mode.difficulty, field: mode.field, winScore: mode.winScore,
+      difficulty: mode.difficulty, field: matchRules.field, constants: matchRules.constants, winScore: mode.winScore,
       getSound: audio.getSound, bgmEnabled: audio.bgmEnabled, gameMode: mode.gameMode,
       aiConfig: mode.gameMode === 'story' ? storyAiConfig : freeBattleAiConfig,
       playerMalletColor: is2PMode ? mode.player1Character?.color : undefined,
@@ -437,7 +437,7 @@ const AirHockeyGame: React.FC = () => {
             winner={winner} scores={scores} onBackToMenu={handlers.handleResultBackToMenu}
             onReplay={mode.gameMode === 'story' ? () => mode.currentStage && handlers.handleSelectStage(mode.currentStage) : () => startGame()}
             stats={result.matchStats} newAchievements={result.newAchievements}
-            suggestedDifficulty={mode.gameMode === 'free' ? result.suggestedDifficulty : undefined}
+            suggestedDifficulty={mode.gameMode === 'free' && !mode.isDailyMode ? result.suggestedDifficulty : undefined}
             onAcceptDifficulty={handlers.handleAcceptDifficulty}
             onBackToStageSelect={mode.gameMode === 'story' ? handlers.handleBackToStageSelect : undefined}
             onNextStage={mode.gameMode === 'story' && hasNextStage ? handlers.handleNextStage : undefined}
