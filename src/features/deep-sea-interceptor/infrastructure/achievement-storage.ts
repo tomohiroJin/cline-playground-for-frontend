@@ -10,7 +10,10 @@ const STORAGE_KEY = 'deep_sea_interceptor_achievements';
 export function loadAchievements(): SavedAchievementData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    const saved: Partial<SavedAchievementData> | null = raw ? JSON.parse(raw) : null;
+    if (saved && Array.isArray(saved.unlockedIds)) {
+      return { unlockedIds: saved.unlockedIds, lastUpdated: saved.lastUpdated ?? 0 };
+    }
   } catch {
     // パースエラーは無視
   }

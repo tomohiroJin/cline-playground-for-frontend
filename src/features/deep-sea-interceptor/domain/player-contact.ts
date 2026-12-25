@@ -5,7 +5,7 @@
 import { collision } from './collision';
 import {
   CONFIG, GRAZE_SCORE, MAX_COMBO_MULTIPLIER, COMBO_MULTIPLIER_INCREMENT,
-  BOMB_SCORE_BONUS,
+  BOMB_SCORE_BONUS, MAX_POWER_SCORE_BONUS,
 } from './constants';
 import { isBoss } from './enemy';
 import type { UiState, Enemy, EnemyBullet, Item, Position, AudioEvent, ThermalVent } from './types';
@@ -37,8 +37,10 @@ export function processItemCollection(
   const remainingItems = items.filter(i => {
     if (collision.playerItem(player, i)) {
       audioEvents.push({ name: 'item' });
-      if (i.itemType === 'power')
-        updatedUi.power = Math.min(CONFIG.player.maxPower, updatedUi.power + 1);
+      if (i.itemType === 'power') {
+        if (updatedUi.power < CONFIG.player.maxPower) updatedUi.power += 1;
+        else updatedUi.score += MAX_POWER_SCORE_BONUS;
+      }
       if (i.itemType === 'shield') updatedUi.shieldEndTime = now + CONFIG.timing.shield;
       if (i.itemType === 'speed')
         updatedUi.speedLevel = Math.min(3, (updatedUi.speedLevel || 0) + 1);
