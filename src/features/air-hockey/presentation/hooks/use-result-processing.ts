@@ -17,7 +17,7 @@ import { Achievement, checkAchievements } from '../../domain/achievements';
 import { getUnlockedAchievements, saveUnlockedAchievements } from '../../infrastructure/storage/achievement-storage';
 import { recordMatchResult, getSuggestedDifficulty } from '../../domain/difficulty-adjust';
 import { getStreakRecord, saveStreakRecord } from '../../infrastructure/storage/streak-record-storage';
-import { checkUnlocks, UnlockState } from '../../domain/unlock';
+import { checkUnlocks, describeNewUnlocks, UnlockState } from '../../domain/unlock';
 import { getUnlockState, saveUnlockState } from '../../infrastructure/storage/unlock-storage';
 import { loadStoryProgress, saveStoryProgress } from '../../infrastructure/storage/story-progress-storage';
 import { saveDailyChallengeResult } from '../../infrastructure/storage/daily-challenge-storage';
@@ -42,6 +42,8 @@ export type UseResultProcessingReturn = {
   newAchievements: Achievement[];
   suggestedDifficulty: Difficulty | undefined;
   unlockState: UnlockState;
+  /** この試合で解放したフィールドとアイテムの名前 */
+  newUnlocks: string[];
   newlyUnlockedCharacterName: string | undefined;
 };
 
@@ -53,6 +55,7 @@ export function useResultProcessing({
   const [newAchievements, setNewAchievements] = useState<Achievement[]>([]);
   const [suggestedDifficulty, setSuggestedDifficulty] = useState<Difficulty | undefined>(undefined);
   const [unlockState, setUnlockState] = useState<UnlockState>(() => getUnlockState());
+  const [newUnlocks, setNewUnlocks] = useState<string[]>([]);
   const [newlyUnlockedCharacterName, setNewlyUnlockedCharacterName] = useState<string | undefined>(undefined);
 
   // 実績追跡用 ref
@@ -75,6 +78,7 @@ export function useResultProcessing({
     if (mode.gameMode === '2p-local' || mode.gameMode === '2v2-local') {
       setNewAchievements([]);
       setSuggestedDifficulty(undefined);
+      setNewUnlocks([]);
       setNewlyUnlockedCharacterName(undefined);
       return;
     }
@@ -132,6 +136,7 @@ export function useResultProcessing({
     });
     saveUnlockState(newUnlock);
     setUnlockState(newUnlock);
+    setNewUnlocks(describeNewUnlocks(prevUnlock, newUnlock));
 
     // デイリーチャレンジ結果保存
     if (mode.isDailyMode && mode.dailyChallenge) {
@@ -155,10 +160,10 @@ export function useResultProcessing({
         mode.setStoryProgress(storyProgress);
       }
       // 勝利時は常にアンロック判定（既クリアステージの未解放キャラも救済）
-      const newUnlocks = dex.checkAndUnlock(storyProgress);
+      const newCharacterIds = dex.checkAndUnlock(storyProgress);
       setNewlyUnlockedCharacterName(
-        newUnlocks.length > 0
-          ? getDexEntryById(newUnlocks[0])?.profile.fullName
+        newCharacterIds.length > 0
+          ? getDexEntryById(newCharacterIds[0])?.profile.fullName
           : undefined
       );
     } else {
@@ -176,6 +181,7 @@ export function useResultProcessing({
     newAchievements,
     suggestedDifficulty,
     unlockState,
+    newUnlocks,
     newlyUnlockedCharacterName,
   };
 }

@@ -457,6 +457,7 @@ const AirHockeyGame: React.FC = () => {
             cpuCharacter={resultOpponentCharacter}
             playerCharacter={resultPlayerCharacter}
             newlyUnlockedCharacterName={result.newlyUnlockedCharacterName}
+            newUnlocks={result.newUnlocks}
             is2PMode={isMultiPlayer}
             is2v2Mode={is2v2Mode}
             allyCharacter={is2v2Mode ? pairAlly : undefined}

@@ -92,6 +92,14 @@ describe('useResultProcessing', () => {
     const { result } = await finishMatch('player');
     expect(result.current.unlockState.unlockedFields).toContain('pillars');
     expect(getUnlockState().unlockedItems).toContain('shield');
+    expect(result.current.newUnlocks).toEqual(['フィールド「Pillars」', 'アイテム「🛡 Shield」']);
+  });
+
+  it('解放済みのものは、もう一度知らせない', async () => {
+    saveUnlockState({ ...getUnlockState(), totalWins: 2 });
+    await finishMatch('player');
+    const { result } = await finishMatch('player');
+    expect(result.current.newUnlocks).toEqual([]);
   });
 
   it('3点差以上をひっくり返して勝つと「大逆転」が解除される', async () => {

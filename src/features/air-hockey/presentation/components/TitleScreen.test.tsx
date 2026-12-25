@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TitleScreen } from './TitleScreen';
+import { createInitialUnlockState } from '../../domain/unlock';
 import { FIELDS, DIFFICULTY_OPTIONS, WIN_SCORE_OPTIONS } from '../../domain/config';
 
 // 共通のデフォルト Props
@@ -210,5 +211,27 @@ describe('タイトル画面「ペアマッチ」ボタン', () => {
   it('onPairMatchClick が渡されない場合「ペアマッチ」ボタンは非表示', () => {
     render(<TitleScreen {...defaultProps} />);
     expect(screen.queryByText('ペアマッチ')).toBeNull();
+  });
+});
+
+describe('アイテムの解放状況', () => {
+  const props = {
+    diff: 'normal' as const, setDiff: jest.fn(), field: FIELDS[0], setField: jest.fn(),
+    winScore: 3, setWinScore: jest.fn(), highScore: 0, onStart: jest.fn(),
+  };
+
+  it('出るアイテムと、まだ出ないアイテムの条件・残りの勝利数を表示する', () => {
+    render(<TitleScreen {...props} unlockState={{ ...createInitialUnlockState(), totalWins: 1 }} />);
+    expect(screen.getByText('◆ Split')).toBeInTheDocument();
+    expect(screen.getByText('🔒 Shield: レギュラー以上で3勝（あと2勝）')).toBeInTheDocument();
+    expect(screen.getByText('🔒 Magnet: エースで勝利')).toBeInTheDocument();
+    expect(screen.getByText('🔒 Big: 10勝でアンロック（あと9勝）')).toBeInTheDocument();
+    expect(screen.queryByText('🛡 Shield')).not.toBeInTheDocument();
+  });
+
+  it('解放したアイテムは出るアイテムに加わり、条件が消える', () => {
+    render(<TitleScreen {...props} unlockState={{ ...createInitialUnlockState(), unlockedItems: ['shield', 'magnet', 'big'] }} />);
+    expect(screen.getByText('🛡 Shield')).toBeInTheDocument();
+    expect(screen.queryByText(/🔒 (Shield|Magnet|Big)/)).not.toBeInTheDocument();
   });
 });
