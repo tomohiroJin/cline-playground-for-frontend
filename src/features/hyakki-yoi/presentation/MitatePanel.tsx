@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import type { Yokai } from '../domain/roster';
+import { MISS_TEXT } from '../domain/texts';
 import type { GuessOutcome } from './game-reducer';
 import { COLORS, CONTROL_SIZE_PX } from './theme';
 
@@ -17,7 +18,7 @@ type MitatePanelProps = {
 
 const OUTCOME_TEXT: Readonly<Record<GuessOutcome, string>> = {
   hit: '見立てどおり',
-  miss: '見立て違い',
+  miss: MISS_TEXT,
 };
 
 const Panel = styled.div`
@@ -56,9 +57,10 @@ const GuessButton = styled.button`
   }
 `;
 
-const Outcome = styled.span`
-  min-width: 6em;
-  text-align: left;
+const Outcome = styled.p`
+  flex-basis: 100%;
+  min-height: 1.5em;
+  margin: 0;
   font-size: 0.875rem;
 `;
 

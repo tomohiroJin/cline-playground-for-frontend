@@ -25,6 +25,59 @@ const STROKE_ACROSS: ReadonlyArray<GameAction> = [
   { type: 'strokeMoved', row: 0, col: 2 },
 ];
 
+describe('createGameState（始めかた）', () => {
+  it('保存が無ければ、導入の画面から始まる', () => {
+    expect(createGameState(PUZZLES).screen).toBe('intro');
+  });
+
+  it('導入を見終えた保存があれば、絵巻の画面から始まる', () => {
+    expect(createGameState(PUZZLES, { introSeen: true, puzzles: {} }).screen).toBe('scroll');
+  });
+
+  it('保存してあった盤面から続きになる', () => {
+    const state = createGameState(PUZZLES, { introSeen: true, puzzles: { first: { board: ['#x.', '...'], missCount: 0 } } });
+
+    expect(toText(state)).toEqual(['#x.', '...']);
+  });
+});
+
+describe('reduceGame の画面の移り変わり', () => {
+  it('導入を閉じると、絵巻の画面へ移り、導入を見終えたことを覚える', () => {
+    const state = play([{ type: 'introClosed' }]);
+
+    expect([state.screen, state.introSeen]).toEqual(['scroll', true]);
+  });
+
+  it('絵巻で開いている枠を選ぶと、その問題の画面へ移る', () => {
+    const state = play([{ type: 'introClosed' }, { type: 'puzzleSelected', index: 0 }]);
+
+    expect([state.screen, state.session.currentIndex]).toEqual(['puzzle', 0]);
+  });
+
+  it('まだ開いていない問題を選んでも、画面は変わらない', () => {
+    const state = play([{ type: 'introClosed' }, { type: 'puzzleSelected', index: 1 }]);
+
+    expect(state.screen).toBe('scroll');
+  });
+
+  it('問題の画面から絵巻へ戻れる', () => {
+    const state = play([{ type: 'introClosed' }, { type: 'puzzleSelected', index: 0 }, { type: 'scrollOpened' }]);
+
+    expect(state.screen).toBe('scroll');
+  });
+
+  it('絵巻へ戻っても、置いた印は残る', () => {
+    const state = play([
+      { type: 'puzzleSelected', index: 0 },
+      { type: 'cellMarked', row: 0, col: 0, mark: 'filled' },
+      { type: 'scrollOpened' },
+      { type: 'puzzleSelected', index: 0 },
+    ]);
+
+    expect(toText(state)).toEqual(['#..', '...']);
+  });
+});
+
 describe('reduceGame のなぞり入力', () => {
   it('なぞっている間は、一筆の途中の盤面を見せる', () => {
     expect(toText(play(STROKE_ACROSS))).toEqual(['###', '...']);

@@ -1,4 +1,5 @@
-import { appendMitateLog, readMitateLog, STORAGE_KEY } from './play-log-storage';
+import { appendMitateLog, readMitateLog } from './play-log-storage';
+import { STORAGE_KEY } from './storage-root';
 import type { MitateLogEntry } from './play-log-storage';
 
 const ENTRY: MitateLogEntry = {
