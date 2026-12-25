@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import NonogramBoard from './NonogramBoard';
 import type { Board } from '../domain/board';
 import type { Clues } from '../domain/clues';
+import type { Contradictions } from '../domain/contradictions';
 
 const CLUES: Clues = { rows: [[1, 1], [], [3]], cols: [[1, 1], [1], [1, 1]] };
 const BOARD: Board = [
@@ -16,10 +17,25 @@ type Handlers = {
   readonly onPaint?: (row: number, col: number) => void;
   readonly onCross?: (row: number, col: number) => void;
   readonly locked?: boolean;
+  readonly contradictions?: Contradictions;
 };
 
-const renderBoard = ({ onPaint = () => undefined, onCross = () => undefined, locked = false }: Handlers = {}) =>
-  render(<NonogramBoard clues={CLUES} board={BOARD} locked={locked} onPaint={onPaint} onCross={onCross} />);
+const renderBoard = ({
+  onPaint = () => undefined,
+  onCross = () => undefined,
+  locked = false,
+  contradictions = { rows: [], cols: [] },
+}: Handlers = {}) =>
+  render(
+    <NonogramBoard
+      clues={CLUES}
+      board={BOARD}
+      contradictions={contradictions}
+      locked={locked}
+      onPaint={onPaint}
+      onCross={onCross}
+    />,
+  );
 
 describe('NonogramBoard の表示', () => {
   it('盤面のマスを行数×列数だけ並べる', () => {
@@ -72,6 +88,26 @@ describe('NonogramBoard の表示', () => {
     renderBoard();
 
     expect(screen.getByRole('button', { name: '1行2列 ×印' })).toHaveTextContent('×');
+  });
+});
+
+describe('NonogramBoard の矛盾の表示', () => {
+  it('矛盾のある行の見出しに、名前と記号の両方で矛盾と伝える', () => {
+    renderBoard({ contradictions: { rows: [2], cols: [] } });
+
+    expect(screen.getByRole('rowheader', { name: '3行目の数字 3（矛盾）' })).toHaveTextContent('！');
+  });
+
+  it('矛盾のある列の見出しに、名前と記号の両方で矛盾と伝える', () => {
+    renderBoard({ contradictions: { rows: [], cols: [0] } });
+
+    expect(screen.getByRole('columnheader', { name: '1列目の数字 1 1（矛盾）' })).toHaveTextContent('！');
+  });
+
+  it('矛盾の無い行の見出しには記号を付けない', () => {
+    renderBoard({ contradictions: { rows: [2], cols: [] } });
+
+    expect(screen.getByRole('rowheader', { name: '1行目の数字 1 1' })).not.toHaveTextContent('！');
   });
 });
 

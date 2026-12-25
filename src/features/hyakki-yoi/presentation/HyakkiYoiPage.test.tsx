@@ -99,6 +99,58 @@ describe('HyakkiYoiPage の印の操作', () => {
   });
 });
 
+describe('HyakkiYoiPage の「矛盾を見る」', () => {
+  /** 1問目の1行目の数字は 1。2マス離して塗ると、数字と両立しなくなる */
+  const contradictFirstRow = () => {
+    fireEvent.click(getCell(1, 1));
+    fireEvent.click(getCell(1, 3));
+  };
+
+  it('押すまでは、矛盾のある行に印を付けない（即時には判定しない）', () => {
+    render(<HyakkiYoiPage />);
+
+    contradictFirstRow();
+
+    expect(screen.queryByRole('rowheader', { name: /（矛盾）/ })).not.toBeInTheDocument();
+  });
+
+  it('押すと、置いた印が数字と両立しない行に印を付ける', () => {
+    render(<HyakkiYoiPage />);
+    contradictFirstRow();
+
+    fireEvent.click(screen.getByRole('button', { name: '矛盾を見る' }));
+
+    expect(screen.getByRole('rowheader', { name: '1行目の数字 1（矛盾）' })).toBeInTheDocument();
+  });
+
+  it('押すと、矛盾のある行・列の本数を文で伝える', () => {
+    render(<HyakkiYoiPage />);
+    contradictFirstRow();
+
+    fireEvent.click(screen.getByRole('button', { name: '矛盾を見る' }));
+
+    expect(screen.getByText('数字と矛盾する行・列が 1 本あります')).toBeInTheDocument();
+  });
+
+  it('矛盾が無いときは、無いことを文で伝える', () => {
+    render(<HyakkiYoiPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: '矛盾を見る' }));
+
+    expect(screen.getByText('数字と矛盾する行・列はありません')).toBeInTheDocument();
+  });
+
+  it('印を置き直すと、矛盾の表示を消す', () => {
+    render(<HyakkiYoiPage />);
+    contradictFirstRow();
+    fireEvent.click(screen.getByRole('button', { name: '矛盾を見る' }));
+
+    fireEvent.click(getCell(1, 1));
+
+    expect(screen.queryByRole('rowheader', { name: /（矛盾）/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('HyakkiYoiPage の進行', () => {
   it('数字のとおりに塗り終えると、完成と名前を表示する', () => {
     render(<HyakkiYoiPage />);

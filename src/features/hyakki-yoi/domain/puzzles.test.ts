@@ -1,7 +1,7 @@
 import { computeClues } from './clues';
 import { PUZZLES } from './puzzles';
 import type { Puzzle } from './puzzles';
-import { inspectQuality } from './quality';
+import { inspectQuality } from './puzzle-quality-test-helpers';
 import { solvePuzzle } from './solver';
 
 const countCells = (puzzle: Puzzle): number => puzzle.clues.rows.length * puzzle.clues.cols.length;

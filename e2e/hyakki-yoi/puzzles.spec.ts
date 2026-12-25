@@ -1,7 +1,7 @@
 /**
  * 百鬼うつし・宵 の E2E
  *
- * 10×10 の3問を順に解く進行、×印の3つの置き方、スマホ幅での盤面の大きさを確かめる。
+ * 10×10 の3問を順に解く進行、×印の3つの置き方、「矛盾を見る」、スマホ幅での盤面の大きさを確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
@@ -91,6 +91,26 @@ test.describe('百鬼うつし・宵 ×印', () => {
     // 同じ印をもう一度置くと消える
     await cellAt(page, 3, 1).click({ button: 'right' });
     await expect(cellAt(page, 3, 1)).toHaveAttribute('data-mark', 'blank');
+  });
+});
+
+test.describe('百鬼うつし・宵 矛盾を見る', () => {
+  test('押したときだけ、数字と両立しない行に印が付き、置き直すと消える', async ({ page }) => {
+    await openGame(page);
+    const contradictedRow = page.getByRole('rowheader', { name: '1行目の数字 1（矛盾）' });
+
+    // 1問目の1行目の数字は 1。2マス離して塗っても、押すまでは何も示さない
+    await cellAt(page, 1, 1).click();
+    await cellAt(page, 1, 3).click();
+    await expect(contradictedRow).toHaveCount(0);
+
+    await page.getByRole('button', { name: '矛盾を見る' }).click();
+    await expect(contradictedRow).toBeVisible();
+    await expect(page.getByText('数字と矛盾する行・列が 1 本あります')).toBeVisible();
+
+    // 置き直すと表示は消える
+    await cellAt(page, 1, 1).click();
+    await expect(contradictedRow).toHaveCount(0);
   });
 });
 

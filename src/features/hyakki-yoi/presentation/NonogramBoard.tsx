@@ -5,11 +5,14 @@ import React from 'react';
 import styled from 'styled-components';
 import type { Board, Mark } from '../domain/board';
 import type { Clues, LineClue } from '../domain/clues';
+import type { Contradictions } from '../domain/contradictions';
 import { BLOCK_SIZE, CELL_SIZE_PX, COLORS } from './theme';
 
 type NonogramBoardProps = {
   readonly clues: Clues;
   readonly board: Board;
+  /** 「矛盾を見る」で見つかった行・列。数字の見出しに印を付ける */
+  readonly contradictions: Contradictions;
   /** true のとき、盤面を固定して印を変えさせない */
   readonly locked: boolean;
   /** クリック／タップ。置く印は呼び出し側の「塗／×」の切り替えで決める */
@@ -42,9 +45,15 @@ const RowClue = styled.th`
   white-space: nowrap;
   font-weight: normal;
 
-  span + span {
+  * + span {
     margin-left: 0.4em;
   }
+`;
+
+// 矛盾は色だけで示さず、「！」の記号も添える
+const ContradictionSign = styled.strong`
+  color: ${COLORS.shu};
+  font-weight: bold;
 `;
 
 const CellSlot = styled.td`
@@ -99,8 +108,11 @@ const toClueNumbers = (clue: LineClue): ReadonlyArray<number> => (clue.length > 
 const renderClueNumbers = (clue: LineClue) =>
   toClueNumbers(clue).map((run, index) => <span key={index}>{run}</span>);
 
-const describeClue = (position: string, clue: LineClue): string =>
-  `${position}の数字 ${toClueNumbers(clue).join(' ')}`;
+const describeClue = (position: string, clue: LineClue, contradicted: boolean): string =>
+  `${position}の数字 ${toClueNumbers(clue).join(' ')}${contradicted ? '（矛盾）' : ''}`;
+
+const renderContradictionSign = (contradicted: boolean) =>
+  contradicted ? <ContradictionSign aria-hidden="true">！</ContradictionSign> : undefined;
 
 const describeCell = (row: number, col: number, mark: Mark): string =>
   `${row + 1}行${col + 1}列${mark === 'crossed' ? ' ×印' : ''}`;
@@ -108,7 +120,7 @@ const describeCell = (row: number, col: number, mark: Mark): string =>
 /** 盤面の端を除き、5マスごとの区切りかどうか */
 const isBlockEdge = (index: number, size: number): boolean => (index + 1) % BLOCK_SIZE === 0 && index + 1 < size;
 
-const NonogramBoard: React.FC<NonogramBoardProps> = ({ clues, board, locked, onPaint, onCross }) => {
+const NonogramBoard: React.FC<NonogramBoardProps> = ({ clues, board, contradictions, locked, onPaint, onCross }) => {
   const act = (action: (row: number, col: number) => void, row: number, col: number) => {
     if (!locked) action(row, col);
   };
@@ -148,7 +160,12 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({ clues, board, locked, onP
         <tr>
           <td />
           {clues.cols.map((clue, col) => (
-            <ColumnClue key={col} scope="col" aria-label={describeClue(`${col + 1}列目`, clue)}>
+            <ColumnClue
+              key={col}
+              scope="col"
+              aria-label={describeClue(`${col + 1}列目`, clue, contradictions.cols.includes(col))}
+            >
+              {renderContradictionSign(contradictions.cols.includes(col))}
               {renderClueNumbers(clue)}
             </ColumnClue>
           ))}
@@ -157,7 +174,8 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({ clues, board, locked, onP
       <tbody>
         {clues.rows.map((clue, row) => (
           <tr key={row}>
-            <RowClue scope="row" aria-label={describeClue(`${row + 1}行目`, clue)}>
+            <RowClue scope="row" aria-label={describeClue(`${row + 1}行目`, clue, contradictions.rows.includes(row))}>
+              {renderContradictionSign(contradictions.rows.includes(row))}
               {renderClueNumbers(clue)}
             </RowClue>
             {clues.cols.map((_, col) => renderCell(row, col))}
