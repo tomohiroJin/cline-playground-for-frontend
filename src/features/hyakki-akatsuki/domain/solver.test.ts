@@ -1,4 +1,4 @@
-import { countSafeCells, findSurvivalRoute, solveBestScore, solveNight } from './solver';
+import { countSafeCells, findSurvivalRoute, solveBestScore, solveNight, solveNightSteps } from './solver';
 import { ALL_ACTIONS } from './choices';
 import { createBoarHour } from './hour-board';
 import type { HourBoard } from './hour-board';
@@ -206,6 +206,42 @@ describe('solver（生還できる手順と最善点の探索）', () => {
 
     it('どこかの刻で生き延びられなければ undefined', () => {
       expect(solveNight([FIXED_BOAR_HOUR, { ...NO_ESCAPE, turnLimit: 2 }], 'without-charms')).toBeUndefined();
+    });
+  });
+
+  describe('solveNightSteps（小分けに進める探索）', () => {
+    const runInSlices = (boards: Parameters<typeof solveNightSteps>[0], mode?: Parameters<typeof solveNightSteps>[1]) => {
+      const steps = solveNightSteps(boards, mode);
+      let slices = 0;
+      let result = steps.next();
+      while (!result.done) {
+        slices += 1;
+        result = steps.next();
+      }
+      return { slices, value: result.value };
+    };
+
+    it('最後まで進めた答えは、solveNight と同じ（得点・手順・調べた状態の数）', () => {
+      const boards = [FIXED_BOAR_HOUR, FIXED_BOAR_HOUR];
+
+      expect(runInSlices(boards).value).toEqual(solveNight(boards));
+      expect(runInSlices(boards, 'without-charms').value).toEqual(solveNight(boards, 'without-charms'));
+    });
+
+    it('1手ぶん広げるごとに、少なくとも1度は区切る（2刻・24手なら24回以上）', () => {
+      expect(runInSlices([FIXED_BOAR_HOUR, FIXED_BOAR_HOUR]).slices).toBeGreaterThanOrEqual(24);
+    });
+
+    it('途中でやめても、別の計算には影響しない', () => {
+      const abandoned = solveNightSteps([FIXED_BOAR_HOUR]);
+      abandoned.next();
+      abandoned.next();
+
+      expect(runInSlices([FIXED_BOAR_HOUR]).value).toEqual(solveNight([FIXED_BOAR_HOUR]));
+    });
+
+    it('生き延びられない夜は、undefined で終わる', () => {
+      expect(runInSlices([FIXED_BOAR_HOUR, { ...NO_ESCAPE, turnLimit: 2 }], 'without-charms').value).toBeUndefined();
     });
   });
 
