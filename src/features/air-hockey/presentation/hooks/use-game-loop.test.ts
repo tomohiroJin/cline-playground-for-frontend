@@ -64,6 +64,8 @@ jest.mock('../renderer/renderer', () => ({
 
 // rAF モック
 let rafCallback: FrameRequestCallback | null = null;
+/** 画面更新の時刻（60Hz で進める） */
+let rafTime = 0;
 const mockRAF = jest.fn((cb: FrameRequestCallback) => {
   rafCallback = cb;
   return 1;
@@ -247,7 +249,8 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         jest.advanceTimersByTime(ms);
         const callback = rafCallback;
         rafCallback = null;
-        callback?.(0);
+        rafTime += 1000 / 60;
+        callback?.(rafTime);
       };
       return { game, refs, sound, callbacks, frame, unmount };
     };
@@ -768,6 +771,109 @@ describe('useGameLoop（プレゼンテーション層）', () => {
           m.frame(16);
         }
         expect(m.refs.scoreRef.current).toEqual({ p: 2, c: 0 });
+      });
+    });
+
+    describe('画面の更新回数', () => {
+      /** 画面を1回更新する（偽の時計は 1ms 未満を切り捨てるので、端数を積んでから進める） */
+      const refresh = (ms: number) => {
+        const elapsed = Math.round(rafTime + ms) - Math.round(rafTime);
+        rafTime += ms;
+        jest.advanceTimersByTime(elapsed);
+        const callback = rafCallback;
+        rafCallback = null;
+        callback?.(rafTime);
+      };
+
+      /** 指定した更新回数の画面で1秒進め、パックの位置と描いた回数を返す */
+      const runOneSecond = (hz: number) => {
+        const m = startMatch({ prepare: g => { g.pucks = [entityFactory.createPuck(100, H / 2, 4, 0)]; } });
+        jest.mocked(renderer.clear).mockClear();
+        refresh(0);
+        for (let i = 0; i < hz; i++) refresh(1000 / hz);
+        const draws = jest.mocked(renderer.clear).mock.calls.filter(([ctx]) => ctx === m.refs.canvasRef.current!.getContext('2d'));
+        return { x: m.game.pucks[0].x, draws: draws.length };
+      };
+
+      beforeEach(() => {
+        const ctx = {} as CanvasRenderingContext2D;
+        jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+      });
+
+      it.each([30, 120, 144])('%iHz の画面でも、1秒でパックの進む距離は 60Hz と同じ', hz => {
+        const standard = runOneSecond(60).x;
+        expect(standard).toBeGreaterThan(300);
+        // 1回の刻み（約4px）を超えてずれない
+        expect(Math.abs(runOneSecond(hz).x - standard)).toBeLessThan(4.1);
+      });
+
+      /** 指定した更新回数の画面で、条件を満たすまでの時間（ms）を測る */
+      const measureUntil = (hz: number, prepare: (g: GameState) => void, isDone: (g: GameState) => boolean) => {
+        const m = startMatch({ prepare });
+        for (let i = 0; i <= hz * 2; i++) {
+          if (isDone(m.game)) return (i * 1000) / hz;
+          refresh(1000 / hz);
+        }
+        throw new Error('2秒たっても条件を満たさない');
+      };
+
+      it.each([30, 120, 144])('%iHz の画面でも、強打で止まってから飛んでいくまでの時間が 60Hz と同じ', hz => {
+        const measure = (rate: number) => measureUntil(rate, g => {
+          Object.assign(g.player, { x: 300, y: 900, vx: 0, vy: -20 });
+          g.pucks = [entityFactory.createPuck(300, 845, 0, 5)];
+        }, g => g.pucks[0].y < 640);
+        // 更新のタイミングのずれ（最大で1回の更新と1回の刻み）だけを許す
+        expect(Math.abs(measure(hz) - measure(60))).toBeLessThanOrEqual(1000 / Math.min(hz, 60) + 1);
+      });
+
+      it.each([30, 120, 144])('%iHz の画面でも、ゴールのスローモーションでパックの進む距離が 60Hz と同じ', hz => {
+        const measure = (rate: number) => {
+          let last = 0;
+          measureUntil(rate, g => {
+            g.pucks = [puckAtTopGoal()];
+            // 相手のマレットが触れて、パックの速さが変わらないようにする
+            g.cpu.x = 60;
+          }, g => {
+            last = g.goalEffect?.pucks?.[0].y ?? last;
+            return g.goalEffect?.isBurstDone === true;
+          });
+          return last;
+        };
+        // 24回分（約400ms）の動きのうち、1回分（1.5px）までのずれを許す
+        expect(Math.abs(measure(hz) - measure(60))).toBeLessThan(1.6);
+      });
+
+      it('30Hz の画面では、まとめて2回進めても描くのは1回だけ', () => {
+        expect(runOneSecond(30).draws).toBe(31);
+      });
+
+      it('長く止まったあとは、4回分までしか進めない', () => {
+        const m = startMatch({ prepare: g => { g.pucks = [entityFactory.createPuck(100, H / 2, 4, 0)]; } });
+        m.frame(16);
+        const before = m.game.pucks[0].x;
+        rafTime += 60_000;
+        m.frame(60_000);
+        expect(m.game.pucks[0].x - before).toBeGreaterThan(12);
+        expect(m.game.pucks[0].x - before).toBeLessThan(17);
+      });
+
+      it('120Hz の画面では、試合を進めない回にもマレットを入力の位置に描く', () => {
+        const target = { current: null as { x: number; y: number } | null };
+        const m = startMatch({ prepare: (_g, refs) => { refs.playerTargetRef = target; } });
+        m.frame(16);
+        const { x, y } = m.game.player;
+        const drawn: number[] = [];
+        jest.mocked(renderer.drawMallet).mockImplementation((_ctx, mallet) => {
+          if (mallet === m.game.player) drawn.push(mallet.x);
+        });
+        target.current = { x: x + 50, y };
+        const callback = rafCallback;
+        callback?.((rafTime += 1000 / 120));
+        // 絵だけを先に動かし、試合の状態と入力は次に進めるときまで残す
+        expect(drawn).toEqual([x + 50]);
+        expect(m.game.player.x).toBe(x);
+        expect(target.current).not.toBeNull();
+        jest.mocked(renderer.drawMallet).mockReset();
       });
     });
 

@@ -1,13 +1,17 @@
 /**
  * ゲームループのフック
  *
- * requestAnimationFrame の開始と停止だけを受け持つ。1フレームの中身は game-loop/run-frame.ts にある。
+ * requestAnimationFrame の開始と停止、画面の更新ごとに試合を何回進めるかを受け持つ。
+ * 1フレームの中身は game-loop/run-frame.ts にある。
  */
 import { useEffect, useRef } from 'react';
+import { createFixedStepper } from '../../domain/fixed-step';
 import { createGameLoopContext } from '../game-loop/context';
+import { drawInputPreview } from '../game-loop/input-preview';
 import { createPerfOverlay } from '../game-loop/perf-overlay';
 import { runFrame } from '../game-loop/run-frame';
 import type { UseGameLoopParams } from '../game-loop/types';
+import { NO_DRAW_CONTEXT } from '../renderer/no-draw-context';
 
 export type { GameLoopCallbacks, GameLoopConfig, GameLoopRefs } from '../game-loop/types';
 
@@ -56,15 +60,21 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
     }
     const perf = createPerfOverlay();
 
+    const countSteps = createFixedStepper();
+
     let animationId: number;
-    const tick = () => {
-      perf?.probe.begin('total');
+    const tick = (timestamp: number) => {
+      const steps = countSteps(timestamp);
       const game = gameRef.current;
       const ctx = canvasRef.current?.getContext('2d');
       if (game && ctx) {
-        runFrame(ctx, loop, game, perf);
-      } else {
-        perf?.probe.end('total');
+        for (let i = 1; i <= steps; i++) {
+          perf?.probe.begin('total');
+          // 続けて進めるときは、最後の1回だけを画面に描く
+          runFrame(i === steps ? ctx : NO_DRAW_CONTEXT, loop, game, perf);
+        }
+        // 計測中は、重ねて描いた数字が消えないよう先に描かない
+        if (steps === 0 && !perf) drawInputPreview(ctx, loop, game);
       }
       animationId = requestAnimationFrame(tick);
     };

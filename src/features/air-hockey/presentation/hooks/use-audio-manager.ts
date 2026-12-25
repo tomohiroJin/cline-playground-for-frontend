@@ -55,6 +55,9 @@ export function useAudioManager(): UseAudioManagerReturn {
     saveAudioSettings(audioSettings);
   }, [audioSettings, applySettings]);
 
+  // ゲームから離れたあとも BGM が鳴り続けないようにする
+  useEffect(() => () => soundRef.current?.bgmStop(), []);
+
   return {
     audioSettings,
     setAudioSettings,

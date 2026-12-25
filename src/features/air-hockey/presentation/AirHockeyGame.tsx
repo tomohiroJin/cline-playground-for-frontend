@@ -28,9 +28,8 @@ import { useCharacterDex } from './hooks/use-character-dex';
 import { CharacterDexScreen } from './components/CharacterDexScreen';
 import { CharacterProfileCard } from './components/CharacterProfileCard';
 import { CharacterSelectScreen } from './components/CharacterSelectScreen';
-import { createKeyboardState, updateKeyboardStateForPlayer } from '../domain/keyboard';
 import { useInput } from './hooks/use-input';
-import { useKeyboardInput } from './hooks/use-keyboard-input';
+import { useKeyboardInput, usePlayer2Keys } from './hooks/use-keyboard-input';
 import { useMultiTouchInput } from './hooks/use-multi-touch-input';
 import { useGameLoop } from './hooks/use-game-loop';
 import { useReducedMotion } from './hooks/use-reduced-motion';
@@ -95,7 +94,6 @@ const AirHockeyGame: React.FC = () => {
   const shakeRef = useRef<ShakeState | null>(null);
   const statsRef = useRef<MatchStats>(entityFactory.createMatchStats());
   const matchStartRef = useRef(0);
-  const player2KeysRef = useRef(createKeyboardState());
   const playerTargetRef = useRef<import('./hooks/use-input').PlayerTargetPosition>(null);
   const gamepadToastRef = useRef(gamepadToast);
   gamepadToastRef.current = gamepadToast;
@@ -231,30 +229,8 @@ const AirHockeyGame: React.FC = () => {
   // 2P 用マルチタッチ入力（画面上下分割）
   const { stateRef: multiTouchRef } = useMultiTouchInput(canvasRef, is2PGame, is2v2Mode);
 
-  // 2P 用キーボード入力リスナー（WASD → player2KeysRef）
-  useEffect(() => {
-    if (!is2PGame) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const updated = updateKeyboardStateForPlayer(player2KeysRef.current, e.key, true, 'player2');
-      if (updated !== player2KeysRef.current) {
-        player2KeysRef.current = updated;
-        e.preventDefault();
-      }
-    };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      const updated = updateKeyboardStateForPlayer(player2KeysRef.current, e.key, false, 'player2');
-      if (updated !== player2KeysRef.current) {
-        player2KeysRef.current = updated;
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-      player2KeysRef.current = createKeyboardState();
-    };
-  }, [is2PGame]);
+  // 2P 用キーボード入力（WASD）
+  const player2KeysRef = usePlayer2Keys(is2PGame);
 
   const prefersReducedMotion = useReducedMotion();
 
