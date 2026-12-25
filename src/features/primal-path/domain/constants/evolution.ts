@@ -42,14 +42,18 @@ export const EVOS: readonly Evolution[] = Object.freeze([
   Object.freeze({ n: '祖霊の祝福', d: '最大HP+20 仲間回復5', t: 'life' as const, r: 1, e: Object.freeze({ mhp: 20, aHL: 5 }), tags: Object.freeze(['spirit' as const, 'tribe' as const]) }),
   Object.freeze({ n: '血の熱狂', d: 'HP-10 ATK+8 会心+5%', t: 'rit' as const, r: 0, e: Object.freeze({ sd: 10, atk: 8, cr: 0.05 }), tags: Object.freeze(['wild' as const, 'hunt' as const]) }),
   Object.freeze({ n: '凍れる祈り', d: 'HP-12 DEF+8 ATK+5', t: 'rit' as const, r: 1, e: Object.freeze({ sd: 12, def: 8, atk: 5 }), tags: Object.freeze(['ice' as const, 'spirit' as const]) }),
+  // 氷ビルドを重ね取りなしで組むためのカード（3文明に1枚ずつ）
+  Object.freeze({ n: '氷晶の槍', d: 'ATK+9 DEF+1', t: 'tech' as const, r: 1, e: Object.freeze({ atk: 9, def: 1 }), tags: Object.freeze(['ice' as const, 'wild' as const]) }),
+  Object.freeze({ n: '雪洞の知恵', d: '最大HP+10 DEF+2', t: 'life' as const, r: 0, e: Object.freeze({ mhp: 10, def: 2 }), tags: Object.freeze(['ice' as const, 'regen' as const]) }),
+  Object.freeze({ n: '霜の舞', d: 'HP-8 ATK+5 DEF+2', t: 'rit' as const, r: 0, e: Object.freeze({ sd: 8, atk: 5, def: 2 }), tags: Object.freeze(['ice' as const, 'tribe' as const]) }),
 ]);
 
 /** シナジーボーナス定義 */
 export const SYNERGY_BONUSES: readonly SynergyBonusDef[] = Object.freeze([
   Object.freeze({
     tag: 'fire' as const,
-    tier1: Object.freeze({ name: '灼熱の魂', description: '火傷ダメージ+30%', effect: Object.freeze({ type: 'damage_multiplier' as const, target: 'burn' as const, multiplier: 1.3 }) }),
-    tier2: Object.freeze({ name: '業火の化身', description: '火傷ダメージ2倍 + ATK+10', effect: Object.freeze({ type: 'compound' as const, effects: Object.freeze([Object.freeze({ type: 'damage_multiplier' as const, target: 'burn' as const, multiplier: 2.0 }), Object.freeze({ type: 'stat_bonus' as const, stat: 'atk' as const, value: 10 })]) }) }),
+    tier1: Object.freeze({ name: '灼熱の魂', description: '攻撃に火傷が付く + 火傷ダメージ+30%', effect: Object.freeze({ type: 'compound' as const, effects: Object.freeze([Object.freeze({ type: 'special' as const, id: 'ignite' as const }), Object.freeze({ type: 'damage_multiplier' as const, target: 'burn' as const, multiplier: 1.3 })]) }) }),
+    tier2: Object.freeze({ name: '業火の化身', description: '攻撃に火傷が付く + 火傷ダメージ2倍 + ATK+10', effect: Object.freeze({ type: 'compound' as const, effects: Object.freeze([Object.freeze({ type: 'special' as const, id: 'ignite' as const }), Object.freeze({ type: 'damage_multiplier' as const, target: 'burn' as const, multiplier: 2.0 }), Object.freeze({ type: 'stat_bonus' as const, stat: 'atk' as const, value: 10 })]) }) }),
   }),
   Object.freeze({
     tag: 'ice' as const,
@@ -58,8 +62,8 @@ export const SYNERGY_BONUSES: readonly SynergyBonusDef[] = Object.freeze([
   }),
   Object.freeze({
     tag: 'regen' as const,
-    tier1: Object.freeze({ name: '生命の息吹', description: '再生HP+50%', effect: Object.freeze({ type: 'heal_bonus' as const, ratio: 0.5 }) }),
-    tier2: Object.freeze({ name: '不死の泉', description: '再生HP2倍 + 毎ターン仲間も小回復', effect: Object.freeze({ type: 'compound' as const, effects: Object.freeze([Object.freeze({ type: 'heal_bonus' as const, ratio: 1.0 }), Object.freeze({ type: 'ally_bonus' as const, stat: 'hp' as const, value: 3 })]) }) }),
+    tier1: Object.freeze({ name: '生命の息吹', description: '毎ターン最大HPの1%を再生 + 再生HP+50%', effect: Object.freeze({ type: 'compound' as const, effects: Object.freeze([Object.freeze({ type: 'regen' as const, rate: 0.01 }), Object.freeze({ type: 'heal_bonus' as const, ratio: 0.5 })]) }) }),
+    tier2: Object.freeze({ name: '不死の泉', description: '毎ターン最大HPの1%を再生 + 再生HP2倍 + 仲間も毎ターンHP3回復', effect: Object.freeze({ type: 'compound' as const, effects: Object.freeze([Object.freeze({ type: 'regen' as const, rate: 0.01 }), Object.freeze({ type: 'heal_bonus' as const, ratio: 1.0 }), Object.freeze({ type: 'ally_bonus' as const, stat: 'regen' as const, value: 3 })]) }) }),
   }),
   Object.freeze({
     tag: 'shield' as const,
@@ -73,8 +77,8 @@ export const SYNERGY_BONUSES: readonly SynergyBonusDef[] = Object.freeze([
   }),
   Object.freeze({
     tag: 'spirit' as const,
-    tier1: Object.freeze({ name: '霊的感応', description: '覚醒ゲージ+1', effect: Object.freeze({ type: 'special' as const, id: 'awakening_boost' }) }),
-    tier2: Object.freeze({ name: '祖霊との交信', description: '覚醒効果1.5倍', effect: Object.freeze({ type: 'special' as const, id: 'awakening_power' }) }),
+    tier1: Object.freeze({ name: '霊的感応', description: '覚醒ゲージ+1（文明Lvが1低くても覚醒）', effect: Object.freeze({ type: 'special' as const, id: 'awakening_boost' }) }),
+    tier2: Object.freeze({ name: '祖霊との交信', description: '覚醒ゲージ+1 + 以後の覚醒効果1.5倍', effect: Object.freeze({ type: 'compound' as const, effects: Object.freeze([Object.freeze({ type: 'special' as const, id: 'awakening_boost' as const }), Object.freeze({ type: 'special' as const, id: 'awakening_power' as const })]) }) }),
   }),
   Object.freeze({
     tag: 'tribe' as const,

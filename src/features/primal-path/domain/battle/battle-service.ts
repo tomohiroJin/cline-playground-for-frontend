@@ -8,6 +8,7 @@ import type { BiomeId } from '../types/common';
 import { ENM, BOSS, BOSS_ARMOR_RATIO, BOSS_CLEAR_HEAL_RATIO } from '../constants/battle';
 import { scaleEnemy } from './combat-calculator';
 import { decSkillCds } from '../skill/skill-service';
+import { applySynergyState } from '../evolution/synergy-service';
 import { calcEndlessScaleWithAM } from '../progression/biome-service';
 import { deepCloneRun } from '../shared/utils';
 import { requireValidPlayer } from '../contracts/player-contracts';
@@ -19,7 +20,7 @@ export function startBattle(r: RunState, _finalMode: boolean): RunState {
   if (process.env.NODE_ENV !== 'production') {
     requireValidPlayer(r);
   }
-  const next = deepCloneRun(r);
+  const next = applySynergyState(deepCloneRun(r));
   next.cW++;
   const boss = next.cW > next.wpb;
 

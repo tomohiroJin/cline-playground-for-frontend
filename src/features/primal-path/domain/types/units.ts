@@ -23,6 +23,8 @@ export interface Ally {
   a: number;
   h?: number;
   tk?: number;
+  /** 最大HPに反映済みのシナジー分（二重に足さないための控え） */
+  synHp?: number;
 }
 
 /** 敵テンプレート */

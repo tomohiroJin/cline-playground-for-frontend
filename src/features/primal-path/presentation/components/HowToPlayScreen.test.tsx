@@ -6,6 +6,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { HowToPlayScreen } from './HowToPlayScreen';
 import { SYNERGY_BONUSES } from '../../domain/constants/evolution';
+import { TOTEMS } from '../../domain/constants/totem';
+import { KEYSTONES } from '../../domain/constants/keystone';
 import type { SfxType } from '../../domain/types/common';
 import type { GameAction } from '../hooks/actions';
 
@@ -19,11 +21,12 @@ describe('HowToPlayScreen', () => {
   });
 
   describe('タブ切替（P4: FB#10）', () => {
-    it('3つのタブが表示される（基本ルール/進化図鑑/シナジー）', () => {
+    it('4つのタブが表示される（基本ルール/進化図鑑/シナジー/祖と要石）', () => {
       render(<HowToPlayScreen dispatch={mockDispatch} playSfx={mockPlaySfx} />);
       expect(screen.getByText('基本ルール')).toBeInTheDocument();
       expect(screen.getByText('進化図鑑')).toBeInTheDocument();
       expect(screen.getByText('シナジー')).toBeInTheDocument();
+      expect(screen.getByText('祖と要石')).toBeInTheDocument();
     });
 
     it('初期状態では基本ルールタブがアクティブ', () => {
@@ -194,5 +197,32 @@ describe('HowToPlayScreen', () => {
       expect(mockDispatch).toHaveBeenCalledWith({ type: 'RETURN_TO_TITLE' });
       expect(mockPlaySfx).toHaveBeenCalledWith('click');
     });
+  });
+
+  describe('祖と要石タブ', () => {
+    it('トーテムとキーストーンの全件が、名前と説明つきで表示される', () => {
+      render(<HowToPlayScreen dispatch={mockDispatch} playSfx={mockPlaySfx} />);
+      fireEvent.click(screen.getByText('祖と要石'));
+      [...TOTEMS, ...KEYSTONES].forEach(def => {
+        expect(screen.getByText(`${def.ic} ${def.nm}`)).toBeInTheDocument();
+        expect(screen.getByText(def.desc)).toBeInTheDocument();
+      });
+      expect(screen.getByText(/候補にも12%の確率で混ざります/)).toBeInTheDocument();
+    });
+
+    it('上位トーテムには解放条件が付く', () => {
+      render(<HowToPlayScreen dispatch={mockDispatch} playSfx={mockPlaySfx} />);
+      fireEvent.click(screen.getByText('祖と要石'));
+      TOTEMS.filter(t => t.unlock > 0).forEach(t => {
+        expect(screen.getByText(`クリア${t.unlock}回で解放`)).toBeInTheDocument();
+      });
+    });
+  });
+
+  it('チャレンジの数・速度の選択肢・周回の倍率が実装と一致する', () => {
+    render(<HowToPlayScreen dispatch={mockDispatch} playSfx={mockPlaySfx} />);
+    expect(screen.getByText(/速度ボタン（×0.5\/×1\/×2\/×4\/×8）/)).toBeInTheDocument();
+    expect(screen.getByText(/（4種）を確認できます/)).toBeInTheDocument();
+    expect(screen.getByText(/敵のHPとATKが\+50%/)).toBeInTheDocument();
   });
 });
