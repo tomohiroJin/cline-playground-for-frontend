@@ -6,7 +6,7 @@
  */
 import { createCombatState } from './combat-state';
 import type { CombatState, ActiveEnemy } from './combat-state';
-import { effectiveRange } from './step-tick';
+import { effectiveRange } from './unit-stats';
 import { PLAINS_WAVES } from './waves';
 import { PLAINS_MAP } from '../board/stage-map';
 
@@ -71,7 +71,7 @@ describe('effectiveRange', () => {
   });
 
   it('鍛冶場は火力を変えない（射程オーラのみ）', async () => {
-    const { effectiveDamage } = await import('./step-tick');
+    const { effectiveDamage } = await import('./unit-stats');
     const state = withUnits([
       { cardId: 'arrow-tower', x: 1, y: 2 },
       { cardId: 'forge', x: 2, y: 2 },

@@ -66,7 +66,7 @@ src/features/ashen-rampart/
 ├── domain/                # 決定的な純粋関数だけ
 │   ├── board/             # 盤面（経路・地形・マップ）
 │   ├── cards/             # カード定義・手札/デッキ/墓地の規則
-│   ├── combat/            # CombatState・stepTick・敵・ウェーブ
+│   ├── combat/            # CombatState・stepTick（段階ごとのファイルに分割）・敵・ウェーブ
 │   ├── expedition/        # 遠征（ステージの並び・結果）と較正の指標
 │   └── shared/            # 乱数や統計の小さな関数
 ├── application/

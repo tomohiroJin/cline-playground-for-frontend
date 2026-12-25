@@ -6,7 +6,8 @@
  */
 import { createCombatState, COUNTDOWN_TICKS } from './combat-state';
 import type { CombatState, ActiveEnemy } from './combat-state';
-import { stepTick, effectiveDamage } from './step-tick';
+import { stepTick } from './step-tick';
+import { effectiveDamage } from './unit-stats';
 import type { WaveDefinition } from './waves';
 import { PLAINS_MAP } from '../board/stage-map';
 

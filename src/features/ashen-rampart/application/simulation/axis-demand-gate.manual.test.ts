@@ -20,7 +20,7 @@ import { createDeck } from '../../domain/cards/deck';
 import { knockoutIdOf } from '../../domain/cards/knockout-cards';
 import { createCombatState } from '../../domain/combat/combat-state';
 import { greedyStrategy, simulateRun } from '../../domain/combat/run-simulation';
-import { HIGH_GROUND_DAMAGE_MULT } from '../../domain/combat/step-tick';
+import { HIGH_GROUND_DAMAGE_MULT } from '../../domain/combat/unit-stats';
 import { holmAdjust } from '../../domain/shared/holm';
 import { mcnemarExactP } from '../../domain/shared/mcnemar';
 import { AUDIT_FULL_DECK, knockoutDeck } from '../../domain/expedition/axis-knockout';

@@ -8,7 +8,7 @@
 import type { CellPos, StageMap } from '../domain/board/stage-map';
 import { isHighGround } from '../domain/board/stage-map';
 import type { CombatState } from '../domain/combat/combat-state';
-import { effectiveRange, towerDamageBreakdown } from '../domain/combat/step-tick';
+import { effectiveRange, towerDamageBreakdown } from '../domain/combat/unit-stats';
 import { getCardDefinition } from '../domain/cards/card-pool';
 import { getUnitVisual, type UnitVisual } from './unit-visual';
 

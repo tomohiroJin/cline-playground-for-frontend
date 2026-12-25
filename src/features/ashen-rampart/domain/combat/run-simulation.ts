@@ -7,7 +7,9 @@
 import type { CellPos, StageMap } from '../board/stage-map';
 import { allPathCells, isPathCell, laneOf } from '../board/stage-map';
 import type { CombatState, TickEvent } from './combat-state';
-import { stepTick, placeableCells, type PlayerAction } from './step-tick';
+import { stepTick } from './step-tick';
+import { placeableCells } from './placement';
+import type { PlayerAction } from './player-actions';
 import { goalFor } from './enemy-position';
 import { getCardDefinition } from '../cards/card-pool';
 import { HAND_LIMIT } from '../cards/deck';

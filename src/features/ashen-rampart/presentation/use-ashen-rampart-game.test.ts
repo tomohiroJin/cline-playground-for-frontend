@@ -475,7 +475,7 @@ describe('useAshenRampartGame', () => {
      * 反復6 で12枚デッキに縮めた際、旧シード3 では初期手札に 'ballista' も
      * 'ember-blast' も含まれなくなったため、両方を含むシード59 に差し替え、反復8 の20枚化でさらにシード57 へ差し替えた。
      * 座標 (1,1) は経路外・砦(8,3)でもないため、守り手カードなら
-     * 常に置ける（domain/combat/step-tick.ts の canPlaceAt を確認済み）。
+     * 常に置ける（domain/combat/placement.ts の canPlaceAt を確認済み）。
      */
     const placeTowerAt1_1 = (log: PlayLogPort & { events: PlayLogEventBody[] }) => {
       const { result } = renderHook(() =>

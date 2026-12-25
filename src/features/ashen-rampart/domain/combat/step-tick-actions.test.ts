@@ -6,7 +6,9 @@
  */
 import { createCombatState, PLACE_COOLDOWN_TICKS, MANA_INITIAL, COUNTDOWN_TICKS, BASE_MANA_INTERVAL_TICKS } from './combat-state';
 import type { CombatState, PlacedUnit, ActiveEnemy } from './combat-state';
-import { stepTick, canPlaceAt, effectiveDamage } from './step-tick';
+import { stepTick } from './step-tick';
+import { canPlaceAt } from './placement';
+import { effectiveDamage } from './unit-stats';
 import type { WaveDefinition } from './waves';
 import { PLAINS_MAP, offPathCells, fortressCell, laneOf } from '../board/stage-map';
 import { getCardDefinition } from '../cards/card-pool';

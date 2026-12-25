@@ -11,7 +11,9 @@ import { getCardDefinition } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
 import type { CombatState } from '../domain/combat/combat-state';
 import { countDefeatedEnemies } from '../domain/combat/defeated-count';
-import { stepTick, placeableCells as computePlaceableCells, type PlayerAction } from '../domain/combat/step-tick';
+import { stepTick } from '../domain/combat/step-tick';
+import { placeableCells as computePlaceableCells } from '../domain/combat/placement';
+import type { PlayerAction } from '../domain/combat/player-actions';
 import { enemyReachCells } from '../domain/combat/enemy-reach';
 import { buildPlates, plateKeyOf, type PlateModel } from './board-plates';
 import { placementMaskOf } from './placement-mask';
@@ -428,7 +430,7 @@ export const useAshenRampartGame = ({
     const card = getCardDefinition(cardId);
     if (placementKindOf(card) === 'none') return [];
     // 設置マスの規則が消え、カード種別ごとに置ける範囲が変わる（砦禁止・魔力炉は経路外限定等）。
-    // 判定はドメイン（step-tick の placeableCells）に一元化し、ここでは呼ぶだけにする
+    // 判定はドメイン（placement の placeableCells）に一元化し、ここでは呼ぶだけにする
     return computePlaceableCells(state, card, map);
   })();
 
@@ -437,7 +439,7 @@ export const useAshenRampartGame = ({
   const selectedCardId = selectedIndex === null || isPaused ? undefined : state.deck.hand[selectedIndex];
   const selectedCard = selectedCardId === undefined ? undefined : getCardDefinition(selectedCardId);
   const isPlacing = selectedCard !== undefined && placementKindOf(selectedCard) !== 'none';
-  // 魔力炉の配置待ちは domain の placeableCells が見ない（step-tick.ts の canPlaceAt）。
+  // 魔力炉の配置待ちは domain の placeableCells が見ない（placement.ts の canPlaceAt）。
   // placeableCells は較正のシミュレーションも使うので、見せ方だけをここで変える
   const isWaiting = isPlacing && selectedCard.type === 'reactor' && state.placeCooldown > 0;
   const mask = placementMaskOf({

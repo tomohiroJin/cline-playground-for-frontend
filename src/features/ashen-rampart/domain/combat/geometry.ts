@@ -1,7 +1,7 @@
 /**
  * 灰燼の城壁 - 盤面の幾何（純粋）
  *
- * 貫通（step-tick.ts）と敵の射程（enemy-reach.ts）が同じ「線分への距離」を使う。
+ * 貫通（unit-shots.ts）と敵の射程（enemy-reach.ts）が同じ「線分への距離」を使う。
  */
 import type { CellPos } from '../board/stage-map';
 

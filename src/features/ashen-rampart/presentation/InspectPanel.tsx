@@ -9,7 +9,7 @@ import styled from 'styled-components';
 import type { PlateModel, TowerEffective } from './board-plates';
 import { getCardDefinition } from '../domain/cards/card-pool';
 import type { TowerSpec } from '../domain/cards/card-definition';
-import { HIGH_GROUND_DAMAGE_MULT } from '../domain/combat/step-tick';
+import { HIGH_GROUND_DAMAGE_MULT } from '../domain/combat/unit-stats';
 import { roleLabelOf } from './unit-visual';
 import { toSeconds, TICKS_PER_SECOND } from './card-text';
 import { getEnemySpec, type EnemySpec } from '../domain/combat/enemies';

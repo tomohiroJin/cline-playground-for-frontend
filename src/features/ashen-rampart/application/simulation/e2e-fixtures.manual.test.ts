@@ -41,7 +41,9 @@ import { enemyReachCells } from '../../domain/combat/enemy-reach';
 import {
   SIMULATION_MAX_TICKS, greedyExcept, greedyStrategy, type Strategy,
 } from '../../domain/combat/run-simulation';
-import { placeableCells, stepTick, type PlayerAction } from '../../domain/combat/step-tick';
+import { stepTick } from '../../domain/combat/step-tick';
+import { placeableCells } from '../../domain/combat/placement';
+import type { PlayerAction } from '../../domain/combat/player-actions';
 import {
   chooseAcquisition, currentStage, type ExpeditionState,
 } from '../../domain/expedition/expedition-state';
@@ -292,7 +294,7 @@ const replayScript = (initial: CombatState, actions: readonly ScriptAction[], ma
   return { final: state, played, afterLastAction };
 };
 
-/** 高台の弩砲で、篝火と鍛冶場の両方が隣（8近傍。step-tick の支援の判定と同じ）にあるもののセル */
+/** 高台の弩砲で、篝火と鍛冶場の両方が隣（8近傍。unit-stats の支援の判定と同じ）にあるもののセル */
 const supportedHighGroundBallistaOf = (state: CombatState, map: StageMap): CellPos | undefined => {
   const isNextTo = (a: CellPos, b: CellPos): boolean =>
     !samePos(a, b) && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
