@@ -21,6 +21,17 @@
 | 4 | 第四層 | 95×95 | 47体 | Lv19 | ボス |
 | 5 | 最深部 | 100×100 | 55体 | Lv22 | メガボス |
 
+### 鍵とゴール
+
+- ゴール（緑色のタイル）は鍵がないと開かない。鍵はステージごとに必要
+- 鍵の入手方法は2つ。迷宮のどこかに1つ落ちている鍵を拾うか、ゴールの部屋にいるボスを倒す
+- 最終ステージのゴールに着くと、ストーリーを挟んで最終クリア画面へ進む
+
+### チュートリアルと一時停止
+
+- 初めて遊ぶときだけ、操作・鍵のルール・強化を説明するチュートリアルを出す（スキップできる。見終えたことを `ipne_tutorial_completed` に保存する）
+- 強化の選択・ヘルプ・一時停止・チュートリアルを開いている間は、敵も経過時間も止まる。ゲーム内の時刻は1つの時計（`pausable-clock.ts`）で測り、止めている間は進まないので、再開しても無敵や攻撃間隔の残りは変わらない
+
 ### レベルアップシステム
 
 - 敵を撃破して経験値（累計撃破数）を獲得し、レベルアップ
@@ -60,9 +71,11 @@
 ## 操作方法
 
 - **WASD / 矢印キー**: 移動
-- **スペース**: 攻撃
+- **スペース**: 攻撃（押したまま方向を入れると、動かずに向きだけ変わる）
 - **M**: オートマップ切り替え
-- **モバイル**: 十字キーボタン操作
+- **H**: ヘルプ
+- **Esc**: 一時停止（開いている画面があれば閉じる）
+- **モバイル**: 十字キーボタン・ATK ボタン・右上のボタン（強化・H・❚❚・マップ）
 
 ## 技術詳細
 
@@ -114,6 +127,7 @@ src/features/ipne/
       stage-config.ts               #   5ステージの設定
       game-balance.ts               #   バランス定数
       story.ts                      #   ストーリー・エピローグ・報酬の選択肢
+      guide.ts                      #   チュートリアルとヘルプの説明文
     ports/                          # 依存を差し替えるためのインターフェース
       id-generator.ts / random-provider.ts / clock-provider.ts
     contracts/
@@ -140,6 +154,7 @@ src/features/ipne/
       audio-settings.ts             #     音量・ミュートの設定と保存
     browser/browser-env-provider.ts #   ブラウザ環境
     clock/clock-provider.ts         #   ClockProvider の実装
+    clock/pausable-clock.ts         #   一時停止できるゲーム内の時計
     random/random-provider.ts       #   RandomProvider の実装
     id/sequential-id-generator.ts   #   IdGenerator の実装
     storage/                        #   localStorage の抽象と、クリア記録の保存
@@ -153,6 +168,7 @@ src/features/ipne/
       use-game-setup.ts             #   マップ生成・初期化
       use-player-actions.ts         #   プレイヤーの操作（移動・向き・攻撃）
       use-screen-transition.ts      #   画面遷移
+      use-pause.ts                  #   重ねて出す画面の開閉と一時停止
       use-stage-management.ts       #   ステージ進行・報酬・引き継ぎ
       use-game-audio.ts             #   BGM の切り替え・音声設定
       use-boss-battle.ts            #   ボス戦の最中かどうかの判定
@@ -162,6 +178,7 @@ src/features/ipne/
       Title.tsx / Prologue.tsx      #   タイトル・プロローグ
       Game.tsx                      #   メインゲーム画面
       GameCanvas.tsx / GameHUD.tsx / GameControls.tsx / GameModals.tsx
+      Tutorial.tsx / PauseMenu.tsx  #   初回のチュートリアル・一時停止
       StageClear.tsx / StageStory.tsx / StageReward.tsx  # ステージの合間
       FinalClear.tsx / Clear.tsx    #   最終クリア・ゲームオーバー
       use-game-render.ts            #   Canvas 描画の呼び出し
@@ -242,4 +259,4 @@ presentation/effects/
 - **5ステージ進行**: 段階的な難易度上昇、ステージ別ビジュアル、ステージクリア報酬
 - **成長システム**: 撃破数ベースのレベルアップ（最大Lv22）、5種能力選択、HP自動回復
 - **オートマップ**: 探索済みエリアの自動記録
-- **ヘルプ**: ゲーム中に操作方法を表示
+- **ヘルプ**: ゲーム中に操作方法と鍵のルールを表示（表示中は時間が止まる）

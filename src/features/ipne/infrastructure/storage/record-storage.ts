@@ -58,6 +58,28 @@ function getRecordStorageProvider(): StorageProvider {
 }
 
 /**
+ * チュートリアルを見終えたか（スキップを含む）
+ */
+export function isTutorialCompleted(): boolean {
+  try {
+    return getRecordStorageProvider().getItem(STORAGE_KEYS.TUTORIAL_COMPLETED) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * チュートリアルを見終えたことを保存する
+ */
+export function completeTutorial(): void {
+  try {
+    getRecordStorageProvider().setItem(STORAGE_KEYS.TUTORIAL_COMPLETED, 'true');
+  } catch {
+    console.warn('チュートリアルの既読を保存できませんでした');
+  }
+}
+
+/**
  * 新しいゲーム記録を作成する
  * @param time クリアタイム（ミリ秒）
  * @param rating 評価ランク

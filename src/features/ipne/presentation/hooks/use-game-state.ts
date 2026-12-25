@@ -27,6 +27,9 @@ import {
 } from '../../domain/types/stage';
 import { getStageConfig } from '../../domain/config/stage-config';
 import { useSyncedState } from '../state/use-synced-state';
+import { DateClockProvider } from '../../infrastructure/clock/clock-provider';
+import { PausableClock } from '../../infrastructure/clock/pausable-clock';
+import { usePause } from './use-pause';
 import { useGameSetup } from './use-game-setup';
 import { useScreenTransition } from './use-screen-transition';
 import { useStageManagement } from './use-stage-management';
@@ -79,6 +82,11 @@ export interface GameState {
   timer: GameTimer;
   setTimer: React.Dispatch<React.SetStateAction<GameTimer>>;
   showHelp: boolean;
+  /** ゲーム内の時計（一時停止中は進まない） */
+  clock: PausableClock;
+  isPaused: boolean;
+  showPauseMenu: boolean;
+  showTutorial: boolean;
   clearTime: number;
   setClearTime: React.Dispatch<React.SetStateAction<number>>;
   clearRating: RatingValue;
@@ -101,6 +109,8 @@ export interface GameState {
   handleGameOverRetry: () => void;
   handleBackToTitle: () => void;
   handleHelpToggle: () => void;
+  handlePauseToggle: () => void;
+  handleTutorialFinish: () => void;
   handleEnableAudio: () => Promise<void>;
   handleAudioSettingsToggle: () => void;
   handleMasterVolumeChange: (value: number) => void;
@@ -135,9 +145,7 @@ export function useGameState(): GameState {
   const [traps, setTraps, trapsRef] = useSyncedState<Trap[]>([]);
   const [walls, setWalls, wallsRef] = useSyncedState<Wall[]>([]);
   const [pendingLevelPoints, setPendingLevelPoints, pendingLevelPointsRef] = useSyncedState(0);
-  const [showLevelUpModal, setShowLevelUpModal] = useState(false);
   const [timer, setTimer] = useState<GameTimer>(() => createTimer());
-  const [showHelp, setShowHelp] = useState(false);
   const [clearTime, setClearTime] = useState(0);
   const [clearRating, setClearRating] = useState<RatingValue>('d');
   const [isNewBest, setIsNewBest] = useState(false);
@@ -147,20 +155,29 @@ export function useGameState(): GameState {
 
   const currentStageConfig = getStageConfig(currentStage);
 
+  // サブフック: 一時停止（時計・重ねて出す画面）
+  const [clock] = useState(() => new PausableClock(new DateClockProvider()));
+  const {
+    isPaused, showLevelUpModal, setShowLevelUpModal, showHelp, setShowHelp,
+    showPauseMenu, showTutorial,
+    startTutorialIfNeeded, handleTutorialFinish, handleHelpToggle, handlePauseToggle,
+  } = usePause(screen, clock, pendingLevelPoints > 0);
+
   // サブフック: ゲームセットアップ
   const { initStage } = useGameSetup({
     setMap, setPlayer, setEnemies, setItems, setTraps, setWalls,
     setPendingLevelPoints, setIsGameOver, setCombatState, setAttackEffect,
-    setGoalPos, setMapState, setTimer, setShowHelp: setShowHelp,
+    setGoalPos, setMapState, setTimer, setShowHelp,
     setClearTime, setIsNewBest, setShowLevelUpModal,
-  });
+  }, clock);
 
   // ゲーム初期化
   const initGame = useCallback((playerClass: PlayerClassValue) => {
     setCurrentStage(1);
     setStageRewards([]);
     initStage(1, playerClass);
-  }, [initStage]);
+    startTutorialIfNeeded();
+  }, [initStage, startTutorialIfNeeded]);
 
   // サブフック: 画面遷移
   const screenTransition = useScreenTransition({
@@ -177,11 +194,6 @@ export function useGameState(): GameState {
   // サブフック: 音声管理
   const isBossBattle = useBossBattle(screen, enemies, player);
   const audio = useGameAudio(screen, currentStage, isBossBattle);
-
-  // ヘルプトグル
-  const handleHelpToggle = useCallback(() => {
-    setShowHelp(prev => !prev);
-  }, []);
 
   return {
     screen, setScreen,
@@ -200,6 +212,7 @@ export function useGameState(): GameState {
     pendingLevelPoints, setPendingLevelPoints, pendingLevelPointsRef,
     showLevelUpModal, setShowLevelUpModal,
     timer, setTimer,
+    clock, isPaused, showPauseMenu, showTutorial,
     showHelp, clearTime, setClearTime,
     clearRating, setClearRating,
     isNewBest, setIsNewBest,
@@ -215,7 +228,7 @@ export function useGameState(): GameState {
     handleRetry: screenTransition.handleRetry,
     handleGameOverRetry: screenTransition.handleGameOverRetry,
     handleBackToTitle: screenTransition.handleBackToTitle,
-    handleHelpToggle,
+    handleHelpToggle, handlePauseToggle, handleTutorialFinish,
     // 音声ハンドラー
     handleEnableAudio: audio.handleEnableAudio,
     handleAudioSettingsToggle: audio.handleAudioSettingsToggle,

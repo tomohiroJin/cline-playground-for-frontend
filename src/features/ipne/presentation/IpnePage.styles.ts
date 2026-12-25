@@ -369,6 +369,10 @@ export const TopRightControls = styled.div`
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.5rem;
+
+  @media (max-width: 480px) {
+    gap: 0.25rem;
+  }
 `;
 
 // マップ切替ボタン
@@ -628,6 +632,8 @@ export const LevelBadge = styled.div`
 // ===== MVP4: ヘルプUI =====
 
 export const HelpButton = styled.button`
+  min-width: 1.875rem;
+  min-height: 1.875rem;
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 0.5rem;
@@ -650,7 +656,7 @@ export const HelpOverlay = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   background: rgba(0, 0, 0, 0.9);
   z-index: 200;
   animation: ${fadeIn} 0.2s ease-out;
@@ -659,6 +665,8 @@ export const HelpOverlay = styled.div`
 `;
 
 export const HelpContainer = styled.div`
+  /* 縦にあふれたときも先頭から読めるよう、中央寄せは余白で行う */
+  margin: auto 0;
   max-width: 600px;
   width: 100%;
   display: flex;
@@ -741,6 +749,38 @@ export const HelpHint = styled.p`
   color: #6b7280;
   font-size: 0.75rem;
   margin-top: 0.5rem;
+`;
+
+// ===== チュートリアル・一時停止 =====
+
+export const GuideText = styled.p`
+  margin: 0.5rem 0;
+  color: #e5e7eb;
+  font-size: 1rem;
+  line-height: 1.8;
+  text-align: left;
+`;
+
+export const OverlayActions = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+`;
+
+export const OverlayPrimaryButton = styled.button`
+  min-width: 12rem;
+  padding: 0.875rem 2rem;
+  background: #2563eb;
+  border: 1px solid #60a5fa;
+  border-radius: 0.5rem;
+  color: white;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+
+  &:hover {
+    background: #1d4ed8;
+  }
 `;
 
 // ===== MVP4: タイマー表示 =====
@@ -1084,6 +1124,13 @@ export const KeyRequiredMessage = styled.div`
   }
 `;
 
+export const KeyRequiredHint = styled.div`
+  margin-top: 0.375rem;
+  color: #e5e7eb;
+  font-size: 0.8rem;
+  font-weight: normal;
+`;
+
 // 職業選択画面の画像
 export const ClassImage = styled.img`
   width: 80px;
@@ -1147,6 +1194,11 @@ export const PendingPointsBadge = styled.button<{ $hasPoints: boolean }>`
     `}
   }
 
+  /* 狭い画面で STAGE 表示に触れないようにする */
+  @media (max-width: 480px) {
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
 `;
 
 // 未割り振りポイント数表示

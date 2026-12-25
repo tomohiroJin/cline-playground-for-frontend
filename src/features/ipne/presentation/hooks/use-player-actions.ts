@@ -75,9 +75,9 @@ export const usePlayerActions = (
   // プレイヤー移動ハンドラー
   const handleMove = useCallback(
     (direction: DirectionValue) => {
-      if (state.isGameOver) return;
+      if (state.isGameOver || state.isPaused) return;
 
-      const currentTime = Date.now();
+      const currentTime = state.clock.now();
       const nextPosition = getNextPosition(state.player, direction);
 
       const enemyAtTarget = getEnemyAtPosition(state.enemiesRef.current, nextPosition.x, nextPosition.y);
@@ -133,7 +133,7 @@ export const usePlayerActions = (
 
           if (isFinalStage(state.currentStage)) {
             // 最終ステージクリア → タイマー停止・評価計算・記録保存
-            const now = Date.now();
+            const now = state.clock.now();
             const stoppedTimer = stopTimer(state.timer, now);
             const elapsed = getElapsedTime(stoppedTimer, now);
             const rating = calculateRating(elapsed);
@@ -147,10 +147,11 @@ export const usePlayerActions = (
             const { isNewBest: newBest } = saveRecord(record);
             state.setIsNewBest(newBest);
 
-            state.setScreen(ScreenState.FINAL_CLEAR);
+            // 最後の核を止めたストーリーを挟んでから、最終クリア画面へ進む
+            state.setScreen(ScreenState.STAGE_STORY);
           } else {
             // 中間ステージクリア → タイマー一時停止・ステージクリア画面へ
-            const now = Date.now();
+            const now = state.clock.now();
             state.setTimer(prev => pauseTimer(prev, now));
             state.setScreen(ScreenState.STAGE_CLEAR);
           }
@@ -165,16 +166,16 @@ export const usePlayerActions = (
 
   const handleTurn = useCallback(
     (direction: DirectionValue) => {
-      if (state.isGameOver) return;
+      if (state.isGameOver || state.isPaused) return;
       state.setPlayer(prev => updatePlayerDirection(prev, direction));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.isGameOver, state.setPlayer]
+    [state.isGameOver, state.isPaused, state.setPlayer]
   );
 
   const handleAttack = useCallback(() => {
-    if (state.isGameOver || state.showLevelUpModal) return;
-    const currentTime = Date.now();
+    if (state.isGameOver || state.isPaused) return;
+    const currentTime = state.clock.now();
     const beforeEnemies = state.enemiesRef.current;
     const currentWalls = state.wallsRef.current;
     const result = playerAttack(state.playerRef.current, beforeEnemies, state.mapRef.current, currentTime, currentWalls);

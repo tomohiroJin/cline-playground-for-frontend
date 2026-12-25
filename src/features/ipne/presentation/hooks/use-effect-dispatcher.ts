@@ -22,6 +22,7 @@ import {
   playTeleportSound,
   playDyingSound,
 } from '../../infrastructure/audio/sound-effect';
+import { ClockProvider } from '../../domain/ports/clock-provider';
 import { EffectType } from '../effects/effect-types';
 import { FloatingTextManager, FloatingTextType } from '../effects/floating-text';
 import { EnemyType } from '../../domain/types/enemy';
@@ -33,6 +34,7 @@ export interface EffectDispatcherRefs {
   playerRef: React.MutableRefObject<Player>;
   effectQueueRef?: React.MutableRefObject<EffectEvent[]>;
   floatingTextManagerRef?: React.MutableRefObject<FloatingTextManager>;
+  clock: ClockProvider;
 }
 
 /** エフェクトディスパッチに必要なSetter群 */
@@ -50,7 +52,7 @@ export function useEffectDispatcher(
   refs: EffectDispatcherRefs,
   setters: EffectDispatcherSetters,
 ) {
-  const { mapRef, playerRef, effectQueueRef, floatingTextManagerRef } = refs;
+  const { mapRef, playerRef, effectQueueRef, floatingTextManagerRef, clock } = refs;
   const { setCombatState, setMapState, setIsGameOver, setScreen } = setters;
 
   // 遅延ディスパッチ（GAME_OVER 演出など）の setTimeout を管理し、アンマウント時に解放する
@@ -64,7 +66,7 @@ export function useEffectDispatcher(
     for (const effect of effects) {
       if (effect.kind === 'sound') {
         dispatchSoundEffect(
-          effect, playerRef, setCombatState,
+          effect, clock, playerRef, setCombatState,
           floatingTextManagerRef, effectQueueRef,
         );
       } else if (effect.kind === 'display') {
@@ -73,7 +75,7 @@ export function useEffectDispatcher(
         );
       }
     }
-  }, [mapRef, playerRef, setCombatState, setIsGameOver, setMapState, setScreen, effectQueueRef, floatingTextManagerRef]);
+  }, [mapRef, playerRef, setCombatState, setIsGameOver, setMapState, setScreen, effectQueueRef, floatingTextManagerRef, clock]);
 
   return { dispatchTickEffects };
 }
@@ -81,6 +83,7 @@ export function useEffectDispatcher(
 /** 音声エフェクトのディスパッチ */
 function dispatchSoundEffect(
   effect: GameTickEffect & { kind: 'sound' },
+  clock: ClockProvider,
   playerRef: React.MutableRefObject<Player>,
   setCombatState: React.Dispatch<React.SetStateAction<CombatState>>,
   floatingTextManagerRef?: React.MutableRefObject<FloatingTextManager>,
@@ -88,7 +91,7 @@ function dispatchSoundEffect(
 ) {
   switch (effect.type) {
     case TickSoundEffect.PLAYER_DAMAGE: {
-      const now = Date.now();
+      const now = clock.now();
       setCombatState(prev => ({ ...prev, lastDamageAt: now }));
       playPlayerDamageSound();
       if (floatingTextManagerRef && effect.damage) {
@@ -137,7 +140,7 @@ function dispatchSoundEffect(
           playerRef.current.x,
           playerRef.current.y,
           FloatingTextType.HEAL,
-          Date.now(),
+          clock.now(),
         );
       }
       if (effectQueueRef) {
@@ -180,7 +183,7 @@ function dispatchSoundEffect(
           playerRef.current.x,
           playerRef.current.y,
           FloatingTextType.INFO,
-          Date.now(),
+          clock.now(),
         );
       }
       break;
