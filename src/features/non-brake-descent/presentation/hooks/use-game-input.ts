@@ -62,11 +62,17 @@ export const useGameInput = ({ state, clearPhase, startCountdown, goToTitle, onC
     const up = (event: KeyboardEvent) => {
       keys.current[event.code] = false;
     };
+    // 窓の選択が外れると keyup が届かないので、全て離した扱いにする
+    const releaseKeys = () => {
+      keys.current = {};
+    };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    window.addEventListener('blur', releaseKeys);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', releaseKeys);
     };
   }, [state, isResult, startCountdown, goToTitle, handleCheat]);
 
