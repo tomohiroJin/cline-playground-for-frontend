@@ -3,7 +3,11 @@
 // ============================================================================
 
 import { BOSS_DEFEAT_DELAY_MS, DIFFICULTY_CONFIG, STAGE_CONFIG } from './constants';
-import type { Difficulty } from './types';
+import type { Difficulty, GameState } from './types';
+
+/** 今のステージに入った時刻。ステージ1と、途中のステージから直接始めたときはゲームの開始時刻 */
+export const getStageStartTime = ({ gameStartTime, stageClearTime }: Pick<GameState, 'gameStartTime' | 'stageClearTime'>): number =>
+  Math.max(gameStartTime, stageClearTime);
 
 /**
  * ボスが出るまでに必要な、ステージ内の得点

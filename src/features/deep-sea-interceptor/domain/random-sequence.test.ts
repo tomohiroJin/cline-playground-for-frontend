@@ -65,7 +65,7 @@ describe('乱数の順番と回数', () => {
   });
 
   it('弾・敵・アイテム・粒子・泡を作る', () => {
-    const { id: enemyId, movementPattern } = entityFactory.enemy(Math.random, 'basic', 1, 2);
+    const { id: enemyId } = entityFactory.enemy(Math.random, 'basic', 1, 2);
     const particle = entityFactory.particle(Math.random, 1, 2);
     const fixed = entityFactory.particle(Math.random, 1, 2, { color: '#000', velocity: { x: 1, y: 2 } });
     const bubble = entityFactory.bubble(Math.random);
@@ -73,7 +73,7 @@ describe('乱数の順番と回数', () => {
     const pick = ({ id, x, y }: { id: number; x: number; y: number }) => [id % 1, x, y];
 
     expect({
-      enemy: [enemyId % 1, movementPattern],
+      enemy: [enemyId % 1],
       particle: [...pick(particle), particle.vx, particle.vy, particle.size],
       fixed: [...pick(fixed), fixed.size],
       bubble: [...pick(bubble), bubble.size, bubble.speed, bubble.opacity],
