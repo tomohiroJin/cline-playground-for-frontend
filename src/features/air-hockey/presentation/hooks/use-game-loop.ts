@@ -671,7 +671,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         if (isEnemy1Human) {
           applyGamepadToMallet(game.cpu, GAMEPAD_INDEX.P3, 'player3', consts);
         } else {
-          const cpuUpdate = cpuAi.updateWithBehavior(game, cpuAiConfig, now, consts, scoreDiff);
+          const cpuUpdate = cpuAi.updateWithBehavior(Math.random, game, cpuAiConfig, now, consts, scoreDiff);
           if (cpuUpdate) {
             game.cpu = cpuUpdate.cpu;
             game.cpuTarget = cpuUpdate.cpuTarget;
@@ -682,7 +682,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
         // ally（P2）: CPU 操作時のみ AI で制御（座標反転で下半分に対応）
         if (!isAllyHuman && game.ally) {
-          const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
+          const updateFn = cpuAi.updateWithBehavior.bind(cpuAi, Math.random);
           const allyAiConfig = allyCharacterId ? buildAllyAiConfig(diff, allyCharacterId) : cpuAiConfig;
           const allyResult = updateExtraMalletAI(
             game, game.ally,
@@ -703,7 +703,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
           if (isEnemyHuman) {
             applyGamepadToMallet(game.enemy, GAMEPAD_INDEX.P4, 'player4', consts);
           } else {
-            const updateFn = cpuAi.updateWithBehavior.bind(cpuAi);
+            const updateFn = cpuAi.updateWithBehavior.bind(cpuAi, Math.random);
             const enemyAiConfig = enemyCharacter2Id ? buildFreeBattleAiConfig(diff, enemyCharacter2Id) : cpuAiConfig;
             const result = updateExtraMalletAI(
               game, game.enemy,
@@ -751,7 +751,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
         // ── 1P モード: CPU AI ──
         const scoreDiff = Math.max(0, scoreRef.current.p - scoreRef.current.c);
         const effectiveAiConfig = aiConfig ?? AI_BEHAVIOR_PRESETS[diff];
-        const cpuUpdate = cpuAi.updateWithBehavior(game, effectiveAiConfig, now, consts, scoreDiff);
+        const cpuUpdate = cpuAi.updateWithBehavior(Math.random, game, effectiveAiConfig, now, consts, scoreDiff);
         if (cpuUpdate) {
           game.cpu = cpuUpdate.cpu;
           game.cpuTarget = cpuUpdate.cpuTarget;
@@ -805,7 +805,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
       // アイテム生成
       if (now - game.lastItemSpawn > consts.TIMING.ITEM_SPAWN && game.items.length < consts.RULES.MAX_ITEMS) {
-        game.items.push(entityFactory.createItem(randomChoice(itemPool), Math.random() > 0.5, consts));
+        game.items.push(entityFactory.createItem(Math.random, randomChoice(itemPool), Math.random() > 0.5, consts));
         game.lastItemSpawn = now;
       }
 
@@ -1065,7 +1065,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
           time: now,
           pucks: goalPucks,
           reactions: playerReaction && cpuReaction
-            ? pickGoalReactions({ player: playerReaction, cpu: cpuReaction, scoredBy, isMatchOver })
+            ? pickGoalReactions(Math.random, { player: playerReaction, cpu: cpuReaction, scoredBy, isMatchOver })
             : undefined,
         };
 

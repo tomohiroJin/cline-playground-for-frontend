@@ -78,7 +78,7 @@ const play = ({ seed, frames, fieldId = 'classic', gameMode, stageId, modifiers 
     if (!/^draw:|:hit$|:wall$|^vibrate$/.test(name)) events.push(`${frame} ${name} ${JSON.stringify(args)}`);
   };
 
-  const game = entityFactory.createGameState(constants, field, gameMode === '2v2-local');
+  const game = entityFactory.createGameState(Math.random, Date.now(), constants, field, gameMode === '2v2-local');
   const canvas = document.createElement('canvas');
   jest.spyOn(canvas, 'getContext').mockReturnValue({} as unknown as null);
   Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (ms: number) => record('vibrate', [ms]) });
