@@ -1,4 +1,3 @@
-import { PUZZLES } from './puzzles';
 import { ROSTER } from './roster';
 import { AKATSUKI_LINE_PREFIX, COMMENTARIES, findCommentary, INTRO_TEXT, MISS_TEXT } from './texts';
 
@@ -7,7 +6,7 @@ const countCharacters = (text: string): number => [...text.replace(/\s/g, '')].l
 
 /**
  * 仕様の期待値。暁の図鑑文の最後の1文と一字一句同じにする（design.md「2本の対応づけ」）。
- * 傘は design.md の見本、ほかは「12体の断章の役割」の表から決めた。変えるときは暁の側と同時に変える。
+ * 傘は design.md の見本、ほかは「12体の断章の役割」の表から、宵と暁のセッションで決めた。変えるときは暁の側と同時に変える。
  */
 const EXPECTED_AKATSUKI_LINES: Readonly<Record<string, string>> = {
   oni: '顔は見ていない。',
@@ -17,6 +16,11 @@ const EXPECTED_AKATSUKI_LINES: Readonly<Record<string, string>> = {
   hitotsume: 'おれも控えた。',
   kitsune: '火の数を数えた。',
   nekomata: '跳びかかって来たのは、たぶん猫だった。',
+  katawaguruma: '見なかったから、ここにいる。',
+  rokurokubi: '塀の上を顔だけが渡った。',
+  okuriokami: '後ろにいた。',
+  tengu: '誰も投げていない。',
+  nue: '名は、絵師にも分からないだろう。',
 };
 
 /** 禁じ手（design.md 5章「文体」） */
@@ -35,8 +39,18 @@ describe('導入', () => {
 });
 
 describe('解説文', () => {
-  it('収録している問題すべてに、解説文がある', () => {
-    expect(Object.keys(COMMENTARIES)).toEqual(PUZZLES.map((puzzle) => puzzle.id));
+  it('名簿の12体すべてに、解説文がある', () => {
+    expect(Object.keys(COMMENTARIES).sort()).toEqual(ROSTER.map((yokai) => yokai.id).sort());
+  });
+
+  it('「暁の帖では」の1行が、12体とも仕様の期待値と一致する（品質ゲート9）', () => {
+    expect(Object.fromEntries(ROSTER.map((yokai) => [yokai.id, findCommentary(yokai.id)?.akatsukiLine]))).toEqual(
+      EXPECTED_AKATSUKI_LINES,
+    );
+  });
+
+  it('鵺の解説文は、怪物に名が無かったことを書く（decisions.md「訂正」）', () => {
+    expect(findCommentary('nue')?.body).toContain('名を付けていない');
   });
 
   it.each(COMMENTARY_CASES)('%s の解説文は 120〜200字である（品質ゲート7）', (_, commentary) => {
@@ -64,7 +78,7 @@ describe('解説文', () => {
   });
 
   it('解説文の無い id には undefined を返す', () => {
-    expect(findCommentary('nue')).toBeUndefined();
+    expect(findCommentary('kappa')).toBeUndefined();
   });
 });
 

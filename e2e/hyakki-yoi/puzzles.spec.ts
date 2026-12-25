@@ -3,11 +3,12 @@
  *
  * 導入と絵巻、10×10 の7問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
  * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、キーボードの十字カーソル、
- * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面（開発用の試し盤）を確かめる。
+ * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面を確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { PUZZLES } from '../../src/features/hyakki-yoi/domain/puzzles';
+import { SOLVE_ORDER } from '../../src/features/hyakki-yoi/domain/solve-order';
 
 /** 当たり判定の下限（CSS px）。decisions.md による */
 const MIN_HIT_SIZE_PX = 24;
@@ -35,8 +36,30 @@ const openScroll = async (page: Page, path = '/hyakki-yoi') => {
   await expect(scroll).toBeVisible();
 };
 
-/** 絵巻の1枠目から、1問目を開く */
+/** 絵巻で、いま写せる（開いていて、まだ解いていない）枠 */
+const openFrames = (page: Page) => page.getByRole('button', { name: /を写す$/ });
+
+/** 鬼より前に解く問題（解く順番は仮の値で、いまは 15×15 の4体が先）を、解いた状態にした保存 */
+const SOLVED_BEFORE_ONI = JSON.stringify({
+  progress: {
+    introSeen: false,
+    autoCross: true,
+    puzzles: Object.fromEntries(
+      SOLVE_ORDER.slice(0, SOLVE_ORDER.indexOf('oni')).map((id) => {
+        const solution = PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? [];
+        return [id, { board: solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 }];
+      }),
+    ),
+  },
+});
+
+/**
+ * 鬼の問題（絵巻の1枠目）を開く。解く順番が変わってもテストが使えるよう、
+ * 鬼より前に解く問題を解いた状態の保存を仕込んでから始める。
+ */
 const openGame = async (page: Page, path = '/hyakki-yoi') => {
+  await page.goto(path);
+  await page.evaluate((saved) => localStorage.setItem('hyakki-yoi:v1', saved), SOLVED_BEFORE_ONI);
   await openScroll(page, path);
   await page.getByRole('button', { name: FIRST_FRAME }).click();
   await expect(page.locator('button[data-row]')).toHaveCount(100);
@@ -72,7 +95,7 @@ const marksOf = (page: Page, cells: ReadonlyArray<readonly [number, number]>) =>
   Promise.all(cells.map(([row, col]) => cellAt(page, row, col).getAttribute('data-mark')));
 
 test.describe('百鬼うつし・宵 導入と絵巻', () => {
-  test('導入を閉じると絵巻になり、12枠が右から左へ並ぶ。開けるのは1枠目だけ', async ({ page }) => {
+  test('導入を閉じると絵巻になり、12枠が右から左へ並ぶ。はじめに写せるのは1枠だけ', async ({ page }) => {
     await page.goto('/hyakki-yoi');
     await page.getByRole('dialog', { name: 'ゲーム注意事項' }).getByRole('button', { name: 'OK' }).click();
 
@@ -83,10 +106,11 @@ test.describe('百鬼うつし・宵 導入と絵巻', () => {
     const frames = page.getByRole('list', { name: '絵巻' }).getByRole('button');
     await expect(frames).toHaveCount(12);
     await expect(frames.and(page.locator(':enabled'))).toHaveCount(1);
-    await expect(page.getByRole('button', { name: /（まだ写せない）$/ })).toHaveCount(5);
+    await expect(openFrames(page)).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /（まだ写せない）$/ })).toHaveCount(0);
 
     // 1枠目が、2枠目より右にある（右から左へ読む）
-    const first = await page.getByRole('button', { name: FIRST_FRAME }).boundingBox();
+    const first = await page.getByRole('button', { name: /^一 / }).boundingBox();
     const second = await page.getByRole('button', { name: /^二 / }).boundingBox();
     expect(first?.x ?? 0).toBeGreaterThan(second?.x ?? 0);
   });
@@ -96,36 +120,45 @@ test.describe('百鬼うつし・宵 導入と絵巻', () => {
     await openScroll(page);
 
     const animation = await page
-      .getByRole('button', { name: FIRST_FRAME })
+      .getByRole('button', { name: /^一 / })
       .evaluate((frame) => getComputedStyle(frame).animationName);
     expect(animation).toBe('none');
   });
 });
 
-/** 解く順番（いまは仮の値で、名簿順と同じ）に沿った、期待する表示 */
-const EXPECTED_IN_SOLVE_ORDER = [
-  { id: 'oni', name: '青鬼', frame: '一 青鬼（朱印：墨）', akatsuki: '顔は見ていない。' },
-  { id: 'onibi', name: '鬼火', frame: '二 鬼火（朱印：墨）', akatsuki: '灯だけが歩いていた。' },
-  { id: 'karakasa', name: '唐傘', frame: '三 唐傘（朱印：墨）', akatsuki: '足の数は覚えていない。' },
-  { id: 'biwa', name: '琵琶', frame: '四 琵琶（朱印：墨）', akatsuki: '誰も弾いていないのに鳴った。' },
-  { id: 'hitotsume', name: '一つ目小僧', frame: '六 一つ目小僧（朱印：墨）', akatsuki: 'おれも控えた。' },
-  { id: 'kitsune', name: '狐', frame: '八 狐（朱印：墨）', akatsuki: '火の数を数えた。' },
-  { id: 'nekomata', name: '猫又', frame: '九 猫又（朱印：墨）', akatsuki: '跳びかかって来たのは、たぶん猫だった。' },
-];
+/** 名簿の順の、期待する表示（絵巻の枠の名札と、「暁の帖では」の1行） */
+const EXPECTED_BY_ID: Readonly<Record<string, { readonly name: string; readonly frame: string; readonly akatsuki: string }>> = {
+  oni: { name: '青鬼', frame: '一 青鬼（朱印：墨）', akatsuki: '顔は見ていない。' },
+  onibi: { name: '鬼火', frame: '二 鬼火（朱印：墨）', akatsuki: '灯だけが歩いていた。' },
+  karakasa: { name: '唐傘', frame: '三 唐傘（朱印：墨）', akatsuki: '足の数は覚えていない。' },
+  biwa: { name: '琵琶', frame: '四 琵琶（朱印：墨）', akatsuki: '誰も弾いていないのに鳴った。' },
+  katawaguruma: { name: '片輪車', frame: '五 片輪車（朱印：墨）', akatsuki: '見なかったから、ここにいる。' },
+  hitotsume: { name: '一つ目小僧', frame: '六 一つ目小僧（朱印：墨）', akatsuki: 'おれも控えた。' },
+  rokurokubi: { name: 'ろくろ首', frame: '七 ろくろ首（朱印：墨）', akatsuki: '塀の上を顔だけが渡った。' },
+  kitsune: { name: '狐', frame: '八 狐（朱印：墨）', akatsuki: '火の数を数えた。' },
+  nekomata: { name: '猫又', frame: '九 猫又（朱印：墨）', akatsuki: '跳びかかって来たのは、たぶん猫だった。' },
+  okuriokami: { name: '送り狼', frame: '十 送り狼（朱印：墨）', akatsuki: '後ろにいた。' },
+  tengu: { name: '天狗', frame: '十一 天狗（朱印：墨）', akatsuki: '誰も投げていない。' },
+  nue: { name: '鵺', frame: '十二 鵺（朱印：墨）', akatsuki: '名は、絵師にも分からないだろう。' },
+};
 
-test.describe('百鬼うつし・宵 10×10 の7問を順に解く', () => {
-  test('前の問題を解くと次が開き、完成するたびに名前と解説文が出て、絵巻に絵が並ぶ', async ({ page }) => {
-    test.setTimeout(120_000);
-    await openGame(page);
+test.describe('百鬼うつし・宵 12問を順に解く', () => {
+  test('前の問題を解くと次が開き、完成するたびに名前と解説文が出て、絵巻に12体が並ぶ', async ({ page }) => {
+    test.setTimeout(300_000);
+    await openScroll(page);
+    await openFrames(page).click();
     const status = page.getByRole('status');
 
-    for (const [position, expected] of EXPECTED_IN_SOLVE_ORDER.entries()) {
+    // 解く順番（仮の値）のとおりに進む
+    for (const [position, id] of SOLVE_ORDER.entries()) {
+      const expected = EXPECTED_BY_ID[id];
+      if (expected === undefined) throw new Error(`期待値の無い問題: ${id}`);
       if (position > 0) await page.getByRole('button', { name: '次の問題へ' }).click();
       await expect(status).toHaveText('');
 
       await fillSolution(
         page,
-        PUZZLES.findIndex((puzzle) => puzzle.id === expected.id),
+        PUZZLES.findIndex((puzzle) => puzzle.id === id),
       );
 
       // 名前と、解説文と、「暁の帖では」の1行が出る
@@ -135,12 +168,11 @@ test.describe('百鬼うつし・宵 10×10 の7問を順に解く', () => {
     }
     await expect(page.getByRole('button', { name: '次の問題へ' })).toHaveCount(0);
 
-    // 絵巻へ戻ると、解いた7枠に名札と朱印が付き、15×15 の5枠は開けないまま残る
+    // 絵巻へ戻ると、12枠すべてに名札と朱印が付いている
     await page.getByRole('button', { name: '絵巻へ戻る' }).click();
-    for (const { frame } of EXPECTED_IN_SOLVE_ORDER) {
+    for (const { frame } of Object.values(EXPECTED_BY_ID)) {
       await expect(page.getByRole('button', { name: frame })).toBeVisible();
     }
-    await expect(page.getByRole('button', { name: /（まだ写せない）$/ })).toHaveCount(5);
 
     // 解いた枠から、完成した絵を見返せる
     await page.getByRole('button', { name: '一 青鬼（朱印：墨）' }).click();
@@ -351,7 +383,7 @@ test.describe('百鬼うつし・宵 スマホ幅の盤面', () => {
     // 12枠は画面より広いので、絵巻の中を横に送る。始まりは右端（1枠目が見えている）
     const scroll = page.getByRole('list', { name: '絵巻' });
     expect(await scroll.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
-    await expect(page.getByRole('button', { name: FIRST_FRAME })).toBeInViewport();
+    await expect(page.getByRole('button', { name: /^一 / })).toBeInViewport();
   });
 
   test('マスは 24px 以上で、角をタップしても塗れる。横にはみ出さず、地は漆黒', async ({ page }) => {
@@ -429,26 +461,24 @@ test.describe('百鬼うつし・宵 キーボードと補助の表示', () => {
   });
 });
 
-/** 開発用の 15×15 の試し盤（15×15 の問題を収録するまでの、表示と操作の確認用） */
-const SAMPLE_PATH = '/hyakki-yoi?dev=1&sample=15';
-
-const openSample = async (page: Page) => {
-  await page.goto(SAMPLE_PATH);
-  const notice = page.getByRole('dialog', { name: 'ゲーム注意事項' });
-  const cells = page.locator('button[data-row]');
-  await expect(notice.or(cells.first()).first()).toBeVisible();
-  if (await notice.isVisible()) await notice.getByRole('button', { name: 'OK' }).click();
-  await expect(cells).toHaveCount(225);
+/**
+ * 15×15 の問題を開く。保存の無い状態で、はじめに写せる枠を開く
+ * （いまの仮の解く順番では、先頭は 15×15 のろくろ首。先頭が 10×10 に変わったら、ここを直す）。
+ */
+const openWide = async (page: Page) => {
+  await openScroll(page);
+  await openFrames(page).click();
+  await expect(page.locator('button[data-row]')).toHaveCount(225);
+  await expect(page.getByText('謎かけ「夜だけ遠出する顔」')).toBeVisible();
 };
 
 test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true });
 
   test('行の数字は左に並べず、上の帯に選択中の行だけを出す。左端には完成の点。画面の幅に収まる', async ({ page }) => {
-    await openSample(page);
+    await openWide(page);
 
-    // マスは 24px 以上で、盤面も画面も横にはみ出さない
-    // 当たり判定はマス全体（罫線を含む）なので、外寸で測る
+    // マスは 24px 以上で、盤面も画面も横にはみ出さない。当たり判定はマス全体（罫線を含む）なので、外寸で測る
     const sizes = await page
       .locator('button[data-row]')
       .evaluateAll((cells) => cells.map((cell) => Math.min(cell.offsetWidth, cell.offsetHeight)));
@@ -457,31 +487,31 @@ test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => 
     const table = page.getByRole('table');
     expect(await table.evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
 
-    // 行の数字は左に出さない（3行目は「1 11 1」）
-    const thirdRow = page.getByRole('rowheader', { name: '3行目の数字 1 11 1', exact: true });
-    await expect(thirdRow.getByText('11', { exact: true })).toBeHidden();
+    // 行の数字は左に出さない（ろくろ首の3行目は「2 3」）
+    const thirdRow = page.getByRole('rowheader', { name: '3行目の数字 2 3', exact: true });
+    await expect(thirdRow.getByText('2', { exact: true })).toBeHidden();
 
     // マスをタップすると、その行の数字が上の帯に出る
     const band = page.getByRole('group', { name: '選択中の行の数字' });
-    await cellAt(page, 3, 8).tap();
+    await cellAt(page, 3, 9).tap();
     await expect(band).toBeVisible();
-    await expect(band).toHaveText('3行目1111');
-    await expect(cellAt(page, 3, 8)).toHaveAttribute('data-mark', 'filled');
+    await expect(band).toHaveText('3行目23');
+    await expect(cellAt(page, 3, 9)).toHaveAttribute('data-mark', 'filled');
 
-    // 左端の点は、行が完成すると ● になる（2行目は両端の1マスずつ）
-    const secondRowDot = page.getByRole('rowheader', { name: '2行目の数字 1 1', exact: true }).locator('[data-complete]');
-    await expect(secondRowDot).toBeVisible();
-    await expect(secondRowDot).toHaveText('○');
-    await cellAt(page, 2, 1).tap();
-    await cellAt(page, 2, 15).tap();
-    await expect(secondRowDot).toHaveText('●');
+    // 左端の点は、行が完成すると ● になる（6行目は、首の1マスだけ）
+    const sixthRowDot = page.getByRole('rowheader', { name: '6行目の数字 1', exact: true }).locator('[data-complete]');
+    await expect(sixthRowDot).toBeVisible();
+    await expect(sixthRowDot).toHaveText('○');
+    await cellAt(page, 6, 11).tap();
+    await expect(sixthRowDot).toHaveText('●');
 
-    // 帯の数字も消し込む（2行目は両方とも済み）
-    await expect(band.locator('s')).toHaveCount(2);
+    // 帯の数字も消し込む
+    await expect(band).toHaveText('6行目1');
+    await expect(band.locator('s')).toHaveCount(1);
   });
 
   test('拡大ボタンで盤面を 28〜32px に広げ、盤面の中を横に送れる', async ({ page }) => {
-    await openSample(page);
+    await openWide(page);
     const zoom = page.getByRole('button', { name: '拡大' });
 
     await zoom.tap();
@@ -497,33 +527,32 @@ test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => 
     expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
 
     // 右端のマスも、送れば塗れる
-    await cellAt(page, 1, 15).scrollIntoViewIfNeeded();
-    await cellAt(page, 1, 15).tap();
-    await expect(cellAt(page, 1, 15)).toHaveAttribute('data-mark', 'filled');
+    await cellAt(page, 2, 14).scrollIntoViewIfNeeded();
+    await cellAt(page, 2, 14).tap();
+    await expect(cellAt(page, 2, 14)).toHaveAttribute('data-mark', 'filled');
 
     // もう一度押すと戻る
     await zoom.scrollIntoViewIfNeeded();
     await zoom.tap();
     expect(await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth)).toBe(MIN_HIT_SIZE_PX);
   });
-
-  test('試し盤では、進行を保存しない', async ({ page }) => {
-    await openSample(page);
-
-    await cellAt(page, 1, 1).tap();
-
-    const saved = await page.evaluate(() => localStorage.getItem('hyakki-yoi:v1'));
-    expect(saved ?? '').not.toContain('sample-15');
-  });
 });
 
 test.describe('百鬼うつし・宵 15×15 の盤面（パソコン幅）', () => {
   test('行の数字を左に並べ、帯と拡大ボタンは出さない', async ({ page }) => {
-    await openSample(page);
+    await openWide(page);
 
-    await expect(page.getByRole('rowheader', { name: '3行目の数字 1 11 1', exact: true }).getByText('11', { exact: true })).toBeVisible();
+    const thirdRow = page.getByRole('rowheader', { name: '3行目の数字 2 3', exact: true });
+    await expect(thirdRow.getByText('2', { exact: true })).toBeVisible();
     await expect(page.getByRole('group', { name: '選択中の行の数字' })).toBeHidden();
     await expect(page.getByRole('button', { name: '拡大' })).toBeHidden();
     expect(await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth)).toBe(28);
+  });
+
+  test('開発用の試し盤（?dev=1&sample=15）は、もう開かない', async ({ page }) => {
+    await openScroll(page, '/hyakki-yoi?dev=1&sample=15');
+
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+    await expect(page.locator('button[data-row]')).toHaveCount(0);
   });
 });
