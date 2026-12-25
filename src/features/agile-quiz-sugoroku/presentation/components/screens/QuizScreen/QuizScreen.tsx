@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { useQuizFeedback, useQuizKeys } from '../../../hooks';
 import type { GameEvent, Question, GameStats } from '../../../../domain/types';
-import { CONFIG, PHASE_GENRE_MAP, EVENT_BACKGROUND_MAP } from '../../../../domain/constants';
+import { PHASE_GENRE_MAP, EVENT_BACKGROUND_MAP } from '../../../../domain/constants';
 import { AQS_IMAGES } from '../../../images';
 import { SugorokuBoard } from '../../SugorokuBoard';
 import { FlashOverlay } from '../../FlashOverlay';
@@ -38,6 +38,8 @@ import { determineReaction } from './quiz-helpers';
 
 interface QuizScreenProps {
   sprint: number;
+  /** 今回遊ぶスプリントの総数 */
+  sprintCount: number;
   eventIndex: number;
   events: GameEvent[];
   quiz: Question;
@@ -55,6 +57,7 @@ interface QuizScreenProps {
 
 export const QuizScreen: React.FC<QuizScreenProps> = ({
   sprint,
+  sprintCount,
   eventIndex,
   events,
   quiz,
@@ -108,7 +111,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       <Scanlines />
       <Panel $visible={visible}>
         <HeaderInfo>
-          <SprintLabel>Sprint {sprint + 1}/{CONFIG.sprintCount}</SprintLabel>
+          <SprintLabel>Sprint {sprint + 1}/{sprintCount}</SprintLabel>
           <HeaderRight>
             {stats.debt > 0 && <DebtIndicator $severe={stats.debt > 20}>⚠ {stats.debt}pt</DebtIndicator>}
           </HeaderRight>

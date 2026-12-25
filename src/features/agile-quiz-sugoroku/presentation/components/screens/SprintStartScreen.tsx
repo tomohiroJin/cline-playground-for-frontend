@@ -5,7 +5,6 @@ import React, { useMemo } from 'react';
 import { useKeys } from '../../hooks';
 import { GameStats, DerivedStats } from '../../../domain/types';
 import {
-  CONFIG,
   EVENTS,
   COLORS,
   getColorByThreshold,
@@ -39,6 +38,8 @@ import {
 
 interface SprintStartScreenProps {
   sprint: number;
+  /** 今回遊ぶスプリントの総数 */
+  sprintCount: number;
   stats: GameStats;
   derived: DerivedStats;
   visible: boolean;
@@ -49,7 +50,7 @@ interface SprintStartScreenProps {
  * スプリント開始画面
  */
 export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
-  sprint, stats, derived, visible, onBegin,
+  sprint, sprintCount, stats, derived, visible, onBegin,
 }) => {
   const narrative = useMemo(() => getNarrativeComment({
     sprintNumber: sprint + 1,
@@ -87,7 +88,7 @@ export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
           <SprintNumber>
             {sprint + 1}
             <span style={{ fontSize: 22, color: COLORS.muted, fontWeight: 400 }}>
-              /{CONFIG.sprintCount}
+              /{sprintCount}
             </span>
           </SprintNumber>
         </div>
