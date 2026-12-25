@@ -244,12 +244,19 @@ type AkatsukiGameProps = {
   readonly onNextBoard?: () => void;
 };
 
+/**
+ * 最善点を数え始めるまでの待ち時間（ミリ秒）。
+ * 数えているあいだ（四刻の通しで 0.2〜0.5 秒ほど）は画面が止まるので、
+ * 最後の手の結果と「数えている…」の表示が先に描かれるよう、1コマぶんより長く待つ。
+ */
+export const BEST_SCORE_DELAY_MS = 60;
+
 // 夜が終わったら、最善点を求める。関数で渡されたときは、結果の表示を先に出してから数える
 const useBestScore = (bestScore: number | (() => number), isOver: boolean): number | undefined => {
   const [counted, setCounted] = useState<number | undefined>(undefined);
   useEffect(() => {
     if (!isOver || typeof bestScore === 'number' || counted !== undefined) return undefined;
-    const timer = window.setTimeout(() => setCounted(bestScore()), 0);
+    const timer = window.setTimeout(() => setCounted(bestScore()), BEST_SCORE_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [isOver, bestScore, counted]);
   return typeof bestScore === 'number' ? bestScore : counted;

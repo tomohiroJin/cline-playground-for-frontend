@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { AkatsukiGame } from './AkatsukiGame';
+import { AkatsukiGame, BEST_SCORE_DELAY_MS } from './AkatsukiGame';
 import { PLAY_LOG_KEY, playLogStorage } from '../../infrastructure/play-log-storage';
 import { RECORD_KEY, recordStorage } from '../../infrastructure/record-storage';
 import type { HourBoard } from '../../domain/hour-board';
@@ -619,6 +619,56 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
       });
       expect(screen.getByTestId('best-score')).toHaveTextContent('今夜の最善点 570 点。あなたは 0 点（0%）');
       expect(countBestScore).toHaveBeenCalledTimes(1);
+    });
+
+    it('結果の表示が先に描かれるよう、決めた待ち時間が過ぎるまでは数え始めない', () => {
+      const countBestScore = jest.fn(() => 570);
+      renderGame({ bestScore: countBestScore });
+      playSequence('・・・');
+
+      act(() => {
+        jest.advanceTimersByTime(BEST_SCORE_DELAY_MS - 1);
+      });
+      expect(countBestScore).not.toHaveBeenCalled();
+      expect(status()).toHaveTextContent('見つかった。');
+      expect(screen.getByTestId('caught-line')).toBeInTheDocument();
+
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(countBestScore).toHaveBeenCalledTimes(1);
+    });
+
+    it('1コマ（約17ミリ秒）より長く待つ', () => {
+      expect(BEST_SCORE_DELAY_MS).toBeGreaterThanOrEqual(34);
+    });
+
+    it('数え始める前に「もう一度」を押したら、数えない', () => {
+      const countBestScore = jest.fn(() => 570);
+      renderGame({ bestScore: countBestScore });
+      playSequence('・・・');
+
+      fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
+
+      expect(countBestScore).not.toHaveBeenCalled();
+    });
+
+    it('夜明けまで生き延びたときも、結末を先に出してから数える', () => {
+      const countBestScore = jest.fn(() => 570);
+      renderGame({ bestScore: countBestScore });
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(screen.getByTestId('ending')).toBeInTheDocument();
+      expect(screen.getByTestId('best-score')).toHaveTextContent('今夜の最善点を数えている…');
+      expect(countBestScore).not.toHaveBeenCalled();
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
+      expect(screen.getByTestId('best-score')).toHaveTextContent('あなたは 410 点（72%）');
     });
   });
 });
