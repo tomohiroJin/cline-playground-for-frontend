@@ -54,12 +54,14 @@ import { Transition } from './components/Transition';
 import { Tutorial } from './components/Tutorial';
 import { SettingsPanel } from './components/SettingsPanel';
 import { DailyChallengeScreen } from './components/DailyChallengeScreen';
+import { DAILY_RULE_BADGE_HEIGHT, DailyRuleBadge } from './components/DailyRuleBadge';
 import { StageSelectScreen } from './components/StageSelectScreen';
 import { DialogueOverlay } from './components/DialogueOverlay';
 import { VsScreen } from './components/VsScreen';
 import { ChapterTitleCard } from './components/ChapterTitleCard';
 import { VictoryCutIn } from './components/VictoryCutIn';
-import { getDailyChallengeResult } from '../infrastructure/storage/daily-challenge-storage';
+import { getClearedDailyDates, getDailyChallengeResult } from '../infrastructure/storage/daily-challenge-storage';
+import { summarizeDailyClears } from '../domain/daily-challenge';
 import { getVictoryCutInUrl } from '../domain/get-stage-asset-urls';
 import { useImagePreloader } from './hooks/use-image-preloader';
 import { PageContainer } from './styles';
@@ -235,12 +237,13 @@ const AirHockeyGame: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
 
   // 試合のルール（ペアマッチのゴール幅・ステージの調整・デイリーの特殊ルール）
+  const dailyModifiers = mode.isDailyMode ? mode.dailyChallenge?.modifiers : undefined;
   const matchRules = React.useMemo(() => createMatchRules({
     field: mode.field,
     gameMode: mode.gameMode,
     stageId: mode.currentStage?.id,
-    modifiers: mode.isDailyMode ? mode.dailyChallenge?.modifiers : undefined,
-  }), [mode.field, mode.gameMode, mode.currentStage, mode.isDailyMode, mode.dailyChallenge]);
+    modifiers: dailyModifiers,
+  }), [mode.field, mode.gameMode, mode.currentStage, dailyModifiers]);
 
   // 試合に出すアイテム（解放済みのものだけ）
   const itemPool = React.useMemo(
@@ -362,7 +365,13 @@ const AirHockeyGame: React.FC = () => {
       )}
 
       {screen === 'daily' && mode.dailyChallenge && (
-        <DailyChallengeScreen challenge={mode.dailyChallenge} result={getDailyChallengeResult(mode.dailyChallenge.date)} onStart={handlers.handleDailyChallengeStart} onBack={handlers.handleBackToMenu} />
+        <DailyChallengeScreen
+          challenge={mode.dailyChallenge}
+          result={getDailyChallengeResult(mode.dailyChallenge.date)}
+          clearRecord={summarizeDailyClears(getClearedDailyDates(), mode.dailyChallenge.date)}
+          onStart={handlers.handleDailyChallengeStart}
+          onBack={handlers.handleBackToMenu}
+        />
       )}
 
       {screen === 'stageSelect' && (
@@ -408,7 +417,8 @@ const AirHockeyGame: React.FC = () => {
             playerColor={is2PMode ? mode.player1Character?.color : undefined}
             cpuColor={is2PMode ? mode.player2Character?.color : undefined}
           />
-          <Field canvasRef={canvasRef} onInput={handleInput} />
+          {dailyModifiers && <DailyRuleBadge modifiers={dailyModifiers} />}
+          <Field canvasRef={canvasRef} onInput={handleInput} reservedHeight={dailyModifiers ? DAILY_RULE_BADGE_HEIGHT : 0} />
           <CanvasLiveRegion message={liveMessage} politeness={livePoliteness} />
         </>
       )}
