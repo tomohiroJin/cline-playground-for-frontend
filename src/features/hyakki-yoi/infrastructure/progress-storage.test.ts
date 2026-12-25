@@ -1,0 +1,75 @@
+import { readProgress, writeProgress } from './progress-storage';
+import type { SavedProgress } from './progress-storage';
+import { STORAGE_KEY } from './storage-root';
+
+const PROGRESS: SavedProgress = {
+  introSeen: true,
+  puzzles: {
+    oni: { board: ['#.', '.x'], missCount: 1, hitProgress: 0.5 },
+    onibi: { board: ['..', '..'], missCount: 0 },
+  },
+};
+
+const saveRaw = (progress: unknown) => localStorage.setItem(STORAGE_KEY, JSON.stringify({ progress }));
+
+describe('進行の保存', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('何も保存していなければ、最初の状態（導入を見ていない・問題の保存なし）を返す', () => {
+    expect(readProgress()).toEqual({ introSeen: false, puzzles: {} });
+  });
+
+  it('保存した進行を読み出せる', () => {
+    writeProgress(PROGRESS);
+
+    expect(readProgress()).toEqual(PROGRESS);
+  });
+
+  it('保存キー hyakki-yoi:v1 の配下の progress に置く', () => {
+    writeProgress(PROGRESS);
+
+    expect(JSON.parse(localStorage.getItem('hyakki-yoi:v1') ?? '{}')).toEqual({ progress: PROGRESS });
+  });
+
+  it('同じ保存キーの配下にある判定用のログを消さない', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ playLog: { mitate: [] } }));
+
+    writeProgress(PROGRESS);
+
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').playLog).toEqual({ mitate: [] });
+  });
+
+  it('保存した内容が JSON として壊れていれば、最初の状態を返す', () => {
+    localStorage.setItem(STORAGE_KEY, '{壊れている');
+
+    expect(readProgress()).toEqual({ introSeen: false, puzzles: {} });
+  });
+
+  it.each([
+    ['進行がオブジェクトでない', 'x'],
+    ['問題の保存がオブジェクトでない', { introSeen: true, puzzles: [] }],
+  ])('形の合わない保存（%s）は、問題の保存なしとして扱う', (_, broken) => {
+    saveRaw(broken);
+
+    expect(readProgress().puzzles).toEqual({});
+  });
+
+  it.each([
+    ['盤面が配列でない', { board: '#.', missCount: 0 }],
+    ['盤面の行が文字列でない', { board: [1, 2], missCount: 0 }],
+    ['外した回数が数でない', { board: ['#.'], missCount: '1' }],
+    ['塗り進み具合が数でない', { board: ['#.'], missCount: 0, hitProgress: 'half' }],
+  ])('形の合わない問題の保存（%s）は捨て、ほかの問題は残す', (_, broken) => {
+    saveRaw({ introSeen: true, puzzles: { oni: broken, onibi: PROGRESS.puzzles.onibi } });
+
+    expect(readProgress().puzzles).toEqual({ onibi: PROGRESS.puzzles.onibi });
+  });
+
+  it('導入を見たかどうかが真偽値でなければ、見ていないものとして扱う', () => {
+    saveRaw({ introSeen: 'yes', puzzles: {} });
+
+    expect(readProgress().introSeen).toBe(false);
+  });
+});

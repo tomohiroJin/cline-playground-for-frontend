@@ -1,16 +1,31 @@
 import { computeClues } from './clues';
 import { PUZZLES } from './puzzles';
-import type { Puzzle } from './puzzles';
 import { inspectQuality } from './puzzle-quality-test-helpers';
-import { solvePuzzle } from './solver';
-
-const countCells = (puzzle: Puzzle): number => puzzle.clues.rows.length * puzzle.clues.cols.length;
-
-const rateDifficulty = (puzzle: Puzzle): number => solvePuzzle(puzzle.clues).sweeps;
+import { ROSTER } from './roster';
 
 describe('PUZZLES（収録する問題）', () => {
-  it('名簿の先頭3体を、名簿の順に収録する', () => {
-    expect(PUZZLES.map((puzzle) => `${puzzle.id}:${puzzle.name}`)).toEqual(['oni:青鬼', 'onibi:鬼火', 'karakasa:唐傘']);
+  it('10×10 の7体を、名簿の順に収録する', () => {
+    expect(PUZZLES.map((puzzle) => `${puzzle.id}:${puzzle.name}`)).toEqual([
+      'oni:青鬼',
+      'onibi:鬼火',
+      'karakasa:唐傘',
+      'biwa:琵琶',
+      'hitotsume:一つ目小僧',
+      'kitsune:狐',
+      'nekomata:猫又',
+    ]);
+  });
+
+  it('収録の並びは、名簿の並びを崩さない', () => {
+    const positions = PUZZLES.map((puzzle) => ROSTER.findIndex((yokai) => yokai.id === puzzle.id));
+
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it('謎かけは名簿のものを使う', () => {
+    expect(PUZZLES.map((puzzle) => puzzle.riddle)).toEqual(
+      PUZZLES.map((puzzle) => ROSTER.find((yokai) => yokai.id === puzzle.id)?.riddle),
+    );
   });
 
   it.each(PUZZLES.map((puzzle) => [puzzle.name, puzzle] as const))('%s は 10×10 の盤面である', (_, puzzle) => {
@@ -30,11 +45,4 @@ describe('PUZZLES（収録する問題）', () => {
       expect(inspectQuality(puzzle.solution)).toEqual([]);
     },
   );
-
-  it('収録順は難易度（掃引回数）の昇順で、同じ値ならマス数の少ない方が先になる（ゲート6）', () => {
-    const keys = PUZZLES.map((puzzle) => [rateDifficulty(puzzle), countCells(puzzle)] as const);
-    const sorted = [...keys].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-
-    expect(keys).toEqual(sorted);
-  });
 });

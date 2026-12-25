@@ -131,7 +131,8 @@ src/features/racing-game/
     ports/                #   外部依存の抽象（renderer, audio, input, storage, campaign-progress）
     use-cases/            #   キャンペーンのユースケース（campaign-tick, handle-stage-clear 等）
   infrastructure/         # インフラ層
-    renderer/             #   Canvas 描画（canvas-drawing, hud-drawing, effect-factory, canvas-renderer）
+    renderer/             #   Canvas 描画（canvas-drawing はコースと車、decoration・draft・effect・hud-drawing は
+                          #   飾り・カード選択・粒子や天気・HUD と通知）、effect-factory, canvas-renderer
     audio/                #   Web Audio（sound-engine, web-audio-engine, campaign-se-engine）
     input/                #   キー入力（keyboard-adapter, draft-keys）
     storage/              #   localStorage（score-repository, campaign-progress-repository）

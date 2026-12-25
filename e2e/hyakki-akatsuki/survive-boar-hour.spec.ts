@@ -3,7 +3,7 @@
  *
  * 盤面は ?seed= の番号から決まり、1手の結果に乱数を使わないので、同じ入力列からはいつも同じ結果になる。
  * 番号 20261225 の盤面: 道筋は T字（右端の3行目から入り、門の前で北へ折れ、塀に沿って右端へ戻る）。
- * 出発の時差は 鬼 0・傘 2・目 3・狐 6。最善点は 410 点。
+ * 出発の時差は 鬼 0・傘 2・目 3・狐 6。御札を使わない最善は 410 点、御札を使う最善（今夜の最善点）は 530 点。
  * 位置は、各マスの data-x・data-y と、駒の data-piece・data-yokai で確かめる。
  */
 import { test, expect } from '@playwright/test';
@@ -26,7 +26,7 @@ const rangeKeys = (page: Page, yokai: string): Promise<string[]> =>
     .evaluateAll((cells) => cells.map((cell) => `${cell.getAttribute('data-x')},${cell.getAttribute('data-y')}`).sort());
 
 test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
-  test('決まった入力列で、傘・目・狐を見覚えて12手生き延び、今夜の最善点に届く', async ({ page }) => {
+  test('決まった入力列で、傘・目・狐を見覚えて12手生き延び、御札を使わない最善の 410 点を取る', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(GAME_URL);
@@ -95,7 +95,7 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
     await expect(page.locator('[data-status="survived"]')).toBeAttached();
     await expect(playerAt(page, 6, 1)).toBeVisible();
     await expect(score).toHaveText('410');
-    await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 410 点。あなたは 410 点（100%）');
+    await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 530 点。あなたは 410 点（77%）');
     await expect(waitButton).toBeDisabled();
 
     // 判定用のログ: 盤面の番号と、12手番ぶんが localStorage に残る
@@ -112,12 +112,16 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
     const status = page.getByRole('status');
     const waitButton = page.getByRole('button', { name: 'どっこいしょ' });
 
-    // その場で2手待つと、鬼が隣の列まで来て見つかる
+    // その場で2手待つと、鬼が隣の列まで来る。1度目は襟の守りが身代わりになり、3手目で見つかる
     await waitButton.click();
+    await waitButton.click();
+    await expect(page.getByTestId('guarded')).toHaveText('襟の守りが身代わりになった。');
+    await expect(page.getByTestId('collar')).toHaveText('0');
+    await expect(status).toHaveText('残り 10 手');
     await waitButton.click();
     await expect(status).toHaveText('見つかった。');
     await expect(page.locator('[data-status="caught"]')).toBeAttached();
-    await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 410 点。あなたは 0 点（0%）');
+    await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 530 点。あなたは 0 点（0%）');
 
     await page.getByRole('button', { name: 'もう一度' }).click();
 
@@ -126,6 +130,48 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
     await expect(playerAt(page, 3, 3)).toBeVisible();
     await expect(yokaiAt(page, 'oni', 6, 3)).toBeVisible();
     await expect(waitButton).toBeEnabled();
+  });
+
+  test('新しい種を3体見覚えると酔ったふりの歌をもらい、歌いながらなら危険マスに入っても続く', async ({ page }) => {
+    await page.goto(GAME_URL);
+    const status = page.getByRole('status');
+    const waitButton = page.getByRole('button', { name: 'どっこいしょ' });
+    const songButton = page.getByRole('button', { name: /酔ったふりの歌/ });
+    const song = page.getByTestId('song');
+    await expect(status).toHaveText('残り 12 手');
+    await expect(page.getByTestId('collar')).toHaveText('1');
+    await expect(song).toHaveText('0');
+    await expect(songButton).toBeDisabled();
+
+    // 7手で 傘・目・狐 を見覚える（1つ目のテストと同じ手順）
+    const steps = ['s', 's', 'd', 'w', 'wait', 'wait', 'd'];
+    for (const [index, step] of steps.entries()) {
+      await (step === 'wait' ? waitButton.click() : page.keyboard.press(step));
+      await expect(status).toHaveText(`残り ${11 - index} 手`);
+    }
+    await expect(song).toHaveText('1');
+    await expect(playerAt(page, 5, 4)).toBeVisible();
+    // 真上の (5,3) は、狐が来て次の手で危険になるマス
+    await expect(cellAt(page, 5, 3)).toHaveAttribute('data-danger', 'next');
+
+    // 歌を構えると、冒頭の「カタシハヤ」だけが出る
+    await songButton.click();
+    await expect(songButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('song-chant')).toContainText('カタシハヤ');
+
+    // 歌いながら危険マスへ入る: 見つからず、襟の守りも減らず、隣の狐をもう一度見覚える
+    await page.keyboard.press('ArrowUp');
+    await expect(playerAt(page, 5, 3)).toBeVisible();
+    await expect(status).toHaveText('残り 4 手');
+    await expect(page.locator('[data-status="playing"]')).toBeAttached();
+    await expect(page.getByTestId('collar')).toHaveText('1');
+    await expect(song).toHaveText('0');
+    await expect(page.getByTestId('score')).toHaveText('350');
+    await expect(songButton).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('song-chant')).toHaveCount(0);
+
+    const logs = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), PLAY_LOG_KEY);
+    expect(logs[0].turns[7]).toMatchObject({ step: 8, action: 'up', song: true });
   });
 
   test('「別の盤面」で、次の番号の盤面に替わる', async ({ page }) => {

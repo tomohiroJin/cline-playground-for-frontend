@@ -8,12 +8,12 @@ describe('draft-flow', () => {
   describe('カード選択 → 効果適用 → ラップ終了でクリアの完全フロー', () => {
     it('カード選択後に効果が activeCards に反映される', () => {
       // Arrange
-      let deck = createDeck();
-      deck = drawCards(deck, 3);
+      let deck = createDeck(Math.random);
+      deck = drawCards(Math.random, deck, 3);
       const cardId = deck.hand[0].id;
 
       // Act
-      deck = selectCard(deck, cardId);
+      deck = selectCard(Math.random, deck, cardId);
 
       // Assert
       expect(deck.active.length).toBeGreaterThan(0);
@@ -22,9 +22,9 @@ describe('draft-flow', () => {
 
     it('複数カード効果が乗算で合成される', () => {
       // Arrange
-      let deck = createDeck();
-      deck = drawCards(deck, 3);
-      deck = selectCard(deck, deck.hand[0].id);
+      let deck = createDeck(Math.random);
+      deck = drawCards(Math.random, deck, 3);
+      deck = selectCard(Math.random, deck, deck.hand[0].id);
 
       // Act
       const effects = computeAllCardEffects(deck.active);
@@ -36,9 +36,9 @@ describe('draft-flow', () => {
 
     it('ラップ終了で効果がクリアされる', () => {
       // Arrange
-      let deck = createDeck();
-      deck = drawCards(deck, 3);
-      deck = selectCard(deck, deck.hand[0].id);
+      let deck = createDeck(Math.random);
+      deck = drawCards(Math.random, deck, 3);
+      deck = selectCard(Math.random, deck, deck.hand[0].id);
       expect(deck.active.length).toBeGreaterThan(0);
 
       // Act
@@ -53,11 +53,11 @@ describe('draft-flow', () => {
   describe('CPU 自動選択の動作', () => {
     it('CPU がスキルに応じてカードを選択する', () => {
       // Arrange
-      let deck = createDeck();
-      deck = drawCards(deck, 3);
+      let deck = createDeck(Math.random);
+      deck = drawCards(Math.random, deck, 3);
 
       // Act
-      const result = cpuSelectCard(deck, 0.5);
+      const result = cpuSelectCard(Math.random, deck, 0.5);
 
       // Assert
       expect(result.hand).toEqual([]);
@@ -69,9 +69,9 @@ describe('draft-flow', () => {
       // 統計テスト: 100 回試行で高スキルがより高レアリティを選ぶ傾向
       let highRarityCount = 0;
       for (let i = 0; i < 100; i++) {
-        let deck = createDeck();
-        deck = drawCards(deck, 3);
-        const result = cpuSelectCard(deck, 1.0);
+        let deck = createDeck(Math.random);
+        deck = drawCards(Math.random, deck, 3);
+        const result = cpuSelectCard(Math.random, deck, 1.0);
         const selected = result.history[0];
         if (selected.rarity === 'SSR' || selected.rarity === 'SR') {
           highRarityCount++;

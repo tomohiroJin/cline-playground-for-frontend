@@ -20,23 +20,23 @@ const makePlayer = (x: number, y: number, angle: number, speed: number) => ({
 describe('cpu-strategy', () => {
   describe('createCpuStrategy', () => {
     it('easy / normal / hard の各難易度で Strategy を生成できる', () => {
-      expect(createCpuStrategy('easy')).toBeDefined();
-      expect(createCpuStrategy('normal')).toBeDefined();
-      expect(createCpuStrategy('hard')).toBeDefined();
+      expect(createCpuStrategy(Math.random, 'easy')).toBeDefined();
+      expect(createCpuStrategy(Math.random, 'normal')).toBeDefined();
+      expect(createCpuStrategy(Math.random, 'hard')).toBeDefined();
     });
   });
 
   describe('calculateTurn', () => {
     it('数値のステアリング値を返す', () => {
-      const strategy = createCpuStrategy('normal');
+      const strategy = createCpuStrategy(Math.random, 'normal');
       const player = makePlayer(50, 0, 0, 0.5);
       const turn = strategy.calculateTurn(player, trackPoints, 55);
       expect(typeof turn).toBe('number');
     });
 
     it('hard は easy より高い skill で計算する', () => {
-      const easy = createCpuStrategy('easy');
-      const hard = createCpuStrategy('hard');
+      const easy = createCpuStrategy(Math.random, 'easy');
+      const hard = createCpuStrategy(Math.random, 'hard');
       // 同じ状態でも異なる挙動（統計的テスト）
       expect(easy).not.toBe(hard);
     });
@@ -44,7 +44,7 @@ describe('cpu-strategy', () => {
 
   describe('shouldDrift', () => {
     it('easy では稀にしかドリフトを使わない', () => {
-      const strategy = createCpuStrategy('easy');
+      const strategy = createCpuStrategy(Math.random, 'easy');
       // トラック中央（コーナーではない）に配置
       const player = makePlayer(50, 1, 0, 0.8);
       // コーナー外の位置ではドリフトしない
@@ -57,7 +57,7 @@ describe('cpu-strategy', () => {
     });
 
     it('速度が MIN_SPEED 未満では false を返す', () => {
-      const strategy = createCpuStrategy('hard');
+      const strategy = createCpuStrategy(Math.random, 'hard');
       const player = makePlayer(50, 50, 0, 0.1);
       expect(strategy.shouldDrift(player, trackPoints, 55)).toBe(false);
     });

@@ -68,6 +68,39 @@ const MemorizedFuda = styled.li`
   line-height: 1;
 `;
 
+const Charms = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100%, 392px);
+  font-size: 0.9375rem;
+`;
+
+// 構えているあいだは、枠を二重にして地を反転する（色だけにしない）
+const SongButton = styled.button<{ $armed: boolean }>`
+  min-height: 44px;
+  padding: 6px 12px;
+  border: ${({ $armed }) => ($armed ? `4px double ${COLORS.shikkoku}` : `2px solid ${COLORS.kinari}`)};
+  border-radius: 8px;
+  background: ${({ $armed }) => ($armed ? COLORS.kinari : COLORS.kuro)};
+  color: ${({ $armed }) => ($armed ? COLORS.shikkoku : COLORS.kinari)};
+  font-size: 0.9375rem;
+  cursor: pointer;
+
+  &:disabled {
+    border-style: dashed;
+    cursor: default;
+    opacity: 0.6;
+  }
+`;
+
+const Notice = styled.p`
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 0.9375rem;
+`;
+
 const Buttons = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -130,7 +163,7 @@ type AkatsukiGameProps = {
 };
 
 export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ board, bestScore, seed, repository, showDevLog, onNextBoard }) => {
-  const { session, act, restart } = useAkatsukiGame(board, seed, repository);
+  const { session, isSongArmed, act, toggleSong, restart } = useAkatsukiGame(board, seed, repository);
   const focus = useYokaiFocus();
   const { game } = session;
   const isPlaying = game.status === 'playing';
@@ -159,6 +192,24 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ board, bestScore, se
           </MemorizedList>
         </MemorizedArea>
       </Tally>
+      <Charms>
+        <span>
+          襟の守り ×<span data-testid="collar">{game.charms.collar}</span>
+        </span>
+        <SongButton
+          type="button"
+          aria-pressed={isSongArmed}
+          $armed={isSongArmed}
+          disabled={!isPlaying || game.charms.song === 0}
+          onClick={toggleSong}
+        >
+          酔ったふりの歌 ×<span data-testid="song">{game.charms.song}</span>
+        </SongButton>
+      </Charms>
+      <Notice role="note">
+        {game.guarded && <span data-testid="guarded">襟の守りが身代わりになった。</span>}
+        {isSongArmed && <span data-testid="song-chant">カタシハヤ ― 次の手は、どの危険も効かない。</span>}
+      </Notice>
       <Board board={board} state={game} focus={focus} onMove={(direction) => act({ kind: 'move', direction })} />
       <Buttons>
         <ActionButton type="button" disabled={!isPlaying} onClick={() => act({ kind: 'wait' })}>
@@ -175,7 +226,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ board, bestScore, se
         盤面の番号 <span data-testid="seed">{seed}</span>
       </SeedLabel>
       <Legend>
-        朱の斜線と「×」は、次の手で危険になるマス。妖怪の上下左右の隣で手を終えると、形を見覚える。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲む。
+        朱の斜線と「×」は、次の手で危険になるマス。妖怪の上下左右の隣で手を終えると、形を見覚える。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲む。襟の守りは、見つかったとき1度だけ身代わりになる。酔ったふりの歌は、新しい妖怪を3体見覚えるごとに1回分もらえ、押してから打った手は危険が効かない。
       </Legend>
       {showDevLog && (
         <DevLogPanel

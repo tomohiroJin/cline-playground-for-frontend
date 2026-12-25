@@ -57,7 +57,7 @@ export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
     phase: 'sprintStart',
     correctRate: derived.correctRate,
     debt: stats.debt,
-  }), [sprint, derived.correctRate, stats.debt]);
+  }, Math.random), [sprint, derived.correctRate, stats.debt]);
 
   const narrativeCharImg = AQS_IMAGES.characters[narrative.characterId as keyof typeof AQS_IMAGES.characters];
 

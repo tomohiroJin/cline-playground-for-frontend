@@ -2,7 +2,7 @@
  * スプリントイベント生成（純粋関数）
  *
  * 旧 game-logic.ts の makeEvents を純粋化。
- * Math.random の代わりに randomFn を引数で受け取る。
+ * 乱数は randomFn で受け取る。
  */
 import { GameEvent } from '../types';
 import { CONFIG, EVENTS, EMERGENCY_EVENT } from '../constants';
@@ -11,7 +11,7 @@ import { CONFIG, EVENTS, EMERGENCY_EVENT } from '../constants';
 export function createEvents(
   sprintNumber: number,
   debt: number,
-  randomFn: () => number = Math.random,
+  randomFn: () => number,
   emergencyRateBonus = 0,
 ): GameEvent[] {
   const events = [...EVENTS];

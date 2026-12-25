@@ -1,9 +1,11 @@
 /**
  * 生還できる手順と最善点の探索（.docs/hyakki-20261225-01/design.md「生成と可解性の判定」）。
- * 御札は使わない前提。1手の解決（turn.ts）と同じ決まりを、事前計算した表（stepTableAt）の上でたどる。
+ * 1手の解決（turn.ts）と同じ決まりを、事前計算した表（stepTableAt）の上でたどる。
+ *  - findSurvivalRoute: 御札を使わずに生還できる手順（採用条件1）
+ *  - solveBestScore: 最善点。御札を使う手（守りの身代わり、歌いながらの手）も含めて探す
  *
- * 探索の状態は「手数・プレイヤーのマス・見覚えた種・連続回数」。
- * 気づいている妖怪は「手数とマス」から決まる（その時点で隣にいる妖怪）ので、状態に含めない。
+ * 気づいている妖怪は、ふつうは「手数とマス」から決まる（その時点で隣にいる妖怪）ので、状態に含めない。
+ * 守りが身代わりになった直後だけは誰にも気づかれていないので、その印（quiet）を状態に持つ。
  */
 import { isWalkable } from './boar-hour';
 import type { HourBoard } from './boar-hour';
@@ -11,7 +13,9 @@ import { ALL_ACTIONS } from './choices';
 import { stepTableAt, toCellIndex } from './danger';
 import { BOARD_SIZE, movePosition } from './position';
 import type { Position } from './position';
+import { CHARM_RULES } from './rules';
 import { SCORE } from './score';
+import { NO_CHARMS, STARTING_CHARMS } from './turn';
 import type { PlayerAction } from './turn';
 
 const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
@@ -84,79 +88,145 @@ const scoreSightedMask = (sighted: number, memorized: number, streak: number): n
       countBits(sighted & memorized) * SCORE.knownSpecies +
       (streak >= 2 ? SCORE.streakUnit * streak : 0);
 
+const songsEarnedBy = (speciesCount: number): number => Math.floor(speciesCount / CHARM_RULES.speciesPerSong);
+
 export type BestScore = {
   readonly score: number;
   readonly route: ReadonlyArray<PlayerAction>;
+  /** 探索で調べた状態の数（判定の重さの目安。実時間と違い、実行環境で変わらない） */
+  readonly explored: number;
 };
 
+// 探索の状態。quiet は「直前の手で襟の守りが身代わりになり、誰にも気づかれていない」
+type SearchState = {
+  readonly step: number;
+  readonly cell: number;
+  readonly memorized: number;
+  readonly streak: number;
+  readonly collar: number;
+  readonly song: number;
+  readonly quiet: boolean;
+};
+
+type SearchMove = {
+  readonly action: PlayerAction;
+  readonly gain: number;
+  readonly next: SearchState;
+};
+
+type SearchValue = {
+  /** ここから先で取れる最高点。生還できなければ UNREACHABLE */
+  readonly value: number;
+  readonly move: SearchMove | undefined;
+};
+
+const SONG_ACTIONS: ReadonlyArray<PlayerAction> = ALL_ACTIONS.map((action) => ({ ...action, song: true }));
+
+/** with-charms: 襟の守り1枚から始め、もらった歌も使う。without-charms: 守りを持たず、歌も使わない */
+export type CharmMode = 'with-charms' | 'without-charms';
+
 /**
- * 最善点（御札なしで生き延びたときの最高得点）と、その手順を1つ返す。生還できなければ undefined。
- * 後ろの手番から順に「ここから先で取れる最高点」を埋めていく（動的計画法）。
+ * 最善点（生き延びたときの最高得点）と、その手順を1つ返す。生還できなければ undefined。
+ * 届く状態だけを、先の手番から覚えながらたどる（メモ化した深さ優先探索）。
  */
-export const solveBestScore = (board: HourBoard): BestScore | undefined => {
+export const solveBestScore = (board: HourBoard, mode: CharmMode = 'with-charms'): BestScore | undefined => {
+  const canUseCharms = mode === 'with-charms';
+  const charms = canUseCharms ? STARTING_CHARMS : NO_CHARMS;
   const moves = buildMoveTable(board);
   const limit = board.turnLimit;
   const maskCount = 1 << board.members.length;
   const streakCount = limit + 1;
-  const stateIndex = (cell: number, memorized: number, streak: number): number =>
-    (cell * maskCount + memorized) * streakCount + streak;
-  const layerSize = CELL_COUNT * maskCount * streakCount;
+  const charmCount = CHARM_RULES.maxTotal + 1;
 
-  // future[step][state] = step 手目を終えてその状態にいるとき、残りの手で取れる最高点。生還できなければ UNREACHABLE
-  const future: Int32Array[] = Array.from({ length: limit + 1 }, () => new Int32Array(layerSize));
+  const keyOf = (state: SearchState): number =>
+    (((((state.step * CELL_COUNT + state.cell) * maskCount + state.memorized) * streakCount + state.streak) * charmCount +
+      state.collar) *
+      charmCount +
+      state.song) *
+      2 +
+    (state.quiet ? 1 : 0);
 
-  // step 手目を終えた状態 (from, memorized, streak) から、action の手を打ったときの、その手の得点と次の状態
-  const stepInto = (step: number, from: number, memorized: number, streak: number, action: number) => {
-    const to = moves[from][action];
-    if (to === NO_CELL || isCaughtOnTurn(board, step + 1, from, to)) return undefined;
-    const sighted = stepTableAt(board, step + 1).adjacentMask[to];
-    const nextStreak = sighted === 0 ? 0 : streak + 1;
+  // state から、actionIndex 番目の手（isSinging なら歌いながら）を打った結果。打てない・見つかって終わる手は undefined
+  const moveFrom = (state: SearchState, actionIndex: number, isSinging: boolean): SearchMove | undefined => {
+    const to = moves[state.cell][actionIndex];
+    if (to === NO_CELL || (isSinging && state.song === 0)) return undefined;
+    const step = state.step + 1;
+    const table = stepTableAt(board, step);
+    const alertedMask = state.quiet || state.step === 0 ? 0 : stepTableAt(board, state.step).adjacentMask[state.cell];
+    const isFound = !isSinging && (table.baseDanger[to] === 1 || (table.adjacentMask[to] & alertedMask) !== 0);
+    const action = (isSinging ? SONG_ACTIONS : ALL_ACTIONS)[actionIndex];
+    const song = isSinging ? state.song - 1 : state.song;
+
+    if (isFound) {
+      return state.collar === 0
+        ? undefined
+        : {
+            action,
+            gain: 0,
+            next: { step, cell: to, memorized: state.memorized, streak: 0, collar: state.collar - 1, song, quiet: true },
+          };
+    }
+    const sighted = table.adjacentMask[to];
+    const streak = sighted === 0 ? 0 : state.streak + 1;
+    const memorized = state.memorized | sighted;
+    const earned = songsEarnedBy(countBits(memorized)) - songsEarnedBy(countBits(state.memorized));
     return {
-      gain: scoreSightedMask(sighted, memorized, nextStreak),
-      to,
-      memorized: memorized | sighted,
-      streak: nextStreak,
+      action,
+      gain: scoreSightedMask(sighted, state.memorized, streak),
+      next: {
+        step,
+        cell: to,
+        memorized,
+        streak,
+        collar: state.collar,
+        song: Math.min(song + earned, Math.max(CHARM_RULES.maxTotal - state.collar, song)),
+        quiet: false,
+      },
     };
   };
 
-  const bestFrom = (step: number, from: number, memorized: number, streak: number): { value: number; action: number } => {
-    let best = { value: UNREACHABLE, action: -1 };
-    for (let action = 0; action < ALL_ACTIONS.length; action += 1) {
-      const next = stepInto(step, from, memorized, streak, action);
-      if (next === undefined) continue;
-      const rest = future[step + 1][stateIndex(next.to, next.memorized, next.streak)];
-      if (rest !== UNREACHABLE && next.gain + rest > best.value) best = { value: next.gain + rest, action };
+  const memo = new Map<number, SearchValue>();
+  const solve = (state: SearchState): SearchValue => {
+    if (state.step === limit) return { value: SCORE.hourSurvived, move: undefined };
+    const key = keyOf(state);
+    const known = memo.get(key);
+    if (known !== undefined) return known;
+
+    let best: SearchValue = { value: UNREACHABLE, move: undefined };
+    for (const isSinging of canUseCharms ? [false, true] : [false]) {
+      for (let actionIndex = 0; actionIndex < ALL_ACTIONS.length; actionIndex += 1) {
+        const move = moveFrom(state, actionIndex, isSinging);
+        if (move === undefined) continue;
+        const rest = solve(move.next).value;
+        if (rest !== UNREACHABLE && move.gain + rest > best.value) best = { value: move.gain + rest, move };
+      }
     }
+    memo.set(key, best);
     return best;
   };
 
-  future[limit].fill(SCORE.hourSurvived);
-  for (let step = limit - 1; step >= 0; step -= 1) {
-    for (let cell = 0; cell < CELL_COUNT; cell += 1) {
-      for (let memorized = 0; memorized < maskCount; memorized += 1) {
-        // step 手目までに続けて見覚えられるのは、多くても step 回
-        for (let streak = 0; streak <= step; streak += 1) {
-          future[step][stateIndex(cell, memorized, streak)] = bestFrom(step, cell, memorized, streak).value;
-        }
-      }
-    }
-  }
-
-  const start = toCellIndex(board.playerStart);
-  const score = future[0][stateIndex(start, 0, 0)];
+  const start: SearchState = {
+    step: 0,
+    cell: toCellIndex(board.playerStart),
+    memorized: 0,
+    streak: 0,
+    collar: charms.collar,
+    song: charms.song,
+    quiet: false,
+  };
+  const score = solve(start).value;
   if (score === UNREACHABLE) return undefined;
 
-  // 表を先頭からたどって、最高点になる手を順に拾う
+  // 覚えておいた「いちばん良い手」を、先頭から順にたどる
   const route: PlayerAction[] = [];
-  let state = { cell: start, memorized: 0, streak: 0 };
-  for (let step = 0; step < limit; step += 1) {
-    const { action } = bestFrom(step, state.cell, state.memorized, state.streak);
-    const next = stepInto(step, state.cell, state.memorized, state.streak, action);
-    if (next === undefined) return undefined;
-    route.push(ALL_ACTIONS[action]);
-    state = { cell: next.to, memorized: next.memorized, streak: next.streak };
+  let state = start;
+  while (state.step < limit) {
+    const { move } = solve(state);
+    if (move === undefined) return undefined;
+    route.push(move.action);
+    state = move.next;
   }
-  return { score, route };
+  return { score, route, explored: memo.size };
 };
 
 /**
