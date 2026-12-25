@@ -88,7 +88,7 @@ export interface RunTally {
    *
    * 「出した直後（支払い後）」ではない。同じ tick の魔力炉の産出
    * （runReactors、tick-supply.ts）も乗った後の値であり、`card_played.mana`
-   * （play-log-port.ts）と同じ定義（use-ashen-rampart-game.ts が
+   * （play-log-port.ts）と同じ定義（use-run-log.ts が
    * `mana: state.mana` を積む箇所も、この tick 終了後の state を見ている）。
    */
   lastPlayMana: number;

@@ -74,7 +74,7 @@ src/features/ashen-rampart/
 │   ├── use-cases/         # start-run 等
 │   └── simulation/        # 較正の測定用（画面からは使わない）
 ├── infrastructure/        # シード付き乱数・localStorage 行動ログ
-└── presentation/          # AshenRampartPage（入口）・use-ashen-rampart-game（ゲームループ）・盤面・手札・状態表示
+└── presentation/          # AshenRampartPage（入口）・use-ashen-rampart-game（ゲームループと操作。行動ログ use-run-log・集計 use-run-tally・知らせ use-battle-notices・能力表示 use-inspection・置けるマスの見せ方 placement-view に分けている）・盤面・手札・状態表示
 ```
 
 - **戦闘は決定的純粋関数**: `stepTick(state, actions, map) → state` を乱数なしで1 tick 進める。

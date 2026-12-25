@@ -497,7 +497,7 @@ describe('useAshenRampartGame', () => {
     };
 
     /**
-     * 修正ラウンド1（レビュー Important 対応）: use-ashen-rampart-game.ts の
+     * 修正ラウンド1（レビュー Important 対応）: use-inspection.ts の
      * inspectedPlate が buildPlates に map を渡さなくなる回帰を検出するテスト。
      *
      * 弓兵（コスト1・素のダメージ4）に篝火（コスト2・隣接する守り手の攻撃力を
@@ -1588,7 +1588,7 @@ describe('useAshenRampartGame', () => {
      * 反復6 最終レビュー指摘 I2 の再発防止テスト。
      *
      * 上のテストは emberIndex: 0 しか検査していないため、
-     * `use-ashen-rampart-game.ts` の `emberIndex: event.emberIndex` を
+     * `use-run-log.ts` の `emberIndex: event.emberIndex` を
      * `emberIndex: 0`（定数）に変異させても全テストが緑のまま通ってしまっていた。
      * 燠火を2基置き、2基目（emberIndex: 1）を再点火して検査する。
      */
