@@ -107,6 +107,9 @@ export interface Powers {
   downshot: boolean;
 }
 
+/** パワーアップごとの残り時間（ms） */
+export type PowerTimes = Record<keyof Powers, number>;
+
 export interface CollisionTarget {
   type: 'grid' | 'block';
   blockId?: string;
@@ -172,6 +175,9 @@ export interface DemoSlide {
 
 /** 0以上1未満の乱数を返す関数 */
 export type RandomFn = () => number;
+
+/** 押し続けるとくり返す操作 */
+export type HoldAction = 'left' | 'right' | 'fire';
 
 export interface KeyboardHandlers {
   left: () => void;

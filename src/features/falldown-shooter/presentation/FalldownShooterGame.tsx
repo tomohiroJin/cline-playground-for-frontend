@@ -4,6 +4,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import type { Difficulty, GameStatus } from '../domain/types';
 import { CONFIG, FLOATING_SCORE_POSITION, HIGH_SCORE_EFFECT_DURATION } from '../domain/constants';
 import { DIFFICULTIES } from '../domain/difficulty';
+import { useHeldInput } from './hooks/use-held-input';
 import { useKeyboard } from './hooks/use-keyboard';
 import { useIdleTimer } from './hooks/use-idle-timer';
 
@@ -45,6 +46,7 @@ import {
   Title,
   IconButton,
   HighScore,
+  HudRow,
   LandscapeLayout,
   SidePanel,
   ShakeKeyframes,
@@ -67,7 +69,7 @@ export const FalldownShooterGame: React.FC = () => {
   const { isTestMode } = useTestMode(status);
 
   // エフェクトフック
-  const combo = useComboSystem();
+  const combo = useComboSystem(isPlaying);
   const shake = useScreenShake();
   const floatingScores = useFloatingScores();
   const [showHighScoreEffect, setShowHighScoreEffect] = useState(false);
@@ -83,12 +85,13 @@ export const FalldownShooterGame: React.FC = () => {
 
   const powerUp = usePowerUp({
     gameState,
+    isPlaying,
     soundEnabled,
     scoreMultiplier: DIFFICULTIES[difficulty].scoreMultiplier,
     addCharge: charge.addCharge,
     onBomb: shake.bombShake,
   });
-  const { powers, explosions, handlePowerUp } = powerUp;
+  const { powers, powerTimes, explosions, handlePowerUp } = powerUp;
 
   const controls = useGameControls({ gameState, powers, soundEnabled });
   const { playerX, moveLeft, moveRight, fire } = controls;
@@ -147,12 +150,13 @@ export const FalldownShooterGame: React.FC = () => {
     setStatus,
     setPlayerX: controls.setPlayerX,
     resetPowers: powerUp.resetPowers,
+    resetCombo: combo.resetCombo,
     setExplosions: powerUp.setExplosions,
     setLaserX: skill.setLaserX,
     setShowBlast: skill.setShowBlast,
     setSkillCharge: charge.setSkillCharge,
     setShowDemo,
-    setCanFire: controls.setCanFire,
+    resetCooldown: controls.resetCooldown,
     soundEnabled,
     spawnTimeRef: { current: 0 } as React.MutableRefObject<number>,
     prevScoreRef: { current: 0 } as React.MutableRefObject<number>,
@@ -206,20 +210,24 @@ export const FalldownShooterGame: React.FC = () => {
     onDrop: addTrails,
   });
 
+  // 移動と射撃は、押している間くり返す（キーも画面のボタンも同じ）
+  const { press, release } = useHeldInput(isPlaying, { left: moveLeft, right: moveRight, fire });
+
   // キーボード操作。ポーズ中は再開だけを受け取り、Space などはボタンに任せる
   useKeyboard(
     isPlaying || isPaused,
     isPlaying
       ? {
-          left: moveLeft,
-          right: moveRight,
-          fire,
+          left: () => press('left'),
+          right: () => press('right'),
+          fire: () => press('fire'),
           skill1: () => skill.activateSkill('laser'),
           skill2: () => skill.activateSkill('blast'),
           skill3: () => skill.activateSkill('clear'),
           pause: togglePause,
         }
-      : { pause: togglePause }
+      : { pause: togglePause },
+    release
   );
 
   // アイドルタイマー
@@ -239,15 +247,19 @@ export const FalldownShooterGame: React.FC = () => {
   const hudContent = (
     <>
       <SkillGauge charge={charge.skillCharge} onUseSkill={skill.activateSkill} />
-      <PowerUpIndicator powers={powers} />
-      <StatusBar
-        stage={state.stage}
-        lines={state.lines}
-        linesNeeded={state.linesNeeded}
-        score={state.score}
-      />
+      <HudRow>
+        <StatusBar
+          stage={state.stage}
+          lines={state.lines}
+          linesNeeded={state.linesNeeded}
+          score={state.score}
+        />
+        <PowerUpIndicator powers={powers} times={powerTimes} />
+      </HudRow>
     </>
   );
+
+  const controller = <GameController onPress={press} onRelease={release} />;
 
   // ゲーム盤面部分
   const gameBoardContent = (
@@ -331,7 +343,7 @@ export const FalldownShooterGame: React.FC = () => {
           {gameBoardContent}
           <SidePanel>
             {hudContent}
-            <GameController onMoveLeft={moveLeft} onMoveRight={moveRight} onFire={fire} />
+            {controller}
             {testModePanel}
           </SidePanel>
         </LandscapeLayout>
@@ -340,7 +352,7 @@ export const FalldownShooterGame: React.FC = () => {
         <>
           {hudContent}
           {gameBoardContent}
-          <GameController onMoveLeft={moveLeft} onMoveRight={moveRight} onFire={fire} />
+          {controller}
           {testModePanel}
         </>
       )}

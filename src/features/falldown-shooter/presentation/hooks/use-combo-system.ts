@@ -1,9 +1,10 @@
 // コンボシステムフック
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { getComboMultiplier } from '../../domain/combo';
-import { COMBO_CONFIG } from '../../domain/constants';
+import { COMBO_CONFIG, COUNTDOWN_TICK } from '../../domain/constants';
 import type { ComboState } from '../../domain/types';
+import { useInterval } from './use-interval';
 
 /** コンボカウントから表示テキストを生成する */
 const getDisplayText = (count: number): string => {
@@ -33,34 +34,30 @@ interface UseComboSystemReturn {
 }
 
 /** コンボシステムを管理するフック */
-export const useComboSystem = (): UseComboSystemReturn => {
+export const useComboSystem = (isPlaying = true): UseComboSystemReturn => {
   const [comboState, setComboState] = useState<ComboState>(INITIAL_STATE);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const countRef = useRef(0);
-
-  // アンマウント時のタイマークリーンアップ
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
+  // 次の命中を待つ残り時間
+  const remainingRef = useRef(0);
 
   const resetCombo = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
     countRef.current = 0;
+    remainingRef.current = 0;
     setComboState(INITIAL_STATE);
   }, []);
 
+  // 遊んでいる間だけ減らす。ポーズ中はコンボが切れない
+  useInterval(
+    () => {
+      remainingRef.current -= COUNTDOWN_TICK;
+      if (remainingRef.current <= 0) resetCombo();
+    },
+    COUNTDOWN_TICK,
+    isPlaying && comboState.isActive
+  );
+
   const registerHit = useCallback((): ComboHitResult => {
-    // タイマーをリセット
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-    }
+    remainingRef.current = COMBO_CONFIG.windowMs;
 
     // refで同期的にカウントを管理
     countRef.current += 1;
@@ -80,12 +77,6 @@ export const useComboSystem = (): UseComboSystemReturn => {
       skillBonus,
       displayText,
     });
-
-    // コンボウィンドウ後にリセット
-    timerRef.current = setTimeout(() => {
-      countRef.current = 0;
-      setComboState(INITIAL_STATE);
-    }, COMBO_CONFIG.windowMs);
 
     return { skillBonus };
   }, []);

@@ -29,11 +29,11 @@ describe('SkillGauge', () => {
   });
 
   describe('スキルボタン', () => {
-    test('チャージ100%未満の場合スキルボタンを表示しないこと', () => {
+    test('溜まる前もスキルのボタンとキーを見せ、押せないようにすること', () => {
       render(<SkillGauge charge={99} onUseSkill={mockOnUseSkill} />);
-      const skillKeys = Object.values(SKILLS).map(s => s.key);
-      skillKeys.forEach(key => {
-        expect(screen.queryByText(key)).not.toBeInTheDocument();
+      Object.values(SKILLS).forEach(skill => {
+        expect(screen.getByText(skill.key)).toBeInTheDocument();
+        expect(screen.getByLabelText(`スキル: ${skill.name}`)).toBeDisabled();
       });
     });
 
