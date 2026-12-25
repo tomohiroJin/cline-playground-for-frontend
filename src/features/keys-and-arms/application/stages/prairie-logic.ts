@@ -11,7 +11,7 @@ import { TAU } from '../../domain/math';
 import { difficulty } from '../../domain/difficulty';
 
 import type { StageLogicContext } from '../stage-logic-context';
-import type { PrairieState } from '../../domain/types/stage';
+import type { PrairieEnemy, PrairieState } from '../../domain/types/stage';
 
 /**
  * 草原ロジックファクトリ
@@ -61,6 +61,14 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     record({ maxCombo: prairie.combo });
   }
 
+  /** 鎧を割り、1歩下がらせる。倒してはいないので、コンボは増えも切れもしない */
+  function breakArmor(e: PrairieEnemy) {
+    e.type = 'slime'; e.step = 1;
+    addScore(50 * game.loop); sfx.guard();
+    addPopup(GRS_EX[0] + 75, GRS_LY[e.lane] + 4, 'CLANG!');
+    grsDeathParticles(e.lane, 4, 1);
+  }
+
   /** 敵ファクトリ — difficulty.ts から構成 */
   function spawnEnemy(prairie: PrairieState) {
     const ln = rngInt(0, 2);
@@ -69,6 +77,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     const mix = difficulty.grassEnemyMix(game.loop);
     if (r < mix.shifter) { beh = 'shifter'; type = 'goblin'; }
     else if (r > 1 - mix.dasher) { beh = 'dasher'; type = 'skel'; }
+    else if (r < mix.shifter + mix.armored) type = 'armor';
     let shDir = rng() < .5 ? 1 : -1;
     if (ln === 0) shDir = 1; if (ln === 2) shDir = -1;
     prairie.ens.push({ lane: ln, step: 3, type, beh, dead: false,
@@ -138,9 +147,11 @@ export function createPrairieLogic(ctx: StageLogicContext) {
             for (let i = 0; i < prairie.ens.length; i++) {
               const e = prairie.ens[i];
               if (!e.dead && e.lane === l && e.step === 0) {
+                hit = true;
+                if (e.type === 'armor') { breakArmor(e); break; }
                 e.dead = true; grsComboHit(prairie);
                 if (prairie.combo > 1) sfx.combo(Math.min(prairie.combo, 8));
-                const pts = (100 + prairie.combo * 40) * game.loop; addScore(pts); hit = true;
+                const pts = (100 + prairie.combo * 40) * game.loop; addScore(pts);
                 addPopup(GRS_EX[0] + 75, GRS_LY[l] + 4, prairie.combo > 2 ? pts + ' x' + prairie.combo : '+' + pts);
                 grsDeathParticles(l, 8, 1.5);
                 break;

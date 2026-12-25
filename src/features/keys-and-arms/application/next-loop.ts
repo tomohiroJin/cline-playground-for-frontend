@@ -1,6 +1,7 @@
 /**
  * KEYS & ARMS — 次の周へ進む
  */
+import { loopTip } from './stage-tips';
 import type { StageLogicContext } from './stage-logic-context';
 
 /**
@@ -12,5 +13,5 @@ export function startNextLoop({ game, hud, nav }: Pick<StageLogicContext, 'game'
   game.noDmg = true;
   if (game.hp < game.maxHp) game.hp++;
   hud.record({ bestLoop: game.loop });
-  hud.transTo(`LOOP ${game.loop}${suffix}`, nav.cave, 'HARDER!');
+  hud.transTo(`LOOP ${game.loop}${suffix}`, nav.cave, 'HARDER!', loopTip(game.loop));
 }

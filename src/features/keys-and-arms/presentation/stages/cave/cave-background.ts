@@ -4,6 +4,8 @@
  */
 
 import { L1T, L1B, L2T, L2B, L3T, L3B, SHL, SHR, KY1, POS, W, H } from '../../../domain/constants';
+import { HOME_ROOMS, caveRooms } from '../../../domain/cave-layout';
+import { drawAtRoom } from './draw-at-room';
 import { BG, ON, RK } from '../../canvas/palette';
 import { RAT } from '../../canvas/sprites';
 
@@ -85,25 +87,32 @@ export function createCaveBackground(ctx: EngineContext) {
     sg(55, L2B - 8, 8, 8); sg(290, L2B - 8, 6, 8); sg(370, L2B - 10, 8, 10);
     sc(180, L3T - 2, 8, 10); sc(260, L3T, 6, 8); sg(195, L3B - 8, 6, 8); sg(270, L3B - 8, 8, 8);
 
-    // === 部屋の装飾 ===
+    // === 部屋の装飾（仕掛けと一緒に移る） ===
+    const rooms = caveRooms(game.loop);
     // BAT部屋（右L1）：糞汚れ、天井の爪痕
-    onFill(.35);
-    $.fillRect(390, L1B - 3, 8, 3); $.fillRect(408, L1B - 2, 6, 2); $.fillRect(420, L1B - 4, 10, 4);
-    $.strokeStyle = ON; $.lineWidth = 1;
-    $.beginPath(); $.moveTo(396, L1T); $.lineTo(394, L1T + 6); $.stroke(); $.beginPath(); $.moveTo(400, L1T); $.lineTo(399, L1T + 5); $.stroke();
-    $.beginPath(); $.moveTo(418, L1T); $.lineTo(416, L1T + 7); $.stroke(); $.globalAlpha = 1;
+    drawAtRoom($, HOME_ROOMS.bat, rooms.bat, () => {
+      onFill(.35);
+      $.fillRect(390, L1B - 3, 8, 3); $.fillRect(408, L1B - 2, 6, 2); $.fillRect(420, L1B - 4, 10, 4);
+      $.strokeStyle = ON; $.lineWidth = 1;
+      $.beginPath(); $.moveTo(396, L1T); $.lineTo(394, L1T + 6); $.stroke(); $.beginPath(); $.moveTo(400, L1T); $.lineTo(399, L1T + 5); $.stroke();
+      $.beginPath(); $.moveTo(418, L1T); $.lineTo(416, L1T + 7); $.stroke(); $.globalAlpha = 1;
+    });
 
     // TRAP部屋（右L2）：天井から鎖
-    { const tx = POS[9].x;
-      $.fillStyle = ON;
-      const chain = (x: number, y1: number, y2: number) => { for (let y = y1; y < y2; y += 5) { $.fillRect(x, y, 3, 3); $.fillRect(x + 1, y + 3, 1, 2); } };
-      chain(tx - 30, L2T + 2, L2T + 24); chain(tx + 28, L2T + 2, L2T + 20); }
+    drawAtRoom($, HOME_ROOMS.cage, rooms.cage, () => {
+      { const tx = POS[9].x;
+        $.fillStyle = ON;
+        const chain = (x: number, y1: number, y2: number) => { for (let y = y1; y < y2; y += 5) { $.fillRect(x, y, 3, 3); $.fillRect(x + 1, y + 3, 1, 2); } };
+        chain(tx - 30, L2T + 2, L2T + 24); chain(tx + 28, L2T + 2, L2T + 20); }
+    });
 
     // MIMIC部屋（左L2）：散乱コイン
-    $.fillStyle = ON;
-    circle(20, L2B - 4, 2); circle(32, L2B - 3, 2.5);
-    circle(48, L2B - 5, 2); circle(12, L2B - 6, 1.5);
-    circle(55, L2B - 3, 2);
+    drawAtRoom($, HOME_ROOMS.mimic, rooms.mimic, () => {
+      $.fillStyle = ON;
+      circle(20, L2B - 4, 2); circle(32, L2B - 3, 2.5);
+      circle(48, L2B - 5, 2); circle(12, L2B - 6, 1.5);
+      circle(55, L2B - 3, 2);
+    });
 
     // DOOR部屋（中央L3）：アーチ装飾
     { const dx = POS[10].x; $.fillStyle = ON;

@@ -3,7 +3,8 @@
  * 洞窟ステージの初期化と状態更新（ゲームロジック）を担当する。
  */
 
-import { L1T, KY2, POS, NAV, ROOM_NAMES, W, H, VICTORY_TIMER, PARTICLE_STEP_DUST } from '../../domain/constants';
+import { L1T, POS, NAV, W, H, VICTORY_TIMER, PARTICLE_STEP_DUST } from '../../domain/constants';
+import { caveRooms, roomName } from '../../domain/cave-layout';
 import { assert } from '../../domain/assert';
 
 import { createInputHelpers, isActionHeld } from '../input';
@@ -63,6 +64,7 @@ export function createCaveLogic(ctx: StageLogicContext) {
 
   // === 洞窟更新 ===
   function cavUpdate(nb: boolean) {
+    const rooms = caveRooms(game.loop);
     const cave = game.cav; if (cave.hurtCD > 0) cave.hurtCD--; if (cave.actAnim > 0) cave.actAnim--; if (cave.batHitAnim > 0) cave.batHitAnim--;
     if (cave.mimicShake > 0) cave.mimicShake--; if (cave.walkAnim > 0) cave.walkAnim--; if (cave.won) { cave.wonT++; if (cave.wonT === VICTORY_TIMER) transTo('PRAIRIE', nav.prairie, 'DEFEAT ENEMIES', STAGE_TIPS.prairie); return; }
     if (cave.trailAlpha > 0) cave.trailAlpha -= .03; if (cave.roomNameT > 0) cave.roomNameT--;
@@ -73,42 +75,42 @@ export function createCaveLogic(ctx: StageLogicContext) {
       const n = NAV[cave.pos]; let moved = false; const oldPos = cave.pos;
       if (justPressed('arrowleft') && n.l !== undefined) { cave.pos = n.l; cave.dir = -1; moved = true; }
       if (justPressed('arrowright') && n.r !== undefined) { cave.pos = n.r; cave.dir = 1; moved = true; }
-      if (justPressed('arrowdown') && n.d !== undefined) { cave.prevPos = cave.pos; cave.trailAlpha = .3; cave.pos = n.d; sfx.ladder(); cave.walkAnim = 4; cave.idleT = 0; addStepDust(POS[cave.pos].x, POS[cave.pos].y + 20); cave.roomNameT = 25; cave.roomName = ROOM_NAMES[cave.pos]; }
-      else if (justPressed('arrowup') && n.u !== undefined) { cave.prevPos = cave.pos; cave.trailAlpha = .3; cave.pos = n.u; sfx.ladder(); cave.walkAnim = 4; cave.idleT = 0; addStepDust(POS[cave.pos].x, POS[cave.pos].y + 20); cave.roomNameT = 25; cave.roomName = ROOM_NAMES[cave.pos]; }
+      if (justPressed('arrowdown') && n.d !== undefined) { cave.prevPos = cave.pos; cave.trailAlpha = .3; cave.pos = n.d; sfx.ladder(); cave.walkAnim = 4; cave.idleT = 0; addStepDust(POS[cave.pos].x, POS[cave.pos].y + 20); cave.roomNameT = 25; cave.roomName = roomName(game.loop, cave.pos); }
+      else if (justPressed('arrowup') && n.u !== undefined) { cave.prevPos = cave.pos; cave.trailAlpha = .3; cave.pos = n.u; sfx.ladder(); cave.walkAnim = 4; cave.idleT = 0; addStepDust(POS[cave.pos].x, POS[cave.pos].y + 20); cave.roomNameT = 25; cave.roomName = roomName(game.loop, cave.pos); }
       else if (moved) { cave.prevPos = oldPos; cave.trailAlpha = .3; sfx.step(); cave.walkAnim = 3; cave.idleT = 0; addStepDust(POS[cave.pos].x, POS[cave.pos].y + 20);
-        if (ROOM_NAMES[cave.pos] !== ROOM_NAMES[oldPos]) { cave.roomNameT = 40; cave.roomName = ROOM_NAMES[cave.pos]; } } }
-    // === CAGE HOLD メカニクス（TRAPの鍵、pos 9）===
+        if (roomName(game.loop, cave.pos) !== roomName(game.loop, oldPos)) { cave.roomNameT = 40; cave.roomName = roomName(game.loop, cave.pos); } } }
+    // === CAGE HOLD メカニクス（TRAPの鍵）===
     const actHeld = isActionHeld(game.kd);
     cave.cageHolding = false;
-    if (cave.pos === 9 && !cave.keys[0] && !cave.carrying && !cave.trapOn && actHeld && cave.hurtCD <= 0 && cave.actAnim <= 0) {
+    if (cave.pos === rooms.cage && !cave.keys[0] && !cave.carrying && !cave.trapOn && actHeld && cave.hurtCD <= 0 && cave.actAnim <= 0) {
       cave.cageHolding = true; cave.idleT = 0; cave.cageProgress += 2.5;
       if (game.tick % 3 === 0) sfx.pry();
-      if (cave.cageProgress >= cave.cageMax) { cave.keys[0] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[9].x, POS[9].y - 14, '+' + 300 * game.loop); cave.cageProgress = 0; } }
+      if (cave.cageProgress >= cave.cageMax) { cave.keys[0] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[rooms.cage].x, POS[rooms.cage].y - 14, '+' + 300 * game.loop); cave.cageProgress = 0; } }
     // ケージ未ホールド時の減衰 — 極めて遅く、ほぼ気付かない
     if (!cave.cageHolding && cave.cageProgress > 0) cave.cageProgress = Math.max(0, cave.cageProgress - .05);
     // トラップ放電時のケージ進捗への影響
-    if (cave.pos === 9 && cave.trapOn && cave.cageProgress > 0) cave.cageProgress = Math.max(0, cave.cageProgress - .5);
+    if (cave.pos === rooms.cage && cave.trapOn && cave.cageProgress > 0) cave.cageProgress = Math.max(0, cave.cageProgress - .5);
 
     // === MIMIC 連打減衰 — 極めて遅く、長時間不在時のみ進捗減少 ===
-    if (cave.pos === 5 && !cave.keys[2] && !cave.mimicOpen && cave.pryCount > 0) { cave.pryDecayT++;
+    if (cave.pos === rooms.mimic && !cave.keys[2] && !cave.mimicOpen && cave.pryCount > 0) { cave.pryDecayT++;
       if (cave.pryDecayT >= 180) { cave.pryDecayT = 0; cave.pryCount = Math.max(0, cave.pryCount - 1); } }
     else cave.pryDecayT = 0;
-    if (cave.pos !== 5 && cave.pryCount > 0 && game.tick % 120 === 0) cave.pryCount = Math.max(0, cave.pryCount - 1);
+    if (cave.pos !== rooms.mimic && cave.pryCount > 0 && game.tick % 120 === 0) cave.pryCount = Math.max(0, cave.pryCount - 1);
 
     if (jAct() && cave.hurtCD <= 0 && cave.actAnim <= 0) { cave.idleT = 0;
-      if (cave.pos === 4 && !cave.keys[1] && !cave.carrying && cave.batPhase === 0) { cave.keys[1] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'atk'; cave.batHitAnim = 10; cave.dir = -1; addPopup(POS[4].x, POS[4].y - 14, '+' + 300 * game.loop);
-        for (let i = 0; i < 8; i++) cave.feathers.push({ x: POS[4].x, y: L1T + 10, vx: rngSpread(1.5), vy: -rng(0, 2) - 1, life: 12 }); }
-      if (cave.pos === 5 && !cave.keys[2] && !cave.carrying && !cave.mimicOpen) {
+      if (cave.pos === rooms.bat && !cave.keys[1] && !cave.carrying && cave.batPhase === 0) { cave.keys[1] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'atk'; cave.batHitAnim = 10; cave.dir = -1; addPopup(POS[rooms.bat].x, POS[rooms.bat].y - 14, '+' + 300 * game.loop);
+        for (let i = 0; i < 8; i++) cave.feathers.push({ x: POS[rooms.bat].x, y: POS[rooms.bat].y - 6, vx: rngSpread(1.5), vy: -rng(0, 2) - 1, life: 12 }); }
+      if (cave.pos === rooms.mimic && !cave.keys[2] && !cave.carrying && !cave.mimicOpen) {
         cave.pryCount++; cave.pryDecayT = 0; cave.actAnim = 3; cave.actType = 'pry'; sfx.pry(); cave.mimicShake = 3; cave.dir = 1;
-        if (cave.pryCount >= 5) { cave.keys[2] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[5].x, POS[5].y - 14, '+' + 300 * game.loop); } }
+        if (cave.pryCount >= 5) { cave.keys[2] = true; cave.carrying = true; addScore(300 * game.loop); sfx.grab(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[rooms.mimic].x, POS[rooms.mimic].y - 14, '+' + 300 * game.loop); } }
       if (cave.pos === 10 && cave.carrying && cave.spiderY === 0) { cave.carrying = false; cave.keysPlaced++; addScore(500 * game.loop); sfx.set(); cave.actAnim = 8; cave.actType = 'reach'; addPopup(POS[10].x, POS[10].y - 14, '+' + 500 * game.loop);
         if (cave.keysPlaced >= 3) { cave.won = true; cave.wonT = 0; sfx.clear(); addScore(2000 * game.loop); if (game.hp < game.maxHp) game.hp++; addPopup(W / 2, H / 2 - 30, '+' + 2000 * game.loop); } } }
     // 受動ダメージ
     if (cave.hurtCD <= 0 && cave.actAnim <= 0) {
-      if (cave.pos === 9 && cave.trapOn && !cave.keys[0]) { cave.hurtCD = twoBeatDuration(); sfx.zap(); cave.actAnim = 8; cave.actType = 'hurt'; doHurt(); cave.idleT = 0;
-        for (let i = 0; i < 6; i++) cave.trapSparks.push({ x: POS[9].x + rng(-10, 10), y: KY2 - 6 + rng(0, 10), vx: rngSpread(1.5), vy: -rng(0, 2) - 1, l: 6 }); }
-      if (cave.pos === 4 && cave.batPhase === 2 && !cave.keys[1]) { cave.hurtCD = twoBeatDuration(); sfx.hit(); cave.actAnim = 8; cave.actType = 'hurt'; doHurt(); cave.idleT = 0; }
-      if (cave.pos === 5 && cave.mimicOpen && !cave.keys[2]) { cave.hurtCD = twoBeatDuration(); cave.pryCount = Math.max(0, cave.pryCount - 2); cave.actAnim = 8; cave.actType = 'hurt'; sfx.hit(); doHurt(); cave.idleT = 0; }
+      if (cave.pos === rooms.cage && cave.trapOn && !cave.keys[0]) { cave.hurtCD = twoBeatDuration(); sfx.zap(); cave.actAnim = 8; cave.actType = 'hurt'; doHurt(); cave.idleT = 0;
+        for (let i = 0; i < 6; i++) cave.trapSparks.push({ x: POS[rooms.cage].x + rng(-10, 10), y: POS[rooms.cage].y - 6 + rng(0, 10), vx: rngSpread(1.5), vy: -rng(0, 2) - 1, l: 6 }); }
+      if (cave.pos === rooms.bat && cave.batPhase === 2 && !cave.keys[1]) { cave.hurtCD = twoBeatDuration(); sfx.hit(); cave.actAnim = 8; cave.actType = 'hurt'; doHurt(); cave.idleT = 0; }
+      if (cave.pos === rooms.mimic && cave.mimicOpen && !cave.keys[2]) { cave.hurtCD = twoBeatDuration(); cave.pryCount = Math.max(0, cave.pryCount - 2); cave.actAnim = 8; cave.actType = 'hurt'; sfx.hit(); doHurt(); cave.idleT = 0; }
       if (cave.pos === 10 && cave.spiderY === 2) { cave.hurtCD = twoBeatDuration(); cave.actAnim = 8; cave.actType = 'hurt'; sfx.hit(); doHurt(); cave.idleT = 0;
         if (cave.carrying) { cave.carrying = false; for (let i = 2; i >= 0; i--) { if (cave.keys[i]) { cave.keys[i] = false; break; } } } } }
     cave.trapSparks = cave.trapSparks.filter(s => { s.x += s.vx; s.y += s.vy; s.l--; return s.l > 0; });
