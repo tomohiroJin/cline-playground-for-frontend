@@ -176,7 +176,6 @@ src/features/risk-lcd/
     resolve-helpers.ts            # 判定結果をゲーム状態へ反映
     rng.ts                        # 乱数のインターフェース（RngApi）
     daily-rng.ts                  # デイリーの乱数（日付と用途ごとの列）とモディファイアの抽選
-    random.ts                     # rand（Math.random ベースの int/pick/chance/shuffle）
     seeded-random.ts              # SeededRand（mulberry32 PRNG）/ dateToSeed / getDailyId
     save-data/                    # セーブデータの更新（PT・装備・デイリー記録）
       point-ops.ts
@@ -185,6 +184,7 @@ src/features/risk-lcd/
   infrastructure/
     audio-config.ts               # 効果音の設定（周波数・長さ・波形）
     share.ts                      # 共有 URL の生成とパース、ビルドコードの生成
+    random.ts                     # rand（RngApi の Math.random による実装）
     ghost.ts                      # ゴーストの記録・再生（RLE 圧縮・Base64url 変換）
     save-storage.ts               # セーブデータの読み書き（旧キーからの移行・欠けた項目の補完）
     storage-constants.ts          # localStorage のキー

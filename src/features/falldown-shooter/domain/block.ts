@@ -1,6 +1,6 @@
 // 落ち物シューティング ブロックモジュール
 
-import type { BlockData, Cell, PowerType } from './types';
+import type { BlockData, Cell, PowerType, RandomFn } from './types';
 import { CONFIG, BLOCK_SHAPES, BLOCK_COLORS, POWER_TYPES } from './constants';
 import { uid, pick } from './utils';
 import { gridDomain } from './grid';
@@ -28,9 +28,9 @@ export const blockDomain = {
     return cells;
   },
 
-  toSingleCells: (block: BlockData): BlockData[] =>
+  toSingleCells: (random: RandomFn, block: BlockData): BlockData[] =>
     blockDomain.getCells(block).map((cell, i) => ({
-      id: uid(),
+      id: uid(random),
       x: cell.x,
       y: cell.y,
       shape: [[1]],
@@ -38,10 +38,15 @@ export const blockDomain = {
       power: i === 0 ? block.power : null,
     })),
 
-  create: (gridWidth: number, existingBlocks: BlockData[] = [], powerUpChance: number = CONFIG.powerUp.chance): BlockData => {
-    const shape = pick(BLOCK_SHAPES);
+  create: (
+    random: RandomFn,
+    gridWidth: number,
+    existingBlocks: BlockData[] = [],
+    powerUpChance: number = CONFIG.powerUp.chance
+  ): BlockData => {
+    const shape = pick(random, BLOCK_SHAPES);
     const power =
-      Math.random() < powerUpChance ? pick(Object.keys(POWER_TYPES) as PowerType[]) : null;
+      random() < powerUpChance ? pick(random, Object.keys(POWER_TYPES) as PowerType[]) : null;
     const shapeWidth = shape[0].length;
     const shapeHeight = shape.length;
 
@@ -54,7 +59,7 @@ export const blockDomain = {
 
     const possibleX = Array.from({ length: gridWidth - shapeWidth + 1 }, (_, i) => i);
     for (let i = possibleX.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(random() * (i + 1));
       [possibleX[i], possibleX[j]] = [possibleX[j], possibleX[i]];
     }
 
@@ -63,11 +68,11 @@ export const blockDomain = {
     for (const startY of possibleY) {
       for (const x of possibleX) {
         const block: BlockData = {
-          id: uid(),
+          id: uid(random),
           x,
           y: startY,
           shape,
-          color: pick(BLOCK_COLORS),
+          color: pick(random, BLOCK_COLORS),
           power,
         };
 
@@ -98,11 +103,11 @@ export const blockDomain = {
     }
 
     return {
-      id: uid(),
+      id: uid(random),
       x: bestX,
       y: -shapeHeight - 4,
       shape,
-      color: pick(BLOCK_COLORS),
+      color: pick(random, BLOCK_COLORS),
       power,
     };
   },

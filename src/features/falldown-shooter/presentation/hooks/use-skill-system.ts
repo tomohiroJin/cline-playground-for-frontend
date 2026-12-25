@@ -73,7 +73,7 @@ export const useSkillSystem = ({
         case 'laser': {
           setLaserX(playerX);
           setSafeTimeout(() => setLaserX(null), 300);
-          const result = gameLogic.applyLaserColumn(playerX, st.blocks, st.grid);
+          const result = gameLogic.applyLaserColumn(Math.random, playerX, st.blocks, st.grid);
           gameState.updateState({
             blocks: result.blocks,
             grid: result.grid,

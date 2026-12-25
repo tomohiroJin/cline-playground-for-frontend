@@ -1,5 +1,10 @@
-// 乱数ユーティリティ
-export const rand = Object.freeze({
+import type { RngApi } from '../domain/rng';
+
+// 乱数ユーティリティ（RngApi の Math.random による実装）
+export const rand: RngApi = Object.freeze({
+  /** 0〜1 の乱数 */
+  random: (): number => Math.random(),
+
   /** 0以上n未満のランダム整数 */
   int: (n: number): number => Math.floor(Math.random() * n),
 

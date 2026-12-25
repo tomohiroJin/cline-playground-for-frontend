@@ -36,7 +36,7 @@ const ResultScreen: React.FC<Props> = ({ active, game, hasGold, equippedStyles }
     return encodeShareUrl({
       score: game.score,
       build,
-      daily: game.dailyMode ? getDailyId() : undefined,
+      daily: game.dailyMode ? getDailyId(new Date()) : undefined,
       ghost: game.dailyMode ? ghostData : undefined,
     });
   }, [game, equippedStyles]);
@@ -46,7 +46,7 @@ const ResultScreen: React.FC<Props> = ({ active, game, hasGold, equippedStyles }
     if (!game) return '';
     const lines: string[] = [];
     if (game.dailyMode) {
-      lines.push(`RISK LCD Daily ${getDailyId()}`);
+      lines.push(`RISK LCD Daily ${getDailyId(new Date())}`);
     } else {
       lines.push('RISK LCD');
     }

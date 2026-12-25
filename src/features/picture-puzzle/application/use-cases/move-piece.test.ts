@@ -8,7 +8,7 @@ describe('movePiece ユースケース', () => {
   beforeEach(() => {
     // シャッフル済みの2×2ボードを準備
     const initial = createPuzzleBoard(2);
-    board = shufflePuzzle(initial, 5);
+    board = shufflePuzzle(initial, 5, Math.random);
   });
 
   it('隣接ピースの移動で手数が増える', () => {

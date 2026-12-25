@@ -40,13 +40,12 @@ export function visLabel(v: number): string {
 }
 
 // 重み付き選択（excludeリストのインデックスは除外）
-export function wPick(w: number[], ex: number[] | ReadonlySet<number>, rng?: () => number): number {
+export function wPick(w: number[], ex: number[] | ReadonlySet<number>, rng: () => number): number {
   const exSet = Array.isArray(ex) ? (ex.length === 0 ? undefined : new Set(ex)) : (ex.size === 0 ? undefined : ex);
   const wt = exSet ? w.map((v, i) => (exSet.has(i) ? 0 : v)) : w;
   const s = wt.reduce((a, b) => a + b, 0);
   if (s <= 0) return -1;
-  const rand = rng ?? Math.random;
-  const r = rand() * s;
+  const r = rng() * s;
   let a = 0;
   for (let i = 0; i < wt.length; i++) {
     a += wt[i];

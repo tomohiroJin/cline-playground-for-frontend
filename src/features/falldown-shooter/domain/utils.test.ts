@@ -3,11 +3,11 @@ import type { TimingConfig } from './types';
 
 describe('uid', () => {
   test('文字列を返すこと', () => {
-    expect(typeof uid()).toBe('string');
+    expect(typeof uid(Math.random)).toBe('string');
   });
 
   test('毎回異なる値を返すこと', () => {
-    const ids = new Set(Array.from({ length: 100 }, () => uid()));
+    const ids = new Set(Array.from({ length: 100 }, () => uid(Math.random)));
     expect(ids.size).toBe(100);
   });
 });
@@ -15,12 +15,12 @@ describe('uid', () => {
 describe('pick', () => {
   test('配列から1要素を返すこと', () => {
     const arr = [1, 2, 3, 4, 5];
-    const result = pick(arr);
+    const result = pick(Math.random, arr);
     expect(arr).toContain(result);
   });
 
   test('単一要素の配列からその要素を返すこと', () => {
-    expect(pick([42])).toBe(42);
+    expect(pick(Math.random, [42])).toBe(42);
   });
 });
 

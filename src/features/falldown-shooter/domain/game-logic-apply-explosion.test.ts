@@ -20,7 +20,7 @@ describe('gameLogic.applyExplosion', () => {
       }
 
       // Act
-      const result = gameLogic.applyExplosion(5, 10, [], grid, WIDTH, HEIGHT);
+      const result = gameLogic.applyExplosion(Math.random, 5, 10, [], grid, WIDTH, HEIGHT);
 
       // Assert
       // 全9セルが消去される
@@ -46,7 +46,7 @@ describe('gameLogic.applyExplosion', () => {
       });
 
       // Act
-      const result = gameLogic.applyExplosion(5, 10, [block], grid, WIDTH, HEIGHT);
+      const result = gameLogic.applyExplosion(Math.random, 5, 10, [block], grid, WIDTH, HEIGHT);
 
       // Assert
       expect(result.blocks.length).toBe(0);
@@ -65,7 +65,7 @@ describe('gameLogic.applyExplosion', () => {
       });
 
       // Act: 中心 (5, 10) から離れた場所のブロック
-      const result = gameLogic.applyExplosion(5, 10, [block], grid, WIDTH, HEIGHT);
+      const result = gameLogic.applyExplosion(Math.random, 5, 10, [block], grid, WIDTH, HEIGHT);
 
       // Assert
       expect(result.blocks.length).toBe(1);
@@ -83,7 +83,7 @@ describe('gameLogic.applyExplosion', () => {
       grid[1][1] = 'red';
 
       // Act: 角 (0, 0) での爆発
-      const result = gameLogic.applyExplosion(0, 0, [], grid, WIDTH, HEIGHT);
+      const result = gameLogic.applyExplosion(Math.random, 0, 0, [], grid, WIDTH, HEIGHT);
 
       // Assert: 範囲内のセルのみ消去（左上角は 2x2 のみ有効）
       expect(result.grid[0][0]).toBeNull();
@@ -104,7 +104,7 @@ describe('gameLogic.applyExplosion', () => {
       grid[lastY - 1][lastX - 1] = 'red';
 
       // Act
-      const result = gameLogic.applyExplosion(lastX, lastY, [], grid, WIDTH, HEIGHT);
+      const result = gameLogic.applyExplosion(Math.random, lastX, lastY, [], grid, WIDTH, HEIGHT);
 
       // Assert
       expect(result.grid[lastY][lastX]).toBeNull();
@@ -130,7 +130,7 @@ describe('gameLogic.applyExplosion', () => {
       });
 
       // Act: 中心 (5, 10) で爆発
-      const result = gameLogic.applyExplosion(5, 10, [block], grid, WIDTH, HEIGHT);
+      const result = gameLogic.applyExplosion(Math.random, 5, 10, [block], grid, WIDTH, HEIGHT);
 
       // Assert
       expect(result.grid[9][5]).toBeNull();

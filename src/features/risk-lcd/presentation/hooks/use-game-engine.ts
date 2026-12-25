@@ -9,7 +9,7 @@ import type {
 import { LANES, ROWS } from '../../domain/game-config';
 import { MENUS } from '../ui-config';
 import { createSegments, createSegTexts } from './segment-helpers';
-import { rand } from '../../domain/random';
+import { rand } from '../../infrastructure/random';
 import { calcEffBf, visLabel } from '../../domain/scoring';
 import { GhostPlayer, isValidDailyGhost } from '../../infrastructure/ghost';
 import { getDailyId } from '../../domain/seeded-random';
@@ -116,7 +116,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
     pick: <T,>(a: readonly T[]) => rand.pick(a),
     chance: (p: number) => rand.chance(p),
     shuffle: <T,>(a: readonly T[]) => rand.shuffle(a),
-    random: () => Math.random(),
+    random: () => rand.random(),
   };
   const rngRef = useRef<RngApi>(defaultRng);
 
@@ -279,7 +279,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
 
   // ── 共有データ読み込み ──
   const loadShareData = useCallback((params: ShareParams) => {
-    if (isValidDailyGhost(params, getDailyId())) {
+    if (isValidDailyGhost(params, getDailyId(new Date()))) {
       ghostPlayerRef.current = new GhostPlayer(params.ghost!);
       patch({ shareData: params, screen: 'D', menuIndex: 1 });
     } else {

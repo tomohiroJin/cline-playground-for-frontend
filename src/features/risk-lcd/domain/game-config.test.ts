@@ -1,6 +1,6 @@
 import type { GameState, RuntimeStageConfig } from './types';
 import { MODS, PERKS } from './game-config';
-import { rand } from './random';
+import { rand } from '../infrastructure/random';
 import { mergeStyles } from './style-merge';
 
 /** パークの効果が触る項目だけを持つゲーム状態を作る */

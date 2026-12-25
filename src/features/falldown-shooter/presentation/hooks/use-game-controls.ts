@@ -46,13 +46,13 @@ export const useGameControls = ({
 
     let newBullets: BulletData[];
     if (powers.triple && powers.downshot) {
-      newBullets = bulletDomain.createSpreadWithDownshot(playerX, y, powers.pierce);
+      newBullets = bulletDomain.createSpreadWithDownshot(Math.random, playerX, y, powers.pierce);
     } else if (powers.triple) {
-      newBullets = bulletDomain.createSpread(playerX, y, powers.pierce);
+      newBullets = bulletDomain.createSpread(Math.random, playerX, y, powers.pierce);
     } else if (powers.downshot) {
-      newBullets = bulletDomain.createWithDownshot(playerX, y, powers.pierce);
+      newBullets = bulletDomain.createWithDownshot(Math.random, playerX, y, powers.pierce);
     } else {
-      newBullets = [bulletDomain.create(playerX, y, 0, -1, powers.pierce)];
+      newBullets = [bulletDomain.create(Math.random, playerX, y, 0, -1, powers.pierce)];
     }
 
     gameState.updateState({

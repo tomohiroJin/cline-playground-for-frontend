@@ -57,7 +57,7 @@ export const usePowerUp = ({
       if (type === 'bomb') {
         if (soundEnabled) gameAudio.bomb();
         if (onBomb) onBomb();
-        const explosionId = uid();
+        const explosionId = uid(Math.random);
         setExplosions(e => [...e, { id: explosionId, x, y }]);
         // 爆発アニメーション終了後に配列から除去する（単調増加によるリーク防止）
         setSafeTimeout(() => {
@@ -66,7 +66,7 @@ export const usePowerUp = ({
         // アンマウント安全なタイマーで爆発処理を遅延実行
         setSafeTimeout(() => {
           const st = gameState.stateRef.current;
-          const result = gameLogic.applyExplosion(x, y, st.blocks, st.grid, W, H);
+          const result = gameLogic.applyExplosion(Math.random, x, y, st.blocks, st.grid, W, H);
           gameState.updateState({
             blocks: result.blocks,
             grid: result.grid,

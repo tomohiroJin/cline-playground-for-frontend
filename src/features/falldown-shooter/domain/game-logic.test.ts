@@ -153,7 +153,7 @@ describe('gameLogic', () => {
       grid[3][2] = 'red';
       grid[4][2] = 'blue';
       const block = makeBlock({ id: 'b1', x: 2, y: 1, shape: [[1]] });
-      const result = gameLogic.applyLaserColumn(2, [block], grid);
+      const result = gameLogic.applyLaserColumn(Math.random, 2, [block], grid);
       expect(result.grid[3][2]).toBeNull();
       expect(result.grid[4][2]).toBeNull();
       expect(result.score).toBeGreaterThan(0);
@@ -163,12 +163,12 @@ describe('gameLogic', () => {
       const grid = gridDomain.create(5, 5);
       grid[3][2] = 'red';
       grid[4][2] = 'blue';
-      expect(gameLogic.applyLaserColumn(2, [], grid).score).toBe(CONFIG.score.block * 2);
+      expect(gameLogic.applyLaserColumn(Math.random, 2, [], grid).score).toBe(CONFIG.score.block * 2);
     });
 
     test('指定列の落下中ブロックを消してスコアを返すこと', () => {
       const block = makeBlock({ id: 'b1', x: 2, y: 1, shape: [[1]] });
-      const result = gameLogic.applyLaserColumn(2, [block], gridDomain.create(5, 5));
+      const result = gameLogic.applyLaserColumn(Math.random, 2, [block], gridDomain.create(5, 5));
       expect(result.blocks).toEqual([]);
       expect(result.score).toBe(CONFIG.score.block);
     });

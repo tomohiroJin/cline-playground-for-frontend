@@ -62,7 +62,7 @@ export const useGameLoop = ({
       if (now - spawnTimeRef.current > spawnInterval) {
         if (gameLogic.canSpawnBlock(state.blocks)) {
           gameState.updateState({
-            blocks: [...state.blocks, blockDomain.create(W, state.blocks, powerUpChance)],
+            blocks: [...state.blocks, blockDomain.create(Math.random, W, state.blocks, powerUpChance)],
           });
           spawnTimeRef.current = now;
         }
@@ -79,6 +79,7 @@ export const useGameLoop = ({
       if (!state.bullets.length) return;
 
       const result = gameLogic.processBullets(
+        Math.random,
         state.bullets,
         state.blocks,
         state.grid,
