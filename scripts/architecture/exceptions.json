@@ -7,7 +7,6 @@
 {"rule":"unreachable","from":"features/ashen-rampart/domain/combat/run-simulation.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/expedition/axis-knockout.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/expedition/axis-strategy.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/ashen-rampart/domain/expedition/stage-difficulty.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/shared/holm.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/domain/shared/mcnemar.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/ashen-rampart/presentation/applied-css.ts","reason":"tool"},
