@@ -5,7 +5,7 @@
  * 戦闘における数値計算を担当する。
  */
 import type { RunState } from '../types/game-state';
-import type { Enemy, Ally } from '../types/units';
+import type { Enemy, EnemyTemplate, Ally } from '../types/units';
 import type { CivLevels, BiomeId, BiomeIdExt, CivTypeExt, TreeBonus } from '../types/common';
 import type { PlayerAttackResult } from '../types/tick';
 import { BIOME_AFFINITY, ENV_DMG } from '../constants/biome';
@@ -63,7 +63,7 @@ export function calcEnvDmg(biome: BiomeIdExt, envScale: number, tb: TreeBonus, f
 
 /** 敵をHP/ATK倍率でスケーリングする */
 export function scaleEnemy(
-  src: { n: string; hp: number; atk: number; def: number; bone: number },
+  src: EnemyTemplate,
   hm: number, am: number, scale = 1,
 ): Enemy {
   return {
@@ -73,6 +73,7 @@ export function scaleEnemy(
     atk: Math.floor(src.atk * am * scale),
     def: src.def,
     bone: src.bone,
+    ...(src.trait ? { trait: src.trait } : {}),
   };
 }
 

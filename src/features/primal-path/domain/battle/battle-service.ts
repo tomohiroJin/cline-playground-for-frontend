@@ -4,8 +4,8 @@
  * バトルの開始・終了処理を担当する。
  */
 import type { RunState } from '../types/game-state';
-import type { BiomeId } from '../types/common';
-import { ENM, BOSS, BOSS_ARMOR_RATIO, BOSS_CLEAR_HEAL_RATIO } from '../constants/battle';
+import { BOSS_ARMOR_RATIO, BOSS_CLEAR_HEAL_RATIO, ELITE_MUL } from '../constants/battle';
+import { foeAt } from './enemy-traits';
 import { scaleEnemy } from './combat-calculator';
 import { decSkillCds } from '../skill/skill-service';
 import { applySynergyState } from '../evolution/synergy-service';
@@ -22,12 +22,7 @@ export function startBattle(r: RunState, _finalMode: boolean): RunState {
   }
   const next = applySynergyState(deepCloneRun(r));
   next.cW++;
-  const boss = next.cW > next.wpb;
-
-  const biome = next.cBT as BiomeId;
-  const src = boss
-    ? BOSS[biome]
-    : ENM[biome][Math.min(next.cW - 1, ENM[biome].length - 1)];
+  const { src, boss, elite } = foeAt(next, next.cW);
 
   const biomeScale = 0.75 + next.cB * 0.18;
   // エンドレスモード: ループごとに敵が指数的に強くなる（aM反映）
@@ -37,6 +32,10 @@ export function startBattle(r: RunState, _finalMode: boolean): RunState {
   if (boss && next.en) {
     next.en.boss = true;
     next.en.armor = Math.floor(next.en.mhp * BOSS_ARMOR_RATIO);
+  }
+  if (elite && next.en) {
+    const hp = Math.floor(next.en.mhp * ELITE_MUL.hp);
+    next.en = { ...next.en, elite, hp, mhp: hp, atk: Math.floor(next.en.atk * ELITE_MUL.atk), bone: next.en.bone * ELITE_MUL.bone };
   }
   /* チャレンジ: 敵ATK倍率の適用 */
   if (next.enemyAtkMul && next.enemyAtkMul !== 1 && next.en) {

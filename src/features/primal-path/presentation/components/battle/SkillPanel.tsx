@@ -4,7 +4,8 @@
  */
 import React from 'react';
 import type { ASkillDef, ASkillId, SkillSt } from '../../../domain/types/skill';
-import { BattleFixedBottom, SkillBar, SkillBtn } from '../../styles';
+import { skillKeyOf } from '../../hooks/use-battle-keys';
+import { BattleFixedBottom, KeyHint, SkillBar, SkillBtn } from '../../styles';
 
 export interface SkillPanelProps {
   skills: readonly ASkillDef[];
@@ -23,8 +24,8 @@ export const SkillPanel: React.FC<SkillPanelProps> = ({ skills, sk, onUseSkill }
           const isOff = cd > 0;
           return (
             <SkillBtn key={s.id} $off={isOff} onClick={() => onUseSkill(s.id)}
-              title={s.ds}>
-              {s.ic} {s.nm}{isOff ? ` (${cd})` : ''}
+              title={`${s.ds}（キー ${skillKeyOf(s.id)}）`} aria-keyshortcuts={skillKeyOf(s.id)}>
+              <KeyHint>{skillKeyOf(s.id)}</KeyHint>{s.ic} {s.nm}{isOff ? ` (${cd})` : ''}
             </SkillBtn>
           );
         })}

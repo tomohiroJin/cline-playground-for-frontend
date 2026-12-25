@@ -6,7 +6,7 @@ import { DIFFS } from '../../domain/constants/difficulty';
 import { TOTEMS } from '../../domain/constants/totem';
 import { KEYSTONES, DRAFT_KEYSTONE_RATE } from '../../domain/constants/keystone';
 import { CHALLENGES } from '../../domain/constants/achievement';
-import { SPEED_OPTS } from '../../domain/constants/battle';
+import { ELITE_MUL, SPEED_OPTS, TRAITS } from '../../domain/constants/battle';
 import { LOOP_SCALE_FACTOR } from '../../domain/constants/scaling';
 import type { PowerCurve } from '../../domain/types/totem';
 import { Screen, SubTitle, Divider, GameButton, GamePanel, TabBtn } from '../styles';
@@ -69,6 +69,13 @@ const RulesTab: React.FC = () => (
     <p>同じタグの進化を<span style={{ color: '#50e090' }}>2つ</span>集めるとTier1ボーナスが発動！</p>
     <p><span style={{ color: '#f0c040' }}>3つ</span>以上でさらに強力なTier2ボーナスに進化。</p>
     <p>進化選択画面でタグの取得状況を確認できます。</p>
+    <br />
+    <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>⌨️ 戦闘中のキー操作</p>
+    <p>1〜4: スキル（ボタンの番号） ／ ←→: 速度 ／ P: 一時停止と再開</p>
+    <br />
+    <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🐾 敵の個性</p>
+    <p>敵の並びは毎回変わり、2戦目から4戦目に精鋭⭐（体力×{ELITE_MUL.hp}・攻撃×{ELITE_MUL.atk}・骨×{ELITE_MUL.bone}）が1体混ざります。次の敵は進化の選択画面に出ます。</p>
+    {Object.values(TRAITS).map(t => <p key={t.nm}>{t.ic}{t.nm}: {t.desc}</p>)}
     <br />
     <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🌑 予兆（{OMEN_DIFFS.map(d => d.n).join('・')}）</p>
     <p>ランの始めに、最終ボスが恐れるシナジータグが1つ告げられます。</p>

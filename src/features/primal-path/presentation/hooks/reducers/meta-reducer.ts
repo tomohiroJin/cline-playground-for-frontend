@@ -7,6 +7,7 @@ import { isRunPhase } from '../../../domain/types/phase';
 import { calcBoneReward, calcRunStats, allyReviveCost } from '../../../domain/progression/run-service';
 import { deadAllies } from '../../../domain/battle/combat-calculator';
 import { applyEndlessLoop, applyFirstBiome } from '../../../domain/progression/biome-service';
+import { withLineup } from '../../../domain/battle/enemy-traits';
 import { FRESH_SAVE } from '../../../domain/constants/save';
 import { TREE as TREE_DATA } from '../../../domain/constants/tree';
 import { metaStorage } from '../../../infrastructure/storage';
@@ -130,7 +131,7 @@ export function metaReducer(state: GameState, action: MetaAction): GameState {
       if (!state.run) return state;
       // リループ処理: endlessWave +1、バイオームリセット
       const loopedRun = applyEndlessLoop(state.run, Math.random);
-      const nextRun = applyFirstBiome(loopedRun);
+      const nextRun = withLineup(applyFirstBiome(loopedRun), Math.random);
       return transitionToEvoPicks(state, nextRun);
     }
 

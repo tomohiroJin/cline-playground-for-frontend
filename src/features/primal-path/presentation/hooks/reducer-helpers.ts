@@ -8,6 +8,7 @@ import type { SaveData } from '../../domain/types/save';
 import type { RunStats, AggregateStats } from '../../domain/types/stats';
 import type { AchievementState } from '../../domain/types/achievement';
 import { pickBiomeAuto, applyAutoLastBiome, applyFirstBiome } from '../../domain/progression/biome-service';
+import { withLineup } from '../../domain/battle/enemy-traits';
 import { rollE } from '../../domain/evolution/evolution-service';
 import { calcSynergies } from '../../domain/evolution/synergy-service';
 import { checkAchievement } from '../../domain/achievement/achievement-service';
@@ -46,7 +47,7 @@ export function continueAfterBiome(state: GameState, run: RunState): GameState {
   if (pick.needSelection) {
     return { ...state, run, phase: 'biome' };
   }
-  const autoRun = applyAutoLastBiome(run);
+  const autoRun = withLineup(applyAutoLastBiome(run), Math.random);
   const evoPicks = rollE(autoRun, Math.random);
   return { ...state, run: autoRun, phase: 'evo', evoPicks, evoKeystone: rollDraftKeystone(autoRun, Math.random) };
 }
@@ -60,7 +61,7 @@ export function transitionToEvoPicks(state: GameState, run: RunState): GameState
 /** ラン開始時の初期バイオーム選択と進化セットアップ */
 export function setupInitialRun(state: GameState, run: RunState, save: SaveData, extraOverrides?: Partial<GameState>): GameState {
   const pick = pickBiomeAuto(run);
-  const next = !pick.needSelection ? applyFirstBiome(run) : run;
+  const next = !pick.needSelection ? withLineup(applyFirstBiome(run), Math.random) : run;
   const evoPicks = rollE(next, Math.random);
   return {
     ...state, save, run: next, phase: 'evo', finalMode: false,

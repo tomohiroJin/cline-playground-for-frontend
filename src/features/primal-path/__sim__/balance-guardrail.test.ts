@@ -1,7 +1,7 @@
 /**
  * バランスガードレール。
  *
- *   npx jest balance-guardrail                      // 軽量版（12 種）。CI でも毎回回る
+ *   npx jest balance-guardrail                      // 軽量版（30 種）。CI でも毎回回る
  *   RUN_BALANCE_SIM=1 npx jest balance-guardrail    // 既定の 60 種。調整したときに回す
  *
  * 種は固定なので、同じコードなら何度回しても同じ結果になる。
@@ -14,7 +14,7 @@ import { TOTEMS } from '../domain/constants/totem';
 import type { TotemId } from '../domain/types/totem';
 
 const TOTEM_IDS: readonly TotemId[] = TOTEMS.map(t => t.id);
-const SEEDS = Number(process.env.SIM_SEEDS ?? (process.env.RUN_BALANCE_SIM === '1' ? 60 : 12));
+const SEEDS = Number(process.env.SIM_SEEDS ?? (process.env.RUN_BALANCE_SIM === '1' ? 60 : 30));
 
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 

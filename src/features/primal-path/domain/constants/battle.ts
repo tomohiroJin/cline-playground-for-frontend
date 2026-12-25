@@ -1,30 +1,45 @@
 /**
  * 戦闘関連の定数
  */
-import type { EnemyTemplate } from '../types/units';
+import type { EnemyTemplate, EnemyTrait } from '../types/units';
 import type { SpeedOption, BiomeId } from '../types/common';
 
 /** 通常敵テンプレート */
 export const ENM: Readonly<Record<BiomeId, readonly EnemyTemplate[]>> = Object.freeze({
   grassland: Object.freeze([
-    Object.freeze({ n: '野ウサギ', hp: 14, atk: 3, def: 0, bone: 1 }),
+    Object.freeze({ n: '野ウサギ', hp: 14, atk: 3, def: 0, bone: 1, trait: 'evasive' }),
     Object.freeze({ n: 'イノシシ', hp: 28, atk: 5, def: 1, bone: 1 }),
-    Object.freeze({ n: 'オオカミ', hp: 35, atk: 7, def: 1, bone: 2 }),
+    Object.freeze({ n: 'オオカミ', hp: 35, atk: 7, def: 1, bone: 2, trait: 'flurry' }),
     Object.freeze({ n: '巨大ヘビ', hp: 40, atk: 6, def: 2, bone: 2 }),
   ]),
   glacier: Object.freeze([
-    Object.freeze({ n: '氷ネズミ', hp: 22, atk: 5, def: 1, bone: 1 }),
-    Object.freeze({ n: '雪狼', hp: 38, atk: 8, def: 2, bone: 2 }),
+    Object.freeze({ n: '氷ネズミ', hp: 22, atk: 5, def: 1, bone: 1, trait: 'evasive' }),
+    Object.freeze({ n: '雪狼', hp: 38, atk: 8, def: 2, bone: 2, trait: 'flurry' }),
     Object.freeze({ n: '氷の巨鳥', hp: 48, atk: 10, def: 2, bone: 2 }),
-    Object.freeze({ n: 'フロストベア', hp: 58, atk: 12, def: 3, bone: 3 }),
+    Object.freeze({ n: 'フロストベア', hp: 58, atk: 12, def: 3, bone: 3, trait: 'shell' }),
   ]),
   volcano: Object.freeze([
-    Object.freeze({ n: '溶岩トカゲ', hp: 26, atk: 6, def: 2, bone: 1 }),
-    Object.freeze({ n: '火炎蛇', hp: 42, atk: 9, def: 1, bone: 2 }),
-    Object.freeze({ n: '噴火カメ', hp: 55, atk: 8, def: 5, bone: 2 }),
-    Object.freeze({ n: '灼熱ワイバーン', hp: 52, atk: 13, def: 2, bone: 3 }),
+    Object.freeze({ n: '溶岩トカゲ', hp: 26, atk: 6, def: 2, bone: 1, trait: 'fireproof' }),
+    Object.freeze({ n: '火炎蛇', hp: 42, atk: 9, def: 1, bone: 2, trait: 'flurry' }),
+    Object.freeze({ n: '噴火カメ', hp: 55, atk: 8, def: 5, bone: 2, trait: 'shell' }),
+    Object.freeze({ n: '灼熱ワイバーン', hp: 52, atk: 13, def: 2, bone: 3, trait: 'fireproof' }),
   ]),
 });
+
+/** 敵の個性の表示と説明 */
+export const TRAITS: Readonly<Record<EnemyTrait, { ic: string; nm: string; desc: string }>> = Object.freeze({
+  shell: Object.freeze({ ic: '🐢', nm: '堅殻', desc: '直接攻撃は6割しか通らない。火傷はそのまま通る' }),
+  fireproof: Object.freeze({ ic: '🧯', nm: '耐火', desc: '火傷が効かない' }),
+  flurry: Object.freeze({ ic: '⚔️', nm: '連撃', desc: '2回攻撃。DEFが2回効くので、守りを固めると軽い' }),
+  evasive: Object.freeze({ ic: '💨', nm: '俊敏', desc: '最初の一撃をかわす。仲間と火傷は当たる' }),
+});
+
+/** 堅殻の敵に通る直接攻撃の割合 */
+export const SHELL_DMG_RATIO = 0.6;
+/** 連撃の1回あたりの攻撃力（ATK 比） */
+export const FLURRY_ATK_RATIO = 0.65;
+/** 精鋭の倍率 */
+export const ELITE_MUL = Object.freeze({ hp: 1.5, atk: 1.2, bone: 2 });
 
 /** ボステンプレート */
 export const BOSS: Readonly<Record<string, EnemyTemplate>> = Object.freeze({

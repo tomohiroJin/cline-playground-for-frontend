@@ -51,6 +51,12 @@ describe('EnemyPanel', () => {
     popups: [] as PopupEntry[],
   };
 
+  it('精鋭の印と個性の説明が表示される', () => {
+    render(<EnemyPanel {...defaultProps} enemy={{ ...mockEnemy, elite: true, trait: 'fireproof' }} />);
+    expect(screen.getByText(/⭐精鋭 スライム/)).toBeInTheDocument();
+    expect(screen.getByText(/耐火: 火傷が効かない/)).toBeInTheDocument();
+  });
+
   it('敵の名前が表示される', () => {
     // Arrange & Act
     render(<EnemyPanel {...defaultProps} />);

@@ -2,49 +2,49 @@
 
 exports[`乱数の順番と回数 1ランを最後まで遊ぶ（進化の選び方: balanced） 1`] = `
 [
-  "{"totemId":"pack","evoStrategy":"balanced","seed":1,"result":"victory","biomesCleared":3,"battles":17,"ticks":44,"finalEffAtk":147,"finalMhp":750,"evoCount":15,"keystones":["primal_roar","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"82/17/705/2 82/19/705/3 86/24/705/4 91/24/705/4 91/24/720/4 99/25/720/4 101/26/720/5 109/27/720/6 115/30/720/6 115/35/720/6 127/35/720/6 127/35/750/6 135/36/750/6 145/36/750/6 147/37/750/6 147/37/750/6 147/37/750/6"}",
-  "{"totemId":"pack","evoStrategy":"balanced","seed":2,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":138,"finalMhp":705,"evoCount":15,"keystones":["madblood","thorn_guard"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"86/20/705/2 86/22/705/3 89/22/705/4 92/22/705/4 92/24/705/4 97/26/705/4 99/26/705/5 99/26/705/6 105/26/705/6 105/31/705/6 108/31/705/6 114/34/705/6 116/35/705/6 132/35/705/6 138/37/705/6 138/37/705/6"}",
-  "{"totemId":"pack","evoStrategy":"balanced","seed":3,"result":"victory","biomesCleared":3,"battles":17,"ticks":42,"finalEffAtk":300,"finalMhp":375,"evoCount":15,"keystones":["primal_roar","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"90/17/705/2 90/17/720/3 102/17/720/4 108/20/720/4 108/25/720/4 216/25/360/4 236/25/360/5 236/25/375/6 260/25/375/6 260/25/375/6 284/25/375/4 288/25/375/4 288/25/375/4 294/25/375/4 300/26/375/4 300/26/375/0 300/26/375/0"}",
-  "{"totemId":"pack","evoStrategy":"balanced","seed":4,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":129,"finalMhp":725,"evoCount":15,"keystones":["madblood","primal_roar"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"86/20/705/2 86/20/705/3 91/22/705/4 91/27/705/4 96/35/705/4 102/38/705/5 102/40/705/6 108/40/705/6 108/42/715/6 113/44/715/6 113/44/725/6 121/45/725/6 124/45/725/6 124/45/725/6 129/47/725/6 129/47/725/6"}",
+  "{"totemId":"pack","evoStrategy":"balanced","seed":1,"result":"victory","biomesCleared":3,"battles":17,"ticks":45,"finalEffAtk":142,"finalMhp":725,"evoCount":15,"keystones":["primal_roar","eternal_freeze"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"83/17/705/2 83/19/705/3 92/21/705/4 92/21/705/4 100/22/705/4 100/22/705/5 104/22/705/6 108/22/705/6 108/22/725/6 116/22/725/6 120/22/725/6 122/23/725/6 130/24/725/6 142/26/725/6 142/26/725/6 142/26/725/5 142/26/725/4"}",
+  "{"totemId":"pack","evoStrategy":"balanced","seed":2,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":140,"finalMhp":735,"evoCount":15,"keystones":["thorn_guard","primal_roar"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"86/19/705/2 86/21/705/3 92/21/705/4 92/21/705/4 100/21/705/4 110/21/705/5 110/21/715/6 113/21/715/6 116/27/715/6 116/29/725/6 122/29/725/6 132/29/725/6 132/29/735/6 140/30/735/6 140/32/735/6 140/32/735/6"}",
+  "{"totemId":"pack","evoStrategy":"balanced","seed":3,"result":"victory","biomesCleared":3,"battles":17,"ticks":45,"finalEffAtk":126,"finalMhp":730,"evoCount":15,"keystones":["wolf_pack","eternal_freeze"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"83/18/705/2 83/18/705/3 86/18/705/4 89/18/705/4 89/18/720/4 92/18/720/4 96/18/720/5 96/18/720/6 104/18/720/6 104/18/720/6 108/18/720/6 114/21/720/6 114/26/720/6 126/26/720/6 126/28/730/6 126/28/730/6 126/28/730/6"}",
+  "{"totemId":"pack","evoStrategy":"balanced","seed":4,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":143,"finalMhp":730,"evoCount":15,"keystones":["primal_roar","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"85/17/705/2 85/22/705/3 93/26/705/4 97/26/705/4 97/26/720/4 102/28/720/4 105/28/720/5 105/28/720/6 119/29/720/6 124/29/720/6 124/34/720/6 132/40/720/6 135/40/720/6 135/42/730/6 143/42/730/6 143/42/730/6"}",
 ]
 `;
 
 exports[`乱数の順番と回数 1ランを最後まで遊ぶ（進化の選び方: greedy-atk） 1`] = `
 [
-  "{"totemId":"pack","evoStrategy":"greedy-atk","seed":1,"result":"victory","biomesCleared":3,"battles":17,"ticks":42,"finalEffAtk":450,"finalMhp":352,"evoCount":15,"keystones":["primal_roar","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"92/17/705/2 102/17/705/3 107/24/705/3 119/24/705/4 238/24/352/4 254/25/352/4 270/26/352/4 294/26/352/4 326/31/352/4 350/31/352/4 374/31/352/3 386/31/352/3 402/32/352/3 426/32/352/3 450/32/352/3 450/32/352/2 450/32/352/1"}",
-  "{"totemId":"pack","evoStrategy":"greedy-atk","seed":2,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":454,"finalMhp":352,"evoCount":15,"keystones":["madblood","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/17/705/2 100/17/705/2 105/17/705/3 117/17/705/4 127/17/705/4 143/17/705/4 151/17/705/4 167/17/705/4 175/17/705/4 181/17/705/4 187/20/705/5 213/23/705/5 219/26/705/5 438/26/352/5 454/26/352/5 454/26/352/5"}",
-  "{"totemId":"pack","evoStrategy":"greedy-atk","seed":3,"result":"defeat","biomesCleared":1,"battles":10,"ticks":18,"finalEffAtk":2272,"finalMhp":44,"evoCount":10,"keystones":["primal_roar"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"96/17/705/2 106/17/705/3 118/17/705/3 126/18/705/4 132/21/705/4 264/21/352/4 528/21/176/4 1088/21/88/4 2176/21/44/4 2272/23/44/5"}",
-  "{"totemId":"pack","evoStrategy":"greedy-atk","seed":4,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":492,"finalMhp":352,"evoCount":15,"keystones":["double_edge","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/17/705/2 100/17/705/2 109/18/705/3 218/18/352/4 226/18/352/4 346/3/352/4 362/3/352/5 382/3/352/5 394/6/352/5 404/14/352/5 420/14/352/5 436/15/352/5 460/15/352/5 476/16/352/5 492/17/352/5 492/17/352/4"}",
+  "{"totemId":"pack","evoStrategy":"greedy-atk","seed":1,"result":"victory","biomesCleared":3,"battles":17,"ticks":42,"finalEffAtk":380,"finalMhp":352,"evoCount":15,"keystones":["primal_roar","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/17/705/2 93/19/705/2 105/19/705/3 111/22/705/3 119/22/705/3 127/22/705/3 139/22/705/3 278/22/352/3 288/22/352/4 296/22/352/4 320/22/352/4 332/25/352/4 340/25/352/4 356/25/352/4 380/25/352/4 380/25/352/4 380/25/352/1"}",
+  "{"totemId":"pack","evoStrategy":"greedy-atk","seed":2,"result":"victory","biomesCleared":3,"battles":16,"ticks":34,"finalEffAtk":239,"finalMhp":705,"evoCount":15,"keystones":["thorn_guard","primal_roar"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/18/705/2 100/18/705/2 116/18/705/3 136/21/705/3 142/24/705/4 152/24/705/4 172/27/705/4 177/29/705/4 183/29/705/4 191/29/705/4 197/29/705/4 215/29/705/4 223/29/705/4 231/30/705/4 239/30/705/4 239/30/705/4"}",
+  "{"totemId":"pack","evoStrategy":"greedy-atk","seed":3,"result":"defeat","biomesCleared":3,"battles":17,"ticks":42,"finalEffAtk":222,"finalMhp":705,"evoCount":15,"keystones":["wolf_pack","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/18/705/2 94/18/705/2 102/18/705/3 118/18/705/4 130/18/705/4 134/18/705/5 144/18/705/5 150/18/705/5 162/18/705/5 171/19/705/5 183/19/705/5 207/22/705/5 210/23/705/5 214/23/705/5 222/23/705/5 222/23/705/5 222/23/705/4"}",
+  "{"totemId":"pack","evoStrategy":"greedy-atk","seed":4,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":410,"finalMhp":352,"evoCount":15,"keystones":["madblood","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/18/705/2 108/21/705/2 114/24/705/3 228/24/352/4 244/25/352/4 260/25/352/4 280/25/352/4 312/25/352/4 328/25/352/4 338/27/352/4 350/27/352/4 366/27/352/4 378/27/352/4 394/28/352/4 410/28/352/4 410/28/352/4"}",
 ]
 `;
 
 exports[`乱数の順番と回数 1ランを最後まで遊ぶ（進化の選び方: random） 1`] = `
 [
-  "{"totemId":"pack","evoStrategy":"random","seed":1,"result":"victory","biomesCleared":3,"battles":17,"ticks":45,"finalEffAtk":138,"finalMhp":730,"evoCount":15,"keystones":["primal_roar","chain_blaze"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"80/22/705/2 83/22/705/3 92/22/705/3 92/24/705/4 95/25/705/5 95/27/705/5 103/27/705/6 103/29/705/6 103/29/720/6 109/32/720/6 112/32/720/6 116/34/730/6 124/35/730/6 129/35/730/6 138/43/730/6 138/43/730/6 138/43/730/6"}",
-  "{"totemId":"pack","evoStrategy":"random","seed":2,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":252,"finalMhp":715,"evoCount":15,"keystones":["bone_eater","double_edge"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/17/705/2 97/23/705/3 97/25/715/4 101/25/715/4 105/25/715/4 113/26/715/5 116/26/715/5 124/26/715/5 133/26/715/5 136/27/715/5 217/0/715/5 225/0/715/5 249/3/715/5 249/8/715/6 252/8/715/6 252/8/715/5"}",
-  "{"totemId":"pack","evoStrategy":"random","seed":3,"result":"defeat","biomesCleared":3,"battles":17,"ticks":41,"finalEffAtk":269,"finalMhp":720,"evoCount":15,"keystones":["wolf_pack","double_edge"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"82/17/705/2 102/23/705/3 104/23/705/3 109/23/705/4 109/23/720/5 109/23/720/5 118/25/720/5 122/25/720/6 128/28/720/6 136/28/720/6 232/0/720/6 237/8/720/6 249/8/720/6 261/8/720/6 269/8/720/6 269/8/720/6 269/8/720/6"}",
-  "{"totemId":"pack","evoStrategy":"random","seed":4,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":165,"finalMhp":740,"evoCount":15,"keystones":["hunter_stack","eternal_freeze"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"86/20/705/2 89/23/705/2 89/23/720/3 97/23/720/4 109/23/720/4 112/23/720/5 112/28/720/5 114/29/720/6 118/29/720/6 118/29/740/6 122/29/740/6 127/29/740/6 147/32/740/6 161/33/740/6 165/33/740/6 165/33/740/6"}",
+  "{"totemId":"pack","evoStrategy":"random","seed":1,"result":"victory","biomesCleared":3,"battles":17,"ticks":43,"finalEffAtk":162,"finalMhp":720,"evoCount":15,"keystones":["wolf_pack","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"83/17/705/2 83/17/720/3 95/20/720/4 103/21/720/4 103/23/720/4 119/23/720/4 124/25/720/4 132/25/720/4 138/28/720/4 138/30/720/5 146/31/720/5 148/31/720/5 156/32/720/5 158/33/720/5 162/33/720/5 162/33/720/4 162/33/720/4"}",
+  "{"totemId":"pack","evoStrategy":"random","seed":2,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":275,"finalMhp":720,"evoCount":15,"keystones":["bone_eater","double_edge"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"86/19/705/2 88/24/705/2 91/28/705/3 107/28/705/4 113/28/705/4 118/28/705/4 124/31/705/4 130/34/705/4 146/34/705/5 146/36/705/6 260/0/705/6 266/0/705/6 272/0/705/6 272/0/720/6 275/1/720/6 275/1/720/5"}",
+  "{"totemId":"pack","evoStrategy":"random","seed":3,"result":"victory","biomesCleared":3,"battles":17,"ticks":44,"finalEffAtk":137,"finalMhp":745,"evoCount":15,"keystones":["thorn_guard","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"83/18/705/2 83/18/725/3 95/18/725/4 98/18/725/4 104/21/725/4 106/21/725/5 106/23/735/5 106/25/745/6 111/27/745/6 111/27/745/6 111/32/745/6 117/32/745/6 120/32/745/6 125/37/745/6 137/37/745/6 137/37/745/6 137/37/745/6"}",
+  "{"totemId":"pack","evoStrategy":"random","seed":4,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":160,"finalMhp":705,"evoCount":15,"keystones":["wolf_pack","chain_blaze"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"85/17/705/2 88/17/705/3 91/17/705/3 95/17/705/4 100/19/705/4 100/24/705/5 100/24/705/5 103/25/705/5 106/25/705/6 109/25/705/6 125/25/705/6 139/25/705/6 147/25/705/6 155/26/705/6 160/28/705/6 160/28/705/6"}",
 ]
 `;
 
 exports[`乱数の順番と回数 1ランを最後まで遊ぶ（進化の選び方: rit-burst） 1`] = `
 [
-  "{"totemId":"pack","evoStrategy":"rit-burst","seed":1,"result":"victory","biomesCleared":3,"battles":17,"ticks":42,"finalEffAtk":398,"finalMhp":352,"evoCount":15,"keystones":["primal_roar","madblood"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"92/17/705/2 96/17/705/2 102/17/705/2 118/17/705/2 121/17/705/2 127/17/705/2 135/18/705/2 143/18/705/2 151/19/705/2 159/20/705/2 165/20/705/2 171/20/705/2 183/20/705/2 366/20/352/2 398/20/352/2 398/20/352/2 398/20/352/2"}",
-  "{"totemId":"pack","evoStrategy":"rit-burst","seed":2,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":408,"finalMhp":352,"evoCount":15,"keystones":["madblood","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/17/705/2 100/17/705/2 103/17/705/3 115/17/705/3 123/17/705/3 139/17/705/3 147/17/705/3 163/17/705/3 171/17/705/3 177/17/705/3 183/17/705/3 195/20/705/3 201/20/705/3 204/20/705/3 408/20/352/3 408/20/352/2"}",
-  "{"totemId":"pack","evoStrategy":"rit-burst","seed":3,"result":"defeat","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":386,"finalMhp":352,"evoCount":15,"keystones":["hunter_stack","wolf_pack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"96/17/705/2 102/17/705/2 204/17/352/3 216/17/352/3 228/22/352/3 244/22/352/3 252/22/352/3 264/25/352/3 280/25/352/3 304/25/352/3 336/25/352/2 346/27/352/2 362/27/352/2 374/27/352/2 386/27/352/2 386/27/352/0"}",
-  "{"totemId":"pack","evoStrategy":"rit-burst","seed":4,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":466,"finalMhp":352,"evoCount":15,"keystones":["double_edge","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/17/705/2 100/17/705/2 106/17/705/3 212/17/352/3 228/17/352/3 342/0/352/3 350/0/352/3 358/0/352/3 368/2/352/3 378/10/352/3 394/10/352/3 410/11/352/3 434/11/352/3 450/12/352/3 466/13/352/3 466/13/352/2"}",
+  "{"totemId":"pack","evoStrategy":"rit-burst","seed":1,"result":"victory","biomesCleared":3,"battles":17,"ticks":42,"finalEffAtk":386,"finalMhp":352,"evoCount":15,"keystones":["primal_roar","hunter_stack"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/17/705/2 93/19/705/2 105/19/705/3 108/19/705/3 116/19/705/3 124/19/705/3 136/19/705/3 272/19/352/3 280/19/352/3 296/20/352/3 312/20/352/3 322/22/352/3 346/22/352/3 362/23/352/3 386/23/352/3 386/23/352/3 386/23/352/2"}",
+  "{"totemId":"pack","evoStrategy":"rit-burst","seed":2,"result":"victory","biomesCleared":3,"battles":16,"ticks":34,"finalEffAtk":234,"finalMhp":705,"evoCount":15,"keystones":["thorn_guard","primal_roar"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/18/705/2 100/18/705/2 116/18/705/3 136/21/705/3 139/21/705/3 147/22/705/3 167/25/705/3 172/27/705/3 178/27/705/3 186/27/705/3 192/27/705/3 210/27/705/3 218/27/705/3 226/28/705/3 234/28/705/3 234/28/705/3"}",
+  "{"totemId":"pack","evoStrategy":"rit-burst","seed":3,"result":"victory","biomesCleared":3,"battles":17,"ticks":45,"finalEffAtk":201,"finalMhp":705,"evoCount":15,"keystones":["wolf_pack","eternal_freeze"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/18/705/2 94/18/705/2 98/18/705/3 114/18/705/3 120/18/705/3 124/18/705/3 136/18/705/3 140/18/705/3 148/18/705/3 160/19/705/3 164/19/705/3 172/19/705/3 184/19/705/3 196/19/705/3 201/21/705/3 201/21/705/2 201/21/705/2"}",
+  "{"totemId":"pack","evoStrategy":"rit-burst","seed":4,"result":"victory","biomesCleared":3,"battles":16,"ticks":35,"finalEffAtk":424,"finalMhp":352,"evoCount":15,"keystones":["madblood","primal_roar"],"awakenings":["sa_bal","sa_tech","sa_life","sa_rit","fa_tech"],"power":"88/18/705/2 108/21/705/2 114/21/705/3 228/21/352/3 238/29/352/3 254/29/352/3 286/29/352/3 302/29/352/3 324/31/352/3 348/31/352/3 364/31/352/3 380/32/352/3 396/32/352/3 412/32/352/3 424/32/352/3 424/32/352/3"}",
 ]
 `;
 
 exports[`乱数の順番と回数 すべてのイベントのすべての選択肢の結果 1`] = `
 {
-  "next": 0.3641044576652348,
+  "next": 0.3512349473312497,
   "results": [
     "bone_merchant stat_change hp100 atk16 仲間群れの戦士 進化-",
     "bone_merchant stat_change hp100 atk22 仲間群れの戦士 進化-",
     "bone_merchant nothing hp100 atk12 仲間群れの戦士 進化-",
     "ancient_shrine civ_level_up hp100 atk12 仲間群れの戦士 進化-",
-    "ancient_shrine random_evolution hp92 atk18 仲間群れの戦士 進化血の誓い",
+    "ancient_shrine random_evolution hp90 atk20 仲間群れの戦士 進化血の熱狂",
     "ancient_shrine nothing hp100 atk12 仲間群れの戦士 進化-",
     "lost_ally add_ally hp85 atk12 仲間群れの戦士,火の狩人 進化-",
     "lost_ally stat_change hp95 atk12 仲間群れの戦士 進化-",
@@ -59,7 +59,7 @@ exports[`乱数の順番と回数 すべてのイベントのすべての選択�
     "beast_den stat_change hp100 atk18 仲間群れの戦士 進化-",
     "beast_den stat_change hp100 atk12 仲間群れの戦士 進化-",
     "starry_night heal hp100 atk12 仲間群れの戦士 進化-",
-    "starry_night random_evolution hp90 atk20 仲間群れの戦士 進化血の熱狂",
+    "starry_night random_evolution hp50 atk12 仲間群れの戦士 進化血の契約",
     "starry_night stat_change hp100 atk12 仲間群れの戦士 進化-",
     "cave_painting civ_level_up hp100 atk12 仲間群れの戦士 進化-",
     "cave_painting civ_level_up hp100 atk12 仲間群れの戦士 進化-",
@@ -71,12 +71,12 @@ exports[`乱数の順番と回数 すべてのイベントのすべての選択�
 exports[`乱数の順番と回数 チャレンジの開始 1`] = `
 {
   "evo": [
-    "野火の種",
-    "雪洞の知恵",
-    "血の誓い",
+    "霜の牙",
+    "薬草知識",
+    "狂気の舞",
   ],
-  "next": 0.48674480128102005,
-  "run": "{"hp":100,"mhp":100,"atk":12,"def":3,"cr":0.05,"burn":0,"aM":1,"dm":1,"cT":0,"cL":0,"cR":0,"al":[{"n":"群れの戦士","hp":30,"mhp":30,"atk":6,"t":"life","a":1}],"bms":["grassland","glacier","volcano"],"cB":1,"cBT":"grassland","cW":0,"wpb":4,"bE":0,"bb":0,"di":0,"dd":{"n":"原始","d":"通常難易度","env":1,"bm":1,"ul":0,"ic":"🌿","hm":1.3,"am":1.5,"bb":1},"fe":null,"tb":{"bA":0,"bH":0,"bD":0,"rr":0,"bM":0,"iR":0,"fR":0,"aH":0,"aA":0,"cr":0,"sC":0,"rg":0,"rv":0,"aS":0,"eN":0,"fQ":0,"dM":0,"aQ":0,"rP":0},"mxA":4,"evoN":3,"fReq":5,"saReq":4,"rvU":0,"bc":0,"log":[],"turn":0,"kills":0,"dmgDealt":0,"dmgTaken":0,"maxHit":0,"wDmg":0,"wTurn":0,"awoken":[],"en":null,"sk":{"avl":[],"cds":{},"bfs":[]},"evs":[],"btlCount":0,"eventCount":0,"skillUseCount":0,"totalHealing":0,"loopCount":0,"isEndless":false,"endlessWave":0,"_wDmgBase":0,"_fbk":"","_fPhase":0,"burnDmgMul":1,"allyAtkBonus":0.1,"totemId":"pack","challengeId":"time_trial","timeLimit":600,"startedAt":1798160523456,"timerStart":1798160523456}",
+  "next": 0.8572675990872085,
+  "run": "{"hp":100,"mhp":100,"atk":12,"def":3,"cr":0.05,"burn":0,"aM":1,"dm":1,"cT":0,"cL":0,"cR":0,"al":[{"n":"群れの戦士","hp":30,"mhp":30,"atk":6,"t":"life","a":1}],"bms":["grassland","glacier","volcano"],"cB":1,"cBT":"grassland","cW":0,"wpb":4,"bE":0,"bb":0,"di":0,"dd":{"n":"原始","d":"通常難易度","env":1,"bm":1,"ul":0,"ic":"🌿","hm":1.3,"am":1.5,"bb":1},"fe":null,"tb":{"bA":0,"bH":0,"bD":0,"rr":0,"bM":0,"iR":0,"fR":0,"aH":0,"aA":0,"cr":0,"sC":0,"rg":0,"rv":0,"aS":0,"eN":0,"fQ":0,"dM":0,"aQ":0,"rP":0},"mxA":4,"evoN":3,"fReq":5,"saReq":4,"rvU":0,"bc":0,"log":[],"turn":0,"kills":0,"dmgDealt":0,"dmgTaken":0,"maxHit":0,"wDmg":0,"wTurn":0,"awoken":[],"en":null,"sk":{"avl":[],"cds":{},"bfs":[]},"evs":[],"btlCount":0,"eventCount":0,"skillUseCount":0,"totalHealing":0,"loopCount":0,"isEndless":false,"endlessWave":0,"_wDmgBase":0,"_fbk":"","_fPhase":0,"burnDmgMul":1,"allyAtkBonus":0.1,"totemId":"pack","challengeId":"time_trial","timeLimit":600,"startedAt":1798160523456,"timerStart":1798160523456,"lineup":[{"foe":1,"elite":false},{"foe":0,"elite":false},{"foe":2,"elite":true},{"foe":3,"elite":false}]}",
 }
 `;
 
@@ -85,15 +85,15 @@ exports[`乱数の順番と回数 ランの開始・エンドレスの続行・�
   "log": [
     "["grassland","glacier","volcano"]",
     "1798160523456",
-    "["野火の種","雪洞の知恵","血の誓い"]",
-    ""hunter_stack"",
-    "[["volcano","grassland","glacier"],["火おこし","雪洞の知恵","骨の收穫"],"wolf_pack"]",
-    "[["grassland","glacier","volcano"],["罠の技術","根の盾","血の誓い"],null]",
-    "[["glacier","volcano","grassland"],["氷晶の槍","根の盾","血の誓い"],"wolf_pack"]",
-    "[["grassland","volcano","glacier"],["火矢","狩猟の知恵","骨の呪術"],null]",
-    "[["grassland","glacier","volcano"],["溶岩の槍","雪洞の知恵","凍れる祈り"],null]",
-    "[{"id":"my2agbxc2tbc","date":"2026-12-25T01:05:00.000Z","result":"defeat","difficulty":0,"biomeCount":0,"totalKills":0,"maxDamage":0,"totalDamageDealt":0,"totalDamageTaken":0,"totalHealing":0,"evolutionCount":0,"synergyCount":0,"keystoneCount":0,"totemId":"flame","eventCount":0,"skillUsageCount":0,"boneEarned":1,"playtimeSeconds":176}]",
+    "["霜の牙","薬草知識","狂気の舞"]",
+    undefined,
+    "[["glacier","grassland","volcano"],["黒曜石の刃","仲間の絆","霜の舞"],null]",
+    "[["volcano","grassland","glacier"],["罠の技術","薬草知識","血の熱狂"],null]",
+    "[["glacier","grassland","volcano"],["黒曜石の刃","狩猟の知恵","死霊の祝福"],null]",
+    "[["volcano","grassland","glacier"],["罠の技術","雪洞の知恵","血の熱狂"],null]",
+    "[["grassland","volcano","glacier"],["罠の技術","薬草知識","霜の舞"],null]",
+    "[{"id":"my2agbxcqazq","date":"2026-12-25T01:05:00.000Z","result":"defeat","difficulty":0,"biomeCount":0,"totalKills":0,"maxDamage":0,"totalDamageDealt":0,"totalDamageTaken":0,"totalHealing":0,"evolutionCount":0,"synergyCount":0,"keystoneCount":0,"totemId":"flame","eventCount":0,"skillUsageCount":0,"boneEarned":1,"playtimeSeconds":176}]",
   ],
-  "next": 0.4710672525689006,
+  "next": 0.9384346690494567,
 }
 `;
