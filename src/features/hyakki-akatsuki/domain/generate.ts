@@ -14,8 +14,8 @@ import type { HourBoard, HourLayout, ProcessionMember, River, Tsuji } from './ho
 import { BOARD_SIZE, isSamePosition } from './position';
 import type { Position } from './position';
 import { deriveSeed, pickInt } from './rng';
-import { HOUR_IDS, HOUR_RULES, PINE_COUNT, PLAYER_START, PROCESSION_GAP } from './rules';
-import type { HourId } from './rules';
+import { GRAND_PROCESSION_EXTRA, HOUR_IDS, HOUR_RULES, PINE_COUNT, PLAYER_START, PROCESSION_GAP } from './rules';
+import type { HourId, ProcessionScale } from './rules';
 import type { YokaiId } from './yokai';
 
 export const PATH_SHAPES = ['cross', 'tee', 'ell', 'ess'] as const;
@@ -99,13 +99,26 @@ const PATH_BUILDERS: Readonly<Record<PathShape, (pick: Picker, north: number) =>
   },
 };
 
+type HourRoster = {
+  /** 必ず出る妖怪 */
+  readonly required: ReadonlyArray<YokaiId>;
+  /** 残りを選ぶ候補 */
+  readonly pool: ReadonlyArray<YokaiId>;
+  /** 大行列のときに、足す1体を選ぶ候補（次の刻から出るはずの妖怪が、ひと足早く出る） */
+  readonly grandPool: ReadonlyArray<YokaiId>;
+};
+
 /** 行列に出る妖怪（名簿の順）。古い順に、刻が進むと増える */
-const PROCESSION_BY_HOUR: Readonly<Record<HourId, { readonly required: ReadonlyArray<YokaiId>; readonly pool: ReadonlyArray<YokaiId> }>> = {
-  boar: { required: ['oni', 'kasa', 'me', 'kitsune'], pool: [] },
-  rat: { required: ['oni', 'kasa', 'wa', 'me', 'kitsune'], pool: [] },
-  ox: { required: ['oni', 'kasa', 'wa', 'me', 'kubi', 'kitsune'], pool: [] },
-  // 寅の刻は、新しい3体（琵・猫・鵺）が必ず出て、残りを前の刻までの6体から選ぶ
-  tiger: { required: ['biwa', 'neko', 'nue'], pool: ['oni', 'kasa', 'wa', 'me', 'kubi', 'kitsune'] },
+const PROCESSION_BY_HOUR: Readonly<Record<HourId, HourRoster>> = {
+  boar: { required: ['oni', 'kasa', 'me', 'kitsune'], pool: [], grandPool: ['wa'] },
+  rat: { required: ['oni', 'kasa', 'wa', 'me', 'kitsune'], pool: [], grandPool: ['kubi'] },
+  ox: { required: ['oni', 'kasa', 'wa', 'me', 'kubi', 'kitsune'], pool: [], grandPool: ['biwa', 'neko'] },
+  // 寅の刻は、新しい3体（琵・猫・鵺）が必ず出て、残りを前の刻までの6体から選ぶ（大行列では、選ぶ数が1つ増える）
+  tiger: {
+    required: ['biwa', 'neko', 'nue'],
+    pool: ['oni', 'kasa', 'wa', 'me', 'kubi', 'kitsune'],
+    grandPool: ['oni', 'kasa', 'wa', 'me', 'kubi', 'kitsune'],
+  },
 };
 
 /** 行列の並び順（名簿の順。鵺は最後尾） */
@@ -121,10 +134,15 @@ const pickSome = <T>(pick: Picker, candidates: ReadonlyArray<T>, count: number):
     { rest: candidates, chosen: [] }
   ).chosen;
 
-const pickRoster = (pick: Picker, hour: HourId): ReadonlyArray<YokaiId> => {
-  const { required, pool } = PROCESSION_BY_HOUR[hour];
-  const extra = pickSome(pick, pool, HOUR_RULES[hour].processionSize - required.length);
-  return PROCESSION_ORDER.filter((yokai) => required.includes(yokai) || extra.includes(yokai));
+const pickRoster = (pick: Picker, hour: HourId, scale: ProcessionScale): ReadonlyArray<YokaiId> => {
+  const { required, pool, grandPool } = PROCESSION_BY_HOUR[hour];
+  const usual = pickSome(pick, pool, HOUR_RULES[hour].processionSize - required.length);
+  // ふだんの盤面の乱数の順を変えないよう、大行列のぶんは、ふだんのぶんを選んだあとに選ぶ
+  const extra =
+    scale === 'grand'
+      ? pickSome(pick, grandPool.filter((yokai) => !usual.includes(yokai)), GRAND_PROCESSION_EXTRA)
+      : [];
+  return PROCESSION_ORDER.filter((yokai) => required.includes(yokai) || usual.includes(yokai) || extra.includes(yokai));
 };
 
 // 先頭は0手目。後ろは、前の妖怪より何手か遅れて入る
@@ -202,12 +220,12 @@ const hourSeedOf = (seed: number, hour: HourId): number => {
   return hourIndex === 0 ? seed : deriveSeed(seed, HOUR_SEED_SALT + hourIndex);
 };
 
-/** シードから、hour の刻の盤面を作る。attempt は作り直しの回数 */
-export const generateHour = (seed: number, hour: HourId, attempt = 0): GeneratedBoard => {
+/** シードから、hour の刻の盤面を作る。attempt は作り直しの回数。scale が grand なら、行列が1体多い（大行列） */
+export const generateHour = (seed: number, hour: HourId, attempt = 0, scale: ProcessionScale = 'usual'): GeneratedBoard => {
   const pick = createPicker(deriveSeed(hourSeedOf(seed, hour), attempt));
   const shape = PATH_SHAPES[pick(0, PATH_SHAPES.length - 1)];
   const path = PATH_BUILDERS[shape](pick, hour === 'boar' ? 1 : 0);
-  const members = pickMembers(pick, pickRoster(pick, hour));
+  const members = pickMembers(pick, pickRoster(pick, hour, scale));
   const features = FEATURE_PICKERS[hour](pick, path);
   return { seed, attempt, shape, board: createHourBoard(hour, { path, members, ...features }) };
 };

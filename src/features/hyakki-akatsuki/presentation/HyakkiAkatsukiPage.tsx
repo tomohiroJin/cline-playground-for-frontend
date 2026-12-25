@@ -1,19 +1,30 @@
 /**
  * 百鬼うつし・暁 ― 辻をやり過ごす
- * 四刻（亥・子・丑・寅）の盤面をシードから作り、行列と辻の妖怪をやり過ごしながら形を見覚えて、夜明けまで生き延びる。
- * 盤面の番号（シード）は URL の ?seed= で指定できる。指定がなければ、開いた時刻から決める。
+ * 四刻（亥・子・丑・寅）の盤面を番号（シード）から作り、行列と辻の妖怪をやり過ごしながら形を見覚えて、夜明けまで生き延びる。
+ *
+ * ふだんは「今夜の盤面」（日付から番号が決まる。百鬼夜行日は大行列）を出す。
+ * 「別の盤面」や URL の ?seed= では、日付と関わりのない稽古の盤面になる。
+ * 日付は、端末の現地日付。URL の ?date=2027-01-01 か、部品の readToday で差し替えられる。
  * 開いたときに、導入を1画面だけ出す（ボタンひとつで飛ばせる）。
  */
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
+import { firstPracticeSeedOf, mergeDaily, tonightOf } from '../application/daily';
+import type { Tonight } from '../application/daily';
+import type { Session } from '../application/session';
+import { parseDateKey } from '../domain/calendar';
+import type { CalendarDate } from '../domain/calendar';
 import { adoptNight } from '../domain/evaluate';
 import { solveNight } from '../domain/solver';
 import { INTRO } from '../domain/story';
+import { dailyStorage } from '../infrastructure/daily-storage';
 import { playLogStorage } from '../infrastructure/play-log-storage';
 import { recordStorage } from '../infrastructure/record-storage';
 import { manifest } from '../manifest';
 import { COLORS } from './colors';
 import { AkatsukiGame } from './components/AkatsukiGame';
+import { KoyomiPanel } from './components/KoyomiPanel';
+import { readDeviceToday } from './today';
 import { MINCHO } from './yokai-fuda';
 
 const Screen = styled.div`
@@ -55,9 +66,45 @@ const Intro = styled.p`
   text-align: left;
 `;
 
+const TonightBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: min(92vw, 420px);
+  text-align: left;
+`;
+
+const TonightLabel = styled.p`
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+`;
+
+const GrandMark = styled.strong`
+  color: ${COLORS.shu};
+  font-family: ${MINCHO};
+`;
+
+const BarButtons = styled.div`
+  display: flex;
+  flex: none;
+  gap: 6px;
+`;
+
+const BarButton = styled.button`
+  min-width: 48px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid ${COLORS.kinari};
+  border-radius: 8px;
+  background: ${COLORS.kuro};
+  color: ${COLORS.kinari};
+  font-size: 0.9375rem;
+  cursor: pointer;
+`;
+
 const MAX_SEED = 0xffffffff;
-/** 時刻から決める番号は、読み上げやすいように6桁までにする */
-const CLOCK_SEED_RANGE = 1_000_000;
 
 const parseSeed = (raw: string | null): number | undefined => {
   const seed = raw === null || raw.trim() === '' ? NaN : Number(raw);
@@ -66,13 +113,26 @@ const parseSeed = (raw: string | null): number | undefined => {
 
 const readSearchParam = (name: string): string | null => new URLSearchParams(window.location.search).get(name);
 
-const chooseInitialSeed = (): number => parseSeed(readSearchParam('seed')) ?? Date.now() % CLOCK_SEED_RANGE;
-
 const nextSeedOf = (seed: number): number => (seed >= MAX_SEED ? 0 : seed + 1);
 
-const HyakkiAkatsukiPage: React.FC = () => {
-  const [seed, setSeed] = useState(chooseInitialSeed);
-  const boards = useMemo(() => adoptNight(seed)?.map(({ board }) => board), [seed]);
+/** 稽古の盤面の番号。undefined なら、今夜の盤面 */
+type PracticeSeed = number | undefined;
+
+const describeDate = ({ year, month, day }: CalendarDate): string => `${year}年${month}月${day}日`;
+
+type HyakkiAkatsukiPageProps = {
+  /** 今日の日付の読み方（テストで差し替える）。指定しなければ、端末の現地日付 */
+  readonly readToday?: () => CalendarDate;
+};
+
+const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = readDeviceToday }) => {
+  // 今夜は、開いたときに1度だけ決める（遊んでいる途中で日付が変わっても、盤面は替えない）
+  const [tonight] = useState((): Tonight => tonightOf(parseDateKey(readSearchParam('date') ?? '') ?? readToday()));
+  const [practiceSeed, setPracticeSeed] = useState((): PracticeSeed => parseSeed(readSearchParam('seed')));
+  const isTonight = practiceSeed === undefined;
+  const seed = practiceSeed ?? tonight.seed;
+  const scale = isTonight ? tonight.scale : 'usual';
+  const boards = useMemo(() => adoptNight(seed, scale)?.map(({ board }) => board), [seed, scale]);
   // 今夜の最善点は数えるのに時間がかかるので、夜が終わってから1度だけ数える
   const countBestScore = useMemo(() => {
     const cache: { score?: number } = {};
@@ -81,12 +141,59 @@ const HyakkiAkatsukiPage: React.FC = () => {
       return cache.score;
     };
   }, [boards]);
-  const goToNextBoard = (): void => setSeed(nextSeedOf);
+  const goToNextBoard = (): void => setPracticeSeed((current) => (current === undefined ? firstPracticeSeedOf(tonight) : nextSeedOf(current)));
   const [isIntroOpen, setIsIntroOpen] = useState(true);
+  const [isKoyomiOpen, setIsKoyomiOpen] = useState(false);
+
+  // 今夜の盤面で夜が終わったら、その日の記録に残す（稽古の盤面は残さない）
+  const [loadedDaily] = useState(dailyStorage.load);
+  const [daily, setDaily] = useState(loadedDaily);
+  const recordTonight = useCallback(
+    (session: Session): void => setDaily((current) => mergeDaily(current, tonight.dateKey, session)),
+    [tonight.dateKey]
+  );
+  useEffect(() => {
+    if (daily !== loadedDaily) dailyStorage.save(daily);
+  }, [daily, loadedDaily]);
+  const tonightScore = daily[tonight.dateKey]?.score;
 
   return (
     <Screen>
       <Title>{manifest.title}</Title>
+      <TonightBar>
+        <TonightLabel data-testid="tonight" data-date={tonight.dateKey} data-scale={scale} data-mode={isTonight ? 'tonight' : 'practice'}>
+          {describeDate(tonight.date)}　{tonight.kanshi}の日
+          <br />
+          {isTonight ? (
+            <>
+              今夜の盤面
+              {tonight.isYagyoDay && (
+                <>
+                  　<GrandMark>百鬼夜行日 ― 大行列</GrandMark>
+                </>
+              )}
+              {tonightScore !== undefined && (
+                <>
+                  　記録 <span data-testid="tonight-score">{tonightScore}</span> 点
+                </>
+              )}
+            </>
+          ) : (
+            '稽古の盤面（今夜の盤面ではない）'
+          )}
+        </TonightLabel>
+        <BarButtons>
+          {!isTonight && (
+            <BarButton type="button" onClick={() => setPracticeSeed(undefined)}>
+              今夜へ
+            </BarButton>
+          )}
+          <BarButton type="button" aria-expanded={isKoyomiOpen} onClick={() => setIsKoyomiOpen((isOpen) => !isOpen)}>
+            暦
+          </BarButton>
+        </BarButtons>
+      </TonightBar>
+      {isKoyomiOpen && <KoyomiPanel tonight={tonight} daily={daily} />}
       {isIntroOpen ? (
         <>
           <Intro data-testid="intro">{INTRO}</Intro>
@@ -97,7 +204,7 @@ const HyakkiAkatsukiPage: React.FC = () => {
       ) : boards ? (
         <AkatsukiGame
           // 盤面が替わったら、状態を最初から作り直す
-          key={seed}
+          key={`${seed}-${scale}`}
           boards={boards}
           bestScore={countBestScore}
           seed={seed}
@@ -105,6 +212,7 @@ const HyakkiAkatsukiPage: React.FC = () => {
           records={recordStorage}
           showDevLog={readSearchParam('dev') === '1'}
           onNextBoard={goToNextBoard}
+          onNightOver={isTonight ? recordTonight : undefined}
         />
       ) : (
         <>

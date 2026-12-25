@@ -9,6 +9,7 @@ import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
 import type { RecordRepository } from '../../application/record';
 import { nightStatusOf, toPlayLog } from '../../application/session';
+import type { Session } from '../../application/session';
 import type { NightStatus } from '../../application/session';
 import type { HourBoard } from '../../domain/hour-board';
 import { countChoices } from '../../domain/choices';
@@ -242,6 +243,8 @@ type AkatsukiGameProps = {
   readonly records: RecordRepository;
   readonly showDevLog: boolean;
   readonly onNextBoard?: () => void;
+  /** 夜が終わったとき（夜明けまで生き延びたか、見つかったとき）に、その回を知らせる */
+  readonly onNightOver?: (session: Session) => void;
 };
 
 /**
@@ -270,6 +273,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   records,
   showDevLog,
   onNextBoard,
+  onNightOver,
 }) => {
   const { session, isSongArmed, record, act, toggleSong, goToNextHour, restart } = useAkatsukiGame(
     boards,
@@ -284,6 +288,9 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   const isPlaying = status === 'playing';
   const isOver = status === 'survived' || status === 'caught';
   const best = useBestScore(bestScore, isOver);
+  useEffect(() => {
+    if (isOver) onNightOver?.(session);
+  }, [isOver, session, onNightOver]);
   // 図鑑文は、閉じた手番のあいだだけ隠す（次に新しく見覚えたら、また出す）
   const [closedAtTurn, setClosedAtTurn] = useState<number | undefined>(undefined);
   const [isZukanOpen, setIsZukanOpen] = useState(false);

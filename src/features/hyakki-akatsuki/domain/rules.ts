@@ -97,3 +97,9 @@ export const ADOPTION = {
   /** 1つのシードで作り直す回数の上限 */
   maxAttempts: 20,
 } as const;
+
+/** 百鬼夜行日の「大行列」で、各刻の行列に足す数 */
+export const GRAND_PROCESSION_EXTRA = 1;
+
+/** 行列の大きさ。grand は、百鬼夜行日の「大行列」 */
+export type ProcessionScale = 'usual' | 'grand';
