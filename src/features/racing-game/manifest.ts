@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     'スピード感あふれるレースゲーム。コースを駆け抜けてベストタイムを目指せ。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'pc' },
+  notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'pc' },
   lastModified: '2026-03-23',
   loadPage: () => import('./presentation/RacingGamePage'),
 };

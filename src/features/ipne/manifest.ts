@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     'リアルタイムのローグライクRPG。戦略的なバトルとダンジョン探索が楽しめる。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
   loadPage: () => import(/* webpackChunkName: "IpnePage" */ './presentation/IpnePage'),
 };

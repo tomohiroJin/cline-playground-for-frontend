@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     'リスク管理をテーマにしたLCD風ストラテジーゲーム。限られたリソースで最適な判断を下せ。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'both' },
   font: 'Silkscreen:wght@400;700',
   lastModified: '2026-03-23',
   loadPage: () => import(/* webpackChunkName: "RiskLcdPage" */ './presentation/RiskLcdPage'),
