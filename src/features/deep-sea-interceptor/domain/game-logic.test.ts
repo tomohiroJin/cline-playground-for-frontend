@@ -56,6 +56,23 @@ describe('updateFrame', () => {
     expect(gd.player.x).toBeGreaterThan(400);
   });
 
+  test('コンボが途切れても最大コンボの記録が残ること', () => {
+    const now = 100000;
+    const gd = createInitialGameState();
+    gd.combo = 10;
+    gd.maxCombo = 10;
+    gd.comboTimer = now;
+    const ui = createInitialUiState();
+
+    // コンボの制限時間を十分に過ぎたフレームで途切れ、次のフレームでも記録が残る
+    const broken = updateFrame(gd, ui, now + 60000, mockAudioPlay);
+    const next = updateFrame(gd, broken.uiState, now + 60016, mockAudioPlay);
+
+    expect(gd.combo).toBe(0);
+    expect(gd.maxCombo).toBe(10);
+    expect(next.uiState.maxCombo).toBe(10);
+  });
+
   test('プレイヤーが画面端を超えないこと', () => {
     const gd = createInitialGameState();
     gd.player.x = 5;
