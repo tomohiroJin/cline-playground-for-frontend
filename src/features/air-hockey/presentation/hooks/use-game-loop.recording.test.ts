@@ -47,6 +47,8 @@ type Scenario = {
   modifiers?: ChallengeModifierName[];
   config?: Partial<GameLoopConfig>;
   showHelp?: boolean;
+  /** Canvas のコンテキスト（計測の表示だけが直接描く） */
+  context?: object;
   script: Script;
 };
 
@@ -55,7 +57,7 @@ const createSound = (): SoundSystem => new Proxy({} as SoundSystem, {
 });
 
 /** 試合を最初（カウントダウン）から進めて、記録を返す */
-const play = ({ seed, frames, fieldId = 'classic', gameMode, stageId, modifiers = [], config, showHelp = false, script }: Scenario) => {
+const play = ({ seed, frames, fieldId = 'classic', gameMode, stageId, modifiers = [], config, showHelp = false, context = {}, script }: Scenario) => {
   const { field, constants } = createMatchRules({
     field: fieldOf(fieldId), gameMode, stageId, modifiers: modifiers.map(name => ({ name, description: '' })),
   });
@@ -80,7 +82,7 @@ const play = ({ seed, frames, fieldId = 'classic', gameMode, stageId, modifiers 
 
   const game = entityFactory.createGameState(Math.random, Date.now(), constants, field, gameMode === '2v2-local');
   const canvas = document.createElement('canvas');
-  jest.spyOn(canvas, 'getContext').mockReturnValue({} as unknown as null);
+  jest.spyOn(canvas, 'getContext').mockReturnValue(context as unknown as null);
   Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (ms: number) => record('vibrate', [ms]) });
 
   const refs: GameLoopRefs = {
@@ -298,5 +300,23 @@ describe('試合の動きの記録', () => {
       seed: 424242, frames: 1500, gameMode: 'free', fieldId: 'zigzag', modifiers, config: { winScore: 7, difficulty: 'easy' },
       script: chasePuck,
     })).toMatchSnapshot();
+  });
+
+  it('計測つき（?perf=1）で開くと、FPS と処理時間を重ねて描き、計測値を window に出す', () => {
+    const texts: string[] = [];
+    const ctx = { save: jest.fn(), restore: jest.fn(), fillText: (text: string) => texts.push(text) };
+    window.history.replaceState({}, '', '/air-hockey?perf=1');
+    let clock = 0;
+    jest.spyOn(performance, 'now').mockImplementation(() => (clock += 2));
+    try {
+      const { counts } = play({ seed: 5, frames: 400, gameMode: 'free', context: ctx, script: () => {} });
+      const playedFrames = counts['draw:drawHUD'];
+      expect(texts.filter(t => t.startsWith('FPS: '))).toHaveLength(playedFrames);
+      expect({ first: texts.slice(0, 2), last: texts.slice(-6) }).toMatchSnapshot();
+      expect((window as unknown as { __ahPerfSnapshot: { sampleCount: number } }).__ahPerfSnapshot.sampleCount).toBe(playedFrames);
+    } finally {
+      window.history.replaceState({}, '', '/');
+      Reflect.deleteProperty(window, '__ahPerfSnapshot');
+    }
   });
 });
