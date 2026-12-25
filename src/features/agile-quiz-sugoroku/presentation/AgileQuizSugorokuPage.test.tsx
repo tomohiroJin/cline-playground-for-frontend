@@ -14,8 +14,29 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import AgileQuizSugorokuPage from './AgileQuizSugorokuPage';
 
 describe('AgileQuizSugorokuPage', () => {
-  beforeEach(() => { localStorage.clear(); jest.useFakeTimers(); });
-  afterEach(() => { jest.useRealTimers(); });
+  // jsdom は window.scrollTo を実装していない
+  let scrollTo: jest.SpyInstance;
+  beforeEach(() => {
+    localStorage.clear();
+    jest.useFakeTimers();
+    scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  });
+  afterEach(() => { jest.useRealTimers(); scrollTo.mockRestore(); });
+
+  it('画面と問題が変わると先頭に戻り、回答しただけでは動かない', () => {
+    render(<AgileQuizSugorokuPage />);
+    scrollTo.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Challenge' }));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    scrollTo.mockClear();
+    fireEvent.keyDown(window, { key: '1' });
+    act(() => { jest.advanceTimersByTime(500); });
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
 
   it('チャレンジモードは1問目からタイマーが進む', () => {
     render(<AgileQuizSugorokuPage />);

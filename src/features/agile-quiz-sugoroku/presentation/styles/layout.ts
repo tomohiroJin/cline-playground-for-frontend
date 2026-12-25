@@ -204,10 +204,23 @@ export const EventListDescription = styled.span`
    ヘッダー情報
    ================================ */
 
-export const HeaderInfo = styled.div`
+/**
+ * 出題画面のパネル最上段（左に見出し、右に数値）。
+ * 狭い画面では、左上に固定された共通のホームボタンを避けて見出しを右へ寄せる。
+ * 上に余白を足すと、制限時間のあるクイズで選択肢が画面の下へ押し出されるため、横に避ける
+ */
+export const QuizHeader = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 16px;
+
+  @media (max-width: ${breakpoints.homeButtonOverlap}) {
+    padding-left: 32px;
+  }
+`;
+
+export const HeaderInfo = styled(QuizHeader)`
   margin-bottom: 12px;
   font-size: 11px;
   font-family: ${FONTS.mono};
