@@ -2,11 +2,16 @@
  * クイズ・問題に関するドメイン型定義
  */
 
+/** 問題の難度（1: 用語の意味や定義、2: 目的や使い分け、3: 状況での判断や比較） */
+export type QuestionLevel = 1 | 2 | 3;
+
 /** クイズ問題 */
 export interface Question {
   question: string;
   options: string[];
   answer: number;
+  /** 難度（保存済みの古い問題には無い） */
+  level?: QuestionLevel;
   tags?: string[];
   explanation?: string;
 }

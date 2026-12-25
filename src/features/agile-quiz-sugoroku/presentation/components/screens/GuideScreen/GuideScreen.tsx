@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { CONFIG } from '../../../../domain/constants';
+import { CHALLENGE_LEVEL2_FROM, CHALLENGE_LEVEL3_FROM } from '../../../../domain/quiz';
 import {
   PageWrapper,
   ScrollablePanel,
@@ -51,6 +52,7 @@ export const GuideScreen: React.FC<GuideScreenProps> = ({ onBack }) => {
             'タイトル画面の「Challenge」ボタンから挑戦できます。',
             '・1問でも不正解になると即終了のサバイバルモード',
             '・全ジャンルからランダムに出題',
+            `・${CHALLENGE_LEVEL2_FROM}問正解すると中級、${CHALLENGE_LEVEL3_FROM}問正解すると上級の問題に変わる`,
             '・正解数がそのままスコアとしてハイスコア保存',
             `・制限時間は通常モードと同じ${CONFIG.timeLimit}秒`,
           ]}
