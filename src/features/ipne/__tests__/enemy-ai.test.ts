@@ -3,7 +3,9 @@ import { updatePatrolEnemy } from '../domain/policies/enemy-ai/behaviors/patrol-
 import { updateFleeEnemy } from '../domain/policies/enemy-ai/behaviors/flee-behavior';
 import { updateRangedEnemy } from '../domain/policies/enemy-ai/behaviors/ranged-behavior';
 import { createPatrolEnemy, createSpecimenEnemy, createRangedEnemy } from '../domain/entities/enemy';
-import { EnemyState } from '../domain/types/enemy';
+import { Enemy, EnemyState } from '../domain/types/enemy';
+import { TileType } from '../domain/types/world';
+import { updateEnemiesWithContact } from '../domain/policies/enemy-ai/enemy-orchestrator';
 import { createTestMap, createTestPlayer } from './test-utils';
 import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
 
@@ -47,6 +49,44 @@ describe('enemyAI', () => {
     const updated = updatePatrolEnemy(enemy, player, map, 0);
     expect(updated.x).toBe(2);
     expect(updated.y).toBe(1);
+  });
+
+  describe('巡回の往復', () => {
+    const map = createTestMap(12, 12);
+    const farPlayer = { x: 100, y: 100 };
+    // (2,2) から (5,2) までの往復
+    const patrolPath = [2, 3, 4, 5, 4, 3].map(x => ({ x, y: 2 }));
+    const walker = (id: string, x: number, patrolIndex: number): Enemy => ({
+      ...createPatrolEnemy(x, 2, idGen), id, patrolPath, patrolIndex, speed: 2,
+    });
+    /** ゲームループと同じ200msごとに進め、各回の敵の x を返す */
+    const run = (enemies: Enemy[], ticks: number): number[][] => {
+      let current = enemies;
+      return Array.from({ length: ticks }, (_, i) => {
+        current = updateEnemiesWithContact(current, farPlayer, map, 1000 + i * 200).enemies;
+        return current.map(e => e.x);
+      });
+    };
+
+    test('動ける間隔より細かく更新しても、端から端まで往復すること', () => {
+      const xs = run([walker('a', 2, 0)], 80).map(([x]) => x);
+      const turns = xs.filter((x, i) => i === 0 || x !== xs[i - 1]).slice(0, 7);
+      expect(turns).toEqual([3, 4, 5, 4, 3, 2, 3]);
+    });
+
+    test('ほかの敵に道をふさがれたら引き返すこと', () => {
+      const blocker = { ...createSpecimenEnemy(4, 2, idGen), id: 'b', speed: 0.001, lastMoveAt: 1000 };
+      const xs = run([walker('a', 2, 0), blocker], 40).map(([x]) => x);
+      expect(xs.slice(-20)).toEqual(expect.arrayContaining([2, 3]));
+    });
+
+    test('経路の外で壁に突き当たっても、止まり続けないこと', () => {
+      const walled = createTestMap(12, 12);
+      walled[3][3] = TileType.WALL;
+      const enemy = { ...walker('a', 3, 1), y: 4 };
+      const moved = updatePatrolEnemy(enemy, farPlayer, walled, 0);
+      expect({ x: moved.x, y: moved.y }).not.toEqual({ x: 3, y: 4 });
+    });
   });
 
   test('標本型移動がプレイヤーから離れること', () => {

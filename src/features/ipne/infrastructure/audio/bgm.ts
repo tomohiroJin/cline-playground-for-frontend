@@ -293,6 +293,9 @@ const bgmState: BgmState = {
   isPlaying: false,
 };
 
+/** 予約済みの音（1周分をまとめて予約するため、曲を切り替えるときに止める必要がある） */
+let scheduledNotes: OscillatorNode[] = [];
+
 /** 現在の音声設定 */
 let currentSettings: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS };
 
@@ -317,6 +320,7 @@ function playBgmPattern(config: BgmConfig, volumeMultiplier: number): void {
   try {
     let time = ctx.currentTime;
     const volume = config.gain * volumeMultiplier;
+    scheduledNotes = [];
 
     config.melody.forEach(([freq, dur]) => {
       if (freq > 0) {
@@ -334,6 +338,7 @@ function playBgmPattern(config: BgmConfig, volumeMultiplier: number): void {
 
         osc.start(time);
         osc.stop(time + dur);
+        scheduledNotes.push(osc);
       }
       time += dur;
     });
@@ -358,6 +363,12 @@ function getEffectiveVolume(): number {
 export function playBgm(type: BgmTypeValue): void {
   // 同じBGMが既に再生中なら何もしない
   if (bgmState.currentType === type && bgmState.isPlaying) return;
+
+  // 再生中の曲から直接切り替えるときは、前の曲の残りが重ならないように止める
+  if (bgmState.isPlaying) {
+    scheduledNotes.forEach(note => note.stop());
+    scheduledNotes = [];
+  }
 
   // 既存のBGMを停止
   stopBgm();
@@ -463,6 +474,7 @@ export function resetBgmState(): void {
 // 便利関数: 各BGMを直接呼び出すヘルパー
 export const playTitleBgm = () => playBgm(BgmType.TITLE);
 export const playGameBgm = () => playBgm(BgmType.GAME);
+export const playBossBgm = () => playBgm(BgmType.BOSS);
 export const playClearJingle = () => playBgm(BgmType.CLEAR);
 export const playGameOverJingle = () => playBgm(BgmType.GAME_OVER);
 

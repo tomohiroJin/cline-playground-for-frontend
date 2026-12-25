@@ -21,13 +21,14 @@ import {
   playGameOverJingle,
   stopBgm,
   playStageGameBgm,
+  playBossBgm,
 } from '../../infrastructure/audio/bgm';
 import { playGameClearSound, playGameOverSound } from '../../infrastructure/audio/sound-effect';
 
 /**
  * ゲーム音声管理フック
  */
-export function useGameAudio(screen: ScreenStateValue, currentStage: StageNumber) {
+export function useGameAudio(screen: ScreenStateValue, currentStage: StageNumber, isBossBattle: boolean) {
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => initializeAudioSettings());
   const [showAudioSettings, setShowAudioSettings] = useState(false);
   const [isAudioReady, setIsAudioReady] = useState(false);
@@ -74,9 +75,6 @@ export function useGameAudio(screen: ScreenStateValue, currentStage: StageNumber
       case ScreenState.TITLE:
         playTitleBgm();
         break;
-      case ScreenState.GAME:
-        playStageGameBgm(currentStage);
-        break;
       case ScreenState.STAGE_CLEAR:
         stopBgm();
         playClearJingle();
@@ -102,6 +100,16 @@ export function useGameAudio(screen: ScreenStateValue, currentStage: StageNumber
     }
     return () => { stopBgm(); };
   }, [screen, isAudioReady, currentStage]);
+
+  // ゲーム中の BGM。ボス戦の間だけボスの曲にする（止めるのは上の画面遷移の処理）
+  useEffect(() => {
+    if (!isAudioReady || screen !== ScreenState.GAME) return;
+    if (isBossBattle) {
+      playBossBgm();
+    } else {
+      playStageGameBgm(currentStage);
+    }
+  }, [screen, isAudioReady, currentStage, isBossBattle]);
 
   return {
     audioSettings,

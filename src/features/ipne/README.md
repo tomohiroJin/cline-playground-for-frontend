@@ -32,6 +32,11 @@
   - 回復量 +1（上限5）
 - ステージごとにレベル上限があり、3レベルずつ拡張される
 
+### 敵の動き
+
+- 巡回型は、部屋の中を初期位置からまっすぐ往復する（往路は初期位置を含めて4〜8マス。部屋が狭ければ短くなる）
+- プレイヤーに気づくと追いかけ、見失うと初期位置へ戻って巡回を続ける
+
 ### HP 自動回復
 
 - 一定時間（基本12秒）ごとに HP が 1 回復する
@@ -150,6 +155,7 @@ src/features/ipne/
       use-screen-transition.ts      #   画面遷移
       use-stage-management.ts       #   ステージ進行・報酬・引き継ぎ
       use-game-audio.ts             #   BGM の切り替え・音声設定
+      use-boss-battle.ts            #   ボス戦の最中かどうかの判定
       use-game-loop.ts              #   ゲームループ
       use-effect-dispatcher.ts      #   更新結果を音・表示へ振り分ける
     screens/
@@ -219,6 +225,8 @@ presentation/effects/
 | 4 | 重厚 | sawtooth |
 | 5 | 激しい | square+sawtooth |
 | ボス戦 | 緊迫 | square |
+
+ボス戦の BGM は、ボス（ミニボス・メガボスを含む）に5マスまで近づくと始まり、倒すか、ボスの追跡範囲から逃げ切るとステージの BGM に戻る。
 
 ### 状態管理
 

@@ -14,6 +14,12 @@ import {
 import { Enemy, EnemyType } from '../../domain/types/enemy';
 import { Room, Position } from '../../domain/types/world';
 import { StageConfig } from '../../domain/types/stage';
+import { SeededRandomProvider } from '../../__tests__/helpers/scenario-helpers';
+import { createMapWithRooms } from '../../domain/services/map-service';
+import { findStartPosition, findGoalPosition } from '../../domain/services/goal-service';
+import { canMove } from '../../domain/services/collision-service';
+import { manhattanDistance } from '../../domain/services/geometry-service';
+import { getStageConfig } from '../../domain/config/stage-config';
 
 // テスト用ヘルパー: 部屋を生成する
 const createRoom = (
@@ -524,6 +530,42 @@ describe('enemySpawner', () => {
       // ボスが配置されるはず（最大の部屋=largeRoomがゴール部屋として使われる）
       const bosses = enemies.filter(e => e.type === EnemyType.BOSS);
       expect(bosses).toHaveLength(1);
+    });
+  });
+
+  describe('巡回型の経路', () => {
+    it.each([1, 2, 3, 4, 5] as const)('ステージ%dの巡回型は、通れるマスだけの往復経路を持つ', stage => {
+      const seeded = new SeededRandomProvider(stage * 101);
+      const config = getStageConfig(stage);
+      const { map, rooms } = createMapWithRooms(config.maze, seeded);
+      const start = findStartPosition(map)!;
+      const goal = findGoalPosition(map)!;
+      const patrols = spawnEnemiesForStage(rooms, start, goal, config, idGen, seeded)
+        .filter(e => e.type === EnemyType.PATROL);
+
+      expect(patrols.length).toBeGreaterThan(0);
+      for (const enemy of patrols) {
+        const path = enemy.patrolPath ?? [];
+        expect(path.length).toBeGreaterThanOrEqual(2);
+        expect(path[0]).toEqual({ x: enemy.x, y: enemy.y });
+        path.forEach((pos, i) => {
+          expect(canMove(map, pos.x, pos.y)).toBe(true);
+          // 最後のマスから最初のマスへも1歩で戻れる
+          expect(manhattanDistance(pos, path[(i + 1) % path.length])).toBe(1);
+        });
+        // 往路は初期位置を含めて8マスまで
+        expect(new Set(path.map(p => `${p.x},${p.y}`)).size).toBeLessThanOrEqual(8);
+      }
+    });
+
+    it('動けるマスが無い場所では経路を持たない', () => {
+      const lone = createRoom(20, 20, 1, 1);
+      const rooms = [createRoom(0, 0, 5, 5), createRoom(40, 40, 5, 5), lone];
+      const config = createStageConfig({
+        enemies: { patrol: 1, charge: 0, ranged: 0, specimen: 0, miniBoss: 0 },
+      });
+      const enemies = spawnEnemiesForStage(rooms, { x: 1, y: 1 }, { x: 41, y: 41 }, config, idGen, random);
+      expect(enemies.find(e => e.type === EnemyType.PATROL)?.patrolPath).toBeUndefined();
     });
   });
 

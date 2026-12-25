@@ -4,7 +4,7 @@
  * マップ衝突（collision-service）を考慮した1ステップ移動を提供する。
  * 方向計算は ai-geometry の calculateStep に集約。
  */
-import { Enemy } from '../../types/enemy';
+import { Enemy, EnemyState } from '../../types/enemy';
 import { GameMap, Position } from '../../types/world';
 import { canMove } from '../../services/collision-service';
 import { calculateStep } from './ai-geometry';
@@ -111,9 +111,31 @@ export const moveEnemyRandom = (enemy: Enemy, map: GameMap): Enemy => {
   return { ...enemy, x: next.x, y: next.y };
 };
 
-/** 次の巡回ポイントを取得する */
-export const getNextPatrolPoint = (enemy: Enemy): Position | undefined => {
-  if (!enemy.patrolPath || enemy.patrolPath.length === 0) return undefined;
-  const index = enemy.patrolIndex ?? 0;
-  return enemy.patrolPath[index];
+/**
+ * 巡回経路に沿って1歩進む
+ *
+ * 目標に着いたかは実際の位置で決める。移動間隔の待ちや衝突で動けなかった回に、
+ * 目標だけが先へ進むのを防ぐため。
+ */
+export const moveEnemyAlongPatrolPath = (enemy: Enemy, path: Position[], map: GameMap): Enemy => {
+  const index = (enemy.patrolIndex ?? 0) % path.length;
+  const reached = enemy.x === path[index].x && enemy.y === path[index].y;
+  const patrolIndex = reached ? (index + 1) % path.length : index;
+
+  const moved = moveEnemyTowards(enemy, path[patrolIndex], map);
+  // 追跡のあとなど、経路の外で壁に突き当たったときは、止まらずに抜け出す
+  const isStuck = moved.x === enemy.x && moved.y === enemy.y;
+  return { ...(isStuck ? moveEnemyRandom(enemy, map) : moved), patrolIndex };
+};
+
+/**
+ * 巡回中に道をふさがれた敵を、逆向きに進ませる
+ *
+ * 経路は「端まで進んで戻る」1周なので、同じマスを逆向きに通る番号が必ずある。
+ */
+export const turnBackPatrol = (enemy: Enemy): Enemy => {
+  const isPatrolling = enemy.state === EnemyState.PATROL || enemy.state === EnemyState.IDLE;
+  const length = enemy.patrolPath?.length ?? 0;
+  if (!isPatrolling || length === 0) return enemy;
+  return { ...enemy, patrolIndex: (length - (enemy.patrolIndex ?? 0) + 2) % length };
 };

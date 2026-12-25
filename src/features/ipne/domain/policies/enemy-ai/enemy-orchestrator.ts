@@ -13,6 +13,7 @@ import {
   resolveEnemyAttackState,
   resolveKnockbackState,
 } from './attack-state';
+import { turnBackPatrol } from './enemy-movement';
 import { updatePatrolEnemy } from './behaviors/patrol-behavior';
 import { updateChargeEnemy } from './behaviors/charge-behavior';
 import { updateRangedEnemy } from './behaviors/ranged-behavior';
@@ -108,7 +109,7 @@ export const updateEnemiesWithContact = (
 
     // 他の敵との衝突判定
     if (occupied.has(candidateKey)) {
-      updatedEnemies.push({ ...candidate, x: enemy.x, y: enemy.y });
+      updatedEnemies.push(turnBackPatrol({ ...candidate, x: enemy.x, y: enemy.y }));
       occupied.add(toPositionKey(enemy));
       continue;
     }
