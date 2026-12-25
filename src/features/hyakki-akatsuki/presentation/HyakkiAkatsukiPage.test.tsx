@@ -49,15 +49,15 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
       expect(oniPosition()).toBe('6,3');
     });
 
-    it('同じ番号なら、同じ入力列で同じ結果になる（最善の手順で 410 点、100%）', () => {
+    it('同じ番号なら、同じ入力列で同じ結果になる（御札を使わない最善の手順で 410 点、77%）', () => {
       openWith('?seed=20261225');
 
       playSequence('↓↓→↑・・→→↑↑・↑');
 
       expect(screen.getByRole('status')).toHaveTextContent('12手、生き延びた。');
       expect(screen.getByTestId('score')).toHaveTextContent('410');
-      expect(screen.getByTestId('best-score')).toHaveTextContent('今夜の最善点 410 点');
-      expect(screen.getByTestId('best-score')).toHaveTextContent('100%');
+      expect(screen.getByTestId('best-score')).toHaveTextContent('今夜の最善点 530 点');
+      expect(screen.getByTestId('best-score')).toHaveTextContent('77%');
     });
 
     it.each(['?seed=abc', '?seed=-1', '?seed=1.5', '?seed=', '?seed=4294967296'])(

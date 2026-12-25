@@ -1,5 +1,6 @@
 import { BOAR_HOUR_ROSTER, createBoarHour, isWalkable } from './boar-hour';
 import { BOARD_SIZE } from './position';
+import { NO_CHARMS } from './turn';
 import { FIXED_BOAR_HOUR, playSequence } from '../test-helpers';
 
 const board = createBoarHour(
@@ -48,7 +49,7 @@ describe('boar-hour（亥の刻・美福門の前の盤面）', () => {
 
   describe('固定の盤面で遊んだときの結果（入力列から決まる）', () => {
     it('その場で待ち続けると、見つかる', () => {
-      expect(playSequence(FIXED_BOAR_HOUR, '・・・・・・・・・・・・')).toMatchObject({ status: 'caught', score: 0 });
+      expect(playSequence(FIXED_BOAR_HOUR, '・・・・・・・・・・・・', NO_CHARMS)).toMatchObject({ status: 'caught', score: 0 });
     });
 
     it('南の端へ下がって待つだけなら、生き延びるが、得点は刻の 50 点だけである', () => {
@@ -70,16 +71,28 @@ describe('boar-hour（亥の刻・美福門の前の盤面）', () => {
         streak: 1,
         memorized: ['kasa', 'me', 'kitsune'],
         alerted: ['kasa'],
+        // 3体そろったので、歌を1回分もらっている。守りは使っていない
+        charms: { collar: 1, song: 1 },
+        guarded: false,
       });
     });
 
     it('見覚えた直後の手で、その妖怪の隣に入ると見つかる', () => {
       // 4手目に (4,3) で傘を見覚える。5手目に左の (3,3) へ動くと、進んできた傘 (3,2) の真下で、気づかれている
-      expect(playSequence(FIXED_BOAR_HOUR, '↓→・↑←')).toMatchObject({
+      expect(playSequence(FIXED_BOAR_HOUR, '↓→・↑←', NO_CHARMS)).toMatchObject({
         step: 5,
         status: 'caught',
         score: 100,
         memorized: ['kasa'],
+      });
+    });
+
+    it('同じ手でも、襟の守りがあれば身代わりになって続く', () => {
+      expect(playSequence(FIXED_BOAR_HOUR, '↓→・↑←')).toMatchObject({
+        step: 5,
+        status: 'playing',
+        charms: { collar: 0, song: 0 },
+        guarded: true,
       });
     });
   });

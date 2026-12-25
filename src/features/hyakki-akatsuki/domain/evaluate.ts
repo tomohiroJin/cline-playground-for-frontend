@@ -9,6 +9,7 @@
  *  - 条件3 careful-too-high: 慎重なボットの得点が最善点の35%以下
  *  - 条件5 lookahead-out-of-range: 3手先まで読むボットの得点が、慎重なボットと最善点の間
  * 条件4（欲張りのボットが100シード中50%以上で見つかる）は盤面の集まりについての条件なので、テストで確かめる。
+ * 最善点は御札（襟の守り・酔ったふりの歌）も使った最高得点。ボットは襟の守りを持って歩くが、歌は使わない。
  */
 import { CAREFUL_BOT, LOOKAHEAD_BOT, runBot } from './bots';
 import type { BotRun } from './bots';

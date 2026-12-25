@@ -1,6 +1,6 @@
 import { CAREFUL_BOT, GREEDY_BOT, LOOKAHEAD_BOT, runBot } from './bots';
 import { createBoarHour } from './boar-hour';
-import { createInitialState } from './turn';
+import { NO_CHARMS, createInitialState } from './turn';
 import { FIXED_BOAR_HOUR, playActions } from '../test-helpers';
 
 // 狐（斜め4マスが危険）だけが、開始位置の2つ上の行を歩く。真下の (x,3) は見覚えできるマス
@@ -57,8 +57,15 @@ describe('bots（採用条件を確かめるためのボット）', () => {
       expect(GREEDY_BOT(FOX_ONLY, state)).toEqual({ kind: 'move', direction: 'up' });
     });
 
-    it('1手先しか見ないので、固定の盤面では鬼へ寄っていって見つかる', () => {
-      expect(runBot(FIXED_BOAR_HOUR, GREEDY_BOT).final).toMatchObject({ status: 'caught', score: 0 });
+    it('1手先しか見ないので、御札がなければ、固定の盤面では鬼へ寄っていって見つかる', () => {
+      expect(runBot(FIXED_BOAR_HOUR, GREEDY_BOT, NO_CHARMS).final).toMatchObject({ status: 'caught', score: 0 });
+    });
+
+    it('襟の守りがあると、固定の盤面では1度助かって生き延びる', () => {
+      expect(runBot(FIXED_BOAR_HOUR, GREEDY_BOT).final).toMatchObject({
+        status: 'survived',
+        charms: { collar: 0 },
+      });
     });
   });
 
