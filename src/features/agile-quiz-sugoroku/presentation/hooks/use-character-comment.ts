@@ -46,7 +46,7 @@ export const useCharacterComment = (
   latestTextRef.current = state.text;
 
   const updateIdleComment = useCallback(() => {
-    const reaction = getRandomReaction('idle', characterId);
+    const reaction = getRandomReaction('idle', Math.random, characterId);
     setState({ text: reaction.text, isHint: false });
   }, [characterId]);
 
@@ -59,7 +59,7 @@ export const useCharacterComment = (
     if (situation === prevSituationRef.current && latestTextRef.current) {
       // ただし timeMild でヒントを未表示なら表示する
       if (situation === 'timeMild' && !hintShownRef.current && quizTags.length > 0) {
-        const hint = getHintForTags(quizTags, characterId);
+        const hint = getHintForTags(quizTags, Math.random, characterId);
         if (hint.characterId === characterId) {
           setState({ text: hint.text, isHint: true });
           hintShownRef.current = true;
@@ -84,20 +84,20 @@ export const useCharacterComment = (
     if (situation === 'timeMild') {
       // 残り7秒: 得意キャラはヒント、それ以外は timeMild コメント
       if (quizTags.length > 0 && !hintShownRef.current) {
-        const hint = getHintForTags(quizTags, characterId);
+        const hint = getHintForTags(quizTags, Math.random, characterId);
         if (hint.characterId === characterId) {
           setState({ text: hint.text, isHint: true });
           hintShownRef.current = true;
           return () => { /* noop */ };
         }
       }
-      const reaction = getRandomReaction('timeMild', characterId);
+      const reaction = getRandomReaction('timeMild', Math.random, characterId);
       setState({ text: reaction.text, isHint: false });
       return () => { /* noop */ };
     }
 
     // その他の状況コメント
-    const reaction = getRandomReaction(situation, characterId);
+    const reaction = getRandomReaction(situation, Math.random, characterId);
     setState({ text: reaction.text, isHint: false });
     hintShownRef.current = false;
 

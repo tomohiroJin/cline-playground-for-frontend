@@ -131,9 +131,9 @@ const determineSituation = (context: NarrativeContext): NarrativeSituation => {
 /**
  * コンテキストに応じたナラティブコメントをランダムに返す
  */
-export const getNarrativeComment = (context: NarrativeContext): CharacterComment => {
+export const getNarrativeComment = (context: NarrativeContext, randomFn: () => number): CharacterComment => {
   const situation = determineSituation(context);
   const pool = NARRATIVE_COMMENTS[situation];
-  const index = Math.floor(Math.random() * pool.length);
+  const index = Math.floor(randomFn() * pool.length);
   return pool[index];
 };
