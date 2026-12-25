@@ -16,6 +16,7 @@ import {
   commitCurrentBoard,
   getCurrentBoard,
   guessCurrent,
+  isAllSolved,
   isPuzzleSolved,
   judgeGuess,
   redo,
@@ -34,8 +35,8 @@ export type Check = {
 
 export type GuessOutcome = 'hit' | 'miss';
 
-/** 画面。intro: 導入／scroll: 絵巻／puzzle: 問題を解く */
-export type Screen = 'intro' | 'scroll' | 'puzzle';
+/** 画面。intro: 導入／scroll: 絵巻／puzzle: 問題を解く／ending: 結末 */
+export type Screen = 'intro' | 'scroll' | 'puzzle' | 'ending';
 
 /** 始めるときに渡す、保存してあった進行 */
 export type SavedGame = {
@@ -43,6 +44,8 @@ export type SavedGame = {
   readonly puzzles: SavedPuzzles;
   /** 完成した行・列に×を置く設定。保存が無ければ入 */
   readonly autoCross?: boolean | undefined;
+  /** 結末を見終えたか。保存が無ければ、まだ見ていない */
+  readonly endingSeen?: boolean | undefined;
 };
 
 const NO_SAVED_GAME: SavedGame = { introSeen: false, puzzles: {} };
@@ -62,6 +65,8 @@ export type GameState = {
   readonly cursor: Cursor;
   /** 完成した行・列の残りのマスに、自動で×を置くか */
   readonly autoCross: boolean;
+  /** 結末を見終えたか。12体がそろって、まだ見ていなければ、絵巻へ戻るときに結末を出す */
+  readonly endingSeen: boolean;
 };
 
 export type GameAction =
@@ -77,11 +82,19 @@ export type GameAction =
   | { readonly type: 'contradictionsChecked' }
   | { readonly type: 'guessed'; readonly yokaiId: string }
   | { readonly type: 'cursorMoved'; readonly row: number; readonly col: number }
-  | { readonly type: 'autoCrossToggled' };
+  | { readonly type: 'autoCrossToggled' }
+  | { readonly type: 'endingOpened' }
+  | { readonly type: 'endingClosed' };
 
 const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
 
 const TOP_LEFT: Cursor = { row: 0, col: 0 };
+
+/** 絵巻へ戻る。12体がそろって、まだ結末を見ていなければ、先に結末を出す */
+const goHome = (state: GameState): GameState => ({
+  ...state,
+  screen: isAllSolved(state.session) && !state.endingSeen ? 'ending' : 'scroll',
+});
 
 /**
  * 保存があれば続きから始める。導入を見終えていれば絵巻から、まだなら導入から。
@@ -91,16 +104,20 @@ export const createGameState = (
   puzzles: ReadonlyArray<Puzzle>,
   saved: SavedGame = NO_SAVED_GAME,
   orderIds?: ReadonlyArray<string>,
-): GameState => ({
-  screen: saved.introSeen ? 'scroll' : 'intro',
-  introSeen: saved.introSeen,
-  session: restoreSession(puzzles, saved.puzzles, orderIds),
-  stroke: undefined,
-  check: NOT_CHECKED,
-  lastGuess: undefined,
-  cursor: TOP_LEFT,
-  autoCross: saved.autoCross ?? true,
-});
+): GameState => {
+  const state: GameState = {
+    screen: 'intro',
+    introSeen: saved.introSeen,
+    session: restoreSession(puzzles, saved.puzzles, orderIds),
+    stroke: undefined,
+    check: NOT_CHECKED,
+    lastGuess: undefined,
+    cursor: TOP_LEFT,
+    autoCross: saved.autoCross ?? true,
+    endingSeen: saved.endingSeen ?? false,
+  };
+  return saved.introSeen ? goHome(state) : state;
+};
 
 /** 画面に見せる盤面。なぞっている間は、一筆の途中の盤面 */
 export const getVisibleBoard = (state: GameState): Board => state.stroke?.board ?? getCurrentBoard(state.session);
@@ -196,9 +213,13 @@ export const reduceGame = (state: GameState, action: GameAction): GameState => {
     case 'redone':
       return changeBoard(state, redo);
     case 'introClosed':
-      return { ...state, screen: 'scroll', introSeen: true };
+      return goHome({ ...state, introSeen: true });
     case 'scrollOpened':
-      return { ...commitStroke(state), screen: 'scroll' };
+      return goHome(commitStroke(state));
+    case 'endingOpened':
+      return isAllSolved(state.session) ? { ...commitStroke(state), screen: 'ending' } : state;
+    case 'endingClosed':
+      return { ...state, screen: 'scroll', endingSeen: true };
     case 'puzzleSelected':
       return openPuzzle(state, action.index);
     case 'contradictionsChecked':

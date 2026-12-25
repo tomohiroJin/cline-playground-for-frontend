@@ -1,25 +1,26 @@
 /**
  * 絵巻。横長で、右から左へ読む。
  * 未解決の枠は霧の中に謎かけだけ（縦書き）。解いた枠は、写した絵と朱の名札と朱印。
+ * 12体がそろうと、左端（巻末）に赤い円が昇る。
  */
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import styled, { keyframes } from 'styled-components';
 import type { Grid } from '../domain/grid';
 import type { ScrollFrame, ScrollFrameState } from '../domain/scroll';
 import { SEAL_LABELS } from '../domain/seal';
+import { getInkSize } from './picture-size';
 import { COLORS } from './theme';
 
 type EmakiScrollProps = {
   readonly frames: ReadonlyArray<ScrollFrame>;
   /** 枠から問題を開く */
   readonly onOpen: (puzzleIndex: number) => void;
+  /** 巻末の赤い円から結末を開く。12体がそろうまでは渡さない（円を出さない） */
+  readonly onOpenEnding?: (() => void) | undefined;
 };
 
 const FRAME_WIDTH_PX = 112;
 const FRAME_HEIGHT_PX = 232;
-/** 写した絵の1マスの大きさ */
-const INK_SIZE_PX = 8;
-
 const KANJI_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 
 // 始まりを右端にする（reference.md 5章「絵巻」）
@@ -68,15 +69,18 @@ const FrameButton = styled.button`
   &[data-state='solved'] {
     background:
       radial-gradient(circle at 20% 30%, rgba(89, 88, 87, 0.12), transparent 60%),
-      radial-gradient(circle at 80% 70%, rgba(195, 145, 67, 0.14), transparent 55%), ${COLORS.kinari};
+      radial-gradient(circle at 80% 70%, rgba(195, 145, 67, 0.14), transparent 55%),
+      ${COLORS.kinari};
     color: ${COLORS.shikkoku};
   }
 
   /* 未解決の枠は、黒の地にゆっくり流れる霧 */
   &:not([data-state='solved']) {
     background:
-      radial-gradient(ellipse at 30% 40%, rgba(251, 250, 245, 0.22), transparent 60%) 0 0 / 160px 160px,
-      radial-gradient(ellipse at 70% 60%, rgba(251, 250, 245, 0.16), transparent 65%) 40px 60px / 200px 200px,
+      radial-gradient(ellipse at 30% 40%, rgba(251, 250, 245, 0.22), transparent 60%) 0 0 / 160px
+        160px,
+      radial-gradient(ellipse at 70% 60%, rgba(251, 250, 245, 0.16), transparent 65%) 40px 60px /
+        200px 200px,
       ${COLORS.kuro};
     animation: ${drift} 24s linear infinite alternate;
   }
@@ -115,8 +119,11 @@ const Riddle = styled.span`
 
 const Picture = styled.span<{ readonly $columns: number }>`
   display: grid;
-  grid-template-columns: repeat(${({ $columns }) => $columns}, ${INK_SIZE_PX}px);
-  grid-auto-rows: ${INK_SIZE_PX}px;
+  grid-template-columns: repeat(
+    ${({ $columns }) => $columns},
+    ${({ $columns }) => getInkSize($columns)}px
+  );
+  grid-auto-rows: ${({ $columns }) => getInkSize($columns)}px;
 `;
 
 const Ink = styled.span`
@@ -142,6 +149,42 @@ const SealMark = styled.span`
   transform: rotate(-6deg);
 `;
 
+const rise = keyframes`
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 1; transform: translateY(0); }
+`;
+
+// 巻末の余白。生成りの地に、赤い円をひとつ置く
+const EndingButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: ${FRAME_WIDTH_PX}px;
+  height: ${FRAME_HEIGHT_PX}px;
+  padding: 0;
+  border: 0;
+  background: ${COLORS.kinari};
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid ${COLORS.shu};
+    outline-offset: 2px;
+  }
+`;
+
+// 赤い円。朝日とも守りの火とも決めない。動きを減らす設定では、昇らせずに最初から置く
+const Sun = styled.span`
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: ${COLORS.shu};
+  animation: ${rise} 2.4s ease-out both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
 const STATE_NOTES: Readonly<Record<Exclude<ScrollFrameState, 'solved'>, string>> = {
   open: 'を写す',
   locked: '（まだ開いていない）',
@@ -158,7 +201,9 @@ const describeFrame = (frame: ScrollFrame, index: number): string => {
 
 const renderPicture = (picture: Grid) => (
   <Picture $columns={picture[0]?.length ?? 0} aria-hidden="true">
-    {picture.flatMap((cells, row) => cells.map((filled, col) => <Ink key={`${row}-${col}`} data-ink={filled} />))}
+    {picture.flatMap((cells, row) =>
+      cells.map((filled, col) => <Ink key={`${row}-${col}`} data-ink={filled} />)
+    )}
   </Picture>
 );
 
@@ -170,28 +215,54 @@ const renderSolvedFrame = (frame: ScrollFrame) => (
   </>
 );
 
-const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, onOpen }) => (
-  <Scroll aria-label="絵巻">
-    {frames.map((frame, index) => {
-      const { puzzleIndex } = frame;
-      const canOpen = puzzleIndex !== undefined && (frame.state === 'solved' || frame.state === 'open');
-      return (
-        <FrameSlot key={frame.yokai.id}>
-          <FrameButton
+const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, onOpen, onOpenEnding }) => {
+  const endingRef = useRef<HTMLLIElement>(null);
+  const complete = onOpenEnding !== undefined;
+
+  // 12体がそろっていたら、巻末（左端）が見える位置から始める（jsdom には scrollIntoView が無い）
+  useEffect(() => {
+    if (complete) endingRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [complete]);
+
+  return (
+    <Scroll aria-label="絵巻">
+      {frames.map((frame, index) => {
+        const { puzzleIndex } = frame;
+        const canOpen =
+          puzzleIndex !== undefined && (frame.state === 'solved' || frame.state === 'open');
+        return (
+          <FrameSlot key={frame.yokai.id}>
+            <FrameButton
+              type="button"
+              data-state={frame.state}
+              aria-label={describeFrame(frame, index)}
+              disabled={!canOpen}
+              onClick={() => {
+                if (puzzleIndex !== undefined) onOpen(puzzleIndex);
+              }}
+            >
+              {frame.state === 'solved' ? (
+                renderSolvedFrame(frame)
+              ) : (
+                <Riddle>{frame.yokai.riddle}</Riddle>
+              )}
+            </FrameButton>
+          </FrameSlot>
+        );
+      })}
+      {complete && (
+        <FrameSlot ref={endingRef}>
+          <EndingButton
             type="button"
-            data-state={frame.state}
-            aria-label={describeFrame(frame, index)}
-            disabled={!canOpen}
-            onClick={() => {
-              if (puzzleIndex !== undefined) onOpen(puzzleIndex);
-            }}
+            aria-label="巻末の赤い円（結末を読む）"
+            onClick={onOpenEnding}
           >
-            {frame.state === 'solved' ? renderSolvedFrame(frame) : <Riddle>{frame.yokai.riddle}</Riddle>}
-          </FrameButton>
+            <Sun data-sun="true" />
+          </EndingButton>
         </FrameSlot>
-      );
-    })}
-  </Scroll>
-);
+      )}
+    </Scroll>
+  );
+};
 
 export default EmakiScroll;

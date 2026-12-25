@@ -63,6 +63,10 @@ export const isPuzzleSolved = (session: Session, index: number): boolean => {
   return puzzle !== undefined && entry !== undefined && isSolved(entry.board, puzzle.clues);
 };
 
+/** 収録している問題を、すべて解いたか（絵巻の12体がそろったか） */
+export const isAllSolved = (session: Session): boolean =>
+  session.puzzles.length > 0 && session.puzzles.every((_, index) => isPuzzleSolved(session, index));
+
 /** 解く順番の先頭は最初から開いている。それ以降は、解く順番で前の問題を解くと開く */
 export const isPuzzleUnlocked = (session: Session, index: number): boolean => {
   const position = session.order.indexOf(index);

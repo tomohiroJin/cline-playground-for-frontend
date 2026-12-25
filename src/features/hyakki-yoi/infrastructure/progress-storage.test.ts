@@ -9,6 +9,7 @@ const PROGRESS: SavedProgress = {
     onibi: { board: ['..', '..'], missCount: 0 },
   },
   autoCross: true,
+  endingSeen: false,
 };
 
 const saveRaw = (progress: unknown) => localStorage.setItem(STORAGE_KEY, JSON.stringify({ progress }));
@@ -19,7 +20,7 @@ describe('進行の保存', () => {
   });
 
   it('何も保存していなければ、最初の状態（導入を見ていない・問題の保存なし）を返す', () => {
-    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true });
+    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true, endingSeen: false });
   });
 
   it('保存した進行を読み出せる', () => {
@@ -45,7 +46,7 @@ describe('進行の保存', () => {
   it('保存した内容が JSON として壊れていれば、最初の状態を返す', () => {
     localStorage.setItem(STORAGE_KEY, '{壊れている');
 
-    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true });
+    expect(readProgress()).toEqual({ introSeen: false, puzzles: {}, autoCross: true, endingSeen: false });
   });
 
   it.each([
@@ -75,7 +76,7 @@ describe('進行の保存', () => {
   });
 
   it('自動×の設定を保存し、読み出せる', () => {
-    writeProgress({ introSeen: true, puzzles: {}, autoCross: false });
+    writeProgress({ introSeen: true, puzzles: {}, autoCross: false, endingSeen: false });
 
     expect(readProgress().autoCross).toBe(false);
   });
@@ -84,5 +85,17 @@ describe('進行の保存', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ progress: { introSeen: true, puzzles: {}, autoCross: 'no' } }));
 
     expect(readProgress().autoCross).toBe(true);
+  });
+
+  it('結末を見終えたことを保存し、読み出せる', () => {
+    writeProgress({ introSeen: true, puzzles: {}, autoCross: true, endingSeen: true });
+
+    expect(readProgress().endingSeen).toBe(true);
+  });
+
+  it('結末を見たかどうかが無い・真偽値でない保存は、見ていないものとして扱う', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ progress: { introSeen: true, puzzles: {}, endingSeen: 1 } }));
+
+    expect(readProgress().endingSeen).toBe(false);
   });
 });

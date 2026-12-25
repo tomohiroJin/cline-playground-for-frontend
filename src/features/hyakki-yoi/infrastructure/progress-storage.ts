@@ -11,6 +11,8 @@ export type SavedProgress = {
   readonly puzzles: SavedPuzzles;
   /** 完成した行・列に×を置く設定 */
   readonly autoCross: boolean;
+  /** 結末を見終えたか。見終えていれば、12体がそろっていても絵巻の画面で始める */
+  readonly endingSeen: boolean;
 };
 
 const isSavedPuzzle = (value: unknown): value is SavedPuzzle =>
@@ -33,8 +35,9 @@ export const readProgress = (storage: Storage = window.localStorage): SavedProgr
         introSeen: progress.introSeen === true,
         puzzles: readSavedPuzzles(progress.puzzles),
         autoCross: progress.autoCross !== false,
+        endingSeen: progress.endingSeen === true,
       }
-    : { introSeen: false, puzzles: {}, autoCross: true };
+    : { introSeen: false, puzzles: {}, autoCross: true, endingSeen: false };
 };
 
 export const writeProgress = (progress: SavedProgress, storage: Storage = window.localStorage): void =>

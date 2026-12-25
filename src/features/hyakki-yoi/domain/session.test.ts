@@ -8,6 +8,7 @@ import {
   getCurrentBoard,
   getMitate,
   getNextIndex,
+  isAllSolved,
   getSeal,
   guessCurrent,
   isPuzzleSolved,
@@ -260,5 +261,23 @@ describe('selectPuzzle', () => {
       ['blank', 'blank'],
       ['blank', 'filled'],
     ]);
+  });
+});
+
+describe('isAllSolved（すべて解いたか）', () => {
+  it('はじめは false', () => {
+    expect(isAllSolved(start())).toBe(false);
+  });
+
+  it('一部だけ解いても false', () => {
+    expect(isAllSolved(solveFirst(start()))).toBe(false);
+  });
+
+  it('すべて解くと true', () => {
+    expect(isAllSolved(paint(selectPuzzle(solveFirst(start()), 1), 0, 0))).toBe(true);
+  });
+
+  it('問題が1つも無ければ false', () => {
+    expect(isAllSolved(createSession([]))).toBe(false);
   });
 });

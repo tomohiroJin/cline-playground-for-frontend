@@ -1,6 +1,7 @@
 /**
  * 百鬼うつし・宵 ― 絵巻を写す
- * 導入 → 絵巻 → 問題 の3画面。絵巻の枠から問題を開き、謎かけを手がかりに、途中でいつでも正体を見立てられる。
+ * 導入 → 絵巻 → 問題 → 結末 の4画面。12体がそろうと、絵巻の左端に赤い円が昇り、結末を出す。
+ *絵巻の枠から問題を開き、謎かけを手がかりに、途中でいつでも正体を見立てられる。
  * 写し終えると、名前と朱印と解説文を表示する。進行と設定は localStorage に保存し、開き直しても続きから遊べる。
  */
 import React, { useCallback, useEffect, useReducer, useState } from 'react';
@@ -12,7 +13,16 @@ import { ROSTER } from '../domain/roster';
 import { snapshotSession } from '../domain/saved-progress';
 import { buildScrollFrames } from '../domain/scroll';
 import { SEAL_LABELS } from '../domain/seal';
-import { canRedo, canUndo, getMitate, getNextIndex, getSeal, isPuzzleSolved, judgeGuess } from '../domain/session';
+import {
+  canRedo,
+  canUndo,
+  getMitate,
+  getNextIndex,
+  getSeal,
+  isAllSolved,
+  isPuzzleSolved,
+  judgeGuess,
+} from '../domain/session';
 import { findCommentary } from '../domain/texts';
 import { appendMitateLog, readMitateLog } from '../infrastructure/play-log-storage';
 import type { MitateLogEntry } from '../infrastructure/play-log-storage';
@@ -20,6 +30,7 @@ import { readProgress, writeProgress } from '../infrastructure/progress-storage'
 import { manifest } from '../manifest';
 import CommentaryPanel from './CommentaryPanel';
 import EmakiScroll from './EmakiScroll';
+import EndingScreen from './EndingScreen';
 import { createGameState, getVisibleBoard, reduceGame } from './game-reducer';
 import type { Check } from './game-reducer';
 import HistoryButtons from './HistoryButtons';
@@ -173,7 +184,8 @@ const HyakkiYoiPage: React.FC = () => {
   const [mode, setMode] = useState<PlacedMark>('filled');
   const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
 
-  const { session, screen, introSeen, autoCross } = state;
+  const { session, screen, introSeen, autoCross, endingSeen } = state;
+  const complete = isAllSolved(session);
   const { currentIndex } = session;
   const puzzle = session.puzzles[currentIndex];
   const solved = isPuzzleSolved(session, currentIndex);
@@ -183,8 +195,8 @@ const HyakkiYoiPage: React.FC = () => {
 
   // 進行が変わるたびに保存する（なぞっている途中の一筆は、離して確定してから保存される）
   useEffect(() => {
-    writeProgress({ introSeen, puzzles: snapshotSession(session), autoCross });
-  }, [introSeen, session, autoCross]);
+    writeProgress({ introSeen, puzzles: snapshotSession(session), autoCross, endingSeen });
+  }, [introSeen, session, autoCross, endingSeen]);
 
   const startStroke = useCallback(
     (row: number, col: number, tool: PlacedMark) => dispatch({ type: 'strokeStarted', row, col, tool }),
@@ -210,6 +222,7 @@ const HyakkiYoiPage: React.FC = () => {
       <EmakiScroll
         frames={buildScrollFrames(session, ROSTER)}
         onOpen={(index) => dispatch({ type: 'puzzleSelected', index })}
+        onOpenEnding={complete ? () => dispatch({ type: 'endingOpened' }) : undefined}
       />
     </>
   );
@@ -262,11 +275,18 @@ const HyakkiYoiPage: React.FC = () => {
           {seal !== undefined && <SealStamp>朱印：{SEAL_LABELS[seal]}</SealStamp>}
         </Completion>
         {solved && commentary !== undefined && <CommentaryPanel commentary={commentary} />}
-        {solved && nextIndex !== undefined && (
+        {solved && (nextIndex !== undefined || complete) && (
           <ResultActions>
-            <NextButton type="button" onClick={() => dispatch({ type: 'puzzleSelected', index: nextIndex })}>
-              次の問題へ
-            </NextButton>
+            {nextIndex !== undefined && (
+              <NextButton type="button" onClick={() => dispatch({ type: 'puzzleSelected', index: nextIndex })}>
+                次の問題へ
+              </NextButton>
+            )}
+            {complete && (
+              <NextButton type="button" onClick={() => dispatch({ type: 'endingOpened' })}>
+                巻末へ
+              </NextButton>
+            )}
           </ResultActions>
         )}
       </Result>
@@ -283,6 +303,7 @@ const HyakkiYoiPage: React.FC = () => {
       {screen === 'intro' && <IntroScreen onClose={() => dispatch({ type: 'introClosed' })} />}
       {screen === 'scroll' && renderScroll()}
       {screen === 'puzzle' && renderPuzzle()}
+      {screen === 'ending' && <EndingScreen onClose={() => dispatch({ type: 'endingClosed' })} />}
       {isDevMode() && <PlayLogPanel entries={logEntries} />}
     </Screen>
   );

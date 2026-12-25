@@ -267,3 +267,63 @@ describe('reduceGame の自動×（完成した行・列）', () => {
     expect(play([{ type: 'autoCrossToggled' }], start()).autoCross).toBe(false);
   });
 });
+
+describe('reduceGame の結末', () => {
+  const SOLVE_ALL: ReadonlyArray<GameAction> = [
+    { type: 'introClosed' },
+    { type: 'puzzleSelected', index: 0 },
+    ...STROKE_ACROSS,
+    { type: 'strokeEnded' },
+    { type: 'puzzleSelected', index: 1 },
+    { type: 'cellMarked', row: 0, col: 0, mark: 'filled' },
+  ];
+  const ALL_SOLVED = { first: { board: ['###', '...'], missCount: 0 }, second: { board: ['#..', '...'], missCount: 0 } };
+
+  it('すべて解いてから絵巻へ戻ると、先に結末の画面を出す', () => {
+    expect(play([...SOLVE_ALL, { type: 'scrollOpened' }]).screen).toBe('ending');
+  });
+
+  it('すべて解いたら、問題の画面から結末を開ける', () => {
+    expect(play([...SOLVE_ALL, { type: 'endingOpened' }]).screen).toBe('ending');
+  });
+
+  it('まだ解いていない問題があるうちは、結末を開けない', () => {
+    expect(play([{ type: 'introClosed' }, { type: 'endingOpened' }]).screen).toBe('scroll');
+  });
+
+  it('結末を閉じると絵巻の画面になり、見終えたことを覚える', () => {
+    const state = play([...SOLVE_ALL, { type: 'scrollOpened' }, { type: 'endingClosed' }]);
+
+    expect([state.screen, state.endingSeen]).toEqual(['scroll', true]);
+  });
+
+  it('結末を見終えたあとは、絵巻へ戻っても結末を出さない', () => {
+    const state = play([
+      ...SOLVE_ALL,
+      { type: 'scrollOpened' },
+      { type: 'endingClosed' },
+      { type: 'puzzleSelected', index: 0 },
+      { type: 'scrollOpened' },
+    ]);
+
+    expect(state.screen).toBe('scroll');
+  });
+
+  it('見終えたあとも、結末は読み返せる', () => {
+    const state = play([...SOLVE_ALL, { type: 'scrollOpened' }, { type: 'endingClosed' }, { type: 'endingOpened' }]);
+
+    expect(state.screen).toBe('ending');
+  });
+
+  it('すべて解いて結末を見ていない保存から始めると、結末の画面から始まる', () => {
+    expect(createGameState(PUZZLES, { introSeen: true, puzzles: ALL_SOLVED }).screen).toBe('ending');
+  });
+
+  it('結末を見終えた保存から始めると、絵巻の画面から始まる', () => {
+    expect(createGameState(PUZZLES, { introSeen: true, puzzles: ALL_SOLVED, endingSeen: true }).screen).toBe('scroll');
+  });
+
+  it('途中の保存から始めると、絵巻の画面から始まる', () => {
+    expect(createGameState(PUZZLES, { introSeen: true, puzzles: {} }).screen).toBe('scroll');
+  });
+});
