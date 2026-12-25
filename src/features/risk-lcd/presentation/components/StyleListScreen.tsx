@@ -11,6 +11,8 @@ interface Props {
   ownedStyles: string[];
   /** 装備中スタイルID一覧 */
   equippedStyles: string[];
+  /** 組み合わせごとのベスト（キーは loadoutKey） */
+  styleBest?: Record<string, number>;
   /** 最大装備スロット数 */
   maxSlots: number;
   /** リスト項目クリック時のコールバック */
@@ -23,6 +25,7 @@ const StyleListScreen: React.FC<Props> = ({
   selectedIndex,
   ownedStyles,
   equippedStyles,
+  styleBest,
   maxSlots,
   onItemClick,
 }) => {
@@ -48,6 +51,7 @@ const StyleListScreen: React.FC<Props> = ({
             <LiName>
               <span>{s.nm}</span>
               {equipped && <LiTag>EQUIP</LiTag>}
+              {styleBest?.[id] !== undefined && <LiTag>BEST {styleBest[id]}</LiTag>}
               {!owned && <LiTag $warn>LOCKED</LiTag>}
             </LiName>
             <LiDesc>{s.bf.map((b: string) => '+' + b).join(' ')}</LiDesc>

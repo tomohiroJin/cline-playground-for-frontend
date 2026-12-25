@@ -89,6 +89,7 @@ const RiskLcdGame: React.FC = () => {
             selectedIndex={rs.listIndex}
             ownedStyles={store.data.sty}
             equippedStyles={store.data.eq}
+            styleBest={store.data.styleBest}
             maxSlots={store.maxSlots()}
             onItemClick={selectAndAct}
           />

@@ -24,3 +24,15 @@ export function toggleEquip(data: SaveData, id: string): SaveData | undefined {
   newEq.push(id);
   return { ...data, eq: newEq };
 }
+
+/** スタイルの組み合わせを表すキー。装備した順番には左右されない */
+export function loadoutKey(loadout: readonly string[]): string {
+  return [...loadout].sort().join('+');
+}
+
+/** 組み合わせごとのベストを更新する。届かなければ元のデータを返す */
+export function recordStyleBest(data: SaveData, loadout: readonly string[], score: number): SaveData {
+  const key = loadoutKey(loadout);
+  if (score <= (data.styleBest?.[key] ?? 0)) return data;
+  return { ...data, styleBest: { ...data.styleBest, [key]: score } };
+}

@@ -18,6 +18,15 @@ export function usePerkPhase(
 ) {
   const { gRef, rsRef, rng: rngRef, syncGame, patch } = ctx;
 
+  // 全ステージクリア後、EXTRA へ続けるか選ぶ画面を表示
+  const showClear = useCallback(() => {
+    const g = gRef.current;
+    if (!g) return;
+    g.phase = 'cleared';
+    syncGame();
+    patch({ perkIndex: 0 });
+  }, [gRef, syncGame, patch]);
+
   // パーク選択画面表示
   const showPerks = useCallback(() => {
     const g = gRef.current;
@@ -28,7 +37,7 @@ export function usePerkPhase(
     // 並べ替えてから取得済みを除く（先に除くと、デイリーの候補が選んだパークごとに変わる）
     const shuffled = rng.shuffle(PERKS).filter(
       (p) => !g.perks.find((x) => x.id === p.id) || STACKABLE_PERKS.has(p.id),
-    );
+    ).filter((p) => p.id !== 'narrow' || g.stage < g.maxStg); // EXTRA に避難所は無い
     const numP = !g.dailyMode && store.hasUnlock('perk4') ? 4 : 3;
     const risks = shuffled.filter((p: PerkDef) => p.tp === 'risk');
     const buffs = shuffled.filter((p: PerkDef) => p.tp === 'buff');
@@ -65,5 +74,5 @@ export function usePerkPhase(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { showPerks, selectPerk };
+  return { showClear, showPerks, selectPerk };
 }

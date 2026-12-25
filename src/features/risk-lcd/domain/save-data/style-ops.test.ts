@@ -1,5 +1,5 @@
 import type { SaveData } from '../types';
-import { toggleEquip, maxEquipSlots } from './style-ops';
+import { loadoutKey, maxEquipSlots, recordStyleBest, toggleEquip } from './style-ops';
 
 const createDefault = (overrides?: Partial<SaveData>): SaveData => ({
   pts: 0,
@@ -130,5 +130,25 @@ describe('style-ops', () => {
       // Assert
       expect(data.eq).toEqual(originalEq);
     });
+  });
+});
+
+describe('組み合わせごとのベスト', () => {
+  const base: SaveData = { pts: 0, plays: 0, best: 0, bestSt: 0, sty: [], ui: [], eq: [] };
+
+  it('装備した順番が違っても、同じ記録になる', () => {
+    expect(loadoutKey(['reversal', 'highrisk'])).toBe(loadoutKey(['highrisk', 'reversal']));
+  });
+
+  it('記録の無い古いデータにも書き込め、ほかの組み合わせの記録は残す', () => {
+    const first = recordStyleBest(base, ['standard'], 100);
+    const second = recordStyleBest(first, ['highrisk'], 50);
+    expect(second.styleBest).toEqual({ standard: 100, highrisk: 50 });
+    expect(base.styleBest).toBeUndefined();
+  });
+
+  it('ベストに届かなければ変えない', () => {
+    const data = recordStyleBest(base, ['standard'], 100);
+    expect(recordStyleBest(data, ['standard'], 100)).toBe(data);
   });
 });

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RenderState } from '../hooks/use-game-engine';
 import { Layer, PauseButton, ReadyBadge } from './styles';
+import ClearChoiceScreen from './ClearChoiceScreen';
 import PauseOverlay from './PauseOverlay';
 import GameHud from './GameHud';
 import LaneGrid from './LaneGrid';
@@ -49,11 +50,14 @@ const GameScreen: React.FC<Props> = ({ active, rs, volume, getLaneInfo, onPerkCl
         <PauseButton onClick={onPause} aria-label="中断">Ⅱ</PauseButton>
       )}
       {rs.pause === 'menu' && (
-        <PauseOverlay selectedIndex={rs.pauseIndex} volume={volume} onItemClick={onPauseItemClick} />
+        <PauseOverlay selectedIndex={rs.pauseIndex} volume={volume} cleared={game.cleared} onItemClick={onPauseItemClick} />
       )}
       {rs.pause === 'ready' && <ReadyBadge>READY?</ReadyBadge>}
       {rs.announce && (
         <AnnounceOverlayComp announce={rs.announce} />
+      )}
+      {game.phase === 'cleared' && (
+        <ClearChoiceScreen score={game.score} selectedIndex={rs.perkIndex} onItemClick={onPerkClick} />
       )}
       {game.phase === 'perks' && game.perkChoices && (
         <PerkSelectScreen

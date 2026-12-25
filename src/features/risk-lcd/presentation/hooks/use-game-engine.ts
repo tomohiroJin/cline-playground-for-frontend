@@ -8,6 +8,8 @@ import type {
 } from '../../domain/types';
 import { LANES, ROWS } from '../../domain/game-config';
 import {
+  CLEAR_CONTINUE,
+  CLEAR_FINISH,
   MENUS,
   MENU_SOUND,
   PAUSE_QUIT,
@@ -56,6 +58,7 @@ export type SegState =
 // ── アナウンス表示データ ──
 export interface AnnounceInfo {
   kind: 'start' | 'clear';
+  title: string;
   stage: number;
   cycles: number;
   mod: ModDef | null;
@@ -287,12 +290,13 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const callbacksRef = useRef<PhaseCallbacks>({
     endGame: () => {},
     showPerks: () => {},
+    showClear: () => {},
     announce: () => {},
   });
 
   // ── フェーズフック ──
   const { endGame, goTitle } = useResultPhase(ctx, store, audio);
-  const { showPerks, selectPerk } = usePerkPhase(ctx, store, audio, callbacksRef);
+  const { showClear, showPerks, selectPerk } = usePerkPhase(ctx, store, audio, callbacksRef);
   const { startGame, movePlayer, announce } = useRunningPhase(
     ctx, store, audio, callbacksRef, ghostPlayerRef,
   );
@@ -301,7 +305,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   );
 
   // フェーズ間コールバックの設定
-  callbacksRef.current = { endGame, showPerks, announce };
+  callbacksRef.current = { endGame, showPerks, showClear, announce };
 
   // ── 中断 ──
   const setPause = useCallback((pause: RenderState['pause']) => {
@@ -377,6 +381,19 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
         return;
       }
 
+      // 全クリア後、EXTRA へ続けるかの選択
+      if (screen === 'G' && g?.phase === 'cleared') {
+        if (action === 'act') {
+          audio.sel();
+          if (r.perkIndex === CLEAR_CONTINUE) showPerks();
+          else endGame(true);
+        } else {
+          patch({ perkIndex: action === 'up' || action === 'left' ? CLEAR_CONTINUE : CLEAR_FINISH });
+          audio.mv();
+        }
+        return;
+      }
+
       // ゲーム中の左右移動
       if (screen === 'G' && (action === 'left' || action === 'right')) {
         movePlayer(action === 'left' ? -1 : 1);
@@ -408,7 +425,15 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
       if (r.pauseIndex === PAUSE_SOUND) store.cycleVolume();
       audio.sel();
       if (r.pauseIndex === PAUSE_RESUME) resume();
-      else if (r.pauseIndex === PAUSE_QUIT) goTitle();
+      else if (r.pauseIndex === PAUSE_QUIT) {
+        // クリア後は、ここまでの記録を残して終える
+        if (gRef.current?.cleared) {
+          setPause(null);
+          endGame(true);
+        } else {
+          goTitle();
+        }
+      }
     } else {
       const step = action === 'up' || action === 'left' ? -1 : 1;
       patch({ pauseIndex: Math.min(Math.max(r.pauseIndex + step, 0), PAUSE_QUIT) });
@@ -567,7 +592,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
     let key: 'menuIndex' | 'listIndex' | 'perkIndex' | 'pauseIndex';
     if (r.pause) {
       key = 'pauseIndex';
-    } else if (r.screen === 'G' && g?.phase === 'perks') {
+    } else if (r.screen === 'G' && (g?.phase === 'perks' || g?.phase === 'cleared')) {
       key = 'perkIndex';
     } else if (r.screen === 'T') {
       key = 'menuIndex';

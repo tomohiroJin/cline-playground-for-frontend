@@ -99,7 +99,7 @@ export function renderHitEffect(params: HitEffectParams): void {
   syncGame();
   addTimer(() => {
     patch({ flash: false });
-    endGame(false);
+    endGame(g.cleared);
   }, DEATH_EFFECT_MS);
 }
 

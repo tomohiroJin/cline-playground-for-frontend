@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { computeRank } from '../../../domain/scoring';
+import { loadoutKey } from '../../../domain/save-data/style-ops';
 import { getDailyId } from '../../../domain/seeded-random';
 import { GhostRecorder } from '../../../infrastructure/ghost';
 import type { useStore } from '../use-store';
@@ -42,6 +43,7 @@ export function useResultPhase(
 
       // デイリーモード: デイリー報酬を計算
       if (g.dailyMode) {
+        const best = store.getDailyData()?.bestScore ?? 0;
         const dailyReward = store.recordDailyPlay(g.score, g.dailyId ?? getDailyId(new Date()), ghostData);
         let ep = Math.floor(g.score * 0.1);
         if (!cleared && g.st.db > 0) ep = Math.floor(ep * (1 + g.st.db));
@@ -49,13 +51,14 @@ export function useResultPhase(
         if (store.hasUnlock('gold')) ep *= 2;
         // デイリー報酬を加算（recordDailyPlay で既にPT加算済み）
         store.addPts(ep);
-        store.updateBest(g.score, g.stage + 1);
+        store.updateBest(g.score, Math.min(g.stage, g.maxStg) + 1);
         const rk = computeRank(g.score, cleared, g.stage);
         Object.assign(g, {
           _cleared: cleared,
           _rank: rk,
           _earnedPt: ep + dailyReward,
           _dailyReward: dailyReward,
+          _bestBefore: best,
           _ghostData: ghostData,
         });
         syncGame();
@@ -69,11 +72,14 @@ export function useResultPhase(
       ep = Math.max(ep, 1);
       if (store.hasUnlock('gold')) ep *= 2;
 
+      const best = store.data.best;
+      const styleBest = store.data.styleBest?.[loadoutKey(g.loadout)] ?? 0;
       store.addPts(ep);
-      store.updateBest(g.score, g.stage + 1);
+      store.updateStyleBest(g.loadout, g.score);
+      store.updateBest(g.score, Math.min(g.stage, g.maxStg) + 1);
       const rk = computeRank(g.score, cleared, g.stage);
 
-      Object.assign(g, { _cleared: cleared, _rank: rk, _earnedPt: ep, _ghostData: ghostData });
+      Object.assign(g, { _cleared: cleared, _rank: rk, _earnedPt: ep, _ghostData: ghostData, _bestBefore: best, _styleBestBefore: styleBest });
       syncGame();
       addTimer(() => patch({ screen: 'R' }), 350);
     },

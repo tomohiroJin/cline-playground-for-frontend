@@ -4,7 +4,7 @@ import type { RngApi } from './rng';
 export type ScreenId = 'T' | 'D' | 'P' | 'TU' | 'Y' | 'G' | 'H' | 'HP' | 'R';
 
 // パーク画面内の仮想画面
-export type GamePhase = 'idle' | 'announce' | 'warn' | 'judge' | 'perks' | 'done';
+export type GamePhase = 'idle' | 'announce' | 'warn' | 'judge' | 'perks' | 'cleared' | 'done';
 
 // レーンインデックス（0=L, 1=C, 2=R）
 export type LaneIndex = 0 | 1 | 2;
@@ -146,6 +146,8 @@ export interface SaveData {
   tutorialDone?: boolean;
   /** 音量の段階（0=消音。無ければ最大） */
   volume?: number;
+  /** スタイルの組み合わせごとのベスト（通常モード。キーは loadoutKey） */
+  styleBest?: Record<string, number>;
 }
 
 // ゲーム状態
@@ -158,6 +160,8 @@ export interface GameState {
   cycle: number;
   lane: LaneIndex;
   alive: boolean;
+  /** 最後のステージまでクリアしたか（EXTRA で倒れても true のまま） */
+  cleared: boolean;
   phase: GamePhase;
   shields: number;
   /** スタイルが「各ST1回」で与えるシールドの枚数 */
@@ -168,10 +172,16 @@ export interface GameState {
   moveOk: boolean;
   moveCd: number;
   comboCount: number;
+  /** このステージでの最大コンボ（ステージのボーナスに使う） */
   maxCombo: number;
+  /** ラン全体での最大コンボ */
+  runMaxCombo: number;
   riskScore: number;
   total: number;
+  /** このステージでのニアミス（ステージのボーナスに使う） */
   nearMiss: number;
+  /** ラン全体でのニアミス */
+  runNearMiss: number;
   scoreMult: number;
   comboBonus: number;
   slowMod: number;
