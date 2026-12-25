@@ -41,7 +41,7 @@ export const collectPlayerInputs = (
     let rot = 0;
     let handbrake = false;
     if (demo || p.isCpu) {
-      const strategy = createCpuStrategy(toDifficulty(demo ? DEMO_CPU_SKILL : cpuSkill));
+      const strategy = createCpuStrategy(Math.random, toDifficulty(demo ? DEMO_CPU_SKILL : cpuSkill));
       rot = strategy.calculateTurn(p, pts, GAME.TRACK_WIDTH);
       if (!demo && strategy.shouldDrift(p, pts, GAME.TRACK_WIDTH)) {
         handbrake = true;

@@ -55,7 +55,7 @@ export function useBattle(
         clearTimer();
         return;
       }
-      const { nextRun, events } = tick(s.run, s.finalMode);
+      const { nextRun, events } = tick(s.run, s.finalMode, Math.random);
 
       // イベント処理 — 単一パス、SFX 重複なし
       let dead = false;

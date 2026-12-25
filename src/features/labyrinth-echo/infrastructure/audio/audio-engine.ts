@@ -3,8 +3,13 @@
  *
  * Web Audio API による効果音の生成・再生を担当。
  */
-import { safeSync } from '../../domain/contracts/invariants';
 import { AUDIO_SETTINGS_KEY } from '../storage/local-storage-adapter';
+
+/** 音の処理で例外が出ても、遊びを止めずに null を返す */
+const safeSync = <T,>(fn: () => T, ctx: string): T | null => {
+  try { return fn(); }
+  catch (e) { console.error(`[${ctx}]`, (e as Error).message); return null; }
+};
 
 /** 音声設定の型 */
 export interface AudioSettings {

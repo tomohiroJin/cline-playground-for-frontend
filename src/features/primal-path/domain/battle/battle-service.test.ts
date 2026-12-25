@@ -253,7 +253,7 @@ describe('血の契約: applyEvo → startBattle 結合テスト', () => {
     const run = makeRun({ hp: 80, mhp: 80, atk: 10, aM: 1 });
 
     // Act: 進化適用 → 戦闘開始
-    const { nextRun } = applyEvo(run, bloodPact);
+    const { nextRun } = applyEvo(run, bloodPact, Math.random);
     const battleRun = startBattle(nextRun, false);
 
     // Assert: startBattle 後もHP半減が維持される
@@ -269,7 +269,7 @@ describe('血の契約: applyEvo → startBattle 結合テスト', () => {
     const run = makeRun({ hp: 30, mhp: 80, atk: 10, aM: 1 });
 
     // Act
-    const { nextRun } = applyEvo(run, bloodPact);
+    const { nextRun } = applyEvo(run, bloodPact, Math.random);
     const battleRun = startBattle(nextRun, false);
 
     // Assert: mhp=40, hp=min(30,40)=30
@@ -283,8 +283,8 @@ describe('血の契約: applyEvo → startBattle 結合テスト', () => {
     const run = makeRun({ hp: 80, mhp: 80, atk: 8, aM: 1 });
 
     // Act: 通常進化 → 血の契約 → 戦闘開始
-    const { nextRun: r1 } = applyEvo(run, normalEvo);
-    const { nextRun: r2 } = applyEvo(r1, bloodPact);
+    const { nextRun: r1 } = applyEvo(run, normalEvo, Math.random);
+    const { nextRun: r2 } = applyEvo(r1, bloodPact, Math.random);
     const battleRun = startBattle(r2, false);
 
     // Assert
@@ -303,7 +303,7 @@ describe('血の契約: applyEvo → startBattle 結合テスト', () => {
 
     // Act: 戦闘終了 → 血の契約選択 → 次の戦闘開始
     const { nextRun: afterRun } = afterBattle(run);
-    const { nextRun: evoRun } = applyEvo(afterRun, bloodPact);
+    const { nextRun: evoRun } = applyEvo(afterRun, bloodPact, Math.random);
     const battleRun = startBattle(evoRun, false);
 
     // Assert

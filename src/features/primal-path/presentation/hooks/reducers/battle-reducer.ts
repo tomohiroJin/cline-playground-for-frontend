@@ -27,7 +27,7 @@ export function battleReducer(state: GameState, action: BattleAction): GameState
         return transitionAfterBiome(state, nextRun);
       }
       // ランダムイベント発生判定（非ボス戦後のみ）
-      const evt = rollEvent(nextRun);
+      const evt = rollEvent(nextRun, Math.random);
       if (evt) {
         return { ...state, run: nextRun, phase: 'event', currentEvent: evt };
       }

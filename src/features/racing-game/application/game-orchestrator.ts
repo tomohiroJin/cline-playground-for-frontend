@@ -39,7 +39,7 @@ export const createOrchestrator = (config: GameOrchestratorConfig): GameOrchestr
   const sl: StartLine = calculateStartLine(pts, GAME.TRACK_WIDTH);
   const courseEffect: CourseEffect = getCourseEffect(course.deco);
   const cpuStrategy: CpuStrategy | null = raceConfig.mode === 'cpu'
-    ? createCpuStrategy(raceConfig.cpuDifficulty)
+    ? createCpuStrategy(Math.random, raceConfig.cpuDifficulty)
     : null;
 
   return {

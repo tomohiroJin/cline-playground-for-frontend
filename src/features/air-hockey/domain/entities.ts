@@ -1,8 +1,7 @@
 import { CONSTANTS, GameConstants } from './constants';
-import { GameState, Mallet, Puck, Item, ItemType, FieldConfig, ObstacleState, MatchStats, EffectState } from './types';
+import { GameState, Mallet, Puck, Item, ItemType, FieldConfig, ObstacleState, MatchStats, EffectState, RandomFn } from './types';
 import { applyDeflectionBias } from './physics';
-
-const randomRange = (min: number, max: number) => Math.random() * (max - min) + min;
+import { randomBetween } from './random';
 
 /** マレットを目標位置に移動し速度を設定する */
 export function moveMalletTo(mallet: Mallet, targetX: number, targetY: number): void {
@@ -135,6 +134,7 @@ export const entityFactory = {
     invisibleCount: 0,
   }),
   createItem: (
+    random: RandomFn,
     template: { id: string; name: string; color: string; icon: string },
     fromTop: boolean,
     consts: GameConstants = CONSTANTS
@@ -144,9 +144,9 @@ export const entityFactory = {
     return {
       ...template,
       id: template.id as ItemType,
-      x: randomRange(50, W - 50),
+      x: randomBetween(random, 50, W - 50),
       y: fromTop ? 80 : H - 80,
-      vx: randomRange(-1, 1),
+      vx: randomBetween(random, -1, 1),
       vy: fromTop ? 2 : -2,
       r: IR,
     };
@@ -162,7 +162,13 @@ export const entityFactory = {
       destroyedAt: 0,
     }));
   },
-  createGameState: (consts: GameConstants = CONSTANTS, field?: FieldConfig, is2v2 = false): GameState => {
+  createGameState: (
+    random: RandomFn,
+    now: number,
+    consts: GameConstants = CONSTANTS,
+    field?: FieldConfig,
+    is2v2 = false
+  ): GameState => {
     const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
     const defaultEffect = (): EffectState => ({ speed: null, invisible: 0, shield: false, magnet: null, big: null });
 
@@ -177,20 +183,20 @@ export const entityFactory = {
       cpu: entityFactory.createMallet(cpuX, cpuY),
       ally: is2v2 ? entityFactory.createMallet(W * 3 / 4, H - 120) : undefined,
       enemy: is2v2 ? entityFactory.createMallet(W * 3 / 4, 120) : undefined,
-      pucks: [entityFactory.createPuck(W / 2, H / 2, randomRange(-0.5, 0.5), Math.random() > 0.5 ? 1.5 : -1.5)],
+      pucks: [entityFactory.createPuck(W / 2, H / 2, randomBetween(random, -0.5, 0.5), random() > 0.5 ? 1.5 : -1.5)],
       items: [],
       effects: {
         player: defaultEffect(),
         cpu: defaultEffect(),
         ...(is2v2 ? { ally: defaultEffect(), enemy: defaultEffect() } : {}),
       },
-      lastItemSpawn: Date.now(),
+      lastItemSpawn: now,
       flash: null,
       goalEffect: null,
       cpuTarget: null,
       cpuTargetTime: 0,
       cpuStuckTimer: 0,
-      fever: { active: false, lastGoalTime: Date.now(), extraPucks: 0 },
+      fever: { active: false, lastGoalTime: now, extraPucks: 0 },
       particles: [],
       obstacleStates: entityFactory.createObstacleStates(field),
       combo: { count: 0, lastScorer: undefined },

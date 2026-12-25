@@ -206,7 +206,7 @@ function GameInner() {
             onChoose={async (choice) => {
               playSfx('event');
               // 事前計算で結果を確定し、正確なフィードバックを表示
-              const { nextRun, evoName } = computeEventResult(run, choice);
+              const { nextRun, evoName } = computeEventResult(run, choice, Math.random);
               const { icon, text } = formatEventResult(choice.effect, choice.cost, evoName);
               await showOverlay(icon, text, 1200);
               dispatch({ type: 'APPLY_EVENT_RESULT', nextRun });

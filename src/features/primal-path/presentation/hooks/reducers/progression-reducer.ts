@@ -20,7 +20,7 @@ export function progressionReducer(state: GameState, action: ProgressionAction):
   switch (action.type) {
     case 'START_RUN': {
       const save = { ...state.save, runs: state.save.runs + 1, loopCount: action.loopOverride };
-      const run = { ...startRunState(action.di, save, action.totemId), startedAt: Date.now() };
+      const run = { ...startRunState(action.di, save, Math.random, action.totemId), startedAt: Date.now() };
       return { ...setupInitialRun(state, run, save), pendingStart: null };
     }
 
@@ -76,7 +76,7 @@ export function progressionReducer(state: GameState, action: ProgressionAction):
       const ch = CHALLENGES.find(c => c.id === action.challengeId);
       if (!ch) return state;
       const save = { ...state.save, runs: state.save.runs + 1 };
-      let run = startRunState(action.di, save, action.totemId);
+      let run = startRunState(action.di, save, Math.random, action.totemId);
       run = applyChallenge(run, ch);
       const startedAt = Date.now();
       run = { ...run, challengeId: ch.id, startedAt };

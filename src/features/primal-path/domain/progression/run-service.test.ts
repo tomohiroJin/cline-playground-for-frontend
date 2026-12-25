@@ -11,7 +11,7 @@ describe('domain/progression/run-service', () => {
   describe('startRunState', () => {
     it('初期ランステートを生成する', () => {
       const save = makeSave();
-      const run = startRunState(0, save);
+      const run = startRunState(0, save, Math.random);
       expect(run.hp).toBeGreaterThan(0);
       expect(run.mhp).toBeGreaterThan(0);
       expect(run.atk).toBeGreaterThan(0);
@@ -23,8 +23,8 @@ describe('domain/progression/run-service', () => {
     it('周回倍率が適用される', () => {
       const save1 = makeSave({ loopCount: 0 });
       const save2 = makeSave({ loopCount: 2 });
-      const run1 = startRunState(0, save1);
-      const run2 = startRunState(0, save2);
+      const run1 = startRunState(0, save1, Math.random);
+      const run2 = startRunState(0, save2, Math.random);
       expect(run2.dd.hm).toBeGreaterThan(run1.dd.hm);
     });
   });
@@ -76,7 +76,7 @@ describe('domain/progression/run-service', () => {
       const run = makeRun({ kills: 10, dmgDealt: 500, maxHit: 50, bc: 3 });
 
       // Act
-      const stats = calcRunStats(run, 'victory', 100);
+      const stats = calcRunStats(run, 'victory', 100, Date.now(), Math.random);
 
       // Assert
       expect(stats.result).toBe('victory');
@@ -95,7 +95,7 @@ describe('domain/progression/run-service', () => {
       });
 
       // Act
-      const stats = calcRunStats(run, 'defeat', 50);
+      const stats = calcRunStats(run, 'defeat', 50, Date.now(), Math.random);
 
       // Assert: 最後の覚醒名が返る
       expect(stats.awakening).toBe('テク・大');
@@ -106,7 +106,7 @@ describe('domain/progression/run-service', () => {
       const run = makeRun({ awoken: [] });
 
       // Act
-      const stats = calcRunStats(run, 'defeat', 0);
+      const stats = calcRunStats(run, 'defeat', 0, Date.now(), Math.random);
 
       // Assert
       expect(stats.awakening).toBeUndefined();
@@ -117,7 +117,7 @@ describe('domain/progression/run-service', () => {
       const run = makeRun({ isEndless: true, endlessWave: 5 });
 
       // Act
-      const stats = calcRunStats(run, 'defeat', 200);
+      const stats = calcRunStats(run, 'defeat', 200, Date.now(), Math.random);
 
       // Assert
       expect(stats.endlessWave).toBe(5);
@@ -128,7 +128,7 @@ describe('domain/progression/run-service', () => {
       const run = makeRun({ isEndless: false, endlessWave: 0 });
 
       // Act
-      const stats = calcRunStats(run, 'victory', 100);
+      const stats = calcRunStats(run, 'victory', 100, Date.now(), Math.random);
 
       // Assert
       expect(stats.endlessWave).toBeUndefined();
@@ -139,7 +139,7 @@ describe('domain/progression/run-service', () => {
       const run = makeRun({ challengeId: 'ch_speed' });
 
       // Act
-      const stats = calcRunStats(run, 'victory', 100);
+      const stats = calcRunStats(run, 'victory', 100, Date.now(), Math.random);
 
       // Assert
       expect(stats.challengeId).toBe('ch_speed');
@@ -155,7 +155,7 @@ describe('domain/progression/run-service', () => {
       });
 
       // Act
-      const stats = calcRunStats(run, 'victory', 100);
+      const stats = calcRunStats(run, 'victory', 100, Date.now(), Math.random);
 
       // Assert: fireタグ2つでシナジー発動
       expect(stats.synergyCount).toBeGreaterThanOrEqual(0);
@@ -166,7 +166,7 @@ describe('domain/progression/run-service', () => {
       const run = makeRun({ eventCount: 3, skillUseCount: 7 });
 
       // Act
-      const stats = calcRunStats(run, 'victory', 100);
+      const stats = calcRunStats(run, 'victory', 100, Date.now(), Math.random);
 
       // Assert
       expect(stats.eventCount).toBe(3);
@@ -178,7 +178,7 @@ describe('domain/progression/run-service', () => {
       const run = makeRun({ keystones: ['madblood', 'thorn_guard'] });
 
       // Act
-      const stats = calcRunStats(run, 'victory', 10);
+      const stats = calcRunStats(run, 'victory', 10, Date.now(), Math.random);
 
       // Assert
       expect(stats.keystoneCount).toBe(2);
@@ -189,7 +189,7 @@ describe('domain/progression/run-service', () => {
       const run = makeRun({ keystones: [] });
 
       // Act
-      const stats = calcRunStats(run, 'defeat', 1);
+      const stats = calcRunStats(run, 'defeat', 1, Date.now(), Math.random);
 
       // Assert
       expect(stats.keystoneCount).toBe(0);
@@ -199,14 +199,14 @@ describe('domain/progression/run-service', () => {
   describe('calcRunStats — totemId 記録', () => {
     it('選択トーテムIDを RunStats に記録する', () => {
       const run = makeRun({ totemId: 'ember', keystones: ['hunter_stack'] });
-      const stats = calcRunStats(run, 'victory', 10);
+      const stats = calcRunStats(run, 'victory', 10, Date.now(), Math.random);
       expect(stats.totemId).toBe('ember');
       expect(stats.keystoneCount).toBe(1);
     });
 
     it('トーテム未選択なら totemId は undefined', () => {
       const run = makeRun({});
-      const stats = calcRunStats(run, 'defeat', 0);
+      const stats = calcRunStats(run, 'defeat', 0, Date.now(), Math.random);
       expect(stats.totemId).toBeUndefined();
     });
   });
@@ -220,7 +220,7 @@ describe('calcRunStats', () => {
       eventCount: 2, bE: 100, bb: 20,
       awoken: [{ id: 'sa_tech', nm: '技術覚醒', cl: '#f00' }],
     });
-    const stats = calcRunStats(run, 'victory', 120);
+    const stats = calcRunStats(run, 'victory', 120, Date.now(), Math.random);
     expect(stats.result).toBe('victory');
     expect(stats.totalKills).toBe(15);
     expect(stats.totalDamageDealt).toBe(500);
@@ -236,7 +236,7 @@ describe('calcRunStats', () => {
 
   it('敗北ランの統計を正しく集計する', () => {
     const run = makeRun({ kills: 3, bc: 1 });
-    const stats = calcRunStats(run, 'defeat', 60);
+    const stats = calcRunStats(run, 'defeat', 60, Date.now(), Math.random);
     expect(stats.result).toBe('defeat');
     expect(stats.totalKills).toBe(3);
     expect(stats.biomeCount).toBe(1);
@@ -245,27 +245,27 @@ describe('calcRunStats', () => {
 
   it('難易度が統計に正しく記録される', () => {
     const run = makeRun({ di: 2 });
-    const stats = calcRunStats(run, 'defeat', 30);
+    const stats = calcRunStats(run, 'defeat', 30, Date.now(), Math.random);
     expect(stats.difficulty).toBe(2);
   });
 
   it('IDはユニークな文字列である', () => {
     const run = makeRun();
-    const s1 = calcRunStats(run, 'defeat', 10);
-    calcRunStats(run, 'defeat', 10);
+    const s1 = calcRunStats(run, 'defeat', 10, Date.now(), Math.random);
+    calcRunStats(run, 'defeat', 10, Date.now(), Math.random);
     expect(typeof s1.id).toBe('string');
     expect(s1.id.length).toBeGreaterThan(0);
   });
 
   it('日付がISO形式で記録される', () => {
     const run = makeRun();
-    const stats = calcRunStats(run, 'victory', 0);
+    const stats = calcRunStats(run, 'victory', 0, Date.now(), Math.random);
     expect(stats.date).toMatch(/^\d{4}-\d{2}-\d{2}/);
   });
 
   it('スキル使用回数が0で初期化される', () => {
     const run = makeRun();
-    const stats = calcRunStats(run, 'victory', 0);
+    const stats = calcRunStats(run, 'victory', 0, Date.now(), Math.random);
     expect(stats.skillUsageCount).toBe(0);
   });
 
@@ -276,20 +276,20 @@ describe('calcRunStats', () => {
         { n: 'b', d: '', t: 'tech', r: 0, e: {}, tags: ['fire'] },
       ],
     });
-    const stats = calcRunStats(run, 'victory', 0);
+    const stats = calcRunStats(run, 'victory', 0, Date.now(), Math.random);
     expect(stats.synergyCount).toBe(1); // 1つのシナジー発動
   });
 
   it('チャレンジIDがundefinedとなる（通常ラン）', () => {
     const run = makeRun();
-    const stats = calcRunStats(run, 'victory', 0);
+    const stats = calcRunStats(run, 'victory', 0, Date.now(), Math.random);
     expect(stats.challengeId).toBeUndefined();
   });
 });
 
 describe('startRunState', () => {
   it('正しい初期ステートを生成する', () => {
-    const run = startRunState(0, makeSave());
+    const run = startRunState(0, makeSave(), Math.random);
     expect(run.hp).toBe(100);
     expect(run.mhp).toBe(100);
     expect(run.atk).toBe(12);
@@ -300,7 +300,7 @@ describe('startRunState', () => {
 
   it('ツリーボーナスを反映する', () => {
     const save = makeSave({ tree: { atk1: 1, hp1: 1 } });
-    const run = startRunState(0, save);
+    const run = startRunState(0, save, Math.random);
     expect(run.hp).toBe(110); // 100 + 10
     expect(run.atk).toBe(13); // 12 + 1
   });
@@ -326,7 +326,7 @@ describe('FB#11: 周回システム', () => {
   describe('startRunState の周回倍率', () => {
     it('1周目（loopCount=0）は倍率なし', () => {
       const save = makeSave({ loopCount: 0 });
-      const run = startRunState(0, save);
+      const run = startRunState(0, save, Math.random);
       // loopScale = 1 + 0 * 0.5 = 1.0 → dd.hm * 1.0 = 1.0
       expect(run.loopCount).toBe(0);
       // DIFFS[0].hm = 1, am = 1 → スケーリング無し
@@ -334,7 +334,7 @@ describe('FB#11: 周回システム', () => {
 
     it('2周目（loopCount=1）は敵HP/ATK倍率×1.5', () => {
       const save = makeSave({ loopCount: 1 });
-      const run = startRunState(0, save);
+      const run = startRunState(0, save, Math.random);
       expect(run.loopCount).toBe(1);
       // dd.hm, dd.am に loopScale=1.5 が乗算されている
       const expectedHm = DIFFS[0].hm * (1 + 1 * LOOP_SCALE_FACTOR);
@@ -345,7 +345,7 @@ describe('FB#11: 周回システム', () => {
 
     it('3周目（loopCount=2）は敵HP/ATK倍率×2.0', () => {
       const save = makeSave({ loopCount: 2 });
-      const run = startRunState(0, save);
+      const run = startRunState(0, save, Math.random);
       expect(run.loopCount).toBe(2);
       const expectedHm = DIFFS[0].hm * (1 + 2 * LOOP_SCALE_FACTOR);
       expect(run.dd.hm).toBeCloseTo(expectedHm);
@@ -353,7 +353,7 @@ describe('FB#11: 周回システム', () => {
 
     it('高難易度でも周回倍率が適用される', () => {
       const save = makeSave({ loopCount: 1 });
-      const run = startRunState(3, save);
+      const run = startRunState(3, save, Math.random);
       const loopScale = 1 + 1 * LOOP_SCALE_FACTOR;
       expect(run.dd.hm).toBeCloseTo(DIFFS[3].hm * loopScale);
       expect(run.dd.am).toBeCloseTo(DIFFS[3].am * loopScale);
@@ -367,7 +367,7 @@ describe('#8: endlessWave がランごとにリセットされる', () => {
       bones: 100, tree: {}, clears: 5, runs: 10,
       best: {}, loopCount: 0,
     };
-    const run = startRunState(0, save);
+    const run = startRunState(0, save, Math.random);
     expect(run.endlessWave).toBe(0);
     expect(run.isEndless).toBe(false);
   });

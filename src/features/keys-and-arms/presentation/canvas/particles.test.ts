@@ -2,6 +2,7 @@
  * KEYS & ARMS — パーティクル・ポップアップテスト
  */
 import { createParticles } from './particles';
+import { createRng } from '../../domain/math';
 import type { ParticlesModule } from '../../application/ports/particles';
 import type { ParticlePool } from '../../domain/types/particles';
 import { createMockDrawingAPI } from '../../__tests__/helpers/mock-factories';
@@ -11,7 +12,7 @@ describe('particleSystem', () => {
 
   beforeEach(() => {
     const draw = createMockDrawingAPI();
-    particles = createParticles(draw);
+    particles = createParticles(draw, createRng(Math.random));
   });
 
   describe('spawn', () => {
@@ -98,7 +99,7 @@ describe('popups', () => {
 
   beforeEach(() => {
     const draw = createMockDrawingAPI();
-    particles = createParticles(draw);
+    particles = createParticles(draw, createRng(Math.random));
   });
 
   describe('add', () => {

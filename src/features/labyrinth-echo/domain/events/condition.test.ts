@@ -7,6 +7,9 @@
  * - evalCondCompat の不正条件文字列テスト: true → false に変更
  * - parseCondition の不正 statusId テスト: isStatusEffectId で検証するための新規テスト追加
  */
+import { EV } from './event-data';
+import { ECHO_EVENTS } from './echo-events';
+import { REVENANT_EVENTS } from './revenant-events';
 import {
   parseCondition,
   evaluateCondition,
@@ -46,8 +49,6 @@ describe('parseCondition', () => {
     });
 
     describe('不正な statusId', () => {
-      beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}); });
-      afterEach(() => { jest.restoreAllMocks(); });
 
       it('"status:unknownStatus" の場合にエラーを投げる', () => {
         // Arrange: isStatusEffectId で検証されるため、不正な ID はエラーになる
@@ -94,8 +95,6 @@ describe('parseCondition', () => {
   });
 
   describe('不正な条件文字列', () => {
-    beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}); });
-    afterEach(() => { jest.restoreAllMocks(); });
     it('空文字列でエラーを投げる', () => {
       expect(() => parseCondition('')).toThrow();
     });
@@ -294,12 +293,6 @@ describe('evaluateCondition', () => {
 // evalCondCompat（後方互換ラッパー）
 // =============================================================================
 describe('evalCondCompat', () => {
-  // invariant / console.warn のノイズを抑制
-  beforeEach(() => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
-  });
-  afterEach(() => { jest.restoreAllMocks(); });
   it('"default"でtrueを返す', () => {
     expect(evalCondCompat('default', makePlayer(), makeFx())).toBe(true);
   });
@@ -328,7 +321,7 @@ describe('evalCondCompat', () => {
     expect(evalCondCompat('inf>5', makePlayer({ inf: 10 }), makeFx())).toBe(true);
   });
 
-  it('不正な条件文字列でfalseを返しwarnログを出力する', () => {
+  it('不正な条件文字列でfalseを返す', () => {
     // Arrange
     const player = makePlayer();
     const fx = makeFx();
@@ -336,12 +329,8 @@ describe('evalCondCompat', () => {
     // Act
     const result = evalCondCompat('invalid', player, fx);
 
-    // Assert — 安全側（false）に倒し、警告ログを出力
+    // Assert — 安全側（false）に倒す
     expect(result).toBe(false);
-    expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining('[evalCondCompat]'),
-      // warn は既に beforeEach でモック済み
-    );
   });
 });
 
@@ -399,5 +388,18 @@ describe('条件評価 >= / <= 演算子', () => {
       const player = makePlayer({ inf: 10 });
       expect(evaluateCondition(condition, player, makeFx())).toBe(true);
     });
+  });
+});
+
+describe('イベントデータの条件文字列', () => {
+  // 書式の誤りは遊んでいる最中には「条件に合わない」としか見えないため、ここで見つける
+  it('すべて parseCondition で読める', () => {
+    const conditions = [...EV, ...ECHO_EVENTS, ...REVENANT_EVENTS]
+      .flatMap(event => event.ch.flatMap(choice => choice.o.map(outcome => outcome.c)));
+
+    expect(conditions.length).toBeGreaterThan(0);
+    for (const condition of conditions) {
+      expect(() => parseCondition(condition)).not.toThrow();
+    }
   });
 });

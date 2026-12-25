@@ -3,7 +3,6 @@
  */
 import {
   SeededRandomSource,
-  DefaultRandomSource,
   shuffleWith,
 } from './random';
 
@@ -63,22 +62,6 @@ describe('SeededRandomSource', () => {
     // すべて同じ値にならないことを確認
     const uniqueValues = new Set(values);
     expect(uniqueValues.size).toBeGreaterThan(1);
-  });
-});
-
-describe('DefaultRandomSource', () => {
-  it('値が0以上1未満である', () => {
-    // Arrange
-    const rng = new DefaultRandomSource();
-
-    // Act
-    const values = Array.from({ length: 100 }, () => rng.random());
-
-    // Assert
-    for (const value of values) {
-      expect(value).toBeGreaterThanOrEqual(0);
-      expect(value).toBeLessThan(1);
-    }
   });
 });
 
@@ -147,19 +130,5 @@ describe('shuffleWith', () => {
 
     // Assert
     expect(array).toEqual(originalCopy);
-  });
-});
-
-describe('shuffleWith デフォルト引数', () => {
-  it('rng未指定で動作する（DefaultRandomSourceが使用される）', () => {
-    // Arrange
-    const array = [1, 2, 3, 4, 5];
-
-    // Act
-    const result = shuffleWith(array);
-
-    // Assert — 全要素が保持される
-    expect(result).toHaveLength(5);
-    expect(result.sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
   });
 });

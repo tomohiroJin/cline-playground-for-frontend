@@ -1,0 +1,14 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`乱数の順番と回数 ゲームと同じ乱数でイベントを選ぶ 1`] = `
+{
+  "next": 0.7582112280651927,
+  "picked": [
+    "e110 e041 e008 e177 e052 e072",
+    "e120 e140 e053 e033 e169 e013",
+    "e058 e172 e015 e122 e011 e178",
+    "e175 e102 e034 e143 e023 e047",
+    "e127 e022 e146 e106 e109 e018",
+  ],
+}
+`;

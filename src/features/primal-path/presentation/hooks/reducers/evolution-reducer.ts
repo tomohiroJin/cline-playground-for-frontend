@@ -21,7 +21,7 @@ export function evolutionReducer(state: GameState, action: EvolutionAction): Gam
         return { ...state, run: battleRun, phase: 'battle' };
       }
       const prevMhp = state.run.mhp;
-      const { nextRun } = applyEvo(state.run, action.evo);
+      const { nextRun } = applyEvo(state.run, action.evo, Math.random);
       // 覚醒チェック
       const awkRule = checkAwakeningRules(nextRun);
       if (awkRule) {
@@ -60,8 +60,8 @@ export function evolutionReducer(state: GameState, action: EvolutionAction): Gam
 
     case 'SHOW_EVO': {
       if (!state.run) return state;
-      const evoPicks = rollE(state.run);
-      return { ...state, phase: 'evo', evoPicks, evoKeystone: rollDraftKeystone(state.run) };
+      const evoPicks = rollE(state.run, Math.random);
+      return { ...state, phase: 'evo', evoPicks, evoKeystone: rollDraftKeystone(state.run, Math.random) };
     }
 
     case 'PROCEED_AFTER_AWK': {

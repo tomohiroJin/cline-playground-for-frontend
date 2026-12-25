@@ -381,7 +381,7 @@ describe('tick() シナジー統合', () => {
   it('applyEvo で進化が evs に記録される', () => {
     const run = makeRun();
     const evo = EVOS[0];
-    const { nextRun } = applyEvo(run, evo);
+    const { nextRun } = applyEvo(run, evo, Math.random);
     expect(nextRun.evs).toHaveLength(1);
     expect(nextRun.evs[0]).toBe(evo);
     // 元のステートは不変

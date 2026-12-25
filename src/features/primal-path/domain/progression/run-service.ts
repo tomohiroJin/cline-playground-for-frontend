@@ -25,13 +25,13 @@ const RIT_BONE_MULTIPLIER = 1.5;
 /* ===== ラン初期化 ===== */
 
 /** ランの初期ステートを生成する */
-export function startRunState(di: number, save: SaveData, totemId?: TotemId): RunState {
+export function startRunState(di: number, save: SaveData, rng: () => number, totemId?: TotemId): RunState {
   const d = DIFFS[di];
   const tb = getTB(save.tree);
   /* Fisher-Yates シャッフル */
   const bms: BiomeId[] = ['grassland', 'glacier', 'volcano'];
   for (let i = bms.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [bms[i], bms[j]] = [bms[j], bms[i]];
   }
 
@@ -93,12 +93,14 @@ export function calcRunStats(
   run: RunState,
   result: 'victory' | 'defeat',
   boneEarned: number,
+  now: number,
+  rng: () => number,
   playtimeSeconds = 0,
 ): RunStats {
   const synergies = calcSynergies(run.evs);
   return {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    date: new Date().toISOString(),
+    id: now.toString(36) + rng().toString(36).slice(2, 6),
+    date: new Date(now).toISOString(),
     result,
     difficulty: run.di,
     biomeCount: run.bc,

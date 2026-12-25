@@ -5,6 +5,7 @@
  */
 import { Enemy } from '../../types/enemy';
 import { GameMap, Position } from '../../types/world';
+import { RandomProvider } from '../../ports/random-provider';
 import { buildDefaultEnemyAiPolicyRegistry } from './policies';
 import {
   canEnemyAttack,
@@ -30,7 +31,8 @@ export const updateEnemyAI = (
   enemy: Enemy,
   player: Position,
   map: GameMap,
-  currentTime: number
+  currentTime: number,
+  random: RandomProvider
 ): Enemy => {
   const resolved = resolveKnockbackState(enemy, currentTime);
   return enemyAiPolicyRegistry.update({
@@ -38,6 +40,7 @@ export const updateEnemyAI = (
     player,
     map,
     currentTime,
+    random,
   });
 };
 
@@ -55,7 +58,8 @@ export const updateEnemiesWithContact = (
   enemies: Enemy[],
   player: Position,
   map: GameMap,
-  currentTime: number
+  currentTime: number,
+  random: RandomProvider
 ): EnemyUpdateResult => {
   const occupied = new Set<string>();
   occupied.add(toPositionKey(player));
@@ -71,7 +75,7 @@ export const updateEnemiesWithContact = (
 
   for (const enemy of enemies) {
     occupied.delete(toPositionKey(enemy));
-    let candidate = updateEnemyAI(enemy, player, map, currentTime);
+    let candidate = updateEnemyAI(enemy, player, map, currentTime, random);
     const moveInterval = 1000 / Math.max(1, enemy.speed);
     const canStep = currentTime - (enemy.lastMoveAt ?? 0) >= moveInterval;
     if (!canStep) {

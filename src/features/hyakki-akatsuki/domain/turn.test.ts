@@ -1,4 +1,4 @@
-import { createInitialState, resolveTurn } from './turn';
+import { NO_CHARMS, createInitialState, resolveTurn } from './turn';
 import type { GameState, PlayerAction, TurnResult } from './turn';
 import type { HourBoard } from './boar-hour';
 import type { Direction } from './position';
@@ -41,12 +41,15 @@ const unwrap = (result: TurnResult): GameState => {
   return result.value;
 };
 
-const play = (board: HourBoard, actions: ReadonlyArray<PlayerAction>, from = createInitialState(board)): GameState =>
+// 御札のない状態から始める（御札の動きは「御札」の節で確かめる）
+const start = (board: HourBoard): GameState => createInitialState(board, NO_CHARMS);
+
+const play = (board: HourBoard, actions: ReadonlyArray<PlayerAction>, from = start(board)): GameState =>
   actions.reduce((state, action) => unwrap(resolveTurn(board, state, action)), from);
 
 describe('turn（1手の解決）', () => {
   describe('createInitialState', () => {
-    it('開始位置にいて、0手目、0点で、何も見覚えていない', () => {
+    it('開始位置にいて、0手目、0点で、何も見覚えていない。御札は襟の守りが1枚', () => {
       expect(createInitialState(oniBoard)).toEqual({
         player: { x: 3, y: 4 },
         step: 0,
@@ -55,7 +58,13 @@ describe('turn（1手の解決）', () => {
         streak: 0,
         memorized: [],
         alerted: [],
+        charms: { collar: 1, song: 0 },
+        guarded: false,
       });
+    });
+
+    it('御札の枚数を指定して始められる（御札なしの判定に使う）', () => {
+      expect(createInitialState(oniBoard, NO_CHARMS).charms).toEqual({ collar: 0, song: 0 });
     });
   });
 
@@ -69,14 +78,14 @@ describe('turn（1手の解決）', () => {
     });
 
     it('盤面の外へは動けず、手数は進まない', () => {
-      const atEdge: GameState = { ...createInitialState(oniBoard), player: { x: 0, y: 6 } };
+      const atEdge: GameState = { ...start(oniBoard), player: { x: 0, y: 6 } };
 
       expect(resolveTurn(oniBoard, atEdge, move('left'))).toEqual({ ok: false, error: 'blocked' });
       expect(resolveTurn(oniBoard, atEdge, move('down'))).toEqual({ ok: false, error: 'blocked' });
     });
 
     it('塀へは動けない', () => {
-      const belowWall: GameState = { ...createInitialState(oniBoard), player: { x: 0, y: 1 } };
+      const belowWall: GameState = { ...start(oniBoard), player: { x: 0, y: 1 } };
 
       expect(resolveTurn(oniBoard, belowWall, move('up'))).toEqual({ ok: false, error: 'blocked' });
     });
@@ -91,14 +100,14 @@ describe('turn（1手の解決）', () => {
     it('動く前は鬼の隣でも、行列が進んで離れれば見つからない', () => {
       // 鬼は (5,2) から (6,2) へ離れていく。プレイヤーは (4,3) へ入る（動く前の鬼からは斜めの隣）
       const leaving: HourBoard = { ...oniBoard, path: [{ x: 5, y: 2 }, { x: 6, y: 2 }] };
-      const state: GameState = { ...createInitialState(leaving), player: { x: 4, y: 4 } };
+      const state: GameState = { ...start(leaving), player: { x: 4, y: 4 } };
 
       expect(unwrap(resolveTurn(leaving, state, move('up')))).toMatchObject({ player: { x: 4, y: 3 }, status: 'playing' });
     });
 
     it('見つかった手では、見覚えも得点もない', () => {
       // 1手目のあと狐は (5,3)。(4,4) は斜めの隣
-      const state: GameState = { ...createInitialState(foxBoard), player: { x: 4, y: 5 } };
+      const state: GameState = { ...start(foxBoard), player: { x: 4, y: 5 } };
 
       expect(unwrap(resolveTurn(foxBoard, state, move('up')))).toMatchObject({
         status: 'caught',
@@ -140,7 +149,7 @@ describe('turn（1手の解決）', () => {
     });
 
     it('見覚え済みの種にもう一度だと 10 点で、見覚えた一覧は増えない', () => {
-      const known: GameState = { ...createInitialState(foxBoard), player: { x: 5, y: 4 }, memorized: ['kitsune'], score: 100 };
+      const known: GameState = { ...start(foxBoard), player: { x: 5, y: 4 }, memorized: ['kitsune'], score: 100 };
 
       // 1手目のあと狐は (5,3)。(5,4) は真下
       expect(unwrap(resolveTurn(foxBoard, known, WAIT))).toMatchObject({ score: 110, memorized: ['kitsune'] });
@@ -148,15 +157,154 @@ describe('turn（1手の解決）', () => {
 
     it('2手続けて見覚えると、連続の点（10 × 連続回数）が加わる', () => {
       // 前の手でも見覚えていた（連続回数 1）状態から始める
-      const streaking: GameState = { ...createInitialState(foxBoard), player: { x: 5, y: 4 }, streak: 1 };
+      const streaking: GameState = { ...start(foxBoard), player: { x: 5, y: 4 }, streak: 1 };
 
       expect(unwrap(resolveTurn(foxBoard, streaking, WAIT))).toMatchObject({ score: 100 + 20, streak: 2 });
     });
 
     it('見覚えのない手で、連続回数は 0 に戻る', () => {
-      const streaking: GameState = { ...createInitialState(foxBoard), streak: 2 };
+      const streaking: GameState = { ...start(foxBoard), streak: 2 };
 
       expect(unwrap(resolveTurn(foxBoard, streaking, WAIT))).toMatchObject({ streak: 0, alerted: [] });
+    });
+  });
+
+  describe('襟の守り', () => {
+    // 2手目のあと鬼は (4,2)。(3,3) は斜めの隣で危険
+    const intoDanger = (): GameState => play(oniBoard, [WAIT, move('up')], createInitialState(oniBoard));
+
+    it('危険マスに入っても、守りが1枚あれば自動で身代わりになり、続行する', () => {
+      expect(intoDanger()).toMatchObject({
+        player: { x: 3, y: 3 },
+        step: 2,
+        status: 'playing',
+        charms: { collar: 0, song: 0 },
+        guarded: true,
+      });
+    });
+
+    it('身代わりになった手では、見覚えも得点もなく、連続回数は 0 に戻る', () => {
+      // 1手目のあと狐は (5,3)。(4,4) は斜めの隣（危険）
+      const state: GameState = { ...createInitialState(foxBoard), player: { x: 4, y: 5 }, streak: 2 };
+
+      expect(unwrap(resolveTurn(foxBoard, state, move('up')))).toMatchObject({
+        status: 'playing',
+        score: 0,
+        streak: 0,
+        memorized: [],
+        alerted: [],
+        guarded: true,
+      });
+    });
+
+    it('守りは1回だけで、次に危険マスに入ると見つかる', () => {
+      // 3手目のあと鬼は (3,2)。(3,3) に居続けると真下で危険
+      expect(play(oniBoard, [WAIT], intoDanger())).toMatchObject({ status: 'caught', charms: { collar: 0 } });
+    });
+
+    it('身代わりの印は、その手だけに付く', () => {
+      const next = play(foxBoard, [WAIT], { ...createInitialState(foxBoard), player: { x: 0, y: 5 }, guarded: true });
+
+      expect(next.guarded).toBe(false);
+    });
+
+    it('最後の手で身代わりになったときは、生き延びたことになる', () => {
+      const last: GameState = { ...createInitialState(oniBoard), step: 2, player: { x: 3, y: 4 } };
+
+      // 3手目のあと鬼は (3,2)。(3,3) は真下で危険
+      expect(unwrap(resolveTurn(oniBoard, last, move('up')))).toMatchObject({
+        status: 'survived',
+        score: 50,
+        guarded: true,
+      });
+    });
+  });
+
+  describe('酔ったふりの歌', () => {
+    const withSong = (board: HourBoard, overrides: Partial<GameState> = {}): GameState => ({
+      ...createInitialState(board, { collar: 0, song: 1 }),
+      ...overrides,
+    });
+    const sing = (action: PlayerAction): PlayerAction => ({ ...action, song: true });
+
+    it('歌いながらの手では、危険マスに入っても見つからず、歌を1回分使う', () => {
+      // 1手目のあと狐は (5,3)。(4,4) は斜めの隣（危険）
+      const state = withSong(foxBoard, { player: { x: 4, y: 5 } });
+
+      expect(unwrap(resolveTurn(foxBoard, state, sing(move('up'))))).toMatchObject({
+        player: { x: 4, y: 4 },
+        status: 'playing',
+        charms: { collar: 0, song: 0 },
+        guarded: false,
+      });
+    });
+
+    it('歌いながらなら、鬼の隣でも見覚えできる', () => {
+      // 1手目のあと鬼は (5,2)。(5,3) はその真下
+      const state = withSong(oniBoard, { player: { x: 5, y: 4 } });
+
+      expect(unwrap(resolveTurn(oniBoard, state, sing(move('up'))))).toMatchObject({
+        status: 'playing',
+        score: 100,
+        memorized: ['oni'],
+        alerted: ['oni'],
+      });
+    });
+
+    it('歌は自分で使う。使わなければ減らず、危険マスでは見つかる', () => {
+      const state = withSong(foxBoard, { player: { x: 4, y: 5 } });
+
+      expect(unwrap(resolveTurn(foxBoard, state, move('up')))).toMatchObject({ status: 'caught', charms: { song: 1 } });
+    });
+
+    it('歌を持っていないのに歌おうとすると、手を受け付けず、手数は進まない', () => {
+      expect(resolveTurn(foxBoard, createInitialState(foxBoard), sing(WAIT))).toEqual({ ok: false, error: 'no-song' });
+    });
+
+    it('歌いながらでも、入れないマスへは動けず、歌は減らない', () => {
+      const atEdge = withSong(foxBoard, { player: { x: 0, y: 6 } });
+
+      expect(resolveTurn(foxBoard, atEdge, sing(move('down')))).toEqual({ ok: false, error: 'blocked' });
+    });
+
+    describe('歌をもらう', () => {
+      // 1手目のあと狐は (5,3)。(5,4) で待つと真下で見覚える
+      const besideFox = (overrides: Partial<GameState>): GameState => ({
+        ...createInitialState(foxBoard, NO_CHARMS),
+        player: { x: 5, y: 4 },
+        ...overrides,
+      });
+
+      it('新しい種を3体見覚えると、1回分もらう', () => {
+        const state = besideFox({ memorized: ['kasa', 'me'] });
+
+        expect(unwrap(resolveTurn(foxBoard, state, WAIT))).toMatchObject({
+          memorized: ['kasa', 'me', 'kitsune'],
+          charms: { collar: 0, song: 1 },
+        });
+      });
+
+      it('2体目までは、もらえない', () => {
+        expect(unwrap(resolveTurn(foxBoard, besideFox({ memorized: ['kasa'] }), WAIT)).charms.song).toBe(0);
+      });
+
+      it('見覚え済みの種をもう一度見ても、もらえない', () => {
+        const state = besideFox({ memorized: ['kasa', 'me', 'kitsune'] });
+
+        expect(unwrap(resolveTurn(foxBoard, state, WAIT)).charms.song).toBe(0);
+      });
+
+      it('御札は合わせて2枚まで。守りが1枚残っていれば、歌は1回分まで', () => {
+        const state = besideFox({ memorized: ['kasa', 'me'], charms: { collar: 1, song: 1 } });
+
+        expect(unwrap(resolveTurn(foxBoard, state, WAIT)).charms).toEqual({ collar: 1, song: 1 });
+      });
+
+      it('守りを使ったあとなら、歌を2回分まで持てる', () => {
+        const state = besideFox({ memorized: ['kasa', 'me'], charms: { collar: 0, song: 1 } });
+
+        expect(unwrap(resolveTurn(foxBoard, state, WAIT)).charms).toEqual({ collar: 0, song: 2 });
+      });
     });
   });
 
@@ -170,7 +318,7 @@ describe('turn（1手の解決）', () => {
     });
 
     it.each(['caught', 'survived'] as const)('%s で終了したあとは、手を受け付けない', (status) => {
-      expect(resolveTurn(oniBoard, { ...createInitialState(oniBoard), status }, WAIT)).toEqual({
+      expect(resolveTurn(oniBoard, { ...start(oniBoard), status }, WAIT)).toEqual({
         ok: false,
         error: 'finished',
       });
@@ -179,13 +327,13 @@ describe('turn（1手の解決）', () => {
 
   describe('決定論', () => {
     it('同じ状態と同じ手からは、いつも同じ結果になる（乱数を使わない）', () => {
-      const state = createInitialState(foxBoard);
+      const state = start(foxBoard);
 
       expect(resolveTurn(foxBoard, state, move('left'))).toEqual(resolveTurn(foxBoard, state, move('left')));
     });
 
     it('渡した状態を書き換えない', () => {
-      const state = createInitialState(foxBoard);
+      const state = start(foxBoard);
       const snapshot = JSON.parse(JSON.stringify(state));
 
       resolveTurn(foxBoard, state, move('right'));

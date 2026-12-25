@@ -7,14 +7,6 @@
 /** Design-by-Contract アサーション — 条件違反時に例外をスローする */
 export function invariant(cond: unknown, ctx: string, detail = ""): asserts cond {
   if (!cond) {
-    const msg = `[迷宮の残響] Invariant violation in ${ctx}${detail ? `: ${detail}` : ""}`;
-    console.error(msg);
-    throw new Error(msg);
+    throw new Error(`[迷宮の残響] Invariant violation in ${ctx}${detail ? `: ${detail}` : ""}`);
   }
 }
-
-/** 同期コールバックの安全実行 — 例外を握りつぶして null を返す */
-export const safeSync = <T,>(fn: () => T, ctx: string): T | null => {
-  try { return fn(); }
-  catch (e) { console.error(`[${ctx}]`, (e as Error).message); return null; }
-};

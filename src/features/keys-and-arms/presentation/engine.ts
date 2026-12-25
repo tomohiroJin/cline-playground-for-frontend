@@ -3,6 +3,7 @@
 import type { EngineContext } from './engine-context';
 import type { StageNavigator } from '../application/ports/stage-navigator';
 import { W, H, TICK_MS } from '../domain/constants';
+import { createRng } from '../domain/math';
 import { BG } from './canvas/palette';
 import { createRendering } from './canvas/rendering';
 import { createAudio } from '../infrastructure/audio';
@@ -46,7 +47,8 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
   const game = createInitialGameState(input.kd, input.jp, storage.getHighScore());
   const draw = createRendering($);
   const audio = createAudio(game);
-  const particles = createParticles(draw);
+  const rand = createRng(() => Math.random());
+  const particles = createParticles(draw, rand);
   const hud = createHUD(draw, game, audio, storage);
   const effects = createRenderEffects($, draw.onFill, draw.txtC);
   const nav: StageNavigator = {
@@ -55,7 +57,7 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
     boss: () => {},
     startGame: () => {},
   };
-  const ctx: EngineContext = { game, draw, audio, particles, hud, storage, nav };
+  const ctx: EngineContext = { game, draw, audio, particles, hud, storage, rand, nav };
 
   const cave = createCaveStage(ctx);
   const prairie = createPrairieStage(ctx);

@@ -22,7 +22,7 @@ describe('環境ギミック', () => {
       const initialX = gd.player.x;
 
       // Act
-      updateFrame(gd, ui, Date.now(), mockAudioPlay);
+      updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
       // Assert
       // 海流による力 + 入力なし → 横方向にずれる
@@ -39,7 +39,7 @@ describe('環境ギミック', () => {
       const ui = buildUiState({ stage: 1 });
 
       // Act
-      updateFrame(gd, ui, now, mockAudioPlay);
+      updateFrame(Math.random, gd, ui, now, mockAudioPlay);
 
       // Assert
       expect(gd.currentDirection).toBe(-1);
@@ -53,7 +53,7 @@ describe('環境ギミック', () => {
       const ui = buildUiState({ stage: 3 });
 
       // Act
-      updateFrame(gd, ui, Date.now(), mockAudioPlay);
+      updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
       // Assert
       // thermalVentTimer が16加算される（1フレーム分）
@@ -67,7 +67,7 @@ describe('環境ギミック', () => {
       const ui = buildUiState({ stage: 3 });
 
       // Act
-      updateFrame(gd, ui, Date.now(), mockAudioPlay);
+      updateFrame(Math.random, gd, ui, Date.now(), mockAudioPlay);
 
       // Assert
       // 4990 + 16 > 5000 で熱水柱が生成される
@@ -85,7 +85,7 @@ describe('環境ギミック', () => {
           thermalVents: [{ x: 400, width: 80, active: vent.active, startTime, warningTime: startTime - 1000 }],
           ...state,
         });
-        const result = updateFrame(gd, buildUiState({ stage: 3, lives: 3, ...ui }), now, mockAudioPlay);
+        const result = updateFrame(Math.random, gd, buildUiState({ stage: 3, lives: 3, ...ui }), now, mockAudioPlay);
         return { gd, ui: result.uiState, event: result.event };
       };
 
@@ -127,7 +127,7 @@ describe('環境ギミック', () => {
       const now = 1_000_000;
       const enter = (sinceStage5: number) => {
         const gd = buildGameState({ gameStartTime: now - 600_000, stageClearTime: now - sinceStage5 });
-        updateFrame(gd, buildUiState({ stage: 5 }), now, mockAudioPlay);
+        updateFrame(Math.random, gd, buildUiState({ stage: 5 }), now, mockAudioPlay);
         return gd.pressureBounds;
       };
 
@@ -146,7 +146,7 @@ describe('環境ギミック', () => {
       const ui = buildUiState({ stage: 5 });
 
       // Act
-      updateFrame(gd, ui, now, mockAudioPlay);
+      updateFrame(Math.random, gd, ui, now, mockAudioPlay);
 
       // Assert
       expect(gd.pressureBounds.left).toBeGreaterThan(0);
@@ -164,7 +164,7 @@ describe('環境ギミック', () => {
       const ui = buildUiState({ stage: 5 });
 
       // Act
-      updateFrame(gd, ui, now, mockAudioPlay);
+      updateFrame(Math.random, gd, ui, now, mockAudioPlay);
 
       // Assert
       expect(gd.pressureBounds.left).toBe(0);

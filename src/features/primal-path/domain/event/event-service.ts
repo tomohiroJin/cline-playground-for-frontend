@@ -16,7 +16,7 @@ import { eventEffectRegistry } from './event-effect-registry';
  */
 export function rollEvent(
   r: RunState,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): RandomEventDef | undefined {
   // 序盤はイベント発生しない
   if (r.btlCount < EVENT_MIN_BATTLES) return undefined;
@@ -51,7 +51,7 @@ export function rollEvent(
 export function applyEventChoice(
   r: RunState,
   choice: EventChoice,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): RunState {
   const eff = choice.effect;
   const handler = eventEffectRegistry.get(eff.type);
@@ -95,7 +95,7 @@ export function formatEventResult(
 export function computeEventResult(
   run: RunState,
   choice: EventChoice,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): { nextRun: RunState; evoName?: string } {
   // コスト適用
   const costApplied = deepCloneRun(run);

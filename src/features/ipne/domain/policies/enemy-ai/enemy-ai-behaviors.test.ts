@@ -17,8 +17,10 @@ import type { EnemyUpdateResult } from './enemy-orchestrator';
 import { createPatrolEnemy, createChargeEnemy, createSpecimenEnemy, createRangedEnemy } from '../../entities/enemy';
 import { EnemyState } from '../../types/enemy';
 import { TileType, GameMap } from '../../types/world';
+import { MockRandomProvider } from '../../../__tests__/mocks/mock-random-provider';
 
 // テスト用モック
+const random = new MockRandomProvider(0.5);
 const mockIdGen = {
   generateEnemyId: () => 'e1',
   generateTrapId: () => 't1',
@@ -65,7 +67,7 @@ describe('敵AI関数（Policy 統合後）', () => {
   describe('updatePatrolEnemy', () => {
     it('ノックバック状態の場合はそのまま返す', () => {
       const knockbackEnemy = { ...createPatrolEnemy(2, 2, mockIdGen), state: EnemyState.KNOCKBACK };
-      const result = updatePatrolEnemy(knockbackEnemy as typeof knockbackEnemy & { state: 'knockback' }, { x: 3, y: 3 }, TEST_MAP, 1000);
+      const result = updatePatrolEnemy(knockbackEnemy as typeof knockbackEnemy & { state: 'knockback' }, { x: 3, y: 3 }, TEST_MAP, 1000, random);
       expect(result.state).toBe(EnemyState.KNOCKBACK);
     });
   });
@@ -73,7 +75,7 @@ describe('敵AI関数（Policy 統合後）', () => {
   describe('updateChargeEnemy', () => {
     it('ノックバック状態の場合はそのまま返す', () => {
       const knockbackEnemy = { ...createChargeEnemy(2, 2, mockIdGen), state: EnemyState.KNOCKBACK };
-      const result = updateChargeEnemy(knockbackEnemy as typeof knockbackEnemy & { state: 'knockback' }, { x: 3, y: 3 }, TEST_MAP, 1000);
+      const result = updateChargeEnemy(knockbackEnemy as typeof knockbackEnemy & { state: 'knockback' }, { x: 3, y: 3 }, TEST_MAP, 1000, random);
       expect(result.state).toBe(EnemyState.KNOCKBACK);
     });
   });
@@ -149,7 +151,7 @@ describe('敵AI関数（Policy 統合後）', () => {
 
   describe('updateEnemiesWithContact', () => {
     it('空の敵配列でも正常に動作する', () => {
-      const result: EnemyUpdateResult = updateEnemiesWithContact([], { x: 2, y: 2 }, TEST_MAP, 1000);
+      const result: EnemyUpdateResult = updateEnemiesWithContact([], { x: 2, y: 2 }, TEST_MAP, 1000, random);
       expect(result.enemies).toEqual([]);
       expect(result.contactDamage).toBe(0);
       expect(result.attackDamage).toBe(0);
@@ -164,7 +166,7 @@ describe('敵AI関数（Policy 統合後）', () => {
         isDying: true,
         attackCooldownUntil: 0,
       };
-      const result = updateEnemiesWithContact([deadEnemy], { x: 2, y: 2 }, TEST_MAP, 1000);
+      const result = updateEnemiesWithContact([deadEnemy], { x: 2, y: 2 }, TEST_MAP, 1000, random);
       expect(result.attackDamage).toBe(0);
       expect(result.contactDamage).toBe(0);
     });

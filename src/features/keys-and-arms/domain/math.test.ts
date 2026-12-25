@@ -1,7 +1,9 @@
 /**
  * KEYS & ARMS — 数学ユーティリティテスト
  */
-import { TAU, clamp, rng, rngInt, rngSpread, shuffle } from './math';
+import { TAU, clamp, createRng } from './math';
+
+const { rng, rngInt, rngSpread, shuffle } = createRng(Math.random);
 
 describe('math ユーティリティ', () => {
   describe('TAU', () => {

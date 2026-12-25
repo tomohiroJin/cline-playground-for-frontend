@@ -26,6 +26,7 @@ describe('tickGameState', () => {
     pendingLevelPoints: 0,
     currentTime: 1000,
     maxLevel: 10,
+    random: new MockRandomProvider(0.5),
   });
 
   test('無敵解除後に接触ダメージが適用され、音エフェクトが返ること', () => {

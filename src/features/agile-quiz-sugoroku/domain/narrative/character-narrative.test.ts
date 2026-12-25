@@ -36,7 +36,7 @@ describe('character-narrative', () => {
       const comment = getNarrativeComment({
         sprintNumber: 1,
         phase: 'sprintStart',
-      });
+      }, Math.random);
       const validTexts = NARRATIVE_COMMENTS.sprintStart1.map((c) => c.text);
       expect(validTexts).toContain(comment.text);
     });
@@ -47,7 +47,7 @@ describe('character-narrative', () => {
         phase: 'sprintStart',
         correctRate: 80,
         debt: 5,
-      });
+      }, Math.random);
       const validTexts = NARRATIVE_COMMENTS.sprintStartGood.map((c) => c.text);
       expect(validTexts).toContain(comment.text);
     });
@@ -58,7 +58,7 @@ describe('character-narrative', () => {
         phase: 'sprintStart',
         correctRate: 50,
         debt: 20,
-      });
+      }, Math.random);
       const validTexts = NARRATIVE_COMMENTS.sprintStartBad.map((c) => c.text);
       expect(validTexts).toContain(comment.text);
     });
@@ -68,7 +68,7 @@ describe('character-narrative', () => {
         sprintNumber: 1,
         phase: 'retro',
         correctRate: 80,
-      });
+      }, Math.random);
       const validTexts = NARRATIVE_COMMENTS.retroGood.map((c) => c.text);
       expect(validTexts).toContain(comment.text);
     });
@@ -78,7 +78,7 @@ describe('character-narrative', () => {
         sprintNumber: 1,
         phase: 'retro',
         correctRate: 50,
-      });
+      }, Math.random);
       const validTexts = NARRATIVE_COMMENTS.retroBad.map((c) => c.text);
       expect(validTexts).toContain(comment.text);
     });
@@ -87,7 +87,7 @@ describe('character-narrative', () => {
       const comment = getNarrativeComment({
         sprintNumber: 1,
         phase: 'sprintStart',
-      });
+      }, Math.random);
       expect(comment).toHaveProperty('characterId');
       expect(comment).toHaveProperty('text');
       expect(typeof comment.characterId).toBe('string');

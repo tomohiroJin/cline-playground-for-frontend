@@ -9,22 +9,12 @@ describe('invariant', () => {
   });
 
   it('条件がfalsyかつdetailなしの場合のエラーメッセージ', () => {
-    // Arrange
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-
     // Act & Assert
     expect(() => invariant(false, 'testCtx')).toThrow('[迷宮の残響] Invariant violation in testCtx');
-
-    jest.restoreAllMocks();
   });
 
   it('条件がfalsyかつdetail付きの場合のエラーメッセージ', () => {
-    // Arrange
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-
     // Act & Assert
     expect(() => invariant(false, 'ctx', '詳細情報')).toThrow('Invariant violation in ctx: 詳細情報');
-
-    jest.restoreAllMocks();
   });
 });

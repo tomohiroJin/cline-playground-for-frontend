@@ -21,7 +21,7 @@ describe('particle', () => {
       const color = '#ff0000';
 
       // Act
-      const particle = createParticle(x, y, color);
+      const particle = createParticle(Math.random, x, y, color);
 
       // Assert
       expect(particle.x).toBe(x);
@@ -34,7 +34,7 @@ describe('particle', () => {
 
     it('カスタムライフタイムを指定できる', () => {
       // Arrange & Act
-      const particle = createParticle(0, 0, '#fff', 50);
+      const particle = createParticle(Math.random, 0, 0, '#fff', 50);
 
       // Assert
       expect(particle.life).toBe(50);
@@ -44,7 +44,7 @@ describe('particle', () => {
   describe('createParticles', () => {
     it('デフォルトの個数でパーティクル配列を生成する', () => {
       // Arrange & Act
-      const particles = createParticles(10, 20, '#fff');
+      const particles = createParticles(Math.random, 10, 20, '#fff');
 
       // Assert
       expect(particles).toHaveLength(CONFIG.particle.defaultCount);
@@ -57,7 +57,7 @@ describe('particle', () => {
 
     it('指定した個数でパーティクル配列を生成する', () => {
       // Arrange & Act
-      const particles = createParticles(0, 0, '#000', 3);
+      const particles = createParticles(Math.random, 0, 0, '#000', 3);
 
       // Assert
       expect(particles).toHaveLength(3);
@@ -72,7 +72,7 @@ describe('particle', () => {
       const dir = 1;
 
       // Act
-      const particle = createJetParticle(x, y, dir);
+      const particle = createJetParticle(Math.random, x, y, dir);
 
       // Assert
       expect(particle.y).toBe(y + 5);

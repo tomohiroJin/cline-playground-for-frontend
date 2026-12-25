@@ -43,7 +43,7 @@ describe('domain/event/event-service', () => {
         effect: { type: 'stat_change', stat: 'atk', value: 5 },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.atk).toBe(15);
       expect(result.eventCount).toBe(1);
     });
@@ -56,7 +56,7 @@ describe('domain/event/event-service', () => {
         effect: { type: 'heal', amount: 30 },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.hp).toBe(80);
     });
 
@@ -68,7 +68,7 @@ describe('domain/event/event-service', () => {
         effect: { type: 'damage', amount: 100 },
         riskLevel: 'dangerous',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.hp).toBe(1);
     });
 
@@ -80,7 +80,7 @@ describe('domain/event/event-service', () => {
         effect: { type: 'nothing' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.hp).toBe(run.hp);
       expect(result.eventCount).toBe(1);
     });
@@ -128,7 +128,7 @@ describe('domain/event/event-service', () => {
         riskLevel: 'risky',
         cost: { type: 'bone', amount: 5 },
       };
-      const { nextRun } = computeEventResult(run, choice);
+      const { nextRun } = computeEventResult(run, choice, Math.random);
       expect(nextRun.bE).toBe(5);
       expect(nextRun.hp).toBe(100);
     });
@@ -221,7 +221,7 @@ describe('applyEventChoice', () => {
       };
 
       // Act
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
 
       // Assert
       expect(result.atk).toBe(18);
@@ -234,7 +234,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'stat_change', stat: 'def', value: 5 },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.def).toBe(7);
     });
 
@@ -245,7 +245,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'stat_change', stat: 'hp', value: 10 },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.mhp).toBe(90);
     });
   });
@@ -258,7 +258,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'heal', amount: 40 },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.hp).toBe(80); // 50 + 40 = 90 → mhp(80) でクランプ
     });
 
@@ -269,7 +269,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'heal', amount: 15 },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.hp).toBe(80);
     });
   });
@@ -282,7 +282,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'damage', amount: 25 },
         riskLevel: 'dangerous',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.hp).toBe(5); // 30 - 25 = 5
     });
 
@@ -293,7 +293,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'damage', amount: 100 },
         riskLevel: 'dangerous',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.hp).toBe(1);
     });
   });
@@ -306,7 +306,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'bone_change', amount: 20 },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.bE).toBe(30);
     });
   });
@@ -319,7 +319,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'civ_level_up', civType: 'tech' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.cT).toBe(3);
     });
 
@@ -330,7 +330,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'civ_level_up', civType: 'life' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.cL).toBe(4);
     });
 
@@ -341,7 +341,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'civ_level_up', civType: 'rit' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.cR).toBe(2);
     });
 
@@ -352,7 +352,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'civ_level_up', civType: 'dominant' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.cL).toBe(6); // life が最高なので +1
     });
   });
@@ -365,7 +365,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'nothing' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.hp).toBe(run.hp);
       expect(result.atk).toBe(run.atk);
       expect(result.def).toBe(run.def);
@@ -380,7 +380,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'random_evolution' },
         riskLevel: 'risky',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.evs.length).toBe(1);
     });
   });
@@ -393,7 +393,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'add_ally', allyTemplate: 'random' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.al.length).toBe(1);
     });
 
@@ -409,7 +409,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'add_ally', allyTemplate: 'random' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.al.length).toBe(3); // 変化なし
     });
   });
@@ -424,7 +424,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'stat_change', stat: 'atk', value: 8 },
         riskLevel: 'safe',
       };
-      applyEventChoice(run, choice);
+      applyEventChoice(run, choice, Math.random);
       expect(run.hp).toBe(originalHp);
       expect(run.atk).toBe(originalAtk);
     });
@@ -438,7 +438,7 @@ describe('applyEventChoice', () => {
         effect: { type: 'nothing' },
         riskLevel: 'safe',
       };
-      const result = applyEventChoice(run, choice);
+      const result = applyEventChoice(run, choice, Math.random);
       expect(result.eventCount).toBe(3);
     });
   });
@@ -556,7 +556,7 @@ describe('computeEventResult', () => {
     };
 
     // Act
-    const { nextRun } = computeEventResult(run, choice);
+    const { nextRun } = computeEventResult(run, choice, Math.random);
 
     // Assert
     expect(nextRun.atk).toBe(18);
@@ -571,7 +571,7 @@ describe('computeEventResult', () => {
       cost: { type: 'bone', amount: 30 },
     };
 
-    const { nextRun } = computeEventResult(run, choice);
+    const { nextRun } = computeEventResult(run, choice, Math.random);
 
     expect(nextRun.bE).toBe(20);
     expect(nextRun.atk).toBe(18);
@@ -586,7 +586,7 @@ describe('computeEventResult', () => {
       cost: { type: 'hp_damage', amount: 20 },
     };
 
-    const { nextRun } = computeEventResult(run, choice);
+    const { nextRun } = computeEventResult(run, choice, Math.random);
 
     expect(nextRun.hp).toBe(30);
     expect(nextRun.atk).toBe(15);
@@ -616,7 +616,7 @@ describe('computeEventResult', () => {
       riskLevel: 'safe',
     };
 
-    const { evoName } = computeEventResult(run, choice);
+    const { evoName } = computeEventResult(run, choice, Math.random);
 
     expect(evoName).toBeUndefined();
   });
@@ -631,7 +631,7 @@ describe('computeEventResult', () => {
       cost: { type: 'hp_damage', amount: 20 },
     };
 
-    computeEventResult(run, choice);
+    computeEventResult(run, choice, Math.random);
 
     expect(run.hp).toBe(originalHp);
     expect(run.atk).toBe(10);
