@@ -1,5 +1,5 @@
 import { DailyChallengeResult } from '../../domain/daily-challenge';
-import { getDailyChallengeResult, saveDailyChallengeResult } from './daily-challenge-storage';
+import { getClearedDailyDates, getDailyChallengeResult, saveDailyChallengeResult } from './daily-challenge-storage';
 
 // localStorage モック
 const localStorageMock = (() => {
@@ -71,4 +71,13 @@ it.each(['null', '[]', '3', '{"2026-03-07":5}'])('形の違うデータ（%s）�
   const result = { date: '2026-03-07', isCleared: true, playerScore: 3, cpuScore: 0 };
   saveDailyChallengeResult(result);
   expect(getDailyChallengeResult('2026-03-07')).toEqual(result);
+});
+
+describe('getClearedDailyDates', () => {
+  it('クリアした日だけを返す（負けた日と、形の違うデータは除く）', () => {
+    localStorage.setItem('ah_daily_challenge', '{"2026-03-01":5}');
+    saveDailyChallengeResult({ date: '2026-03-06', isCleared: true, playerScore: 3, cpuScore: 1 });
+    saveDailyChallengeResult({ date: '2026-03-07', isCleared: false, playerScore: 0, cpuScore: 3 });
+    expect(getClearedDailyDates()).toEqual(['2026-03-06']);
+  });
 });

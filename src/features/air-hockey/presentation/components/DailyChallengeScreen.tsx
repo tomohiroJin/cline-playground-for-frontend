@@ -1,12 +1,13 @@
 import React from 'react';
 import { MenuCard, GameTitle, StartButton, MenuButton } from '../styles';
-import { DailyChallenge, DailyChallengeResult } from '../../domain/daily-challenge';
+import { DailyChallenge, DailyChallengeResult, DailyClearRecord } from '../../domain/daily-challenge';
 import { DIFFICULTY_LABELS } from '../../domain/config';
 import { FIELDS } from '../../domain/config';
 
 type DailyChallengeScreenProps = {
   challenge: DailyChallenge;
   result?: DailyChallengeResult;
+  clearRecord: DailyClearRecord;
   onStart: () => void;
   onBack: () => void;
 };
@@ -14,6 +15,7 @@ type DailyChallengeScreenProps = {
 export const DailyChallengeScreen: React.FC<DailyChallengeScreenProps> = ({
   challenge,
   result,
+  clearRecord,
   onStart,
   onBack,
 }) => {
@@ -64,6 +66,11 @@ export const DailyChallengeScreen: React.FC<DailyChallengeScreenProps> = ({
           </span>
         </div>
       )}
+
+      <p style={{ color: '#ccc', fontSize: '0.85rem', marginBottom: '1rem', textAlign: 'center', lineHeight: 1.6 }}>
+        連続クリア {clearRecord.streak}日（通算 {clearRecord.total}日）
+        {!isCleared && <><br />今日クリアすると、連続 {clearRecord.streak + 1}日</>}
+      </p>
 
       <div style={{ display: 'flex', gap: '12px' }}>
         <StartButton onClick={onStart}>

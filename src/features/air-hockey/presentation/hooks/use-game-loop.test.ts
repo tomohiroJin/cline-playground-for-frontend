@@ -12,6 +12,8 @@ import { FIELDS, ITEMS } from '../../domain/config';
 import { CONSTANTS, getPlayerZone } from '../../domain/constants';
 import { entityFactory } from '../../domain/entities';
 import { FREE_BATTLE_CHARACTERS, PLAYER_CHARACTER } from '../../domain/characters';
+import type { ChallengeModifierName } from '../../domain/daily-challenge';
+import { createMatchRules } from '../../domain/match-rules';
 import { AI_BEHAVIOR_PRESETS, buildFreeBattleAiConfig } from '../../domain/story-balance';
 import type { AiPlayStyle } from '../../domain/character-ai-profiles';
 import { renderer } from '../renderer/renderer';
@@ -912,6 +914,102 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         });
         m.frame(16);
         expect(jest.mocked(renderer.drawMallet).mock.calls.map(c => c[5])).toContain(1.2);
+      });
+    });
+
+    describe('デイリーの特殊ルールと、通常の試合との差', () => {
+      const startDaily = (names: ChallengeModifierName[], prepare?: (game: GameState) => void) => {
+        const { field, constants } = createMatchRules({
+          field: FIELDS[0], gameMode: 'free', modifiers: names.map(name => ({ name, description: '' })),
+        });
+        return startMatch({ field, config: { constants }, prepare });
+      };
+      /** 特殊ルールの試合と通常の試合で、同じ測り方をする */
+      const compare = <T>(name: ChallengeModifierName, measure: (names: ChallengeModifierName[]) => T) =>
+        ({ daily: measure([name]), normal: measure([]) });
+
+      it('fastPuck: 同じパックが1フレームに1.4倍進む', () => {
+        const { daily, normal } = compare('fastPuck', names => {
+          const m = startDaily(names, g => { g.pucks = [entityFactory.createPuck(200, H / 2, 5, 0)]; });
+          m.frame(16);
+          return m.game.pucks[0].x - 200;
+        });
+        expect(daily / normal).toBeCloseTo(1.4);
+      });
+
+      it('smallGoal: 通常なら入る端のパックが、入らずに跳ね返る', () => {
+        const { daily, normal } = compare('smallGoal', names => {
+          const m = startDaily(names, g => {
+            g.cpu.x = 60;
+            g.pucks = [entityFactory.createPuck(W / 2 + 65, 40, 0, -8)];
+          });
+          for (let i = 0; i < 10; i++) m.frame(16);
+          return m.refs.scoreRef.current.p;
+        });
+        expect({ daily, normal }).toEqual({ daily: 0, normal: 1 });
+      });
+
+      it('manyItems: 10秒で、通常より多くのアイテムが同時に出ている', () => {
+        const { daily, normal } = compare('manyItems', names => {
+          const m = startDaily(names);
+          let most = 0;
+          for (let i = 0; i < 10; i++) {
+            // 出たアイテムを止めて、ゴールに入らないようにする
+            for (const item of m.game.items) Object.assign(item, { x: 100, y: 500, vx: 0, vy: 0 });
+            m.frame(1001);
+            most = Math.max(most, m.game.items.length);
+          }
+          return most;
+        });
+        expect({ daily, normal }).toEqual({ daily: 4, normal: 1 });
+      });
+
+      it('bigMallet: 通常なら届かない距離のパックを打ち返す', () => {
+        const { daily, normal } = compare('bigMallet', names => {
+          const m = startDaily(names, g => { g.pucks = [entityFactory.createPuck(g.player.x + 75, g.player.y, 0, 1)]; });
+          m.frame(16);
+          return m.game.pucks[0].vx > 0;
+        });
+        expect({ daily, normal }).toEqual({ daily: true, normal: false });
+      });
+
+      it('noItems: 通常ならアイテムが出る時間を過ぎても、出ない', () => {
+        const { daily, normal } = compare('noItems', names => {
+          const m = startDaily(names);
+          m.frame(CONSTANTS.TIMING.ITEM_SPAWN + 1);
+          return m.game.items.length;
+        });
+        expect({ daily, normal }).toEqual({ daily: 0, normal: 1 });
+      });
+    });
+
+    describe('ストーリーのステージごとの調整', () => {
+      const startStage = (stageId: string, prepare?: (game: GameState, refs: GameLoopRefs) => void) => {
+        const { field, constants } = createMatchRules({ field: FIELDS[0], gameMode: 'story', stageId });
+        return startMatch({ field, config: { constants, gameMode: 'story' }, prepare });
+      };
+
+      it.each([['1-2', 4000], ['2-3', 3500]])('%s は %dms ごとにアイテムが出る', (stageId, interval) => {
+        const m = startStage(stageId);
+        m.frame(interval);
+        expect(m.game.items).toHaveLength(0);
+        m.frame(1);
+        expect(m.game.items).toHaveLength(1);
+      });
+
+      it.each(['1-2', '2-3'])('%s は2点差で負けると、マレットが15%%大きく、ゴールが1割狭くなる', stageId => {
+        const measure = (deficit: number) => {
+          jest.mocked(renderer.drawMallet).mockClear();
+          jest.mocked(renderer.drawField).mockClear();
+          const m = startStage(stageId, (_g, refs) => { refs.scoreRef.current = { p: 0, c: deficit }; });
+          m.frame(16);
+          const goalSizeOf = jest.mocked(renderer.drawField).mock.lastCall![5]!;
+          return { mallet: jest.mocked(renderer.drawMallet).mock.lastCall![5], goal: goalSizeOf('player') };
+        };
+        expect(measure(1)).toEqual({ mallet: 1, goal: 160 });
+        const behind = measure(2);
+        expect(behind.mallet).toBeCloseTo(1.15);
+        expect(behind.goal).toBeCloseTo(144);
       });
     });
 

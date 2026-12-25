@@ -14,7 +14,9 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import AirHockeyGame from './AirHockeyGame';
 import { useGameLoop } from './hooks/use-game-loop';
 import { FIELDS } from '../domain/config';
+import { generateDailyChallenge } from '../domain/daily-challenge';
 import { getUnlockState, saveUnlockState } from '../infrastructure/storage/unlock-storage';
+import { saveDailyChallengeResult } from '../infrastructure/storage/daily-challenge-storage';
 
 // ── 重い依存のモック ──────────────────────────────────
 
@@ -231,6 +233,39 @@ describe('AirHockeyGame 統合テスト', () => {
       act(() => { jest.advanceTimersByTime(1000); });
 
       expect(obstacles()).toHaveLength(fortress.obstacles.length);
+    });
+  });
+
+  describe('試合のルールの受け渡し', () => {
+    beforeEach(() => { jest.useFakeTimers({ now: new Date(2026, 2, 7, 12) }); });
+    afterEach(() => { jest.useRealTimers(); });
+    const loopConfig = () => jest.mocked(useGameLoop).mock.lastCall![0].config;
+    const isInMatch = () => jest.mocked(useGameLoop).mock.lastCall![0].screen === 'game';
+
+    it('デイリーの特殊ルールが、始める前の画面と試合中の画面の両方で読める', () => {
+      saveDailyChallengeResult({ date: '2026-03-06', isCleared: true, playerScore: 3, cpuScore: 0 });
+      render(<AirHockeyGame />);
+      fireEvent.click(screen.getByRole('button', { name: 'Daily Challenge' }));
+      const { modifiers } = generateDailyChallenge(new Date());
+      for (const { description } of modifiers) expect(screen.getByText(description)).toBeInTheDocument();
+      expect(screen.getByText(/連続クリア 1日（通算 1日）/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'START' }));
+      act(() => { jest.advanceTimersByTime(1000); });
+      expect(isInMatch()).toBe(true);
+      expect(screen.getByTestId('daily-rule')).toHaveTextContent(`今日のルール: ${modifiers.map(m => m.description).join('・')}`);
+      // デイリーは全員同じ条件にするため、未解放のアイテムも出る
+      expect(loopConfig().itemPool).toHaveLength(6);
+    });
+
+    it('フリー対戦には、未解放のアイテムも特殊ルールの表示も出ない', () => {
+      render(<AirHockeyGame />);
+      fireEvent.click(screen.getByText('フリー対戦'));
+      fireEvent.click(screen.getByText('対戦開始！'));
+      act(() => { jest.advanceTimersByTime(5000); });
+      expect(isInMatch()).toBe(true);
+      expect(loopConfig().itemPool?.map(i => i.id)).toEqual(['split', 'speed', 'invisible']);
+      expect(screen.queryByTestId('daily-rule')).toBeNull();
     });
   });
 

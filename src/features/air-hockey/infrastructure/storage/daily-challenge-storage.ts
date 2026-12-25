@@ -35,6 +35,11 @@ export function getDailyChallengeResult(dateStr: string): DailyChallengeResult |
   return loadResults().get(dateStr);
 }
 
+/** クリアした日付をすべて返す */
+export function getClearedDailyDates(): string[] {
+  return [...loadResults().values()].filter(r => r.isCleared).map(r => r.date);
+}
+
 /** デイリーチャレンジの結果を保存する（クリアした日は、再戦で負けてもクリアのまま残す） */
 export function saveDailyChallengeResult(result: DailyChallengeResult): void {
   const results = loadResults();

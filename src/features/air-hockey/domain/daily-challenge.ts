@@ -144,3 +144,29 @@ export function generateDailyChallenge(date: Date): DailyChallenge {
     title: pattern.title,
   };
 }
+
+/** 前の日の日付（YYYY-MM-DD） */
+const previousDate = (dateStr: string): string => {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+};
+
+/** クリアの続き具合 */
+export type DailyClearRecord = {
+  /** 続けてクリアした日数（今日がまだなら、昨日までの日数） */
+  streak: number;
+  /** クリアした日の合計 */
+  total: number;
+};
+
+/** クリアした日付から、連続日数と合計を数える */
+export function summarizeDailyClears(clearedDates: readonly string[], today: string): DailyClearRecord {
+  const cleared = new Set(clearedDates);
+  let streak = 0;
+  let date = cleared.has(today) ? today : previousDate(today);
+  while (cleared.has(date)) {
+    streak++;
+    date = previousDate(date);
+  }
+  return { streak, total: cleared.size };
+}
