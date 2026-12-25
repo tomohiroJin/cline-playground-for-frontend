@@ -53,8 +53,10 @@ export const collectPlayerInputs = (
         }
       }
     } else if (i === 0) {
-      if (keys.a || keys.A || touch.L) rot = -PLAYER.TURN_RATE;
-      if (keys.d || keys.D || touch.R) rot = PLAYER.TURN_RATE;
+      // 2人対戦では ← / → は P2 のキー
+      const arrows = mode !== '2p';
+      if (keys.a || keys.A || touch.L || (arrows && keys.ArrowLeft)) rot = -PLAYER.TURN_RATE;
+      if (keys.d || keys.D || touch.R || (arrows && keys.ArrowRight)) rot = PLAYER.TURN_RATE;
       handbrake = mode === '2p' ? !!keys['code:ShiftLeft'] : !!keys[' '];
     } else {
       if (keys.ArrowLeft) rot = -PLAYER.TURN_RATE;

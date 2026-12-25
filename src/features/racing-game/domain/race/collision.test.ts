@@ -9,7 +9,7 @@ const createTestPlayer = (x: number, y: number, name: string): Player => ({
   speed: 0.5, wallStuck: 0, progress: 0, lastSeg: 0,
   drift: { active: false, duration: 0, slipAngle: 0, boostRemaining: 0, boostPower: 0 },
   heat: { gauge: 0, boostRemaining: 0, boostPower: 0, cooldown: 0 },
-  activeCards: [], shieldCount: 0,
+  activeCards: [], shieldCount: 0, cardElapsed: 0, recoveryBoostRemaining: 0,
 });
 
 describe('collision', () => {

@@ -12,6 +12,12 @@ export interface CollisionResult {
   readonly contactPoint: Point;
 }
 
+/** 衝突の影響。シールドがあれば1つ使って無効化し、無ければドリフトが切れる（ブーストなし） */
+const applyImpact = (p: Player): Player => {
+  if (p.shieldCount > 0) return { ...p, shieldCount: p.shieldCount - 1 };
+  return p.drift.active ? { ...p, drift: cancelDrift(p.drift) } : p;
+};
+
 /** 2 プレイヤー間の衝突判定と解決 */
 export const handleCollision = (
   p1: Player,
@@ -30,13 +36,15 @@ export const handleCollision = (
   const nx = dx / dist;
   const ny = dy / dist;
 
-  // 衝突時、ドリフト中なら強制終了（ブーストなし）
-  const p1Drift = p1.drift.active ? cancelDrift(p1.drift) : p1.drift;
-  const p2Drift = p2.drift.active ? cancelDrift(p2.drift) : p2.drift;
+  // 片方だけがシールドを持つなら、その車は動かず、相手が重なりの全部を引き受ける
+  const p1Shielded = p1.shieldCount > 0;
+  const p2Shielded = p2.shieldCount > 0;
+  const p1Push = p1Shielded === p2Shielded ? ov : p1Shielded ? 0 : ov * 2;
+  const p2Push = ov * 2 - p1Push;
 
   return {
-    player1: { ...p1, x: p1.x - nx * ov, y: p1.y - ny * ov, drift: p1Drift },
-    player2: { ...p2, x: p2.x + nx * ov, y: p2.y + ny * ov, drift: p2Drift },
+    player1: { ...applyImpact(p1), x: p1.x - nx * p1Push, y: p1.y - ny * p1Push },
+    player2: { ...applyImpact(p2), x: p2.x + nx * p2Push, y: p2.y + ny * p2Push },
     contactPoint: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
   };
 };

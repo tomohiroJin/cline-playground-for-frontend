@@ -6,6 +6,7 @@ import {
   calculateWarpDestination,
   calculateSlideVector,
   calculateWallSlidePosition,
+  calculateCornerExitAngle,
 } from './wall-physics';
 
 const squareTrack = [
@@ -89,6 +90,22 @@ describe('wall-physics', () => {
       const result = calculateWallSlidePosition(50, 0, 0, squareTrack, 5, 2);
       // 中点方向に移動しているので y 座標が変わる
       expect(result.x).not.toBe(50);
+    });
+  });
+
+  describe('calculateCornerExitAngle', () => {
+    it('いちばん近い点が角の頂点なら、次の区間の向きを返す（区間0・1のどちらと判定されても同じ）', () => {
+      const corner = { x: 100, y: 0 };
+      expect(calculateCornerExitAngle(corner, 0, squareTrack)).toBeCloseTo(Math.PI / 2);
+      expect(calculateCornerExitAngle(corner, 1, squareTrack)).toBeCloseTo(Math.PI / 2);
+    });
+
+    it('最後の頂点と最初の頂点の継ぎ目でも、次の区間の向きを返す', () => {
+      expect(calculateCornerExitAngle({ x: 0, y: 0 }, 3, squareTrack)).toBeCloseTo(0);
+    });
+
+    it('区間の途中なら undefined を返す', () => {
+      expect(calculateCornerExitAngle({ x: 50, y: 0 }, 0, squareTrack)).toBeUndefined();
     });
   });
 });

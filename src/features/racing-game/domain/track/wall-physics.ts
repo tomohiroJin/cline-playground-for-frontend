@@ -93,6 +93,25 @@ export const calculateSlideAngle = (
   return toCenterAngle + normalizeAngle(toSegAngle - toCenterAngle) * 0.3;
 };
 
+/** 2点が同じ位置か */
+const isSamePoint = (a: Point, b: Point): boolean => Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
+
+/**
+ * 角の外へ出たときに戻す向き。コース上のいちばん近い点が角の頂点でなければ undefined。
+ * ワープと同じく、コースを順に進む向き（頂点の先の区間の向き）を返す。
+ */
+export const calculateCornerExitAngle = (
+  nearest: Point,
+  seg: number,
+  pts: readonly Point[],
+): number | undefined => {
+  const corner = [seg, (seg + 1) % pts.length].find(i => isSamePoint(pts[i], nearest));
+  if (corner === undefined) return undefined;
+  const vertex = pts[corner];
+  const after = pts[(corner + 1) % pts.length];
+  return Math.atan2(after.y - vertex.y, after.x - vertex.x);
+};
+
 /** 壁接触時の最終位置計算 */
 export const calculateWallSlidePosition = (
   infoPtX: number,

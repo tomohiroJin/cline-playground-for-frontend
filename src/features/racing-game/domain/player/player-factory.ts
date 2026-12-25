@@ -35,6 +35,8 @@ export const createPlayer = (config: CreatePlayerConfig): Player => ({
   heat: createHeatState(),
   activeCards: [],
   shieldCount: 0,
+  cardElapsed: 0,
+  recoveryBoostRemaining: 0,
 });
 
 /** 横並びオフセット距離 */

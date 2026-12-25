@@ -43,6 +43,10 @@ export interface PlayerState {
   heat: HeatState;
   activeCards: CardEffect[];
   shieldCount: number;
+  /** カードを使ってから走った時間（秒） */
+  cardElapsed: number;
+  /** リカバリーブーストの残り時間（秒） */
+  recoveryBoostRemaining: number;
 }
 
 /** Player = Identity + State */

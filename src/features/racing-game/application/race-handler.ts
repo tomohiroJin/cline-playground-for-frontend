@@ -5,7 +5,7 @@ import type { StartLine, CourseEffect } from '../domain/track/types';
 import type { WallStage } from './ports/audio-port';
 import type { CpuStrategy } from '../domain/player/cpu-strategy';
 import type { GameOrchestratorConfig, GameOrchestratorState } from './orchestrator-state';
-import { movePlayer } from '../domain/player/player';
+import { movePlayer, toMoveInput } from '../domain/player/player';
 import { processInput } from './input-processor';
 import { getTrackInfo } from '../domain/track/track';
 import { getSegmentFriction, getSegmentSpeedModifier } from '../domain/track/course-effect';
@@ -13,7 +13,7 @@ import { handleCollision } from '../domain/race/collision';
 import { updateCheckpoints } from '../domain/race/checkpoint';
 import { checkLapComplete } from '../domain/race/lap-counter';
 import { clearActiveEffects } from '../domain/card/deck';
-import { computeAllCardEffects } from '../domain/card/card-effect';
+import { computeAllCardEffects, isSlipstreaming } from '../domain/card/card-effect';
 import { updateHeat, getHeatBoost } from '../domain/player/heat';
 import { detectDriftBonus, detectHeatBoost, detectNearMiss, detectOvertake, detectFastestLap } from '../domain/highlight/event-detector';
 import { GAME } from '../domain/race/constants';
@@ -119,14 +119,18 @@ const updateSinglePlayer = (p: Player, i: number, ctx: UpdateContext): Player =>
   const trackInfo = getTrackInfo(p.x, p.y, pts, GAME.TRACK_WIDTH);
   const friction = getSegmentFriction(courseEffect, trackInfo.seg, pts.length, trackInfo.dist, GAME.TRACK_WIDTH);
   const spdMod = getSegmentSpeedModifier(courseEffect, trackInfo.seg, pts.length);
-  const ce = computeAllCardEffects(p.activeCards);
+  const rival = state.players.length >= 2 ? state.players[1 - i] : undefined;
+  const ce = computeAllCardEffects(p.activeCards, {
+    elapsedSec: p.cardElapsed,
+    slipstreaming: rival !== undefined && isSlipstreaming(p, rival),
+  });
   const effectiveBaseSpd = (raceConfig.baseSpeed * friction + spdMod) * ce.speedMul;
 
   // 移動
   const result = movePlayer(
     { ...p, angle: p.angle + cmd.turnRate },
     effectiveBaseSpd, pts, GAME.TRACK_WIDTH,
-    { handbrake: cmd.handbrake, steering: cmd.steering, accelMultiplier: ce.accelMul, driftBoostMultiplier: ce.driftBoostMul },
+    toMoveInput(cmd.handbrake, cmd.steering, ce),
   );
   let np = result.player;
 
