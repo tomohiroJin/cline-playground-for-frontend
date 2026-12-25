@@ -11,6 +11,8 @@ const PLAY_KEYS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'KeyZ', 'KeyX']
 const usesKeyItself = (target: EventTarget | null): boolean =>
   target instanceof Element && target.closest('button, a, input, select, textarea') !== null;
 
+const NO_TOUCH: Readonly<TouchKeys> = { left: false, right: false, accel: false, jump: false };
+
 interface GameInputOptions {
   readonly state: GameStateValue;
   readonly clearPhase: ClearAnim['phase'];
@@ -22,7 +24,7 @@ interface GameInputOptions {
 /** キーボードと画面のボタンの入力を受け取るフック */
 export const useGameInput = ({ state, clearPhase, startCountdown, goToTitle, onCheat }: GameInputOptions) => {
   const keys = useRef<Record<string, boolean>>({});
-  const touchKeys = useRef<TouchKeys>({ left: false, right: false, accel: false, jump: false });
+  const touchKeys = useRef<TouchKeys>({ ...NO_TOUCH });
   const handleCheat = useCheatCode('jinjinjin', onCheat);
   /** 結果の画面で、次の操作を受け付けられるか */
   const isResult = state === GAME_STATE.OVER || (state === GAME_STATE.CLEAR && clearPhase === 2);
@@ -39,6 +41,11 @@ export const useGameInput = ({ state, clearPhase, startCountdown, goToTitle, onC
   const handleTap = useCallback(() => {
     if (state === GAME_STATE.TITLE || isResult) startCountdown();
   }, [state, isResult, startCountdown]);
+
+  // 転ぶなどして画面のボタンが消えると、離した知らせが届かない。次のゲームへ持ち越さないように離す
+  useEffect(() => {
+    if (state !== GAME_STATE.COUNTDOWN && state !== GAME_STATE.PLAY) touchKeys.current = { ...NO_TOUCH };
+  }, [state]);
 
   useEffect(() => {
     const isRunning =
