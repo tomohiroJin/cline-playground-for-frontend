@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ROSTER } from '../domain/roster';
+import { MISS_TEXT } from '../domain/texts';
 import MitatePanel from './MitatePanel';
 import type { GuessOutcome } from './game-reducer';
 
@@ -45,10 +46,10 @@ describe('MitatePanel（見立て）', () => {
     expect(screen.getByText('見立てどおり')).toBeInTheDocument();
   });
 
-  it('外したときは「見立て違い」と伝える', () => {
+  it('外したときは、墨の一言で伝える', () => {
     renderPanel({ lastGuess: 'miss' });
 
-    expect(screen.getByText('見立て違い')).toBeInTheDocument();
+    expect(screen.getByText(MISS_TEXT)).toBeInTheDocument();
   });
 
   it('見立てを締め切ったあとは、選ぶことも見立てることもできない', () => {

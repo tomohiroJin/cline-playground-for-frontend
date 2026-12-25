@@ -6,9 +6,10 @@ import type { Board, PlacedMark } from '../domain/board';
 import { findContradictions, NO_CONTRADICTIONS } from '../domain/contradictions';
 import type { Contradictions } from '../domain/contradictions';
 import type { Puzzle } from '../domain/puzzles';
+import { restoreSession } from '../domain/saved-progress';
+import type { SavedPuzzles } from '../domain/saved-progress';
 import {
   commitCurrentBoard,
-  createSession,
   getCurrentBoard,
   guessCurrent,
   isPuzzleSolved,
@@ -30,7 +31,21 @@ export type Check = {
 
 export type GuessOutcome = 'hit' | 'miss';
 
+/** 画面。intro: 導入／scroll: 絵巻／puzzle: 問題を解く */
+export type Screen = 'intro' | 'scroll' | 'puzzle';
+
+/** 始めるときに渡す、保存してあった進行 */
+export type SavedGame = {
+  readonly introSeen: boolean;
+  readonly puzzles: SavedPuzzles;
+};
+
+const NO_SAVED_GAME: SavedGame = { introSeen: false, puzzles: {} };
+
 export type GameState = {
+  readonly screen: Screen;
+  /** 導入を見終えたか。見終えていれば、次からは絵巻の画面で始める */
+  readonly introSeen: boolean;
   readonly session: Session;
   /** なぞっている途中の一筆。指を離すと盤面に確定する */
   readonly stroke: Stroke | undefined;
@@ -47,14 +62,19 @@ export type GameAction =
   | { readonly type: 'cellMarked'; readonly row: number; readonly col: number; readonly mark: PlacedMark }
   | { readonly type: 'undone' }
   | { readonly type: 'redone' }
+  | { readonly type: 'introClosed' }
+  | { readonly type: 'scrollOpened' }
   | { readonly type: 'puzzleSelected'; readonly index: number }
   | { readonly type: 'contradictionsChecked' }
   | { readonly type: 'guessed'; readonly yokaiId: string };
 
 const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
 
-export const createGameState = (puzzles: ReadonlyArray<Puzzle>): GameState => ({
-  session: createSession(puzzles),
+/** 保存があれば続きから始める。導入を見終えていれば絵巻から、まだなら導入から */
+export const createGameState = (puzzles: ReadonlyArray<Puzzle>, saved: SavedGame = NO_SAVED_GAME): GameState => ({
+  screen: saved.introSeen ? 'scroll' : 'intro',
+  introSeen: saved.introSeen,
+  session: restoreSession(puzzles, saved.puzzles),
   stroke: undefined,
   check: NOT_CHECKED,
   lastGuess: undefined,
@@ -80,6 +100,12 @@ const startStroke = (state: GameState, row: number, col: number, tool: PlacedMar
   return isPuzzleSolved(committed.session, committed.session.currentIndex)
     ? committed
     : { ...committed, check: NOT_CHECKED, stroke: beginStroke(getCurrentBoard(committed.session), row, col, tool) };
+};
+
+/** 開いている問題を選んで、問題の画面へ移る。開いていない番号のときは何も変えない */
+const openPuzzle = (state: GameState, index: number): GameState => {
+  const changed = changeBoard(state, (session) => selectPuzzle(session, index));
+  return changed.session.currentIndex === index ? { ...changed, screen: 'puzzle', lastGuess: undefined } : state;
 };
 
 const guess = (state: GameState, yokaiId: string): GameState => {
@@ -112,8 +138,12 @@ export const reduceGame = (state: GameState, action: GameAction): GameState => {
       return changeBoard(state, undo);
     case 'redone':
       return changeBoard(state, redo);
+    case 'introClosed':
+      return { ...state, screen: 'scroll', introSeen: true };
+    case 'scrollOpened':
+      return { ...commitStroke(state), screen: 'scroll' };
     case 'puzzleSelected':
-      return { ...changeBoard(state, (session) => selectPuzzle(session, action.index)), lastGuess: undefined };
+      return openPuzzle(state, action.index);
     case 'contradictionsChecked':
       return checkContradictions(state);
     case 'guessed':

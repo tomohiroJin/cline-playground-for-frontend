@@ -1,0 +1,110 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ScrollFrame } from '../domain/scroll';
+import EmakiScroll from './EmakiScroll';
+
+const FRAMES: ReadonlyArray<ScrollFrame> = [
+  {
+    yokai: { id: 'oni', card: '鬼', name: '青鬼', riddle: '先に立つ青' },
+    state: 'solved',
+    puzzleIndex: 0,
+    picture: [
+      [true, false],
+      [false, true],
+    ],
+    seal: 'shu',
+  },
+  {
+    yokai: { id: 'onibi', card: '火', name: '鬼火', riddle: '誰も持たない灯' },
+    state: 'open',
+    puzzleIndex: 1,
+    picture: undefined,
+    seal: undefined,
+  },
+  {
+    yokai: { id: 'karakasa', card: '傘', name: '唐傘', riddle: '開けば人、閉じれば棒' },
+    state: 'locked',
+    puzzleIndex: 2,
+    picture: undefined,
+    seal: undefined,
+  },
+  {
+    yokai: { id: 'biwa', card: '琵', name: '琵琶', riddle: '弾き手のいない四つの糸' },
+    state: 'unavailable',
+    puzzleIndex: undefined,
+    picture: undefined,
+    seal: undefined,
+  },
+];
+
+const renderScroll = (onOpen: (index: number) => void = () => undefined) =>
+  render(<EmakiScroll frames={FRAMES} onOpen={onOpen} />);
+
+describe('EmakiScroll（絵巻）', () => {
+  it('枠を名簿の順に並べ、それぞれの状態を名前で伝える', () => {
+    renderScroll();
+
+    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+      '一 青鬼（朱印：朱）',
+      '二 謎かけ「誰も持たない灯」を写す',
+      '三 謎かけ「開けば人、閉じれば棒」（まだ開いていない）',
+      '四 謎かけ「弾き手のいない四つの糸」（まだ写せない）',
+    ]);
+  });
+
+  it('右から左へ読む並びにする', () => {
+    renderScroll();
+
+    expect(screen.getByRole('list', { name: '絵巻' })).toHaveStyle({ 'flex-direction': 'row-reverse' });
+  });
+
+  it('解いた枠には、名札と朱印と、写した絵を見せる', () => {
+    renderScroll();
+
+    const frame = screen.getByRole('button', { name: '一 青鬼（朱印：朱）' });
+
+    expect([frame.textContent, frame.querySelectorAll('[data-ink="true"]').length]).toEqual(['青鬼朱', 2]);
+  });
+
+  it('解いていない枠には、謎かけだけを見せる（名前は見せない）', () => {
+    renderScroll();
+
+    expect(screen.getByRole('button', { name: '二 謎かけ「誰も持たない灯」を写す' })).toHaveTextContent(/^誰も持たない灯$/);
+  });
+
+  it('謎かけは縦書きにする', () => {
+    renderScroll();
+
+    expect(screen.getByText('誰も持たない灯')).toHaveStyle({ 'writing-mode': 'vertical-rl' });
+  });
+
+  it('写せる枠を選ぶと、その問題の番号を知らせる', async () => {
+    const onOpen = jest.fn();
+    renderScroll(onOpen);
+
+    await userEvent.click(screen.getByRole('button', { name: '二 謎かけ「誰も持たない灯」を写す' }));
+
+    expect(onOpen).toHaveBeenCalledWith(1);
+  });
+
+  it('解いた枠を選ぶと、その問題を見返せる', async () => {
+    const onOpen = jest.fn();
+    renderScroll(onOpen);
+
+    await userEvent.click(screen.getByRole('button', { name: '一 青鬼（朱印：朱）' }));
+
+    expect(onOpen).toHaveBeenCalledWith(0);
+  });
+
+  it('まだ開いていない枠と、まだ問題の無い枠は選べない', () => {
+    renderScroll();
+
+    expect(screen.getAllByRole('button').map((button) => button.hasAttribute('disabled'))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+  });
+});

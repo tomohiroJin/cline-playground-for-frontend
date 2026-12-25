@@ -1,34 +1,32 @@
 /**
  * 百鬼うつし・宵 ― 絵巻を写す
- * 収録した問題を順に解く。謎かけを手がかりに、途中でいつでも正体を見立てられる。
- * 写し終えると、名前と朱印を表示する。
+ * 導入 → 絵巻 → 問題 の3画面。絵巻の枠から問題を開き、謎かけを手がかりに、途中でいつでも正体を見立てられる。
+ * 写し終えると、名前と朱印と解説文を表示する。進行は localStorage に保存し、開き直しても続きから遊べる。
  */
-import React, { useCallback, useReducer, useState } from 'react';
+import React, { useCallback, useEffect, useReducer, useState } from 'react';
 import styled from 'styled-components';
 import type { PlacedMark } from '../domain/board';
 import { PUZZLES } from '../domain/puzzles';
 import { ROSTER } from '../domain/roster';
+import { snapshotSession } from '../domain/saved-progress';
+import { buildScrollFrames } from '../domain/scroll';
 import { SEAL_LABELS } from '../domain/seal';
-import {
-  canRedo,
-  canUndo,
-  getMitate,
-  getSeal,
-  isPuzzleSolved,
-  isPuzzleUnlocked,
-  judgeGuess,
-} from '../domain/session';
+import { canRedo, canUndo, getMitate, getSeal, isPuzzleSolved, judgeGuess } from '../domain/session';
+import { findCommentary } from '../domain/texts';
 import { appendMitateLog, readMitateLog } from '../infrastructure/play-log-storage';
 import type { MitateLogEntry } from '../infrastructure/play-log-storage';
+import { readProgress, writeProgress } from '../infrastructure/progress-storage';
 import { manifest } from '../manifest';
+import CommentaryPanel from './CommentaryPanel';
+import EmakiScroll from './EmakiScroll';
 import { createGameState, getVisibleBoard, reduceGame } from './game-reducer';
 import type { Check } from './game-reducer';
 import HistoryButtons from './HistoryButtons';
+import IntroScreen from './IntroScreen';
 import MitatePanel from './MitatePanel';
 import ModeSwitch from './ModeSwitch';
 import NonogramBoard from './NonogramBoard';
 import PlayLogPanel from './PlayLogPanel';
-import PuzzleTabs from './PuzzleTabs';
 import { COLORS, CONTROL_SIZE_PX } from './theme';
 
 const Screen = styled.div`
@@ -120,6 +118,30 @@ const NextButton = styled.button`
   cursor: pointer;
 `;
 
+const BackButton = styled.button`
+  min-height: ${CONTROL_SIZE_PX}px;
+  padding: 0 16px;
+  border: 2px solid ${COLORS.kinari};
+  border-radius: 4px;
+  background: ${COLORS.shikkoku};
+  color: ${COLORS.kinari};
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+`;
+
+const ResultActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+`;
+
+const ScrollGuide = styled.p`
+  margin: 0;
+  font-size: 0.875rem;
+`;
+
 const describeCheck = ({ checked, contradictions }: Check): string => {
   const count = contradictions.rows.length + contradictions.cols.length;
   if (!checked) return '';
@@ -130,16 +152,22 @@ const describeCheck = ({ checked, contradictions }: Check): string => {
 const isDevMode = (): boolean => new URLSearchParams(window.location.search).get('dev') === '1';
 
 const HyakkiYoiPage: React.FC = () => {
-  const [state, dispatch] = useReducer(reduceGame, PUZZLES, createGameState);
+  const [state, dispatch] = useReducer(reduceGame, undefined, () => createGameState(PUZZLES, readProgress()));
   const [mode, setMode] = useState<PlacedMark>('filled');
   const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
 
-  const { session } = state;
+  const { session, screen, introSeen } = state;
   const { currentIndex } = session;
   const puzzle = session.puzzles[currentIndex];
   const solved = isPuzzleSolved(session, currentIndex);
   const seal = getSeal(session, currentIndex);
+  const commentary = puzzle === undefined ? undefined : findCommentary(puzzle.id);
   const hasNext = currentIndex + 1 < session.puzzles.length;
+
+  // 進行が変わるたびに保存する（なぞっている途中の一筆は、離して確定してから保存される）
+  useEffect(() => {
+    writeProgress({ introSeen, puzzles: snapshotSession(session) });
+  }, [introSeen, session]);
 
   const startStroke = useCallback(
     (row: number, col: number, tool: PlacedMark) => dispatch({ type: 'strokeStarted', row, col, tool }),
@@ -158,17 +186,21 @@ const HyakkiYoiPage: React.FC = () => {
     dispatch({ type: 'guessed', yokaiId });
   };
 
-  return (
-    <Screen>
-      <Title>{manifest.title}</Title>
-      <PuzzleTabs
-        tabs={session.puzzles.map((_, index) => ({
-          solved: isPuzzleSolved(session, index),
-          unlocked: isPuzzleUnlocked(session, index),
-        }))}
-        currentIndex={currentIndex}
-        onSelect={(index) => dispatch({ type: 'puzzleSelected', index })}
+  const renderScroll = () => (
+    <>
+      <ScrollGuide>右から左へ。枠を選んで写す。</ScrollGuide>
+      <EmakiScroll
+        frames={buildScrollFrames(session, ROSTER)}
+        onOpen={(index) => dispatch({ type: 'puzzleSelected', index })}
       />
+    </>
+  );
+
+  const renderPuzzle = () => (
+    <>
+      <BackButton type="button" onClick={() => dispatch({ type: 'scrollOpened' })}>
+        絵巻へ戻る
+      </BackButton>
       {puzzle !== undefined && <Riddle>謎かけ「{puzzle.riddle}」</Riddle>}
       <Controls>
         <ModeSwitch mode={mode} onChange={setMode} />
@@ -209,12 +241,24 @@ const HyakkiYoiPage: React.FC = () => {
           {solved && puzzle !== undefined && <span>完成 ― {puzzle.name}</span>}
           {seal !== undefined && <SealStamp>朱印：{SEAL_LABELS[seal]}</SealStamp>}
         </Completion>
+        {solved && commentary !== undefined && <CommentaryPanel commentary={commentary} />}
         {solved && hasNext && (
-          <NextButton type="button" onClick={() => dispatch({ type: 'puzzleSelected', index: currentIndex + 1 })}>
-            次の問題へ
-          </NextButton>
+          <ResultActions>
+            <NextButton type="button" onClick={() => dispatch({ type: 'puzzleSelected', index: currentIndex + 1 })}>
+              次の問題へ
+            </NextButton>
+          </ResultActions>
         )}
       </Result>
+    </>
+  );
+
+  return (
+    <Screen>
+      <Title>{manifest.title}</Title>
+      {screen === 'intro' && <IntroScreen onClose={() => dispatch({ type: 'introClosed' })} />}
+      {screen === 'scroll' && renderScroll()}
+      {screen === 'puzzle' && renderPuzzle()}
       {isDevMode() && <PlayLogPanel entries={logEntries} />}
     </Screen>
   );

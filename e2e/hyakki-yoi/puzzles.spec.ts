@@ -1,8 +1,8 @@
 /**
  * 百鬼うつし・宵 の E2E
  *
- * 10×10 の3問を順に解く進行、×印の3つの置き方、「矛盾を見る」、見立てと朱印とプレイログ、
- * なぞり入力（マウスとタッチ）と元に戻す／やり直し、スマホ幅での盤面の大きさを確かめる。
+ * 導入と絵巻、10×10 の3問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
+ * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、スマホ幅での大きさを確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
@@ -18,12 +18,26 @@ const PHONE_VIEWPORT = { width: 390, height: 844 };
 const cellAt = (page: Page, row: number, col: number): Locator =>
   page.locator(`button[data-row="${row}"][data-col="${col}"]`);
 
-const openGame = async (page: Page, path = '/hyakki-yoi') => {
+const FIRST_FRAME = '一 謎かけ「先に立つ青」を写す';
+const SECOND_FRAME = '二 謎かけ「誰も持たない灯」を写す';
+
+/** ページを開き、絵巻の画面にする。注意書きと導入は、初めて開いたときだけ出るので、出ていれば閉じる */
+const openScroll = async (page: Page, path = '/hyakki-yoi') => {
   await page.goto(path);
-  await expect(page.getByRole('heading', { level: 1, name: /百鬼うつし・宵/ }).or(page.getByRole('dialog'))).toBeVisible();
-  // 遊ぶ前の注意書きは、初めて開いたときだけ出る。出ていれば閉じる
   const notice = page.getByRole('dialog', { name: 'ゲーム注意事項' });
+  const intro = page.getByRole('button', { name: '絵巻をひらく' });
+  const scroll = page.getByRole('list', { name: '絵巻' });
+  await expect(notice.or(intro).or(scroll).first()).toBeVisible();
   if (await notice.isVisible()) await notice.getByRole('button', { name: 'OK' }).click();
+  await expect(intro.or(scroll).first()).toBeVisible();
+  if (await intro.isVisible()) await intro.click();
+  await expect(scroll).toBeVisible();
+};
+
+/** 絵巻の1枠目から、1問目を開く */
+const openGame = async (page: Page, path = '/hyakki-yoi') => {
+  await openScroll(page, path);
+  await page.getByRole('button', { name: FIRST_FRAME }).click();
   await expect(page.locator('button[data-row]')).toHaveCount(100);
 };
 
@@ -56,34 +70,103 @@ const centerOf = async (cell: Locator) => {
 const marksOf = (page: Page, cells: ReadonlyArray<readonly [number, number]>) =>
   Promise.all(cells.map(([row, col]) => cellAt(page, row, col).getAttribute('data-mark')));
 
+test.describe('百鬼うつし・宵 導入と絵巻', () => {
+  test('導入を閉じると絵巻になり、12枠が右から左へ並ぶ。開けるのは1枠目だけ', async ({ page }) => {
+    await page.goto('/hyakki-yoi');
+    await page.getByRole('dialog', { name: 'ゲーム注意事項' }).getByRole('button', { name: 'OK' }).click();
+
+    // 導入の文章が出て、ボタンで飛ばせる
+    await expect(page.getByText('煤払いの朝、師は蔵の奥から一巻を出した。', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: '絵巻をひらく' }).click();
+
+    const frames = page.getByRole('list', { name: '絵巻' }).getByRole('button');
+    await expect(frames).toHaveCount(12);
+    await expect(frames.and(page.locator(':enabled'))).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /（まだ写せない）$/ })).toHaveCount(9);
+
+    // 1枠目が、2枠目より右にある（右から左へ読む）
+    const first = await page.getByRole('button', { name: FIRST_FRAME }).boundingBox();
+    const second = await page.getByRole('button', { name: /^二 / }).boundingBox();
+    expect(first?.x ?? 0).toBeGreaterThan(second?.x ?? 0);
+  });
+
+  test('動きを減らす設定では、霧を動かさない', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openScroll(page);
+
+    const animation = await page
+      .getByRole('button', { name: FIRST_FRAME })
+      .evaluate((frame) => getComputedStyle(frame).animationName);
+    expect(animation).toBe('none');
+  });
+});
+
 test.describe('百鬼うつし・宵 3問を順に解く', () => {
-  test('前の問題を解くと次が開き、完成するたびに名前が出る', async ({ page }) => {
+  test('前の問題を解くと次が開き、完成するたびに名前と解説文が出て、絵巻に絵が並ぶ', async ({ page }) => {
     await openGame(page);
     const status = page.getByRole('status');
-
-    // はじめは完成しておらず、2問目は選べない
     await expect(status).toHaveText('');
-    await expect(page.getByRole('button', { name: '第2問（まだ開いていない）' })).toBeDisabled();
 
-    // 1問目
+    // 1問目。解説文と「暁の帖では」の1行が出る
     await fillSolution(page, 0);
     await expect(status).toContainText('完成 ― 青鬼');
+    await expect(page.getByLabel('解説')).toContainText('師の控えには、こうある。『先に立つ青』。');
+    await expect(page.getByText('暁の帖では：顔は見ていない。')).toBeVisible();
     await page.getByRole('button', { name: '次の問題へ' }).click();
 
     // 2問目
     await expect(status).toHaveText('');
     await fillSolution(page, 1);
     await expect(status).toContainText('完成 ― 鬼火');
+    await expect(page.getByText('暁の帖では：灯だけが歩いていた。')).toBeVisible();
     await page.getByRole('button', { name: '次の問題へ' }).click();
 
     // 3問目
     await fillSolution(page, 2);
     await expect(status).toContainText('完成 ― 唐傘');
+    await expect(page.getByText('暁の帖では：足の数は覚えていない。')).toBeVisible();
     await expect(page.getByRole('button', { name: '次の問題へ' })).toHaveCount(0);
 
-    // 解いた問題へ戻ると、完成の表示のまま見られる
-    await page.getByRole('button', { name: '第1問（完成）' }).click();
+    // 絵巻へ戻ると、解いた3枠に名札と朱印が付いている
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+    for (const name of ['一 青鬼（朱印：墨）', '二 鬼火（朱印：墨）', '三 唐傘（朱印：墨）']) {
+      await expect(page.getByRole('button', { name })).toBeVisible();
+    }
+
+    // 解いた枠から、完成した絵を見返せる
+    await page.getByRole('button', { name: '一 青鬼（朱印：墨）' }).click();
     await expect(status).toContainText('完成 ― 青鬼');
+  });
+});
+
+test.describe('百鬼うつし・宵 進行の保存', () => {
+  test('開き直しても、途中の盤面・解いた問題・朱印が残り、続きから遊べる', async ({ page }) => {
+    await openGame(page);
+
+    // 1問目を、見立てに当ててから解く（金朱）。2問目は途中まで
+    await guess(page, '青鬼');
+    await fillSolution(page, 0);
+    await page.getByRole('button', { name: '次の問題へ' }).click();
+    await cellAt(page, 1, 5).click();
+    await cellAt(page, 1, 1).click({ button: 'right' });
+
+    // 開き直すと、導入は出ず、絵巻から始まる
+    await page.reload();
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '一 青鬼（朱印：金朱）' })).toBeVisible();
+
+    // 2問目の途中の盤面が残っている
+    await page.getByRole('button', { name: SECOND_FRAME }).click();
+    expect(await marksOf(page, [[1, 5], [1, 1], [1, 2]])).toEqual(['filled', 'crossed', 'blank']);
+  });
+
+  test('保存が壊れていたら捨てて、最初の状態から始まる', async ({ page }) => {
+    await openScroll(page);
+    await page.evaluate(() => localStorage.setItem('hyakki-yoi:v1', '{壊れている'));
+
+    await page.reload();
+
+    await expect(page.getByRole('button', { name: '絵巻をひらく' })).toBeVisible();
   });
 });
 
@@ -144,7 +227,7 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
     // 六割ほど塗ったところで、まず外す（罰はなく、続けられる）
     await fillSolution(page, 0, 0.6);
     await guess(page, '鵺');
-    await expect(page.getByText('見立て違い')).toBeVisible();
+    await expect(page.getByText('見立て違い。', { exact: false })).toBeVisible();
 
     // 次に当てる。もう見立てられなくなる
     await guess(page, '青鬼');
@@ -178,7 +261,7 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
     ]);
 
     // 開発用の表示（?dev=1）で、正解時の塗り進み具合の中央値を見られる
-    await openGame(page, '/hyakki-yoi?dev=1');
+    await openScroll(page, '/hyakki-yoi?dev=1');
     await expect(page.getByText('正解時の塗り進み具合の中央値: 51%（正解 2 回）')).toBeVisible();
   });
 });
@@ -249,6 +332,18 @@ test.describe('百鬼うつし・宵 スマホ幅のなぞり入力', () => {
 
 test.describe('百鬼うつし・宵 スマホ幅の盤面', () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true });
+
+  test('絵巻は画面の幅に収まり、中だけが横に送れる', async ({ page }) => {
+    await openScroll(page);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    // 12枠は画面より広いので、絵巻の中を横に送る。始まりは右端（1枠目が見えている）
+    const scroll = page.getByRole('list', { name: '絵巻' });
+    expect(await scroll.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    await expect(page.getByRole('button', { name: FIRST_FRAME })).toBeInViewport();
+  });
 
   test('マスは 24px 以上で、角をタップしても塗れる。横にはみ出さず、地は漆黒', async ({ page }) => {
     await openGame(page);
