@@ -39,6 +39,7 @@ echo ""
 # ステップ 4/6: テスト
 log_info "ステップ 4/6: テスト実行"
 npm test
+npm run test:scripts
 echo ""
 
 # ステップ 5/6: 本番ビルド
