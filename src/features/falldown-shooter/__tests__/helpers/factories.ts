@@ -35,6 +35,7 @@ export const createGameState = (overrides: Partial<GameState> = {}): GameState =
   blocks: [],
   bullets: [],
   score: 0,
+  cellPoints: 0,
   stage: 1,
   lines: 0,
   linesNeeded: 1,

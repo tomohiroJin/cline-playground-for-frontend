@@ -10,6 +10,7 @@ export const stageDomain = {
     blocks: [],
     bullets: [],
     score,
+    cellPoints: 0,
     stage: num,
     lines: 0,
     linesNeeded: CONFIG.stages[num - 1],

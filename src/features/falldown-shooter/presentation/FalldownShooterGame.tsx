@@ -19,6 +19,10 @@ import { useScreenShake } from './hooks/use-screen-shake';
 import { useTestMode } from './hooks/use-test-mode';
 import { useTestModeActions } from './hooks/use-test-mode-actions';
 import { useSafeTimeout } from './hooks/use-safe-timeout';
+import { useDropTrails } from './hooks/use-drop-trails';
+import { useHighScore } from './hooks/use-high-score';
+import { useLineSettlement } from './hooks/use-line-settlement';
+import { useSkillCharge } from './hooks/use-skill-charge';
 
 import { SkillGauge } from './components/SkillGauge';
 import { PowerUpIndicator } from './components/PowerUpIndicator';
@@ -73,10 +77,15 @@ export const FalldownShooterGame: React.FC = () => {
   const gameState = useGameState();
   const { state } = gameState;
 
+  const { highScore, loadHighScore } = useHighScore(difficulty);
+  const charge = useSkillCharge(DIFFICULTIES[difficulty].skillChargeMultiplier, soundEnabled);
+  const { trails, addTrails } = useDropTrails();
+
   const powerUp = usePowerUp({
     gameState,
     soundEnabled,
     scoreMultiplier: DIFFICULTIES[difficulty].scoreMultiplier,
+    addCharge: charge.addCharge,
     onBomb: shake.bombShake,
   });
   const { powers, explosions, handlePowerUp } = powerUp;
@@ -84,18 +93,55 @@ export const FalldownShooterGame: React.FC = () => {
   const controls = useGameControls({ gameState, powers, soundEnabled });
   const { playerX, moveLeft, moveRight, fire } = controls;
 
+  // ライン消しの演出とコンボ処理
+  const { lineShake } = shake;
+  const { registerHit } = combo;
+  const { setSkillCharge } = charge;
+  const { addScore: addFloatingScore } = floatingScores;
+
+  const handleHits = useCallback((hitCount: number) => {
+    for (let i = 0; i < hitCount; i++) {
+      const { skillBonus } = registerHit();
+      if (skillBonus > 0) {
+        setSkillCharge((prev: number) => Math.min(prev + skillBonus, CONFIG.skill.maxCharge));
+      }
+    }
+  }, [registerHit, setSkillCharge]);
+
+  const handleLineClear = useCallback((clearedLines: number, baseScore: number, bonusMultiplier: number) => {
+    lineShake();
+    handleHits(clearedLines);
+    // 実際に入る点をそのまま浮かべる（色は同時消しボーナス × コンボ倍率で変わる）
+    const { xOffsetRatio, xRangeRatio, yOffsetRatio, yRangeRatio } = FLOATING_SCORE_POSITION;
+    const boardWidth = CONFIG.grid.width * cellSize;
+    const boardHeight = CONFIG.grid.height * cellSize;
+    const fx = Math.round(boardWidth * xOffsetRatio + Math.random() * boardWidth * xRangeRatio);
+    const fy = Math.round(boardHeight * yOffsetRatio + Math.random() * boardHeight * yRangeRatio);
+    addFloatingScore(fx, fy, baseScore, bonusMultiplier);
+  }, [lineShake, handleHits, addFloatingScore, cellSize]);
+
+  const settleLines = useLineSettlement({
+    gameState,
+    soundEnabled,
+    difficulty,
+    comboMultiplier: combo.comboState.multiplier,
+    setStatus,
+    loadHighScore,
+    addCharge: charge.addCharge,
+    onLineClear: handleLineClear,
+  });
+
   const skill = useSkillSystem({
     gameState,
     playerX,
-    isPlaying,
     soundEnabled,
-    skillChargeMultiplier: DIFFICULTIES[difficulty].skillChargeMultiplier,
+    charge,
     scoreMultiplier: DIFFICULTIES[difficulty].scoreMultiplier,
+    settleLines,
     onBlast: shake.blastShake,
   });
 
   const flow = useGameFlow({
-    difficulty,
     gameState,
     status,
     setStatus,
@@ -104,7 +150,7 @@ export const FalldownShooterGame: React.FC = () => {
     setExplosions: powerUp.setExplosions,
     setLaserX: skill.setLaserX,
     setShowBlast: skill.setShowBlast,
-    setSkillCharge: skill.setSkillCharge,
+    setSkillCharge: charge.setSkillCharge,
     setShowDemo,
     setCanFire: controls.setCanFire,
     soundEnabled,
@@ -114,29 +160,10 @@ export const FalldownShooterGame: React.FC = () => {
 
   const { resetGame, goToTitle, nextStage } = flow;
 
-  // ライン消しの演出とコンボ処理
-  const { lineShake } = shake;
-  const handleLineClear = useCallback((clearedLines: number, baseScore: number, bonusMultiplier: number) => {
-    lineShake();
-    for (let i = 0; i < clearedLines; i++) {
-      const result = combo.registerHit();
-      if (result.skillBonus > 0) {
-        skill.setSkillCharge((prev: number) => Math.min(prev + result.skillBonus, 100));
-      }
-    }
-    // 実際に入る点をそのまま浮かべる（色は同時消しボーナス × コンボ倍率で変わる）
-    const { xOffsetRatio, xRangeRatio, yOffsetRatio, yRangeRatio } = FLOATING_SCORE_POSITION;
-    const boardWidth = CONFIG.grid.width * cellSize;
-    const boardHeight = CONFIG.grid.height * cellSize;
-    const fx = Math.round(boardWidth * xOffsetRatio + Math.random() * boardWidth * xRangeRatio);
-    const fy = Math.round(boardHeight * yOffsetRatio + Math.random() * boardHeight * yRangeRatio);
-    floatingScores.addScore(fx, fy, baseScore, bonusMultiplier);
-  }, [lineShake, combo, skill, floatingScores, cellSize]);
-
   // ハイスコア更新検知
   const highScoreNotifiedRef = useRef(false);
   useEffect(() => {
-    const isNewHighScore = isPlaying && state.score > 0 && flow.highScore > 0 && state.score > flow.highScore;
+    const isNewHighScore = isPlaying && state.score > 0 && highScore > 0 && state.score > highScore;
     if (isNewHighScore && !highScoreNotifiedRef.current) {
       highScoreNotifiedRef.current = true;
       setShowHighScoreEffect(true);
@@ -145,7 +172,7 @@ export const FalldownShooterGame: React.FC = () => {
     if (status === 'idle') {
       highScoreNotifiedRef.current = false;
     }
-  }, [state.score, flow.highScore, isPlaying, status, setSafeTimeout]);
+  }, [state.score, highScore, isPlaying, status, setSafeTimeout]);
 
   // ゲームオーバー時のシェイク
   const prevStatusRef = useRef<GameStatus>(status);
@@ -172,11 +199,11 @@ export const FalldownShooterGame: React.FC = () => {
     powers,
     soundEnabled,
     handlePowerUp,
-    setStatus,
-    loadHighScore: flow.loadHighScore,
     difficulty,
-    onLineClear: handleLineClear,
-    comboMultiplier: combo.comboState.multiplier,
+    settleLines,
+    addCharge: charge.addCharge,
+    onHit: handleHits,
+    onDrop: addTrails,
   });
 
   // キーボード操作。ポーズ中は再開だけを受け取り、Space などはボタンに任せる
@@ -202,7 +229,7 @@ export const FalldownShooterGame: React.FC = () => {
   const testModeActions = useTestModeActions({
     gameState,
     playerX,
-    setSkillCharge: skill.setSkillCharge,
+    setSkillCharge: charge.setSkillCharge,
     setShowHighScoreEffect,
     setSafeTimeout,
   });
@@ -211,7 +238,7 @@ export const FalldownShooterGame: React.FC = () => {
   // HUD部分（スキルゲージ、パワーアップ、ステータスバー、コントローラー）
   const hudContent = (
     <>
-      <SkillGauge charge={skill.skillCharge} onUseSkill={skill.activateSkill} />
+      <SkillGauge charge={charge.skillCharge} onUseSkill={skill.activateSkill} />
       <PowerUpIndicator powers={powers} />
       <StatusBar
         stage={state.stage}
@@ -246,6 +273,7 @@ export const FalldownShooterGame: React.FC = () => {
         playerX={playerX}
         cellSize={cellSize}
         explosions={explosions}
+        trails={trails}
         laserX={skill.laserX}
         showBlast={skill.showBlast}
       />
@@ -268,7 +296,7 @@ export const FalldownShooterGame: React.FC = () => {
       onNextStage={nextStage}
       comboCount={combo.comboState.count}
       comboMultiplier={combo.comboState.multiplier}
-      skillCharge={skill.skillCharge}
+      skillCharge={charge.skillCharge}
       score={state.score}
       stage={state.stage}
     />
@@ -283,7 +311,7 @@ export const FalldownShooterGame: React.FC = () => {
 
       <Header>
         <Title>落ち物シューティング</Title>
-        <HighScore>High Score: {flow.highScore}</HighScore>
+        <HighScore>High Score: {highScore}</HighScore>
         {isPlaying && (
           <IconButton onClick={togglePause} aria-label="ゲームを一時停止">
             ⏸

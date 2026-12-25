@@ -13,6 +13,12 @@ export const gridDomain = {
     return idx < 0 ? grid.length : idx;
   },
 
+  /** その列の一番上に載る行。列が天井まで埋まっていれば -1 */
+  findLandingRow: (grid: (string | null)[][], x: number): number => {
+    const top = grid.findIndex(row => row[x] !== null);
+    return (top < 0 ? grid.length : top) - 1;
+  },
+
   clearRow: (grid: (string | null)[][], rowIndex: number): (string | null)[][] => {
     const newGrid = gridDomain.clone(grid);
     newGrid.splice(rowIndex, 1);

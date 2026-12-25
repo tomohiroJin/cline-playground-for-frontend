@@ -1,20 +1,9 @@
 // コンボシステムフック
 
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { getComboMultiplier } from '../../domain/combo';
 import { COMBO_CONFIG } from '../../domain/constants';
 import type { ComboState } from '../../domain/types';
-
-/** コンボカウントから倍率を取得する */
-const getMultiplier = (count: number): number => {
-  const table = COMBO_CONFIG.multiplierTable;
-  let multiplier = table[0].multiplier;
-  for (const entry of table) {
-    if (count >= entry.minCombo) {
-      multiplier = entry.multiplier;
-    }
-  }
-  return multiplier;
-};
 
 /** コンボカウントから表示テキストを生成する */
 const getDisplayText = (count: number): string => {
@@ -76,7 +65,7 @@ export const useComboSystem = (): UseComboSystemReturn => {
     // refで同期的にカウントを管理
     countRef.current += 1;
     const newCount = countRef.current;
-    const multiplier = getMultiplier(newCount);
+    const multiplier = getComboMultiplier(newCount);
     const displayText = getDisplayText(newCount);
 
     // 5コンボごとにスキルゲージボーナス
