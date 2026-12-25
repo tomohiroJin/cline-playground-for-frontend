@@ -1,6 +1,7 @@
 import { advanceSession, enterNextHour, nightStatusOf, startSession, toPlayLog } from './session';
 import type { Session } from './session';
 import type { HourBoard } from '../domain/hour-board';
+import { NO_CHARMS } from '../domain/turn';
 import type { PlayerAction } from '../domain/turn';
 import { BOARD_BASE } from '../test-helpers';
 
@@ -119,6 +120,42 @@ describe('session（1回のプレイと、その記録）', () => {
       const second = advanceSession(BOARDS, enterNextHour(BOARDS, clearHour(start())), UP);
 
       expect(second.game.score - clearHour(start()).game.score).toBe(10);
+    });
+  });
+
+  describe('図鑑文と、見つかったときの一言のための印', () => {
+    it('今夜はじめて見覚えた手では、その妖怪を newlyMemorized に入れる', () => {
+      expect(advanceSession(BOARDS, start(), UP).newlyMemorized).toEqual(['kitsune']);
+    });
+
+    it('次の手で新しい見覚えがなければ、空に戻る', () => {
+      const session = [UP, DOWN].reduce((current, action) => advanceSession(BOARDS, current, action), start());
+
+      expect(session.newlyMemorized).toEqual([]);
+    });
+
+    it('前の刻で見覚えた妖怪にもう一度会っても、入れない', () => {
+      const cleared = [UP, DOWN, DOWN, WAIT, WAIT].reduce((current, action) => advanceSession(BOARDS, current, action), start());
+      const next = enterNextHour(BOARDS, cleared);
+
+      expect(next.newlyMemorized).toEqual([]);
+      expect(advanceSession(BOARDS, next, UP).newlyMemorized).toEqual([]);
+    });
+
+    it('見つかって終わったら、見つけた妖怪を caughtBy に入れる', () => {
+      // 襟の守りなしで、1手目に狐の真下で見覚え、2手目も隣へついて行く（気づかれているので見つかる）
+      const unguarded: Session = { ...start(), game: { ...start().game, charms: NO_CHARMS } };
+      const caught = [UP, { kind: 'move', direction: 'left' } as const].reduce(
+        (current, action) => advanceSession(BOARDS, current, action),
+        unguarded
+      );
+
+      expect(caught.game.status).toBe('caught');
+      expect(caught.caughtBy).toBe('kitsune');
+    });
+
+    it('遊んでいるあいだは caughtBy は undefined', () => {
+      expect(advanceSession(BOARDS, start(), UP).caughtBy).toBeUndefined();
     });
   });
 });

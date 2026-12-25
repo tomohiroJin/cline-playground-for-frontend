@@ -2,12 +2,14 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { AkatsukiGame } from './AkatsukiGame';
 import { PLAY_LOG_KEY, playLogStorage } from '../../infrastructure/play-log-storage';
+import { RECORD_KEY, recordStorage } from '../../infrastructure/record-storage';
 import type { HourBoard } from '../../domain/hour-board';
+import { CAUGHT_LINES, ENDINGS, ZUKAN_NOTES } from '../../domain/story';
 import { BOARD_BASE, FIXED_BOAR_HOUR } from '../../test-helpers';
 
 // 固定の盤面（最善は 410 点）で遊ぶ
 const renderGame = (props: Partial<React.ComponentProps<typeof AkatsukiGame>> = {}): void => {
-  render(<AkatsukiGame boards={[FIXED_BOAR_HOUR]} bestScore={410} seed={1} repository={playLogStorage} showDevLog={false} {...props} />);
+  render(<AkatsukiGame boards={[FIXED_BOAR_HOUR]} bestScore={410} seed={1} repository={playLogStorage} records={recordStorage} showDevLog={false} {...props} />);
 };
 
 const cellAt = (x: number, y: number): HTMLElement => {
@@ -631,11 +633,11 @@ describe('AkatsukiGame（四刻の通し）', () => {
     localStorage.clear();
   });
 
-  describe('刻の名前と場所', () => {
-    it('いまの刻の名前と場所、何番目の刻かを表示する', () => {
+  describe('刻の告げ', () => {
+    it('いまの刻と場所を体言止めで告げ、何番目の刻かを添える', () => {
       renderGame({ boards: [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }] });
 
-      expect(hourLabel()).toHaveTextContent('亥の刻 ― 美福門の前（1/2）');
+      expect(hourLabel()).toHaveTextContent('亥の刻。美福門の前。（1/2）');
     });
   });
 
@@ -667,7 +669,7 @@ describe('AkatsukiGame（四刻の通し）', () => {
 
       fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
 
-      expect(hourLabel()).toHaveTextContent('子の刻 ― 東洞院（2/2）');
+      expect(hourLabel()).toHaveTextContent('子の刻。東洞院。（2/2）');
       expect(gameStatus()).toBe('playing');
       expect(status()).toHaveTextContent('残り 12 手');
       expect(playerPosition()).toBe('3,3');
@@ -874,6 +876,250 @@ describe('AkatsukiGame（四刻の通し）', () => {
       expect(playerPosition()).toBe('4,3');
       expect(yokaiPosition('okami')).toBe('4,3');
       expect(status()).toHaveTextContent('残り 5 手');
+    });
+  });
+});
+
+describe('AkatsukiGame（文章・図鑑・記録）', () => {
+  const notes = (): ReadonlyArray<HTMLElement> => screen.queryAllByTestId('zukan-note');
+  const storedRecord = (): unknown => JSON.parse(localStorage.getItem(RECORD_KEY) ?? 'null');
+  const openZukan = (): boolean => fireEvent.click(screen.getByRole('button', { name: '図鑑' }));
+  const zukanEntry = (yokai: string): HTMLElement => {
+    const entry = document.querySelector<HTMLElement>(`[data-zukan="${yokai}"]`);
+    if (!entry) throw new Error(`図鑑に ${yokai} の欄がない`);
+    return entry;
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  describe('見覚えの直後の図鑑文', () => {
+    it('見覚えるまでは出さない', () => {
+      renderGame();
+
+      playSequence('↓→・');
+
+      expect(notes()).toHaveLength(0);
+    });
+
+    it('新しい種を見覚えた直後に、その妖怪の札と図鑑文を出す', () => {
+      renderGame();
+
+      playSequence('↓→・↑');
+
+      expect(notes()).toHaveLength(1);
+      expect(notes()[0]).toHaveAttribute('data-yokai', 'kasa');
+      expect(notes()[0]).toHaveTextContent(ZUKAN_NOTES.kasa);
+    });
+
+    it('図鑑文が出ていても、そのまま次の手を打てる。新しい見覚えのない手で消える', () => {
+      renderGame();
+      // 4・5・6手目に、傘・目・狐を続けて見覚える
+      playSequence('↓→・↑→→');
+      expect(notes().map((note) => note.getAttribute('data-yokai'))).toEqual(['kitsune']);
+
+      playSequence('↓');
+
+      expect(status()).toHaveTextContent('残り 5 手');
+      expect(notes()).toHaveLength(0);
+    });
+
+    it('「閉じる」で消せる（飛ばせる）', () => {
+      renderGame();
+      playSequence('↓→・↑');
+
+      fireEvent.click(screen.getByRole('button', { name: '図鑑文を閉じる' }));
+
+      expect(notes()).toHaveLength(0);
+    });
+
+    it('閉じたあとでも、次に新しい種を見覚えたら、また出す', () => {
+      renderGame();
+      playSequence('↓→・↑');
+      fireEvent.click(screen.getByRole('button', { name: '図鑑文を閉じる' }));
+
+      // 5手目に目を見覚える
+      playSequence('→');
+
+      expect(notes().map((note) => note.getAttribute('data-yokai'))).toEqual(['me']);
+    });
+
+    it('見覚え済みの種にもう一度会っても、出さない', () => {
+      renderGame({ boards: [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }] });
+      playSequence('↓→・↑→→↓↑↑←←↓');
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      playSequence('↓→・↑');
+
+      expect(score()).toHaveTextContent('420');
+      expect(notes()).toHaveLength(0);
+    });
+  });
+
+  describe('見つかったとき', () => {
+    it('見つけた妖怪の一言と、「その夜の話は、ここで途切れる」を出す', () => {
+      renderGame();
+
+      // 開始位置で待ちつづけると、3手目に鬼に見つかる（2手目は襟の守りが身代わり）
+      playSequence('・・・');
+
+      expect(screen.getByTestId('caught-line')).toHaveAttribute('data-caught-by', 'oni');
+      expect(screen.getByTestId('caught-line')).toHaveTextContent(`${CAUGHT_LINES.oni}その夜の話は、ここで途切れる。`);
+      expect(screen.queryByTestId('ending')).not.toBeInTheDocument();
+    });
+
+    it('遊んでいるあいだは出さない', () => {
+      renderGame();
+
+      playSequence('↓');
+
+      expect(screen.queryByTestId('caught-line')).not.toBeInTheDocument();
+    });
+
+    it('「もう一度」で消える', () => {
+      renderGame();
+      playSequence('・・・');
+
+      fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+
+      expect(screen.queryByTestId('caught-line')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('結末（夜明けまで生き延びたとき）', () => {
+    it('見覚えが3体までなら、白いままの屏風の結末', () => {
+      renderGame();
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(screen.getByTestId('ending')).toHaveAttribute('data-ending', 'few');
+      expect(screen.getByTestId('ending')).toHaveTextContent(ENDINGS.few);
+    });
+
+    it('見覚えが4〜8体なら、ところどころ空きの残る結末', () => {
+      // 2つ目の刻には送り狼がいる。3手目の待機で隣に来るので、4体目として見覚える
+      const second: HourBoard = { ...FIXED_BOAR_HOUR, hour: 'ox', tsuji: { kind: 'okami' } };
+      renderGame({ boards: [FIXED_BOAR_HOUR, second] });
+      playSequence('↓→・↑→→↓↑↑←←↓');
+      fireEvent.click(screen.getByRole('button', { name: '丑の刻へ' }));
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(within(memorizedList()).getAllByRole('listitem')).toHaveLength(4);
+      expect(screen.getByTestId('ending')).toHaveAttribute('data-ending', 'some');
+      expect(screen.getByTestId('ending')).toHaveTextContent(ENDINGS.some);
+    });
+
+    it('刻の変わり目では、まだ結末を出さない', () => {
+      renderGame({ boards: [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }] });
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(screen.queryByTestId('ending')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('図鑑の画面', () => {
+    it('「図鑑」を押すまでは出さず、押すと開き、もう一度押すと閉じる', () => {
+      renderGame();
+      expect(screen.queryByTestId('zukan')).not.toBeInTheDocument();
+
+      openZukan();
+      expect(screen.getByRole('region', { name: '図鑑' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '図鑑' })).toHaveAttribute('aria-expanded', 'true');
+
+      openZukan();
+      expect(screen.queryByTestId('zukan')).not.toBeInTheDocument();
+    });
+
+    it('名簿の順に12体を並べ、まだ見ていない妖怪は札も文も伏せる', () => {
+      renderGame();
+
+      openZukan();
+
+      const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-zukan]'));
+      expect(entries.map((entry) => entry.dataset.zukan)).toEqual([
+        'oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue',
+      ]);
+      expect(entries.every((entry) => entry.dataset.seen === 'false')).toBe(true);
+      expect(zukanEntry('oni')).toHaveTextContent('？まだ見ていない。');
+      expect(zukanEntry('oni')).not.toHaveTextContent('鬼');
+    });
+
+    it('見覚えた妖怪は、札と図鑑文を読める', () => {
+      renderGame();
+      playSequence('↓→・↑');
+
+      openZukan();
+
+      expect(zukanEntry('kasa')).toHaveAttribute('data-seen', 'true');
+      expect(zukanEntry('kasa')).toHaveTextContent(`傘${ZUKAN_NOTES.kasa}`);
+      expect(screen.getByTestId('seen-count')).toHaveTextContent('1');
+    });
+
+    it('前の夜までに覚えた形も読める', () => {
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen: ['nue'], highScore: 1230 }));
+      renderGame();
+
+      openZukan();
+
+      expect(zukanEntry('nue')).toHaveTextContent(ZUKAN_NOTES.nue);
+      expect(screen.getByTestId('high-score')).toHaveTextContent('1230');
+      expect(screen.getByRole('region', { name: '図鑑' })).toHaveTextContent('形は覚えた。名は、知らない。');
+    });
+  });
+
+  describe('図鑑と記録の保存', () => {
+    it('何も見覚えていないうちは、保存しない', () => {
+      renderGame();
+
+      playSequence('↓→');
+
+      expect(storedRecord()).toBeNull();
+    });
+
+    it('見覚えたその手で、覚えた形を保存する（最高点はまだ 0）', () => {
+      renderGame();
+
+      playSequence('↓→・↑');
+
+      expect(storedRecord()).toEqual({ seen: ['kasa'], highScore: 0 });
+    });
+
+    it('そのあと見つかっても、覚えた形は残り、そのときの得点が最高点になる', () => {
+      renderGame();
+
+      // 傘を見覚えたあと、鬼の前へ戻って見つかる
+      playSequence('↓→・↑←←←');
+
+      expect(status()).toHaveTextContent('見つかった。');
+      expect(storedRecord()).toEqual({ seen: ['kasa'], highScore: Number(score().textContent) });
+    });
+
+    it('夜明けまで生き延びると、得点が最高点になる', () => {
+      renderGame();
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 410 });
+    });
+
+    it('最高点より低い夜では、最高点を下げない', () => {
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen: [], highScore: 9999 }));
+      renderGame();
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 9999 });
+    });
+
+    it('刻の変わり目では、まだ最高点を更新しない', () => {
+      renderGame({ boards: [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }] });
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 0 });
     });
   });
 });

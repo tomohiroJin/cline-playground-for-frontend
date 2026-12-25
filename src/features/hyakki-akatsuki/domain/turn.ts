@@ -15,7 +15,7 @@
  *    （あとをつけてくるので、何度も数えると待つだけで点が増えてしまう）。気づかれることもない
  * 乱数も時刻も使わない。同じ状態と同じ手からは、いつも同じ結果になる。
  */
-import { adjacentYokaiAt, dangerCellsAt, isDangerAt } from './danger';
+import { adjacentYokaiAt, dangerCellsAt, isDangerAt, placementsAt, yokaiDangerCellsAt } from './danger';
 import { isWalkable } from './hour-board';
 import type { HourBoard } from './hour-board';
 import { isSamePosition, movePosition } from './position';
@@ -223,4 +223,19 @@ export const resolveTurn = (board: HourBoard, state: GameState, action: PlayerAc
   // 歌いながらの手では、すべての危険が無効になる
   const isFound = !isSinging && (isAttacked || isDangerAt(board, step, state.alerted, player));
   return { ok: true, value: isFound ? settleFoundTurn(board, state, arrival) : settleSafeTurn(board, state, arrival) };
+};
+
+/**
+ * 見つかって終わった手で、プレイヤーを見つけた妖怪（before がその手の前、after がその手のあと）。
+ * 危険マスが重なっていたら、行列の前にいる妖怪（辻の妖怪は最後）。危険マスにいなかったのなら、待機を続けて襲ってきた送り狼。
+ * 見つかって終わっていなければ undefined。
+ */
+export const finderOf = (board: HourBoard, before: GameState, after: GameState): YokaiId | undefined => {
+  if (after.status !== 'caught') return undefined;
+  const finder = placementsAt(board, after.step).find(({ yokai }) =>
+    yokaiDangerCellsAt(board, yokai, after.step, before.alerted.includes(yokai)).some((cell) =>
+      isSamePosition(cell, after.player)
+    )
+  );
+  return finder?.yokai ?? (board.tsuji?.kind === 'okami' ? 'okami' : undefined);
 };

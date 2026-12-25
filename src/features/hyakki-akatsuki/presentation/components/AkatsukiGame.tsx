@@ -1,22 +1,26 @@
 /**
  * 一夜（四刻の通し）を遊ぶ画面。刻ごとの盤面は親（ページ）がシードから作って渡す。
  * 刻を生き延びるたびに、次の刻の盤面へ進む。
+ * 文章（刻の告げ、見覚えの直後の図鑑文、見つかったときの一言、結末）は、どれも手を止めずに読み飛ばせる形で出す。
  */
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
+import type { RecordRepository } from '../../application/record';
 import { nightStatusOf, toPlayLog } from '../../application/session';
 import type { NightStatus } from '../../application/session';
 import type { HourBoard } from '../../domain/hour-board';
 import { countChoices } from '../../domain/choices';
 import { HOUR_RULES } from '../../domain/rules';
+import { CAUGHT_CLOSING, CAUGHT_LINES, ENDINGS, HOUR_CALLS, ZUKAN_NOTES, endingKindOf } from '../../domain/story';
 import { COLORS } from '../colors';
 import { useAkatsukiGame } from '../hooks/use-akatsuki-game';
 import { useYokaiFocus } from '../hooks/use-yokai-focus';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 import { Board } from './Board';
 import { DevLogPanel } from './DevLogPanel';
+import { ZukanPanel } from './ZukanPanel';
 
 // 並べ方は親（ページ）に任せる。E2E 用の data-status を付けるための入れ物
 const Game = styled.div`
@@ -151,6 +155,63 @@ const HourLabel = styled.p`
   font-size: 1.125rem;
 `;
 
+// 物語の文章（見つかったときの一言、結末）
+const Story = styled.p`
+  width: min(92vw, 420px);
+  margin: 0;
+  font-family: ${MINCHO};
+  font-size: 1rem;
+  line-height: 1.8;
+  text-align: left;
+`;
+
+// 見覚えの直後の図鑑文。盤面やボタンの位置を動かさないよう、ボタンの下に出す
+const NoteCard = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(92vw, 420px);
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border: 1px solid ${COLORS.oudo};
+  border-radius: 8px;
+  background: ${COLORS.kuro};
+  text-align: left;
+`;
+
+const NoteFuda = styled.span`
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid ${COLORS.kinari};
+  border-radius: 6px;
+  font-family: ${MINCHO};
+  font-size: 1.25rem;
+`;
+
+const NoteText = styled.p`
+  flex: 1;
+  margin: 0;
+  font-family: ${MINCHO};
+  font-size: 0.9375rem;
+  line-height: 1.7;
+`;
+
+const CloseButton = styled.button`
+  flex: none;
+  min-width: 48px;
+  min-height: 48px;
+  border: 1px solid ${COLORS.kinari};
+  border-radius: 8px;
+  background: ${COLORS.shikkoku};
+  color: ${COLORS.kinari};
+  font-size: 0.875rem;
+  cursor: pointer;
+`;
+
 const describeStatus = (status: NightStatus, board: HourBoard, step: number): string => {
   switch (status) {
     case 'playing':
@@ -177,6 +238,8 @@ type AkatsukiGameProps = {
   /** 盤面の番号（シード） */
   readonly seed: number;
   readonly repository: PlayLogRepository;
+  /** 図鑑と記録の保存先 */
+  readonly records: RecordRepository;
   readonly showDevLog: boolean;
   readonly onNextBoard?: () => void;
 };
@@ -192,8 +255,21 @@ const useBestScore = (bestScore: number | (() => number), isOver: boolean): numb
   return typeof bestScore === 'number' ? bestScore : counted;
 };
 
-export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ boards, bestScore, seed, repository, showDevLog, onNextBoard }) => {
-  const { session, isSongArmed, act, toggleSong, goToNextHour, restart } = useAkatsukiGame(boards, seed, repository);
+export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
+  boards,
+  bestScore,
+  seed,
+  repository,
+  records,
+  showDevLog,
+  onNextBoard,
+}) => {
+  const { session, isSongArmed, record, act, toggleSong, goToNextHour, restart } = useAkatsukiGame(
+    boards,
+    seed,
+    repository,
+    records
+  );
   const focus = useYokaiFocus();
   const { game, hourIndex } = session;
   const board = boards[hourIndex];
@@ -201,19 +277,33 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ boards, bestScore, s
   const isPlaying = status === 'playing';
   const isOver = status === 'survived' || status === 'caught';
   const best = useBestScore(bestScore, isOver);
-  const hour = HOUR_RULES[board.hour];
+  // 図鑑文は、閉じた手番のあいだだけ隠す（次に新しく見覚えたら、また出す）
+  const [closedAtTurn, setClosedAtTurn] = useState<number | undefined>(undefined);
+  const [isZukanOpen, setIsZukanOpen] = useState(false);
+  const notes = closedAtTurn === session.turns.length ? [] : session.newlyMemorized;
   const nextHour = status === 'hour-cleared' ? HOUR_RULES[boards[hourIndex + 1].hour] : undefined;
 
   return (
     <Game data-status={status} data-hour={board.hour}>
       <HourLabel data-testid="hour">
-        {hour.name}の刻 ― {hour.place}（{hourIndex + 1}/{boards.length}）
+        {HOUR_CALLS[board.hour]}（{hourIndex + 1}/{boards.length}）
       </HourLabel>
       <Status role="status">{describeStatus(status, board, game.step)}</Status>
       {nextHour && (
         <ActionButton type="button" onClick={goToNextHour}>
           {nextHour.name}の刻へ
         </ActionButton>
+      )}
+      {status === 'caught' && (
+        <Story data-testid="caught-line" data-caught-by={session.caughtBy}>
+          {session.caughtBy && CAUGHT_LINES[session.caughtBy]}
+          {CAUGHT_CLOSING}
+        </Story>
+      )}
+      {status === 'survived' && (
+        <Story data-testid="ending" data-ending={endingKindOf(game.memorized.length)}>
+          {ENDINGS[endingKindOf(game.memorized.length)]}
+        </Story>
       )}
       {isOver && (
         <BestScore data-testid="best-score">
@@ -268,9 +358,24 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({ boards, bestScore, s
           別の盤面
         </ActionButton>
       </Buttons>
+      {notes.map((yokai) => (
+        <NoteCard key={yokai} data-testid="zukan-note" data-yokai={yokai}>
+          <NoteFuda aria-hidden="true">{YOKAI_FUDA[yokai]}</NoteFuda>
+          <NoteText>{ZUKAN_NOTES[yokai]}</NoteText>
+          <CloseButton type="button" aria-label="図鑑文を閉じる" onClick={() => setClosedAtTurn(session.turns.length)}>
+            閉じる
+          </CloseButton>
+        </NoteCard>
+      ))}
+
       <SeedLabel>
         盤面の番号 <span data-testid="seed">{seed}</span>
       </SeedLabel>
+      {/* 図鑑のボタンは、盤面の下のボタン3つを1段に保つため、ここに置く */}
+      <ActionButton type="button" aria-expanded={isZukanOpen} onClick={() => setIsZukanOpen((isOpen) => !isOpen)}>
+        図鑑
+      </ActionButton>
+      {isZukanOpen && <ZukanPanel record={record} />}
       <Legend>
         朱の斜線と「×」は、次の手で危険になるマス。角丸の札は行列、四角い札は辻の妖怪。妖怪の上下左右の隣で手を終えると、形を見覚える。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲む。襟の守りは、見つかったとき1度だけ身代わりになる。酔ったふりの歌は、新しい妖怪を3体見覚えるごとに1回分もらえ、押してから打った手は危険が効かない。
       </Legend>

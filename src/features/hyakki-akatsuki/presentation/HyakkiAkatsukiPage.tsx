@@ -2,15 +2,19 @@
  * 百鬼うつし・暁 ― 辻をやり過ごす
  * 四刻（亥・子・丑・寅）の盤面をシードから作り、行列と辻の妖怪をやり過ごしながら形を見覚えて、夜明けまで生き延びる。
  * 盤面の番号（シード）は URL の ?seed= で指定できる。指定がなければ、開いた時刻から決める。
+ * 開いたときに、導入を1画面だけ出す（ボタンひとつで飛ばせる）。
  */
 import React, { useMemo, useState } from 'react';
 import styled from 'styled-components';
 import { adoptNight } from '../domain/evaluate';
 import { solveNight } from '../domain/solver';
+import { INTRO } from '../domain/story';
 import { playLogStorage } from '../infrastructure/play-log-storage';
+import { recordStorage } from '../infrastructure/record-storage';
 import { manifest } from '../manifest';
 import { COLORS } from './colors';
 import { AkatsukiGame } from './components/AkatsukiGame';
+import { MINCHO } from './yokai-fuda';
 
 const Screen = styled.div`
   display: flex;
@@ -42,6 +46,15 @@ const RetryButton = styled.button`
   cursor: pointer;
 `;
 
+const Intro = styled.p`
+  width: min(92vw, 420px);
+  margin: 16px 0 8px;
+  font-family: ${MINCHO};
+  font-size: 1.0625rem;
+  line-height: 2;
+  text-align: left;
+`;
+
 const MAX_SEED = 0xffffffff;
 /** 時刻から決める番号は、読み上げやすいように6桁までにする */
 const CLOCK_SEED_RANGE = 1_000_000;
@@ -69,11 +82,19 @@ const HyakkiAkatsukiPage: React.FC = () => {
     };
   }, [boards]);
   const goToNextBoard = (): void => setSeed(nextSeedOf);
+  const [isIntroOpen, setIsIntroOpen] = useState(true);
 
   return (
     <Screen>
       <Title>{manifest.title}</Title>
-      {boards ? (
+      {isIntroOpen ? (
+        <>
+          <Intro data-testid="intro">{INTRO}</Intro>
+          <RetryButton type="button" autoFocus onClick={() => setIsIntroOpen(false)}>
+            辻へ出る
+          </RetryButton>
+        </>
+      ) : boards ? (
         <AkatsukiGame
           // 盤面が替わったら、状態を最初から作り直す
           key={seed}
@@ -81,6 +102,7 @@ const HyakkiAkatsukiPage: React.FC = () => {
           bestScore={countBestScore}
           seed={seed}
           repository={playLogStorage}
+          records={recordStorage}
           showDevLog={readSearchParam('dev') === '1'}
           onNextBoard={goToNextBoard}
         />
