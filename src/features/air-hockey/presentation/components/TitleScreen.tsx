@@ -63,6 +63,22 @@ const NotificationBadge = styled.span`
   animation: ${badgePulse} 1.5s ease-in-out infinite;
 `;
 
+// 難易度の並び（スマホ幅では余白を詰め、名前を折り返さずに横一列へ収める）
+const DifficultyGroup = styled(ButtonGroup)`
+  > button {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 480px) {
+    gap: 6px;
+
+    > button {
+      flex: 1 1 auto;
+      padding: 10px 4px;
+    }
+  }
+`;
+
 // 試合に出るアイテムの並び
 const ItemList = styled.div`
   display: flex;
@@ -133,13 +149,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
     <OptionContainer>
       <OptionTitle>Difficulty</OptionTitle>
-      <ButtonGroup>
+      <DifficultyGroup>
         {DIFFICULTY_OPTIONS.map(d => (
           <ModeButton key={d} onClick={() => setDiff(d)} $selected={diff === d}>
             {DIFFICULTY_LABELS[d]}
           </ModeButton>
         ))}
-      </ButtonGroup>
+      </DifficultyGroup>
     </OptionContainer>
 
     <OptionContainer>

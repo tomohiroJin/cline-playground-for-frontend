@@ -30,7 +30,8 @@ export const MenuCard = styled(GlassCard)`
   max-width: 600px;
   width: 100%;
   margin: auto 0;
-  overflow: visible;
+  /* 光の帯（GlassCard の ::before）は枠で切り取る。低い画面でも縮めて中身を切らない */
+  flex-shrink: 0;
 `;
 
 // オプション選択エリア
