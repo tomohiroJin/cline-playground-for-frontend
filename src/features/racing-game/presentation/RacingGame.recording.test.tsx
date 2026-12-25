@@ -151,7 +151,9 @@ describe('自由対戦の動きの記録', () => {
     jest.useRealTimers();
   });
 
-  const result = (samples: string[]) => ({ frames: frame, samples, events, digest: digest.digest('hex') });
+  const result = (samples: string[]) => ({
+    frames: frame, samples, events, digest: digest.digest('hex'), screen: document.body.textContent,
+  });
 
   it('CPU 対戦を、カードを選びながら最後まで走る', () => {
     start('🤖CPU');

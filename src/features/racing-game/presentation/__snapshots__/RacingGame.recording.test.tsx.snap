@@ -133,6 +133,7 @@ exports[`自由対戦の動きの記録 CPU 対戦を、カードを選びなが
     "2520 P1(827.66, 458.35) 3周目 進み44 HEAT0.000 カード[{"speedMultiplier":1.1,"accelMultiplier":1.1,"driftBoostMultiplier":1.2}] / CPU(789.93, 558.71) 3周目 進み45 HEAT0.000 カード[{"speedMultiplier":1.15}]",
     "2640 P1(563.66, 651.69) 3周目 進み47 HEAT0.000 カード[{"speedMultiplier":1.1,"accelMultiplier":1.1,"driftBoostMultiplier":1.2}] / CPU(450.20, 649.97) 3周目 進み47 HEAT0.000 カード[{"speedMultiplier":1.15}]",
   ],
+  "screen": "Racing Game🌳フォレストBest: --:--.-🏆👑🏆CPU Wins!CPUTotal Time: 0:23.8Fastest Lap: 0:10.3─── ラップタイム ───Lap 1:0:11.8Lap 2:0:11.8★ Lap 3:0:10.3─── ハイライト ───HEAT ブースト × 10+1500ptファステストラップ × 3+600pt合計: 2,100ptBest: --:--.-共有する🔄 もういちど◀▶🔉A/D または ←/→ ドリフト:Space+左右 P:ポーズ ESC:終了",
 }
 `;
 
@@ -325,6 +326,7 @@ exports[`自由対戦の動きの記録 スマートフォンの幅の2人対戦
     "4080 P1(801.18, 374.92) 3周目 進み43 HEAT0.000 カード[{"specialType":"recovery_boost"}] / P2(744.70, 461.50) 3周目 進み44 HEAT0.000 カード[{"wallDamageMultiplier":0.5}]",
     "4200 P1(632.13, 642.12) 3周目 進み46 HEAT0.000 カード[{"specialType":"recovery_boost"}] / P2(523.40, 650.42) 3周目 進み47 HEAT0.000 カード[{"wallDamageMultiplier":0.5}]",
   ],
+  "screen": "Racing Game🏙️シティBest: --:--.-🏆👑🏆P2 Wins!P2Total Time: 0:28.8Fastest Lap: 0:13.4─── ラップタイム ───Lap 1:0:14.1★ Lap 2:0:13.4Lap 3:0:15.2─── ハイライト ───HEAT ブースト × 2+300ptファステストラップ × 2+400pt逆転 × 1+300pt合計: 1,000ptBest: --:--.-共有する🔄 もういちど◀▶🔉P1:A/D P2:←/→ ドリフト:Shift+左右 P:ポーズ ESC:終了",
 }
 `;
 
@@ -367,6 +369,7 @@ exports[`自由対戦の動きの記録 ソロで1周する 1`] = `
     "600 P1(834.66, 336.75) 1周目 進み11 HEAT0.000 カード[]",
     "720 P1(540.21, 650.79) 1周目 進み15 HEAT0.000 カード[]",
   ],
+  "screen": "Racing Game🌳フォレストBest: --:--.-🏁FINISH!Total Time: 0:08.4Fastest Lap: 0:08.4─── ラップタイム ───★ Lap 1:0:08.4─── ハイライト ───ファステストラップ × 1+200pt合計: 200ptBest: --:--.-共有する🔄 もういちど◀▶🔉A/D または ←/→ ドリフト:Space+左右 P:ポーズ ESC:終了",
 }
 `;
 
@@ -404,5 +407,6 @@ exports[`自由対戦の動きの記録 放っておくとデモ走行が始ま�
     "1680 P1(127.05, 550.34) 1周目 進み2 HEAT0.485 カード[] / CPU(107.88, 530.07) 1周目 進み2 HEAT0.645 カード[]",
     "1800 P1(174.87, 207.78) 1周目 進み5 HEAT0.000 カード[] / CPU(194.08, 186.52) 1周目 進み5 HEAT0.000 カード[]",
   ],
+  "screen": "Racing Game🌳フォレストBest: --:--.-🏎️ レースゲーム▶ CAMPAIGNMode🏃ソロ👫2人🤖CPUP1 ColorP2 ColorCourse🌳フォレスト🏙️シティ🌋マウンテン🏖️ビーチ🌙ナイト❄️スノー🏜️キャニオン🌆ハイウェイSpeed🐢ゆっくり🚗ふつう🚀はやいLaps1周3周5周CardsONOFF🏁 スタート!🎮 遊び方🏎️ ドリフト: Space/Shift+左右キーで横滑り走行。長く維持するほどブースト大!🌡️ HEAT: 壁ギリギリ走行や接近で蓄積→速度ブースト発動🃏 カード: ラップ完了時にカードを1枚選択。速度UP・防御・特殊効果⭐ ハイライト: ドリフト・逆転・ニアミス等でスコアポイント獲得◀▶🔉P1:A/D P2:←/→ ドリフト:Shift+左右 P:ポーズ ESC:終了",
 }
 `;

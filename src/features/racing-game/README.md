@@ -138,7 +138,8 @@ src/features/racing-game/
     storage/              #   localStorage（score-repository, campaign-progress-repository）
   presentation/           # プレゼンテーション層
     RacingGamePage.tsx    #   ページ（manifest.ts から読み込まれる入口）
-    RacingGame.tsx        #   自由対戦の画面とゲームループ。キャンペーンへの切り替えも行う
+    RacingGame.tsx        #   自由対戦の画面。キャンペーンへの切り替えも行う
+    free-race/            #   自由対戦のレースの状態（race-session）と、1フレームの進行・カード選択・描画
     RacingGameCampaign.tsx#   キャンペーンの画面
     hooks/                #   use-input, use-idle, use-campaign-session, use-campaign-game-loop
     components/           #   MenuPanel, ResultPanel, VolumeControl, TouchControls
