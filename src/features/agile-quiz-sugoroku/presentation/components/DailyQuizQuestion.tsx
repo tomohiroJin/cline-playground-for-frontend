@@ -9,6 +9,7 @@ import { ParticleEffect } from './ParticleEffect';
 import {
   PageWrapper,
   Panel,
+  QuizHeader,
   SectionBox,
   Button,
   HotkeyHint,
@@ -38,10 +39,7 @@ export const DailyQuizQuestion: React.FC<DailyQuizQuestionProps> = ({
     <Scanlines />
     <Panel $visible={true} style={{ maxWidth: 520 }}>
       {/* ヘッダー */}
-      <div style={{
-        display: 'flex', justifyContent: 'space-between',
-        alignItems: 'center', marginBottom: 16,
-      }}>
+      <QuizHeader>
         <div style={{
           fontSize: 10, color: COLORS.accent, letterSpacing: 2,
           fontFamily: FONTS.mono, fontWeight: 700,
@@ -53,7 +51,7 @@ export const DailyQuizQuestion: React.FC<DailyQuizQuestionProps> = ({
         }}>
           {currentIndex + 1} / {DAILY_QUESTION_COUNT}
         </div>
-      </div>
+      </QuizHeader>
 
       {/* 問題文 */}
       <SectionBox>

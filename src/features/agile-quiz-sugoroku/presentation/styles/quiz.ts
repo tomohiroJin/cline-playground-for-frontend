@@ -222,6 +222,11 @@ export const ChallengeHeader = styled.div`
   color: #fff;
   font-weight: bold;
   font-family: ${FONTS.jp};
+
+  /* 左上に固定された共通のホームボタンに、見出しの文字が隠れないようにする */
+  @media (max-width: ${breakpoints.homeButtonOverlap}) {
+    padding-left: 36px;
+  }
 `;
 
 export const BannerExplain = styled.div<{ $color?: string }>`

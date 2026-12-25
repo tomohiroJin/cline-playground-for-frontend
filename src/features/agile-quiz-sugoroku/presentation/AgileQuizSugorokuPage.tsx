@@ -20,7 +20,7 @@ import type { ReviewSource } from '../domain/quiz';
 import { getStoriesForSprintCount } from '../domain/narrative/story-data';
 import { getEndingStories } from '../domain/narrative/ending-data';
 import { createDefaultAudioActions } from '../infrastructure/audio/audio-actions';
-import { useGame, useCountdown, useFade, useStudy, useChallenge } from './hooks';
+import { useGame, useCountdown, useFade, useStudy, useChallenge, useScrollToTop } from './hooks';
 import { LocalStorageAdapter } from '../infrastructure/storage/local-storage-adapter';
 import { GameResultRepository } from '../infrastructure/storage/game-repository';
 import { SaveRepository } from '../infrastructure/storage/save-repository';
@@ -80,6 +80,16 @@ const AgileQuizSugorokuPage: React.FC = () => {
     },
   });
   const challenge = useChallenge();
+
+  // 画面か問題が変わったら先頭から見せる（回答しただけでは動かさない）
+  useScrollToTop([
+    game.phase,
+    game.sprint,
+    game.eventIndex,
+    study.currentIndex,
+    study.finished,
+    challenge.quiz?.question,
+  ].join(':'));
 
   // 初回ロード時にマイグレーション実行
   useEffect(() => {

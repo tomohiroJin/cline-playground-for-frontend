@@ -158,10 +158,11 @@ export const SugorokuBoard: React.FC<SugorokuBoardProps> = ({
 }) => {
   const activeCellRef = useRef<HTMLDivElement>(null);
 
-  // 現在のマスを中央にスクロール
+  // 現在のマスを横方向の中央に寄せる。block を省くとページごと縦に動き、見出しが画面の上に切れる
   useEffect(() => {
     if (activeCellRef.current) {
       activeCellRef.current.scrollIntoView({
+        block: 'nearest',
         inline: 'center',
         behavior: 'smooth',
       });

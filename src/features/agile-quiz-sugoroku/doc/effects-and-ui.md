@@ -63,6 +63,9 @@
 | `ResultBanner` | パディング縮小、`letter-spacing` 縮小 |
 | すごろくボード（`SugorokuBoard`） | `overflow-x: scroll` で横スクロール対応 |
 | チャート（成長グラフ等） | `max-width: 100%` で横幅を制限 |
+| 出題画面の見出し（`QuizHeader` / `ChallengeHeader`） | 幅 620px 以下で左に余白を足し、左上に固定された共通のホームボタンを避ける |
+
+画面と問題が変わったときは、`useScrollToTop` でページの先頭に戻す（前の画面のスクロール位置が残ると見出しが上に切れるため）。
 
 ## ブックマーク・復習 UI
 

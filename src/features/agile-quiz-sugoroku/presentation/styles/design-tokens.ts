@@ -62,5 +62,9 @@ export const DESIGN_TOKENS = Object.freeze({
   fonts: Object.freeze({ ...FONTS }),
 
   /** ブレークポイント */
-  breakpoints: Object.freeze({ mobile: '480px' }),
+  breakpoints: Object.freeze({
+    mobile: '480px',
+    /** これ以下の幅では、左上に固定された共通のホームボタンがパネル左上の文字に重なる */
+    homeButtonOverlap: '620px',
+  }),
 });

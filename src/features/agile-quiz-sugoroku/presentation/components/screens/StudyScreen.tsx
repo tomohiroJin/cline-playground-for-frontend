@@ -10,6 +10,7 @@ import { TAG_MAP } from '../../../domain/quiz/questions/tag-master';
 import {
   PageWrapper,
   Panel,
+  QuizHeader,
   Button,
   HotkeyHint,
   Scanlines,
@@ -80,14 +81,14 @@ export const StudyScreen: React.FC<StudyScreenProps> = ({
       <Scanlines />
       <Panel $fadeIn={false} style={{ maxWidth: 560 }}>
         {/* ヘッダー */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <QuizHeader>
           <div style={{ fontSize: 10, color: COLORS.accent, letterSpacing: 2, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>
             STUDY MODE
           </div>
           <div style={{ fontSize: 12, color: COLORS.muted, fontFamily: "'JetBrains Mono', monospace" }}>
             {currentIndex + 1} / {totalCount}
           </div>
-        </div>
+        </QuizHeader>
 
         {/* 進捗バー */}
         <div style={{ height: 3, background: `${COLORS.border}44`, borderRadius: 2, marginBottom: 16 }}>

@@ -4,7 +4,7 @@
  * 毎日5問の日替わりクイズを提供する
  */
 import React, { useState, useMemo, useCallback } from 'react';
-import { useKeys } from '../../hooks';
+import { useKeys, useScrollToTop } from '../../hooks';
 import { Question } from '../../../domain/types';
 import { getDailyQuestions } from '../../../domain/quiz';
 import {
@@ -43,6 +43,9 @@ export const DailyQuizScreen: React.FC<DailyQuizScreenProps> = ({ onBack }) => {
   const [result, setResult] = useState<DailyResult | undefined>(existingResult);
 
   const currentQuestion: Question | undefined = questions[currentIndex];
+
+  // 問題か結果に切り替わったら先頭から見せる
+  useScrollToTop(`${currentIndex}:${finished}`);
 
   /** 回答処理 */
   const handleAnswer = useCallback((optionIndex: number) => {
