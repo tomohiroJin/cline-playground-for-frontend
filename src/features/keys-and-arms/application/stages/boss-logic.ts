@@ -8,7 +8,6 @@ import {
 } from '../../domain/constants';
 import { assert } from '../../domain/assert';
 
-import { rng, rngInt, shuffle } from '../../domain/math';
 import { createInputHelpers } from '../input';
 import { difficulty } from '../../domain/difficulty';
 
@@ -22,6 +21,7 @@ import type { StageLogicContext } from '../stage-logic-context';
 export function createBossLogic(ctx: StageLogicContext) {
   const { game, audio, particles, hud, nav } = ctx;
   const { sfx } = audio;
+  const { rng, rngInt, shuffle } = ctx.rand;
   const { particleSystem, popups } = particles;
   const { twoBeatDuration, doHurt, transTo } = hud;
 

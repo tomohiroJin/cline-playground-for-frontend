@@ -148,8 +148,8 @@ export const useGameEngine = (
   const [combo, setCombo] = useState(0);
   const [comboTimer, setComboTimer] = useState(0);
   const [transitionEffect, setTransitionEffect] = useState(0);
-  const [clouds, setClouds] = useState(backgroundGen.initClouds());
-  const [buildings] = useState(backgroundGen.initBuildings);
+  const [clouds, setClouds] = useState(backgroundGen.initClouds(Math.random));
+  const [buildings] = useState(() => backgroundGen.initBuildings(Math.random));
   const [dangerLevel, setDangerLevel] = useState(0);
   /** 速度線の状態 */
   const [speedLines, setSpeedLines] = useState<SpeedLine[]>([]);
@@ -181,7 +181,7 @@ export const useGameEngine = (
   // --- コールバック ---
 
   const addParticles = useCallback((x: number, y: number, color: string, count: number) => {
-    setParticles(prev => [...prev, ...createParticles(x, y, color, count)]);
+    setParticles(prev => [...prev, ...createParticles(Math.random, x, y, color, count)]);
   }, []);
 
   const addScorePopup = useCallback((x: number, y: number, text: string, color: string) => {
@@ -216,7 +216,7 @@ export const useGameEngine = (
     setDangerLevel(0);
     setSpeedLines([]);
     setPlayerTrail([]);
-    setClouds(backgroundGen.initClouds());
+    setClouds(backgroundGen.initClouds(Math.random));
     passedObs.current = new Set();
     frameRef.current = 0;
     clockRef.current = createGameClock();
@@ -228,7 +228,7 @@ export const useGameEngine = (
 
   const startCountdown = useCallback(() => {
     audio.init();
-    setRamps(rampGen.generate(totalRamps));
+    setRamps(rampGen.generate(Math.random, totalRamps));
     resetGameState();
     setCountdown(COUNTDOWN_START);
     setState(GAME_STATE.COUNTDOWN);
@@ -465,7 +465,7 @@ export const useGameEngine = (
       setNearMissEffects(current => particleSys.updateAndFilter(current, particleSys.updateNearMiss));
       setComboTimer(comboDomain.tick);
       setTransitionEffect(current => Math.max(0, current - 0.1));
-      setClouds(current => particleSys.updateClouds(current, speed));
+      setClouds(current => particleSys.updateClouds(Math.random, current, speed));
       setJetParticles(prev => {
         let updated = particleSys.updateAndFilter(prev, particleSys.updateParticle);
         if (speed > CONFIG.particle.jetSpeedThreshold && frameRef.current % 2 === 0) {
@@ -473,7 +473,7 @@ export const useGameEngine = (
           if (ramp) {
             const geo = geometryDomain.getRampGeometry(ramp, screenWidth, rampHeight);
             const slopeY = geometryDomain.getSlopeY(player.x, geo, ramp.type);
-            updated = [...updated, createJetParticle(player.x, player.ramp * rampHeight - camY + slopeY, ramp.dir)];
+            updated = [...updated, createJetParticle(Math.random, player.x, player.ramp * rampHeight - camY + slopeY, ramp.dir)];
           }
         }
         return updated;
@@ -483,7 +483,7 @@ export const useGameEngine = (
       setSpeedLines(prev => {
         const updated = updateSpeedLines(prev);
         return motionScaleRef.current > 0
-          ? spawnSpeedLines(updated, currentRank, screenWidth, screenHeight)
+          ? spawnSpeedLines(Math.random, updated, currentRank, screenWidth, screenHeight)
           : updated;
       });
 
@@ -573,7 +573,7 @@ export const useGameEngine = (
             const dustScreenY = finalPlayer.ramp * rampHeight - camY + dustSlopeY;
             setParticles(prevParticles => [
               ...prevParticles,
-              ...createDust(finalPlayer.x, dustScreenY, DUST_PARTICLE_COUNT),
+              ...createDust(Math.random, finalPlayer.x, dustScreenY, DUST_PARTICLE_COUNT),
             ]);
           }
         }

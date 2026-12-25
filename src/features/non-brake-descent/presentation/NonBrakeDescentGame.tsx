@@ -27,7 +27,7 @@ export const NonBrakeDescentGame: React.FC<NonBrakeDescentGameProps> = ({ onScor
 
   // 画面振動オフセット
   const shakeOff = shake
-    ? { x: mathUtils.randomRange(-0.5, 0.5) * shake, y: mathUtils.randomRange(-0.5, 0.5) * shake }
+    ? { x: mathUtils.randomRange(Math.random, -0.5, 0.5) * shake, y: mathUtils.randomRange(Math.random, -0.5, 0.5) * shake }
     : { x: 0, y: 0 };
 
   // 背景色

@@ -62,7 +62,7 @@ export interface TickGameStateInput {
   currentTime: number;
   invincibleDuration?: number;
   maxLevel: number;
-  random?: RandomProvider;
+  random: RandomProvider;
 }
 
 export interface TickGameStateResult {
@@ -80,7 +80,8 @@ interface TickGameStateDependencies {
     enemies: Enemy[],
     player: Player,
     map: GameMap,
-    currentTime: number
+    currentTime: number,
+    random: RandomProvider
   ) => EnemyUpdateResult;
   resolvePlayerDamage: typeof resolvePlayerDamage;
   resolveItemPickupEffects: typeof resolveItemPickupEffects;
@@ -111,7 +112,7 @@ export function tickGameState(
   }
 
   // 2. 敵AI更新・接触判定
-  const updateResult = d.updateEnemiesWithContact(enemies, nextPlayer, map, currentTime);
+  const updateResult = d.updateEnemiesWithContact(enemies, nextPlayer, map, currentTime, random);
 
   // 3. 死亡アニメーション完了した敵を除去
   const updatedEnemies = resolveEnemyUpdates(updateResult.enemies, currentTime);

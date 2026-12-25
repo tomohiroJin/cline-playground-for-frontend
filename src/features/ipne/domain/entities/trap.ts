@@ -122,8 +122,8 @@ export const triggerTrap = (
   trap: Trap,
   player: Player,
   currentTime: number,
-  map?: GameMap,
-  random?: RandomProvider
+  map: GameMap,
+  random: RandomProvider
 ): TrapTriggerResult => {
   const config = TRAP_CONFIGS[trap.type];
   let newState: TrapStateValue;
@@ -157,11 +157,6 @@ export const triggerTrap = (
       break;
     case TrapType.TELEPORT:
       // 迷路内のランダムな通行可能タイルにワープ
-      if (!map || !random) {
-        // テレポート罠にはマップと乱数プロバイダーが必須
-        console.warn('triggerTrap: テレポート罠に map と random が必要です');
-        break;
-      }
       teleportDestination = getRandomPassableTile(map, random);
       break;
   }

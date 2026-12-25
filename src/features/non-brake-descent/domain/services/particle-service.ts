@@ -1,6 +1,6 @@
 import { createCloud } from '../entities/background';
 import { mathUtils } from '../math-utils';
-import { Cloud, NearMissEffect, Particle, ScorePopup } from '../types';
+import { Cloud, NearMissEffect, Particle, RandomFn, ScorePopup } from '../types';
 
 export const particleSys = {
   updateParticle: (p: Particle): Particle => ({
@@ -15,12 +15,12 @@ export const particleSys = {
   updateCloud: (c: Cloud, speed: number): Cloud => ({ ...c, x: c.x - c.speed * (1 + speed * 0.1) }),
   updateAndFilter: <T extends { life: number }>(items: T[], fn: (value: T) => T, pred = (i: T) => i.life > 0): T[] =>
     items.map(fn).filter(pred),
-  updateClouds: (clouds: Cloud[], speed: number, max = 8): Cloud[] => {
+  updateClouds: (random: RandomFn, clouds: Cloud[], speed: number, max = 8): Cloud[] => {
     let updated = clouds
       .map(cloud => particleSys.updateCloud(cloud, speed))
       .filter(cloud => cloud.x > -cloud.size);
-    if (updated.length < max && mathUtils.randomBool(0.02)) {
-      updated = [...updated, createCloud()];
+    if (updated.length < max && mathUtils.randomBool(random, 0.02)) {
+      updated = [...updated, createCloud(random)];
     }
     return updated;
   },

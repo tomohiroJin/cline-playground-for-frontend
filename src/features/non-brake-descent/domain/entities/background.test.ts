@@ -16,7 +16,7 @@ describe('background', () => {
   describe('createCloud', () => {
     it('雲を生成する', () => {
       // Arrange & Act
-      const cloud = createCloud();
+      const cloud = createCloud(Math.random);
 
       // Assert
       expect(typeof cloud.x).toBe('number');
@@ -28,7 +28,7 @@ describe('background', () => {
 
     it('x が画面幅以上の位置に生成される', () => {
       // Arrange & Act
-      const cloud = createCloud();
+      const cloud = createCloud(Math.random);
 
       // Assert
       expect(cloud.x).toBeGreaterThanOrEqual(CONFIG.screen.width);
@@ -38,7 +38,7 @@ describe('background', () => {
   describe('createBuilding', () => {
     it('建物を生成する', () => {
       // Arrange & Act
-      const building = createBuilding(50);
+      const building = createBuilding(Math.random, 50);
 
       // Assert
       expect(building.x).toBe(50);
@@ -51,7 +51,7 @@ describe('background', () => {
 
     it('windowLit が windows x cols の二次元配列になる', () => {
       // Arrange & Act
-      const building = createBuilding(0);
+      const building = createBuilding(Math.random, 0);
 
       // Assert
       expect(building.windowLit.length).toBe(building.windows);

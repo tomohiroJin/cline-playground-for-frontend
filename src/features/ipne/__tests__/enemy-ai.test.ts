@@ -8,8 +8,10 @@ import { TileType } from '../domain/types/world';
 import { updateEnemiesWithContact } from '../domain/policies/enemy-ai/enemy-orchestrator';
 import { createTestMap, createTestPlayer } from './test-utils';
 import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
+import { MathRandomProvider } from '../infrastructure/random/random-provider';
 
 const idGen = new SequentialIdGenerator();
+const random = new MathRandomProvider();
 
 describe('enemyAI', () => {
   test('視認判定が正しいこと', () => {
@@ -46,7 +48,7 @@ describe('enemyAI', () => {
     };
     const player = createTestPlayer(5, 5);
 
-    const updated = updatePatrolEnemy(enemy, player, map, 0);
+    const updated = updatePatrolEnemy(enemy, player, map, 0, random);
     expect(updated.x).toBe(2);
     expect(updated.y).toBe(1);
   });
@@ -63,7 +65,7 @@ describe('enemyAI', () => {
     const run = (enemies: Enemy[], ticks: number): number[][] => {
       let current = enemies;
       return Array.from({ length: ticks }, (_, i) => {
-        current = updateEnemiesWithContact(current, farPlayer, map, 1000 + i * 200).enemies;
+        current = updateEnemiesWithContact(current, farPlayer, map, 1000 + i * 200, random).enemies;
         return current.map(e => e.x);
       });
     };
@@ -84,7 +86,7 @@ describe('enemyAI', () => {
       const walled = createTestMap(12, 12);
       walled[3][3] = TileType.WALL;
       const enemy = { ...walker('a', 3, 1), y: 4 };
-      const moved = updatePatrolEnemy(enemy, farPlayer, walled, 0);
+      const moved = updatePatrolEnemy(enemy, farPlayer, walled, 0, random);
       expect({ x: moved.x, y: moved.y }).not.toEqual({ x: 3, y: 4 });
     });
   });

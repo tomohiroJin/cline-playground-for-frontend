@@ -233,7 +233,7 @@ describe('particleSys', () => {
         ];
 
         // Act
-        const result = particleSys.updateClouds(clouds, 5);
+        const result = particleSys.updateClouds(Math.random, clouds, 5);
 
         // Assert
         expect(result).toHaveLength(1);
@@ -247,7 +247,7 @@ describe('particleSys', () => {
         ];
 
         // Act
-        const result = particleSys.updateClouds(clouds, 1, 8);
+        const result = particleSys.updateClouds(Math.random, clouds, 1, 8);
 
         // Assert
         expect(result.length).toBe(2);
@@ -265,7 +265,7 @@ describe('particleSys', () => {
         }));
 
         // Act
-        const result = particleSys.updateClouds(clouds, 1, 8);
+        const result = particleSys.updateClouds(Math.random, clouds, 1, 8);
 
         // Assert
         expect(result.length).toBeLessThanOrEqual(8);
@@ -278,7 +278,7 @@ describe('particleSys', () => {
         randomSpy.mockReturnValue(0.01);
 
         // Act
-        const result = particleSys.updateClouds([], 5);
+        const result = particleSys.updateClouds(Math.random, [], 5);
 
         // Assert
         // randomBool(0.02) が true で 0 < max(8) なので 1つ追加

@@ -1,10 +1,23 @@
 import { EnemyType, Enemy } from '../../types/enemy';
 import { GameMap, Position } from '../../types/world';
+import { RandomProvider } from '../../ports/random-provider';
 import { EnemyAiPolicyRegistry } from './enemy-ai-policy-registry';
 
 interface EnemyAiPolicyDeps {
-  updatePatrolEnemy: (enemy: Enemy, player: Position, map: GameMap, currentTime: number) => Enemy;
-  updateChargeEnemy: (enemy: Enemy, player: Position, map: GameMap, currentTime: number) => Enemy;
+  updatePatrolEnemy: (
+    enemy: Enemy,
+    player: Position,
+    map: GameMap,
+    currentTime: number,
+    random: RandomProvider
+  ) => Enemy;
+  updateChargeEnemy: (
+    enemy: Enemy,
+    player: Position,
+    map: GameMap,
+    currentTime: number,
+    random: RandomProvider
+  ) => Enemy;
   updateRangedEnemy: (enemy: Enemy, player: Position, map: GameMap, currentTime: number) => Enemy;
   updateFleeEnemy: (enemy: Enemy, player: Position, map: GameMap, currentTime: number) => Enemy;
 }
@@ -14,8 +27,8 @@ export function buildDefaultEnemyAiPolicyRegistry(deps: EnemyAiPolicyDeps): Enem
 
   registry.register({
     supports: type => type === EnemyType.PATROL,
-    update: ({ enemy, player, map, currentTime }) =>
-      deps.updatePatrolEnemy(enemy, player, map, currentTime),
+    update: ({ enemy, player, map, currentTime, random }) =>
+      deps.updatePatrolEnemy(enemy, player, map, currentTime, random),
   });
 
   registry.register({
@@ -24,8 +37,8 @@ export function buildDefaultEnemyAiPolicyRegistry(deps: EnemyAiPolicyDeps): Enem
       type === EnemyType.BOSS ||
       type === EnemyType.MINI_BOSS ||
       type === EnemyType.MEGA_BOSS,
-    update: ({ enemy, player, map, currentTime }) =>
-      deps.updateChargeEnemy(enemy, player, map, currentTime),
+    update: ({ enemy, player, map, currentTime, random }) =>
+      deps.updateChargeEnemy(enemy, player, map, currentTime, random),
   });
 
   registry.register({

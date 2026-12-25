@@ -7,7 +7,7 @@ import { L1T, L1B, L2T, L2B, L3T, L3B, SHL, SHR, KY1, POS, W, H } from '../../..
 import { BG, ON, RK } from '../../canvas/palette';
 import { RAT } from '../../canvas/sprites';
 
-import { rng, rngSpread, TAU } from '../../../domain/math';
+import { TAU } from '../../../domain/math';
 
 import type { EngineContext } from '../../engine-context';
 
@@ -20,6 +20,7 @@ export function createCaveBackground(ctx: EngineContext) {
   const { game, draw, audio } = ctx;
   const { $, circle, circleS, onFill, onStroke, px } = draw;
   const { sfx } = audio;
+  const { rng, rngSpread } = ctx.rand;
 
   /** 洞窟背景描画 */
   function drawCaveBG() {

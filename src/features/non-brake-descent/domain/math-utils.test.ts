@@ -191,7 +191,7 @@ describe('mathUtils', () => {
       randomSpy.mockReturnValue(0.5);
 
       // Act
-      const result = mathUtils.randomRange(10, 20);
+      const result = mathUtils.randomRange(Math.random, 10, 20);
 
       // Assert: 10 + 0.5 * (20 - 10) = 15
       expect(result).toBe(15);
@@ -202,7 +202,7 @@ describe('mathUtils', () => {
       randomSpy.mockReturnValue(0);
 
       // Act
-      const result = mathUtils.randomRange(5, 10);
+      const result = mathUtils.randomRange(Math.random, 5, 10);
 
       // Assert
       expect(result).toBe(5);
@@ -210,12 +210,12 @@ describe('mathUtils', () => {
 
     it('NaN を渡した場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => mathUtils.randomRange(NaN, 10)).toThrow();
+      expect(() => mathUtils.randomRange(Math.random, NaN, 10)).toThrow();
     });
 
     it('min > max の場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => mathUtils.randomRange(10, 5)).toThrow();
+      expect(() => mathUtils.randomRange(Math.random, 10, 5)).toThrow();
     });
   });
 
@@ -235,7 +235,7 @@ describe('mathUtils', () => {
       randomSpy.mockReturnValue(0.3);
 
       // Act & Assert
-      expect(mathUtils.randomBool(0.5)).toBe(true);
+      expect(mathUtils.randomBool(Math.random, 0.5)).toBe(true);
     });
 
     it('乱数が確率以上の場合に false を返す', () => {
@@ -243,7 +243,7 @@ describe('mathUtils', () => {
       randomSpy.mockReturnValue(0.7);
 
       // Act & Assert
-      expect(mathUtils.randomBool(0.5)).toBe(false);
+      expect(mathUtils.randomBool(Math.random, 0.5)).toBe(false);
     });
 
     it('デフォルト確率は 0.5 で動作する', () => {
@@ -251,12 +251,12 @@ describe('mathUtils', () => {
       randomSpy.mockReturnValue(0.3);
 
       // Act & Assert
-      expect(mathUtils.randomBool()).toBe(true);
+      expect(mathUtils.randomBool(Math.random)).toBe(true);
     });
 
     it('NaN を渡した場合にエラーをスローする', () => {
       // Act & Assert
-      expect(() => mathUtils.randomBool(NaN)).toThrow();
+      expect(() => mathUtils.randomBool(Math.random, NaN)).toThrow();
     });
   });
 

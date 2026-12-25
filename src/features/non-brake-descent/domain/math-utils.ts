@@ -1,3 +1,5 @@
+import type { RandomFn } from './types';
+
 /** 有限数であることを検証する */
 const ensureFinite = (value: number, label: string): void => {
   if (!Number.isFinite(value)) {
@@ -30,16 +32,16 @@ export const mathUtils = {
     return a + (b - a) * t;
   },
   /** 指定範囲内のランダムな数値を返す */
-  randomRange: (min: number, max: number): number => {
+  randomRange: (random: RandomFn, min: number, max: number): number => {
     ensureFinite(min, 'min');
     ensureFinite(max, 'max');
     ensureRange(min, max);
-    return min + Math.random() * (max - min);
+    return min + random() * (max - min);
   },
   /** 指定確率でランダムな真偽値を返す */
-  randomBool: (p = 0.5): boolean => {
+  randomBool: (random: RandomFn, p = 0.5): boolean => {
     ensureFinite(p, 'probability');
-    return Math.random() < p;
+    return random() < p;
   },
   /** 値を指定範囲で正規化する（0〜1に変換） */
   normalize: (v: number, min: number, max: number): number => {

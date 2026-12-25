@@ -9,6 +9,7 @@
 import type { GameState, GameScreen } from '../../domain/types/game-state';
 import { createGameTick } from '../../application/game-tick';
 import { advanceTransition } from '../../domain/transition';
+import { createRng } from '../../domain/math';
 import type { EngineContext } from '../../presentation/engine-context';
 import type { StageNavigator } from '../../application/ports/stage-navigator';
 import { createRendering } from '../../presentation/canvas/rendering';
@@ -68,7 +69,8 @@ export class TestEngine {
     );
 
     const draw = createRendering(ctx);
-    const particles = createParticles(draw);
+    const rand = createRng(() => Math.random());
+    const particles = createParticles(draw, rand);
     this.hud = createHUD(draw, this.game, audio, this.storage);
 
     this.nav = {
@@ -85,6 +87,7 @@ export class TestEngine {
       particles,
       hud: this.hud,
       storage: this.storage,
+      rand,
       nav: this.nav,
     };
 

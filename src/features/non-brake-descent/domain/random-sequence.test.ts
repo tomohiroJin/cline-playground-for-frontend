@@ -27,45 +27,45 @@ describe('乱数の順番と回数', () => {
   const lines = (values: readonly unknown[]): string[] => values.map(value => JSON.stringify(value));
 
   it('コース（ランプと障害物）を生成する', () => {
-    expect({ ramps: lines(rampGen.generate(100)), next: random() }).toMatchSnapshot();
+    expect({ ramps: lines(rampGen.generate(Math.random, 100)), next: random() }).toMatchSnapshot();
   });
 
   it('障害物を1つずつ生成する', () => {
-    const obstacles = Array.from({ length: 30 }, () => obstacleGen.generate(0.5) ?? null);
+    const obstacles = Array.from({ length: 30 }, () => obstacleGen.generate(Math.random, 0.5) ?? null);
     expect({ obstacles: lines(obstacles), next: random() }).toMatchSnapshot();
   });
 
   it('背景を生成する', () => {
     expect({
-      buildings: lines(backgroundGen.initBuildings()),
-      clouds: lines(backgroundGen.initClouds()),
-      building: createBuilding(10),
-      cloud: createCloud(),
+      buildings: lines(backgroundGen.initBuildings(Math.random)),
+      clouds: lines(backgroundGen.initClouds(Math.random)),
+      building: createBuilding(Math.random, 10),
+      cloud: createCloud(Math.random),
       next: random(),
     }).toMatchSnapshot();
   });
 
   it('雲を進めながら足す', () => {
     let clouds: Cloud[] = [];
-    for (let i = 0; i < 300; i++) clouds = particleSys.updateClouds(clouds, 5);
+    for (let i = 0; i < 300; i++) clouds = particleSys.updateClouds(Math.random, clouds, 5);
     expect({ clouds: lines(clouds), next: random() }).toMatchSnapshot();
   });
 
   it('粒子・土煙・スピードラインを作る', () => {
     let speedLines: SpeedLine[] = [];
-    for (let i = 0; i < 20; i++) speedLines = spawnSpeedLines(speedLines, SPEED_RANK.HIGH, 400, 600);
+    for (let i = 0; i < 20; i++) speedLines = spawnSpeedLines(Math.random, speedLines, SPEED_RANK.HIGH, 400, 600);
     expect({
-      particle: createParticle(1, 2, '#fff'),
-      particles: lines(createParticles(1, 2, '#fff')),
-      jets: lines([createJetParticle(1, 2, 1), createJetParticle(1, 2, -1)]),
-      dust: lines(createDust(100, 200, 5)),
+      particle: createParticle(Math.random, 1, 2, '#fff'),
+      particles: lines(createParticles(Math.random, 1, 2, '#fff')),
+      jets: lines([createJetParticle(Math.random, 1, 2, 1), createJetParticle(Math.random, 1, 2, -1)]),
+      dust: lines(createDust(Math.random, 100, 200, 5)),
       speedLines: lines(speedLines),
       next: random(),
     }).toMatchSnapshot();
   });
 
   it('範囲と確率の乱数', () => {
-    const rounds = Array.from({ length: 6 }, () => [mathUtils.randomRange(5, 10), mathUtils.randomBool(), mathUtils.randomBool(0.2)]);
+    const rounds = Array.from({ length: 6 }, () => [mathUtils.randomRange(Math.random, 5, 10), mathUtils.randomBool(Math.random), mathUtils.randomBool(Math.random, 0.2)]);
     expect({ rounds: lines(rounds), next: random() }).toMatchSnapshot();
   });
 });

@@ -6,15 +6,17 @@ import { createPatrolEnemy, createRangedEnemy } from '../domain/entities/enemy';
 import { Enemy, EnemyState } from '../domain/types/enemy';
 import { aMap } from './builders/map-builder';
 import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
+import { MathRandomProvider } from '../infrastructure/random/random-provider';
 
 const idGen = new SequentialIdGenerator();
+const random = new MathRandomProvider();
 const FAR_PLAYER = { x: 100, y: 100 };
 
 /** ゲームループと同じ200msごとに進め、初期位置に着いた敵を返す（着かなければ undefined） */
 const walkHome = (enemy: Enemy, map: ReturnType<ReturnType<typeof aMap>['build']>): Enemy | undefined => {
   let current = enemy;
   for (let i = 1; i <= 150; i++) {
-    current = updateEnemiesWithContact([current], FAR_PLAYER, map, i * 200).enemies[0];
+    current = updateEnemiesWithContact([current], FAR_PLAYER, map, i * 200, random).enemies[0];
     if (current.x === current.homePosition.x && current.y === current.homePosition.y) return current;
   }
   return undefined;

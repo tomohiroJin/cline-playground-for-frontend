@@ -2,7 +2,7 @@
  * KEYS & ARMS — パーティクル・ポップアップシステム
  */
 import { ON } from './palette';
-import { rng, rngSpread } from '../../domain/math';
+import type { Rng } from '../../domain/math';
 import { assert } from '../../domain/assert';
 import type { DrawingAPI } from './drawing-api';
 import type { ParticlesModule } from '../../application/ports/particles';
@@ -11,8 +11,9 @@ import type { ParticlePool, ParticleSpawnParams, Popup } from '../../domain/type
 /**
  * パーティクルシステムを生成する
  * @param draw 描画ヘルパー（createRendering の戻り値）
+ * @param rand 乱数
  */
-export function createParticles(draw: DrawingAPI): ParticlesModule {
+export function createParticles(draw: DrawingAPI, { rng, rngSpread }: Rng): ParticlesModule {
   const { $, txt } = draw;
 
   const particleSystem = {

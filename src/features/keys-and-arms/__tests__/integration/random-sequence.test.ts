@@ -4,7 +4,7 @@
  * 種を固定した乱数での結果の記録。乱数を呼ぶ順番か回数が変わると、値がずれて失敗する。
  */
 import { createSeededRandom } from '../../../../tests/seeded-random';
-import { rng, rngInt, rngSpread, shuffle } from '../../domain/math';
+import { createRng } from '../../domain/math';
 import { createTestEngine } from '../helpers/test-engine';
 
 describe('乱数の順番と回数', () => {
@@ -20,6 +20,7 @@ describe('乱数の順番と回数', () => {
   });
 
   it('乱数の補助関数', () => {
+    const { rng, rngInt, rngSpread, shuffle } = createRng(Math.random);
     const rounds = Array.from({ length: 6 }, () => [
       rng(), rng(10, 20), rngInt(-2, 2), rngSpread(1.5), shuffle([1, 2, 3, 4, 5]).join(''),
     ]);
