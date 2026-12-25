@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     '三大文明を育て進化を重ねる自動戦闘ローグライト。シナジービルドで毎回異なる冒険が待つ。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
   loadPage: () => import(/* webpackChunkName: "PrimalPathPage" */ './presentation/PrimalPathPage'),
 };

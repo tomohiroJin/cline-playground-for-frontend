@@ -12,7 +12,7 @@ export interface ChallengeState {
   noHealing?: boolean;
   /** 制限時間（秒、undefinedなら無制限） */
   timeLimit?: number;
-  /** タイマー開始時刻（Date.now()、undefinedなら未使用） */
+  /** 制限時間つきのランを始めた時刻（Date.now()、undefinedなら未使用） */
   timerStart?: number;
 }
 

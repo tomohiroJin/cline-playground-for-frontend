@@ -8,6 +8,8 @@ export interface RunStatsState {
   kills: number;
   dmgDealt: number;
   dmgTaken: number;
+  /** ボス戦で受けたダメージ（道中のボスと最終ボスの合計。未設定は0） */
+  bossDmgTaken?: number;
   maxHit: number;
   wDmg: number;
   wTurn: number;

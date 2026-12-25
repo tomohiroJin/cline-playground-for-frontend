@@ -81,6 +81,7 @@ const PROGRESSION_TYPES: ReadonlySet<string> = new Set([
 
 export type MetaAction =
   | { type: 'GAME_OVER'; won: boolean }
+  | { type: 'TIME_UP' }
   | { type: 'RETURN_TO_TITLE' }
   | { type: 'BUY_TREE_NODE'; nodeId: string }
   | { type: 'RESET_SAVE' }

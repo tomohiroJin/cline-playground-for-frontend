@@ -7,6 +7,7 @@ import type { GameAction } from './actions';
 /** gameReducer は、ほかのどのグループにも属さないアクションを metaReducer へ渡す */
 const META_TYPES = [
   'GAME_OVER',
+  'TIME_UP',
   'RETURN_TO_TITLE',
   'BUY_TREE_NODE',
   'RESET_SAVE',
@@ -129,7 +130,7 @@ describe('アクション型ガード', () => {
         'LOAD_SAVE', 'START_RUN', 'PICK_BIOME', 'SELECT_EVO',
         'PROCEED_AFTER_AWK', 'PROCEED_TO_BATTLE', 'BATTLE_TICK',
         'CHANGE_SPEED', 'SURRENDER', 'AFTER_BATTLE', 'BIOME_CLEARED',
-        'GO_FINAL_BOSS', 'FINAL_BOSS_KILLED', 'GAME_OVER',
+        'GO_FINAL_BOSS', 'FINAL_BOSS_KILLED', 'GAME_OVER', 'TIME_UP',
         'RETURN_TO_TITLE', 'GO_DIFF', 'GO_HOW', 'GO_TREE',
         'BUY_TREE_NODE', 'REVIVE_ALLY', 'SKIP_REVIVE', 'SHOW_EVO',
         'RESET_SAVE', 'SET_PHASE', 'PREPARE_BIOME_SELECT', 'USE_SKILL',

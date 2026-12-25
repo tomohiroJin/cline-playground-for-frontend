@@ -147,6 +147,7 @@ export function tickEnemyPhase(next: RunState, e: Enemy, events: TickEvent[], rn
   }
   next.hp -= ed;
   next.dmgTaken += ed;
+  if (e.boss) next.bossDmgTaken = (next.bossDmgTaken ?? 0) + ed;
   next.log.push({ x: '🩸 ' + e.n + ' → ' + ed, c: 'xc' });
   // 棘の守護: 被ダメージの一部を敵へ反射
   const reflect = keystoneReflectDmg(next, ed);

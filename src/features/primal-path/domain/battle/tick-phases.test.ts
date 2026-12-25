@@ -353,6 +353,15 @@ describe('tick() シナジー統合', () => {
     expect(r1.dmgTaken).toBeLessThan(r2.dmgTaken);
   });
 
+  it('ボスから受けた分だけを、ボス戦の被ダメージに足す', () => {
+    const enemy = { n: 'テスト', hp: 500, mhp: 500, atk: 20, def: 0, bone: 1 };
+    const { nextRun: normal } = tick(makeRun({ en: enemy }), false, () => 0.99);
+    const { nextRun: boss } = tick(makeRun({ en: { ...enemy, boss: true } }), false, () => 0.99);
+    expect(normal.dmgTaken).toBeGreaterThan(0);
+    expect(normal.bossDmgTaken ?? 0).toBe(0);
+    expect(boss.bossDmgTaken).toBe(boss.dmgTaken);
+  });
+
   it('tribeシナジーで仲間の攻撃ダメージが増加する', () => {
     // Arrange: tribeタグ進化2枚 → Tier1 allyAtkBonus+5
     const tribeEvos: Evolution[] = [mkEvo(['tribe']), mkEvo(['tribe'])];

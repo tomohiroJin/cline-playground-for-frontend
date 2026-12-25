@@ -77,7 +77,8 @@ export function evolutionReducer(state: GameState, action: EvolutionAction): Gam
     }
 
     case 'PROCEED_TO_BATTLE': {
-      if (!state.run || !state.pendingAwk) return state;
+      // 演出の待ち時間のあいだに時間切れになると、終了後に届く
+      if (!state.run || !state.pendingAwk || state.phase === 'over') return state;
       const awk = state.pendingAwk;
       const info = awk.tier === 1
         ? AWK_SA[awk.t as CivTypeExt]

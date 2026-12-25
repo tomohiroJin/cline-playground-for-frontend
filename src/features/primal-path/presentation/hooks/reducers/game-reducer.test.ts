@@ -56,6 +56,39 @@ describe('gameReducer', () => {
     });
   });
 
+  describe('ラン終了後に遅れて届く操作', () => {
+    // 演出の待ち時間のあいだに時間切れになると、終了後に届く
+    const late = [
+      { type: 'PICK_BIOME', biome: 'glacier' },
+      { type: 'PROCEED_TO_BATTLE' },
+      { type: 'REVIVE_ALLY', allyIndex: 0, pct: 50 },
+    ] as const;
+
+    it.each(late)('$type では終わったランが再開しない', action => {
+      const state = makeGameState({
+        run: makeRun({ bE: 99, al: [{ n: '狩人', hp: 0, mhp: 10, atk: 1, t: 'tech', a: 0 }] }),
+        phase: 'over',
+        gameResult: false,
+        pendingAwk: { id: 'sa_tech', t: 'tech', tier: 1 },
+      });
+      expect(gameReducer(state, action)).toBe(state);
+    });
+  });
+
+  describe('ボス戦だけの被ダメージ', () => {
+    it('ボス以外から受けた分は記録に含めない', () => {
+      const run = makeRun({ dmgTaken: 80 });
+      const next = gameReducer(makeGameState({ run, phase: 'over' }), { type: 'RECORD_RUN_END', won: true });
+      expect(next.aggregate.lastBossDamageTaken).toBe(0);
+    });
+
+    it('ボスから受けた分を記録する', () => {
+      const run = makeRun({ dmgTaken: 80, bossDmgTaken: 30 });
+      const next = gameReducer(makeGameState({ run, phase: 'over' }), { type: 'RECORD_RUN_END', won: true });
+      expect(next.aggregate.lastBossDamageTaken).toBe(30);
+    });
+  });
+
   describe('ラン終了から記録までの骨の加算', () => {
     const endings = [
       { name: '敗北', phase: 'battle', action: { type: 'GAME_OVER', won: false } },

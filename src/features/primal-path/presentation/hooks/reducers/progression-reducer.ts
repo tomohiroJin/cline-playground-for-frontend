@@ -45,7 +45,8 @@ export function progressionReducer(state: GameState, action: ProgressionAction):
     }
 
     case 'PICK_BIOME': {
-      if (!state.run) return state;
+      // 演出の待ち時間のあいだに時間切れになると、終了後に届く
+      if (!state.run || state.phase === 'over') return state;
       const next = applyBiomeSelection(state.run, action.biome);
       return transitionToEvoPicks(state, next);
     }
