@@ -43,6 +43,18 @@ export const mathUtils = {
     ensureFinite(p, 'probability');
     return random() < p;
   },
+  /** 出やすさに応じて候補を1つ選ぶ（乱数は1回だけ使う） */
+  pickWeighted: <T>(random: RandomFn, candidates: readonly { readonly value: T; readonly weight: number }[]): T => {
+    if (candidates.length === 0) {
+      throw new Error('Expected at least one candidate');
+    }
+    let rest = random() * candidates.reduce((sum, { weight }) => sum + weight, 0);
+    const picked = candidates.find(({ weight }) => {
+      rest -= weight;
+      return rest < 0;
+    });
+    return (picked ?? candidates[candidates.length - 1]).value;
+  },
   /** 値を指定範囲で正規化する（0〜1に変換） */
   normalize: (v: number, min: number, max: number): number => {
     ensureFinite(v, 'value');

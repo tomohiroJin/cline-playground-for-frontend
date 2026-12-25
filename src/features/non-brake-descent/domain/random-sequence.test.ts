@@ -1,5 +1,6 @@
 import { createSeededRandom } from '../../../tests/seeded-random';
 import { SPEED_RANK } from './constants';
+import { COURSE_SECTIONS } from './course-sections';
 import { createBuilding, createCloud } from './entities/background';
 import { createJetParticle, createParticle, createParticles } from './entities/particle';
 import { mathUtils } from './math-utils';
@@ -31,7 +32,7 @@ describe('乱数の順番と回数', () => {
   });
 
   it('障害物を1つずつ生成する', () => {
-    const obstacles = Array.from({ length: 30 }, () => obstacleGen.generate(Math.random, 0.5) ?? null);
+    const obstacles = Array.from({ length: 30 }, () => obstacleGen.generate(Math.random, 0.5, COURSE_SECTIONS[0].obstacles) ?? null);
     expect({ obstacles: lines(obstacles), next: random() }).toMatchSnapshot();
   });
 

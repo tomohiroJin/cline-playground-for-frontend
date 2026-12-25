@@ -13,6 +13,7 @@ import { dangerDomain } from '../../domain/services/danger-service';
 import { scoringDomain } from '../../domain/services/scoring-service';
 import { speedDomain } from '../../domain/services/speed-service';
 import { mathUtils } from '../../domain/math-utils';
+import { createSeed, createSeededRandom } from '../../domain/seeded-random';
 import { createPlayer } from '../../domain/entities/player';
 import { rampGen } from '../../domain/services/generator-service';
 import type {
@@ -78,6 +79,8 @@ export interface UseGameEngineResult {
   readonly clouds: Cloud[];
   readonly frameRef: React.MutableRefObject<number>;
   readonly startCountdown: () => void;
+  /** 直前と同じコースで始める */
+  readonly retrySameCourse: () => void;
   readonly goToTitle: () => void;
   readonly touchKeys: React.MutableRefObject<TouchKeys>;
   readonly handleTouch: (
@@ -126,6 +129,8 @@ export const useGameEngine = (
   const [dangerLevel, setDangerLevel] = useState(0);
 
   const frameRef = useRef(0);
+  /** 今のコースの種。同じ種からは同じコースができる */
+  const courseSeedRef = useRef(0);
   const passedObs = useRef<Set<string>>(new Set());
   const clockRef = useRef(createGameClock());
   /** 前フレームの速度ランク（ランク変化時の BGM 切替検出に使用） */
@@ -186,14 +191,18 @@ export const useGameEngine = (
     audio.setSpeedRank(0);
   }, [minSpeed, updatePlayer, resetEffects]);
 
-  const startCountdown = useCallback(() => {
+  const startCourse = useCallback((seed: number) => {
     audio.init();
-    setRamps(rampGen.generate(Math.random, totalRamps));
+    courseSeedRef.current = seed;
+    setRamps(rampGen.generate(createSeededRandom(seed), totalRamps));
     resetGameState();
     setCountdown(COUNTDOWN_START);
     setState(GAME_STATE.COUNTDOWN);
     audio.playMelody('start');
   }, [totalRamps, resetGameState]);
+
+  const startCountdown = useCallback(() => startCourse(createSeed(Math.random)), [startCourse]);
+  const retrySameCourse = useCallback(() => startCourse(courseSeedRef.current), [startCourse]);
 
   const startGame = useCallback(() => {
     setState(GAME_STATE.PLAY);
@@ -265,6 +274,7 @@ export const useGameEngine = (
     state,
     clearPhase: clearAnim.phase,
     startCountdown,
+    retrySameCourse,
     goToTitle,
     onCheat: toggleGodMode,
   });
@@ -445,6 +455,7 @@ export const useGameEngine = (
     dangerLevel,
     frameRef,
     startCountdown,
+    retrySameCourse,
     goToTitle,
     touchKeys,
     handleTouch,
