@@ -69,3 +69,19 @@ export const bfsPath = (
 
   return []; // 到達不能
 };
+
+/** 指定セルから各セルまでの歩く距離（セル数）。壁と、たどり着けないセルは Infinity */
+export const walkingDistances = (maze: number[][], startX: number, startY: number): number[][] => {
+  const distances = maze.map(row => row.map(() => Infinity));
+  distances[startY][startX] = 0;
+  const queue: [number, number][] = [[startX, startY]];
+  // 配列の先頭を削らず読み進める（全セルを回るため、shift だと大きい迷路で遅くなる）
+  for (const [x, y] of queue) {
+    for (const [nx, ny] of [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]]) {
+      if (maze[ny]?.[nx] !== 0 || distances[ny][nx] !== Infinity) continue;
+      distances[ny][nx] = distances[y][x] + 1;
+      queue.push([nx, ny]);
+    }
+  }
+  return distances;
+};

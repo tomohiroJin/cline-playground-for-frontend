@@ -5,6 +5,8 @@ export const CONFIG = {
   hiding: { drainRate: 0.02, rechargeRate: 0.016, minEnergy: 5 },
   stamina: { drainRate: 0.022, rechargeRate: 0.014 },
   enemy: { minSpawnDist: 10 },  // 迷路2倍拡大に合わせてセル基準の距離も2倍
+  /** 開始地点から歩いて何セル以上離すか */
+  placement: { minKeyDistance: 6, minExitDistance: 12 },
   timing: { invinceDuration: 2500, msgDuration: 2000 },
   score: { damagePenalty: 50 },
   items: {
@@ -24,7 +26,8 @@ export const CONFIG = {
       time: 200,
       enemySpeed: 0.0014,
       wanderers: 1,
-      chasers: 0,
+      // 遅く視界も短い追跡型。追跡→見失い→捜索の流れを初級でも体験できるようにする
+      chasers: 1,
       teleporters: 0,
       lives: 5,
       label: '初級',
@@ -33,6 +36,7 @@ export const CONFIG = {
       searchDuration: 2500,
       stonePickups: 2,
       hideSpots: 6,
+      scoreMultiplier: 1,
     },
     NORMAL: {
       size: 11,
@@ -53,6 +57,7 @@ export const CONFIG = {
       searchDuration: 4000,
       stonePickups: 2,
       hideSpots: 8,
+      scoreMultiplier: 1.5,
     },
     HARD: {
       size: 14,
@@ -73,6 +78,7 @@ export const CONFIG = {
       searchDuration: 6000,
       stonePickups: 3,
       hideSpots: 10,
+      scoreMultiplier: 2,
     },
   },
 } as const;

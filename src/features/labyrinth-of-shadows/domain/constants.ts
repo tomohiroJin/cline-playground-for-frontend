@@ -64,6 +64,14 @@ export const GAME_BALANCE = {
   scoring: {
     /** 鍵取得の基本スコア */
     KEY_BASE_SCORE: 100,
+    /** 脱出時、残りライフ1つあたりの加点 */
+    LIFE_BONUS: 100,
+    /** 一度もダメージを受けずに脱出したときの加点 */
+    NO_DAMAGE_BONUS: 300,
+    /** 一度も見つからずに脱出したときの加点 */
+    STEALTH_BONUS: 500,
+    /** 見つかるたびに STEALTH_BONUS から引く量（0 より下がらない） */
+    STEALTH_LOSS_PER_SPOTTED: 100,
     /** 勝利ボーナス */
     VICTORY_BONUS: 500,
     /** ライフ満タン時の回復薬ボーナス */
