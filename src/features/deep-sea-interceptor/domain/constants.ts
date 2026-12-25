@@ -29,6 +29,7 @@ export const CONFIG = Object.freeze({
 /** ステージ設定 */
 export const STAGE_CONFIG: Record<
   number,
+  // bossScore: ボスが出るステージ内の得点（STANDARD のとき。難易度ごとの値は requiredStageScore）
   { name: string; bg: string; types: EnemyType[]; rate: number; bossScore: number; gimmick: string }
 > = {
   1: { name: '浅層海域', bg: '#0a1a2a', types: ['basic', 'fast'], rate: 1000, bossScore: 8000, gimmick: 'current' },
@@ -277,6 +278,9 @@ export const WARNING_DURATION_MS = 3000;
 
 /** ボムアイテムのスコアボーナス */
 export const BOMB_SCORE_BONUS = 500;
+
+/** パワーが上限のときに、パワーアップを取ると入る得点 */
+export const MAX_POWER_SCORE_BONUS = 500;
 
 /** 武器別射撃クールダウン（ms） */
 export const WEAPON_COOLDOWN: Record<WeaponType, number> = {

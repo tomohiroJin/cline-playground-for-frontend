@@ -10,7 +10,7 @@ import { createFramePacer, UPDATE_INTERVAL_MS } from '../../domain/frame-pacer';
 import { createInitialGameState, createInitialUiState } from '../../domain/initial-state';
 import { updateFrame } from '../../domain/game-logic';
 import { isShooting } from '../../domain/player-control';
-import { calculateRank } from '../../domain/rank';
+import { calculateRank, TOTAL_STAGES } from '../../domain/rank';
 import { createBulletsForWeapon, createChargedShot } from '../../domain/weapon';
 import { checkNewAchievements } from '../../domain/achievements';
 import { loadAchievements, saveAchievements } from '../../infrastructure/achievement-storage';
@@ -116,7 +116,8 @@ function handleGameEnd(
 
   // 実績チェック
   const playTime = now - (gameData.gameStartTime || now);
-  const rank = calculateRank(resultUiState.score, resultUiState.lives, resultUiState.difficulty);
+  const stagesCleared = event === 'ending' ? TOTAL_STAGES : resultUiState.stage - 1;
+  const { rank } = calculateRank({ ...gameData, stagesCleared });
   const stats = {
     score: resultUiState.score,
     maxCombo: gameData.maxCombo,
@@ -125,7 +126,7 @@ function handleGameEnd(
     playTime,
     difficulty: resultUiState.difficulty,
     weaponType: resultUiState.weaponType,
-    stagesCleared: event === 'ending' ? 5 : resultUiState.stage - 1,
+    stagesCleared,
     rank,
   };
   const saved = loadAchievements();

@@ -39,8 +39,8 @@ export const ACHIEVEMENT_LIST: Achievement[] = [
   {
     id: 'score_hunter',
     name: 'スコアハンター',
-    description: '50,000点以上を獲得した',
-    condition: (s) => s.score >= 50000,
+    description: '300,000点以上を獲得した',
+    condition: (s) => s.score >= 300_000,
   },
   {
     id: 'speed_runner',

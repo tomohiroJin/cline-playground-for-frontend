@@ -15,6 +15,7 @@ import { getEnemyVisual } from './enemy-visual';
 import { entityFactory } from './entity-factory';
 import { movementStrategies } from './movement';
 import { randomRange, randomChoice } from './random';
+import { requiredStageScore } from './stage-progression';
 import type { EnemyMovementKey } from './enemy-visual';
 import type { RandomFn } from './random';
 import type { GameState, UiState, Difficulty, Enemy, EnemyType, AudioEvent } from './types';
@@ -133,7 +134,11 @@ export function updateSingleEnemy(
   const next = moveFn(e);
   if (enemyAi.shouldShoot(e, now)) {
     next.lastShotAt = now;
-    gd.enemyBullets.push(...enemyAi.createBullets(random, next, gd.player, now));
+    const { bulletSpeedMultiplier } = DIFFICULTY_CONFIG[currentUi.difficulty];
+    gd.enemyBullets.push(
+      ...enemyAi.createBullets(random, next, gd.player, now)
+        .map(b => ({ ...b, vx: b.vx * bulletSpeedMultiplier, vy: b.vy * bulletSpeedMultiplier }))
+    );
   }
   return next;
 }
@@ -165,11 +170,12 @@ export function spawnEnemies(
   }
   // ステージ内スコア（累計スコア - ステージ開始時スコア）
   const stageScore = currentUi.score - gd.stageStartScore;
+  const bossScore = requiredStageScore(currentUi.stage, currentUi.difficulty);
 
   // ミッドボススポーン
   if (
     !gd.midBossSpawned &&
-    stageScore >= stg.bossScore * 0.5 &&
+    stageScore >= bossScore * 0.5 &&
     !gd.enemies.some(e => isMidboss(e))
   ) {
     const midbossType = `midboss${currentUi.stage}` as EnemyType;
@@ -178,7 +184,7 @@ export function spawnEnemies(
   }
   // ボスWARNING開始
   if (
-    stageScore >= stg.bossScore &&
+    stageScore >= bossScore &&
     !gd.bossWarning &&
     !gd.enemies.some(e => isBoss(e))
   ) {

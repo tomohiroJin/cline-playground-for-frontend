@@ -178,6 +178,7 @@ export function updateFrame(
     gd.combo = 0;
     currentUi = { ...currentUi, combo: 0, multiplier: 1.0 };
     currentUi.lives -= damageResult.livesLost;
+    currentUi.power = Math.max(1, currentUi.power - damageResult.livesLost);
     gd.livesLost += damageResult.livesLost;
     if (damageResult.event === 'gameover') {
       event = 'gameover';
