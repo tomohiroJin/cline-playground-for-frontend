@@ -104,7 +104,6 @@ src/features/ipne/
       gimmick-placement/            #   罠と特殊壁の配置（候補の検出・採点・決定）
     policies/enemy-ai/              # 敵AI（Strategy パターン）
       ai-geometry.ts                #   方向計算・検知と追跡の判定
-      ai-random.ts                  #   乱数（Math.random ベース）
       enemy-movement.ts             #   1歩の移動・突進
       attack-state.ts               #   攻撃可否・攻撃/ノックバック状態の解決
       behaviors/                    #   敵タイプ別の動き（patrol/charge/ranged/flee）

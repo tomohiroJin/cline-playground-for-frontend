@@ -18,6 +18,15 @@ import { createTestPlayer } from './test-utils';
 import { SequentialIdGenerator } from '../infrastructure/id/sequential-id-generator';
 import { MockRandomProvider } from './mocks/mock-random-provider';
 
+/** テスト用のマップを作成 */
+const createTestMap = (): GameMap => [
+  [TileType.WALL, TileType.WALL, TileType.WALL, TileType.WALL, TileType.WALL],
+  [TileType.WALL, TileType.START, TileType.FLOOR, TileType.FLOOR, TileType.WALL],
+  [TileType.WALL, TileType.FLOOR, TileType.FLOOR, TileType.FLOOR, TileType.WALL],
+  [TileType.WALL, TileType.FLOOR, TileType.FLOOR, TileType.GOAL, TileType.WALL],
+  [TileType.WALL, TileType.WALL, TileType.WALL, TileType.WALL, TileType.WALL],
+];
+
 describe('trap', () => {
   let idGen: SequentialIdGenerator;
 
@@ -69,14 +78,14 @@ describe('trap', () => {
     test('発動でダメージが計算されること', () => {
       const trap = createDamageTrap(1, 1, idGen);
       const player = createTestPlayer(1, 1);
-      const result = triggerTrap(trap, player, 0);
+      const result = triggerTrap(trap, player, 0, createTestMap(), new MockRandomProvider(0.5));
       expect(result.damage).toBe(TRAP_CONFIGS[TrapType.DAMAGE].damage);
     });
 
     test('クールダウン後に再発動可能であること', () => {
       const trap = createDamageTrap(1, 1, idGen);
       const player = createTestPlayer(1, 1);
-      const result = triggerTrap(trap, player, 0);
+      const result = triggerTrap(trap, player, 0, createTestMap(), new MockRandomProvider(0.5));
       expect(result.trap.state).toBe(TrapState.REVEALED);
 
       // クールダウン中は不可
@@ -92,14 +101,14 @@ describe('trap', () => {
     test('発動で速度低下時間が返されること', () => {
       const trap = createSlowTrap(1, 1, idGen);
       const player = createTestPlayer(1, 1);
-      const result = triggerTrap(trap, player, 0);
+      const result = triggerTrap(trap, player, 0, createTestMap(), new MockRandomProvider(0.5));
       expect(result.slowDuration).toBe(TRAP_CONFIGS[TrapType.SLOW].slowDuration);
     });
 
     test('クールダウン後に再発動可能であること', () => {
       const trap = createSlowTrap(1, 1, idGen);
       const player = createTestPlayer(1, 1);
-      const result = triggerTrap(trap, player, 0);
+      const result = triggerTrap(trap, player, 0, createTestMap(), new MockRandomProvider(0.5));
 
       // クールダウン中は不可
       expect(canTriggerTrap(result.trap, 1000)).toBe(false);
@@ -111,15 +120,6 @@ describe('trap', () => {
   });
 
   describe('テレポート罠', () => {
-    // テスト用のマップを作成
-    const createTestMap = (): GameMap => [
-      [TileType.WALL, TileType.WALL, TileType.WALL, TileType.WALL, TileType.WALL],
-      [TileType.WALL, TileType.START, TileType.FLOOR, TileType.FLOOR, TileType.WALL],
-      [TileType.WALL, TileType.FLOOR, TileType.FLOOR, TileType.FLOOR, TileType.WALL],
-      [TileType.WALL, TileType.FLOOR, TileType.FLOOR, TileType.GOAL, TileType.WALL],
-      [TileType.WALL, TileType.WALL, TileType.WALL, TileType.WALL, TileType.WALL],
-    ];
-
     test('発動でテレポート先が返されること', () => {
       const trap = createTeleportTrap(1, 1, idGen);
       const player = createTestPlayer(1, 1);
@@ -158,10 +158,10 @@ describe('trap', () => {
       expect(canTriggerTrap(result.trap, cooldownEnd + 1)).toBe(true);
     });
 
-    test('マップなしで発動した場合はテレポート先がundefinedになること', () => {
+    test('通行可能タイルがないマップではテレポート先がundefinedになること', () => {
       const trap = createTeleportTrap(1, 1, idGen);
       const player = createTestPlayer(1, 1);
-      const result = triggerTrap(trap, player, 0);
+      const result = triggerTrap(trap, player, 0, [[TileType.WALL]], new MockRandomProvider(0.5));
       expect(result.teleportDestination).toBeUndefined();
     });
   });
@@ -195,7 +195,7 @@ describe('trap', () => {
     test('発動で発見済みになること', () => {
       const trap = createDamageTrap(1, 1, idGen);
       const player = createTestPlayer(1, 1);
-      const result = triggerTrap(trap, player, 0);
+      const result = triggerTrap(trap, player, 0, createTestMap(), new MockRandomProvider(0.5));
       expect(result.trap.state).not.toBe(TrapState.HIDDEN);
     });
   });

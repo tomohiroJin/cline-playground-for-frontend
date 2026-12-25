@@ -20,7 +20,7 @@ describe('obstacleGen', () => {
         randomSpy.mockReturnValue(0.05);
 
         // Act
-        const obstacle = obstacleGen.generate(0.5);
+        const obstacle = obstacleGen.generate(Math.random, 0.5);
 
         // Assert
         expect(obstacle).toBeDefined();
@@ -34,7 +34,7 @@ describe('obstacleGen', () => {
         randomSpy.mockReturnValue(0.9);
 
         // Act
-        const obstacle = obstacleGen.generate(0.3);
+        const obstacle = obstacleGen.generate(Math.random, 0.3);
 
         // Assert
         expect(obstacle).toBeUndefined();
@@ -46,7 +46,7 @@ describe('obstacleGen', () => {
         randomSpy.mockReturnValue(0.29);
 
         // Act
-        const obstacle = obstacleGen.generate(0.4);
+        const obstacle = obstacleGen.generate(Math.random, 0.4);
 
         // Assert
         expect(obstacle).toBeDefined();
@@ -79,7 +79,7 @@ describe('rampGen', () => {
         const i = 10;
 
         // Act
-        const obstacles = rampGen.genObs(i, total);
+        const obstacles = rampGen.genObs(Math.random, i, total);
 
         // Assert
         // 乱数 0.5 だと obstacleGen.generate は undefined を返すため空になる場合がある
@@ -93,7 +93,7 @@ describe('rampGen', () => {
         const i = 10;
 
         // Act
-        const obstacles = rampGen.genObs(i, total);
+        const obstacles = rampGen.genObs(Math.random, i, total);
 
         // Assert
         expect(obstacles.length).toBeGreaterThanOrEqual(1);
@@ -109,9 +109,9 @@ describe('rampGen', () => {
         randomSpy.mockReturnValue(0.05);
 
         // Act & Assert
-        expect(rampGen.genObs(0, 20)).toEqual([]);
-        expect(rampGen.genObs(1, 20)).toEqual([]);
-        expect(rampGen.genObs(2, 20)).toEqual([]);
+        expect(rampGen.genObs(Math.random, 0, 20)).toEqual([]);
+        expect(rampGen.genObs(Math.random, 1, 20)).toEqual([]);
+        expect(rampGen.genObs(Math.random, 2, 20)).toEqual([]);
       });
 
       it('最後の2ランプ (i>=total-2) では障害物を生成しない', () => {
@@ -120,8 +120,8 @@ describe('rampGen', () => {
         const total = 20;
 
         // Act & Assert
-        expect(rampGen.genObs(18, total)).toEqual([]);
-        expect(rampGen.genObs(19, total)).toEqual([]);
+        expect(rampGen.genObs(Math.random, 18, total)).toEqual([]);
+        expect(rampGen.genObs(Math.random, 19, total)).toEqual([]);
       });
     });
   });
@@ -133,9 +133,9 @@ describe('rampGen', () => {
         randomSpy.mockReturnValue(0.1);
 
         // Act & Assert
-        expect(rampGen.selectType(0)).toBe(RAMP_TYPE.NORMAL);
-        expect(rampGen.selectType(3)).toBe(RAMP_TYPE.NORMAL);
-        expect(rampGen.selectType(5)).toBe(RAMP_TYPE.NORMAL);
+        expect(rampGen.selectType(Math.random, 0)).toBe(RAMP_TYPE.NORMAL);
+        expect(rampGen.selectType(Math.random, 3)).toBe(RAMP_TYPE.NORMAL);
+        expect(rampGen.selectType(Math.random, 5)).toBe(RAMP_TYPE.NORMAL);
       });
 
       it('6ランプ以降で randomBool(0.25) が false の場合、NORMAL を返す', () => {
@@ -143,7 +143,7 @@ describe('rampGen', () => {
         randomSpy.mockReturnValue(0.5);
 
         // Act
-        const type = rampGen.selectType(10);
+        const type = rampGen.selectType(Math.random, 10);
 
         // Assert
         expect(type).toBe(RAMP_TYPE.NORMAL);
@@ -157,7 +157,7 @@ describe('rampGen', () => {
           .mockReturnValueOnce(0.0); // Math.floor(0 * 3) = 0 → STEEP
 
         // Act
-        const type = rampGen.selectType(10);
+        const type = rampGen.selectType(Math.random, 10);
 
         // Assert
         expect(type).toBe(RAMP_TYPE.STEEP);
@@ -170,7 +170,7 @@ describe('rampGen', () => {
           .mockReturnValueOnce(0.4); // Math.floor(0.4 * 3) = 1 → GENTLE
 
         // Act
-        const type = rampGen.selectType(10);
+        const type = rampGen.selectType(Math.random, 10);
 
         // Assert
         expect(type).toBe(RAMP_TYPE.GENTLE);
@@ -183,7 +183,7 @@ describe('rampGen', () => {
           .mockReturnValueOnce(0.8); // Math.floor(0.8 * 3) = 2 → V_SHAPE
 
         // Act
-        const type = rampGen.selectType(10);
+        const type = rampGen.selectType(Math.random, 10);
 
         // Assert
         expect(type).toBe(RAMP_TYPE.V_SHAPE);
@@ -199,7 +199,7 @@ describe('rampGen', () => {
         const total = 10;
 
         // Act
-        const ramps = rampGen.generate(total);
+        const ramps = rampGen.generate(Math.random, total);
 
         // Assert
         expect(ramps).toHaveLength(total);
@@ -210,7 +210,7 @@ describe('rampGen', () => {
         randomSpy.mockReturnValue(0.5);
 
         // Act
-        const ramps = rampGen.generate(4);
+        const ramps = rampGen.generate(Math.random, 4);
 
         // Assert
         expect(ramps[0].dir).toBe(1);
@@ -224,7 +224,7 @@ describe('rampGen', () => {
         randomSpy.mockReturnValue(0.5);
 
         // Act
-        const ramps = rampGen.generate(5);
+        const ramps = rampGen.generate(Math.random, 5);
 
         // Assert
         expect(ramps[4].isGoal).toBe(true);
@@ -250,7 +250,7 @@ describe('backgroundGen', () => {
   describe('initBuildings', () => {
     it('建物の配列を生成する', () => {
       // Arrange & Act
-      const buildings = backgroundGen.initBuildings();
+      const buildings = backgroundGen.initBuildings(Math.random);
 
       // Assert
       expect(buildings.length).toBeGreaterThan(0);
@@ -263,7 +263,7 @@ describe('backgroundGen', () => {
 
     it('建物が画面幅+200以内に収まる', () => {
       // Arrange & Act
-      const buildings = backgroundGen.initBuildings();
+      const buildings = backgroundGen.initBuildings(Math.random);
 
       // Assert
       buildings.forEach((b) => {
@@ -275,7 +275,7 @@ describe('backgroundGen', () => {
   describe('initClouds', () => {
     it('デフォルトで6個の雲を生成する', () => {
       // Arrange & Act
-      const clouds = backgroundGen.initClouds();
+      const clouds = backgroundGen.initClouds(Math.random);
 
       // Assert
       expect(clouds).toHaveLength(6);
@@ -283,7 +283,7 @@ describe('backgroundGen', () => {
 
     it('指定した数の雲を生成する', () => {
       // Arrange & Act
-      const clouds = backgroundGen.initClouds(3);
+      const clouds = backgroundGen.initClouds(Math.random, 3);
 
       // Assert
       expect(clouds).toHaveLength(3);

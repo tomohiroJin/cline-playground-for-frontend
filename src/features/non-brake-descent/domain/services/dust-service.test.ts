@@ -6,21 +6,21 @@ describe('dust-service', () => {
   describe('正常系: パーティクル生成', () => {
     it('count=5 のとき 5 個のパーティクルを生成する', () => {
       // Arrange / Act
-      const result = createDust(100, 200, 5);
+      const result = createDust(Math.random, 100, 200, 5);
       // Assert
       expect(result).toHaveLength(5);
     });
 
     it('count=1 のとき 1 個のパーティクルを生成する', () => {
       // Arrange / Act
-      const result = createDust(50, 100, 1);
+      const result = createDust(Math.random, 50, 100, 1);
       // Assert
       expect(result).toHaveLength(1);
     });
 
     it('生成した各パーティクルの life が 0 より大きい', () => {
       // Arrange / Act
-      const result = createDust(100, 200, 4);
+      const result = createDust(Math.random, 100, 200, 4);
       // Assert
       result.forEach((p) => {
         expect(p.life).toBeGreaterThan(0);
@@ -29,7 +29,7 @@ describe('dust-service', () => {
 
     it('生成した各パーティクルに color プロパティが設定されている', () => {
       // Arrange / Act
-      const result = createDust(100, 200, 3);
+      const result = createDust(Math.random, 100, 200, 3);
       // Assert
       result.forEach((p) => {
         expect(typeof p.color).toBe('string');
@@ -42,7 +42,7 @@ describe('dust-service', () => {
       const originX = 100;
       const originY = 200;
       // Act
-      const result = createDust(originX, originY, 6);
+      const result = createDust(Math.random, originX, originY, 6);
       // Assert: 生成点から大きく離れていないことを確認（散布範囲の上限は実装次第だが合理的な範囲）
       result.forEach((p) => {
         expect(Math.abs(p.x - originX)).toBeLessThan(100);
@@ -67,7 +67,7 @@ describe('dust-service', () => {
       });
 
       // Act
-      const result = createDust(100, 200, 10);
+      const result = createDust(Math.random, 100, 200, 10);
 
       // Assert: 左右への分散
       const hasPositiveVx = result.some((p) => p.vx > 0);
@@ -84,7 +84,7 @@ describe('dust-service', () => {
   describe('境界値: count=0 の場合', () => {
     it('count=0 のとき空配列を返す', () => {
       // Arrange / Act
-      const result = createDust(100, 200, 0);
+      const result = createDust(Math.random, 100, 200, 0);
       // Assert
       expect(result).toHaveLength(0);
     });
@@ -95,7 +95,7 @@ describe('dust-service', () => {
   describe('境界値: 大量生成', () => {
     it('count=100 でも count 個生成できる', () => {
       // Arrange / Act
-      const result = createDust(0, 0, 100);
+      const result = createDust(Math.random, 0, 0, 100);
       // Assert
       expect(result).toHaveLength(100);
     });
@@ -106,7 +106,7 @@ describe('dust-service', () => {
   describe('異常系: Particle 型の構造を満たしている', () => {
     it('生成したパーティクルが x, y, color, vx, vy, life フィールドを持つ', () => {
       // Arrange / Act
-      const result = createDust(50, 80, 2);
+      const result = createDust(Math.random, 50, 80, 2);
       // Assert
       result.forEach((p) => {
         expect(p).toHaveProperty('x');

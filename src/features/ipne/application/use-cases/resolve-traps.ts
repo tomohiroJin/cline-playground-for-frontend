@@ -17,7 +17,7 @@ export interface ResolveTrapsInput {
   currentTime: number;
   invincibleDuration: number;
   map: GameMap;
-  random?: RandomProvider;
+  random: RandomProvider;
 }
 
 export interface ResolveTrapsResult {

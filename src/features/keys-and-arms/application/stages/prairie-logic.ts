@@ -6,7 +6,7 @@
 import { W, GRS_LY, GRS_EX, VICTORY_TIMER, SHIELD_KILL_INTERVAL } from '../../domain/constants';
 import { assert } from '../../domain/assert';
 import { createInputHelpers } from '../input';
-import { TAU, rng, rngInt } from '../../domain/math';
+import { TAU } from '../../domain/math';
 import { difficulty } from '../../domain/difficulty';
 
 import type { StageLogicContext } from '../stage-logic-context';
@@ -20,6 +20,7 @@ import type { PrairieState } from '../../domain/types/stage';
 export function createPrairieLogic(ctx: StageLogicContext) {
   const { game, audio, particles, hud, nav } = ctx;
   const { sfx } = audio;
+  const { rng, rngInt } = ctx.rand;
   const { particleSystem, popups } = particles;
   const { beatLength, twoBeatDuration, doHurt, transTo } = hud;
 

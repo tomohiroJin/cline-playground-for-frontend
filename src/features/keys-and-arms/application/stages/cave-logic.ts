@@ -6,7 +6,6 @@
 import { L1T, KY2, POS, NAV, ROOM_NAMES, W, H, VICTORY_TIMER, PARTICLE_STEP_DUST } from '../../domain/constants';
 import { assert } from '../../domain/assert';
 
-import { rng, rngInt, rngSpread } from '../../domain/math';
 import { createInputHelpers, isActionHeld } from '../input';
 
 import { difficulty } from '../../domain/difficulty';
@@ -21,6 +20,7 @@ import type { StageLogicContext } from '../stage-logic-context';
 export function createCaveLogic(ctx: StageLogicContext) {
   const { game, audio, particles, hud, nav } = ctx;
   const { sfx } = audio;
+  const { rng, rngInt, rngSpread } = ctx.rand;
   const { particleSystem, popups } = particles;
   const { twoBeatDuration, doHurt, transTo } = hud;
 

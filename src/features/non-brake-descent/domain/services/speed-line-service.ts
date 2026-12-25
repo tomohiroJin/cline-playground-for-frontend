@@ -5,6 +5,7 @@
 
 import { SPEED_RANK } from '../constants';
 import { mathUtils } from '../math-utils';
+import type { RandomFn } from '../types';
 
 // --- 定数 ---
 
@@ -46,18 +47,18 @@ export type SpeedLine = {
 // --- 内部ヘルパー ---
 
 /** 新しいスピードラインを1本生成する */
-const createSpeedLine = (w: number, h: number): SpeedLine => {
+const createSpeedLine = (random: RandomFn, w: number, h: number): SpeedLine => {
   // 左右どちらの端から出現するかをランダムに決定
-  const side: 'left' | 'right' = mathUtils.randomBool(0.5) ? 'left' : 'right';
+  const side: 'left' | 'right' = mathUtils.randomBool(random, 0.5) ? 'left' : 'right';
 
   // 左端は画面左側、右端は画面右側に配置
   const x = side === 'left'
-    ? mathUtils.randomRange(0, w * 0.15)
-    : mathUtils.randomRange(w * 0.85, w);
+    ? mathUtils.randomRange(random, 0, w * 0.15)
+    : mathUtils.randomRange(random, w * 0.85, w);
 
-  const y = mathUtils.randomRange(0, h);
-  const len = mathUtils.randomRange(LINE_LENGTH_MIN, LINE_LENGTH_MAX);
-  const opacity = mathUtils.randomRange(INITIAL_OPACITY_MIN, INITIAL_OPACITY_MAX);
+  const y = mathUtils.randomRange(random, 0, h);
+  const len = mathUtils.randomRange(random, LINE_LENGTH_MIN, LINE_LENGTH_MAX);
+  const opacity = mathUtils.randomRange(random, INITIAL_OPACITY_MIN, INITIAL_OPACITY_MAX);
 
   return { x, y, len, opacity, side };
 };
@@ -68,6 +69,7 @@ const createSpeedLine = (w: number, h: number): SpeedLine => {
  * スピードラインを生成する
  * SPEED_RANK.HIGH のときのみ新規生成する。上限本数を超えない。
  *
+ * @param random - 乱数の関数
  * @param existing - 既存のスピードライン配列
  * @param rank - 現在のスピードランク（SPEED_RANK 値）
  * @param w - 画面幅（ピクセル）
@@ -75,6 +77,7 @@ const createSpeedLine = (w: number, h: number): SpeedLine => {
  * @returns 新規生成分を加えたスピードライン配列
  */
 export const spawnSpeedLines = (
+  random: RandomFn,
   existing: readonly SpeedLine[],
   rank: number,
   w: number,
@@ -91,11 +94,11 @@ export const spawnSpeedLines = (
   }
 
   // 確率判定で生成するかどうかを決定
-  if (!mathUtils.randomBool(SPAWN_PROBABILITY)) {
+  if (!mathUtils.randomBool(random, SPAWN_PROBABILITY)) {
     return [...existing];
   }
 
-  const newLine = createSpeedLine(w, h);
+  const newLine = createSpeedLine(random, w, h);
   return [...existing, newLine];
 };
 

@@ -10,7 +10,7 @@ import { canMove } from '../../services/collision-service';
 import { findPath } from '../../services/pathfinder-service';
 import { calculateStep } from './ai-geometry';
 import { manhattanDistance as getManhattanDistance } from '../../services/geometry-service';
-import { defaultRandom } from './ai-random';
+import { RandomProvider } from '../../ports/random-provider';
 
 /** ターゲットへ1歩近づく（横優先/縦優先を距離差で決定、塞がれたら停止） */
 const stepTowards = (enemy: Enemy, target: Position, map: GameMap): Position => {
@@ -59,11 +59,12 @@ export const attemptLunge = (
   target: Position,
   map: GameMap,
   maxDistance: number,
-  chance: number
+  chance: number,
+  random: RandomProvider
 ): Enemy | null => {
   const distance = getManhattanDistance(enemy, target);
   if (distance > maxDistance) return null;
-  if (defaultRandom.random() > chance) return null;
+  if (random.random() > chance) return null;
 
   const { stepX, stepY } = calculateStep(enemy, target);
   const dx = target.x - enemy.x;
@@ -83,14 +84,14 @@ export const attemptLunge = (
 };
 
 /** ランダムな方向に1歩移動 */
-const stepRandom = (enemy: Enemy, map: GameMap): Position => {
+const stepRandom = (enemy: Enemy, map: GameMap, random: RandomProvider): Position => {
   const directions = [
     { x: enemy.x + 1, y: enemy.y },
     { x: enemy.x - 1, y: enemy.y },
     { x: enemy.x, y: enemy.y + 1 },
     { x: enemy.x, y: enemy.y - 1 },
   ];
-  const shuffled = defaultRandom.shuffle(directions);
+  const shuffled = random.shuffle(directions);
   for (const pos of shuffled) {
     if (canMove(map, pos.x, pos.y)) return pos;
   }
@@ -117,8 +118,8 @@ export const moveEnemyAway = (enemy: Enemy, player: Position, map: GameMap): Ene
   return { ...enemy, x: next.x, y: next.y };
 };
 
-export const moveEnemyRandom = (enemy: Enemy, map: GameMap): Enemy => {
-  const next = stepRandom(enemy, map);
+export const moveEnemyRandom = (enemy: Enemy, map: GameMap, random: RandomProvider): Enemy => {
+  const next = stepRandom(enemy, map, random);
   return { ...enemy, x: next.x, y: next.y };
 };
 
@@ -128,7 +129,12 @@ export const moveEnemyRandom = (enemy: Enemy, map: GameMap): Enemy => {
  * 目標に着いたかは実際の位置で決める。移動間隔の待ちや衝突で動けなかった回に、
  * 目標だけが先へ進むのを防ぐため。
  */
-export const moveEnemyAlongPatrolPath = (enemy: Enemy, path: Position[], map: GameMap): Enemy => {
+export const moveEnemyAlongPatrolPath = (
+  enemy: Enemy,
+  path: Position[],
+  map: GameMap,
+  random: RandomProvider
+): Enemy => {
   const index = (enemy.patrolIndex ?? 0) % path.length;
   const reached = enemy.x === path[index].x && enemy.y === path[index].y;
   const patrolIndex = reached ? (index + 1) % path.length : index;
@@ -136,7 +142,7 @@ export const moveEnemyAlongPatrolPath = (enemy: Enemy, path: Position[], map: Ga
   const moved = moveEnemyTowards(enemy, path[patrolIndex], map);
   // 追跡のあとなど、経路の外で壁に突き当たったときは、止まらずに抜け出す
   const isStuck = moved.x === enemy.x && moved.y === enemy.y;
-  return { ...(isStuck ? moveEnemyRandom(enemy, map) : moved), patrolIndex };
+  return { ...(isStuck ? moveEnemyRandom(enemy, map, random) : moved), patrolIndex };
 };
 
 /**

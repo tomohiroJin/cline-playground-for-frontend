@@ -1,3 +1,6 @@
+/** 0以上1未満の値を返す乱数の関数（呼ぶ側が渡す） */
+export type RandomFn = () => number;
+
 import { EFFECT_TYPE, GAME_STATE, OBSTACLE_TYPE, RAMP_TYPE, RANKS, SPEED_RANK } from './constants';
 
 export type GameStateValue = (typeof GAME_STATE)[keyof typeof GAME_STATE];
