@@ -14,6 +14,7 @@ import {
   escapeToCenter,
   pullByMagnets,
   releaseFromWall,
+  separateMergedPucks,
 } from '../../domain/puck-motion';
 import type { GameState, Puck } from '../../domain/types';
 import { processCollisions } from './collisions';
@@ -43,6 +44,7 @@ export const pushOutOverlaps = ({ consts, refs }: GameLoopContext, game: GameSta
       resolveMalletPuckOverlap(mallet, nearPucks, radius, puckRadius, consts.PHYSICS.MAX_POWER);
     }
   }
+  separateMergedPucks(game.pucks, consts);
 };
 
 /** 低速が続いたパックを、中央へ向けて動かす */
@@ -118,6 +120,9 @@ export const updatePucks = (loop: GameLoopContext, game: GameState, now: number)
       if (scored) scoredIndex = i;
     }
   }
+
+  // 壁との間に挟まれて、同じ位置から抜けたパックも離す
+  separateMergedPucks(game.pucks, consts);
 
   let result: GoalResult | null = null;
   if (scored) {

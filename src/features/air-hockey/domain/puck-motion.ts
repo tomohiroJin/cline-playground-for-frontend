@@ -6,6 +6,12 @@ import { isEffectActive } from './items';
 import { getAllMallets } from './pair-match-logic';
 import type { GameEffects, GameState, Puck, Vector } from './types';
 
+/** 位置の差がこれより小さく、向きもほぼ同じ2つのパックは、重なったとみなす（px） */
+const MERGED_DISTANCE = 1;
+/** 向きがほぼ同じとみなす、向きの差の余弦（約8度以内） */
+const MERGED_DIRECTION_COS = 0.99;
+/** 重なったパックを離すときに曲げる角度（約20度） */
+const SEPARATION_ANGLE = 0.35;
 /** 残す軌跡の長さ */
 const TRAIL_LENGTH = 16;
 /** 磁力の届く距離（px） */
@@ -113,6 +119,37 @@ export const releaseFromWall = (
     puck.y = y;
     puck.vx = Math.sign(puck.x - mallet.x) * speed;
     puck.vy = 0;
+  }
+};
+
+/**
+ * 同じ位置で同じ向きに動くパックを、別々の向きへ離す
+ *
+ * 1つのマレットが複数のパックを同時に押し出すと、どれも同じ位置から同じ向きへ飛ぶ。
+ * パック同士は当たらないため、そのままだと重なったまま動き、1回のゴールが続けて得点になる。
+ */
+export const separateMergedPucks = (pucks: Puck[], consts: GameConstants): void => {
+  for (let j = 1; j < pucks.length; j++) {
+    const b = pucks[j];
+    // 壁へ押し付けないよう、フィールドの中央に近づく向きへ曲げる（3つ以上でも、曲げる向きは途中で変えない）
+    const toCenter = b.vx * (consts.CANVAS.HEIGHT / 2 - b.y) - b.vy * (consts.CANVAS.WIDTH / 2 - b.x);
+    const turn = toCenter >= 0 ? SEPARATION_ANGLE : -SEPARATION_ANGLE;
+    for (let i = 0; i < j; i++) {
+      const a = pucks[i];
+      const isSamePlace = Math.abs(a.x - b.x) < MERGED_DISTANCE && Math.abs(a.y - b.y) < MERGED_DISTANCE;
+      if (!isSamePlace) continue;
+      const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      const speedA = Math.sqrt(a.vx * a.vx + a.vy * a.vy);
+      // すれ違うだけのパックは向きが違うので、そのまま通す
+      if (a.vx * b.vx + a.vy * b.vy < speed * speedA * MERGED_DIRECTION_COS) continue;
+
+      // すぐに離れて見えるよう、曲げた向きへ少し先に進めておく
+      const angle = Math.atan2(b.vy, b.vx) + turn;
+      b.vx = Math.cos(angle) * speed;
+      b.vy = Math.sin(angle) * speed;
+      b.x += Math.cos(angle) * consts.SIZES.PUCK;
+      b.y += Math.sin(angle) * consts.SIZES.PUCK;
+    }
   }
 };
 
