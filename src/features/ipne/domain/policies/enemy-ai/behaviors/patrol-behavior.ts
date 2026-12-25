@@ -2,7 +2,7 @@
 import { Enemy, EnemyState } from '../../../types/enemy';
 import { GameMap, Position } from '../../../types/world';
 import { detectPlayer, shouldStopChase } from '../ai-geometry';
-import { moveEnemyTowards, moveEnemyRandom, attemptLunge, moveEnemyAlongPatrolPath } from '../enemy-movement';
+import { moveEnemyTowards, moveEnemyHome, moveEnemyRandom, attemptLunge, moveEnemyAlongPatrolPath } from '../enemy-movement';
 
 export const updatePatrolEnemy = (
   enemy: Enemy,
@@ -44,7 +44,7 @@ export const updatePatrolEnemy = (
     if (enemy.x === enemy.homePosition.x && enemy.y === enemy.homePosition.y) {
       return { ...enemy, state: EnemyState.PATROL };
     }
-    return moveEnemyTowards(enemy, enemy.homePosition, map);
+    return moveEnemyHome(enemy, map);
   }
 
   // 巡回中：パスがあればその経路、なければランダム移動
