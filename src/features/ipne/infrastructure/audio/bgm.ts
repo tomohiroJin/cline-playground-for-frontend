@@ -356,6 +356,12 @@ function getEffectiveVolume(): number {
   return currentSettings.masterVolume * currentSettings.bgmVolume;
 }
 
+/** 予約済みの音をすぐに止める */
+function stopScheduledNotes(): void {
+  scheduledNotes.forEach(note => note.stop());
+  scheduledNotes = [];
+}
+
 /**
  * BGMを再生する
  * @param type BGMの種類
@@ -365,20 +371,21 @@ export function playBgm(type: BgmTypeValue): void {
   if (bgmState.currentType === type && bgmState.isPlaying) return;
 
   // 再生中の曲から直接切り替えるときは、前の曲の残りが重ならないように止める
-  if (bgmState.isPlaying) {
-    scheduledNotes.forEach(note => note.stop());
-    scheduledNotes = [];
-  }
+  if (bgmState.isPlaying) stopScheduledNotes();
 
   // 既存のBGMを停止
   stopBgm();
 
-  const volume = getEffectiveVolume();
-  if (volume <= 0) return;
-
   if (!isAudioInitialized()) return;
 
   const config = BGM_CONFIGS[type];
+
+  const volume = getEffectiveVolume();
+  if (volume <= 0) {
+    // 消音を解いた時に始められるよう、流れているはずの曲を覚えておく（1回だけの曲は後から鳴らさない）
+    if (config.loop) bgmState.currentType = type;
+    return;
+  }
 
   bgmState.currentType = type;
   bgmState.isPlaying = true;
@@ -418,6 +425,7 @@ export function pauseBgm(): void {
     window.clearInterval(bgmState.intervalId);
     bgmState.intervalId = undefined;
   }
+  stopScheduledNotes();
   bgmState.isPlaying = false;
 }
 

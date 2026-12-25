@@ -35,7 +35,7 @@ describe('bgm', () => {
     });
   });
 
-  describe('再生中の曲からの切り替え', () => {
+  describe('音が出せる時の再生', () => {
     const notes: { type: string; stop: jest.Mock }[] = [];
 
     class FakeAudioContext {
@@ -52,6 +52,8 @@ describe('bgm', () => {
         return { connect: jest.fn(), gain: { setValueAtTime: jest.fn(), exponentialRampToValueAtTime: jest.fn() } };
       }
     }
+
+    beforeEach(() => { notes.length = 0; });
 
     afterEach(() => {
       stopBgm();
@@ -72,6 +74,56 @@ describe('bgm', () => {
       // 引数なしの stop() は「今すぐ止める」
       stageNotes.forEach(note => expect(note.stop).toHaveBeenLastCalledWith());
       notes.slice(stageNotes.length).forEach(note => expect(note.stop).toHaveBeenCalledTimes(1));
+    });
+
+    /** 音を出せる状態にする */
+    const enable = async () => {
+      Object.defineProperty(window, 'AudioContext', { value: FakeAudioContext, configurable: true });
+      await enableAudio();
+    };
+
+    it('消音にすると、予約済みの曲の残りも止め、解除すると同じ曲を始める', async () => {
+      await enable();
+      playTitleBgm();
+      const titleNotes = [...notes];
+
+      updateBgmSettings({ isMuted: true });
+      expect(isBgmPlaying()).toBe(false);
+      titleNotes.forEach(note => expect(note.stop).toHaveBeenLastCalledWith());
+
+      updateBgmSettings({ isMuted: false });
+      expect(getCurrentBgmType()).toBe(BgmType.TITLE);
+      expect(notes).toHaveLength(titleNotes.length * 2);
+    });
+
+    it.each([
+      ['消音', { isMuted: true }, { isMuted: false }],
+      // 音量を変えた時も、画面側は消音の設定を一緒に渡す
+      ['音量0', { bgmVolume: 0, isMuted: false }, { bgmVolume: 0.5, isMuted: false }],
+    ])('%sのまま始めた曲は、音を出せるようになった時に始まる', async (_, silent, audible) => {
+      await enable();
+      updateBgmSettings(silent);
+      playTitleBgm();
+      expect(notes).toHaveLength(0);
+      expect(getCurrentBgmType()).toBeNull();
+
+      updateBgmSettings(audible);
+      expect(getCurrentBgmType()).toBe(BgmType.TITLE);
+      expect(notes.length).toBeGreaterThan(0);
+    });
+
+    it('消音のまま止めた曲と、1回だけの曲は、解除しても鳴らさない', async () => {
+      await enable();
+      updateBgmSettings({ isMuted: true });
+      playTitleBgm();
+      stopBgm();
+      updateBgmSettings({ isMuted: false });
+      expect(notes).toHaveLength(0);
+
+      updateBgmSettings({ isMuted: true });
+      playClearJingle();
+      updateBgmSettings({ isMuted: false });
+      expect(notes).toHaveLength(0);
     });
   });
 
