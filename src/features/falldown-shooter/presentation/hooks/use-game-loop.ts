@@ -24,7 +24,8 @@ export interface UseGameLoopParams {
   setStatus: (status: GameStatus) => void;
   loadHighScore: () => void;
   difficulty: Difficulty;
-  onLineClear?: (clearedLines: number) => void;
+  /** ライン消しの通知。実際に入る点は Math.round(baseScore * bonusMultiplier) */
+  onLineClear?: (clearedLines: number, baseScore: number, bonusMultiplier: number) => void;
   comboMultiplier?: number;
 }
 
@@ -119,16 +120,18 @@ export const useGameLoop = ({
       const gridWithLanded = blockDomain.placeOnGrid(landing, state.grid);
       const { grid: clearedGrid, cleared } = gridDomain.clearFullLines(gridWithLanded);
 
+      const simultaneousBonus = SIMULTANEOUS_LINE_BONUS[cleared] ?? 1.0;
+      const baseScore = cleared * CONFIG.score.line * state.stage * scoreMultiplier;
+      const bonusMultiplier = simultaneousBonus * comboMult;
+
       if (cleared > 0) {
         if (soundEnabled) gameAudio.line();
-        if (onLineClear) onLineClear(cleared);
+        if (onLineClear) onLineClear(cleared, baseScore, bonusMultiplier);
       }
 
       const newLines = state.lines + cleared;
       const newPlayerY = gameLogic.calculatePlayerY(clearedGrid);
-      const simultaneousBonus = SIMULTANEOUS_LINE_BONUS[cleared] ?? 1.0;
-      const lineScore = Math.round(cleared * CONFIG.score.line * simultaneousBonus * state.stage * scoreMultiplier * comboMult);
-      const finalScore = state.score + lineScore;
+      const finalScore = state.score + Math.round(baseScore * bonusMultiplier);
 
       gameState.updateState({
         blocks: falling,

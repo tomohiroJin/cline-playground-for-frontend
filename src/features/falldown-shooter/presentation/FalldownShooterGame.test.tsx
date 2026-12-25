@@ -1,6 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { FalldownShooterGame } from './FalldownShooterGame';
+import { blockDomain } from '../domain/block';
+import { createBlock } from '../__tests__/helpers/factories';
 
 // ShareButton のモック
 jest.mock('../../../shared/components/ShareButton', () => ({
@@ -281,6 +283,57 @@ describe('FalldownShooterGame 統合テスト', () => {
       await waitFor(() => {
         expect(screen.getByText('スコアがありません')).toBeInTheDocument();
       });
+    });
+  });
+
+  describe('ライン消しの演出', () => {
+    /** 最初の出現（100ms）と着地（最大600ms）が済む時間 */
+    const FIRST_LINE_CLEAR_MS = 650;
+
+    beforeEach(() => {
+      // 最下段をちょうど埋めるブロックだけを出し、着地と同時に1ライン消えるようにする
+      jest
+        .spyOn(blockDomain, 'create')
+        .mockImplementation(() => createBlock({ x: 0, y: 17, shape: [Array(12).fill(1)] }));
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    /** 演出が見えるところまで少しずつ進める */
+    const advanceUntilFloatingScore = () => {
+      for (let t = 0; t < FIRST_LINE_CLEAR_MS && !screen.queryByText(/^\+\d+$/); t += 10) {
+        act(() => {
+          jest.advanceTimersByTime(10);
+        });
+      }
+    };
+
+    test('浮かぶ数字が、難易度とステージの倍率を含む実際の点と一致すること', () => {
+      render(<FalldownShooterGame />);
+      fireEvent.click(screen.getByText('Hard'));
+      fireEvent.click(screen.getByText('Start'));
+      advanceUntilFloatingScore();
+      // ステージ1: 100 × 難易度1.5
+      expect(screen.getByText('+150')).toBeInTheDocument();
+
+      act(() => {
+        jest.advanceTimersByTime(2000);
+      });
+      fireEvent.click(screen.getByText(/Next/));
+      advanceUntilFloatingScore();
+      // ステージ2: 100 × 2 × 難易度1.5
+      expect(screen.getByText('+300')).toBeInTheDocument();
+      expect(screen.getAllByText(/450/).length).toBeGreaterThan(0);
+    });
+
+    test('ライン消しで盤面が小さく揺れること', () => {
+      const { container } = render(<FalldownShooterGame />);
+      fireEvent.click(screen.getByText('Start'));
+      expect(container.querySelector('[style*="shake-"]')).toBeNull();
+      advanceUntilFloatingScore();
+      expect(container.querySelector('[style*="shake-2 200ms"]')).not.toBeNull();
     });
   });
 });

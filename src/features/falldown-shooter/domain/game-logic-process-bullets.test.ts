@@ -143,6 +143,39 @@ describe('gameLogic.processBullets', () => {
     });
   });
 
+  describe('貫通弾と同じブロックの縦2マス', () => {
+    /** 縦2マスのブロックを、貫通弾の現在位置と移動先に重ねる */
+    const hitVerticalBlock = (power: 'triple' | null = null, onPowerUp: jest.Mock = jest.fn()) =>
+      gameLogic.processBullets(
+        [createBullet({ x: 5, y: 10, dx: 0, dy: -1, pierce: true })],
+        [createBlock({ id: 'v1', x: 5, y: 9, shape: [[1], [1]], power })],
+        createGrid(WIDTH, HEIGHT),
+        WIDTH,
+        HEIGHT,
+        onPowerUp
+      );
+
+    test('1回の移動で両方のマスが消えること', () => {
+      const result = hitVerticalBlock();
+      expect(result.blocks).toEqual([]);
+      expect(result.score).toBe(CONFIG.score.block * 2);
+      expect(result.hitCount).toBe(2);
+    });
+
+    test('次の移動で同じマスの点が重ならないこと', () => {
+      const first = hitVerticalBlock();
+      const second = gameLogic.processBullets(first.bullets, first.blocks, first.grid, WIDTH, HEIGHT, noop);
+      expect(second.score).toBe(0);
+    });
+
+    test('後から当たるマスのパワーアップは1回だけ取れること', () => {
+      const onPowerUp = jest.fn();
+      hitVerticalBlock('triple', onPowerUp);
+      expect(onPowerUp).toHaveBeenCalledTimes(1);
+      expect(onPowerUp).toHaveBeenCalledWith('triple', 5, 9);
+    });
+  });
+
   describe('パワーアップ', () => {
     test('パワーアップ付きブロック破壊でコールバックが呼ばれること', () => {
       // Arrange

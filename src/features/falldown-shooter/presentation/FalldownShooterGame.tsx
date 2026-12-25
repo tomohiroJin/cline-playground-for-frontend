@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import type { Difficulty, GameStatus } from '../domain/types';
-import { CONFIG, SIMULTANEOUS_LINE_BONUS, FLOATING_SCORE_POSITION, HIGH_SCORE_EFFECT_DURATION } from '../domain/constants';
+import { CONFIG, FLOATING_SCORE_POSITION, HIGH_SCORE_EFFECT_DURATION } from '../domain/constants';
 import { DIFFICULTIES } from '../domain/difficulty';
 import { useKeyboard } from './hooks/use-keyboard';
 import { useIdleTimer } from './hooks/use-idle-timer';
@@ -73,7 +73,12 @@ export const FalldownShooterGame: React.FC = () => {
   const gameState = useGameState();
   const { state } = gameState;
 
-  const powerUp = usePowerUp({ gameState, soundEnabled, onBomb: shake.bombShake });
+  const powerUp = usePowerUp({
+    gameState,
+    soundEnabled,
+    scoreMultiplier: DIFFICULTIES[difficulty].scoreMultiplier,
+    onBomb: shake.bombShake,
+  });
   const { powers, explosions, handlePowerUp } = powerUp;
 
   const controls = useGameControls({ gameState, powers, soundEnabled });
@@ -85,6 +90,7 @@ export const FalldownShooterGame: React.FC = () => {
     isPlaying,
     soundEnabled,
     skillChargeMultiplier: DIFFICULTIES[difficulty].skillChargeMultiplier,
+    scoreMultiplier: DIFFICULTIES[difficulty].scoreMultiplier,
     onBlast: shake.blastShake,
   });
 
@@ -94,7 +100,7 @@ export const FalldownShooterGame: React.FC = () => {
     status,
     setStatus,
     setPlayerX: controls.setPlayerX,
-    setPowers: powerUp.setPowers,
+    resetPowers: powerUp.resetPowers,
     setExplosions: powerUp.setExplosions,
     setLaserX: skill.setLaserX,
     setShowBlast: skill.setShowBlast,
@@ -108,23 +114,24 @@ export const FalldownShooterGame: React.FC = () => {
 
   const { resetGame, goToTitle, nextStage } = flow;
 
-  // ライン消しコンボ処理
-  const handleLineClear = useCallback((clearedLines: number) => {
+  // ライン消しの演出とコンボ処理
+  const { lineShake } = shake;
+  const handleLineClear = useCallback((clearedLines: number, baseScore: number, bonusMultiplier: number) => {
+    lineShake();
     for (let i = 0; i < clearedLines; i++) {
       const result = combo.registerHit();
       if (result.skillBonus > 0) {
         skill.setSkillCharge((prev: number) => Math.min(prev + result.skillBonus, 100));
       }
     }
-    // フローティングスコア表示（同時消しボーナス × コンボ倍率を反映）
-    const simultaneousBonus = SIMULTANEOUS_LINE_BONUS[clearedLines] ?? 1.0;
+    // 実際に入る点をそのまま浮かべる（色は同時消しボーナス × コンボ倍率で変わる）
     const { xOffsetRatio, xRangeRatio, yOffsetRatio, yRangeRatio } = FLOATING_SCORE_POSITION;
     const boardWidth = CONFIG.grid.width * cellSize;
     const boardHeight = CONFIG.grid.height * cellSize;
     const fx = Math.round(boardWidth * xOffsetRatio + Math.random() * boardWidth * xRangeRatio);
     const fy = Math.round(boardHeight * yOffsetRatio + Math.random() * boardHeight * yRangeRatio);
-    floatingScores.addScore(fx, fy, clearedLines * CONFIG.score.line, simultaneousBonus * combo.comboState.multiplier);
-  }, [combo, skill, floatingScores, cellSize]);
+    floatingScores.addScore(fx, fy, baseScore, bonusMultiplier);
+  }, [lineShake, combo, skill, floatingScores, cellSize]);
 
   // ハイスコア更新検知
   const highScoreNotifiedRef = useRef(false);

@@ -14,6 +14,8 @@ export interface UseSkillSystemParams {
   isPlaying: boolean;
   soundEnabled: boolean;
   skillChargeMultiplier: number;
+  /** 難易度のスコア倍率 */
+  scoreMultiplier: number;
   onBlast?: () => void;
 }
 
@@ -33,6 +35,7 @@ export const useSkillSystem = ({
   isPlaying,
   soundEnabled,
   skillChargeMultiplier,
+  scoreMultiplier,
   onBlast,
 }: UseSkillSystemParams): UseSkillSystemReturn => {
   const [skillCharge, setSkillCharge] = useState<number>(0);
@@ -74,7 +77,7 @@ export const useSkillSystem = ({
           gameState.updateState({
             blocks: result.blocks,
             grid: result.grid,
-            score: st.score + result.score,
+            score: st.score + Math.round(result.score * scoreMultiplier),
           });
           break;
         }
@@ -85,7 +88,7 @@ export const useSkillSystem = ({
           const result = gameLogic.applyBlastAll(st.blocks);
           gameState.updateState({
             blocks: result.blocks,
-            score: st.score + result.score,
+            score: st.score + Math.round(result.score * scoreMultiplier),
           });
           break;
         }
@@ -95,7 +98,7 @@ export const useSkillSystem = ({
             const newPlayerY = gameLogic.calculatePlayerY(result.grid);
             gameState.updateState({
               grid: result.grid,
-              score: st.score + result.score,
+              score: st.score + Math.round(result.score * scoreMultiplier),
               playerY: newPlayerY,
             });
           }
@@ -103,7 +106,7 @@ export const useSkillSystem = ({
         }
       }
     },
-    [skillCharge, playerX, soundEnabled, gameState, onBlast, setSafeTimeout]
+    [skillCharge, playerX, soundEnabled, gameState, scoreMultiplier, onBlast, setSafeTimeout]
   );
 
   return {
