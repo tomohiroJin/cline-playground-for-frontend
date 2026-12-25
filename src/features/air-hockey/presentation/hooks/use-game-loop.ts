@@ -15,6 +15,7 @@ import { entityFactory, moveMalletTo, resolveMalletPuckOverlap, resolveMalletMal
 import { getAllMallets, updateExtraMalletAI } from '../../domain/pair-match-logic';
 import { applyItemEffect } from '../../domain/items';
 import { pickGoalReactions } from '../../domain/goal-reaction';
+import type { MatchItem } from '../../domain/unlock';
 import { recordDeficit, recordPlayerItem } from '../../domain/match-stats';
 import { CONSTANTS, DEFAULT_PLAYER_MALLET_COLOR, DEFAULT_CPU_MALLET_COLOR, getPlayerZone, type GameConstants } from '../../domain/constants';
 import { ITEMS } from '../../domain/config';
@@ -78,6 +79,8 @@ export type GameLoopConfig = {
   /** 画面の下・上のキャラのセリフ（両方そろったときだけ吹き出しを出す） */
   playerReaction?: CharacterReaction;
   cpuReaction?: CharacterReaction;
+  /** 試合に出すアイテム（省略時は全種類） */
+  itemPool?: readonly MatchItem[];
   /** P2 の操作タイプ（2v2 時のみ使用） */
   allyControlType?: 'cpu' | 'human';
   /** 2v2 キャラ ID（キャラ別 AI プロファイル用） */
@@ -162,7 +165,7 @@ function applyGamepadToMallet(
  * - callbacks: React state 更新コールバック
  */
 export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGameLoopParams): void {
-  const { difficulty: diff, field, constants: consts = CONSTANTS, winScore, getSound, bgmEnabled, gameMode, aiConfig, playerMalletColor, cpuMalletColor, allyControlType, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id, enemy1ControlType, enemy2ControlType, reducedMotion = false, playerReaction, cpuReaction } = config;
+  const { difficulty: diff, field, constants: consts = CONSTANTS, winScore, getSound, bgmEnabled, gameMode, aiConfig, playerMalletColor, cpuMalletColor, allyControlType, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id, enemy1ControlType, enemy2ControlType, reducedMotion = false, playerReaction, cpuReaction, itemPool = ITEMS } = config;
   const pColor = playerMalletColor ?? DEFAULT_PLAYER_MALLET_COLOR;
   const cColor = cpuMalletColor ?? DEFAULT_CPU_MALLET_COLOR;
   const {
@@ -802,7 +805,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
 
       // アイテム生成
       if (now - game.lastItemSpawn > consts.TIMING.ITEM_SPAWN && game.items.length < consts.RULES.MAX_ITEMS) {
-        game.items.push(entityFactory.createItem(randomChoice(ITEMS), Math.random() > 0.5, consts));
+        game.items.push(entityFactory.createItem(randomChoice(itemPool), Math.random() > 0.5, consts));
         game.lastItemSpawn = now;
       }
 
@@ -1147,7 +1150,7 @@ export function useGameLoop({ screen, showHelp, config, refs, callbacks }: UseGa
   }, [screen, diff, field, consts, winScore, showHelp, getSound,
       gameRef, canvasRef, lastInputRef, scoreRef,
       setScores, setWinner, setScreen, setShowHelp,
-      phaseRef, countdownStartRef, shakeRef, bgmEnabled, reducedMotion, playerReaction, cpuReaction,
+      phaseRef, countdownStartRef, shakeRef, bgmEnabled, reducedMotion, playerReaction, cpuReaction, itemPool,
       statsRef, matchStartRef, keysRef,
       is2PMode, is2v2Mode, pColor, cColor, playerTargetRef, player2KeysRef, multiTouchRef, aiConfig,
       allyControlType, allyCharacterId, enemyCharacter1Id, enemyCharacter2Id, enemy1ControlType, enemy2ControlType, gamepadToastRef]);

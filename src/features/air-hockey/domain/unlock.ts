@@ -2,7 +2,11 @@
  * フィールド/アイテムアンロックシステム
  * 勝利数やアチーブメントで新しいフィールド・アイテムを解放する
  */
+import { ITEMS } from './config';
 import { Difficulty } from './types';
+
+/** 試合に出すアイテムの定義 */
+export type MatchItem = (typeof ITEMS)[number];
 
 /** アンロック状態 */
 export type UnlockState = {
@@ -105,6 +109,11 @@ export function isFieldUnlocked(state: UnlockState, fieldId: string): boolean {
 /** アイテムがアンロック済みか確認する */
 export function isItemUnlocked(state: UnlockState, itemId: string): boolean {
   return state.unlockedItems.includes(itemId);
+}
+
+/** 試合に出すアイテムを選ぶ（デイリーチャレンジは全員同じ条件にするため、解放に関係なく全種類） */
+export function selectMatchItems(state: UnlockState, isDaily: boolean): MatchItem[] {
+  return ITEMS.filter(item => isDaily || INITIAL_ITEMS.includes(item.id) || isItemUnlocked(state, item.id));
 }
 
 /**

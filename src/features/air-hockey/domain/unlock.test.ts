@@ -1,4 +1,4 @@
-import { UNLOCK_CONDITIONS, checkUnlocks, createInitialUnlockState, isFieldUnlocked, isItemUnlocked, UnlockState, UnlockContext } from './unlock';
+import { UNLOCK_CONDITIONS, checkUnlocks, createInitialUnlockState, isFieldUnlocked, isItemUnlocked, selectMatchItems, UnlockState, UnlockContext } from './unlock';
 
 describe('isFieldUnlocked / isItemUnlocked', () => {
   it('初期フィールドはアンロック済み', () => {
@@ -66,6 +66,27 @@ describe('checkUnlocks', () => {
     // セットの長さは変わらない
     const uniqueFields = new Set(result.unlockedFields);
     expect(uniqueFields.size).toBe(result.unlockedFields.length);
+  });
+});
+
+describe('selectMatchItems', () => {
+  const idsOf = (state: UnlockState, isDaily = false) => selectMatchItems(state, isDaily).map(i => i.id);
+
+  it('最初は Split・Speed・Hide だけが出る', () => {
+    expect(idsOf(createInitialUnlockState())).toEqual(['split', 'speed', 'invisible']);
+  });
+
+  it('解放したアイテムが加わる', () => {
+    const state = createInitialUnlockState();
+    expect(idsOf({ ...state, unlockedItems: [...state.unlockedItems, 'magnet'] })).toEqual(['split', 'speed', 'invisible', 'magnet']);
+  });
+
+  it('デイリーチャレンジは全員同じ条件なので、解放に関係なく6種類が出る', () => {
+    expect(idsOf(createInitialUnlockState(), true)).toHaveLength(6);
+  });
+
+  it('保存データに最初のアイテムが無くても、空にならない', () => {
+    expect(idsOf({ ...createInitialUnlockState(), unlockedItems: [] })).toEqual(['split', 'speed', 'invisible']);
   });
 });
 

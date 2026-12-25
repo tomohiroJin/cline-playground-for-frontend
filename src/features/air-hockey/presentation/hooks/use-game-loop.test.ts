@@ -714,6 +714,13 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.game.items).toHaveLength(1);
       });
 
+      it('渡されたアイテムの中からだけ出す', () => {
+        const itemPool = ITEMS.filter(i => i.id === 'big');
+        const m = startMatch({ config: { itemPool } });
+        m.frame(CONSTANTS.TIMING.ITEM_SPAWN + 1);
+        expect(m.game.items.map(i => i.id)).toEqual(['big']);
+      });
+
       it('15秒得点が無いとフィーバーになり、パックが増えて BGM が速くなる', () => {
         const m = startMatch({ config: { bgmEnabled: true } });
         m.frame(CONSTANTS.TIMING.FEVER_TRIGGER - 1);
