@@ -1,9 +1,64 @@
-// ゲームループ内の描画ロジック（HUD/カウントダウン/通知）
+// レース中の表示の描画（HUD・カウントダウン・通知）
 
-import type { Player } from '../../domain/player/types';
+import type { HighlightEvent, HighlightType } from '../../domain/highlight/types';
+import type { Player, HeatState } from '../../domain/player/types';
 import { RACE_TIMING } from '../../domain/race/constants';
 import { formatTime } from '../../domain/shared/math-utils';
-import { drawHeatGauge, drawDriftIndicator } from './canvas-drawing';
+import { CANVAS } from './constants';
+
+/** HEAT ゲージバー描画 */
+export const drawHeatGauge = (c: CanvasRenderingContext2D, heat: HeatState, x: number, y: number) => {
+  const barW = 80;
+  const barH = 8;
+
+  // 背景
+  c.fillStyle = 'rgba(0,0,0,0.5)';
+  c.fillRect(x, y, barW, barH);
+
+  // ゲージ色（青→黄→赤）
+  let color: string;
+  if (heat.gauge <= 0.3) {
+    color = '#3b82f6'; // 青
+  } else if (heat.gauge <= 0.7) {
+    color = '#eab308'; // 黄
+  } else {
+    color = '#ef4444'; // 赤
+  }
+
+  // MAX到達時の白点滅
+  if (heat.gauge >= 1.0 || heat.boostRemaining > 0) {
+    color = Math.floor(Date.now() / 100) % 2 === 0 ? '#fff' : '#ef4444';
+  }
+
+  // ゲージバー
+  const fillW = barW * heat.gauge;
+  c.fillStyle = color;
+  c.fillRect(x, y, fillW, barH);
+
+  // 枠線
+  c.strokeStyle = '#fff';
+  c.lineWidth = 1;
+  c.strokeRect(x, y, barW, barH);
+
+  // ブースト中のエフェクト
+  if (heat.boostRemaining > 0) {
+    c.fillStyle = '#fff';
+    c.font = 'bold 10px Arial';
+    c.textAlign = 'center';
+    c.fillText('BOOST!', x + barW / 2, y - 4);
+  }
+};
+
+/** ドリフトインジケータ描画 */
+export const drawDriftIndicator = (c: CanvasRenderingContext2D, p: Player) => {
+  if (!p.drift.active) return;
+  c.save();
+  c.fillStyle = '#ff8c00';
+  c.font = 'bold 12px Arial';
+  c.textAlign = 'center';
+  c.fillText('DRIFT!', p.x, p.y + 25);
+  c.restore();
+};
 
 /** HUD描画（コース名、ラップ表示、HEATゲージ、ドリフトインジケータ、ラップタイム） */
 export const drawHUD = (
@@ -80,6 +135,53 @@ export const drawGo = (
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('GO!', width / 2, height / 2);
+};
+
+/** T-111: ハイライト通知バナー描画（右上に小さく半透明表示） */
+export const drawHighlightBanner = (
+  c: CanvasRenderingContext2D,
+  event: HighlightEvent & { displayTime: number },
+  colors: Record<HighlightType, string>,
+  index: number
+) => {
+  const { WIDTH: width } = CANVAS;
+  const displayDuration = 1200; // 1.2秒
+  const fadeTime = 200; // 0.2秒
+
+  const elapsed = event.displayTime;
+  let alpha = 0.6; // 半透明ベース
+  if (elapsed < fadeTime) {
+    alpha = (elapsed / fadeTime) * 0.6; // フェードイン
+  } else if (elapsed > displayDuration - fadeTime) {
+    alpha = ((displayDuration - elapsed) / fadeTime) * 0.6; // フェードアウト
+  }
+  if (alpha <= 0) return;
+
+  c.globalAlpha = alpha;
+
+  const bgColor = colors[event.type] || '#333';
+  const isLight = event.type === 'photo_finish' || event.type === 'near_miss';
+
+  // バナー背景（画面右上端に配置、コンパクト表示）
+  const bannerW = 180;
+  const bannerH = 24;
+  const bannerX = width - bannerW - 8;
+  const bannerY = 8 + index * 30;
+
+  c.fillStyle = bgColor;
+  c.beginPath();
+  c.roundRect(bannerX, bannerY, bannerW, bannerH, 6);
+  c.fill();
+
+  // テキスト
+  c.fillStyle = isLight ? '#000' : '#fff';
+  c.font = 'bold 12px Arial';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(event.message, bannerX + bannerW / 2, bannerY + bannerH / 2);
+
+  c.globalAlpha = 1;
+  c.textBaseline = 'alphabetic';
 };
 
 /** CPU通知バナー描画。表示終了時にfalseを返す */

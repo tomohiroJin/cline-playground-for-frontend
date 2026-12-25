@@ -5,10 +5,11 @@
  * 長い列は、数とつないだ値（digest）だけを残す。
  */
 import { createHash } from 'crypto';
-import {
-  drawBackground, drawCheckpoints, drawConfetti, drawCourseEffect, drawDecos, drawDraftUI, drawDriftIndicator,
-  drawFireworks, drawHeatGauge, drawHighlightBanner, drawKart, drawParticles, drawStartLine, drawTrack,
-} from './canvas-drawing';
+import { drawBackground, drawCheckpoints, drawKart, drawStartLine, drawTrack } from './canvas-drawing';
+import { drawDecos } from './decoration-drawing';
+import { drawDraftUI } from './draft-drawing';
+import { drawConfetti, drawCourseEffect, drawFireworks, drawParticles } from './effect-drawing';
+import { drawDriftIndicator, drawHeatGauge, drawHighlightBanner } from './hud-drawing';
 import { MEDIUM_DRAFT, NARROW_DRAFT, WIDE_DRAFT } from './draft-layout';
 import { ALL_CARDS } from '../../domain/card/card-catalog';
 import type { HighlightType } from '../../domain/highlight/types';
