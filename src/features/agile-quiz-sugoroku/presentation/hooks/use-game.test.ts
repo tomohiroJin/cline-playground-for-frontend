@@ -373,7 +373,7 @@ describe('useGame', () => {
 
       expect(result.current.derived.correctRate).toBe(0);
       expect(result.current.derived.averageSpeed).toBe(0);
-      expect(result.current.derived.stability).toBe(100); // debt=0 → 100-0*1.5=100
+      expect(result.current.derived.stability).toBe(100);
       expect(result.current.derived.sprintCorrectRates).toEqual([]);
     });
 
@@ -399,6 +399,17 @@ describe('useGame', () => {
   });
 
   // ── 誤答自動記録 ────────────────────────────────
+
+  describe('負債の返済', () => {
+    it('返済を選んで始めると負債が半分になり、選ばなければ変わらない', () => {
+      const { result } = renderHook(() => useGame());
+      const stats = { ...INITIAL_GAME_STATS, debt: 21 };
+      act(() => result.current.begin(1, stats, {}));
+      expect(result.current.stats.debt).toBe(21);
+      act(() => result.current.begin(1, stats, {}, true));
+      expect(result.current.stats.debt).toBe(10);
+    });
+  });
 
   describe('中断と再開', () => {
     it.each(['easy', 'hard', 'extreme'] as const)('%s で中断すると、開き直した後の再開でも同じ難易度で続く', (difficulty) => {

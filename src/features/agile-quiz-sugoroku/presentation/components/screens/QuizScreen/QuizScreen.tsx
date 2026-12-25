@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { useQuizFeedback, useQuizKeys } from '../../../hooks';
 import type { GameEvent, Question, GameStats } from '../../../../domain/types';
-import { PHASE_GENRE_MAP, EVENT_BACKGROUND_MAP } from '../../../../domain/constants';
+import { CONFIG, PHASE_GENRE_MAP, EVENT_BACKGROUND_MAP } from '../../../../domain/constants';
 import { AQS_IMAGES } from '../../../images';
 import { SugorokuBoard } from '../../SugorokuBoard';
 import { FlashOverlay } from '../../FlashOverlay';
@@ -158,6 +158,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             stats={stats}
             scoreText={feedback.scoreText}
             isComboBreak={isComboBreak}
+            repaidDebt={isEmergency && selectedAnswer === quiz.answer ? CONFIG.emergency.successRepayment : undefined}
             onNext={onNext}
             nextButtonLabel={eventIndex + 1 >= events.length ? '▶ Retrospective' : '▶ Next'}
           />

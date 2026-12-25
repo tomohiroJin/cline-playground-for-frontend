@@ -104,6 +104,20 @@ describe('回答処理の純粋計算ロジック', () => {
 
   // ── nextGameStats ────────────────────────────
 
+  describe('緊急対応の見返り', () => {
+    it('正解すると負債が5減り、不正解や時間切れでは変わらない', () => {
+      expect(computeDebtDelta(true, 'emergency')).toBe(-5);
+      expect(computeDebtDelta(true, 'emergency', 'extreme')).toBe(-5);
+      expect(computeDebtDelta(false, 'emergency', 'extreme')).toBe(0);
+    });
+
+    it('負債は0より小さくならない', () => {
+      const answer = { correct: true, speed: 3, eventId: 'emergency' };
+      expect(nextGameStats({ ...INITIAL_GAME_STATS, debt: 12 }, answer, -5).debt).toBe(7);
+      expect(nextGameStats({ ...INITIAL_GAME_STATS, debt: 3 }, answer, -5).debt).toBe(0);
+    });
+  });
+
   describe('nextGameStats - コンボ計算', () => {
     it('正解でコンボが1増加', () => {
       // Arrange & Act

@@ -62,6 +62,8 @@ interface SetSprintAction {
 /** スプリント開始 */
 interface BeginSprintAction {
   type: 'BEGIN_SPRINT';
+  /** 開始時の負債（返済を選んだときは、返済した後の値） */
+  debt: number;
   events: GameEvent[];
   quiz: Question;
   quizIndex: number;
@@ -153,6 +155,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'BEGIN_SPRINT':
       return {
         ...state,
+        stats: { ...state.stats, debt: action.debt },
         events: action.events,
         eventIndex: 0,
         quiz: action.quiz,

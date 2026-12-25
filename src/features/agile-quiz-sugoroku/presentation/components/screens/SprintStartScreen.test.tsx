@@ -51,6 +51,7 @@ describe('SprintStartScreen', () => {
     sprintCount: 5,
     stats: mockStats,
     derived: mockDerived,
+    timeLimit: 15,
     visible: true,
     onBegin: jest.fn(),
   };
@@ -96,5 +97,37 @@ describe('SprintStartScreen', () => {
       />,
     );
     expect(screen.getByText(/負債蓄積中/)).toBeInTheDocument();
+  });
+
+  describe('負債の返済', () => {
+    const repayButton = () => screen.queryByRole('button', { name: /負債を返済して始める/ });
+
+    it('負債と制限時間がどう変わるかを見せ、押すと返済して始まる', () => {
+      const onBegin = jest.fn();
+      render(<SprintStartScreen {...defaultProps} sprint={1} onBegin={onBegin} />);
+      expect(screen.getByText(/10pt → 5pt/)).toBeInTheDocument();
+      expect(screen.getByText(/15秒 → 12秒/)).toBeInTheDocument();
+      fireEvent.click(repayButton()!);
+      expect(onBegin).toHaveBeenLastCalledWith(true);
+    });
+
+    it('R キーで返済、Enter キーで返済せずに始まる', () => {
+      const onBegin = jest.fn();
+      render(<SprintStartScreen {...defaultProps} sprint={1} onBegin={onBegin} />);
+      fireEvent.keyDown(window, { key: 'r' });
+      expect(onBegin).toHaveBeenLastCalledWith(true);
+      fireEvent.keyDown(window, { key: 'Enter' });
+      expect(onBegin).toHaveBeenLastCalledWith(false);
+    });
+
+    it('最初のスプリントと、負債の無いときは選べない', () => {
+      const onBegin = jest.fn();
+      const { rerender } = render(<SprintStartScreen {...defaultProps} sprint={0} onBegin={onBegin} />);
+      expect(repayButton()).not.toBeInTheDocument();
+      rerender(<SprintStartScreen {...defaultProps} sprint={1} stats={{ ...mockStats, debt: 0 }} onBegin={onBegin} />);
+      expect(repayButton()).not.toBeInTheDocument();
+      fireEvent.keyDown(window, { key: 'r' });
+      expect(onBegin).not.toHaveBeenCalled();
+    });
   });
 });
