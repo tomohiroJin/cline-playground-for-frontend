@@ -141,7 +141,7 @@ const handleWallContact = (
   // スライドベクトル計算
   const { slideX, slideY, slideMag } = calculateSlideVector(p.angle, vel, info.seg, trackPoints);
 
-  // 段階的減速 + シールド + カード効果
+  // 段階的減速 + シールド + カード効果。シールドは車との衝突と同じく、ドリフトも切らせない
   const wallDmgMul = getCardMultiplier(p.activeCards, 'wallDamageMultiplier');
   const penalty = calculateWallPenalty(stuck, p.shieldCount, wallDmgMul);
 
@@ -163,7 +163,7 @@ const handleWallContact = (
       angle: slideAngle,
       speed: Math.max(MIN_SPEED_AFTER_WALL, spd * penalty.factor),
       wallStuck: stuck,
-      drift,
+      drift: p.shieldCount > 0 ? driftState : drift,
       shieldCount: penalty.newShieldCount,
       recoveryBoostRemaining,
     },

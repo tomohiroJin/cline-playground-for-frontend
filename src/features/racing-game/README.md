@@ -86,12 +86,14 @@
 | driftBoostMultiplier | ドリフトブースト倍率 |
 | wallDamageMultiplier | 壁ダメージ軽減 |
 | heatGainMultiplier | HEAT蓄積速度倍率 |
-| shieldCount | 衝突無効化回数（壁の減速、または車に押されること） |
+| shieldCount | 衝突無効化回数（壁の減速、または車に押されること。どちらもドリフトが切れない） |
 | duration | 効果が続く秒数（ロケットスタートの3秒） |
 | slipstream | 相手の真後ろ（車間80未満・左右45度以内）にいる間だけ速度が上がる |
 | drift_master | ドリフトを始められる最低速度 -20% |
 | aero | ドリフトで曲がっている間の減速 -30% |
 | recovery_boost | 壁に当たったあと、0.15 の加速が0.3秒かけて弱まる |
+
+ソロとキャンペーンではカードを配りません。全14枚が説明文どおりに効くことは `__tests__/integration/all-cards.test.ts` で確かめています。カードを足したり説明を変えたりする時は、ここに確かめ方も足します。
 
 ### ハイライトシステム
 
