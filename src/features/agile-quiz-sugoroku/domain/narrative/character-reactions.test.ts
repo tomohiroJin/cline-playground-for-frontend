@@ -101,14 +101,14 @@ describe('Agile Quiz Sugoroku - キャラクターリアクション', () => {
 
   describe('getRandomReaction', () => {
     it('指定したキャラのコメントを返す', () => {
-      const result: CharacterComment = getRandomReaction('correct', 'neko');
+      const result: CharacterComment = getRandomReaction('correct', Math.random, 'neko');
 
       expect(result.characterId).toBe('neko');
       expect(result.text.length).toBeGreaterThan(0);
     });
 
     it('返されるコメントが該当状況のデータに含まれている', () => {
-      const result = getRandomReaction('incorrect', 'inu');
+      const result = getRandomReaction('incorrect', Math.random, 'inu');
 
       const validTexts = REACTION_COMMENTS.incorrect
         .filter((c) => c.characterId === 'inu')
@@ -117,7 +117,7 @@ describe('Agile Quiz Sugoroku - キャラクターリアクション', () => {
     });
 
     it('存在しないキャラの場合はランダムなキャラのコメントを返す', () => {
-      const result = getRandomReaction('combo', 'unknown_character');
+      const result = getRandomReaction('combo', Math.random, 'unknown_character');
 
       expect(result.characterId).toBeDefined();
       const allTexts = REACTION_COMMENTS.combo.map((c) => c.text);
@@ -125,7 +125,7 @@ describe('Agile Quiz Sugoroku - キャラクターリアクション', () => {
     });
 
     it('characterId を省略した場合もコメントを返す', () => {
-      const result = getRandomReaction('timeWarning');
+      const result = getRandomReaction('timeWarning', Math.random);
 
       expect(result.characterId).toBeDefined();
       expect(result.text.length).toBeGreaterThan(0);
@@ -175,27 +175,27 @@ describe('Agile Quiz Sugoroku - キャラクターリアクション', () => {
 
   describe('getHintForTags', () => {
     it('得意キャラ指定でマッチするヒントを返す', () => {
-      const result = getHintForTags(['design-principles'], 'neko');
+      const result = getHintForTags(['design-principles'], Math.random, 'neko');
 
       expect(result.characterId).toBe('neko');
       expect(result.text.length).toBeGreaterThan(0);
     });
 
     it('キャラ指定なしでもタグにマッチするヒントを返す', () => {
-      const result = getHintForTags(['testing']);
+      const result = getHintForTags(['testing'], Math.random);
 
       expect(result.text.length).toBeGreaterThan(0);
     });
 
     it('マッチしないタグの場合は汎用ヒントを返す', () => {
-      const result = getHintForTags(['data-structures']);
+      const result = getHintForTags(['data-structures'], Math.random);
 
       expect(result.characterId).toBeDefined();
       expect(result.text.length).toBeGreaterThan(0);
     });
 
     it('空のタグ配列の場合は汎用ヒントを返す', () => {
-      const result = getHintForTags([]);
+      const result = getHintForTags([], Math.random);
 
       expect(result.characterId).toBeDefined();
       expect(result.text.length).toBeGreaterThan(0);
