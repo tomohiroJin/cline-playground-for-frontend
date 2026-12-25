@@ -67,17 +67,44 @@ export const isPuzzleSolved = (session: Session, index: number): boolean => {
 export const isAllSolved = (session: Session): boolean =>
   session.puzzles.length > 0 && session.puzzles.every((_, index) => isPuzzleSolved(session, index));
 
-/** 解く順番の先頭は最初から開いている。それ以降は、解く順番で前の問題を解くと開く */
+/** 印（塗りか×）を1つでも置いた問題か。見立てをした問題も、手を付けたものとして扱う */
+const isPuzzleStarted = (session: Session, index: number): boolean => {
+  const entry = session.entries[index];
+  return (
+    entry !== undefined &&
+    (entry.board.some((cells) => cells.some((mark) => mark !== 'blank')) ||
+      entry.mitate.missCount > 0 ||
+      entry.mitate.hitProgress !== undefined)
+  );
+};
+
+/**
+ * 解く順番の先頭は最初から開いている。それ以降は、解く順番で前の問題を解くと開く。
+ * 解いた問題と、手を付けた問題は、順番にかかわらず開いている
+ * （解く順番を変える前の保存から続けても、写した絵や途中の盤面に入れなくならないように）。
+ */
 export const isPuzzleUnlocked = (session: Session, index: number): boolean => {
   const position = session.order.indexOf(index);
   const previous = session.order[position - 1];
-  return position >= 0 && (previous === undefined || isPuzzleSolved(session, previous));
+  return (
+    position >= 0 &&
+    (previous === undefined ||
+      isPuzzleSolved(session, previous) ||
+      isPuzzleSolved(session, index) ||
+      isPuzzleStarted(session, index))
+  );
 };
 
-/** 解く順番で次の問題の番号。最後の問題のあとには無い */
+/**
+ * 「次の問題へ」で進む問題の番号。解く順番で、いまの問題より後ろにある最初のまだ解いていない問題。
+ * 後ろに無ければ、前に残っているまだ解いていない問題のうち、解く順番でいちばん先のもの。
+ * すべて解いていれば、無い。
+ */
 export const getNextIndex = (session: Session, index: number): number | undefined => {
   const position = session.order.indexOf(index);
-  return position < 0 ? undefined : session.order[position + 1];
+  if (position < 0) return undefined;
+  const isUnsolved = (candidate: number): boolean => !isPuzzleSolved(session, candidate);
+  return session.order.slice(position + 1).find(isUnsolved) ?? session.order.slice(0, position).find(isUnsolved);
 };
 
 export const getCurrentBoard = (session: Session): Board => session.entries[session.currentIndex]?.board ?? [];

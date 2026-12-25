@@ -47,7 +47,7 @@ const openScroll = async (page: Page, path = '/hyakki-yoi') => {
 /** 絵巻で、いま写せる（開いていて、まだ解いていない）枠 */
 const openFrames = (page: Page) => page.getByRole('button', { name: /を写す$/ });
 
-/** 鬼より前に解く問題（解く順番は仮の値で、いまは 15×15 の4体が先）を、解いた状態にした保存 */
+/** 鬼より前に解く問題を、解いた状態にした保存（鬼は解く順番の先頭なので、何も解いていない保存になる） */
 const SOLVED_BEFORE_ONI = JSON.stringify({
   progress: {
     introSeen: false,
@@ -157,7 +157,7 @@ test.describe('百鬼うつし・宵 12問を順に解く', () => {
     await openFrames(page).click();
     const status = page.getByRole('status');
 
-    // 解く順番（仮の値）のとおりに進む
+    // 解く順番（10×10 の7問 → 15×15 の5問。最初が鬼、最後が鵺）のとおりに進む
     for (const [position, id] of SOLVE_ORDER.entries()) {
       const expected = EXPECTED_BY_ID[id];
       if (expected === undefined) throw new Error(`期待値の無い問題: ${id}`);
@@ -473,13 +473,10 @@ test.describe('百鬼うつし・宵 キーボードと補助の表示', () => {
   });
 });
 
-/**
- * 15×15 の問題を開く。保存の無い状態で、はじめに写せる枠を開く
- * （いまの仮の解く順番では、先頭は 15×15 のろくろ首。先頭が 10×10 に変わったら、ここを直す）。
- */
+/** 15×15 の問題（ろくろ首）を開く。解く順番でろくろ首より前の問題を、解いた状態にして始める */
 const openWide = async (page: Page) => {
-  await openScroll(page);
-  await openFrames(page).click();
+  await openWithProgress(page, buildSolvedProgress(SOLVE_ORDER.slice(SOLVE_ORDER.indexOf('rokurokubi'))));
+  await page.getByRole('button', { name: '七 謎かけ「夜だけ遠出する顔」を写す' }).click();
   await expect(page.locator('button[data-row]')).toHaveCount(225);
   await expect(page.getByText('謎かけ「夜だけ遠出する顔」')).toBeVisible();
 };
@@ -598,17 +595,18 @@ const openWithProgress = async (page: Page, saved: string) => {
 const ENDING_HEAD = '十二がそろった。巻末の余白だけが白い。';
 
 test.describe('百鬼うつし・宵 結末と赤い円', () => {
-  test('最後の1体を写し終えると結末が出て、絵巻の左端に赤い円が残る。読み返せて、開き直しても残る', async ({ page }) => {
-    // 鬼のほかの11体を解いた状態から始める
-    await openWithProgress(page, buildSolvedProgress(['oni']));
+  test('最後の鵺を写し終えた直後に結末へ進めて、絵巻の左端に赤い円が残る。読み返せて、開き直しても残る', async ({ page }) => {
+    // 解く順番で最後の鵺のほかの11体を解いた状態から始める
+    expect(SOLVE_ORDER.at(-1)).toBe('nue');
+    await openWithProgress(page, buildSolvedProgress(['nue']));
     const sun = page.getByRole('button', { name: '巻末の赤い円（結末を読む）' });
     await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
     await expect(sun).toHaveCount(0);
 
-    // 最後の1体を写し終えると「巻末へ」が出る
-    await page.getByRole('button', { name: FIRST_FRAME }).click();
+    // 鵺を写し終えると「巻末へ」が出る（「次の問題へ」は出ない）
+    await page.getByRole('button', { name: '十二 謎かけ「名の無い鳴き声」を写す' }).click();
     await expect(page.getByRole('button', { name: '巻末へ' })).toHaveCount(0);
-    await fillSolution(page, 0);
+    await fillSolution(page, PUZZLES.findIndex((puzzle) => puzzle.id === 'nue'));
     await page.getByRole('button', { name: '巻末へ' }).click();
 
     // 結末は縦書きの1画面。赤い円を置く
@@ -630,6 +628,39 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
     await expect(ending).toHaveCount(0);
     await sun.click();
     await expect(ending).toBeVisible();
+  });
+
+  test('前の順番で進めた保存から続けても、写した絵と途中の盤面に入れて、鬼から写せる', async ({ page }) => {
+    // 前の解く順番（ろくろ首が先頭）で、ろくろ首を写し終え、送り狼の2行目だけ塗った保存
+    const toBoard = (id: string) =>
+      (PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? []).map((cells) => cells.map((filled) => (filled ? '#' : '.')).join(''));
+    const okuriokami = toBoard('okuriokami').map((row, index) => (index === 1 ? row : '.'.repeat(row.length)));
+    await openWithProgress(
+      page,
+      JSON.stringify({
+        progress: {
+          introSeen: true,
+          autoCross: true,
+          puzzles: {
+            rokurokubi: { board: toBoard('rokurokubi'), missCount: 0 },
+            okuriokami: { board: okuriokami, missCount: 0 },
+          },
+        },
+      }),
+    );
+
+    // 写せる枠は、解く順番の先頭の鬼と、手を付けていた送り狼
+    await expect(openFrames(page)).toHaveCount(2);
+    await expect(page.getByRole('button', { name: FIRST_FRAME })).toBeVisible();
+
+    // 写し終えたろくろ首の絵に入れる
+    await page.getByRole('button', { name: /^七 ろくろ首/ }).click();
+    await expect(page.getByRole('status')).toContainText('完成 ― ろくろ首');
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+
+    // 途中の送り狼は、盤面が残っている
+    await page.getByRole('button', { name: '十 謎かけ「後ろの足音」を写す' }).click();
+    await expect(page.locator('button[data-mark="filled"]')).toHaveCount(okuriokami.join('').split('#').length - 1);
   });
 
   test('12体がそろって結末を見ていなければ、開いたときに結末から始まる。読まずに飛ばせる', async ({ page }) => {
