@@ -26,6 +26,16 @@ export function rollStageModifier(stage: number, rng: RngApi): ModDef | null {
   return stage >= 1 && rng.chance(MODIFIER_CHANCE) ? rng.pick(MODS) : null;
 }
 
+/**
+ * デイリーで全員が使うスタイル。UNLOCK の効果も付けない
+ *
+ * 装備と購入品を持ち込めると、同じ日でもシールドの枚数や予告の長さが人によって変わるため。
+ */
+export const DAILY_LOADOUT: readonly string[] = ['standard'];
+
+/** デイリーの最後のステージ（0-indexed）。裏ステージは解禁していても含めない */
+export const DAILY_LAST_STAGE = 4;
+
 /** 抽選に使う乱数の用途名 */
 export const modifierPurpose = (stage: number): string => `mod:${stage}`;
 
