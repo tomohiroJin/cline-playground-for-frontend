@@ -12,6 +12,7 @@ import {
   buildBubble, buildBullet, buildEnemy, buildEnemyBullet, buildGameState, buildItem, buildParticle, buildUiState,
   resetTestIdCounter,
 } from '../test-factories';
+import { ITEM_EFFECTS } from './how-to-play-info';
 import type { GameState, ItemType, UiState, WeaponType } from '../domain/types';
 
 const NOW = new Date('2026-12-25T00:00:00Z').getTime();
@@ -39,7 +40,8 @@ const show = (gameState: string, options: { ui?: Partial<UiState>; game?: Partia
     setGameState: spy('setGameState'),
     setSelectedWeapon: spy('setSelectedWeapon'),
     setSelectedDifficulty: spy('setSelectedDifficulty'),
-    handleCharge: spy('handleCharge'),
+    togglePause: spy('togglePause'),
+    handleTouchCharge: spy('handleTouchCharge'),
     handleTouchShoot: spy('handleTouchShoot'),
     handleTouchMove: spy('handleTouchMove'),
     ...rest,
@@ -127,6 +129,28 @@ describe('各画面の記録', () => {
     ['テストモード', { testMode: true, ui: { testMode: true, lives: 99 } }],
   ])('プレイ: %s', (_name, options) => {
     expect(summarize(show('playing', options))).toMatchSnapshot();
+  });
+
+  it('ポーズ: 画面のボタンで止め、窓のボタンで再開かタイトルへ進む', () => {
+    const playing = show('playing');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ポーズ' }));
+    playing.remove();
+
+    show('paused');
+    expect(screen.getByRole('dialog', { name: 'ポーズ中' })).toHaveTextContent('グレイズ');
+    fireEvent.click(screen.getByRole('button', { name: '再開' }));
+    fireEvent.click(screen.getByRole('button', { name: /やめてタイトルへ/ }));
+    expect(mockCalls).toEqual(['togglePause', 'togglePause', 'setGameState:title']);
+  });
+
+  it('タイトルから遊び方を開くと、全てのアイテムの効果を読めること', () => {
+    show('title');
+    fireEvent.click(screen.getByRole('button', { name: /遊び方/ }));
+    const dialog = screen.getByRole('dialog', { name: '遊び方' });
+    for (const text of ['コンボ', 'グレイズ', ...Object.values(ITEM_EFFECTS)]) expect(dialog).toHaveTextContent(text);
+    fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('プレイ: 全ての種類の物が重なる順番', () => {

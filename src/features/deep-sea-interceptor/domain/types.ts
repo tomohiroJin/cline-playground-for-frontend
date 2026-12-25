@@ -121,7 +121,8 @@ export interface GameState {
   bossDefeatedTime: number;
   invincible: boolean;
   invincibleEndTime: number;
-  input: { dx: number; dy: number };
+  /** タッチの入力（shoot は SHOT ボタンを押している間 true） */
+  input: { dx: number; dy: number; shoot?: boolean };
   keys: Record<string, boolean>;
   combo: number;
   comboTimer: number;
