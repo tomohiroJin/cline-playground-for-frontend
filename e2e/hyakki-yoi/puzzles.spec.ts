@@ -3,13 +3,20 @@
  *
  * 導入と絵巻、10×10 の7問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
  * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、キーボードの十字カーソル、
- * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面、結末と赤い円、護符の紋（日替わり）を確かめる。
+ * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面、結末と赤い円、護符の紋（日替わり）、開発用の描画ページ、書体の指定を確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { PUZZLES } from '../../src/features/hyakki-yoi/domain/puzzles';
 import { SOLVE_ORDER } from '../../src/features/hyakki-yoi/domain/solve-order';
 import { createTalismanPuzzle } from '../../src/features/hyakki-yoi/domain/talisman';
+
+// 宵の書体（Google Fonts の Shippori Mincho）は、テストでは取りに行かない。
+// 遅れて届くと文字が組み直されて盤面が動き、タップの位置がずれることがある。外部の通信にも左右させない。
+// 読み込みの指定が入っていることは「書体」のテストで確かめる（link 要素は、取得を止めても残る）。
+test.beforeEach(async ({ page }) => {
+  await page.route(/fonts\.googleapis\.com\/css2\?family=Shippori/, (route) => route.abort());
+});
 
 /** 当たり判定の下限（CSS px）。decisions.md による */
 const MIN_HIT_SIZE_PX = 24;
@@ -731,5 +738,94 @@ test.describe('百鬼うつし・宵 護符の紋（日替わり）', () => {
     // 翌日の紋の答えで完成する（＝数字が翌日の紋のものになっている）
     await fillTalisman(page, '2026-12-26');
     await expect(page.getByRole('status')).toHaveText(/今日の紋を写した/);
+  });
+});
+
+test.describe('百鬼うつし・宵 開発用の描画ページ', () => {
+  const INTRO_SEEN = JSON.stringify({ progress: { introSeen: true, autoCross: true, puzzles: {} } });
+  const panel = (page: Page) => page.getByRole('region', { name: '開発用の描画ページ' });
+  const drawCell = (page: Page, row: number, col: number) =>
+    page.locator(`button[data-draw-row="${row}"][data-draw-col="${col}"]`);
+
+  /** ?dev=1 を付けて開く */
+  const openDev = async (page: Page) => {
+    await openWithProgress(page, INTRO_SEEN);
+    await page.goto('/hyakki-yoi?dev=1');
+    await expect(panel(page)).toBeVisible();
+  };
+
+  test('ふだんの画面には出ない（本番の導線に出さない）', async ({ page }) => {
+    await openWithProgress(page, INTRO_SEEN);
+
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /描/ })).toHaveCount(0);
+  });
+
+  test('?dev=1 のときだけ出る。描いている最中に合否と難易度を更新する', async ({ page }) => {
+    await openDev(page);
+    const verdict = panel(page).getByRole('status', { name: '描いた絵の判定' });
+
+    // 白紙は不合格
+    await expect(verdict).toContainText('判定：不合格／難易度（掃引回数）：');
+
+    // 収録している絵を読み込むと合格。1マス描き替えるたびに、判定が更新される
+    await panel(page).getByRole('combobox', { name: 'もとにする絵' }).selectOption({ label: '青鬼' });
+    await expect(verdict).toContainText('判定：合格／難易度（掃引回数）：4／');
+    const before = await verdict.textContent();
+    const filled = panel(page).locator('button[data-draw-row][aria-pressed="true"]').first();
+    await filled.click();
+    await expect(verdict).not.toHaveText(before ?? '');
+
+    // 描いた絵が、puzzles.ts に貼る形で出る
+    await expect(panel(page).getByRole('textbox', { name: 'puzzles.ts に貼る形' })).toHaveValue(/^'[#.]{10}',\n/);
+  });
+
+  test('直し方の候補を出し、選ぶと推論だけで解ける絵になる', async ({ page }) => {
+    await openDev(page);
+    const firstGate = panel(page).getByRole('list', { name: '品質ゲート' }).getByRole('listitem').first();
+
+    // 2×2 の市松模様は、数字からは決まらない
+    await drawCell(page, 1, 1).click();
+    await drawCell(page, 2, 2).click();
+    await expect(firstGate).toHaveText('× 1. 推論だけで解ける（解が一意）');
+
+    await panel(page).getByRole('button', { name: '直し方を探す' }).click();
+    await panel(page).getByRole('list', { name: '直し方の候補' }).getByRole('button').first().click();
+    await expect(firstGate).toHaveText('○ 1. 推論だけで解ける（解が一意）');
+  });
+});
+
+test.describe('百鬼うつし・宵 開発用の描画ページ（スマホ幅）', () => {
+  test.use({ viewport: PHONE_VIEWPORT, hasTouch: true });
+
+  test('15×15 を描いても、ページが横にはみ出さない', async ({ page }) => {
+    await openWithProgress(page, JSON.stringify({ progress: { introSeen: true, autoCross: true, puzzles: {} } }));
+    await page.goto('/hyakki-yoi?dev=1');
+    const panel = page.getByRole('region', { name: '開発用の描画ページ' });
+
+    await panel.getByRole('combobox', { name: 'もとにする絵' }).selectOption({ label: '白紙 15×15' });
+    await expect(panel.locator('button[data-draw-row]')).toHaveCount(225);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('百鬼うつし・宵 書体', () => {
+  test('明朝体（Shippori Mincho）の読み込みを指定し、画面の文字とボタンに明朝体の指定がかかる', async ({ page }) => {
+    await openWithProgress(page, JSON.stringify({ progress: { introSeen: true, autoCross: true, puzzles: {} } }));
+
+    // 読み込みの指定（Google Fonts）が、このページにだけ入る
+    await expect(page.locator('link[rel="stylesheet"][href*="family=Shippori+Mincho"]')).toHaveCount(1);
+
+    // 見出しとボタンの書体が、Shippori Mincho → Noto Serif JP → 端末の明朝体 の順
+    const families = await page.evaluate(() =>
+      [document.querySelector('h1'), document.querySelector('ol[aria-label="絵巻"] button')].map((element) =>
+        element === null ? '' : getComputedStyle(element).fontFamily,
+      ),
+    );
+    expect(families.map((family) => family.replace(/"/g, "'"))).toEqual([
+      "'Shippori Mincho', 'Noto Serif JP', serif",
+      "'Shippori Mincho', 'Noto Serif JP', serif",
+    ]);
   });
 });

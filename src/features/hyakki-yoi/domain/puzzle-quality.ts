@@ -1,9 +1,7 @@
 /**
  * 問題の品質ゲート（design.md「問題の品質ゲート」の 1〜5）。
  * 絵（答えの盤面）を受け取り、かかったゲートの名前を返す。
- *
- * いまはテスト（puzzles.test.ts）だけが使うので、テスト用の補助として置いている。
- * 開発用の描画ページなど本体から使うときは、quality.ts に名前を変えて本体のコードにする。
+ * 収録する問題のテスト（puzzles.test.ts）と、開発用の描画ページが使う。
  */
 import { computeClues } from './clues';
 import type { Grid } from './grid';

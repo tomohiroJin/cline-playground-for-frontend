@@ -546,6 +546,41 @@ describe('HyakkiYoiPage のプレイログ', () => {
   });
 });
 
+describe('HyakkiYoiPage の開発用の描画ページ', () => {
+  it('ふだんは、描画ページを出さない', () => {
+    renderAtFirstPuzzle();
+
+    expect(screen.queryByRole('region', { name: '開発用の描画ページ' })).not.toBeInTheDocument();
+  });
+
+  it('?dev=1 のときだけ、描画ページを出す', () => {
+    window.history.replaceState({}, '', '/hyakki-yoi?dev=1');
+    renderAtFirstPuzzle();
+
+    expect(screen.getByRole('region', { name: '開発用の描画ページ' })).toHaveTextContent('判定：不合格');
+  });
+
+  it('描画ページのマスは、問題の盤面のマスとは別に数える（問題の盤面を変えない）', () => {
+    window.history.replaceState({}, '', '/hyakki-yoi?dev=1');
+    renderAtFirstPuzzle();
+    const before = document.querySelectorAll('button[data-row][data-mark="filled"]').length;
+
+    fireEvent.click(document.querySelector('button[data-draw-row="1"][data-draw-col="1"]') ?? document.body);
+
+    expect([before, document.querySelectorAll('button[data-row][data-mark="filled"]').length]).toEqual([0, 0]);
+  });
+});
+
+describe('HyakkiYoiPage の書体', () => {
+  it('画面全体に、明朝体の指定をかける', () => {
+    renderAtFirstPuzzle();
+
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveStyle({
+      'font-family': "'Shippori Mincho', 'Noto Serif JP', serif",
+    });
+  });
+});
+
 describe('HyakkiYoiPage の進行', () => {
   it('完成した盤面は、選んでも変わらない', () => {
     renderAtFirstPuzzle();

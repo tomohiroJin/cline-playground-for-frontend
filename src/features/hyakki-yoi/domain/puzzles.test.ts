@@ -1,6 +1,6 @@
 import { computeClues } from './clues';
 import { PUZZLES } from './puzzles';
-import { inspectQuality } from './puzzle-quality-test-helpers';
+import { inspectQuality } from './puzzle-quality';
 import { ROSTER } from './roster';
 
 describe('PUZZLES（収録する問題）', () => {

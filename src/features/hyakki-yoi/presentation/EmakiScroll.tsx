@@ -71,6 +71,7 @@ const FrameButton = styled.button`
       radial-gradient(circle at 20% 30%, rgba(89, 88, 87, 0.12), transparent 60%),
       radial-gradient(circle at 80% 70%, rgba(195, 145, 67, 0.14), transparent 55%),
       ${COLORS.kinari};
+    background-blend-mode: multiply;
     color: ${COLORS.shikkoku};
   }
 

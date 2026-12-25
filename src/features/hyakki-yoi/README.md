@@ -34,6 +34,21 @@
 - 品質ゲート8（365日ぶんのシードすべてで一意解）は `domain/talisman.test.ts` が確かめる。
 - 途中の盤面は保存する。日が変わると、前の日のぶんは消える。写した紋の履歴は残さない。
 
+## 書体
+
+- 明朝体の Shippori Mincho（SIL Open Font License 1.1）を使う。`manifest.ts` の `font` に書いてあり、宵のページを開いたときだけ Google Fonts（`fonts.googleapis.com`／`fonts.gstatic.com`）から読み込む（リポジトリの README「専用フォントを使うゲーム」の仕組み）。フォントのファイルはリポジトリに置いていない。
+- 画面の指定は `presentation/theme.ts` の `FONT_FAMILY`（Shippori Mincho → Noto Serif JP → 端末の明朝体）。読み込めないときは、端末の書体で出る。Noto Serif JP は読み込まない（端末に入っていれば使う）。
+- 宵の画面に出る字（468字）は、すべて Shippori Mincho に収録されている（2026-12-25 に、配信されているフォントの収録字と突き合わせた）。縦書き用の字形と字送りも持っている。
+- 使う字だけを配信させる `text=` 指定は使っていない（`manifest.ts` の `font` の仕組みでは指定できないため）。
+
+## 開発用の描画ページ
+
+- URL に `?dev=1` を付けたときだけ、画面の下に出る（プレイログの表示の下）。本番の導線には出さない。
+- ドット絵を描く（マスを選ぶたびに塗り／余白を切り替える）。白紙の 10×10・15×15 か、収録している絵から始められる。
+- 描いている最中に、品質ゲート 1〜5 の合否、難易度（掃引回数）、塗りの比率を更新する。
+- 「直し方を探す」: 推論が止まった時点の未確定マスから、1マスの反転（無ければ2マスの反転）で推論だけで解けるようになる候補を、輪郭から遠い順に出す。候補を選ぶと反転する。未確定マスが40より多いときは、2マスの反転は試さない。
+- 描いた絵は保存しない。下の欄の文字列を `domain/puzzles.ts` に貼って使う。
+
 ## 15×15 の盤面
 
 - 片輪車・ろくろ首・送り狼・天狗・鵺の5体は 15×15。
@@ -91,7 +106,8 @@
 | `domain/talisman.ts` | 護符の紋（日替わり）の生成 |
 | `domain/talisman-reserve.ts` | 護符の紋の控え（30紋） |
 | `domain/texts.ts` | 文章（導入・解説文・暁の帖の1行・見立てを外したときの一言） |
-| `domain/puzzle-quality-test-helpers.ts` | 品質ゲート 1〜5 の検査。いまはテストだけが使うので、テスト用の補助として置いている |
+| `domain/puzzle-quality.ts` | 品質ゲート 1〜5 の検査（問題のテストと、開発用の描画ページが使う） |
+| `domain/fix-suggestions.ts` | 直し方の補助（1マス・2マスの反転の候補） |
 | `infrastructure/storage-root.ts` | localStorage のキー `hyakki-yoi:v1` の読み書き（壊れた値は捨てる） |
 | `infrastructure/play-log-storage.ts` | プレイログの保存 |
 | `infrastructure/progress-storage.ts` | 進行と設定の保存 |
@@ -106,17 +122,19 @@
 | `presentation/EndingScreen.tsx` | 結末 |
 | `presentation/CommentaryPanel.tsx` | 解説文 |
 | `presentation/PlayLogPanel.tsx` | 開発用のプレイログ表示 |
+| `presentation/DrawingPanel.tsx` | 開発用の描画ページ |
 | `presentation/HyakkiYoiPage.tsx` | ページ |
-| `presentation/theme.ts` | 色と大きさ |
+| `presentation/theme.ts` | 色・大きさ・書体 |
 
 ## 問題（ドット絵）を足す・直すとき
 
-1. `domain/puzzles.ts` の絵を `#`（塗る）と `.`（塗らない）で書く。
+1. `domain/puzzles.ts` の絵を `#`（塗る）と `.`（塗らない）で書く。`?dev=1` の描画ページ（上の節）で描くと、合否と難易度を見ながら直せる。
 2. `npx jest src/features/hyakki-yoi/domain/puzzles` を通す。design.md「問題の品質ゲート」の 1〜6 を検査する。
    - 1 推論だけで解ける／2 塗りの比率 30〜70%／3 空の行・列の本数／4 最初の掃引で1マス以上確定／5 市松模様と孤立マスの数
    - 6（難易度の昇順）は、解く順番に対して `npx jest src/features/hyakki-yoi/domain/solve-order` で確かめる。難易度が変わったら `SOLVE_ORDER` を並べ直す。
    - 問題を足したら、`domain/texts.ts` に解説文と「暁の帖では：…」の1行も足す（無いとテストが落ちる）。
 3. ゲート 7 の前半（謎かけが名前を含まない）と 9（名簿・謎かけ・並び順が仕様の期待値と一致）は `domain/roster.test.ts` にある。7 の後半（解説文の字数）は `domain/texts.test.ts` にある。8（護符の紋）は、紋を入れるときに足す。
+4. ゲート 8（護符の紋が365日ぶんのシードすべてで一意解）は `domain/talisman.test.ts` にある。
 
 ## テスト
 
@@ -125,7 +143,3 @@ npx jest src/features/hyakki-yoi
 npx eslint src/features/hyakki-yoi --max-warnings 0
 npx playwright test e2e/hyakki-yoi --trace off
 ```
-
-## まだ無いもの
-
-フォントの読み込み、開発用の描画ページ。

@@ -30,6 +30,7 @@ import type { MitateLogEntry } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
 import { manifest } from '../manifest';
 import CommentaryPanel from './CommentaryPanel';
+import DrawingPanel from './DrawingPanel';
 import EmakiScroll from './EmakiScroll';
 import EndingScreen from './EndingScreen';
 import { createGameState, getActiveSession, getVisibleBoard, reduceGame } from './game-reducer';
@@ -40,7 +41,7 @@ import MitatePanel from './MitatePanel';
 import ModeSwitch from './ModeSwitch';
 import NonogramBoard from './NonogramBoard';
 import PlayLogPanel from './PlayLogPanel';
-import { COLORS, CONTROL_SIZE_PX } from './theme';
+import { COLORS, CONTROL_SIZE_PX, FONT_FAMILY } from './theme';
 
 const Screen = styled.div`
   display: flex;
@@ -52,7 +53,14 @@ const Screen = styled.div`
   padding: 56px 8px 24px;
   background: ${COLORS.shikkoku};
   color: ${COLORS.kinari};
+  font-family: ${FONT_FAMILY};
   text-align: center;
+
+  /* ボタンや入力欄は、既定では書体を引き継がない */
+  button,
+  select {
+    font-family: inherit;
+  }
 `;
 
 const Title = styled.h1`
@@ -194,7 +202,7 @@ const describeCheck = ({ checked, contradictions }: Check): string => {
   return count === 0 ? '数字と矛盾する行・列はありません' : `数字と矛盾する行・列が ${count} 本あります`;
 };
 
-/** 開発用の表示（プレイログ）を出すか。URL に ?dev=1 を付けたときだけ出す */
+/** 開発用の表示（プレイログと、描画ページ）を出すか。URL に ?dev=1 を付けたときだけ出す */
 const isDevMode = (): boolean => new URLSearchParams(window.location.search).get('dev') === '1';
 
 const HyakkiYoiPage: React.FC = () => {
@@ -348,6 +356,7 @@ const HyakkiYoiPage: React.FC = () => {
       {(screen === 'puzzle' || isTalisman) && renderPuzzle()}
       {screen === 'ending' && <EndingScreen onClose={() => dispatch({ type: 'endingClosed' })} />}
       {isDevMode() && <PlayLogPanel entries={logEntries} />}
+      {isDevMode() && <DrawingPanel />}
     </Screen>
   );
 };
