@@ -3,7 +3,7 @@
 import type { Card, CardEffect, CardRarity, DeckState } from './types';
 import { ALL_CARDS } from './card-catalog';
 import { assertPositive } from '../shared/assertions';
-import { getRandom } from '../shared/random';
+import type { RandomFn } from '../shared/random';
 
 /** レアリティのソート順 */
 const RARITY_ORDER: Record<CardRarity, number> = { R: 1, SR: 2, SSR: 3 };
@@ -19,33 +19,33 @@ const RARITY_PROB: Record<CardRarity, number> = {
 };
 
 /** Fisher-Yates シャッフル */
-const shuffle = <T,>(arr: T[]): T[] => {
+const shuffle = <T,>(random: RandomFn, arr: T[]): T[] => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(getRandom()() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
 };
 
 /** デッキの生成 */
-export const createDeck = (): DeckState => ({
-  pool: shuffle([...ALL_CARDS]),
+export const createDeck = (random: RandomFn): DeckState => ({
+  pool: shuffle(random, [...ALL_CARDS]),
   hand: [],
   active: [],
   history: [],
 });
 
 /** カードのドロー（確率ベース） */
-export const drawCards = (deck: DeckState, count: number): DeckState => {
+export const drawCards = (random: RandomFn, deck: DeckState, count: number): DeckState => {
   // 事前条件
   assertPositive(count, 'count');
 
-  const pool = deck.pool.length >= count ? [...deck.pool] : shuffle([...ALL_CARDS]);
+  const pool = deck.pool.length >= count ? [...deck.pool] : shuffle(random, [...ALL_CARDS]);
 
   const hand: Card[] = [];
   for (let i = 0; i < count; i++) {
-    const roll = getRandom()();
+    const roll = random();
     let targetRarity: CardRarity;
     if (roll < RARITY_PROB.SSR) {
       targetRarity = 'SSR';
@@ -69,14 +69,14 @@ export const drawCards = (deck: DeckState, count: number): DeckState => {
 };
 
 /** カードの選択 */
-export const selectCard = (deck: DeckState, cardId: string): DeckState => {
+export const selectCard = (random: RandomFn, deck: DeckState, cardId: string): DeckState => {
   const selected = deck.hand.find(c => c.id === cardId);
   if (!selected) return deck;
 
   // 残り手札はプールに戻す
   const remaining = deck.hand.filter(c => c.id !== cardId);
   const newPool = [...deck.pool, ...remaining];
-  const pool = newPool.length < MIN_POOL_SIZE ? shuffle([...ALL_CARDS]) : newPool;
+  const pool = newPool.length < MIN_POOL_SIZE ? shuffle(random, [...ALL_CARDS]) : newPool;
 
   // ワイルドカード処理
   let effects: CardEffect[];
@@ -85,7 +85,7 @@ export const selectCard = (deck: DeckState, cardId: string): DeckState => {
     const candidates = [...others];
     const picked: Card[] = [];
     for (let i = 0; i < 2 && candidates.length > 0; i++) {
-      const idx = Math.floor(getRandom()() * candidates.length);
+      const idx = Math.floor(random() * candidates.length);
       picked.push(candidates[idx]);
       candidates.splice(idx, 1);
     }
@@ -103,14 +103,13 @@ export const selectCard = (deck: DeckState, cardId: string): DeckState => {
 };
 
 /** CPU によるカード自動選択 */
-export const cpuSelectCard = (deck: DeckState, skill: number): DeckState => {
+export const cpuSelectCard = (random: RandomFn, deck: DeckState, skill: number): DeckState => {
   if (deck.hand.length === 0) return deck;
 
   const sorted = [...deck.hand].sort((a, b) => RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]);
 
-  const rng = getRandom();
-  const idx = rng() < skill ? 0 : Math.floor(rng() * sorted.length);
-  return selectCard(deck, sorted[idx].id);
+  const idx = random() < skill ? 0 : Math.floor(random() * sorted.length);
+  return selectCard(random, deck, sorted[idx].id);
 };
 
 /** ラップ終了時の効果解除 */

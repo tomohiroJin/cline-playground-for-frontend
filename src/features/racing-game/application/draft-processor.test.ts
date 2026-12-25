@@ -53,11 +53,11 @@ describe('DraftProcessor', () => {
     it('選んだカードの効果が、対象のプレイヤーだけに反映される', () => {
       // Arrange: シールドを1枚選んだデッキ
       const shield = createTestCard({ id: 'DEF_02', effect: { shieldCount: 1 } });
-      const deck = selectCard(createTestDeck({ hand: [shield] }), 'DEF_02');
+      const deck = selectCard(Math.random, createTestDeck({ hand: [shield] }), 'DEF_02');
       const players = [createTestPlayer(), createTestPlayer({ isCpu: true, name: 'CPU' })];
 
       // Act
-      const [p1, cpu] = applyDraftResults(players, [deck, createDeck()], 0);
+      const [p1, cpu] = applyDraftResults(players, [deck, createDeck(Math.random)], 0);
 
       // Assert
       expect(deck.history).toHaveLength(1);

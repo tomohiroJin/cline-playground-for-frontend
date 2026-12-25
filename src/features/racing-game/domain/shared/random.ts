@@ -1,10 +1,7 @@
-// 乱数ジェネレータ（テスト時に決定的な乱数を注入可能にする）
+// 乱数の型。domain は自分で乱数を引かず、使う関数の最初の引数で受け取る
 
 /** 乱数生成関数の型（[0, 1) の浮動小数を返す） */
 export type RandomFn = () => number;
-
-/** デフォルト乱数（Math.random のラッパー） */
-export const defaultRandom: RandomFn = () => Math.random();
 
 /**
  * シード付き疑似乱数ジェネレータの生成（xorshift32）
@@ -19,19 +16,3 @@ export const createSeededRandom = (seed: number): RandomFn => {
     return (state >>> 0) / 0x100000000;
   };
 };
-
-/** グローバル乱数ジェネレータ（差し替え可能） */
-let globalRandom: RandomFn = defaultRandom;
-
-/** グローバル乱数を差し替える */
-export const setGlobalRandom = (rng: RandomFn): void => {
-  globalRandom = rng;
-};
-
-/** グローバル乱数をデフォルトに戻す */
-export const resetGlobalRandom = (): void => {
-  globalRandom = defaultRandom;
-};
-
-/** 現在のグローバル乱数を取得 */
-export const getRandom = (): RandomFn => globalRandom;

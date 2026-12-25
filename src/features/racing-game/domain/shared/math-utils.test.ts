@@ -74,7 +74,7 @@ describe('math-utils', () => {
   describe('randomInt', () => {
     it('0 以上 max 未満の整数を返す', () => {
       for (let i = 0; i < 100; i++) {
-        const val = randomInt(10);
+        const val = randomInt(Math.random, 10);
         expect(val).toBeGreaterThanOrEqual(0);
         expect(val).toBeLessThan(10);
         expect(Number.isInteger(val)).toBe(true);
@@ -85,14 +85,14 @@ describe('math-utils', () => {
   describe('randomRange', () => {
     it('min 以上 max 未満の値を返す', () => {
       for (let i = 0; i < 100; i++) {
-        const val = randomRange(5, 10);
+        const val = randomRange(Math.random, 5, 10);
         expect(val).toBeGreaterThanOrEqual(5);
         expect(val).toBeLessThan(10);
       }
     });
 
     it('min === max の場合は min を返す', () => {
-      expect(randomRange(5, 5)).toBe(5);
+      expect(randomRange(Math.random, 5, 5)).toBe(5);
     });
   });
 
