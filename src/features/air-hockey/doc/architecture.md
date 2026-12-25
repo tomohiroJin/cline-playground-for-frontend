@@ -14,6 +14,12 @@ src/features/air-hockey/
     entities.ts             # パック・マレット・ゲーム状態の生成、重なりの解消
     items.ts                # アイテムの効果（6種）
     impact.ts               # 打撃の強さに応じた反応量
+    comeback.ts             # 点差による補正（ゴールの幅・マレットの大きさ）
+    puck-motion.ts          # パックの移動（速度ゾーン・磁力・脱出）とシールド
+    fever.ts                # フィーバーの開始とパックの追加
+    obstacles.ts            # 壊せる障害物の当たり判定と復活
+    particles.ts            # 破片の生成と更新
+    random.ts               # 範囲を指定した乱数（乱数の関数は呼ぶ側から受け取る）
     ai.ts                   # CPU AI（壁反射予測、プレイスタイル）
     character-ai-profiles.ts # キャラ別 AI プロファイル
     story-balance.ts        # AI プリセット・ステージ別バランス・味方 CPU の補正
@@ -47,8 +53,15 @@ src/features/air-hockey/
     i18n-strings.ts         # 表示文字列（AH_STRINGS）
     renderer/               # Canvas 描画（renderer・toast-renderer・色とフォントの補助）
     components/             # 画面と部品（タイトル・結果・VS・ダイアログ・図鑑など）
+    game-loop/              # ゲームループの中身
+      run-frame.ts          # 1フレームの処理の順番（まずここを読む）
+      context.ts / types.ts # ループの間使い回す値・渡す値の型
+      human-input.ts / opponents.ts # 人の操作・CPU の AI
+      collisions.ts / items-step.ts / pucks-step.ts / goal-step.ts # 衝突・アイテム・パック・得点
+      phases.ts             # 進行を止める場面（カウントダウン・ポーズ・強打の停止・ゴールの演出）
+      draw.ts / shake.ts / perf-overlay.ts # 描く順番・画面の揺れ・計測の表示
     hooks/
-      use-game-loop.ts      # ゲームループ（フェーズ、AI、物理、得点、描画の呼び出し）
+      use-game-loop.ts      # ゲームループの開始と停止
       use-game-mode.ts      # モード・難易度・フィールド・キャラの選択状態
       use-game-handlers.ts  # 画面遷移のハンドラ
       use-screen-navigation.ts / use-ui-overlay-state.ts # 画面・オーバーレイの状態
@@ -120,6 +133,7 @@ gameMode !== '2p-local' の場合:
 | `infrastructure/storage/*.test.ts` | 保存の往復、壊れたデータの扱い |
 | `infrastructure/{audio,device}/*.test.ts` | 音・ゲームパッド・振動・性能計測 |
 | `presentation/hooks/use-game-loop.test.ts` | 1フレームずつ進めて得点・衝突・障害物・フィーバー・ポーズを確認 |
+| `presentation/hooks/use-game-loop.recording.test.ts` | 試合の動きの記録（種と時刻を固定。遊びを意図して変えたときだけスナップショットを更新する） |
 | `presentation/hooks/use-result-processing.test.ts` | 試合後の記録・実績・解放・進行 |
 | `presentation/hooks/use-game-handlers.test.ts` | 画面遷移 |
 | `presentation/renderer/*.test.ts` | 描く・描かないの条件、色、フォント |
