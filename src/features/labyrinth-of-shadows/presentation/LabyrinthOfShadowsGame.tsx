@@ -36,6 +36,7 @@ export default function LabyrinthOfShadowsGame() {
     lives: 3,
     maxL: 3,
     hide: false,
+    canHide: false,
     energy: 100,
     eNear: 0,
     score: 0,
@@ -184,7 +185,7 @@ export default function LabyrinthOfShadowsGame() {
         onAlert={onAlert}
       />
       <HUD h={hud} onPause={togglePause} />
-      <Controls keysRef={keysRef} hiding={hud.hide} energy={hud.energy} stamina={hud.stamina}
+      <Controls keysRef={keysRef} hiding={hud.hide} canHide={hud.canHide} energy={hud.energy} stamina={hud.stamina}
         sprinting={hud.sprinting} speedCharges={hud.speedCharges} boostActive={hud.boostActive}
         stones={hud.stones} onThrowStone={throwStone} />
       {mazeSize > 0 && (

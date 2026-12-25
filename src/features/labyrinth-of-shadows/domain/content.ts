@@ -64,7 +64,7 @@ export const CONTENT = {
     { action: '横に動く', keyboard: 'A / D・← / →', touch: '⇦ / ⇨' },
     { action: '向きを変える', keyboard: 'マウス（画面をクリックして開始）', touch: '◀ / ▶' },
     { action: '走る', keyboard: 'Shift', touch: '🏃 走る' },
-    { action: '隠れる', keyboard: 'Space', touch: '👁️ 隠れる' },
+    { action: '隠れる（青い光の輪の中だけ）', keyboard: 'Space', touch: '👁️ 隠れる' },
     { action: '加速を使う', keyboard: 'E', touch: '⚡ 加速' },
     { action: '小石を投げる', keyboard: '左クリック', touch: '🪨 小石' },
     { action: 'ポーズ / 再開', keyboard: 'Esc', touch: '⏸ → 再開' },
@@ -92,7 +92,11 @@ export const CONTENT = {
     },
     {
       title: '🙈 隠れる',
-      items: ['Spaceで隠れる', '見られる前に隠れろ', '動けずゲージ消費'],
+      items: [
+        '青い光の輪の中だけで隠れられる',
+        '見られたら先に角を曲がって視線を切る',
+        '触れられると見つかる・ゲージ消費',
+      ],
       icon: '👁️',
     },
     {

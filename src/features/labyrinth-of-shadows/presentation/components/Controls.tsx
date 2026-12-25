@@ -1,4 +1,5 @@
 import React from 'react';
+import { HIDE_SPOT_COLOR } from '../hide-spot-color';
 import {
   ActionButtons,
   ButtonCaption,
@@ -10,6 +11,8 @@ import {
 interface ControlsProps {
   keysRef: React.RefObject<Record<string, boolean>>;
   hiding: boolean;
+  /** 隠れ場所の中にいるか（隠れるボタンの点灯表示に使う） */
+  canHide: boolean;
   energy: number;
   stamina: number;
   /** スプリント中か（走るボタンの点灯表示に使う） */
@@ -46,6 +49,7 @@ const MOVE_BUTTONS = [
 export const Controls: React.FC<ControlsProps> = ({
   keysRef,
   hiding,
+  canHide,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   energy,
   stamina,
@@ -79,7 +83,12 @@ export const Controls: React.FC<ControlsProps> = ({
       <ControlBtn
         $variant="action"
         {...holdKey(keysRef, ' ')}
-        style={{ backgroundColor: hiding ? '#1d4ed8' : undefined }}
+        style={{
+          backgroundColor: hiding ? '#1d4ed8' : undefined,
+          borderColor: hiding || canHide ? HIDE_SPOT_COLOR : undefined,
+          boxShadow: canHide ? `0 0 12px ${HIDE_SPOT_COLOR}` : undefined,
+          color: hiding || canHide ? undefined : '#9ca3af',
+        }}
       >
         <div style={{ fontSize: '1.25rem' }}>{hiding ? '🙈' : '👁️'}</div>
         <div style={{ fontSize: '0.75rem' }}>{hiding ? '隠れ中' : '隠れる'}</div>
