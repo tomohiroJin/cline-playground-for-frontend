@@ -135,7 +135,7 @@ const play = ({ seed, frames, fieldId = 'classic', gameMode, stageId, modifiers 
     script(frame, game, refs);
     const run = nextFrame;
     nextFrame = undefined;
-    run?.(0);
+    run?.((frame * 1000) / 60);
     digest.update(JSON.stringify([
       game, refs.scoreRef.current, refs.statsRef.current, refs.shakeRef.current, refs.phaseRef.current,
       refs.lastInputRef.current, canvas.style.transform, randomCalls,

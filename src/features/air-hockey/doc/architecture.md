@@ -16,6 +16,7 @@ src/features/air-hockey/
     impact.ts               # 打撃の強さに応じた反応量
     comeback.ts             # 点差による補正（ゴールの幅・マレットの大きさ）
     puck-motion.ts          # パックの移動（速度ゾーン・磁力・脱出）とシールド
+    fixed-step.ts           # 画面の更新回数に関わらず1秒60回進めるための計算
     fever.ts                # フィーバーの開始とパックの追加
     obstacles.ts            # 壊せる障害物の当たり判定と復活
     particles.ts            # 破片の生成と更新
@@ -63,9 +64,10 @@ src/features/air-hockey/
       human-input.ts / opponents.ts # 人の操作・CPU の AI
       collisions.ts / items-step.ts / pucks-step.ts / goal-step.ts # 衝突・アイテム・パック・得点
       phases.ts             # 進行を止める場面（カウントダウン・ポーズ・強打の停止・ゴールの演出）
+      input-preview.ts      # 更新の多い画面で、入力の位置にマレットを先に描く
       draw.ts / shake.ts / perf-overlay.ts # 描く順番・画面の揺れ・計測の表示
     hooks/
-      use-game-loop.ts      # ゲームループの開始と停止
+      use-game-loop.ts      # ゲームループの開始と停止、更新ごとに進める回数（1秒60回にそろえる）
       use-game-mode.ts      # モード・難易度・フィールド・キャラの選択状態
       use-game-handlers.ts  # 画面遷移のハンドラ
       use-screen-navigation.ts / use-ui-overlay-state.ts # 画面・オーバーレイの状態
