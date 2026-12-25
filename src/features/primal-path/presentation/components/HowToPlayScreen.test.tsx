@@ -224,5 +224,7 @@ describe('HowToPlayScreen', () => {
     expect(screen.getByText(/速度ボタン（×0.5\/×1\/×2\/×4\/×8）/)).toBeInTheDocument();
     expect(screen.getByText(/（4種）を確認できます/)).toBeInTheDocument();
     expect(screen.getByText(/敵のHPとATKが\+50%/)).toBeInTheDocument();
+    expect(screen.getByText('🌑 予兆（氷河期・大災厄）')).toBeInTheDocument();
+    expect(screen.getByText(/1枚の不足につき、受けるダメージが毎ターン最大HPの4%ずつ増えます/)).toBeInTheDocument();
   });
 });

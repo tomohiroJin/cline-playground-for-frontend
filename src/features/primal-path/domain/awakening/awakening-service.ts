@@ -72,7 +72,8 @@ export function applyAwkFx(r: RunState, fx: EvoEffect, id: string, nm: string, c
   if ((fx as Record<string, unknown>).allyFullHeal) {
     next.al.forEach(a => { if (a.a) a.hp = a.mhp; });
   }
-  if (fe !== undefined) next.fe = fe;
+  // 小覚醒（fe=null）では、すでに得た大覚醒を消さない
+  if (fe) next.fe = fe;
   next.awoken.push({ id, nm, cl });
   return next;
 }

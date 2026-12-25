@@ -23,6 +23,7 @@ import { tick } from '../domain/battle/tick-phases';
 import { simEvo } from '../domain/evolution/evolution-service';
 import { pickBiomeAuto } from '../domain/progression/biome-service';
 import { aliveAllies } from '../domain/battle/combat-calculator';
+import { planBiome, planEvo, planKeystone } from './plan-strategy';
 import { TREE } from '../domain/constants/tree';
 
 /** 全ツリーノードを解放した「フル強化」状態（メタ進行の上限ケース） */
@@ -34,6 +35,7 @@ export type EvoStrategy =
   | 'greedy-atk' // 実効 ATK(atk×aM×dm) が最も伸びる進化を選ぶ。simEvo が実効値を返すため、血の契約(aM×2)等の乗算系も評価され、最適バースト相当の選択になる
   | 'random' // 一様ランダム（無方針プレイヤー）
   | 'balanced' // 文明レベルが最も低い系統を伸ばす（覚醒・調和狙い）
+  | 'plan' // 画面の数値から「ボスを倒しきる余裕」が最も伸びる手を選ぶ（方針のあるプレイヤー。plan-strategy.ts）
   | 'rit-burst'; // 儀式(rit)型進化を優先して cR を上げ rit 大覚醒(fe='rit')を狙う実プレイ最強の低HPバースト建造。狂血キーストーン優先(keystone選択)＋HP犠牲rit進化で低HP×2バーストを再現
 
 /** 1 ランのシミュレーション設定 */
@@ -123,6 +125,7 @@ function pickEvo(run: RunState, picks: readonly Evolution[], strategy: EvoStrate
   if (strategy === 'random') {
     return picks[Math.floor(Math.random() * picks.length)];
   }
+  if (strategy === 'plan') return planEvo(run, picks);
   if (strategy === 'greedy-atk') {
     return picks.reduce((best, ev) =>
       simEvo(run, ev).atk > simEvo(run, best).atk ? ev : best);
@@ -256,7 +259,9 @@ function drive(config: SimConfig): SimResult {
         const picks = s.keystonePicks ?? [];
         // 実プレイの最適選択を近似: ATK バースト系を優先（狂血>原始の咆哮>狩人の蓄積）、無ければ先頭。
         const priority = ['madblood', 'primal_roar', 'hunter_stack'];
-        const best = priority.map(id => picks.find(p => p.id === id)).find(Boolean) ?? picks[0];
+        const best = evoStrategy === 'plan' && run ? planKeystone(run, picks)
+          : evoStrategy === 'random' ? picks[Math.floor(Math.random() * picks.length)]
+          : priority.map(id => picks.find(p => p.id === id)).find(Boolean) ?? picks[0];
         s = gameReducer(s, { type: 'SELECT_KEYSTONE', id: best.id });
         break;
       }
@@ -265,7 +270,8 @@ function drive(config: SimConfig): SimResult {
         inBattle = false;
         if (!run) return finish(s, config, powerCurve, battles, ticks);
         const { options } = pickBiomeAuto(run);
-        const biome = options[Math.floor(Math.random() * options.length)];
+        const biome = evoStrategy === 'plan' ? planBiome(run, options)
+          : options[Math.floor(Math.random() * options.length)];
         s = gameReducer(s, { type: 'PICK_BIOME', biome });
         break;
       }

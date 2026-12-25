@@ -500,6 +500,36 @@ describe('FB#12: START_RUN loopOverride（周回数選択）', () => {
   });
 });
 
+describe('開いた周回数の保存', () => {
+  /** 神話世界の最終ボスを、指定の周回で倒した状態 */
+  const clearMythAt = (runLoop: number, savedLoop: number) => gameReducer(makeGameState({
+    phase: 'battle', finalMode: true, save: makeSave({ loopCount: savedLoop }),
+    run: makeRun({ di: 3, dd: { ...DIFFS[3], bb: 1 }, _fPhase: 1, _fbk: 'ft', cBT: 'final', loopCount: runLoop }),
+  }), { type: 'FINAL_BOSS_KILLED' }).save.loopCount;
+
+  it('低い周回を選んで始めても、保存した周回数は下がらない', () => {
+    const state = makeGameState({ save: makeSave({ loopCount: 3 }) });
+    const next = gameReducer(state, { type: 'START_RUN', di: 0, loopOverride: 1, totemId: 'blood' });
+    expect(next.save.loopCount).toBe(3);
+    expect(next.run?.loopCount).toBe(1);
+  });
+
+  it('いちばん高い周回で神話世界をクリアすると次が開き、低い周回では変わらない', () => {
+    expect(clearMythAt(3, 3)).toBe(4);
+    expect(clearMythAt(1, 3)).toBe(3);
+  });
+});
+
+describe('降伏の骨', () => {
+  it('集めた骨の半分だけが、結果の記録まで含めて1回入る', () => {
+    const state = makeGameState({ phase: 'battle', run: makeRun({ bE: 40 }), save: makeSave({ bones: 100 }) });
+    const over = gameReducer(state, { type: 'SURRENDER' });
+    const recorded = gameReducer(over, { type: 'RECORD_RUN_END', won: false });
+    expect(recorded.save.bones).toBe(120);
+    expect(recorded.runStats[recorded.runStats.length - 1].boneEarned).toBe(20);
+  });
+});
+
 describe('キーストーン節目フロー', () => {
   it('バイオーム踏破で未取得があれば keystone フェーズへ遷移し3択を持つ', () => {
     const run = makeRun({ bc: 1, keystones: [], bms: ['grassland', 'glacier', 'volcano'], cBT: 'grassland' });

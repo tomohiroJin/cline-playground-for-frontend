@@ -19,8 +19,10 @@ import {
 export function progressionReducer(state: GameState, action: ProgressionAction): GameState {
   switch (action.type) {
     case 'START_RUN': {
-      const save = { ...state.save, runs: state.save.runs + 1, loopCount: action.loopOverride };
-      const run = { ...startRunState(action.di, save, Math.random, action.totemId), startedAt: Date.now() };
+      const save = { ...state.save, runs: state.save.runs + 1 };
+      // 選んだ周回はこのランだけに使う。保存すると、低い周回で遊んだあと元の周回に戻れなくなる
+      const start = { ...save, loopCount: action.loopOverride };
+      const run = { ...startRunState(action.di, start, Math.random, action.totemId), startedAt: Date.now() };
       return { ...setupInitialRun(state, run, save), pendingStart: null };
     }
 

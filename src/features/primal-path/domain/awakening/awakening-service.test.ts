@@ -221,6 +221,11 @@ describe('domain/awakening/awakening-service', () => {
       // Assert
       expect(result.fe).toBe('tech');
     });
+
+    it('大覚醒のあとに小覚醒しても、大覚醒の力は失われない', () => {
+      const run = RunStateBuilder.create().withProgression({ fe: 'rit' }).build();
+      expect(applyAwkFx(run, { atk: 5 }, 'sa_life', '', '', null).fe).toBe('rit');
+    });
   });
 
   describe('awkInfo', () => {
