@@ -23,7 +23,8 @@ import {
   isPuzzleSolved,
   judgeGuess,
 } from '../domain/session';
-import { findCommentary } from '../domain/texts';
+import { createTalismanPuzzle, toDateKey } from '../domain/talisman';
+import { findCommentary, TALISMAN_DONE_TEXT, TALISMAN_GUIDE, TALISMAN_TITLE } from '../domain/texts';
 import { appendMitateLog, readMitateLog } from '../infrastructure/play-log-storage';
 import type { MitateLogEntry } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
@@ -31,7 +32,7 @@ import { manifest } from '../manifest';
 import CommentaryPanel from './CommentaryPanel';
 import EmakiScroll from './EmakiScroll';
 import EndingScreen from './EndingScreen';
-import { createGameState, getVisibleBoard, reduceGame } from './game-reducer';
+import { createGameState, getActiveSession, getVisibleBoard, reduceGame } from './game-reducer';
 import type { Check } from './game-reducer';
 import HistoryButtons from './HistoryButtons';
 import IntroScreen from './IntroScreen';
@@ -165,6 +166,23 @@ const Setting = styled.label`
   }
 `;
 
+// 護符の紋（日替わり）を開くボタン。絵巻の下に置く
+const TalismanButton = styled.button`
+  min-height: ${CONTROL_SIZE_PX}px;
+  padding: 0 20px;
+  border: 2px solid ${COLORS.kinari};
+  border-radius: 4px;
+  background: transparent;
+  color: ${COLORS.kinari};
+  font-size: 1rem;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid ${COLORS.shu};
+    outline-offset: 2px;
+  }
+`;
+
 const ScrollGuide = styled.p`
   margin: 0;
   font-size: 0.875rem;
@@ -180,23 +198,36 @@ const describeCheck = ({ checked, contradictions }: Check): string => {
 const isDevMode = (): boolean => new URLSearchParams(window.location.search).get('dev') === '1';
 
 const HyakkiYoiPage: React.FC = () => {
-  const [state, dispatch] = useReducer(reduceGame, undefined, () => createGameState(PUZZLES, readProgress(), SOLVE_ORDER));
+  // 護符の紋は、開いた時点の端末の日付で決める（開いたまま日をまたいでも、その日のうちは変えない）
+  const [state, dispatch] = useReducer(reduceGame, undefined, () =>
+    createGameState(PUZZLES, readProgress(), SOLVE_ORDER, createTalismanPuzzle(toDateKey(new Date()))),
+  );
   const [mode, setMode] = useState<PlacedMark>('filled');
   const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
 
-  const { session, screen, introSeen, autoCross, endingSeen } = state;
+  const { session, screen, introSeen, autoCross, endingSeen, talisman } = state;
   const complete = isAllSolved(session);
   const { currentIndex } = session;
-  const puzzle = session.puzzles[currentIndex];
-  const solved = isPuzzleSolved(session, currentIndex);
+  const isTalisman = screen === 'talisman';
+  // 盤面まわりは、いま操作している進行（12問か、護符の紋か）を見る
+  const active = getActiveSession(state);
+  const puzzle = active.puzzles[active.currentIndex];
+  const solved = isPuzzleSolved(active, active.currentIndex);
+  const talismanSolved = isPuzzleSolved(talisman, 0);
   const seal = getSeal(session, currentIndex);
-  const commentary = puzzle === undefined ? undefined : findCommentary(puzzle.id);
+  const commentary = puzzle === undefined || isTalisman ? undefined : findCommentary(puzzle.id);
   const nextIndex = getNextIndex(session, currentIndex);
 
   // 進行が変わるたびに保存する（なぞっている途中の一筆は、離して確定してから保存される）
   useEffect(() => {
-    writeProgress({ introSeen, puzzles: snapshotSession(session), autoCross, endingSeen });
-  }, [introSeen, session, autoCross, endingSeen]);
+    writeProgress({
+      introSeen,
+      puzzles: snapshotSession(session),
+      autoCross,
+      endingSeen,
+      talisman: snapshotSession(talisman),
+    });
+  }, [introSeen, session, autoCross, endingSeen, talisman]);
 
   const startStroke = useCallback(
     (row: number, col: number, tool: PlacedMark) => dispatch({ type: 'strokeStarted', row, col, tool }),
@@ -224,6 +255,10 @@ const HyakkiYoiPage: React.FC = () => {
         onOpen={(index) => dispatch({ type: 'puzzleSelected', index })}
         onOpenEnding={complete ? () => dispatch({ type: 'endingOpened' }) : undefined}
       />
+      <TalismanButton type="button" onClick={() => dispatch({ type: 'talismanOpened' })}>
+        {TALISMAN_TITLE}
+        {talismanSolved ? '（写した）' : ''}
+      </TalismanButton>
     </>
   );
 
@@ -232,12 +267,18 @@ const HyakkiYoiPage: React.FC = () => {
       <BackButton type="button" onClick={() => dispatch({ type: 'scrollOpened' })}>
         絵巻へ戻る
       </BackButton>
-      {puzzle !== undefined && <Riddle>謎かけ「{puzzle.riddle}」</Riddle>}
+      {puzzle !== undefined && !isTalisman && <Riddle>謎かけ「{puzzle.riddle}」</Riddle>}
+      {isTalisman && (
+        <>
+          <Riddle as="h2">{TALISMAN_TITLE}</Riddle>
+          <ScrollGuide>{TALISMAN_GUIDE}</ScrollGuide>
+        </>
+      )}
       <Controls>
         <ModeSwitch mode={mode} onChange={setMode} />
         <HistoryButtons
-          canUndo={canUndo(session)}
-          canRedo={canRedo(session)}
+          canUndo={canUndo(active)}
+          canRedo={canRedo(active)}
           onUndo={() => dispatch({ type: 'undone' })}
           onRedo={() => dispatch({ type: 'redone' })}
         />
@@ -262,20 +303,22 @@ const HyakkiYoiPage: React.FC = () => {
           onCross={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: 'crossed' })}
         />
       )}
-      <MitatePanel
-        key={puzzle?.id}
-        roster={ROSTER}
-        closed={solved || getMitate(session, currentIndex).hitProgress !== undefined}
-        lastGuess={state.lastGuess}
-        onGuess={guess}
-      />
+      {!isTalisman && (
+        <MitatePanel
+          key={puzzle?.id}
+          roster={ROSTER}
+          closed={solved || getMitate(session, currentIndex).hitProgress !== undefined}
+          lastGuess={state.lastGuess}
+          onGuess={guess}
+        />
+      )}
       <Result>
         <Completion role="status">
-          {solved && puzzle !== undefined && <span>完成 ― {puzzle.name}</span>}
-          {seal !== undefined && <SealStamp>朱印：{SEAL_LABELS[seal]}</SealStamp>}
+          {solved && puzzle !== undefined && <span>{isTalisman ? TALISMAN_DONE_TEXT : `完成 ― ${puzzle.name}`}</span>}
+          {!isTalisman && seal !== undefined && <SealStamp>朱印：{SEAL_LABELS[seal]}</SealStamp>}
         </Completion>
         {solved && commentary !== undefined && <CommentaryPanel commentary={commentary} />}
-        {solved && (nextIndex !== undefined || complete) && (
+        {solved && !isTalisman && (nextIndex !== undefined || complete) && (
           <ResultActions>
             {nextIndex !== undefined && (
               <NextButton type="button" onClick={() => dispatch({ type: 'puzzleSelected', index: nextIndex })}>
@@ -302,7 +345,7 @@ const HyakkiYoiPage: React.FC = () => {
       <Title>{manifest.title}</Title>
       {screen === 'intro' && <IntroScreen onClose={() => dispatch({ type: 'introClosed' })} />}
       {screen === 'scroll' && renderScroll()}
-      {screen === 'puzzle' && renderPuzzle()}
+      {(screen === 'puzzle' || isTalisman) && renderPuzzle()}
       {screen === 'ending' && <EndingScreen onClose={() => dispatch({ type: 'endingClosed' })} />}
       {isDevMode() && <PlayLogPanel entries={logEntries} />}
     </Screen>

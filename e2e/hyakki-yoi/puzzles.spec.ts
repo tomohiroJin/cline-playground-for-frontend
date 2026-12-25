@@ -3,12 +3,13 @@
  *
  * 導入と絵巻、10×10 の7問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
  * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、キーボードの十字カーソル、
- * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面、結末と赤い円を確かめる。
+ * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面、結末と赤い円、護符の紋（日替わり）を確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { PUZZLES } from '../../src/features/hyakki-yoi/domain/puzzles';
 import { SOLVE_ORDER } from '../../src/features/hyakki-yoi/domain/solve-order';
+import { createTalismanPuzzle } from '../../src/features/hyakki-yoi/domain/talisman';
 
 /** 当たり判定の下限（CSS px）。decisions.md による */
 const MIN_HIT_SIZE_PX = 24;
@@ -663,5 +664,72 @@ test.describe('百鬼うつし・宵 結末（スマホ幅）', () => {
       return picture !== null && picture !== undefined && picture.getBoundingClientRect().width <= el.clientWidth;
     });
     expect(fits).toBe(true);
+  });
+});
+
+test.describe('百鬼うつし・宵 護符の紋（日替わり）', () => {
+  const INTRO_SEEN = JSON.stringify({ progress: { introSeen: true, autoCross: true, puzzles: {} } });
+  const talismanButton = (page: Page) => page.getByRole('button', { name: /^今日の護符の紋/ });
+
+  /** 端末の日付を固定して開き、護符の紋を開く */
+  const openTalisman = async (page: Page, date: string) => {
+    await page.clock.setFixedTime(new Date(`${date}T12:00:00`));
+    await openWithProgress(page, INTRO_SEEN);
+    await talismanButton(page).click();
+    await expect(page.getByRole('heading', { level: 2, name: '今日の護符の紋' })).toBeVisible();
+  };
+
+  /** その日の紋の答えのとおりに塗る */
+  const fillTalisman = async (page: Page, date: string) => {
+    const { solution } = createTalismanPuzzle(date);
+    for (const [row, cells] of solution.entries()) {
+      for (const [col, filled] of cells.entries()) {
+        const cell = cellAt(page, row + 1, col + 1);
+        if (filled && (await cell.getAttribute('data-mark')) !== 'filled') await cell.click();
+      }
+    }
+  };
+
+  test('その日の紋を写せる。途中の盤面は残り、写し終えると絵巻のボタンに「写した」と出る', async ({ page }) => {
+    await openTalisman(page, '2026-12-25');
+
+    // 10×10 の盤面。見立てと謎かけは出ない
+    await expect(page.locator('button[data-row]')).toHaveCount(100);
+    await expect(page.getByRole('button', { name: '見立てる' })).toHaveCount(0);
+
+    // 1マス塗って開き直すと、続きから始まる
+    const first = createTalismanPuzzle('2026-12-25').solution.flatMap((cells, row) =>
+      cells.flatMap((filled, col) => (filled ? [[row + 1, col + 1] as const] : [])),
+    )[0] ?? [1, 1];
+    await cellAt(page, first[0], first[1]).click();
+    await page.reload();
+    await talismanButton(page).click();
+    await expect(cellAt(page, first[0], first[1])).toHaveAttribute('data-mark', 'filled');
+
+    // 写し終えると一言が出る
+    await fillTalisman(page, '2026-12-25');
+    await expect(page.getByRole('status')).toHaveText('今日の紋を写した。次の紋は、日が変わると出る。');
+
+    // 絵巻へ戻ると「写した」と出る。12問の進みは変わらない（結末も出ない）
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+    await expect(talismanButton(page)).toHaveText('今日の護符の紋（写した）');
+    await expect(openFrames(page)).toHaveCount(1);
+  });
+
+  test('日が変わると、別の紋が最初の状態で出る', async ({ page }) => {
+    await openTalisman(page, '2026-12-25');
+    await fillTalisman(page, '2026-12-25');
+    await expect(page.getByRole('status')).toHaveText(/今日の紋を写した/);
+
+    // 翌日に開き直す
+    await page.clock.setFixedTime(new Date('2026-12-26T12:00:00'));
+    await page.reload();
+    await expect(talismanButton(page)).toHaveText('今日の護符の紋');
+    await talismanButton(page).click();
+    await expect(page.locator('button[data-mark="filled"]')).toHaveCount(0);
+
+    // 翌日の紋の答えで完成する（＝数字が翌日の紋のものになっている）
+    await fillTalisman(page, '2026-12-26');
+    await expect(page.getByRole('status')).toHaveText(/今日の紋を写した/);
   });
 });

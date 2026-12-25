@@ -13,6 +13,8 @@ export type SavedProgress = {
   readonly autoCross: boolean;
   /** 結末を見終えたか。見終えていれば、12体がそろっていても絵巻の画面で始める */
   readonly endingSeen: boolean;
+  /** 護符の紋（日替わり）の盤面。id に日付が入るので、日が変わると前の日のぶんは使われず、次の保存で消える */
+  readonly talisman: SavedPuzzles;
 };
 
 const isSavedPuzzle = (value: unknown): value is SavedPuzzle =>
@@ -36,8 +38,9 @@ export const readProgress = (storage: Storage = window.localStorage): SavedProgr
         puzzles: readSavedPuzzles(progress.puzzles),
         autoCross: progress.autoCross !== false,
         endingSeen: progress.endingSeen === true,
+        talisman: readSavedPuzzles(progress.talisman),
       }
-    : { introSeen: false, puzzles: {}, autoCross: true, endingSeen: false };
+    : { introSeen: false, puzzles: {}, autoCross: true, endingSeen: false, talisman: {} };
 };
 
 export const writeProgress = (progress: SavedProgress, storage: Storage = window.localStorage): void =>

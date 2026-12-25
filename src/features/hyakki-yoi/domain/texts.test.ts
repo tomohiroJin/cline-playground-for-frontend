@@ -1,5 +1,15 @@
 import { ROSTER } from './roster';
-import { AKATSUKI_LINE_PREFIX, COMMENTARIES, ENDING_TEXT, findCommentary, INTRO_TEXT, MISS_TEXT } from './texts';
+import {
+  AKATSUKI_LINE_PREFIX,
+  COMMENTARIES,
+  ENDING_TEXT,
+  findCommentary,
+  INTRO_TEXT,
+  MISS_TEXT,
+  TALISMAN_DONE_TEXT,
+  TALISMAN_GUIDE,
+  TALISMAN_TITLE,
+} from './texts';
 
 /** 字数。空白や改行を除いた文字の数 */
 const countCharacters = (text: string): number => [...text.replace(/\s/g, '')].length;
@@ -26,7 +36,7 @@ const EXPECTED_AKATSUKI_LINES: Readonly<Record<string, string>> = {
 /** 禁じ手（design.md 5章「文体」） */
 const FORBIDDEN_WORDS = ['空亡', '封印', '契約', '名を返す', '友人', '晴明', '頼政', '名指し', '登録'];
 
-const ALL_TEXTS = [INTRO_TEXT, ENDING_TEXT, MISS_TEXT, ...Object.values(COMMENTARIES).flatMap((c) => [c.body, c.akatsukiLine])];
+const ALL_TEXTS = [INTRO_TEXT, ENDING_TEXT, MISS_TEXT, TALISMAN_TITLE, TALISMAN_GUIDE, TALISMAN_DONE_TEXT, ...Object.values(COMMENTARIES).flatMap((c) => [c.body, c.akatsukiLine])];
 
 const COMMENTARY_CASES = Object.entries(COMMENTARIES).map(([id, commentary]) => [id, commentary] as const);
 

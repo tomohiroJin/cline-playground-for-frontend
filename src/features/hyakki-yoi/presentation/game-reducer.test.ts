@@ -327,3 +327,109 @@ describe('reduceGame の結末', () => {
     expect(createGameState(PUZZLES, { introSeen: true, puzzles: {} }).screen).toBe('scroll');
   });
 });
+
+describe('reduceGame の護符の紋（日替わり）', () => {
+  /** 左上と右上の2マスを塗ると完成する紋 */
+  const TALISMAN = definePuzzle('talisman-2026-12-25', ['#.#', '...']);
+  const start = (saved: Parameters<typeof createGameState>[1] = { introSeen: true, puzzles: {}, autoCross: false }) =>
+    createGameState(PUZZLES, saved, undefined, TALISMAN);
+  const OPEN: GameAction = { type: 'talismanOpened' };
+  const PAINT_BOTH: ReadonlyArray<GameAction> = [
+    { type: 'cellMarked', row: 0, col: 0, mark: 'filled' },
+    { type: 'cellMarked', row: 0, col: 2, mark: 'filled' },
+  ];
+
+  it('絵巻から開くと、護符の紋の画面へ移る', () => {
+    expect(play([OPEN], start()).screen).toBe('talisman');
+  });
+
+  it('紋を渡さずに始めたときは、開いても画面は変わらない', () => {
+    expect(play([{ type: 'introClosed' }, OPEN]).screen).toBe('scroll');
+  });
+
+  it('護符の紋の画面では、紋の盤面を見せる', () => {
+    expect(toText(play([OPEN], start()))).toEqual(['...', '...']);
+  });
+
+  it('塗ると紋の盤面だけが変わり、12問の盤面は変わらない', () => {
+    const state = play([OPEN, { type: 'cellMarked', row: 0, col: 0, mark: 'filled' }], start());
+
+    expect([toText(state), toText({ ...state, screen: 'puzzle' })]).toEqual([
+      ['#..', '...'],
+      ['...', '...'],
+    ]);
+  });
+
+  it('なぞって塗れる', () => {
+    const state = play(
+      [OPEN, { type: 'strokeStarted', row: 1, col: 0, tool: 'crossed' }, { type: 'strokeMoved', row: 1, col: 2 }, { type: 'strokeEnded' }],
+      start(),
+    );
+
+    expect(toText(state)).toEqual(['...', 'xxx']);
+  });
+
+  it('数字と一致すると、紋が完成する', () => {
+    const state = play([OPEN, ...PAINT_BOTH], start());
+
+    expect([isPuzzleSolved(state.talisman, 0), isPuzzleSolved(state.session, 0)]).toEqual([true, false]);
+  });
+
+  it('紋の一手を、元に戻せる・やり直せる', () => {
+    const undone = play([OPEN, { type: 'cellMarked', row: 1, col: 1, mark: 'crossed' }, { type: 'undone' }], start());
+    const redone = play([{ type: 'redone' }], undone);
+
+    expect([toText(undone), toText(redone)]).toEqual([
+      ['...', '...'],
+      ['...', '.x.'],
+    ]);
+  });
+
+  it('「矛盾を見る」は、紋の数字と比べる', () => {
+    const state = play(
+      [OPEN, { type: 'cellMarked', row: 1, col: 0, mark: 'filled' }, { type: 'contradictionsChecked' }],
+      start(),
+    );
+
+    expect([state.check.checked, state.check.contradictions.rows]).toEqual([true, [1]]);
+  });
+
+  it('自動×が入なら、完成した行・列に×を置く', () => {
+    const state = play(
+      [OPEN, { type: 'cellMarked', row: 0, col: 0, mark: 'filled' }],
+      start({ introSeen: true, puzzles: {}, autoCross: true }),
+    );
+
+    expect(toText(state)).toEqual(['#..', 'x..']);
+  });
+
+  it('紋には名前が無いので、見立てはできない', () => {
+    const state = play([OPEN, { type: 'guessed', yokaiId: 'first' }], start());
+
+    expect([state.lastGuess, getMitate(state.session, 0).missCount]).toEqual([undefined, 0]);
+  });
+
+  it('絵巻へ戻ると、なぞっている途中の一筆を紋に確定してから戻る', () => {
+    const state = play([OPEN, { type: 'strokeStarted', row: 0, col: 0, tool: 'filled' }, { type: 'scrollOpened' }], start());
+
+    expect([state.screen, toText({ ...state, screen: 'talisman' })]).toEqual(['scroll', ['#..', '...']]);
+  });
+
+  it('保存してあった紋の盤面から続きになる', () => {
+    const saved = { introSeen: true, puzzles: {}, talisman: { 'talisman-2026-12-25': { board: ['#x.', '...'], missCount: 0 } } };
+
+    expect(toText(play([OPEN], start(saved)))).toEqual(['#x.', '...']);
+  });
+
+  it('前の日の紋の保存は使わず、最初から始まる', () => {
+    const saved = { introSeen: true, puzzles: {}, talisman: { 'talisman-2026-12-24': { board: ['#x.', '...'], missCount: 0 } } };
+
+    expect(toText(play([OPEN], start(saved)))).toEqual(['...', '...']);
+  });
+
+  it('紋を写し終えても、12体がそろったことにはならない（結末は出ない）', () => {
+    const state = play([OPEN, ...PAINT_BOTH, { type: 'scrollOpened' }], start());
+
+    expect(state.screen).toBe('scroll');
+  });
+});

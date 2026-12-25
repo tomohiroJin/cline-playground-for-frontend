@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import HyakkiYoiPage from './HyakkiYoiPage';
 import { PUZZLES } from '../domain/puzzles';
 import { SOLVE_ORDER } from '../domain/solve-order';
-import { ENDING_TEXT, INTRO_TEXT, MISS_TEXT } from '../domain/texts';
+import { createTalismanPuzzle, toDateKey } from '../domain/talisman';
+import { ENDING_TEXT, INTRO_TEXT, MISS_TEXT, TALISMAN_DONE_TEXT } from '../domain/texts';
 import { readMitateLog } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
 
@@ -73,7 +74,7 @@ const seedSolvedBeforeOni = () => {
     const solution = PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? [];
     return [id, { board: solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 }];
   });
-  writeProgress({ introSeen: false, puzzles: Object.fromEntries(solved), autoCross: true, endingSeen: false });
+  writeProgress({ introSeen: false, puzzles: Object.fromEntries(solved), autoCross: true, endingSeen: false, talisman: {} });
 };
 
 /** 鬼の問題（絵巻の1枠目）が開いた状態にして、導入を閉じ、鬼の問題を開く */
@@ -654,7 +655,7 @@ describe('HyakkiYoiPage の結末', () => {
       puzzle.id,
       { board: puzzle.solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 },
     ]);
-    writeProgress({ introSeen: true, puzzles: Object.fromEntries(solved), autoCross: true, endingSeen: false });
+    writeProgress({ introSeen: true, puzzles: Object.fromEntries(solved), autoCross: true, endingSeen: false, talisman: {} });
     const view = render(<HyakkiYoiPage />);
     fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
     return view;
@@ -719,5 +720,113 @@ describe('HyakkiYoiPage の結末', () => {
     render(<HyakkiYoiPage />);
 
     expect(screen.getByText(ENDING_TEXT)).toBeInTheDocument();
+  });
+});
+
+describe('HyakkiYoiPage の護符の紋（日替わり）', () => {
+  /** 日付を固定する（タイマーは止めない） */
+  const TODAY = new Date(2026, 11, 25, 12);
+  const TOMORROW = new Date(2026, 11, 26, 12);
+  const talismanOf = (date: Date) => createTalismanPuzzle(toDateKey(date));
+  const getTalismanButton = () => screen.getByRole('button', { name: /^今日の護符の紋/ });
+
+  /** 導入を見終えた状態で開き、護符の紋を開く */
+  const renderTalisman = (date: Date = TODAY) => {
+    jest.useFakeTimers({ now: date, doNotFake: ['setTimeout', 'setInterval', 'queueMicrotask', 'nextTick'] });
+    writeProgress({ introSeen: true, puzzles: {}, autoCross: true, endingSeen: false, talisman: {} });
+    const view = render(<HyakkiYoiPage />);
+    fireEvent.click(getTalismanButton());
+    return view;
+  };
+  /** 紋の答えのとおりに塗る */
+  const fillTalisman = (date: Date = TODAY) =>
+    talismanOf(date).solution.forEach((cells, row) =>
+      cells.forEach((filled, col) => {
+        if (filled) fireEvent.click(getCell(row + 1, col + 1));
+      }),
+    );
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('絵巻の画面に「今日の護符の紋」がある', () => {
+    jest.useFakeTimers({ now: TODAY, doNotFake: ['setTimeout', 'setInterval', 'queueMicrotask', 'nextTick'] });
+    writeProgress({ introSeen: true, puzzles: {}, autoCross: true, endingSeen: false, talisman: {} });
+    render(<HyakkiYoiPage />);
+
+    expect(getTalismanButton()).toHaveTextContent('今日の護符の紋');
+  });
+
+  it('開くと、その日の紋の 10×10 の盤面が出る。見立てと謎かけは出ない', () => {
+    renderTalisman();
+
+    expect([
+      document.querySelectorAll('button[data-row]').length,
+      screen.getByRole('heading', { level: 2, name: '今日の護符の紋' }).tagName,
+      screen.queryByText(/^謎かけ/),
+      screen.queryByRole('button', { name: '見立てる' }),
+    ]).toEqual([100, 'H2', null, null]);
+  });
+
+  it('数字は、その日の紋のものである', () => {
+    renderTalisman();
+    const clue = talismanOf(TODAY).clues.rows[0]?.join(' ') ?? '';
+
+    expect(screen.getByRole('rowheader', { name: `1行目の数字 ${clue}` })).toBeInTheDocument();
+  });
+
+  it('写し終えると一言が出て、名前・朱印・「次の問題へ」は出ない', () => {
+    renderTalisman();
+
+    fillTalisman();
+
+    expect([
+      screen.getByRole('status').textContent,
+      screen.queryByText(/朱印：/),
+      screen.queryByRole('button', { name: '次の問題へ' }),
+    ]).toEqual([TALISMAN_DONE_TEXT, null, null]);
+  });
+
+  it('写し終えて絵巻へ戻ると、ボタンに「写した」と出る。12問の進みは変わらない', () => {
+    renderTalisman();
+    fillTalisman();
+
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+
+    expect([getTalismanButton().textContent, getOpenFrames().length]).toEqual(['今日の護符の紋（写した）', 1]);
+  });
+
+  it('途中の盤面を保存し、同じ日に開き直すと続きから始まる', () => {
+    const first = renderTalisman();
+    fireEvent.click(getCell(1, 1));
+    fireEvent.click(getCell(10, 10));
+    const before = getCell(10, 10).getAttribute('aria-label');
+    first.unmount();
+
+    render(<HyakkiYoiPage />);
+    fireEvent.click(getTalismanButton());
+
+    expect([getCell(10, 10).getAttribute('aria-label'), Object.keys(readProgress().talisman)]).toEqual([
+      before,
+      ['talisman-2026-12-25'],
+    ]);
+  });
+
+  it('日が変わると、別の紋が最初の状態で出る', () => {
+    const first = renderTalisman();
+    fillTalisman();
+    first.unmount();
+
+    jest.setSystemTime(TOMORROW);
+    render(<HyakkiYoiPage />);
+    const label = getTalismanButton().textContent;
+    fireEvent.click(getTalismanButton());
+
+    expect([label, screen.getByRole('status').textContent, Object.keys(readProgress().talisman)]).toEqual([
+      '今日の護符の紋',
+      '',
+      ['talisman-2026-12-26'],
+    ]);
   });
 });
