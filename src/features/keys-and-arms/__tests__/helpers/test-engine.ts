@@ -24,6 +24,9 @@ import { createPrairieStage } from '../../presentation/stages/prairie/prairie-st
 import { createBossStage } from '../../presentation/stages/boss/boss-stage';
 import { createTitleScreen } from '../../presentation/screens/title';
 import { createHelpScreen } from '../../presentation/screens/help';
+import { createGameOverScreen } from '../../presentation/screens/game-over';
+import { createEndingScreen } from '../../presentation/screens/ending';
+import { createTrueEndScreen } from '../../presentation/screens/true-end';
 import type { Stage } from '../../application/ports/stage';
 import { createMockAudioModule, createMockCanvasContext } from './mock-factories';
 
@@ -109,6 +112,9 @@ export class TestEngine {
       prairie: this.prairie,
       boss: this.boss,
       helpScreen: this.helpScreen,
+      overScreen: createGameOverScreen(engineCtx),
+      endingScreen: createEndingScreen(engineCtx),
+      trueEndScreen: createTrueEndScreen(engineCtx),
       storage: this.storage,
     });
   }
@@ -141,6 +147,11 @@ export class TestEngine {
       this.gameTick();
     }
     throw new Error(`${maxTicks} ティック以内に画面 '${screen}' に到達しなかった`);
+  }
+
+  /** ダメージを1回受ける */
+  hurt(): void {
+    this.hud.doHurt();
   }
 
   /** ゲームを開始（タイトル → ステージ1） */

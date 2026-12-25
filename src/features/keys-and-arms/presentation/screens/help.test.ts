@@ -54,14 +54,11 @@ describe('ヘルプ画面', () => {
     expect(engine.game.state).toBe('title');
   });
 
-  it('ESCではリセット確認が開き、アクションキーでタイトルに戻る', () => {
+  it('ESCでは確認を挟まずタイトルに戻る（画面の案内「Z/ESC: BACK」どおり）', () => {
     const engine = openHelp();
 
     engine.pressKeyAndTick('Escape');
-    expect(engine.game.state).toBe('help');
-    expect(engine.game.resetConfirm).toBe(90);
 
-    engine.pressKeyAndTick('z');
     expect(engine.game.state).toBe('title');
     expect(engine.game.resetConfirm).toBe(0);
   });

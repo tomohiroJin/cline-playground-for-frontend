@@ -25,12 +25,15 @@ export interface GameTickDeps {
   prairie: Stage;
   boss: Stage;
   helpScreen: { update(): void };
+  overScreen: { update(): void };
+  endingScreen: { update(): void };
+  trueEndScreen: { update(): void };
   storage: GameStorageRepository;
 }
 
 /** ゲーム更新ティック（状態マシン）を生成する */
 export function createGameTick(deps: GameTickDeps): () => void {
-  const { game, justPressed, clearJustPressed: clearJ, jAct, hud, audio, nav, cave, prairie, boss, helpScreen, storage } = deps;
+  const { game, justPressed, clearJustPressed: clearJ, jAct, hud, audio, nav, cave, prairie, boss, helpScreen, overScreen, endingScreen, trueEndScreen, storage } = deps;
   const isGameplay = () =>
     game.state !== 'title' && game.state !== 'over' && game.state !== 'trueEnd' && game.state !== 'ending1';
 
@@ -62,8 +65,8 @@ export function createGameTick(deps: GameTickDeps): () => void {
       clearJ(); return;
     }
 
-    // ESC でリセット確認
-    if (justPressed('escape') && isGameplay()) {
+    // ESC でリセット確認（操作ガイドの ESC は「BACK」なので、画面側に任せる）
+    if (justPressed('escape') && isGameplay() && game.state !== 'help') {
       game.resetConfirm = 90; clearJ(); return;
     }
 
@@ -90,7 +93,9 @@ export function createGameTick(deps: GameTickDeps): () => void {
           if (jAct() || justPressed('enter')) { audio.sfx.start(); nav.startGame(); }
           break;
         case 'help': helpScreen.update(); break;
-        case 'over': case 'trueEnd': case 'ending1': break;
+        case 'over': overScreen.update(); break;
+        case 'ending1': endingScreen.update(); break;
+        case 'trueEnd': trueEndScreen.update(); break;
       }
     }
     clearJ();

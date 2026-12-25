@@ -9,6 +9,9 @@ import { K_R, KEY_D } from '../canvas/sprites';
 import { createInputHelpers } from '../../application/input';
 import type { EngineContext } from '../engine-context';
 
+/** 続きの案内を出し、入力を受け付け始める時刻（teT） */
+const PROMPT_START = 650;
+
 /**
  * トゥルーエンド画面ファクトリ
  * @param ctx ゲームコンテキスト（状態・描画・音声・パーティクル・HUD）
@@ -163,15 +166,20 @@ export function createTrueEndScreen(ctx: EngineContext) {
       txtC('THANK YOU FOR PLAYING', W / 2, 650, 8); $.globalAlpha = 1;
     }
     $.restore();
-    if (game.teT > 650) {
+    if (game.teT > PROMPT_START) {
       $.fillStyle = BG; $.globalAlpha = .7; $.fillRect(0, H - 30, W, 30); $.globalAlpha = 1;
       if (Math.floor(game.teT / 16) % 2) {
         txtC('Z: CONTINUE    ESC: TITLE', W / 2, H - 14, 6);
       }
-      if (jAct()) { game.loop++; game.noDmg = true; if (game.hp < game.maxHp) game.hp++; transTo(`LOOP ${game.loop} \u2014 BEYOND`, nav.cave, 'HARDER!'); }
-      if (justPressed('escape')) { game.state = 'title'; game.teT = 0; game.blink = 0; if (game.score > game.hi) { game.hi = game.score; storage.setHighScore(game.hi); } }
     }
   }
 
-  return { draw: drawTrueEnd };
+  /** 入力処理 */
+  function update() {
+    if (game.teT <= PROMPT_START) return;
+    if (jAct()) { game.loop++; game.noDmg = true; if (game.hp < game.maxHp) game.hp++; transTo(`LOOP ${game.loop} \u2014 BEYOND`, nav.cave, 'HARDER!'); return; }
+    if (justPressed('escape')) { game.state = 'title'; game.teT = 0; game.blink = 0; if (game.score > game.hi) { game.hi = game.score; storage.setHighScore(game.hi); } }
+  }
+
+  return { draw: drawTrueEnd, update };
 }

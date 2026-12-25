@@ -9,6 +9,9 @@ import { K_R } from '../canvas/sprites';
 import { createInputHelpers } from '../../application/input';
 import type { EngineContext } from '../engine-context';
 
+/** 続きの案内を出し、入力を受け付け始める時刻（e1T） */
+const PROMPT_START = 420;
+
 /**
  * エンディング画面ファクトリ
  * @param ctx ゲームコンテキスト（状態・描画・音声・パーティクル・HUD）
@@ -95,12 +98,17 @@ export function createEndingScreen(ctx: EngineContext) {
       txtC('NO DAMAGE CLEAR', W / 2, 512, 8); $.globalAlpha = 1;
     }
     $.restore();
-    if (game.e1T > 420) {
+    if (game.e1T > PROMPT_START) {
       $.fillStyle = BG; $.globalAlpha = .7; $.fillRect(0, H - 30, W, 30); $.globalAlpha = 1;
       if (Math.floor(game.e1T / 22) % 2) txtC('PRESS Z TO CONTINUE', W / 2, H - 14, 7);
-      if (jAct()) { game.e1T = 0; game.loop++; game.noDmg = true; if (game.hp < game.maxHp) game.hp++; transTo(`LOOP ${game.loop}`, nav.cave, 'HARDER!'); }
     }
   }
 
-  return { draw: drawEnding1 };
+  /** 入力処理 */
+  function update() {
+    if (game.e1T <= PROMPT_START) return;
+    if (jAct()) { game.e1T = 0; game.loop++; game.noDmg = true; if (game.hp < game.maxHp) game.hp++; transTo(`LOOP ${game.loop}`, nav.cave, 'HARDER!'); }
+  }
+
+  return { draw: drawEnding1, update };
 }
