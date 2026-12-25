@@ -14,6 +14,9 @@ import {
   ButtonContent,
   ButtonInfo,
   ModalContent,
+  DemoIcon,
+  DemoTitle,
+  DemoList,
   DemoDots,
   DemoDot,
   HelpPanel,
@@ -80,18 +83,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
       {currentSlide && (
         <Overlay>
           <ModalContent>
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>{currentSlide.icon}</div>
-            <h2
-              style={{
-                fontSize: '1.5rem',
-                fontWeight: 'bold',
-                color: '#facc15',
-                marginBottom: '1.5rem',
-              }}
-            >
-              {currentSlide.title}
-            </h2>
-            <ul style={{ width: '100%', marginBottom: '2rem' }}>
+            <DemoIcon>{currentSlide.icon}</DemoIcon>
+            <DemoTitle>{currentSlide.title}</DemoTitle>
+            <DemoList>
               {currentSlide.items.map((item, i) => (
                 <li
                   key={i}
@@ -106,7 +100,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
                   {item}
                 </li>
               ))}
-            </ul>
+            </DemoList>
             <div
               style={{
                 display: 'flex',
