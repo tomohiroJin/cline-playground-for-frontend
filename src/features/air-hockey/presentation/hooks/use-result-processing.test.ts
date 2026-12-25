@@ -8,10 +8,12 @@ import type { UseCharacterDexReturn } from './use-character-dex';
 import { FIELDS } from '../../domain/config';
 import type { MatchStats } from '../../domain/types';
 import { CHAPTER_1_STAGES } from '../../domain/dialogue-data';
+import { findCharacterById } from '../../domain/characters';
 import { entityFactory } from '../../domain/entities';
 import { getUnlockedAchievements } from '../../infrastructure/storage/achievement-storage';
 import { getUnlockState, saveUnlockState } from '../../infrastructure/storage/unlock-storage';
-import { getStreakRecord } from '../../infrastructure/storage/streak-record-storage';
+import { getStreakRecord, saveStreakRecord } from '../../infrastructure/storage/streak-record-storage';
+import { getPlayerRecord } from '../../infrastructure/storage/player-record-storage';
 import { loadStoryProgress, saveStoryProgress } from '../../infrastructure/storage/story-progress-storage';
 import { getDailyChallengeResult } from '../../infrastructure/storage/daily-challenge-storage';
 import { saveScore } from '../../../../shared/storage/score-storage';
@@ -130,6 +132,49 @@ describe('useResultProcessing', () => {
     expect(getUnlockedAchievements()).toEqual([]);
     expect(getUnlockState().totalWins).toBe(0);
     expect(getStreakRecord()).toEqual({ winStreak: 0, loseStreak: 0 });
+    expect(localStorage).toHaveLength(0);
+  });
+
+  // finishMatch は毎回フックを作り直すので、続けて呼ぶとページを開き直したのと同じになる
+  describe('ページを開き直したあと', () => {
+    const idsOf = (view: Awaited<ReturnType<typeof finishMatch>>) => view.result.current.newAchievements.map(a => a.id);
+
+    it('連勝が続き、3連勝と5連勝が解除される', async () => {
+      const unlocked: string[][] = [];
+      for (let i = 0; i < 5; i++) unlocked.push(idsOf(await finishMatch('player')));
+      expect(unlocked).toEqual([['first_win'], [], ['streak_3'], [], ['streak_5']]);
+      expect(getPlayerRecord()).toMatchObject({ winStreak: 5, bestStreak: 5 });
+    });
+
+    it('難易度の提案を受けて連勝の数え直しをしても、実績の連勝は続く', async () => {
+      await finishMatch('player');
+      await finishMatch('player');
+      saveStreakRecord({ winStreak: 0, loseStreak: 0 });
+      expect(idsOf(await finishMatch('player'))).toEqual(['streak_3']);
+    });
+
+    it('勝ったフィールドが残り、6つ目で「フィールドマスター」が解除される', async () => {
+      for (const field of FIELDS.slice(0, 5)) {
+        expect(idsOf(await finishMatch('player', createMode({ field })))).not.toContain('all_fields');
+      }
+      expect(idsOf(await finishMatch('player', createMode({ field: FIELDS[5] })))).toContain('all_fields');
+    });
+
+    it('取ったアイテムの種類が残り、負けた試合でも6種そろえば解除される', async () => {
+      await finishMatch('cpu', createMode(), [], { playerItemTypes: ['split', 'speed', 'invisible'] });
+      const view = await finishMatch('cpu', createMode(), [], { playerItemTypes: ['shield', 'magnet', 'big'] });
+      expect(idsOf(view)).toContain('item_master');
+    });
+  });
+
+  it.each([
+    ['フリー対戦は、選んだ相手', { selectedCpuCharacter: findCharacterById('hiro') }, 'hiro'],
+    ['相手を選んでいなければ、難易度の相手', { difficulty: 'hard' as const }, 'ace'],
+    ['ストーリーは、ステージの相手', { gameMode: 'story' as const, currentStage: CHAPTER_1_STAGES[1] }, 'misaki'],
+  ])('%s との戦績になる', async (_label, overrides, opponentId) => {
+    await finishMatch('player', createMode(overrides), [], { matchDuration: 42000 });
+    expect(getPlayerRecord().opponents).toEqual({ [opponentId]: { wins: 1, losses: 0 } });
+    expect(getPlayerRecord().fastestWins).toEqual({ 3: 42000 });
   });
 
   describe('ストーリー', () => {
