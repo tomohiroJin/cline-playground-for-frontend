@@ -6,12 +6,14 @@
 // - ロックステージのクリックは DENIED トースト
 // - 右上に OPTIONS 歯車アイコン
 // - 全クリア時に ALL CLEAR! リボン
+// - 難易度（NORMAL / HARD）の切り替え。HARD は NORMAL の全クリアで選べる
 
 import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import type { Stage, StageId } from '../../../domain/race/stage';
 import type { CampaignProgress } from '../../../domain/race/campaign-progress';
-import { isCampaignCompleted } from '../../../domain/race/campaign-progress';
+import { getRecords, isCampaignCompleted, isStageUnlocked } from '../../../domain/race/campaign-progress';
+import type { CampaignDifficulty } from '../../../domain/race/difficulty';
 import { TOKENS, focusRingStyle, PrimaryButton } from './campaign-styles';
 import { StageCard } from './StageCard';
 
@@ -74,6 +76,33 @@ const AllClearRibbon = styled.div`
   letter-spacing: 2px;
 `;
 
+const DifficultyRow = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+`;
+
+const DifficultyButton = styled.button<{ $selected: boolean; $locked: boolean }>`
+  background: ${(p) => (p.$selected ? TOKENS.textPrimary : 'transparent')};
+  color: ${(p) => (p.$selected ? TOKENS.bgPrimary : p.$locked ? TOKENS.textSecondary : TOKENS.textPrimary)};
+  border: 2px solid ${(p) => (p.$locked ? TOKENS.textSecondary : TOKENS.textPrimary)};
+  font-family: ${TOKENS.fontEnPixel};
+  font-size: 14px;
+  min-width: 112px;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: ${(p) => (p.$locked ? 'not-allowed' : 'pointer')};
+  ${focusRingStyle}
+`;
+
+const DifficultyNote = styled.p`
+  font-size: 12px;
+  line-height: 1.6;
+  color: ${TOKENS.textSecondary};
+  text-align: center;
+  margin: 0 0 16px;
+`;
+
 const Grid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, minmax(140px, 1fr));
@@ -106,10 +135,20 @@ const Footer = styled.div`
 
 const TOAST_DURATION_MS = 1500;
 
+const DIFFICULTIES: readonly CampaignDifficulty[] = ['NORMAL', 'HARD'];
+
+/** 難易度の説明。選べない間は、選べるようになる条件を出す */
+const difficultyNote = (difficulty: CampaignDifficulty, hardUnlocked: boolean): string => {
+  if (difficulty === 'HARD') return '持ち時間が 0.8 倍。延長とランクの基準も厳しくなります。記録は NORMAL と別です。';
+  return hardUnlocked ? '全ステージクリア済み。HARD も選べます。' : '全 8 ステージをクリアすると HARD を選べます。';
+};
+
 export interface StageSelectScreenProps {
   readonly stages: readonly Stage[];
   readonly progress: CampaignProgress;
   readonly lastPlayedById?: Partial<Record<StageId, string>>;  // "M/D" 形式の文字列
+  readonly difficulty?: CampaignDifficulty;
+  readonly onSelectDifficulty?: (difficulty: CampaignDifficulty) => void;
   readonly onSelectStage: (stage: Stage) => void;
   readonly onBackToMenu: () => void;
   readonly onOpenOptions: () => void;
@@ -121,6 +160,8 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
   stages,
   progress,
   lastPlayedById,
+  difficulty = 'NORMAL',
+  onSelectDifficulty,
   onSelectStage,
   onBackToMenu,
   onOpenOptions,
@@ -133,8 +174,8 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
   // 「最後のクリック基準」で 1.5 秒後に消えるようにする。
   const toastTimerRef = useRef<number | null>(null);
 
-  const showLockedToast = (stage: Stage) => {
-    setToast(`STAGE LOCKED — CLEAR STAGE ${stage.id - 1} FIRST`);
+  const showLockedToast = (message: string) => {
+    setToast(message);
     onPlayDeniedSe?.();
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
@@ -155,9 +196,8 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
   const handleSelectAt = (index: number) => {
     const stage = stages[index];
     if (!stage) return;
-    const isLocked = stage.id > progress.highestUnlocked;
-    if (isLocked) {
-      showLockedToast(stage);
+    if (!isStageUnlocked(progress, stage.id, difficulty)) {
+      showLockedToast(`STAGE LOCKED — CLEAR STAGE ${stage.id - 1} FIRST`);
       return;
     }
     onSelectStage(stage);
@@ -202,7 +242,17 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
     cardRefs.current[focusedIndex]?.focus();
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  const completed = isCampaignCompleted(progress);
+  const hardUnlocked = isCampaignCompleted(progress);
+  const completed = isCampaignCompleted(progress, difficulty);
+  const records = getRecords(progress, difficulty);
+
+  const handleDifficulty = (next: CampaignDifficulty) => {
+    if (next === 'HARD' && !hardUnlocked) {
+      showLockedToast('HARD LOCKED — CLEAR ALL 8 STAGES FIRST');
+      return;
+    }
+    onSelectDifficulty?.(next);
+  };
 
   return (
     <Container onKeyDown={handleKeyDown} tabIndex={-1}>
@@ -211,17 +261,36 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
         <OptionsButton aria-label="OPTIONS" onClick={onOpenOptions}>⚙</OptionsButton>
       </Header>
 
-      {completed && <AllClearRibbon>ALL CLEAR!</AllClearRibbon>}
+      {completed && <AllClearRibbon>{difficulty === 'HARD' ? 'HARD ALL CLEAR!' : 'ALL CLEAR!'}</AllClearRibbon>}
+
+      <DifficultyRow role="group" aria-label="難易度">
+        {DIFFICULTIES.map((d) => {
+          const locked = d === 'HARD' && !hardUnlocked;
+          return (
+            <DifficultyButton
+              key={d}
+              $selected={difficulty === d}
+              $locked={locked}
+              aria-pressed={difficulty === d}
+              aria-disabled={locked}
+              onClick={() => handleDifficulty(d)}
+            >
+              {locked && '🔒 '}{d}
+            </DifficultyButton>
+          );
+        })}
+      </DifficultyRow>
+      <DifficultyNote>{difficultyNote(difficulty, hardUnlocked)}</DifficultyNote>
 
       <Grid role="grid" aria-label="ステージグリッド">
         {stages.map((stage, idx) => {
-          const isLocked = stage.id > progress.highestUnlocked;
+          const isLocked = !isStageUnlocked(progress, stage.id, difficulty);
           return (
             <StageCard
               key={stage.id}
               ref={(el) => { cardRefs.current[idx] = el; }}
               stage={stage}
-              record={progress.records[stage.id]}
+              record={records[stage.id]}
               isLocked={isLocked}
               lastPlayed={lastPlayedById?.[stage.id]}
               onSelect={() => handleSelectAt(idx)}

@@ -19,9 +19,5 @@
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/report/render-html.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/report/report-data.ts","reason":"tool"},
 {"rule":"unreachable","from":"features/labyrinth-echo/simulation/run-cause.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/labyrinth-echo/simulation/run-simulator.ts","reason":"tool"},
-{"rule":"unreachable","from":"features/racing-game/domain/race/difficulty.ts","reason":"planned","issue":264},
-{"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/BranchSelectScreen.tsx","reason":"planned","issue":264},
-{"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/CrtOverlay.tsx","reason":"planned","issue":264},
-{"rule":"unreachable","from":"features/racing-game/presentation/components/campaign/EndingScreenFull.tsx","reason":"planned","issue":264}
+{"rule":"unreachable","from":"features/labyrinth-echo/simulation/run-simulator.ts","reason":"tool"}
 ]

@@ -1,6 +1,6 @@
 // OPTIONS モーダル（spec §6.2.6）
 //
-// 機能: 音量設定 / REPLAY ENDING / RESET PROGRESS / CLOSE
+// 機能: 音量設定 / 画面の走査線（CRT）/ REPLAY ENDING / RESET PROGRESS / CLOSE
 // RESET は二重確認モーダルで保護。
 
 import React, { useState } from 'react';
@@ -78,6 +78,9 @@ export interface OptionsModalProps {
    * 例: campaign は master のみ制御可能なため `['master']` を渡す。
    */
   readonly visibleVolumeChannels?: readonly (keyof VolumeSettings)[];
+  /** 画面に走査線を重ねるか（任意。onCrtChange が無ければ項目を出さない） */
+  readonly crtEnabled?: boolean;
+  readonly onCrtChange?: (enabled: boolean) => void;
 }
 
 /** 音量チャンネルの表示メタ情報（ラベル・aria・要素 id） */
@@ -114,6 +117,8 @@ export const OptionsModal: React.FC<OptionsModalProps> = ({
   volume,
   onVolumeChange,
   visibleVolumeChannels = ALL_VOLUME_CHANNEL_KEYS,
+  crtEnabled = false,
+  onCrtChange,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -162,6 +167,15 @@ export const OptionsModal: React.FC<OptionsModalProps> = ({
               </VolumeGroup>
             )}
             <Stack>
+              {onCrtChange && (
+                <PrimaryButton
+                  onClick={() => onCrtChange(!crtEnabled)}
+                  aria-pressed={crtEnabled}
+                  aria-label="CRT 走査線"
+                >
+                  CRT 走査線: {crtEnabled ? 'ON' : 'OFF'}
+                </PrimaryButton>
+              )}
               <PrimaryButton
                 onClick={onReplayEnding}
                 disabled={!canReplayEnding}

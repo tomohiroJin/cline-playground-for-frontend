@@ -1,6 +1,6 @@
 // キャンペーンステージ開始用の Use Case
 
-import type { Stage } from '../../domain/race/stage';
+import type { BranchSide, Stage } from '../../domain/race/stage';
 import type { CpuDifficulty } from '../../domain/player/cpu-strategy';
 import type { RaceConfig } from '../../domain/race/types';
 import type { CampaignRuntime } from '../campaign-runtime';
@@ -13,7 +13,7 @@ export type StartCampaignStageInput = {
   /** ベース速度。既存の自由対戦と同様の値を渡す */
   readonly baseSpeed: number;
   /** 分岐ステージで選んだ側（spec §8）。未指定なら 'a' 既定（マイグレ規則） */
-  readonly chosenBranch?: 'a' | 'b';
+  readonly chosenBranch?: BranchSide;
 };
 
 export type StartCampaignStageResult = {

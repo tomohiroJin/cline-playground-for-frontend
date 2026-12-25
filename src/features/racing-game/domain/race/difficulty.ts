@@ -1,7 +1,7 @@
 // キャンペーン難易度（spec §3.2 / Phase 3.2）
 //
 // NORMAL: 仕様通りの暫定値
-// HARD: 時間 0.8x、CPU 速度 1.1x、チェックポイントボーナス 0.85x
+// HARD: 持ち時間 0.8x、チェックポイントボーナスとランクの基準 0.85x
 
 import type { Stage } from './stage';
 import { assertValidStage } from './stage';
@@ -46,7 +46,8 @@ export const applyDifficulty = (stage: Stage, difficulty: CampaignDifficulty): S
   const adjusted: Stage = {
     ...stage,
     initialTimeSec: stage.initialTimeSec * m.initialTime,
-    checkpointBonusSec: stage.checkpointBonusSec * m.checkpointBonus,
+    // 画面に「+10 SECONDS」のように出すので、整数の秒にそろえる
+    checkpointBonusSec: Math.round(stage.checkpointBonusSec * m.checkpointBonus),
     goldRankTimeSec: stage.goldRankTimeSec * m.goldRankTime,
     silverRankTimeSec: stage.silverRankTimeSec * m.silverRankTime,
   };
