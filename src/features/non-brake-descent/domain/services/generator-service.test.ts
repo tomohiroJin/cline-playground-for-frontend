@@ -1,62 +1,37 @@
 import { rampGen, obstacleGen, backgroundGen } from './generator-service';
 import { CONFIG } from '../config';
 import { OBSTACLE_TYPE, RAMP_TYPE } from '../constants';
-import { createSeededRandom } from '../../../../tests/seeded-random';
+import { COURSE_SECTIONS, getCourseSection } from '../course-sections';
+import { createSeededRandom } from '../seeded-random';
+import { collisionDomain } from './collision-service';
 import type { Obstacle } from '../types';
 
 describe('obstacleGen', () => {
-  let randomSpy: jest.SpyInstance;
-
-  beforeEach(() => {
-    randomSpy = jest.spyOn(Math, 'random');
-  });
-
-  afterEach(() => {
-    randomSpy.mockRestore();
-  });
-
   describe('generate', () => {
-    describe('正常系', () => {
-      it('乱数がテーブルの最初のエントリの maxProb 未満の場合、HOLE_S を生成する', () => {
-        // Arrange: 最初のエントリ maxProb=0.1 に合致するよう 0.05 を返す
-        randomSpy.mockReturnValue(0.05);
-
-        // Act
-        const obstacle = obstacleGen.generate(Math.random, 0.5);
-
-        // Assert
-        expect(obstacle).toBeDefined();
-        expect(obstacle!.t).toBe(OBSTACLE_TYPE.HOLE_S);
-        expect(obstacle!.pos).toBe(0.5);
-        expect(obstacle!.passed).toBe(false);
+    describe.each(COURSE_SECTIONS)('$name の配分', ({ obstacles }) => {
+      it('乱数1回で、定義どおりの割合の障害物を選ぶこと', () => {
+        const total = 1000;
+        const counts = new Map<string | undefined, number>();
+        for (let i = 0; i < total; i++) {
+          // 種類を決める最初の1回だけ、0〜1 をまんべんなく動かす
+          const random = jest.fn(() => 0.5).mockReturnValueOnce((i + 0.5) / total);
+          const type = obstacleGen.generate(random, 0.5, obstacles)?.t;
+          counts.set(type, (counts.get(type) ?? 0) + 1);
+          const isEnemy = type === OBSTACLE_TYPE.ENEMY || type === OBSTACLE_TYPE.ENEMY_V;
+          if (!isEnemy) expect(random).toHaveBeenCalledTimes(1);
+        }
+        expect(Object.fromEntries(counts)).toEqual(
+          Object.fromEntries(obstacles.map(({ value, weight }) => [value, (weight / 100) * total]))
+        );
       });
+    });
 
-      it('乱数がどのエントリにも合致しない場合、undefined を返す', () => {
-        // Arrange: 全エントリの maxProb(最大 0.8) より大きい値
-        randomSpy.mockReturnValue(0.9);
-
-        // Act
-        const obstacle = obstacleGen.generate(Math.random, 0.3);
-
-        // Assert
-        expect(obstacle).toBeUndefined();
-      });
-
-      it('ENEMY タイプの場合、追加プロパティが付与される', () => {
-        // Arrange: ENEMY は maxProb=0.4、前のエントリ(ROCK)は maxProb=0.28
-        // find で最初に見つかるものが返る。0.29 は HOLE_S(0.1), HOLE_L(0.18), ROCK(0.28) をスキップし ENEMY(0.4) に合致
-        randomSpy.mockReturnValue(0.29);
-
-        // Act
-        const obstacle = obstacleGen.generate(Math.random, 0.4);
-
-        // Assert
-        expect(obstacle).toBeDefined();
-        expect(obstacle!.t).toBe(OBSTACLE_TYPE.ENEMY);
-        expect(obstacle!.phase).toBeDefined();
-        expect(obstacle!.moveDir).toBeDefined();
-        expect(obstacle!.walkPos).toBeDefined();
-      });
+    it('歩く敵には、動きの個体差が付くこと', () => {
+      const obstacle = obstacleGen.generate(() => 0.29, 0.4, [{ value: OBSTACLE_TYPE.ENEMY, weight: 1 }]);
+      expect(obstacle).toMatchObject({ t: OBSTACLE_TYPE.ENEMY, pos: 0.4, passed: false });
+      expect(obstacle!.phase).toBeDefined();
+      expect(obstacle!.moveDir).toBeDefined();
+      expect(obstacle!.walkPos).toBeDefined();
     });
   });
 });
@@ -84,12 +59,11 @@ describe('rampGen', () => {
         const obstacles = rampGen.genObs(Math.random, i, total);
 
         // Assert
-        // 乱数 0.5 だと obstacleGen.generate は undefined を返すため空になる場合がある
-        expect(Array.isArray(obstacles)).toBe(true);
+        expect(obstacles.length).toBeGreaterThanOrEqual(1);
       });
 
       it('乱数が低い値の場合、障害物が生成される', () => {
-        // Arrange: HOLE_S (maxProb 0.1) に合致するよう 0.05 を返す
+        // Arrange: 先頭の HOLE_S に合致するよう 0.05 を返す
         randomSpy.mockReturnValue(0.05);
         const total = 20;
         const i = 10;
@@ -152,61 +126,23 @@ describe('rampGen', () => {
         randomSpy.mockReturnValue(0.1);
 
         // Act & Assert
-        expect(rampGen.selectType(Math.random, 0)).toBe(RAMP_TYPE.NORMAL);
-        expect(rampGen.selectType(Math.random, 3)).toBe(RAMP_TYPE.NORMAL);
-        expect(rampGen.selectType(Math.random, 5)).toBe(RAMP_TYPE.NORMAL);
+        expect(rampGen.selectType(Math.random, 0, 100)).toBe(RAMP_TYPE.NORMAL);
+        expect(rampGen.selectType(Math.random, 3, 100)).toBe(RAMP_TYPE.NORMAL);
+        expect(rampGen.selectType(Math.random, 5, 100)).toBe(RAMP_TYPE.NORMAL);
       });
 
-      it('6ランプ以降で randomBool(0.25) が false の場合、NORMAL を返す', () => {
-        // Arrange: randomBool(0.25) は Math.random() < 0.25。0.5 >= 0.25 なので false
-        randomSpy.mockReturnValue(0.5);
-
-        // Act
-        const type = rampGen.selectType(Math.random, 10);
-
-        // Assert
-        expect(type).toBe(RAMP_TYPE.NORMAL);
-      });
-
-      it('6ランプ以降で randomBool(0.25) が true の場合、特殊タイプを返す', () => {
-        // Arrange: randomBool(0.25) → Math.random() < 0.25。
-        // 最初の呼び出し(randomBool)で 0.1、次の呼び出し(Math.floor(Math.random()*3))で特定タイプ
-        randomSpy
-          .mockReturnValueOnce(0.1) // randomBool(0.25) → true
-          .mockReturnValueOnce(0.0); // Math.floor(0 * 3) = 0 → STEEP
-
-        // Act
-        const type = rampGen.selectType(Math.random, 10);
-
-        // Assert
-        expect(type).toBe(RAMP_TYPE.STEEP);
-      });
-
-      it('特殊タイプとして GENTLE を返す', () => {
-        // Arrange
-        randomSpy
-          .mockReturnValueOnce(0.1) // randomBool(0.25) → true
-          .mockReturnValueOnce(0.4); // Math.floor(0.4 * 3) = 1 → GENTLE
-
-        // Act
-        const type = rampGen.selectType(Math.random, 10);
-
-        // Assert
-        expect(type).toBe(RAMP_TYPE.GENTLE);
-      });
-
-      it('特殊タイプとして V_SHAPE を返す', () => {
-        // Arrange
-        randomSpy
-          .mockReturnValueOnce(0.1) // randomBool(0.25) → true
-          .mockReturnValueOnce(0.8); // Math.floor(0.8 * 3) = 2 → V_SHAPE
-
-        // Act
-        const type = rampGen.selectType(Math.random, 10);
-
-        // Assert
-        expect(type).toBe(RAMP_TYPE.V_SHAPE);
-      });
+      it.each(COURSE_SECTIONS.map((section, k) => ({ ...section, index: [20, 50, 80][k] })))(
+        '$name の坂の形が、定義どおりの割合になること',
+        ({ index, rampTypes }) => {
+          const total = 1000;
+          const counts: Record<string, number> = {};
+          for (let i = 0; i < total; i++) {
+            const type = rampGen.selectType(() => (i + 0.5) / total, index, 100);
+            counts[type] = (counts[type] ?? 0) + 1;
+          }
+          expect(counts).toEqual(Object.fromEntries(rampTypes.map(({ value, weight }) => [value, (weight / 100) * total])));
+        }
+      );
     });
   });
 
@@ -236,6 +172,35 @@ describe('rampGen', () => {
         expect(ramps[1].dir).toBe(-1);
         expect(ramps[2].dir).toBe(1);
         expect(ramps[3].dir).toBe(-1);
+      });
+
+      it('同じ種からは同じコース、違う種からは違うコースができる', () => {
+        const generate = (seed: number) => rampGen.generate(createSeededRandom(seed), 100);
+        expect(generate(1)).toEqual(generate(1));
+        expect(generate(1)).not.toEqual(generate(2));
+      });
+
+      it('通しで作ったコースでも、危険物の割合が区間の定義どおりになる', () => {
+        const courses = Array.from({ length: 1000 }, (_, seed) => rampGen.generate(createSeededRandom(seed), 100));
+        const measured = COURSE_SECTIONS.map(section => {
+          let slots = 0;
+          let dangers = 0;
+          for (const ramps of courses) {
+            ramps.forEach(({ obs }, i) => {
+              if (i <= 2 || i >= 98 || getCourseSection(i, 100) !== section) return;
+              slots += obs.length;
+              dangers += obs.filter(({ t }) => collisionDomain.isDangerous(t)).length;
+            });
+          }
+          return dangers / slots;
+        });
+        // 「何も置かない」分は数に入らないので、置いた障害物の中での割合で比べる
+        const defined = COURSE_SECTIONS.map(({ obstacles }) => {
+          const placed = obstacles.filter(({ value }) => value !== undefined);
+          const sum = (list: typeof placed) => list.reduce((total, { weight }) => total + weight, 0);
+          return sum(placed.filter(({ value }) => value !== undefined && collisionDomain.isDangerous(value))) / sum(placed);
+        });
+        measured.forEach((rate, i) => expect(Math.abs(rate - defined[i])).toBeLessThan(0.01));
       });
 
       it('最後のランプが isGoal=true になる', () => {

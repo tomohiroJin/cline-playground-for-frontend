@@ -11,6 +11,7 @@ describe('useGameInput', () => {
         state: GAME_STATE.PLAY,
         clearPhase: 0,
         startCountdown: jest.fn(),
+        retrySameCourse: jest.fn(),
         goToTitle: jest.fn(),
         onCheat: jest.fn(),
       })
@@ -33,7 +34,7 @@ describe('useGameInput', () => {
   it('画面のボタンを押したまま転んだら、次のゲームへ持ち越さないこと', () => {
     const { result, rerender } = renderHook(
       ({ state }: { state: GameStateValue }) =>
-        useGameInput({ state, clearPhase: 0, startCountdown: jest.fn(), goToTitle: jest.fn(), onCheat: jest.fn() }),
+        useGameInput({ state, clearPhase: 0, startCountdown: jest.fn(), retrySameCourse: jest.fn(), goToTitle: jest.fn(), onCheat: jest.fn() }),
       { initialProps: { state: GAME_STATE.COUNTDOWN as GameStateValue } }
     );
     result.current.touchKeys.current.accel = true;

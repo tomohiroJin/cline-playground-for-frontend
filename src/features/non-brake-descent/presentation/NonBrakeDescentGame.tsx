@@ -73,6 +73,7 @@ export const NonBrakeDescentGame: React.FC<NonBrakeDescentGameProps> = ({ onScor
             type={gameState} score={engine.score} hiScore={hiScore}
             reachedRamp={player.ramp + 1} totalRamps={totalRamps}
             isNewHighScore={engine.isNewHighScore} clearAnim={clearAnim} isMobile={isMobile}
+            onRetrySameCourse={engine.retrySameCourse}
           />
         )}
         {isPlaying && (
