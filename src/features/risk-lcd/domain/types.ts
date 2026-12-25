@@ -48,7 +48,6 @@ export interface StyleDef {
   readonly bf: readonly string[];
   readonly df: readonly string[];
   readonly mu: readonly number[];
-  readonly rs: readonly number[];
   readonly wm: number;
   readonly cm: number;
   readonly sh: number;
@@ -62,7 +61,6 @@ export interface StyleDef {
 // マージ済みスタイル（ゲーム実行時に使用）
 export interface MergedStyle {
   mu: number[];
-  rs: number[];
   sf: number[];
   wm: number;
   cm: number;

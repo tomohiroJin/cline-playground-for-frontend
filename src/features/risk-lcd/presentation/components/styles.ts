@@ -1,4 +1,6 @@
 import styled, { keyframes, css } from 'styled-components';
+import { ROWS } from '../../domain/game-config';
+import { RESOLVE_DELAY_OFFSET } from '../ui-config';
 
 // ── LCD カラーパレット ──
 export const LCD = {
@@ -548,7 +550,7 @@ export const GameField = styled.div<{ $shaking?: boolean }>`
     `}
 `;
 
-export const LaneCol = styled.div<{ $shelter?: boolean }>`
+export const LaneCol = styled.div<{ $shelter?: boolean; $alert?: boolean }>`
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -558,6 +560,14 @@ export const LaneCol = styled.div<{ $shelter?: boolean }>`
   &:last-child {
     border-right: none;
   }
+
+  /* 危険強調：障害の予告が出ているレーンを、列ごと濃くする */
+  ${({ $alert }) =>
+    $alert &&
+    css`
+      background: rgba(24, 28, 18, 0.16);
+      box-shadow: inset 0 0 0 2px ${LCD.on};
+    `}
 
   ${({ $shelter }) =>
     $shelter &&
@@ -588,7 +598,6 @@ export const LaneHeader = styled.div`
 
 export const MultLabel = styled.span<{
   $here?: boolean;
-  $restricted?: boolean;
   $shelter?: boolean;
 }>`
   font-family: ${FONT.ui};
@@ -601,12 +610,6 @@ export const MultLabel = styled.span<{
     $here &&
     css`
       color: ${LCD.on};
-    `}
-  ${({ $restricted }) =>
-    $restricted &&
-    css`
-      text-decoration: line-through;
-      color: ${LCD.ghost} !important;
     `}
   ${({ $shelter }) =>
     $shelter &&
@@ -719,24 +722,49 @@ export const Segment = styled.div<{
 `;
 
 // ── ビートバー ──
-export const BeatBarBg = styled.div`
+/** 判定までの段数（予告の8段＋判定前の間） */
+const BEAT_STEPS = ROWS + RESOLVE_DELAY_OFFSET;
+
+const beatFill = keyframes`
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+`;
+
+export const BeatBarBg = styled.div<{ $strong: boolean }>`
   width: 100%;
   height: 4px;
   flex-shrink: 0;
+  position: relative;
   background: ${LCD.ghost};
   overflow: hidden;
+
+  /* タイミングバー+：太くし、予告の1段ごとに目盛りを入れる */
+  ${({ $strong }) =>
+    $strong &&
+    css`
+      height: 14px;
+      border-top: 1px solid ${LCD.on};
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          90deg,
+          transparent 0,
+          transparent calc(${100 / BEAT_STEPS}% - 2px),
+          ${LCD.bg} calc(${100 / BEAT_STEPS}% - 2px),
+          ${LCD.bg} ${100 / BEAT_STEPS}%
+        );
+      }
+    `}
 `;
 
-export const BeatBarFill = styled.div<{ $visible?: boolean; $animate?: boolean }>`
+export const BeatBarFill = styled.div<{ $strong: boolean }>`
   height: 100%;
-  background: ${LCD.on};
-  width: 0%;
-  opacity: ${({ $visible }) => ($visible ? 1 : 0.4)};
-  ${({ $animate }) =>
-    $animate &&
-    css`
-      transition: width linear;
-    `}
+  background: ${({ $strong }) => ($strong ? LCD.on : LCD.warn)};
+  transform-origin: left;
+  animation: ${beatFill} linear both;
 `;
 
 // ── HUD ──

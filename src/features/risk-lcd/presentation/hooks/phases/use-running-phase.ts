@@ -16,7 +16,6 @@ import {
   ANNOUNCE_MOD_DELAY_MS,
   ANNOUNCE_WITH_MOD_MS,
   ANNOUNCE_BASE_MS,
-  BEAT_ANIMATION_MARGIN_MS,
   RESOLVE_PAUSE_RATIO,
   RESOLVE_DELAY_OFFSET,
 } from '../../ui-config';
@@ -161,6 +160,8 @@ export function useRunningPhase(
       const g = gRef.current;
       if (!g?.alive) return;
 
+      patch({ beatMs: null });
+
       // ゴースト記録
       g.ghostLog.push(g.lane);
 
@@ -177,7 +178,6 @@ export function useRunningPhase(
         obstacles: obs,
         shields: g.shields,
         shelterLanes: g.st.sf,
-        restrictedLanes: g.st.rs,
         laneMultiplier: laneMultiplier(g.lane),
         topMultiplier: Math.max(...g.st.mu),
         comboCount: g.comboCount,
@@ -253,7 +253,7 @@ export function useRunningPhase(
       if (!g2?.alive) return;
 
       const { segs, texts } = renderFinalFrame({
-        obstacles: obs, shelterLanes: g2.st.sf, restrictedLanes: g2.st.rs,
+        obstacles: obs, shelterLanes: g2.st.sf,
       });
 
       audio.wr();
@@ -293,9 +293,8 @@ export function useRunningPhase(
     const fake = pickFakeSign(cfg, obs, rng);
     const fog = cfg._fogShift || 0;
 
-    // ビートアニメーション
-    patch({ beatAnimating: true });
-    addTimer(() => patch({ beatAnimating: false }), step * ROWS + BEAT_ANIMATION_MARGIN_MS);
+    // ビートバー（判定の瞬間に満ちる）
+    patch({ beatMs: step * (ROWS + RESOLVE_DELAY_OFFSET) });
 
     // カスケードアニメーション（各行をタイマーでスケジュール）
     for (let row = 0; row < ROWS; row++) {
@@ -407,10 +406,6 @@ export function useRunningPhase(
         return;
       const n = g.lane + dir;
       if (n < 0 || n > 2) return;
-      if (g.st.rs.includes(n)) {
-        audio.er();
-        return;
-      }
       g.lane = n as LaneIndex;
       g.moveOk = false;
       if (g.st.sf.includes(n)) audio.sel();

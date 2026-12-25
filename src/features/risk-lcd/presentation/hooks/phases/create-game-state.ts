@@ -43,7 +43,6 @@ export function createGameState(
     loadout,
     st: {
       mu: [...base.mu],
-      rs: [...base.rs],
       sf: [],
       wm: base.wm,
       cm: base.cm,

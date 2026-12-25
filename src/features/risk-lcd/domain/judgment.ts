@@ -13,7 +13,7 @@ export interface CycleJudgment {
   shieldUsed: boolean;
   /** フリーズ中か */
   frozen: boolean;
-  /** 制限レーン or シェルター（×0得点）か */
+  /** シェルターか倍率0（×0得点）か */
   zeroed: boolean;
   /** 獲得スコア */
   scoreGained: number;
@@ -39,8 +39,6 @@ export interface JudgeCycleParams {
   shields: number;
   /** シェルターレーン配列 */
   shelterLanes: readonly number[];
-  /** 制限レーン配列 */
-  restrictedLanes: readonly number[];
   /** プレイヤーレーンの倍率 */
   laneMultiplier: number;
   /** 全レーンで最も高い倍率 */
@@ -75,7 +73,6 @@ export function judgeCycle(params: JudgeCycleParams): CycleJudgment {
     obstacles,
     shields,
     shelterLanes,
-    restrictedLanes,
     laneMultiplier: mu,
     topMultiplier,
     comboCount: prevCombo,
@@ -90,7 +87,6 @@ export function judgeCycle(params: JudgeCycleParams): CycleJudgment {
 
   const isSheltered = shelterLanes.includes(playerLane);
   const isHit = obstacles.includes(playerLane) && !isSheltered;
-  const isRestricted = restrictedLanes.includes(playerLane);
 
   // シェルターで障害物を吸収
   const shelterAbsorbed = isSheltered && obstacles.includes(playerLane);
@@ -174,8 +170,8 @@ export function judgeCycle(params: JudgeCycleParams): CycleJudgment {
     };
   }
 
-  // 倍率0、制限レーン、シェルター → 0点
-  if (mu === 0 || isRestricted || isSheltered) {
+  // 倍率0、シェルター → 0点
+  if (mu === 0 || isSheltered) {
     return {
       hit: false,
       nearMiss,
