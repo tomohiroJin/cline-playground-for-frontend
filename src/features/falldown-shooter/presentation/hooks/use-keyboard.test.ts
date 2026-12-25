@@ -108,4 +108,33 @@ describe('useKeyboard', () => {
       expect(h).not.toHaveBeenCalled();
     });
   });
+
+  test.each([' ', 'ArrowUp', 'ArrowLeft'])('押しっぱなしの "%s" で、ページをスクロールさせず、操作もくり返さないこと', key => {
+    const action = jest.fn();
+    renderHook(() => useKeyboard(true, { left: action, fire: action }));
+    const press = (repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', { key, repeat, cancelable: true });
+      act(() => {
+        window.dispatchEvent(event);
+      });
+      return event.defaultPrevented;
+    };
+
+    expect(press(false)).toBe(true);
+    expect(press(true)).toBe(true);
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  test('一時停止中のように操作を渡さないキーは、ブラウザに任せること', () => {
+    const pause = jest.fn();
+    renderHook(() => useKeyboard(true, { pause }));
+    const space = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    act(() => {
+      window.dispatchEvent(space);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
+    expect(space.defaultPrevented).toBe(false);
+    expect(pause).toHaveBeenCalledTimes(1);
+  });
 });

@@ -39,6 +39,20 @@ describe('FalldownShooterGame 統合テスト', () => {
     jest.clearAllMocks();
   });
 
+  test('一時停止中は Space を奪わず、選んでいるボタンを押せること', () => {
+    render(<FalldownShooterGame />);
+    fireEvent.click(screen.getByText('Start'));
+    const pressSpace = (target: Element) => fireEvent.keyDown(target, { key: ' ' });
+    // fireEvent は、既定の動きが止められたら false を返す
+    expect(pressSpace(document.body)).toBe(false);
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(pressSpace(screen.getByText(/Resume/))).toBe(true);
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByText(/Resume/)).not.toBeInTheDocument();
+  });
+
   describe('ゲーム開始フロー', () => {
     test('初期状態でスタート画面が表示されること', () => {
       render(<FalldownShooterGame />);

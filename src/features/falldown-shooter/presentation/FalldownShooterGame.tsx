@@ -179,16 +179,21 @@ export const FalldownShooterGame: React.FC = () => {
     comboMultiplier: combo.comboState.multiplier,
   });
 
-  // キーボード操作（プレイ中またはポーズ中）
-  useKeyboard(isPlaying || isPaused, {
-    left: isPlaying ? moveLeft : () => {},
-    right: isPlaying ? moveRight : () => {},
-    fire: isPlaying ? fire : () => {},
-    skill1: isPlaying ? () => skill.activateSkill('laser') : () => {},
-    skill2: isPlaying ? () => skill.activateSkill('blast') : () => {},
-    skill3: isPlaying ? () => skill.activateSkill('clear') : () => {},
-    pause: togglePause,
-  });
+  // キーボード操作。ポーズ中は再開だけを受け取り、Space などはボタンに任せる
+  useKeyboard(
+    isPlaying || isPaused,
+    isPlaying
+      ? {
+          left: moveLeft,
+          right: moveRight,
+          fire,
+          skill1: () => skill.activateSkill('laser'),
+          skill2: () => skill.activateSkill('blast'),
+          skill3: () => skill.activateSkill('clear'),
+          pause: togglePause,
+        }
+      : { pause: togglePause }
+  );
 
   // アイドルタイマー
   useIdleTimer(CONFIG.demo.idleTimeout, () => setShowDemo(true), isIdle && !showDemo);
