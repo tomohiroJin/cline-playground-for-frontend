@@ -14,7 +14,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ExpeditionView } from './ExpeditionView';
-import { markBriefingSeen } from './briefing-seen';
+import { markBriefingSeen } from '../infrastructure/briefing/briefing-seen';
 import { PRESET_DECKS } from '../domain/cards/card-pool';
 import type { StageViewProps } from './StageView';
 import { HEADER_CLEARANCE } from './layout-constants';

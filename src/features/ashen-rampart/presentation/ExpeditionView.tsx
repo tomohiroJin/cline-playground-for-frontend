@@ -15,7 +15,7 @@ import { ExpeditionBar } from './ExpeditionBar';
 import { OfferChoice } from './OfferChoice';
 import { ExpeditionSummary } from './ExpeditionSummary';
 import { StartOverlay } from './StartOverlay';
-import { markBriefingSeen, readBriefingSeen } from './briefing-seen';
+import { markBriefingSeen, readBriefingSeen } from '../infrastructure/briefing/briefing-seen';
 import { currentStage } from '../domain/expedition/expedition-state';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE } from './layout-constants';

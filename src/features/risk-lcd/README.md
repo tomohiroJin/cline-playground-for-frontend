@@ -186,6 +186,7 @@ src/features/risk-lcd/
     audio-config.ts               # 効果音の設定（周波数・長さ・波形）
     share.ts                      # 共有 URL の生成とパース、ビルドコードの生成
     ghost.ts                      # ゴーストの記録・再生（RLE 圧縮・Base64url 変換）
+    save-storage.ts               # セーブデータの読み書き（旧キーからの移行・欠けた項目の補完）
     storage-constants.ts          # localStorage のキー
   presentation/
     RiskLcdPage.tsx               # ページ（全画面の背景）
@@ -195,7 +196,7 @@ src/features/risk-lcd/
     emotion-art.ts                # エモーションパネルのアート（7状態×複数フレーム）
     hooks/
       use-game-engine.ts          # ゲーム進行の統合（状態・タイマー・乱数の切り替え・入力の振り分け）
-      use-store.ts                # localStorage への永続化
+      use-store.ts                # セーブデータの状態管理（読み書きは save-storage.ts）
       use-audio.ts                # Web Audio API での効果音の再生
       use-input.ts                # キーボード・スワイプ入力
       cascade-renderer.ts         # 障害が降りてくる表示の組み立て
@@ -235,7 +236,7 @@ src/features/risk-lcd/
 
 - `useRef<GameState>` でミュータブルなゲーム状態を管理（高速な更新に対応）
 - `useState<RenderState>` で描画トリガーを管理（必要な時だけ再レンダリング）
-- `useStore` で localStorage への永続化（セーブデータのマイグレーション対応）
+- `useStore` でセーブデータを管理し、変更のたびに `infrastructure/save-storage.ts` で保存（マイグレーション対応）
 
 ### RNG（乱数生成）アーキテクチャ
 
