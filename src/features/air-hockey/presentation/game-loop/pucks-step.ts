@@ -2,12 +2,19 @@
  * パックの移動・衝突・ゴールの判定
  */
 import { magnitude, randomRange } from '../../../../shared/utils/math-utils';
-import { getGoalSize, getMalletScale, isWithinGoal } from '../../domain/comeback';
+import { getMalletScale } from '../../domain/comeback';
 import { entityFactory, resolveMalletPuckOverlap } from '../../domain/entities';
 import { getAllMallets } from '../../domain/pair-match-logic';
 import { addShieldParticles } from '../../domain/particles';
 import { physics, quickReject } from '../../domain/physics';
-import { advancePuck, consumeShield, countDownInvisible, escapeToCenter, pullByMagnets } from '../../domain/puck-motion';
+import {
+  advancePuck,
+  consumeShield,
+  countDownInvisible,
+  escapeToCenter,
+  pullByMagnets,
+  releaseFromWall,
+} from '../../domain/puck-motion';
 import type { GameState, Puck } from '../../domain/types';
 import { processCollisions } from './collisions';
 import type { GameLoopContext } from './context';
@@ -51,14 +58,24 @@ const rescueStuckPuck = ({ consts, puckStuckCounters }: GameLoopContext, puck: P
   }
 };
 
+/** マレットと壁の間に挟まれたパックを、すき間から逃がす */
+const releasePinnedPuck = (
+  { consts, refs }: GameLoopContext, game: GameState, puck: Puck, isGoalMouth: boolean, now: number
+): void => {
+  for (const { mallet, side, isPlayer } of getAllMallets(game)) {
+    const effect = game.effects[side];
+    if (!effect) continue;
+    const radius = consts.SIZES.MALLET * getMalletScale(effect, isPlayer, refs.scoreRef.current, now, consts);
+    releaseFromWall(puck, mallet, radius, isGoalMouth, consts);
+  }
+};
+
 /** ゴールに入った側を返す。シールドがあれば防いで跳ね返す */
 const judgeGoal = (loop: GameLoopContext, game: GameState, puck: Puck): 'player' | 'cpu' | null => {
-  const { consts, config, refs, sound, particles } = loop;
+  const { consts, sound, particles, isInGoal } = loop;
   const { HEIGHT: H } = consts.CANVAS;
   const side = puck.y < 5 ? 'cpu' : puck.y > H - 5 ? 'player' : null;
-  if (!side) return null;
-  const goalSize = getGoalSize(config.field.goalSize, side, refs.scoreRef.current, consts);
-  if (!isWithinGoal(puck.x, goalSize, consts)) return null;
+  if (!side || !isInGoal[side](puck.x)) return null;
   if (!consumeShield(game.effects, side)) return side;
 
   const direction = side === 'cpu' ? 1 : -1;
@@ -73,7 +90,7 @@ const judgeGoal = (loop: GameLoopContext, game: GameState, puck: Puck): 'player'
 
 /** パックを1フレーム分動かし、ゴールに入ったら結果を返す */
 export const updatePucks = (loop: GameLoopContext, game: GameState, now: number): GoalResult | null => {
-  const { consts, refs, sound, isInBaseGoal } = loop;
+  const { consts, refs, sound, isInGoal } = loop;
   const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
   const radius = consts.SIZES.PUCK;
   let scored: 'player' | 'cpu' | null = null;
@@ -84,8 +101,10 @@ export const updatePucks = (loop: GameLoopContext, game: GameState, now: number)
     advancePuck(puck, game.effects, now, consts);
     pullByMagnets(puck, game, now);
     countDownInvisible(puck);
-    puck = physics.applyWallBounce(puck, radius, isInBaseGoal, sound.wall, consts);
+    const isInNearGoal = isInGoal[puck.y < H / 2 ? 'cpu' : 'player'];
+    puck = physics.applyWallBounce(puck, radius, isInNearGoal, sound.wall, consts);
     puck = processCollisions(loop, game, puck, radius, now);
+    releasePinnedPuck(loop, game, puck, isInNearGoal(puck.x), now);
     puck = physics.applyFriction(puck, consts);
     game.pucks[i] = puck;
 
