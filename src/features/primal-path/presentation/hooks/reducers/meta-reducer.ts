@@ -64,7 +64,10 @@ export function metaReducer(state: GameState, action: MetaAction): GameState {
       if (!state.run) return state;
       const result = action.won ? 'victory' as const : 'defeat' as const;
       const boneEarned = calcBoneReward(state.run, action.won);
-      const rs = calcRunStats(state.run, result, boneEarned);
+      const playtimeSeconds = state.run.startedAt === undefined
+        ? 0
+        : Math.floor((Date.now() - state.run.startedAt) / 1000);
+      const rs = calcRunStats(state.run, result, boneEarned, playtimeSeconds);
 
       /* 累計統計の更新 */
       const treeRate = TREE_DATA.length > 0
@@ -76,11 +79,9 @@ export function metaReducer(state: GameState, action: MetaAction): GameState {
       const { nextStates, newIds } = checkAllAchievements(state.achievementStates, rs, newAgg);
 
       const newRunStats = [...state.runStats, rs];
-      const save = { ...state.save, bones: state.save.bones + boneEarned };
-
+      // 骨は over へ移る各アクションで加算済み。ここで足すと二重になる
       return {
         ...state,
-        save,
         runStats: newRunStats,
         aggregate: newAgg,
         achievementStates: nextStates,

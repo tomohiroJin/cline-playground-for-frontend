@@ -10,7 +10,7 @@ export const manifest: GameManifest = {
   seoDescription:
     'ブレーキなしで坂道を駆け下りるアクションゲーム。障害物を避けながらゴールを目指せ。無料でブラウザからすぐにプレイ可能。',
   cardImage,
-  notice: { hasAudio: false, hasFlashing: false, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
   lastModified: '2026-03-23',
   loadPage: () => import('./presentation/NonBrakeDescentPage'),
 };

@@ -20,7 +20,7 @@ export function progressionReducer(state: GameState, action: ProgressionAction):
   switch (action.type) {
     case 'START_RUN': {
       const save = { ...state.save, runs: state.save.runs + 1, loopCount: action.loopOverride };
-      const run = startRunState(action.di, save, action.totemId);
+      const run = { ...startRunState(action.di, save, action.totemId), startedAt: Date.now() };
       return { ...setupInitialRun(state, run, save), pendingStart: null };
     }
 
@@ -77,10 +77,11 @@ export function progressionReducer(state: GameState, action: ProgressionAction):
       const save = { ...state.save, runs: state.save.runs + 1 };
       let run = startRunState(action.di, save, action.totemId);
       run = applyChallenge(run, ch);
-      run = { ...run, challengeId: ch.id };
-      // タイマー付きチャレンジの場合、開始時刻を記録
+      const startedAt = Date.now();
+      run = { ...run, challengeId: ch.id, startedAt };
+      // タイマー付きチャレンジの場合、制限時間の起点も記録
       if (run.timeLimit) {
-        run = { ...run, timerStart: Date.now() };
+        run = { ...run, timerStart: startedAt };
       }
       return { ...setupInitialRun(state, run, save, { newAchievements: [], pendingStart: null }) };
     }

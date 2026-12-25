@@ -93,6 +93,7 @@ export function calcRunStats(
   run: RunState,
   result: 'victory' | 'defeat',
   boneEarned: number,
+  playtimeSeconds = 0,
 ): RunStats {
   const synergies = calcSynergies(run.evs);
   return {
@@ -113,7 +114,7 @@ export function calcRunStats(
     eventCount: run.eventCount,
     skillUsageCount: run.skillUseCount,
     boneEarned,
-    playtimeSeconds: 0,
+    playtimeSeconds,
     awakening: run.awoken.length > 0 ? run.awoken[run.awoken.length - 1].nm : undefined,
     challengeId: run.challengeId,
     endlessWave: run.isEndless ? run.endlessWave : undefined,
