@@ -9,7 +9,7 @@ import { useGameLoop, type GameLoopConfig, type GameLoopRefs, type GameLoopCallb
 import type { GamePhase, GameState } from '../../domain/types';
 import type { SoundSystem } from '../../domain/types';
 import { FIELDS, ITEMS } from '../../domain/config';
-import { CONSTANTS } from '../../domain/constants';
+import { CONSTANTS, getPlayerZone } from '../../domain/constants';
 import { entityFactory } from '../../domain/entities';
 import { FREE_BATTLE_CHARACTERS, PLAYER_CHARACTER } from '../../domain/characters';
 import { renderer } from '../renderer/renderer';
@@ -552,6 +552,23 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.callbacks.setScores).not.toHaveBeenCalled();
       });
 
+      it('2v2 で3点差が付くと、負けているチームの2人だけが大きくなる', () => {
+        const m = startMatch({
+          config: { gameMode: '2v2-local' },
+          prepare: (g, refs) => {
+            const pair = entityFactory.createGameState(Math.random, Date.now(), CONSTANTS, FIELDS[0], true);
+            Object.assign(g, pair);
+            refs.scoreRef.current = { p: 3, c: 0 };
+          },
+        });
+        jest.mocked(renderer.drawMallet).mockClear();
+        m.frame(16);
+        const scaleOf = (mallet: unknown) =>
+          jest.mocked(renderer.drawMallet).mock.calls.find(c => c[1] === mallet)?.[5];
+        expect([m.game.player, m.game.ally].map(scaleOf)).toEqual([1, 1]);
+        expect([m.game.cpu, m.game.enemy].map(scaleOf)).toEqual([1.1, 1.1]);
+      });
+
       it('3点差で負けている側のマレットは 10% 大きくなる', () => {
         const m = shoot(3);
         m.frame(16);
@@ -618,6 +635,56 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.refs.shakeRef.current).toBeNull();
         m.frame(16);
         expect(m.game.pucks[0].y).toBeLessThan(y);
+      });
+    });
+
+    describe('パックがフィールドの外に残らない', () => {
+      const zone = getPlayerZone('player1', CONSTANTS);
+      const isInsideField = ({ x, y }: { x: number; y: number }) => x > 0 && x < W && y > 0 && y < H;
+
+      it.each([
+        ['左の壁', { x: zone.minX + 60, y: 900 }, { x: zone.minX, y: 900 }],
+        ['右の壁', { x: zone.maxX - 60, y: 900 }, { x: zone.maxX, y: 900 }],
+        ['左下の隅', { x: zone.minX + 60, y: zone.maxY - 60 }, { x: zone.minX, y: zone.maxY }],
+        ['右下の隅', { x: zone.maxX - 60, y: zone.maxY - 60 }, { x: zone.maxX, y: zone.maxY }],
+        ['下の壁', { x: 150, y: zone.maxY - 60 }, { x: 150, y: zone.maxY }],
+      ])('%sへマレットで押し込んだままにしても、すき間から抜ける', (_wall, from, to) => {
+        const targetRef: { current: { x: number; y: number } | null } = { current: null };
+        const m = startMatch({
+          prepare: (g, refs) => {
+            Object.assign(g.player, from);
+            g.pucks = [entityFactory.createPuck((from.x + to.x) / 2, (from.y + to.y) / 2, 0, 0)];
+            refs.playerTargetRef = targetRef;
+          },
+        });
+        const outsideFrames: number[] = [];
+        for (let i = 0; i < 60; i++) {
+          // 押し込んだあとも、マウスは細かく動き続ける
+          targetRef.current = { x: to.x, y: to.y };
+          m.frame(16);
+          if (!m.game.pucks.every(isInsideField)) outsideFrames.push(i);
+        }
+        expect(outsideFrames).toEqual([]);
+        const [puck] = m.game.pucks;
+        expect(Math.hypot(puck.x - to.x, puck.y - to.y)).toBeGreaterThan(CONSTANTS.SIZES.MALLET + CONSTANTS.SIZES.PUCK);
+      });
+
+      it.each([
+        ['下のゴール', { p: 0, c: 3 }, H - 60, 6],
+        ['上のゴール', { p: 3, c: 0 }, 60, -6],
+      ])('3点差で狭くなった%sの端に当たると、跳ね返る', (_label, score, y, vy) => {
+        const m = startMatch({
+          prepare: (g, refs) => {
+            refs.scoreRef.current = { ...score };
+            g.player.x = 500;
+            g.cpu.x = 500;
+            g.pucks = [entityFactory.createPuck(W / 2 - FIELDS[0].goalSize / 2 + 4, y, 0, vy)];
+          },
+        });
+        for (let i = 0; i < 30; i++) m.frame(16);
+        expect(m.game.pucks.every(isInsideField)).toBe(true);
+        expect(Math.sign(m.game.pucks[0].vy)).toBe(-Math.sign(vy));
+        expect(m.callbacks.setScores).not.toHaveBeenCalled();
       });
     });
 

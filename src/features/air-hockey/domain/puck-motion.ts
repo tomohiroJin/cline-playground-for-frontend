@@ -4,7 +4,7 @@
 import type { GameConstants } from './constants';
 import { isEffectActive } from './items';
 import { getAllMallets } from './pair-match-logic';
-import type { GameEffects, GameState, Puck } from './types';
+import type { GameEffects, GameState, Puck, Vector } from './types';
 
 /** 残す軌跡の長さ */
 const TRAIL_LENGTH = 16;
@@ -64,6 +64,54 @@ export const escapeToCenter = (puck: Puck, consts: GameConstants): void => {
     puck.vy = (dy / dist) * escapeSpeed;
   } else {
     puck.vx = escapeSpeed;
+    puck.vy = 0;
+  }
+};
+
+/** 壁に沿って、マレットに触れない所まで動いた位置（反対の壁を越えるなら、逆の向きへ逃がす） */
+const slideAlongWall = (position: number, center: number, offset: number, min: number, max: number): number => {
+  const direction = position >= center ? 1 : -1;
+  const slid = center + direction * offset;
+  return slid < min || slid > max ? center - direction * offset : slid;
+};
+
+/**
+ * マレットと壁の間に挟まれて外へ押し出されたパックを、壁に沿ってすき間から逃がす
+ *
+ * 挟まれたままだと、壁の内側へ戻す処理とマレットの押し出しが毎フレーム打ち消し合い、
+ * パックがフィールドの外に残り続ける。
+ */
+export const releaseFromWall = (
+  puck: Puck,
+  mallet: Vector,
+  malletRadius: number,
+  isGoalMouth: boolean,
+  consts: GameConstants
+): void => {
+  const margin = consts.SIZES.PUCK + 5;
+  const maxX = consts.CANVAS.WIDTH - margin;
+  const maxY = consts.CANVAS.HEIGHT - margin;
+  const x = Math.max(margin, Math.min(maxX, puck.x));
+  const y = isGoalMouth ? puck.y : Math.max(margin, Math.min(maxY, puck.y));
+  if (x === puck.x && y === puck.y) return;
+
+  const reach = malletRadius + consts.SIZES.PUCK;
+  const dx = x - mallet.x;
+  const dy = y - mallet.y;
+  // 壁の内側へ戻せばマレットから離れるなら、挟まれてはいない（次のフレームで壁に跳ね返る）
+  if (dx * dx + dy * dy >= reach * reach) return;
+
+  const speed = Math.sqrt(puck.vx * puck.vx + puck.vy * puck.vy);
+  const gap = reach + 1;
+  if (x !== puck.x) {
+    puck.x = x;
+    puck.y = slideAlongWall(y, mallet.y, Math.sqrt(gap * gap - dx * dx), margin, maxY);
+    puck.vx = 0;
+    puck.vy = Math.sign(puck.y - mallet.y) * speed;
+  } else {
+    puck.x = slideAlongWall(x, mallet.x, Math.sqrt(gap * gap - dy * dy), margin, maxX);
+    puck.y = y;
+    puck.vx = Math.sign(puck.x - mallet.x) * speed;
     puck.vy = 0;
   }
 };

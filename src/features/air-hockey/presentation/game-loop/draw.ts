@@ -4,7 +4,7 @@
 import { getMalletScale } from '../../domain/comeback';
 import { isEffectActive } from '../../domain/items';
 import { getAllMallets } from '../../domain/pair-match-logic';
-import type { EffectTarget, GameState, Puck } from '../../domain/types';
+import type { EffectState, GameState, Puck } from '../../domain/types';
 import { renderer } from '../renderer/renderer';
 import type { GameLoopContext } from './context';
 
@@ -21,13 +21,13 @@ export const drawMallets = (
   ctx: Ctx,
   { consts, playerColor, cpuColor }: GameLoopContext,
   game: GameState,
-  scaleOf?: (side: EffectTarget) => number
+  scaleOf?: (effect: EffectState | undefined, isPlayerTeam: boolean) => number | undefined
 ): void => {
   const { cpu, enemy, ally, player, effects } = game;
-  renderer.drawMallet(ctx, cpu, cpuColor, false, consts, scaleOf?.('cpu'));
-  if (enemy) renderer.drawMallet(ctx, enemy, cpuColor, false, consts, scaleOf?.('enemy'));
-  if (ally) renderer.drawMallet(ctx, ally, playerColor, (effects.ally?.invisible ?? 0) > 0, consts, scaleOf?.('ally'));
-  renderer.drawMallet(ctx, player, playerColor, effects.player.invisible > 0, consts, scaleOf?.('player'));
+  renderer.drawMallet(ctx, cpu, cpuColor, false, consts, scaleOf?.(effects.cpu, false));
+  if (enemy) renderer.drawMallet(ctx, enemy, cpuColor, false, consts, scaleOf?.(effects.enemy, false));
+  if (ally) renderer.drawMallet(ctx, ally, playerColor, (effects.ally?.invisible ?? 0) > 0, consts, scaleOf?.(effects.ally, true));
+  renderer.drawMallet(ctx, player, playerColor, effects.player.invisible > 0, consts, scaleOf?.(effects.player, true));
 };
 
 /** アイテムとパックを描く */
@@ -41,7 +41,9 @@ export const drawItemsAndPucks = (
 /** 効果と点差に応じた大きさで、マレットを描く */
 export const drawScaledMallets = (ctx: Ctx, loop: GameLoopContext, game: GameState, now: number): void => {
   const scores = loop.refs.scoreRef.current;
-  drawMallets(ctx, loop, game, side => getMalletScale(game.effects, side, scores, now, loop.consts));
+  drawMallets(ctx, loop, game, (effect, isPlayerTeam) =>
+    effect && getMalletScale(effect, isPlayerTeam, scores, now, loop.consts)
+  );
 };
 
 /** 試合中の画面を描く */

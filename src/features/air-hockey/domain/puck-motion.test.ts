@@ -1,6 +1,6 @@
 import { CONSTANTS } from './constants';
 import { entityFactory } from './entities';
-import { advancePuck, consumeShield, countDownInvisible, escapeToCenter, pullByMagnets } from './puck-motion';
+import { advancePuck, consumeShield, countDownInvisible, escapeToCenter, pullByMagnets, releaseFromWall } from './puck-motion';
 
 const createGame = (is2v2 = false) => entityFactory.createGameState(() => 0.5, 0, CONSTANTS, undefined, is2v2);
 const { WIDTH: W, HEIGHT: H } = CONSTANTS.CANVAS;
@@ -63,5 +63,38 @@ describe('シールド', () => {
     expect([effects[side].shield, effects[mate]!.shield]).toEqual([true, false]);
     expect(consumeShield(effects, side)).toBe(true);
     expect(consumeShield(effects, side)).toBe(false);
+  });
+});
+
+describe('マレットと壁に挟まれたパック', () => {
+  const RADIUS = CONSTANTS.SIZES.MALLET;
+  const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  it('壁に沿って、マレットに触れない所まで逃げる', () => {
+    const mallet = { x: 47, y: 900 };
+    const puck = entityFactory.createPuck(-17, 905, -8, 0);
+    releaseFromWall(puck, mallet, RADIUS, false, CONSTANTS);
+    expect(puck.x).toBe(26);
+    expect(puck.y).toBeGreaterThan(900);
+    expect(distance(puck, mallet)).toBeCloseTo(64);
+    expect([puck.vx, puck.vy]).toEqual([0, 8]);
+  });
+
+  it('隅では、フィールドの中へ向かう側へ逃げる', () => {
+    const mallet = { x: 47, y: H - 47 };
+    const puck = entityFactory.createPuck(2, H - 2, -5, 5);
+    releaseFromWall(puck, mallet, RADIUS, false, CONSTANTS);
+    expect(puck.x).toBe(26);
+    expect(puck.y).toBeLessThan(mallet.y);
+    expect(puck.vy).toBeLessThan(0);
+  });
+
+  it('挟まれていないパックと、ゴールへ入るパックは動かさない', () => {
+    const away = entityFactory.createPuck(10, 300, -8, 0);
+    const intoGoal = entityFactory.createPuck(W / 2, H + 17, 0, 8);
+    releaseFromWall(away, { x: 100, y: 300 }, RADIUS, false, CONSTANTS);
+    releaseFromWall(intoGoal, { x: W / 2, y: H - 47 }, RADIUS, true, CONSTANTS);
+    expect(away).toMatchObject({ x: 10, y: 300, vx: -8 });
+    expect(intoGoal).toMatchObject({ x: W / 2, y: H + 17, vy: 8 });
   });
 });

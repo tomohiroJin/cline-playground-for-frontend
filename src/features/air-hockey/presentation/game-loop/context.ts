@@ -1,7 +1,7 @@
 /**
  * ループを始めるときに一度だけ作り、毎フレーム使い回す値
  */
-import { isWithinGoal } from '../../domain/comeback';
+import { getGoalSize, isWithinGoal } from '../../domain/comeback';
 import { ITEMS } from '../../domain/config';
 import {
   CONSTANTS,
@@ -31,8 +31,10 @@ export type GameLoopContext = {
   readonly goalSlowMotionMs: number;
   /** 破片の数と上限（2v2 では描画の負荷を抑えるため半分にする） */
   readonly particles: { obstacle: number; shield: number; goal: number; limit: number; feverLimit: number };
-  /** カムバックの補正をかけない、元の幅のゴールに入っているか */
+  /** アイテム用: カムバックの補正をかけない、元の幅のゴールに入っているか */
   readonly isInBaseGoal: (x: number) => boolean;
+  /** パック用: 今の点差での幅のゴールに入っているか（壁の跳ね返りと得点の判定で同じ幅を使う） */
+  readonly isInGoal: Readonly<Record<'player' | 'cpu', (x: number) => boolean>>;
   /** 止まったパックを見つけるための、パックごとの低速フレーム数（ループを作り直しても引き継ぐ） */
   readonly puckStuckCounters: number[];
   readonly hitStop: HitStopState;
@@ -45,12 +47,14 @@ export type GameLoopContext = {
 export type GameLoopContextParams = Pick<GameLoopContext, 'config' | 'refs' | 'callbacks' | 'showHelp' | 'puckStuckCounters'>;
 
 export const createGameLoopContext = (params: GameLoopContextParams): GameLoopContext => {
-  const { config } = params;
+  const { config, refs } = params;
   const consts = config.constants ?? CONSTANTS;
   const is2v2Mode = config.gameMode === '2v2-local';
   const particleScale = is2v2Mode ? 0.5 : 1;
   const particleLimit = is2v2Mode ? 80 : 160;
   const { goalSize } = config.field;
+  const isInGoalOf = (side: 'player' | 'cpu') => (x: number) =>
+    isWithinGoal(x, getGoalSize(goalSize, side, refs.scoreRef.current, consts), consts);
 
   return {
     ...params,
@@ -70,6 +74,7 @@ export const createGameLoopContext = (params: GameLoopContextParams): GameLoopCo
       feverLimit: Math.round(particleLimit * 1.5),
     },
     isInBaseGoal: x => isWithinGoal(x, goalSize, consts),
+    isInGoal: { player: isInGoalOf('player'), cpu: isInGoalOf('cpu') },
     hitStop: {
       active: false,
       framesRemaining: 0,
