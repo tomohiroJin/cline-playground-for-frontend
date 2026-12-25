@@ -9,7 +9,7 @@ afterEach(() => { jest.restoreAllMocks(); });
 
 describe('乱数の順番と回数', () => {
   // HARD は乱数で迷路の作り方が変わるので、両方の作り方を通るよう種を複数にする
-  it.each<[Difficulty, number]>([['EASY', 1], ['NORMAL', 1], ['HARD', 1], ['HARD', 2], ['HARD', 3]])(
+  it.each<[Difficulty, number]>([['EASY', 1], ['NORMAL', 1], ['HARD', 1], ['HARD', 7]])(
     '%s・種 %i で始めた時の迷路と配置',
     (difficulty, seed) => {
       const random = createSeededRandom(seed);
