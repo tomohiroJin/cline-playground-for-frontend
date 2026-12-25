@@ -1,18 +1,6 @@
-import { PuzzleImage, PuzzleRank, PuzzleRecord, Theme, ThemeId } from '../types';
+import { PuzzleImage, PuzzleRecord, Theme, ThemeId, compareRank } from '../types';
 import { ArtworkStatus, RoomCollection, CuratorGoal, CollectionSummary } from './types';
 import { isThemeUnlocked, UnlockContext } from '../theme/theme-unlock-service';
-
-/** ランクの優劣順序（大きいほど上位） */
-const RANK_ORDER: Record<PuzzleRank, number> = {
-  'クリア': 0,
-  '★☆☆': 1,
-  '★★☆': 2,
-  '★★★': 3,
-};
-
-/** ランクを比較する。a が上位なら正、同位で 0、下位で負 */
-export const compareRank = (a: PuzzleRank, b: PuzzleRank): number =>
-  RANK_ORDER[a] - RANK_ORDER[b];
 
 /**
  * 1作品（imageId）について、全難易度のレコードを最良値へ集約する。
