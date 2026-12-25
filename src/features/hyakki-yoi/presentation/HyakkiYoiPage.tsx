@@ -7,11 +7,12 @@ import React, { useCallback, useEffect, useReducer, useState } from 'react';
 import styled from 'styled-components';
 import type { PlacedMark } from '../domain/board';
 import { PUZZLES } from '../domain/puzzles';
+import { SOLVE_ORDER } from '../domain/solve-order';
 import { ROSTER } from '../domain/roster';
 import { snapshotSession } from '../domain/saved-progress';
 import { buildScrollFrames } from '../domain/scroll';
 import { SEAL_LABELS } from '../domain/seal';
-import { canRedo, canUndo, getMitate, getSeal, isPuzzleSolved, judgeGuess } from '../domain/session';
+import { canRedo, canUndo, getMitate, getNextIndex, getSeal, isPuzzleSolved, judgeGuess } from '../domain/session';
 import { findCommentary } from '../domain/texts';
 import { appendMitateLog, readMitateLog } from '../infrastructure/play-log-storage';
 import type { MitateLogEntry } from '../infrastructure/play-log-storage';
@@ -152,7 +153,7 @@ const describeCheck = ({ checked, contradictions }: Check): string => {
 const isDevMode = (): boolean => new URLSearchParams(window.location.search).get('dev') === '1';
 
 const HyakkiYoiPage: React.FC = () => {
-  const [state, dispatch] = useReducer(reduceGame, undefined, () => createGameState(PUZZLES, readProgress()));
+  const [state, dispatch] = useReducer(reduceGame, undefined, () => createGameState(PUZZLES, readProgress(), SOLVE_ORDER));
   const [mode, setMode] = useState<PlacedMark>('filled');
   const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
 
@@ -162,7 +163,7 @@ const HyakkiYoiPage: React.FC = () => {
   const solved = isPuzzleSolved(session, currentIndex);
   const seal = getSeal(session, currentIndex);
   const commentary = puzzle === undefined ? undefined : findCommentary(puzzle.id);
-  const hasNext = currentIndex + 1 < session.puzzles.length;
+  const nextIndex = getNextIndex(session, currentIndex);
 
   // 進行が変わるたびに保存する（なぞっている途中の一筆は、離して確定してから保存される）
   useEffect(() => {
@@ -242,9 +243,9 @@ const HyakkiYoiPage: React.FC = () => {
           {seal !== undefined && <SealStamp>朱印：{SEAL_LABELS[seal]}</SealStamp>}
         </Completion>
         {solved && commentary !== undefined && <CommentaryPanel commentary={commentary} />}
-        {solved && hasNext && (
+        {solved && nextIndex !== undefined && (
           <ResultActions>
-            <NextButton type="button" onClick={() => dispatch({ type: 'puzzleSelected', index: currentIndex + 1 })}>
+            <NextButton type="button" onClick={() => dispatch({ type: 'puzzleSelected', index: nextIndex })}>
               次の問題へ
             </NextButton>
           </ResultActions>

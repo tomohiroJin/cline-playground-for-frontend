@@ -1,7 +1,7 @@
 /**
- * 遊びの進行。問題を順に解き、前の問題を解くと次が開く。
+ * 遊びの進行。問題を「解く順番」に沿って解き、前の問題を解くと次が開く。
  * 問題ごとに、盤面・元に戻す履歴・見立ての経過を持つ。
- * 進行の保存はまだ無いので、ページを開き直すと最初からになる。
+ * 解く順番は、問題の並び（puzzles）とは別に渡せる。渡さなければ問題の並びのとおり。
  */
 import { createEmptyBoard, isSolved, placeMark } from './board';
 import type { Board, PlacedMark } from './board';
@@ -24,13 +24,22 @@ export type Session = {
   readonly puzzles: ReadonlyArray<Puzzle>;
   /** 問題ごとの経過。puzzles と同じ並び */
   readonly entries: ReadonlyArray<Entry>;
+  /** 解く順番。puzzles の番号を、解く順に並べたもの */
+  readonly order: ReadonlyArray<number>;
   /** いま選んでいる問題の番号（0始まり） */
   readonly currentIndex: number;
 };
 
 const NO_MITATE: Mitate = { missCount: 0, hitProgress: undefined };
 
-export const createSession = (puzzles: ReadonlyArray<Puzzle>): Session => ({
+/** id の並びを、puzzles の番号の並びに直す。収録していない id は無視し、並びに無い問題は末尾に回す */
+const resolveOrder = (puzzles: ReadonlyArray<Puzzle>, orderIds: ReadonlyArray<string>): ReadonlyArray<number> => {
+  const listed = orderIds.map((id) => puzzles.findIndex((puzzle) => puzzle.id === id)).filter((index) => index >= 0);
+  const unique = listed.filter((index, position) => listed.indexOf(index) === position);
+  return [...unique, ...puzzles.map((_, index) => index).filter((index) => !unique.includes(index))];
+};
+
+const createEntries = (puzzles: ReadonlyArray<Puzzle>): Pick<Session, 'puzzles' | 'entries'> => ({
   puzzles,
   entries: puzzles.map((puzzle) => ({
     board: createEmptyBoard(puzzle.clues),
@@ -38,8 +47,15 @@ export const createSession = (puzzles: ReadonlyArray<Puzzle>): Session => ({
     future: [],
     mitate: NO_MITATE,
   })),
-  currentIndex: 0,
 });
+
+export const createSession = (
+  puzzles: ReadonlyArray<Puzzle>,
+  orderIds: ReadonlyArray<string> = puzzles.map((puzzle) => puzzle.id),
+): Session => {
+  const order = resolveOrder(puzzles, orderIds);
+  return { ...createEntries(puzzles), order, currentIndex: order[0] ?? 0 };
+};
 
 export const isPuzzleSolved = (session: Session, index: number): boolean => {
   const puzzle = session.puzzles[index];
@@ -47,9 +63,18 @@ export const isPuzzleSolved = (session: Session, index: number): boolean => {
   return puzzle !== undefined && entry !== undefined && isSolved(entry.board, puzzle.clues);
 };
 
-/** 1問目は最初から開いている。2問目以降は、前の問題を解くと開く */
-export const isPuzzleUnlocked = (session: Session, index: number): boolean =>
-  index >= 0 && index < session.puzzles.length && (index === 0 || isPuzzleSolved(session, index - 1));
+/** 解く順番の先頭は最初から開いている。それ以降は、解く順番で前の問題を解くと開く */
+export const isPuzzleUnlocked = (session: Session, index: number): boolean => {
+  const position = session.order.indexOf(index);
+  const previous = session.order[position - 1];
+  return position >= 0 && (previous === undefined || isPuzzleSolved(session, previous));
+};
+
+/** 解く順番で次の問題の番号。最後の問題のあとには無い */
+export const getNextIndex = (session: Session, index: number): number | undefined => {
+  const position = session.order.indexOf(index);
+  return position < 0 ? undefined : session.order[position + 1];
+};
 
 export const getCurrentBoard = (session: Session): Board => session.entries[session.currentIndex]?.board ?? [];
 

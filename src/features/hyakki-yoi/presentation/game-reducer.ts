@@ -70,11 +70,18 @@ export type GameAction =
 
 const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
 
-/** 保存があれば続きから始める。導入を見終えていれば絵巻から、まだなら導入から */
-export const createGameState = (puzzles: ReadonlyArray<Puzzle>, saved: SavedGame = NO_SAVED_GAME): GameState => ({
+/**
+ * 保存があれば続きから始める。導入を見終えていれば絵巻から、まだなら導入から。
+ * 解く順番（問題の id の並び）を渡さなければ、問題の並びのとおりに解く。
+ */
+export const createGameState = (
+  puzzles: ReadonlyArray<Puzzle>,
+  saved: SavedGame = NO_SAVED_GAME,
+  orderIds?: ReadonlyArray<string>,
+): GameState => ({
   screen: saved.introSeen ? 'scroll' : 'intro',
   introSeen: saved.introSeen,
-  session: restoreSession(puzzles, saved.puzzles),
+  session: restoreSession(puzzles, saved.puzzles, orderIds),
   stroke: undefined,
   check: NOT_CHECKED,
   lastGuess: undefined,

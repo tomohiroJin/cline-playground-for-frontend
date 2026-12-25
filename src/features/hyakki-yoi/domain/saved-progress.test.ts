@@ -102,3 +102,11 @@ describe('restoreSession（保存から続きにする）', () => {
     expect(restoreSession(PUZZLES, { unknown: { board: ['#'], missCount: 0 } })).toEqual(createSession(PUZZLES));
   });
 });
+
+describe('restoreSession（解く順番）', () => {
+  it('渡した解く順番で始める', () => {
+    const session = restoreSession(PUZZLES, {}, ['second', 'first']);
+
+    expect([session.currentIndex, isPuzzleUnlocked(session, 0)]).toEqual([1, false]);
+  });
+});
