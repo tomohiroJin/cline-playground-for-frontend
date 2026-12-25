@@ -10,6 +10,7 @@ import {
   getColorByThreshold,
   getInverseColorByThreshold,
 } from '../../../domain/constants';
+import { canRepayDebt, getRepaymentTimeLimit, repayDebt } from '../../../domain/game';
 import { getComboColor } from '../../../domain/quiz';
 import { AQS_IMAGES } from '../../images';
 import { getNarrativeComment } from '../../../domain/narrative/character-narrative';
@@ -42,16 +43,21 @@ interface SprintStartScreenProps {
   sprintCount: number;
   stats: GameStats;
   derived: DerivedStats;
+  /** 返済を選ばないときの制限時間（秒） */
+  timeLimit: number;
   visible: boolean;
-  onBegin: () => void;
+  /** 開始する（repay が true なら、負債を返済してから） */
+  onBegin: (repay: boolean) => void;
 }
 
 /**
  * スプリント開始画面
  */
 export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
-  sprint, sprintCount, stats, derived, visible, onBegin,
+  sprint, sprintCount, stats, derived, timeLimit, visible, onBegin,
 }) => {
+  const canRepay = canRepayDebt(sprint, stats.debt);
+
   const narrative = useMemo(() => getNarrativeComment({
     sprintNumber: sprint + 1,
     phase: 'sprintStart',
@@ -62,7 +68,8 @@ export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
   const narrativeCharImg = AQS_IMAGES.characters[narrative.characterId as keyof typeof AQS_IMAGES.characters];
 
   useKeys((e) => {
-    if (e.key === 'Enter' || e.key === ' ') onBegin();
+    if (e.key === 'Enter' || e.key === ' ') onBegin(false);
+    if (canRepay && e.key.toLowerCase() === 'r') onBegin(true);
   });
 
   return (
@@ -144,10 +151,22 @@ export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
 
         {/* 開始ボタン */}
         <div style={{ textAlign: 'center' }}>
-          <Button onClick={onBegin} style={{ padding: '14px 44px' }}>
+          <Button onClick={() => onBegin(false)} style={{ padding: '14px 44px' }}>
             ▶ Begin Sprint {sprint + 1}
             <HotkeyHint>[Enter]</HotkeyHint>
           </Button>
+          {canRepay && (
+            <div style={{ marginTop: 14 }}>
+              <Button $color={COLORS.yellow} onClick={() => onBegin(true)} style={{ padding: '10px 24px', fontSize: 13 }}>
+                🧹 負債を返済して始める
+                <HotkeyHint>[R]</HotkeyHint>
+              </Button>
+              <div style={{ marginTop: 6, fontSize: 11, color: COLORS.muted, lineHeight: 1.7 }}>
+                <div>負債が減る: {stats.debt}pt → {repayDebt(stats.debt)}pt</div>
+                <div>このスプリントの制限時間が短くなる: {timeLimit}秒 → {getRepaymentTimeLimit(timeLimit)}秒</div>
+              </div>
+            </div>
+          )}
         </div>
       </Panel>
     </PageWrapper>

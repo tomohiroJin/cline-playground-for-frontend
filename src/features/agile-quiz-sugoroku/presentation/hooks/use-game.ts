@@ -20,10 +20,10 @@ import { SettingsRepository } from '../../infrastructure/storage/settings-reposi
 import { LocalStorageAdapter } from '../../infrastructure/storage/local-storage-adapter';
 import { WrongAnswerRepository } from '../../infrastructure/storage/wrong-answer-repository';
 import { setSoundEnabled } from '../../infrastructure/audio/sound';
-import { shuffle, average, percentage, clamp } from '../../../../shared/utils/math-utils';
+import { shuffle, average, percentage } from '../../../../shared/utils/math-utils';
 import { pickQuestion } from '../../domain/quiz';
-import { createEvents, createSprintSummary } from '../../domain/game';
-import { getDifficultyConfig } from '../../domain/scoring';
+import { createEvents, createSprintSummary, repayDebt } from '../../domain/game';
+import { calculateStability, getDifficultyConfig } from '../../domain/scoring';
 import { QUESTIONS } from '../../domain/quiz/questions';
 import { gameReducer, createInitialGameState } from './use-game-reducer';
 
@@ -66,11 +66,12 @@ export interface UseGameReturn {
   difficulty: Difficulty;
   /** ゲームを初期化 */
   init: (difficulty?: Difficulty) => void;
-  /** スプリントを開始 */
+  /** スプリントを開始（repay が true なら、先に負債を返済する） */
   begin: (
     sprintNumber: number,
     currentStats: GameStats,
-    currentUsed: { [key: string]: Set<number> }
+    currentUsed: { [key: string]: Set<number> },
+    repay?: boolean,
   ) => void;
   /** 回答を処理 */
   answer: (optionIndex: number) => AnswerResult | null;
@@ -161,10 +162,12 @@ export function useGame(audio?: AudioActions): UseGameReturn {
       sprintNumber: number,
       currentStats: GameStats,
       currentUsed: { [key: string]: Set<number> },
+      repay = false,
     ) => {
+      const debt = repay ? repayDebt(currentStats.debt) : currentStats.debt;
       const newEvents = createEvents(
         sprintNumber,
-        currentStats.debt,
+        debt,
         Math.random,
         getDifficultyConfig(state.difficulty).emergencyRateBonus,
       );
@@ -172,6 +175,7 @@ export function useGame(audio?: AudioActions): UseGameReturn {
 
       dispatch({
         type: 'BEGIN_SPRINT',
+        debt,
         events: newEvents,
         ...questionPayload,
       });
@@ -298,7 +302,7 @@ export function useGame(audio?: AudioActions): UseGameReturn {
     return {
       correctRate: percentage(state.stats.totalCorrect, state.stats.totalQuestions),
       averageSpeed: average(state.stats.speeds),
-      stability: clamp(100 - state.stats.debt * 1.5, 0, 100),
+      stability: calculateStability(state.stats.debt, state.log.length),
       sprintCorrectRates: state.log.map((x) => x.correctRate),
     };
   }, [state.stats, state.log]);

@@ -24,6 +24,8 @@ export const CONFIG = Object.freeze({
     maxProbability: 0.5,
     minPosition: 1,
     maxPosition: 4,
+    /** 正解したときに減る負債 */
+    successRepayment: 5,
   }),
 });
 
