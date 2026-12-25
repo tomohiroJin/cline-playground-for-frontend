@@ -1,8 +1,8 @@
 import { adoptBoarHour, adoptNight } from './evaluate';
 import { solveNight } from './solver';
 import { createInitialState, resolveTurn } from './turn';
-import type { GameState } from './turn';
-import { FIXED_BOAR_HOUR, hashState, playSequence, toSequence } from '../test-helpers';
+import type { GameState, PlayerAction } from './turn';
+import { FIXED_BOAR_HOUR, hashState, playSequence, toActions, toSequence } from '../test-helpers';
 
 // シード 20261225 の四刻: 刻・道筋の型・その刻だけを遊んだときの最善点
 const NIGHT_BOARDS = [
@@ -12,7 +12,7 @@ const NIGHT_BOARDS = [
   ['tiger', 'ell', 1100],
 ];
 
-// 四刻を通した最善（2310 点）。鵺のほかの11体を見覚える
+// 四刻を通した最善（2310 点）の手順の1つ。鵺のほかの11体を見覚える
 const NIGHT_REPLAY = {
   score: 2310,
   sequences: [
@@ -76,18 +76,20 @@ describe('replay（シードと入力列から、最終状態が決まる）', (
     // 重いので、テストの外で1度だけ求める
     const night = adoptNight(20261225) ?? [];
     const best = solveNight(night.map(({ board }) => board));
-    // 最善の手順を、1手の解決で刻ごとに打ち直す（得点・見覚えた種・御札を持ち越す）
-    const finals = night.reduce<ReadonlyArray<GameState>>((states, { board }, hourIndex) => {
-      const previous = states[states.length - 1];
-      const start = previous
-        ? createInitialState(board, previous.charms, { score: previous.score, memorized: previous.memorized })
-        : createInitialState(board);
-      const final = (best?.routes[hourIndex] ?? []).reduce((state, action) => {
-        const result = resolveTurn(board, state, action);
-        return result.ok ? result.value : state;
-      }, start);
-      return [...states, final];
-    }, []);
+    // 刻ごとの手順を、1手の解決で打ち直す（得点・見覚えた種・御札を持ち越す）
+    const replayNight = (routes: ReadonlyArray<ReadonlyArray<PlayerAction>>): ReadonlyArray<GameState> =>
+      night.reduce<ReadonlyArray<GameState>>((states, { board }, hourIndex) => {
+        const previous = states[states.length - 1];
+        const start = previous
+          ? createInitialState(board, previous.charms, { score: previous.score, memorized: previous.memorized })
+          : createInitialState(board);
+        const final = (routes[hourIndex] ?? []).reduce((state, action) => {
+          const result = resolveTurn(board, state, action);
+          return result.ok ? result.value : state;
+        }, start);
+        return [...states, final];
+      }, []);
+    const finals = replayNight(best?.routes ?? []);
 
     it('四刻の道筋の型と、刻ごとの最善点が決まる', () => {
       expect(night.map(({ board, shape, bestScore }) => [board.hour, shape, bestScore])).toEqual(NIGHT_BOARDS);
@@ -99,13 +101,17 @@ describe('replay（シードと入力列から、最終状態が決まる）', (
       expect(finals[finals.length - 1].score).toBe(best?.score);
     });
 
-    it('刻ごとの入力列と、最終状態のハッシュが期待値と一致する', () => {
+    it('決まった入力列を打つと、通しの最善点になり、刻ごとの最終状態のハッシュが期待値と一致する', () => {
+      // 入力列は固定の期待値（探索が同点の別の手順を選ぶようになっても、このテストは変わらない）
+      const replayed = replayNight(NIGHT_REPLAY.sequences.map(toActions));
+
       expect({
-        score: best?.score,
-        sequences: best?.routes.map(toSequence),
-        hashes: finals.map(hashState),
-        memorized: finals[finals.length - 1].memorized,
+        score: replayed[replayed.length - 1].score,
+        sequences: NIGHT_REPLAY.sequences,
+        hashes: replayed.map(hashState),
+        memorized: replayed[replayed.length - 1].memorized,
       }).toEqual(NIGHT_REPLAY);
+      expect(best?.score).toBe(NIGHT_REPLAY.score);
     });
   });
 });

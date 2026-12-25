@@ -1,6 +1,7 @@
 /**
  * テスト用の道具。本体のコードからは使わない。
  */
+import { countChoices } from './domain/choices';
 import { createBoarHour } from './domain/hour-board';
 import { SCORE } from './domain/rules';
 import type { HourBoard } from './domain/hour-board';
@@ -106,3 +107,32 @@ export const hashState = (state: GameState): string =>
     .reduce((hash, character) => Math.imul(hash ^ character.charCodeAt(0), FNV_PRIME) >>> 0, FNV_OFFSET)
     .toString(16)
     .padStart(8, '0');
+
+// ---- 計測用: 「見覚えできる手と安全な手が分かれていた手番」の数 ----
+
+export type SplitTally = { readonly split: number; readonly turns: number };
+
+/** 手順の各手番のうち、「見覚えできる手」と「見覚えにならない安全な手」の両方があった手番の数 */
+export const countSplitTurns = (
+  board: HourBoard,
+  route: ReadonlyArray<PlayerAction>,
+  from: GameState = createInitialState(board)
+): SplitTally => {
+  const tally = route.reduce(
+    (current, action) => {
+      if (current.state.status !== 'playing') return current;
+      const { safeMoves, memorizeMoves } = countChoices(board, current.state);
+      const result = resolveTurn(board, current.state, action);
+      return {
+        state: result.ok ? result.value : current.state,
+        split: current.split + (memorizeMoves > 0 && safeMoves > memorizeMoves ? 1 : 0),
+        turns: current.turns + 1,
+      };
+    },
+    { state: from, split: 0, turns: 0 }
+  );
+  return { split: tally.split, turns: tally.turns };
+};
+
+export const addTallies = (tallies: ReadonlyArray<SplitTally>): SplitTally =>
+  tallies.reduce((total, tally) => ({ split: total.split + tally.split, turns: total.turns + tally.turns }), { split: 0, turns: 0 });

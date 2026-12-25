@@ -2,7 +2,8 @@
  * 生還できる手順と最善点の探索（.docs/hyakki-20261225-01/design.md「生成と可解性の判定」）。
  * 1手の解決（turn.ts）と同じ決まりを、事前計算した表（stepTableAt）の上でたどる。
  *  - findSurvivalRoute: 御札を使わずに生還できる手順（採用条件1）
- *  - solveNight / solveBestScore: 最善点。御札を使う手（守りの身代わり、歌いながらの手）も含めて探す
+ *  - solveNight / solveBestScore: 最善点。御札を使う手（守りの身代わり、歌いながらの手）も含めて探す。
+ *    1盤面の判定を100ミリ秒に収めるための絞り込みは、buildRelevantMasks と insert の説明を参照
  *
  * 気づいている妖怪は、ふつうは「手数とマス」から決まる（その時点で隣にいる妖怪）ので、状態に含めない。
  * 守りが身代わりになった直後だけは誰にも気づかれていないので、その印（quiet）を状態に持つ。
@@ -11,7 +12,7 @@
 import { isWalkable } from './hour-board';
 import type { HourBoard } from './hour-board';
 import { ALL_ACTIONS } from './choices';
-import { placementsAt, stepTableAt, toCellIndex, toSpeciesMask } from './danger';
+import { stepTableAt, toCellIndex, toSpeciesMask } from './danger';
 import { BOARD_SIZE, movePosition } from './position';
 import type { Position } from './position';
 import { CHARM_RULES, OKAMI_LAG, SCORE } from './rules';
@@ -135,16 +136,26 @@ const speciesOnBoard = (board: HourBoard): number =>
   toSpeciesMask([...board.members.map((member) => member.yokai), ...(board.tsuji ? [board.tsuji.kind] : [])]);
 
 /**
- * step 手が済んだあとに、まだ見覚える機会のある妖怪（この刻の残りの手番と、あとの刻に出る妖怪）。
+ * step 手が済んでマス cell にいるとき、まだ見覚える機会のある妖怪（この刻の残りの手番で隣に立てる妖怪と、あとの刻に出る妖怪）。
  * もう出会わない妖怪は、見覚えたかどうかを区別しなくてよい（歌のための数だけ覚えておく）。
+ * 隣に立てるかどうかは、危険マスを無視して、歩けるマスだけで後ろから数える（実際より広く取るので、取りこぼさない）。
+ * 戻り値は [刻][手数][マス]。
  */
-const buildRelevantMasks = (boards: ReadonlyArray<HourBoard>): ReadonlyArray<ReadonlyArray<number>> => {
+const buildRelevantMasks = (boards: ReadonlyArray<HourBoard>): ReadonlyArray<ReadonlyArray<Uint16Array>> => {
   const laterHours = boards.map((_, hour) => boards.slice(hour + 1).reduce((mask, board) => mask | speciesOnBoard(board), 0));
   return boards.map((board, hour) => {
-    const okami = hasOkami(board) ? OKAMI_BIT : 0;
-    const masks: number[] = Array.from({ length: board.turnLimit + 1 }, () => laterHours[hour]);
+    const moves = buildMoveTable(board);
+    // 送り狼は、プレイヤーの動きしだいでいつでも隣に来る
+    const always = laterHours[hour] | (hasOkami(board) ? OKAMI_BIT : 0);
+    const masks: Uint16Array[] = Array.from({ length: board.turnLimit + 1 }, () => new Uint16Array(CELL_COUNT).fill(always));
     for (let step = board.turnLimit - 1; step >= 0; step -= 1) {
-      masks[step] = masks[step + 1] | okami | toSpeciesMask(placementsAt(board, step + 1).map(({ yokai }) => yokai));
+      const { adjacentMask } = stepTableAt(board, step + 1);
+      for (let cell = 0; cell < CELL_COUNT; cell += 1) {
+        masks[step][cell] = moves[cell].reduce(
+          (mask, to) => (to === NO_CELL ? mask : mask | adjacentMask[to] | masks[step + 1][to]),
+          always
+        );
+      }
     }
     return masks;
   });
@@ -157,7 +168,8 @@ const buildRelevantMasks = (boards: ReadonlyArray<HourBoard>): ReadonlyArray<Rea
  * 手番ごとに、届く状態を前から順に広げる。状態は
  *   マス・見覚えた種（まだ出会う妖怪のぶんだけ）・見覚えた数を3で割った余り・襟の守り・歌・
  *   quiet（直前の手で守りが身代わりになり、誰にも気づかれていない）・waited（直前の手が待機。送り狼のいる刻だけ）
- * で、同じ状態どうしは「得点」と「連続の回数」の両方で劣るものを捨てる（どちらも多いほうが、先で損をしない）。
+ * で、マスごとに「もう出会わない妖怪」の見覚えは区別せず、
+ * 同じマス・同じ見覚え・同じ襟の守りの節どうしは、得点・連続の回数・歌の数で劣るものを捨てる（insert の説明を参照）。
  */
 export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = 'with-charms'): NightBestScore | undefined => {
   const canUseCharms = mode === 'with-charms';
@@ -167,26 +179,74 @@ export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = '
   // 調べた状態（節）。親をたどると手順になる
   const nodeScore: number[] = [];
   const nodeStreak: number[] = [];
+  const nodeSong: number[] = [];
+  const nodeQuiet: number[] = [];
   const nodeParent: number[] = [];
   const nodeAction: number[] = [];
 
-  const packKey = (cell: number, mask: number, count: number, collar: number, song: number, quiet: number, waited: number): number =>
-    (((((cell * SPECIES_MASK_COUNT + mask) * SONG_CYCLE + count) * CHARM_COUNT + collar) * CHARM_COUNT + song) * 2 + quiet) * 2 + waited;
+  // 節をまとめる鍵。歌の数と quiet は鍵に入れず、同じ鍵の節どうしで優劣を比べる
+  const packKey = (cell: number, mask: number, count: number, collar: number, waited: number): number =>
+    ((((cell * SPECIES_MASK_COUNT + mask) * SONG_CYCLE + count) * CHARM_COUNT + collar) << 1) | waited;
 
-  // 同じ状態の節のうち、得点と連続の回数の両方で劣るものは持たない
-  const insert = (layer: Map<number, number[]>, key: number, score: number, streak: number, parent: number, action: number): void => {
+  /**
+   * 同じ鍵（マス・見覚えた種・数・襟の守り・waited）の節のうち、ほかの節に劣るものは持たない。
+   * 「得点」「連続の回数」「歌の数」がどれも同じか多ければ、同じ手をまねるだけで劣らない結果になる。
+   * quiet（誰にも気づかれていない）は、襟の守りがもう無いときに限り、あるほうが劣らない
+   * （守りが残っていると、気づかれている側だけが守りを使って、その先の比べ方が変わってしまう）。
+   */
+  const insert = (
+    layer: Map<number, number[]>,
+    key: number,
+    hasCollar: boolean,
+    score: number,
+    streak: number,
+    song: number,
+    quiet: number,
+    parent: number,
+    action: number
+  ): void => {
     const bucket = layer.get(key);
-    if (bucket !== undefined && bucket.some((node) => nodeScore[node] >= score && nodeStreak[node] >= streak)) return;
     const node = nodeScore.length;
+    if (bucket === undefined) {
+      layer.set(key, [node]);
+    } else {
+      // 速さのために、配列を作り直さず、その場で詰める
+      let kept = 0;
+      for (let index = 0; index < bucket.length; index += 1) {
+        const other = bucket[index];
+        const isSameQuiet = nodeQuiet[other] === quiet;
+        if (
+          nodeScore[other] >= score &&
+          nodeStreak[other] >= streak &&
+          nodeSong[other] >= song &&
+          (isSameQuiet || (!hasCollar && nodeQuiet[other] > quiet))
+        ) {
+          // 劣る節は足さない（ここまでに捨てた節はない: 捨てる節があれば、この節はそれより優れている）
+          return;
+        }
+        const isBeaten =
+          score >= nodeScore[other] &&
+          streak >= nodeStreak[other] &&
+          song >= nodeSong[other] &&
+          (isSameQuiet || (!hasCollar && quiet > nodeQuiet[other]));
+        if (!isBeaten) {
+          bucket[kept] = other;
+          kept += 1;
+        }
+      }
+      bucket.length = kept;
+      bucket.push(node);
+    }
     nodeScore.push(score);
     nodeStreak.push(streak);
+    nodeSong.push(song);
+    nodeQuiet.push(quiet);
     nodeParent.push(parent);
     nodeAction.push(action);
-    layer.set(key, [...(bucket ?? []).filter((other) => nodeScore[other] > score || nodeStreak[other] > streak), node]);
   };
 
   let layer = new Map<number, number[]>();
-  insert(layer, packKey(toCellIndex(boards[0].playerStart), 0, 0, charms.collar, charms.song, 0, 0), 0, 0, HOUR_CHANGE, HOUR_CHANGE);
+  insert(layer, packKey(toCellIndex(boards[0].playerStart), 0, 0, charms.collar, 0), charms.collar > 0, 0, 0, charms.song, 0, HOUR_CHANGE, HOUR_CHANGE);
 
   for (let hour = 0; hour < boards.length; hour += 1) {
     const board = boards[hour];
@@ -203,50 +263,53 @@ export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = '
 
       layer.forEach((bucket, key) => {
         // packKey の逆
-        const waited = key % 2;
-        const quiet = Math.floor(key / 2) % 2;
-        const song = Math.floor(key / 4) % CHARM_COUNT;
-        const collar = Math.floor(key / (4 * CHARM_COUNT)) % CHARM_COUNT;
-        const count = Math.floor(key / (4 * CHARM_COUNT * CHARM_COUNT)) % SONG_CYCLE;
-        const rest = Math.floor(key / (4 * CHARM_COUNT * CHARM_COUNT * SONG_CYCLE));
+        const waited = key & 1;
+        const packed = key >>> 1;
+        const collar = packed % CHARM_COUNT;
+        const count = Math.floor(packed / CHARM_COUNT) % SONG_CYCLE;
+        const rest = Math.floor(packed / (CHARM_COUNT * SONG_CYCLE));
         const mask = rest % SPECIES_MASK_COUNT;
         const cell = Math.floor(rest / SPECIES_MASK_COUNT);
-        // 0手目と、守りが身代わりになった直後は、誰にも気づかれていない
-        const alertedMask = quiet === 1 || step === 1 ? 0 : previousAdjacent[cell];
+        const songCap = CHARM_RULES.maxTotal - collar;
 
         for (let actionIndex = 0; actionIndex < ALL_ACTIONS.length; actionIndex += 1) {
           const to = moves[cell][actionIndex];
           if (to === NO_CELL) continue;
           const isWait = actionIndex === WAIT_INDEX;
           const nextWaited = withOkami && isWait ? 1 : 0;
-          const isSeen =
-            (withOkami && isWait && waited === 1 && step - 1 >= OKAMI_LAG) ||
-            baseDanger[to] === 1 ||
-            (adjacentMask[to] & alertedMask) !== 0;
+          const isAttacked = withOkami && isWait && waited === 1 && step - 1 >= OKAMI_LAG;
+          const isBaseDanger = baseDanger[to] === 1;
+          // 0手目は、誰にも気づかれていない
+          const isAlertedDanger = step > 1 && (adjacentMask[to] & previousAdjacent[cell]) !== 0;
           // 送り狼は、この手と直前の手のどちらか一方だけが待機のとき、隣にいる。見覚えるのは最初の1度だけ
           const okami = withOkami && step >= OKAMI_LAG && nextWaited !== waited && (mask & OKAMI_BIT) === 0 ? OKAMI_BIT : 0;
           const sighted = adjacentMask[to] | okami;
           const fresh = countBits(sighted & ~mask);
-          const nextMask = (mask | sighted) & relevant;
+          const nextMask = (mask | sighted) & relevant[to];
           const nextCount = (count + fresh) % SONG_CYCLE;
           const earned = Math.floor((count + fresh) / SONG_CYCLE);
+          const sightedScore = scoreSightedMask(sighted, mask, 0);
+          const safeKey = packKey(to, nextMask, nextCount, collar, nextWaited);
+          const foundKey = collar > 0 ? packKey(to, mask & relevant[to], count, collar - 1, nextWaited) : NO_CELL;
 
-          for (let singing = 0; singing <= (canUseCharms && song > 0 ? 1 : 0); singing += 1) {
-            const songLeft = song - singing;
-            const action = actionIndex + singing * ALL_ACTIONS.length;
-            if (isSeen && singing === 0) {
-              // 見つかる手: 襟の守りが身代わりになれば続く（見覚えはない）
-              if (collar === 0) continue;
-              const foundKey = packKey(to, mask & relevant, count, collar - 1, songLeft, 1, nextWaited);
-              bucket.forEach((node) => insert(next, foundKey, nodeScore[node] + bonus, 0, node, action));
-              continue;
-            }
-            const nextSong = Math.min(songLeft + earned, Math.max(CHARM_RULES.maxTotal - collar, songLeft));
-            const safeKey = packKey(to, nextMask, nextCount, collar, nextSong, 0, nextWaited);
-            bucket.forEach((node) => {
+          for (let index = 0; index < bucket.length; index += 1) {
+            const node = bucket[index];
+            const song = nodeSong[node];
+            // 守りが身代わりになった直後は、誰にも気づかれていない
+            const isSeen = isAttacked || isBaseDanger || (nodeQuiet[node] === 0 && isAlertedDanger);
+            for (let singing = 0; singing <= (canUseCharms && song > 0 ? 1 : 0); singing += 1) {
+              const songLeft = song - singing;
+              const action = actionIndex + singing * ALL_ACTIONS.length;
+              if (isSeen && singing === 0) {
+                // 見つかる手: 襟の守りが身代わりになれば続く（見覚えはない）
+                if (collar > 0) insert(next, foundKey, collar > 1, nodeScore[node] + bonus, 0, songLeft, 1, node, action);
+                continue;
+              }
               const streak = sighted === 0 ? 0 : nodeStreak[node] + 1;
-              insert(next, safeKey, nodeScore[node] + scoreSightedMask(sighted, mask, streak) + bonus, streak, node, action);
-            });
+              const streakScore = sighted !== 0 && streak >= 2 ? SCORE.streakUnit * streak : 0;
+              const nextSong = Math.min(songLeft + earned, Math.max(songCap, songLeft));
+              insert(next, safeKey, collar > 0, nodeScore[node] + sightedScore + streakScore + bonus, streak, nextSong, 0, node, action);
+            }
           }
         }
       });
@@ -258,14 +321,14 @@ export const solveNight = (boards: ReadonlyArray<HourBoard>, mode: CharmMode = '
     if (hour + 1 < boards.length) {
       const entry = new Map<number, number[]>();
       const start = toCellIndex(boards[hour + 1].playerStart);
-      const relevant = relevantMasks[hour + 1][0];
+      const relevant = relevantMasks[hour + 1][0][start];
       layer.forEach((bucket, key) => {
-        const song = Math.floor(key / 4) % CHARM_COUNT;
-        const collar = Math.floor(key / (4 * CHARM_COUNT)) % CHARM_COUNT;
-        const count = Math.floor(key / (4 * CHARM_COUNT * CHARM_COUNT)) % SONG_CYCLE;
-        const mask = Math.floor(key / (4 * CHARM_COUNT * CHARM_COUNT * SONG_CYCLE)) % SPECIES_MASK_COUNT;
-        const entryKey = packKey(start, mask & relevant, count, collar, song, 0, 0);
-        bucket.forEach((node) => insert(entry, entryKey, nodeScore[node], 0, node, HOUR_CHANGE));
+        const packed = key >>> 1;
+        const collar = packed % CHARM_COUNT;
+        const count = Math.floor(packed / CHARM_COUNT) % SONG_CYCLE;
+        const mask = Math.floor(packed / (CHARM_COUNT * SONG_CYCLE)) % SPECIES_MASK_COUNT;
+        const entryKey = packKey(start, mask & relevant, count, collar, 0);
+        bucket.forEach((node) => insert(entry, entryKey, collar > 0, nodeScore[node], 0, nodeSong[node], 0, node, HOUR_CHANGE));
       });
       layer = entry;
     }
