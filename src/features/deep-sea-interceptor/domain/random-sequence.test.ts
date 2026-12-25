@@ -34,9 +34,9 @@ describe('乱数の順番と回数', () => {
     for (let frame = 0; frame < 2400; frame++) {
       const now = START + frame * 16;
       jest.setSystemTime(now);
-      if (frame % 20 === 0) gd.bullets.push(...createBulletsForWeapon(gd.player.x, gd.player.y, ui.weaponType, ui.power, false));
-      if (frame % 300 === 0) gd.bullets.push(...createChargedShot(gd.player.x, gd.player.y, ui.weaponType));
-      const result = updateFrame(gd, ui, now, () => {});
+      if (frame % 20 === 0) gd.bullets.push(...createBulletsForWeapon(Math.random, gd.player.x, gd.player.y, ui.weaponType, ui.power, false));
+      if (frame % 300 === 0) gd.bullets.push(...createChargedShot(Math.random, gd.player.x, gd.player.y, ui.weaponType));
+      const result = updateFrame(Math.random, gd, ui, now, () => {});
       ui = { ...ui, ...result.uiState };
       if (frame % 60 === 0 || result.event !== 'none') {
         log.push([
@@ -55,8 +55,8 @@ describe('乱数の順番と回数', () => {
     const bosses = ['boss', 'boss1', 'boss2', 'boss3', 'boss4', 'boss5', 'midboss1', 'midboss2', 'midboss3', 'midboss4', 'midboss5'] as const;
     const log = bosses.flatMap((type: EnemyType) => [1, 2, 3].flatMap(bossPhase => [0, 3000, 6000, 9000].map(offset => {
       jest.setSystemTime(START + offset);
-      const boss = { ...entityFactory.enemy(type, 300, 120), bossPhase };
-      const bullets = enemyAi.createBullets(boss, { x: 420, y: 800 });
+      const boss = { ...entityFactory.enemy(Math.random, type, 300, 120), bossPhase };
+      const bullets = enemyAi.createBullets(Math.random, boss, { x: 420, y: 800 }, Date.now());
       return `${type} ${bossPhase} ${bullets.map(b => `${(b.id % 1).toFixed(3)}:${b.x},${b.y},${b.vx.toFixed(3)},${b.vy.toFixed(3)}`).join(' ')}`.slice(0, 200);
     })));
 
@@ -64,11 +64,11 @@ describe('乱数の順番と回数', () => {
   });
 
   it('弾・敵・アイテム・粒子・泡を作る', () => {
-    const { id: enemyId, movementPattern } = entityFactory.enemy('basic', 1, 2);
-    const particle = entityFactory.particle(1, 2);
-    const fixed = entityFactory.particle(1, 2, { color: '#000', velocity: { x: 1, y: 2 } });
-    const bubble = entityFactory.bubble();
-    const item = entityFactory.item(1, 2, 'power');
+    const { id: enemyId, movementPattern } = entityFactory.enemy(Math.random, 'basic', 1, 2);
+    const particle = entityFactory.particle(Math.random, 1, 2);
+    const fixed = entityFactory.particle(Math.random, 1, 2, { color: '#000', velocity: { x: 1, y: 2 } });
+    const bubble = entityFactory.bubble(Math.random);
+    const item = entityFactory.item(Math.random, 1, 2, 'power');
     const pick = ({ id, x, y }: { id: number; x: number; y: number }) => [id % 1, x, y];
 
     expect({

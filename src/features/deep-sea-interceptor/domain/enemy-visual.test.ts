@@ -67,7 +67,7 @@ describe('enemy-visual', () => {
   describe('isEnemyTelegraphing', () => {
     // shooter は canShoot=true, fireRate=2000。y>0 の位置に配置する。
     const makeShooter = (lastShotAt: number, y = 100): ReturnType<typeof entityFactory.enemy> => {
-      const e = entityFactory.enemy('shooter', 400, y);
+      const e = entityFactory.enemy(Math.random, 'shooter', 400, y);
       e.lastShotAt = lastShotAt;
       return e;
     };
@@ -86,7 +86,7 @@ describe('enemy-visual', () => {
     });
 
     test('撃たない敵（basic, canShoot=false）は常に予兆なし', () => {
-      const e = entityFactory.enemy('basic', 400, 100);
+      const e = entityFactory.enemy(Math.random, 'basic', 400, 100);
       e.lastShotAt = 0;
       expect(isEnemyTelegraphing(e, 999999)).toBe(false);
     });
@@ -100,7 +100,7 @@ describe('enemy-visual', () => {
 
   describe('isEnemyHitFlashing', () => {
     const makeHit = (lastHitAt: number) => {
-      const e = entityFactory.enemy('tank', 100, 100);
+      const e = entityFactory.enemy(Math.random, 'tank', 100, 100);
       e.lastHitAt = lastHitAt;
       return e;
     };
@@ -118,7 +118,7 @@ describe('enemy-visual', () => {
     test('未被弾（lastHitAt=0/undefined）はフラッシュしない', () => {
       const now = 10000;
       expect(isEnemyHitFlashing(makeHit(0), now)).toBe(false);
-      const e = entityFactory.enemy('tank', 100, 100);
+      const e = entityFactory.enemy(Math.random, 'tank', 100, 100);
       expect(isEnemyHitFlashing(e, now)).toBe(false);
     });
   });
