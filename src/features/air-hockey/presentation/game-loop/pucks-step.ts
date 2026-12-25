@@ -1,0 +1,111 @@
+/**
+ * パックの移動・衝突・ゴールの判定
+ */
+import { magnitude, randomRange } from '../../../../shared/utils/math-utils';
+import { getGoalSize, getMalletScale, isWithinGoal } from '../../domain/comeback';
+import { entityFactory, resolveMalletPuckOverlap } from '../../domain/entities';
+import { getAllMallets } from '../../domain/pair-match-logic';
+import { addShieldParticles } from '../../domain/particles';
+import { physics, quickReject } from '../../domain/physics';
+import { advancePuck, consumeShield, countDownInvisible, escapeToCenter, pullByMagnets } from '../../domain/puck-motion';
+import type { GameState, Puck } from '../../domain/types';
+import { processCollisions } from './collisions';
+import type { GameLoopContext } from './context';
+
+/** この回数だけ低速のフレームが続いたら、止まったとみなす（約0.5秒） */
+const PUCK_STUCK_THRESHOLD = 30;
+
+/** このフレームのゴール */
+export type GoalResult = {
+  /** 点を取られた側 */
+  scored: 'player' | 'cpu';
+  /** スローモーションの間に描くパック（先頭がゴールに入ったパック） */
+  pucks: Puck[];
+};
+
+/** マレットの移動で食い込んだパックを、衝突の処理の前に弾き出す */
+export const pushOutOverlaps = ({ consts, refs }: GameLoopContext, game: GameState, now: number): void => {
+  const puckRadius = consts.SIZES.PUCK;
+  for (const { mallet, side } of getAllMallets(game)) {
+    const radius = consts.SIZES.MALLET * getMalletScale(game.effects, side, refs.scoreRef.current, now, consts);
+    const maxDist = radius + puckRadius;
+    const nearPucks = game.pucks.filter(p => !quickReject(mallet, p, maxDist));
+    if (nearPucks.length > 0) {
+      resolveMalletPuckOverlap(mallet, nearPucks, radius, puckRadius, consts.PHYSICS.MAX_POWER);
+    }
+  }
+};
+
+/** 低速が続いたパックを、中央へ向けて動かす */
+const rescueStuckPuck = ({ consts, puckStuckCounters }: GameLoopContext, puck: Puck, index: number, speed: number): void => {
+  if (speed >= consts.PHYSICS.MIN_SPEED * 0.5) {
+    puckStuckCounters[index] = 0;
+    return;
+  }
+  puckStuckCounters[index] = (puckStuckCounters[index] ?? 0) + 1;
+  if (puckStuckCounters[index] >= PUCK_STUCK_THRESHOLD) {
+    escapeToCenter(puck, consts);
+    puckStuckCounters[index] = 0;
+  }
+};
+
+/** ゴールに入った側を返す。シールドがあれば防いで跳ね返す */
+const judgeGoal = (loop: GameLoopContext, game: GameState, puck: Puck): 'player' | 'cpu' | null => {
+  const { consts, config, refs, sound, particles } = loop;
+  const { HEIGHT: H } = consts.CANVAS;
+  const side = puck.y < 5 ? 'cpu' : puck.y > H - 5 ? 'player' : null;
+  if (!side) return null;
+  const goalSize = getGoalSize(config.field.goalSize, side, refs.scoreRef.current, consts);
+  if (!isWithinGoal(puck.x, goalSize, consts)) return null;
+  if (!consumeShield(game.effects, side)) return side;
+
+  const direction = side === 'cpu' ? 1 : -1;
+  puck.vy = direction * Math.abs(puck.vy) * 0.8;
+  puck.y = side === 'cpu' ? 15 : H - 15;
+  addShieldParticles(
+    Math.random, game.particles, particles.shield, { x: puck.x, y: side === 'cpu' ? 8 : H - 8 }, direction
+  );
+  sound.wall();
+  return null;
+};
+
+/** パックを1フレーム分動かし、ゴールに入ったら結果を返す */
+export const updatePucks = (loop: GameLoopContext, game: GameState, now: number): GoalResult | null => {
+  const { consts, refs, sound, isInBaseGoal } = loop;
+  const { WIDTH: W, HEIGHT: H } = consts.CANVAS;
+  const radius = consts.SIZES.PUCK;
+  let scored: 'player' | 'cpu' | null = null;
+  let scoredIndex = -1;
+
+  for (let i = 0; i < game.pucks.length; i++) {
+    let puck = game.pucks[i];
+    advancePuck(puck, game.effects, now, consts);
+    pullByMagnets(puck, game, now);
+    countDownInvisible(puck);
+    puck = physics.applyWallBounce(puck, radius, isInBaseGoal, sound.wall, consts);
+    puck = processCollisions(loop, game, puck, radius, now);
+    puck = physics.applyFriction(puck, consts);
+    game.pucks[i] = puck;
+
+    const speed = magnitude(puck.vx, puck.vy);
+    refs.statsRef.current.maxPuckSpeed = Math.max(refs.statsRef.current.maxPuckSpeed, speed);
+    rescueStuckPuck(loop, puck, i, speed);
+
+    // 1フレームに数えるゴールは1つだけ
+    if (scored === null) {
+      scored = judgeGoal(loop, game, puck);
+      if (scored) scoredIndex = i;
+    }
+  }
+
+  let result: GoalResult | null = null;
+  if (scored) {
+    const [scoredPuck] = game.pucks.splice(scoredIndex, 1);
+    result = { scored, pucks: [scoredPuck, ...game.pucks] };
+  }
+  // パックが無くなったら、中央から点を取られた側へ向けて出す
+  if (game.pucks.length === 0) {
+    game.pucks.push(entityFactory.createPuck(W / 2, H / 2, randomRange(-0.5, 0.5), scored === 'cpu' ? -1.5 : 1.5));
+  }
+  return result;
+};

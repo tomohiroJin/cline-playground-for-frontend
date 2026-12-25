@@ -6,6 +6,12 @@ import { magnitude } from '../../../shared/utils/math-utils';
  */
 export type ItemEffectResult = Partial<Pick<GameState, 'pucks' | 'effects' | 'flash'>>;
 
+/** 時間で切れる効果が、まだ続いているか */
+export const isEffectActive = <T extends { start: number; duration: number }>(
+  effect: T | null,
+  now: number
+): effect is T => effect !== null && now - effect.start < effect.duration;
+
 /** 対象のエフェクト状態を安全に取得（ally/enemy が undefined の場合はデフォルト値） */
 function getEffectState(effects: GameEffects, target: EffectTarget): EffectState {
   const state = effects[target];
