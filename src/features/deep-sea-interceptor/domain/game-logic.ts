@@ -1,741 +1,26 @@
 // ============================================================================
-// Deep Sea Interceptor - ゲームロジック（純粋関数）
+// Deep Sea Interceptor - 1フレームの更新
 // ============================================================================
 
-import { clamp as baseClamp } from '../../../shared/utils/math-utils';
+import { processBulletEnemyCollisions } from './bullet-enemy-collision';
 import {
-  CONFIG, STAGE_CONFIG, ITEM_CONFIG, DIFFICULTY_CONFIG, COLOR_PALETTE,
-  COMBO_TIMEOUT_MS, BOSS_DEFEAT_DELAY_MS,
-  CURRENT_CHANGE_INTERVAL_MS, CURRENT_FORCE, CURRENT_BULLET_FACTOR,
-  MINE_SPAWN_INTERVAL_MS, MINE_MAX_COUNT,
-  THERMAL_VENT_INTERVAL_MS, THERMAL_VENT_WIDTH, THERMAL_VENT_WARNING_MS,
-  THERMAL_VENT_ACTIVE_MS, THERMAL_VENT_MAX_LIFE_MS,
-  BIOLUMINESCENCE_SPAWN_CHANCE, BIOLUMINESCENCE_DURATION_MS, BIOLUMINESCENCE_DETECT_RANGE,
-  PRESSURE_START_MS, PRESSURE_SHRINK_RATE, PRESSURE_MIN_WIDTH_RATIO,
-  GRAZE_SCORE, MAX_COMBO_MULTIPLIER, COMBO_MULTIPLIER_INCREMENT,
-  BOSS_PHASE2_HP_RATIO, BOSS_PHASE3_HP_RATIO,
-  BOSS_DEFEAT_SCREEN_SHAKE, BOSS_DEFEAT_SCREEN_FLASH,
-  MIDBOSS_DEFEAT_SCREEN_SHAKE, BOSS_PHASE_CHANGE_SCREEN_SHAKE,
-  WARNING_DURATION_MS, BOMB_SCORE_BONUS, FRAME_MS,
-  BOSS5_SHELL_OPEN_MS, BOSS5_SHELL_CLOSE_MS,
-  BOSS5_SUMMON_INTERVAL_MS, BOSS5_SUMMON_COUNT,
-  BOSS5_PHASE3_BASE_FIRE_RATE, BOSS5_PHASE3_MIN_FIRE_RATE,
-  BOSS5_PHASE3_SCREEN_SHAKE, BOSS5_PHASE3_FLASH_HP_RATIO,
-  BOSS5_PHASE3_SCREEN_FLASH, BOSS5_SUMMON_X_MIN, BOSS5_SUMMON_X_MAX,
+  CONFIG, STAGE_CONFIG, DIFFICULTY_CONFIG, COMBO_TIMEOUT_MS, MAX_COMBO_MULTIPLIER,
+  COMBO_MULTIPLIER_INCREMENT, WARNING_DURATION_MS, FRAME_MS,
 } from './constants';
+import { updateSingleEnemy, spawnEnemies } from './enemy-update';
 import { entityFactory } from './entity-factory';
-import { isBoss, isMidboss } from './enemy';
 import { movementStrategies } from './movement';
-import { getEnemyVisual, type EnemyMovementKey } from './enemy-visual';
-import { collision } from './collision';
-import { enemyAi } from './enemy-ai';
-import { randomChoice, randomRange } from './random';
+import { processItemCollection, processPlayerDamage, processGraze } from './player-contact';
+import { resolvePlayerInput, updatePlayerPosition, clampToPlayArea } from './player-control';
+import { applyStageGimmick } from './stage-gimmicks';
+import { checkStageProgression } from './stage-progression';
 import type { RandomFn } from './random';
-import type { GameState, UiState, Difficulty, Enemy, EnemyType, Bullet, EnemyBullet, Item, Particle, Position, AudioEvent, ThermalVent } from './types';
-
-/** 敵エンティティの移動関数型 */
-type EnemyMoveFn = (e: Enemy) => Enemy;
-
-/** clamp のカリー化ラッパー */
-const clamp = (min: number, max: number) => (value: number) => baseClamp(value, min, max);
-
-/** 通常敵撃破時のパーティクル数 */
-const REGULAR_DEFEAT_PARTICLE_COUNT = 6;
-
-/** 通常敵撃破パーティクルの散布半径 */
-const REGULAR_DEFEAT_PARTICLE_SPREAD = 20;
-
-/** 初期ゲーム状態を生成 */
-export const createInitialGameState = (): GameState => ({
-  player: { x: CONFIG.canvas.width / 2, y: CONFIG.canvas.height - 160 },
-  bullets: [],
-  enemies: [],
-  enemyBullets: [],
-  items: [],
-  particles: [],
-  bubbles: [],
-  charging: false,
-  chargeLevel: 0,
-  chargeStartTime: 0,
-  lastShotTime: 0,
-  spawnTimer: 0,
-  bossDefeated: false,
-  bossDefeatedTime: 0,
-  invincible: false,
-  invincibleEndTime: 0,
-  input: { dx: 0, dy: 0 },
-  keys: {},
-  combo: 0,
-  comboTimer: 0,
-  maxCombo: 0,
-  livesLost: 0,
-  grazeCount: 0,
-  grazedBulletIds: new Set(),
-  gameStartTime: 0,
-  // 演出用
-  bossWarning: false,
-  bossWarningStartTime: 0,
-  screenShake: 0,
-  screenFlash: 0,
-  stageClearTime: 0,
-  grazeFlashTime: 0,
-  // ミッドボス用
-  midBossSpawned: false,
-  // 環境ギミック用
-  currentDirection: 1,
-  currentChangeTime: 0,
-  thermalVents: [],
-  thermalVentTimer: 0,
-  luminescence: false,
-  luminescenceEndTime: 0,
-  pressureBounds: { left: 0, right: CONFIG.canvas.width },
-  stageStartScore: 0,
-});
-
-/** 初期UI状態を生成 */
-export const createInitialUiState = (highScore = 0): UiState => ({
-  stage: 1,
-  score: 0,
-  lives: 3,
-  highScore,
-  power: 1,
-  spreadTime: 0,
-  shieldEndTime: 0,
-  speedLevel: 0,
-  combo: 0,
-  multiplier: 1.0,
-  grazeCount: 0,
-  maxCombo: 0,
-  difficulty: 'standard' as const,
-  weaponType: 'torpedo' as const,
-  testMode: false,
-});
+import type { GameState, UiState, Enemy, EnemyType, AudioEvent } from './types';
 
 /** ゲームループ内の1フレーム更新を処理 */
 export interface FrameResult {
   uiState: UiState;
   event: 'none' | 'gameover' | 'stageCleared' | 'ending';
-}
-
-// ================================================================
-// 環境ギミック関数群
-// ================================================================
-
-/** Stage 1: 海流 — プレイヤーと弾に横方向の力を適用 */
-function applyCurrentGimmick(gd: GameState, now: number): void {
-  if (now - gd.currentChangeTime > CURRENT_CHANGE_INTERVAL_MS) {
-    gd.currentDirection *= -1;
-    gd.currentChangeTime = now;
-  }
-  const force = gd.currentDirection * CURRENT_FORCE;
-  gd.player.x += force;
-  gd.enemyBullets.forEach(b => { b.vx += force * CURRENT_BULLET_FACTOR; });
-}
-
-/** Stage 2: 機雷原 — 機雷スポーン */
-function applyMinefieldGimmick(random: RandomFn, gd: GameState, now: number, stage: number): void {
-  if (now % MINE_SPAWN_INTERVAL_MS < FRAME_MS && gd.enemies.filter(e => e.enemyType === 'mine').length < MINE_MAX_COUNT) {
-    gd.enemies.push(
-      entityFactory.enemy(random, 'mine' as EnemyType, randomRange(random, 80, 720), randomRange(random, 100, 600), stage)
-    );
-  }
-}
-
-/** Stage 3: 熱水柱 — 定期的に噴出（ダメージは processPlayerDamage で判定する） */
-function applyThermalVentGimmick(random: RandomFn, gd: GameState, now: number): void {
-  gd.thermalVentTimer += FRAME_MS;
-  if (gd.thermalVentTimer > THERMAL_VENT_INTERVAL_MS) {
-    gd.thermalVentTimer = 0;
-    const x = randomRange(random, 80, 720);
-    gd.thermalVents.push({
-      x,
-      width: THERMAL_VENT_WIDTH,
-      active: false,
-      startTime: now + THERMAL_VENT_WARNING_MS,
-      warningTime: now,
-    });
-  }
-  // 熱水柱の更新
-  gd.thermalVents = gd.thermalVents.filter(v => {
-    if (!v.active && now >= v.startTime) {
-      v.active = true;
-    }
-    if (v.active && now - v.startTime > THERMAL_VENT_ACTIVE_MS) return false;
-    if (now - v.warningTime > THERMAL_VENT_MAX_LIFE_MS) return false;
-    return true;
-  });
-}
-
-/** Stage 4: 発光プランクトン — 光る粒子を生成 */
-function applyBioluminescenceGimmick(random: RandomFn, gd: GameState, now: number): void {
-  if (random() < BIOLUMINESCENCE_SPAWN_CHANCE && gd.particles.length < 60) {
-    gd.particles.push(entityFactory.particle(
-      random,
-      randomRange(random, 20, 780),
-      randomRange(random, 20, 980),
-      { color: '#44ffaa', velocity: { x: (random() - 0.5) * 0.5, y: -0.3 }, life: 120 }
-    ));
-  }
-  // プレイヤーが発光粒子に近づくと明るくなる
-  if (!gd.luminescence) {
-    const nearParticle = gd.particles.some(p =>
-      p.color === '#44ffaa' &&
-      Math.abs(p.x - gd.player.x) < BIOLUMINESCENCE_DETECT_RANGE &&
-      Math.abs(p.y - gd.player.y) < BIOLUMINESCENCE_DETECT_RANGE
-    );
-    if (nearParticle) {
-      gd.luminescence = true;
-      gd.luminescenceEndTime = now + BIOLUMINESCENCE_DURATION_MS;
-    }
-  }
-  if (gd.luminescence && now > gd.luminescenceEndTime) {
-    gd.luminescence = false;
-  }
-}
-
-/** Stage 5: 水圧 — ステージに入って一定時間後から壁が収縮 */
-function applyPressureGimmick(gd: GameState, now: number): void {
-  // ステージ5から直接始めたとき（stageClearTime が 0）はゲーム開始から数える
-  const elapsed = now - Math.max(gd.gameStartTime, gd.stageClearTime);
-  if (elapsed > PRESSURE_START_MS && !gd.bossDefeated) {
-    const minWidth = CONFIG.canvas.width * PRESSURE_MIN_WIDTH_RATIO;
-    const targetHalfWidth = Math.max(minWidth / 2, CONFIG.canvas.width / 2 - (elapsed - PRESSURE_START_MS) * PRESSURE_SHRINK_RATE / FRAME_MS);
-    const cx = CONFIG.canvas.width / 2;
-    gd.pressureBounds.left = cx - targetHalfWidth;
-    gd.pressureBounds.right = cx + targetHalfWidth;
-    // プレイヤーを壁内に制限
-    gd.player.x = clamp(gd.pressureBounds.left + 30, gd.pressureBounds.right - 30)(gd.player.x);
-  }
-  // ボス撃破で解除
-  if (gd.bossDefeated) {
-    gd.pressureBounds.left = 0;
-    gd.pressureBounds.right = CONFIG.canvas.width;
-  }
-}
-
-// ================================================================
-// サブ関数群（純粋関数）
-// ================================================================
-
-/** 2-1: 入力を解決（キーボード優先、タッチフォールバック） */
-export function resolvePlayerInput(
-  keys: Record<string, boolean>,
-  touchInput: { dx: number; dy: number }
-): { dx: number; dy: number } {
-  let dx = touchInput.dx;
-  let dy = touchInput.dy;
-  if (keys['ArrowLeft'] || keys['a']) dx = -1;
-  if (keys['ArrowRight'] || keys['d']) dx = 1;
-  if (keys['ArrowUp'] || keys['w']) dy = -1;
-  if (keys['ArrowDown'] || keys['s']) dy = 1;
-  return { dx, dy };
-}
-
-/** 2-2: プレイヤー位置を更新（クランプ付き） */
-export function updatePlayerPosition(
-  player: Position,
-  input: { dx: number; dy: number },
-  speed: number
-): Position {
-  return {
-    x: clamp(30, CONFIG.canvas.width - 30)(player.x + input.dx * speed),
-    y: clamp(30, CONFIG.canvas.height - 100)(player.y + input.dy * speed),
-  };
-}
-
-/** 動きキー → 移動戦略の対応表 */
-const MOVEMENT_BY_KEY: Record<EnemyMovementKey, EnemyMoveFn> = {
-  straight: movementStrategies.straight,
-  sine: movementStrategies.sine,
-  drift: movementStrategies.drift,
-  weave: movementStrategies.weave,
-};
-
-/** 2-3: 敵タイプと移動パターンから移動戦略を取得（通常敵は型で決定） */
-export function getMovementStrategy(
-  enemyType: EnemyType | string,
-  movementPattern: number
-): EnemyMoveFn {
-  if (enemyType === 'boss' || enemyType.startsWith('boss') || enemyType.startsWith('midboss')) {
-    return movementStrategies.boss;
-  }
-  // 通常敵4種は ENEMY_VISUALS の型別割り当てを使う（movementPattern 非依存で決定的）
-  const visual = getEnemyVisual(enemyType);
-  if (visual) {
-    return MOVEMENT_BY_KEY[visual.movement];
-  }
-  // ENEMY_VISUALS 未定義（mine 等）は従来の pattern フォールバック
-  const strategies: readonly EnemyMoveFn[] = [
-    movementStrategies.straight,
-    movementStrategies.sine,
-    movementStrategies.drift,
-  ];
-  return strategies[movementPattern] ?? movementStrategies.straight;
-}
-
-/** 2-4: 弾-敵衝突結果 */
-export interface CollisionResult {
-  bullets: Bullet[];
-  enemies: Enemy[];
-  scoreDelta: number;
-  comboState: { combo: number; maxCombo: number; comboTimer: number };
-  items: Item[];
-  particles: Particle[];
-  audioEvents: AudioEvent[];
-  bossDefeated: boolean;
-  screenShake: number;
-  screenFlash: number;
-}
-
-/** 撃破時のパーティクルを生成する */
-function createDefeatParticles(
-  random: RandomFn,
-  x: number,
-  y: number,
-  count: number,
-  spread: number,
-  colors: string[]
-): Particle[] {
-  return Array.from({ length: count }, () =>
-    entityFactory.particle(
-      random,
-      x + randomRange(random, -spread, spread),
-      y + randomRange(random, -spread, spread),
-      { color: randomChoice(random, colors) },
-    )
-  );
-}
-
-/** 2-4: 弾-敵衝突処理（純粋関数） */
-export function processBulletEnemyCollisions(
-  random: RandomFn,
-  bullets: Bullet[],
-  enemies: Enemy[],
-  currentCombo: number,
-  diffConfig: { scoreMultiplier: number },
-  now: number,
-): CollisionResult {
-  const audioEvents: AudioEvent[] = [];
-  const newItems: Item[] = [];
-  const newParticles: Particle[] = [];
-  let combo = currentCombo;
-  let maxCombo = currentCombo;
-  let comboTimer = 0;
-  let scoreDelta = 0;
-  let bossDefeated = false;
-  let screenShake = 0;
-  let screenFlash = 0;
-
-  // 敵の HP を一時コピー（ミューテーション回避）
-  const enemyHps = enemies.map(e => e.hp);
-  // 非致死ヒットで被弾した敵の時刻を記録（被弾フラッシュ用）
-  const hitTimes: (number | undefined)[] = enemies.map(() => undefined);
-
-  const survivingBullets = bullets.filter(b => {
-    let hit = false;
-    enemies.forEach((e, idx) => {
-      if (enemyHps[idx] > 0 && collision.bulletEnemy(b, e)) {
-        // Boss5 第1形態: 外殻が閉じている間はダメージ無効（貫通弾は貫通する）
-        if (e.enemyType === 'boss5' && e.bossPhase === 1 && !e.shellOpen) {
-          if (!b.piercing) hit = true;
-          audioEvents.push({ name: 'hit' });
-          return;
-        }
-        hit = true;
-        enemyHps[idx] -= b.damage;
-        if (enemyHps[idx] <= 0) {
-          audioEvents.push({ name: 'destroy' });
-          combo++;
-          comboTimer = now;
-          maxCombo = Math.max(maxCombo, combo);
-          const multiplier = Math.min(MAX_COMBO_MULTIPLIER, 1.0 + combo * COMBO_MULTIPLIER_INCREMENT);
-          scoreDelta += Math.floor(e.points * multiplier * diffConfig.scoreMultiplier);
-          if (isBoss(e)) {
-            bossDefeated = true;
-            screenShake = BOSS_DEFEAT_SCREEN_SHAKE;
-            screenFlash = BOSS_DEFEAT_SCREEN_FLASH;
-            newItems.push(entityFactory.item(random, e.x, e.y, 'bomb'));
-            newParticles.push(...createDefeatParticles(random, e.x, e.y, 20, 60, ['#ff6', '#f80', '#fa0', '#ff4']));
-          } else if (isMidboss(e)) {
-            screenShake = MIDBOSS_DEFEAT_SCREEN_SHAKE;
-            const dropItem = random() < 0.5 ? 'life' : 'power';
-            newItems.push(entityFactory.item(random, e.x, e.y, dropItem as 'life' | 'power'));
-            newParticles.push(...createDefeatParticles(random, e.x, e.y, 10, 40, ['#88f', '#aaf', '#66f']));
-          } else {
-            // 通常敵: 型別カラーの撃破バースト（爽快感）＋従来のアイテムドロップ判定
-            const burstColor = getEnemyVisual(e.enemyType)?.glowColor ?? COLOR_PALETTE.particle.death;
-            // 注意: createDefeatParticles は乱数を消費する。後段のドロップ抽選より前に
-            // 呼ぶが、乱数は独立試行のためドロップ確率は不変（分布中立）。
-            // この順序を「最適化」目的で入れ替えても確率は変わらないが、将来シード付き
-            // リプレイを導入する場合は消費順が再現性に影響する点に注意。
-            newParticles.push(
-              ...createDefeatParticles(random, e.x, e.y, REGULAR_DEFEAT_PARTICLE_COUNT, REGULAR_DEFEAT_PARTICLE_SPREAD, [burstColor, '#ffffff', COLOR_PALETTE.particle.hit])
-            );
-            if (random() < CONFIG.spawn.itemChance) {
-              newItems.push(entityFactory.item(random, e.x, e.y, randomChoice(random, Object.keys(ITEM_CONFIG) as Array<keyof typeof ITEM_CONFIG>)));
-            }
-          }
-        } else {
-          audioEvents.push({ name: 'hit' });
-          hitTimes[idx] = now;
-        }
-      }
-    });
-    return !hit || b.piercing;
-  });
-
-  // HP を反映した敵リスト
-  const survivingEnemies = enemies
-    .map((e, idx) => ({ ...e, hp: enemyHps[idx], lastHitAt: hitTimes[idx] ?? e.lastHitAt }))
-    .filter(e => e.hp > 0);
-
-  return {
-    bullets: survivingBullets,
-    enemies: survivingEnemies,
-    scoreDelta,
-    comboState: { combo, maxCombo, comboTimer },
-    items: newItems,
-    particles: newParticles,
-    audioEvents,
-    bossDefeated,
-    screenShake,
-    screenFlash,
-  };
-}
-
-/** 2-5: アイテム収集結果 */
-export interface ItemCollectionResult {
-  remainingItems: Item[];
-  uiChanges: Partial<UiState>;
-  enemies: Enemy[];
-  audioEvents: AudioEvent[];
-  clearBullets: boolean;
-}
-
-/** 2-5: アイテム収集処理（純粋関数） */
-export function processItemCollection(
-  player: Position,
-  items: Item[],
-  uiState: UiState,
-  enemies: Enemy[],
-  now: number,
-): ItemCollectionResult {
-  const audioEvents: AudioEvent[] = [];
-  // UiState の完全コピーを作成（元の uiState を変更しない）
-  const updatedUi: UiState = { ...uiState };
-  let clearBullets = false;
-  // 敵 HP のコピー
-  const updatedEnemies = enemies.map(e => ({ ...e }));
-
-  const remainingItems = items.filter(i => {
-    if (collision.playerItem(player, i)) {
-      audioEvents.push({ name: 'item' });
-      if (i.itemType === 'power')
-        updatedUi.power = Math.min(CONFIG.player.maxPower, updatedUi.power + 1);
-      if (i.itemType === 'shield') updatedUi.shieldEndTime = now + CONFIG.timing.shield;
-      if (i.itemType === 'speed')
-        updatedUi.speedLevel = Math.min(3, (updatedUi.speedLevel || 0) + 1);
-      if (i.itemType === 'life')
-        updatedUi.lives = updatedUi.testMode
-          ? updatedUi.lives + 1
-          : Math.min(CONFIG.player.maxLives, updatedUi.lives + 1);
-      if (i.itemType === 'spread') updatedUi.spreadTime = now + CONFIG.timing.spread;
-      if (i.itemType === 'bomb') {
-        updatedEnemies.forEach(e => {
-          if (!isBoss(e)) e.hp = 0;
-        });
-        clearBullets = true;
-        updatedUi.score = updatedUi.score + BOMB_SCORE_BONUS;
-      }
-      return false;
-    }
-    return true;
-  });
-
-  return { remainingItems, uiChanges: updatedUi, enemies: updatedEnemies, audioEvents, clearBullets };
-}
-
-/** 2-6: プレイヤーダメージ結果 */
-export interface DamageResult {
-  hit: boolean;
-  livesLost: number;
-  invincible: boolean;
-  invincibleEndTime: number;
-  comboReset: boolean;
-  event: 'none' | 'gameover';
-  audioEvents: AudioEvent[];
-}
-
-/** 2-6: プレイヤーダメージ処理（純粋関数） */
-export function processPlayerDamage(
-  player: Position,
-  enemies: Enemy[],
-  enemyBullets: EnemyBullet[],
-  state: {
-    invincible: boolean;
-    invincibleEndTime: number;
-    shieldEndTime: number;
-    lives: number;
-    combo: number;
-  },
-  now: number,
-  thermalVents: ThermalVent[] = [],
-): DamageResult {
-  const audioEvents: AudioEvent[] = [];
-
-  // 無敵中またはシールド中はダメージなし
-  if (state.invincible || now <= state.shieldEndTime) {
-    return {
-      hit: false,
-      livesLost: 0,
-      invincible: state.invincible,
-      invincibleEndTime: state.invincibleEndTime,
-      comboReset: false,
-      event: 'none',
-      audioEvents,
-    };
-  }
-
-  let hit = false;
-  if (enemies.some(e => collision.playerEnemy(player, e))) hit = true;
-  if (enemyBullets.some(b => collision.playerEnemyBullet(player, b))) hit = true;
-  if (thermalVents.some(v => collision.playerThermalVent(player, v))) hit = true;
-
-  if (!hit) {
-    return {
-      hit: false,
-      livesLost: 0,
-      invincible: state.invincible,
-      invincibleEndTime: state.invincibleEndTime,
-      comboReset: false,
-      event: 'none',
-      audioEvents,
-    };
-  }
-
-  audioEvents.push({ name: 'destroy' });
-  const newLives = state.lives - 1;
-  const isGameOver = newLives <= 0;
-
-  return {
-    hit: true,
-    livesLost: 1,
-    invincible: !isGameOver,
-    invincibleEndTime: isGameOver ? state.invincibleEndTime : now + CONFIG.timing.invincibility,
-    comboReset: true,
-    event: isGameOver ? 'gameover' : 'none',
-    audioEvents,
-  };
-}
-
-/** 2-7: グレイズ結果 */
-export interface GrazeResult {
-  grazeCount: number;
-  scoreDelta: number;
-  newGrazedIds: Set<number>;
-  comboTimer: number;
-  grazeFlashTime: number;
-  audioEvents: AudioEvent[];
-}
-
-/** 2-7: グレイズ判定処理（純粋関数） */
-export function processGraze(
-  player: Position,
-  enemyBullets: EnemyBullet[],
-  grazedBulletIds: Set<number>,
-  currentCombo: number,
-  uiState: UiState,
-  now: number,
-): GrazeResult {
-  const audioEvents: AudioEvent[] = [];
-  const newGrazedIds = new Set(grazedBulletIds);
-  let grazeCount = 0;
-  let scoreDelta = 0;
-  let comboTimer = 0;
-  let grazeFlashTime = 0;
-
-  enemyBullets.forEach(b => {
-    if (!newGrazedIds.has(b.id) && collision.graze(player, b)) {
-      newGrazedIds.add(b.id);
-      grazeCount++;
-      comboTimer = now;
-      grazeFlashTime = now;
-      const multiplier = Math.min(MAX_COMBO_MULTIPLIER, 1.0 + currentCombo * COMBO_MULTIPLIER_INCREMENT);
-      scoreDelta += Math.floor(GRAZE_SCORE * multiplier);
-      audioEvents.push({ name: 'graze' });
-    }
-  });
-
-  return { grazeCount, scoreDelta, newGrazedIds, comboTimer, grazeFlashTime, audioEvents };
-}
-
-/** 2-8: ステージ進行結果 */
-export interface StageProgressionResult {
-  event: 'none' | 'stageCleared' | 'ending';
-  nextStage: number;
-  bonus: number;
-}
-
-/** 2-8: ステージ進行判定（純粋関数） */
-export function checkStageProgression(
-  bossDefeated: boolean,
-  bossDefeatedTime: number,
-  stage: number,
-  score: number,
-  maxCombo: number,
-  grazeCount: number,
-  now: number,
-): StageProgressionResult {
-  if (!bossDefeated || now - bossDefeatedTime <= BOSS_DEFEAT_DELAY_MS) {
-    return { event: 'none', nextStage: stage, bonus: 0 };
-  }
-
-  if (stage < 5) {
-    const bonus = 1000 * stage + maxCombo * 10 + grazeCount * 5;
-    return { event: 'stageCleared', nextStage: stage + 1, bonus };
-  }
-
-  return { event: 'ending', nextStage: stage, bonus: 0 };
-}
-
-// ================================================================
-// updateFrame サブ関数群（ファイル内プライベート）
-// ================================================================
-
-/** Boss5 の各フェーズに応じた特殊処理を適用 */
-export function updateBoss5State(
-  random: RandomFn,
-  e: Enemy,
-  gd: GameState,
-  now: number,
-  currentUi: UiState,
-  summonedEnemies: Enemy[]
-): void {
-  // 第1形態: 外殻の開閉
-  if (e.bossPhase === 1) {
-    const shellTimer = now - (e.shellToggleTime ?? 0);
-    const isOpen = e.shellOpen ?? false;
-    if (isOpen && shellTimer > BOSS5_SHELL_OPEN_MS) {
-      e.shellOpen = false;
-      e.shellToggleTime = now;
-    } else if (!isOpen && shellTimer > BOSS5_SHELL_CLOSE_MS) {
-      e.shellOpen = true;
-      e.shellToggleTime = now;
-    }
-  }
-  // 第2形態: 雑魚召喚
-  if (e.bossPhase === 2) {
-    const lastSummon = e.lastSummonTime ?? 0;
-    if (now - lastSummon > BOSS5_SUMMON_INTERVAL_MS) {
-      e.lastSummonTime = now;
-      for (let i = 0; i < BOSS5_SUMMON_COUNT; i++) {
-        summonedEnemies.push(
-          entityFactory.enemy(random, 'basic', randomRange(random, BOSS5_SUMMON_X_MIN, BOSS5_SUMMON_X_MAX), -60, currentUi.stage)
-        );
-      }
-    }
-  }
-  // 第3形態: HP依存の攻撃間隔短縮 + 常時画面微振動
-  if (e.bossPhase === 3) {
-    const hpRatio = e.hp / e.maxHp;
-    e.fireRate = Math.max(
-      BOSS5_PHASE3_MIN_FIRE_RATE,
-      Math.floor(BOSS5_PHASE3_BASE_FIRE_RATE * (0.5 + hpRatio * 0.5))
-    );
-    gd.screenShake = Math.max(gd.screenShake, BOSS5_PHASE3_SCREEN_SHAKE);
-    if (hpRatio < BOSS5_PHASE3_FLASH_HP_RATIO) {
-      gd.screenFlash = Math.max(gd.screenFlash, BOSS5_PHASE3_SCREEN_FLASH);
-    }
-  }
-}
-
-/** 単一の敵エンティティを更新（フェーズ遷移・Boss5特殊処理・移動・射撃） */
-function updateSingleEnemy(
-  random: RandomFn,
-  e: Enemy,
-  gd: GameState,
-  now: number,
-  currentUi: UiState,
-  audioEvents: AudioEvent[],
-  summonedEnemies: Enemy[]
-): Enemy {
-  // Boss5 特殊処理（フェーズ遷移前に実行し、外殻開閉等がスキップされないようにする）
-  if (e.enemyType === 'boss5') {
-    updateBoss5State(random, e, gd, now, currentUi, summonedEnemies);
-  }
-
-  // ボスのフェーズ遷移チェック（3フェーズ対応）
-  if (isBoss(e) && e.bossPhase === 1 && e.hp <= e.maxHp * BOSS_PHASE2_HP_RATIO) {
-    e.bossPhase = 2;
-    audioEvents.push({ name: 'bossPhaseChange' });
-    gd.enemyBullets = [];
-    gd.screenShake = BOSS_PHASE_CHANGE_SCREEN_SHAKE;
-  }
-  if (isBoss(e) && e.bossPhase === 2 && e.hp <= e.maxHp * BOSS_PHASE3_HP_RATIO) {
-    e.bossPhase = 3;
-    audioEvents.push({ name: 'bossPhaseChange' });
-    gd.enemyBullets = [];
-    gd.screenShake = BOSS_PHASE_CHANGE_SCREEN_SHAKE;
-  }
-
-  // 移動戦略取得（サブ関数利用）
-  const moveFn = getMovementStrategy(e.enemyType, e.movementPattern);
-  const next = moveFn(e);
-  if (enemyAi.shouldShoot(e, now)) {
-    next.lastShotAt = now;
-    gd.enemyBullets.push(...enemyAi.createBullets(random, next, gd.player, now));
-  }
-  return next;
-}
-
-/** 敵のスポーン処理（通常敵・ミッドボス・ボスWARNING） */
-function spawnEnemies(
-  random: RandomFn,
-  gd: GameState,
-  stg: typeof STAGE_CONFIG[number],
-  diffConfig: typeof DIFFICULTY_CONFIG[Difficulty],
-  currentUi: UiState,
-  now: number,
-  audioEvents: AudioEvent[]
-): void {
-  if (gd.bossDefeated || gd.bossWarning) return;
-
-  gd.spawnTimer += FRAME_MS;
-  if (gd.spawnTimer > stg.rate / diffConfig.spawnRateMultiplier && gd.enemies.length < CONFIG.enemy.maxCount(currentUi.stage)) {
-    gd.enemies.push(
-      entityFactory.enemy(
-        random,
-        randomChoice(random, stg.types),
-        randomRange(random, 60, 740),
-        -80,
-        currentUi.stage
-      )
-    );
-    gd.spawnTimer = 0;
-  }
-  // ステージ内スコア（累計スコア - ステージ開始時スコア）
-  const stageScore = currentUi.score - gd.stageStartScore;
-
-  // ミッドボススポーン
-  if (
-    !gd.midBossSpawned &&
-    stageScore >= stg.bossScore * 0.5 &&
-    !gd.enemies.some(e => isMidboss(e))
-  ) {
-    const midbossType = `midboss${currentUi.stage}` as EnemyType;
-    gd.enemies.push(entityFactory.enemy(random, midbossType, 400, -100, currentUi.stage));
-    gd.midBossSpawned = true;
-  }
-  // ボスWARNING開始
-  if (
-    stageScore >= stg.bossScore &&
-    !gd.bossWarning &&
-    !gd.enemies.some(e => isBoss(e))
-  ) {
-    gd.bossWarning = true;
-    gd.bossWarningStartTime = now;
-    audioEvents.push({ name: 'warning' });
-  }
 }
 
 /** エンティティ（弾・敵弾・パーティクル・アイテム）の移動更新 */
@@ -799,7 +84,7 @@ export function updateFrame(
     .map(movementStrategies.bubble)
     .filter(b => b.y > -10 && b.opacity > 0);
 
-  // プレイヤー移動（サブ関数利用）
+  // プレイヤー移動
   const input = resolvePlayerInput(gd.keys, gd.input);
   const speed = CONFIG.player.speed + (currentUi.speedLevel || 0);
   const newPos = updatePlayerPosition(gd.player, input, speed);
@@ -810,16 +95,9 @@ export function updateFrame(
   if (gd.charging) gd.chargeLevel = Math.min(1, (now - gd.chargeStartTime) / 800);
 
   // 環境ギミック適用
-  switch (stg.gimmick) {
-    case 'current': applyCurrentGimmick(gd, now); break;
-    case 'minefield': applyMinefieldGimmick(random, gd, now, currentUi.stage); break;
-    case 'thermalVent': applyThermalVentGimmick(random, gd, now); break;
-    case 'bioluminescence': applyBioluminescenceGimmick(random, gd, now); break;
-    case 'pressure': applyPressureGimmick(gd, now); break;
-  }
+  applyStageGimmick(random, gd, now, currentUi.stage, stg.gimmick);
   // ギミック適用後もプレイヤーが画面内に収まるよう再clamp
-  gd.player.x = clamp(30, CONFIG.canvas.width - 30)(gd.player.x);
-  gd.player.y = clamp(30, CONFIG.canvas.height - 100)(gd.player.y);
+  Object.assign(gd.player, clampToPlayArea(gd.player));
 
   // 敵スポーン
   spawnEnemies(random, gd, stg, diffConfig, currentUi, now, audioEvents);
@@ -840,7 +118,7 @@ export function updateFrame(
     gd.enemies.push(...summonedEnemies);
   }
 
-  // 衝突判定: 弾 → 敵（サブ関数利用）
+  // 衝突判定: 弾 → 敵
   const collisionResult = processBulletEnemyCollisions(random, gd.bullets, gd.enemies, gd.combo, diffConfig, now);
   gd.bullets = collisionResult.bullets;
   gd.enemies = collisionResult.enemies;
@@ -864,7 +142,7 @@ export function updateFrame(
     maxCombo: gd.maxCombo,
   };
 
-  // 衝突判定: プレイヤー → アイテム（サブ関数利用）
+  // 衝突判定: プレイヤー → アイテム
   const itemResult = processItemCollection(gd.player, gd.items, currentUi, gd.enemies, now);
   gd.items = itemResult.remainingItems;
   gd.enemies = itemResult.enemies;
@@ -872,7 +150,7 @@ export function updateFrame(
   audioEvents.push(...itemResult.audioEvents);
   if (itemResult.clearBullets) gd.enemyBullets = [];
 
-  // グレイズ判定（被弾判定前に実施、サブ関数利用）
+  // グレイズ判定（被弾判定前に実施）
   if (!gd.invincible && now > (currentUi.shieldEndTime || 0)) {
     const grazeResult = processGraze(gd.player, gd.enemyBullets, gd.grazedBulletIds, gd.combo, currentUi, now);
     gd.grazeCount += grazeResult.grazeCount;
@@ -887,7 +165,7 @@ export function updateFrame(
     audioEvents.push(...grazeResult.audioEvents);
   }
 
-  // 衝突判定: プレイヤー → 敵/敵弾/熱水柱（サブ関数利用）
+  // 衝突判定: プレイヤー → 敵/敵弾/熱水柱
   const damageResult = processPlayerDamage(gd.player, gd.enemies, gd.enemyBullets, {
     invincible: gd.invincible,
     invincibleEndTime: gd.invincibleEndTime,
@@ -925,7 +203,7 @@ export function updateFrame(
     if (!activeEnemyBulletIds.has(id)) gd.grazedBulletIds.delete(id);
   });
 
-  // ステージクリア判定（サブ関数利用）
+  // ステージクリア判定
   const stageResult = checkStageProgression(
     gd.bossDefeated, gd.bossDefeatedTime, currentUi.stage,
     currentUi.score, gd.maxCombo, gd.grazeCount, now
@@ -958,16 +236,4 @@ export function updateFrame(
   audioEvents.forEach(e => audioPlay(e.name));
 
   return { uiState: currentUi, event };
-}
-
-/** ランク判定（純粋関数） */
-export function calculateRank(score: number, lives: number, difficulty: Difficulty): string {
-  const diffMultiplier = difficulty === 'cadet' ? 2.0 : difficulty === 'abyss' ? 0.5 : 1.0;
-  const adjustedScore = score / diffMultiplier;
-
-  if (adjustedScore >= 40000 && lives > 0) return 'S';
-  if (adjustedScore >= 25000) return 'A';
-  if (adjustedScore >= 15000) return 'B';
-  if (adjustedScore >= 5000) return 'C';
-  return 'D';
 }

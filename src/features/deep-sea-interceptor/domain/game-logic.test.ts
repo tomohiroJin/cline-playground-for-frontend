@@ -1,4 +1,5 @@
-import { createInitialGameState, createInitialUiState, updateFrame } from './game-logic';
+import { createInitialGameState, createInitialUiState } from './initial-state';
+import { updateFrame } from './game-logic';
 import { entityFactory } from './entity-factory';
 
 describe('createInitialGameState', () => {

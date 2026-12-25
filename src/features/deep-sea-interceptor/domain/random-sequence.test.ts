@@ -1,7 +1,8 @@
 import { createSeededRandom } from '../../../tests/seeded-random';
 import { enemyAi } from './enemy-ai';
 import { entityFactory } from './entity-factory';
-import { createInitialGameState, createInitialUiState, updateFrame } from './game-logic';
+import { createInitialGameState, createInitialUiState } from './initial-state';
+import { updateFrame } from './game-logic';
 import { createBulletsForWeapon, createChargedShot } from './weapon';
 import type { EnemyType, WeaponType } from './types';
 

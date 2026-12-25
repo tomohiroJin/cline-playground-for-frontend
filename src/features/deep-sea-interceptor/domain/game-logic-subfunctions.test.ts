@@ -1,14 +1,8 @@
-import {
-  resolvePlayerInput,
-  updatePlayerPosition,
-  getMovementStrategy,
-  processBulletEnemyCollisions,
-  processItemCollection,
-  processPlayerDamage,
-  processGraze,
-  checkStageProgression,
-  updateBoss5State,
-} from './game-logic';
+import { resolvePlayerInput, updatePlayerPosition } from './player-control';
+import { getMovementStrategy, updateBoss5State } from './enemy-update';
+import { processBulletEnemyCollisions } from './bullet-enemy-collision';
+import { processItemCollection, processPlayerDamage, processGraze } from './player-contact';
+import { checkStageProgression } from './stage-progression';
 import { entityFactory } from './entity-factory';
 import { movementStrategies } from './movement';
 import { buildGameState, buildUiState } from '../test-factories';
