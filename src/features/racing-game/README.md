@@ -123,6 +123,7 @@ src/features/racing-game/
     effect/               #   粒子・火花・紙吹雪の型と1フレーム更新
     shared/               #   共通ユーティリティ（math-utils, random, assertions）
   application/            # アプリケーション層
+    frame-stepper.ts      #   描画の間隔から進める回数を決める（画面の更新頻度によらず1秒60回）
     game-clock.ts         #   ポーズ中に進まない時計
     collect-player-inputs.ts #  自由対戦の入力収集
     draft-processor.ts    #   自由対戦のカード選択

@@ -182,6 +182,8 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
         break;
       case 'Enter':
       case ' ':
+        // OPTIONS などステージ以外のボタンでは、そのボタンの操作に任せる
+        if (e.target instanceof HTMLButtonElement && !cardRefs.current.includes(e.target)) return;
         e.preventDefault();
         handleSelectAt(focusedIndex);
         return;

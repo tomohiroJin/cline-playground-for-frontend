@@ -234,6 +234,31 @@ describe('RacingGame', () => {
     expect(stop.mock.invocationCallOrder.at(-1)).toBeGreaterThan(start.mock.invocationCallOrder.at(-1)!);
   });
 
+  describe('メニューなどでのキー操作', () => {
+    /** Space を押し、ボタンの操作やスクロールが止められたか */
+    const isSpaceBlocked = (target: Element) => !fireEvent.keyDown(target, { key: ' ' });
+
+    it('Space で、開始前・ポーズ中のボタンを押せる。レース中は押せない', () => {
+      render(<RacingGame />);
+      expect(isSpaceBlocked(screen.getByText('🏁 スタート!'))).toBe(false);
+      fireEvent.click(screen.getByText('🏁 スタート!'));
+      expect(isSpaceBlocked(document.body)).toBe(true);
+      pressKey('p');
+      expect(isSpaceBlocked(screen.getByText('Resume'))).toBe(false);
+      fireEvent.click(screen.getByText('Resume'));
+      expect(isSpaceBlocked(document.body)).toBe(true);
+    });
+
+    it('キャンペーンのステージ選択で、Space と Enter がフォーカス中の「BACK TO MENU」に効く', () => {
+      render(<RacingGame />);
+      fireEvent.click(screen.getByText(/CAMPAIGN/));
+      const back = screen.getByText('BACK TO MENU');
+      expect(isSpaceBlocked(back)).toBe(false);
+      expect(fireEvent.keyDown(back, { key: 'Enter' })).toBe(true);
+      expect(back).toBeInTheDocument(); // ステージは始まらない
+    });
+  });
+
   describe('カードのタップ', () => {
     /** 画面に出ている Canvas の幅（既定は PC の 900 より縮んだ 720） */
     const showCanvasAt = (displayWidth: number) => {

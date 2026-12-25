@@ -34,4 +34,18 @@ describe('createGameClock', () => {
     clock.setPaused(false, 8000);
     expect(clock.now(8000)).toBe(3000);
   });
+
+  it('skip した分だけ時刻が進まない', () => {
+    const clock = createGameClock();
+    clock.skip(4000);
+    expect(clock.now(5000)).toBe(1000);
+  });
+
+  it('止めている間の skip は、止めていた分と二重に引かない', () => {
+    const clock = createGameClock();
+    clock.setPaused(true, 1000);
+    clock.skip(4000);
+    clock.setPaused(false, 6000);
+    expect(clock.now(6000)).toBe(1000);
+  });
 });

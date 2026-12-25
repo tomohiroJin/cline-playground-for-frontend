@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 
-export const useInput = () => {
+/** isPlaying が真の間だけ、矢印キーと Space の既定の動作（スクロールとボタンの操作）を止める */
+export const useInput = (isPlaying: () => boolean) => {
+  const isPlayingRef = useRef(isPlaying);
+  useEffect(() => { isPlayingRef.current = isPlaying; });
+
   const keys = useRef<Record<string, boolean>>({});
   const touch = useRef({ L: false, R: false });
   // キーダウン時に呼ばれるコールバック ref（ポーズ・ESC 等に使用）
@@ -13,7 +17,7 @@ export const useInput = () => {
       keys.current[e.key] = true;
       // コードベースのキー追跡（ハンドブレーキ用にShiftキーを識別）
       if (e.code) keys.current[`code:${e.code}`] = true;
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key))
+      if (isPlayingRef.current() && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key))
         e.preventDefault();
       // コールバック呼び出し
       onKeyDown.current?.(e.key);

@@ -81,6 +81,8 @@ export interface RaceSession {
   /** カードを選んでいる間も進まない時刻。レースとラップの時間に使う */
   readonly raceNow: () => number;
   readonly syncClocks: (paused: boolean, drafting: boolean) => void;
+  /** 裏のタブなどでレースを進めなかった時間（ms）を、どちらの時計からも除く */
+  readonly skipTime: (ms: number) => void;
   readonly countdownStart: number;
   readonly demoStart: number;
   raceStart: number;
@@ -167,6 +169,10 @@ export const createRaceSession = (settings: RaceSettings): RaceSession => {
     syncClocks: (paused, drafting) => {
       clock.setPaused(paused, Date.now());
       raceClock.setPaused(paused || drafting, Date.now());
+    },
+    skipTime: (ms) => {
+      clock.skip(ms);
+      raceClock.skip(ms);
     },
     countdownStart: gameNow(),
     demoStart: demo ? Date.now() : 0,
