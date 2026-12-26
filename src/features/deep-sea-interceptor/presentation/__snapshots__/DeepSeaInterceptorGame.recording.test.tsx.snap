@@ -42,19 +42,19 @@ exports[`各画面の記録 タイトルと結果の操作を、決まった関�
 
 exports[`各画面の記録 プレイ: ステージクリア 1`] = `
 {
-  "elements": 37,
-  "html": "3fa6aad51bb8533f",
+  "elements": 38,
+  "html": "9ad65b7dd4b7b0ce",
   "styles": "a4feba0248a91c7b",
-  "text": "STAGE 3: 熱水噴出域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345ⅡSTAGE CLEARBONUS: +2135 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
+  "text": "STAGE 3: 熱水噴出域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345ⅡSTAGE CLEARBONUS: +2135点線の帯は噴き出す予告。赤く光ったら触れない @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: ステージクリアの表示が消える 1`] = `
 {
-  "elements": 34,
-  "html": "8267f885e4fa9522",
+  "elements": 35,
+  "html": "45151c7a4b14dcb5",
   "styles": "a4feba0248a91c7b",
-  "text": "STAGE 3: 熱水噴出域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
+  "text": "STAGE 3: 熱水噴出域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ点線の帯は噴き出す予告。赤く光ったら触れない @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
@@ -96,10 +96,10 @@ exports[`各画面の記録 プレイ: ボス撃破 1`] = `
 
 exports[`各画面の記録 プレイ: 全ての種類の物が重なる順番 1`] = `
 {
-  "elements": 95,
-  "html": "3b4bf15d99a14251",
+  "elements": 96,
+  "html": "dc667a954a1504a0",
   "styles": "9e8611cd422209a1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345マインレイヤーⅡPSBW★♥⚠ WARNING ⚠ANGLER GUARDIANBOSS DEFEATED!STAGE CLEARBONUS: +0 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345マインレイヤーⅡPSBW★♥⚠ WARNING ⚠ANGLER GUARDIANBOSS DEFEATED!STAGE CLEARBONUS: +0海流に流される。向きは10秒ごとに変わる @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
@@ -160,7 +160,7 @@ exports[`各画面の記録 プレイ: 機雷原 1`] = `
 exports[`各画面の記録 プレイ: 水圧の壁 1`] = `
 {
   "elements": 36,
-  "html": "bce1d0394d2e8e33",
+  "html": "9f9113bcb92c7704",
   "styles": "7a7f89e5276b24ba",
   "text": "STAGE 5: 最深部・海溝SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
@@ -177,8 +177,8 @@ exports[`各画面の記録 プレイ: 水圧の壁が無い 1`] = `
 
 exports[`各画面の記録 プレイ: 水圧以外のステージでは壁を出さない 1`] = `
 {
-  "elements": 34,
-  "html": "d4ac004ad7c1e126",
+  "elements": 35,
+  "html": "6c46a42138c492d4",
   "styles": "91bb05b6d7b5832a",
   "text": "STAGE 4: 生物発光帯SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
@@ -205,7 +205,7 @@ exports[`各画面の記録 プレイ: 熱水柱 1`] = `
 exports[`各画面の記録 プレイ: 発光 1`] = `
 {
   "elements": 35,
-  "html": "d9a0de2d21704a3c",
+  "html": "e8dd95c4f3a247a6",
   "styles": "91bb05b6d7b5832a",
   "text": "STAGE 4: 生物発光帯SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }

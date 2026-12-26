@@ -4,7 +4,7 @@
 
 import { entityFactory } from './entity-factory';
 import type { RandomFn } from './random';
-import type { Enemy, EnemyBullet, EnemyType, Position } from './types';
+import type { Enemy, EnemyBullet, EnemyType, Position, ShotPattern } from './types';
 
 /** ボスタイプのサブセット */
 type BossType = Extract<EnemyType, 'boss1' | 'boss2' | 'boss3' | 'boss4' | 'boss5'>;
@@ -292,13 +292,27 @@ export const MIDBOSS_PATTERNS: Record<MidbossType, BulletPattern> = {
     createAimedBullets(random, boss, target, [{ offsetX: 0, speed: 6 }]),
 };
 
+/** 通常の撃つ敵の弾の形 */
+const SHOT_PATTERNS: Record<ShotPattern, BulletPattern> = {
+  aimed: (random, enemy, target) => createAimedBullets(random, enemy, target, [{ offsetX: 0, speed: 4.5 }]),
+  fan: (random, enemy, target) => {
+    const dir = normalize({ x: target.x - enemy.x, y: target.y - enemy.y });
+    return createFanBullets(random, enemy, dir, [-0.35, 0, 0.35], 3.5);
+  },
+  ring: (random, enemy, _target, now) => createRadialBullets(random, enemy, 6, 2.5, (now / 500) % (Math.PI * 2)),
+  pincer: (random, enemy, target) => {
+    const dir = normalize({ x: target.x - enemy.x, y: target.y - enemy.y });
+    return createFanBullets(random, enemy, dir, [-0.15, 0.15], 5.5);
+  },
+};
+
 /** 敵AIモジュール */
 export const enemyAi = {
   /** 敵が射撃可能か判定 */
   shouldShoot: (e: Enemy, now: number) => e.canShoot && e.y > 0 && now - e.lastShotAt > e.fireRate,
 
   /** 敵弾を生成（ボスはタイプ×フェーズ別パターン、ミッドボスは専用パターン） */
-  createBullets: (random: RandomFn, e: Enemy, target: Position, now: number) => {
+  createBullets: (random: RandomFn, e: Enemy, target: Position, now: number, shotPattern: ShotPattern = 'aimed') => {
     // ミッドボスパターンへディスパッチ
     const midbossKey = e.enemyType as MidbossType;
     if (midbossKey in MIDBOSS_PATTERNS) {
@@ -315,9 +329,6 @@ export const enemyAi = {
     }
 
     // 通常敵の弾生成
-    const dir = normalize({ x: target.x - e.x, y: target.y - e.y });
-    const speed = 4.5;
-    const baseVel = { x: dir.x * speed, y: dir.y * speed };
-    return [entityFactory.enemyBullet(random, e.x, e.y, baseVel)];
+    return SHOT_PATTERNS[shotPattern](random, e, target, now);
   },
 };

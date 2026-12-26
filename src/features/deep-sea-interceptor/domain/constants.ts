@@ -2,7 +2,7 @@
 // Deep Sea Interceptor - 定数定義
 // ============================================================================
 
-import type { ItemType, Difficulty, EnemyType, WeaponType } from './types';
+import type { ItemType, Difficulty, EnemyType, ShotPattern, WeaponType } from './types';
 
 // 画面スケール係数メモ: 旧 400x560 → 新 800x1000（×2.0）
 // 各定数は手動でスケーリング済み
@@ -30,40 +30,68 @@ export const CONFIG = Object.freeze({
 export const STAGE_CONFIG: Record<
   number,
   // bossScore: ボスが出るステージ内の得点（STANDARD のとき。難易度ごとの値は requiredStageScore）
-  { name: string; bg: string; types: EnemyType[]; rate: number; bossScore: number; gimmick: string }
+  {
+    name: string;
+    bg: string;
+    types: EnemyType[];
+    /** 撃つ敵の弾の形 */
+    shotPattern: ShotPattern;
+    rate: number;
+    bossScore: number;
+    gimmick: string;
+    /** 面の始まりと「遊び方」に出す説明 */
+    hint: string;
+  }
 > = {
-  1: { name: '浅層海域', bg: '#0a1a2a', types: ['basic', 'fast'], rate: 1000, bossScore: 8000, gimmick: 'current' },
+  1: {
+    name: '浅層海域',
+    bg: '#0a1a2a',
+    types: ['basic', 'fast'],
+    shotPattern: 'aimed',
+    rate: 1000,
+    bossScore: 8000,
+    gimmick: 'current',
+    hint: '海流に流される。向きは10秒ごとに変わる',
+  },
   2: {
     name: '深海防衛ライン',
     bg: '#050f1a',
     types: ['basic', 'shooter', 'fast', 'tank'],
+    shotPattern: 'aimed',
     rate: 800,
     bossScore: 20000,
     gimmick: 'minefield',
+    hint: '動かない機雷が増えていく。撃って壊せる',
   },
   3: {
     name: '熱水噴出域',
     bg: '#1a0a05',
     types: ['shooter', 'fast', 'tank'],
+    shotPattern: 'fan',
     rate: 700,
     bossScore: 35000,
     gimmick: 'thermalVent',
+    hint: '点線の帯は噴き出す予告。赤く光ったら触れない',
   },
   4: {
     name: '生物発光帯',
     bg: '#050a1a',
-    types: ['fast', 'shooter', 'tank'],
+    types: ['fast', 'shooter', 'basic'],
+    shotPattern: 'ring',
     rate: 600,
     bossScore: 50000,
     gimmick: 'bioluminescence',
+    hint: '暗闇。緑の光に触れると、しばらく全体が見える',
   },
   5: {
     name: '最深部・海溝',
     bg: '#020810',
     types: ['shooter', 'fast', 'tank'],
+    shotPattern: 'pincer',
     rate: 500,
     bossScore: 70000,
     gimmick: 'pressure',
+    hint: '30秒たつと左右の壁が迫る。敵弾は両脇を抜ける',
   },
 };
 
@@ -169,6 +197,9 @@ export const MINE_SPAWN_INTERVAL_MS = 3000;
 /** 機雷の最大数 */
 export const MINE_MAX_COUNT = 5;
 
+/** 機雷を出さない、自機からの距離 */
+export const MINE_SAFE_DISTANCE = 200;
+
 /** 熱水柱の生成間隔（ms） */
 export const THERMAL_VENT_INTERVAL_MS = 5000;
 
@@ -185,10 +216,19 @@ export const THERMAL_VENT_ACTIVE_MS = 2000;
 export const THERMAL_VENT_MAX_LIFE_MS = 3000;
 
 /** 発光プランクトンの生成確率 */
-export const BIOLUMINESCENCE_SPAWN_CHANCE = 0.05;
+export const BIOLUMINESCENCE_SPAWN_CHANCE = 0.03;
+
+/** 発光プランクトンの色。ほかの粒子と見分ける印にも使う */
+export const BIOLUMINESCENCE_COLOR = '#44ffaa';
+
+/** 発光プランクトンの大きさ。暗闇の中で見つけられるように、ほかの粒子より大きくする */
+export const BIOLUMINESCENCE_SIZE = 18;
+
+/** 発光プランクトンが漂う長さ（更新の回数） */
+export const BIOLUMINESCENCE_LIFE = 240;
 
 /** 発光持続時間（ms） */
-export const BIOLUMINESCENCE_DURATION_MS = 3000;
+export const BIOLUMINESCENCE_DURATION_MS = 5000;
 
 /** 発光プランクトンの検知範囲 */
 export const BIOLUMINESCENCE_DETECT_RANGE = 60;
@@ -272,6 +312,9 @@ export const MIDBOSS_DEFEAT_SCREEN_SHAKE = 200;
 
 /** ボスフェーズ変更時の画面シェイク量 */
 export const BOSS_PHASE_CHANGE_SCREEN_SHAKE = 300;
+
+/** 面の始まりの説明を出す時間（ms） */
+export const STAGE_HINT_DURATION_MS = 5000;
 
 /** WARNING演出の持続時間（ms） */
 export const WARNING_DURATION_MS = 3000;

@@ -6,13 +6,14 @@
  */
 import React from 'react';
 import { createHash } from 'crypto';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import DeepSeaInterceptorGame from './DeepSeaInterceptorGame';
 import {
   buildBubble, buildBullet, buildEnemy, buildEnemyBullet, buildGameState, buildItem, buildParticle, buildUiState,
   resetTestIdCounter,
 } from '../test-factories';
 import { ACHIEVEMENT_LIST } from '../domain/achievements';
+import { STAGE_CONFIG } from '../domain/constants';
 import { ITEM_EFFECTS } from './how-to-play-info';
 import type { GameState, ItemType, UiState, WeaponType } from '../domain/types';
 
@@ -167,6 +168,26 @@ describe('各画面の記録', () => {
       expect(dialog).toHaveTextContent(description);
     }
     localStorage.clear();
+  });
+
+  it('面に入って5秒間だけ、その面の説明を出すこと', () => {
+    const { hint } = STAGE_CONFIG[3];
+    show('playing', { ui: { stage: 3 }, game: { stageClearTime: NOW - 4999 } });
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    cleanup();
+    show('playing', { ui: { stage: 3 }, game: { stageClearTime: NOW - 5000 } });
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+
+  it('暗闇はステージ4だけに出て、発光している間は晴れること', () => {
+    show('playing', { ui: { stage: 4 } });
+    expect(screen.getByTestId('darkness')).toHaveStyle({ opacity: '1' });
+    cleanup();
+    show('playing', { ui: { stage: 4 }, game: { luminescence: true } });
+    expect(screen.getByTestId('darkness')).toHaveStyle({ opacity: '0' });
+    cleanup();
+    show('playing', { ui: { stage: 3 } });
+    expect(screen.queryByTestId('darkness')).toBeNull();
   });
 
   it('プレイ: 全ての種類の物が重なる順番', () => {

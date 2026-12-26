@@ -41,14 +41,19 @@ export function processItemCollection(
         if (updatedUi.power < CONFIG.player.maxPower) updatedUi.power += 1;
         else updatedUi.score += MAX_POWER_SCORE_BONUS;
       }
-      if (i.itemType === 'shield') updatedUi.shieldEndTime = now + CONFIG.timing.shield;
+      if (i.itemType === 'shield') {
+        // テストモードの終わらないシールドを、短くしない
+        updatedUi.shieldEndTime = Math.max(updatedUi.shieldEndTime, now + CONFIG.timing.shield);
+      }
       if (i.itemType === 'speed')
         updatedUi.speedLevel = Math.min(3, (updatedUi.speedLevel || 0) + 1);
       if (i.itemType === 'life')
         updatedUi.lives = updatedUi.testMode
           ? updatedUi.lives + 1
           : Math.min(CONFIG.player.maxLives, updatedUi.lives + 1);
-      if (i.itemType === 'spread') updatedUi.spreadTime = now + CONFIG.timing.spread;
+      if (i.itemType === 'spread') {
+        updatedUi.spreadTime = Math.max(updatedUi.spreadTime, now + CONFIG.timing.spread);
+      }
       if (i.itemType === 'bomb') {
         updatedEnemies.forEach(e => {
           if (!isBoss(e)) e.hp = 0;

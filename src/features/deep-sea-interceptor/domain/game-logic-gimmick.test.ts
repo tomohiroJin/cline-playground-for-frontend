@@ -133,6 +133,8 @@ describe('環境ギミック', () => {
 
       // 入った直後は壁が閉じておらず、時間がたつと狭まる
       expect(enter(0)).toEqual({ left: 0, right: CONFIG.canvas.width });
+      expect(enter(30_000)).toEqual({ left: 0, right: CONFIG.canvas.width });
+      expect(enter(30_100).left).toBeGreaterThan(0);
       expect(enter(35_000).left).toBeGreaterThan(0);
     });
 
