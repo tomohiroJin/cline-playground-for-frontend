@@ -59,7 +59,7 @@ const moveCar = (session: RaceSession, frame: RaceFrame, p: Player, i: number) =
   const input = frame.inputs[i];
   const { player: moved, trackInfo, wallHit, wallStage } = movePlayer(
     p, (session.baseSpeed * friction + spdMod) * cards.speedMul, pts, GAME.TRACK_WIDTH,
-    toMoveInput(input.handbrake, input.rot, cards),
+    toMoveInput(input.handbrake, input.rot, cards, frame.courseEffect.driftAngleBonus),
   );
 
   if (wallHit) {

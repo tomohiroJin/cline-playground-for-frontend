@@ -12,6 +12,10 @@ import { createCpuStrategy } from './player/cpu-strategy';
 import { createPlayer } from './player/player-factory';
 import { randomInt, randomRange } from './shared/math-utils';
 import { COURSES } from './track/course';
+import type { DraftSituation } from './card/card-evaluation';
+
+/** 丸いコースで、相手から離れて先頭を走っている */
+const SITUATION: DraftSituation = { cornering: 0, lapSec: 13, behind: false, rivalDistance: 500 };
 
 const SEED = 20251225;
 let random: () => number;
@@ -31,7 +35,7 @@ describe('乱数の順番と回数', () => {
     for (let i = 0; i < 10; i++) {
       deck = drawCards(random, deck, 3);
       log.push(`手札 ${ids(deck.hand)}`);
-      deck = i % 2 === 0 ? selectCard(random, deck, deck.hand[1].id) : cpuSelectCard(random, deck, 0.5);
+      deck = i % 2 === 0 ? selectCard(random, deck, deck.hand[1].id) : cpuSelectCard(random, deck, 0.5, SITUATION);
       log.push(`選択 ${deck.history[i].id} 残り ${deck.pool.length}`);
     }
     // 残りが足りない山札は、引く前に作り直す

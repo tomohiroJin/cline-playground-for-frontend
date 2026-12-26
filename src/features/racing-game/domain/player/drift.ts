@@ -21,12 +21,13 @@ export const startDrift = (state: DriftState, speed: number, minSpeedMultiplier 
   return { ...state, active: true, duration: 0, slipAngle: 0 };
 };
 
-/** ドリフト中のフレーム更新 */
+/** ドリフト中のフレーム更新。slipAngleBonus は、滑りやすい路面で増える滑りの角度（ラジアン） */
 export const updateDrift = (
   state: DriftState,
   steering: number,
   speed: number,
   dt: number,
+  slipAngleBonus = 0,
 ): DriftState => {
   // 事前条件
   assertPositive(dt, 'dt');
@@ -52,7 +53,7 @@ export const updateDrift = (
   const newDuration = state.duration + dt;
 
   // スリップ角の計算
-  const targetSlip = steering !== 0 ? Math.sign(steering) * DRIFT.MAX_SLIP_ANGLE * 0.6 : 0;
+  const targetSlip = steering !== 0 ? Math.sign(steering) * (DRIFT.MAX_SLIP_ANGLE * 0.6 + slipAngleBonus) : 0;
   const slipLerp = clamp(dt * 3, 0, 1);
   const newSlipAngle = state.slipAngle + (targetSlip - state.slipAngle) * slipLerp;
 

@@ -6,6 +6,7 @@ import RacingGame from './RacingGame';
 import { drawDraftUI } from '../infrastructure/renderer/draft-drawing';
 import { getDraftCardPosition, selectDraftLayout } from '../infrastructure/renderer/draft-layout';
 import { drawCountdown, drawHUD } from '../infrastructure/renderer/hud-drawing';
+import { getHighScore } from '../../../shared/storage/score-storage';
 import { soundEngine } from '../infrastructure/audio/sound-engine';
 import { movePlayer } from '../domain/player/player';
 import type { Player } from '../domain/player/types';
@@ -175,6 +176,26 @@ describe('RacingGame', () => {
     const released = angle();
     advance(100);
     expect(angle()).toBe(released);
+  });
+
+  it('ベストタイムは速さごとに出し、以前の記録は区別して残す', async () => {
+    const saved: Record<string, number> = { 'c0-l3-s1': 50_000, 'c0-l3-s2': 30_000, 'c0-l3': 40_000 };
+    jest.mocked(getHighScore).mockImplementation((_game, key = '') => Promise.resolve(saved[key] ?? 0));
+    render(<RacingGame />);
+    await act(async () => {});
+    expect(screen.getByText('Best（🚗ふつう）: 0:50.0')).toBeInTheDocument();
+    expect(screen.getByText('以前の記録（速さの区別なし）: 0:40.0')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('🚀はやい'));
+    await act(async () => {});
+    expect(screen.getByText('Best（🚀はやい）: 0:30.0')).toBeInTheDocument();
+
+    // 以前の記録が無い周回数では、その行を出さない
+    fireEvent.click(screen.getByText('5周'));
+    await act(async () => {});
+    expect(screen.getByText('Best（🚀はやい）: --:--.-')).toBeInTheDocument();
+    expect(screen.queryByText(/以前の記録/)).not.toBeInTheDocument();
+    jest.mocked(getHighScore).mockResolvedValue(0);
   });
 
   it('自由対戦で、タッチのボタンだけでドリフトし、離すと加速する', () => {

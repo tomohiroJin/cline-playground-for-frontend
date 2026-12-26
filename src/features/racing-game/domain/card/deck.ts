@@ -2,11 +2,9 @@
 
 import type { Card, CardEffect, CardRarity, DeckState } from './types';
 import { ALL_CARDS } from './card-catalog';
+import { evaluateCard, type DraftSituation } from './card-evaluation';
 import { assertPositive } from '../shared/assertions';
 import type { RandomFn } from '../shared/random';
-
-/** レアリティのソート順 */
-const RARITY_ORDER: Record<CardRarity, number> = { R: 1, SR: 2, SSR: 3 };
 
 /** プールの最小サイズ（これ未満になったら全カードで再生成） */
 const MIN_POOL_SIZE = 3;
@@ -102,11 +100,13 @@ export const selectCard = (random: RandomFn, deck: DeckState, cardId: string): D
   };
 };
 
-/** CPU によるカード自動選択 */
-export const cpuSelectCard = (random: RandomFn, deck: DeckState, skill: number): DeckState => {
+/** CPU によるカード自動選択。腕前（0〜1）の確率で、いまの状況で最も速くなるカードを選び、外れたら適当に選ぶ */
+export const cpuSelectCard = (
+  random: RandomFn, deck: DeckState, skill: number, situation: DraftSituation,
+): DeckState => {
   if (deck.hand.length === 0) return deck;
 
-  const sorted = [...deck.hand].sort((a, b) => RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]);
+  const sorted = [...deck.hand].sort((a, b) => evaluateCard(b, situation) - evaluateCard(a, situation));
 
   const idx = random() < skill ? 0 : Math.floor(random() * sorted.length);
   return selectCard(random, deck, sorted[idx].id);

@@ -8,6 +8,10 @@ import {
   clearActiveEffects,
 } from './deck';
 import { ALL_CARDS } from './card-catalog';
+import type { DraftSituation } from './card-evaluation';
+
+/** 丸いコースで、相手から離れて先頭を走っている */
+const SITUATION: DraftSituation = { cornering: 0, lapSec: 13, behind: false, rivalDistance: 500 };
 
 describe('deck', () => {
   describe('createDeck', () => {
@@ -80,7 +84,7 @@ describe('deck', () => {
     it('手札からカードを自動選択する', () => {
       const deck = createDeck(Math.random);
       const drawn = drawCards(Math.random, deck, 3);
-      const result = cpuSelectCard(Math.random, drawn, 0.5);
+      const result = cpuSelectCard(Math.random, drawn, 0.5, SITUATION);
 
       expect(result.hand).toEqual([]);
       expect(result.history).toHaveLength(1);
@@ -88,7 +92,7 @@ describe('deck', () => {
 
     it('手札が空の場合はそのまま返す', () => {
       const deck = createDeck(Math.random);
-      const result = cpuSelectCard(Math.random, deck, 0.5);
+      const result = cpuSelectCard(Math.random, deck, 0.5, SITUATION);
       expect(result).toBe(deck);
     });
   });

@@ -3,6 +3,12 @@
 import { createDeck, drawCards, selectCard, cpuSelectCard, clearActiveEffects } from '../../domain/card/deck';
 import { computeAllCardEffects } from '../../domain/card/card-effect';
 import { createTestPlayer } from '../helpers/test-factories';
+import { evaluateCard, type DraftSituation } from '../../domain/card/card-evaluation';
+import { getCpuSkill } from '../../domain/player/cpu-strategy';
+import { createSeededRandom } from '../../../../tests/seeded-random';
+
+/** 丸いコースで、相手から離れて先頭を走っている */
+const SITUATION: DraftSituation = { cornering: 0, lapSec: 13, behind: false, rivalDistance: 500 };
 
 describe('draft-flow', () => {
   describe('カード選択 → 効果適用 → ラップ終了でクリアの完全フロー', () => {
@@ -57,7 +63,7 @@ describe('draft-flow', () => {
       deck = drawCards(Math.random, deck, 3);
 
       // Act
-      const result = cpuSelectCard(Math.random, deck, 0.5);
+      const result = cpuSelectCard(Math.random, deck, 0.5, SITUATION);
 
       // Assert
       expect(result.hand).toEqual([]);
@@ -65,20 +71,22 @@ describe('draft-flow', () => {
       expect(result.active.length).toBeGreaterThan(0);
     });
 
-    it('高スキル CPU はレアリティの高いカードを優先する', () => {
-      // 統計テスト: 100 回試行で高スキルがより高レアリティを選ぶ傾向
-      let highRarityCount = 0;
-      for (let i = 0; i < 100; i++) {
-        let deck = createDeck(Math.random);
-        deck = drawCards(Math.random, deck, 3);
-        const result = cpuSelectCard(Math.random, deck, 1.0);
-        const selected = result.history[0];
-        if (selected.rarity === 'SSR' || selected.rarity === 'SR') {
-          highRarityCount++;
+    it('難しい CPU ほど、いまの状況で速くなるカードを選ぶ', () => {
+      const random = createSeededRandom(20251226);
+      /** 手札の中で最も良いカードとの、評価の差の平均 */
+      const losses = (['easy', 'normal', 'hard'] as const).map(difficulty => {
+        let total = 0;
+        for (let i = 0; i < 300; i++) {
+          const deck = drawCards(random, createDeck(random), 3);
+          const [selected] = cpuSelectCard(random, deck, getCpuSkill(difficulty), SITUATION).history;
+          const best = Math.max(...deck.hand.map(c => evaluateCard(c, SITUATION)));
+          total += best - evaluateCard(selected, SITUATION);
         }
-      }
-      // 高スキルは SR/SSR を選ぶ確率が高い
-      expect(highRarityCount).toBeGreaterThan(30);
+        return total / 300;
+      });
+      expect(losses[0]).toBeGreaterThan(losses[1]);
+      expect(losses[1]).toBeGreaterThan(losses[2]);
+      expect(losses[2]).toBe(0); // つよい CPU は、いつも最も良いカードを選ぶ
     });
   });
 

@@ -23,7 +23,7 @@ export interface ResultPanelProps {
     lapTimes?: number[];
   };
   highlightSummary: { type: HighlightType; count: number; totalScore: number }[];
-  bestTime: string;
+  bestTime: React.ReactNode;
   onReset: () => void;
 }
 
@@ -89,9 +89,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
       </ResultCard>
     )}
 
-    <div style={{ color: '#fbbf24', fontSize: '1rem' }}>
-      Best: {bestTime}
-    </div>
+    {bestTime}
     <div style={{ display: 'flex', justifyContent: 'center' }}>
       <ShareButton
         text={`Racing Gameで${formatTime(results.times.p1)}のタイムを出しました！`}

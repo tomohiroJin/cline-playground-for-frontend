@@ -29,15 +29,18 @@ export interface MoveInput {
   readonly driftBoostMultiplier?: number;
   readonly driftMinSpeedMultiplier?: number;
   readonly driftDecelMultiplier?: number;
+  /** 路面の滑りやすさで増える、ドリフト中の滑りの角度（ラジアン） */
+  readonly driftAngleBonus?: number;
   /** 壁に当たったあとに小さく加速するか */
   readonly recoveryBoost?: boolean;
 }
 
-/** 操作とカードの効果から、移動の入力を作る */
+/** 操作・カードの効果・路面の滑りやすさから、移動の入力を作る */
 export const toMoveInput = (
   handbrake: boolean,
   steering: number,
   effects: ComputedCardEffects,
+  driftAngleBonus = 0,
 ): MoveInput => ({
   handbrake,
   steering,
@@ -45,6 +48,7 @@ export const toMoveInput = (
   driftBoostMultiplier: effects.driftBoostMul,
   driftMinSpeedMultiplier: effects.driftMinSpeedMul,
   driftDecelMultiplier: effects.driftDecelMul,
+  driftAngleBonus,
   recoveryBoost: effects.recoveryBoost,
 });
 
@@ -64,10 +68,11 @@ const updatePlayerDrift = (
   handbrake: boolean,
   steering: number | undefined,
   minSpeedMul: number,
+  slipAngleBonus: number,
 ): DriftState => {
   if (handbrake && steering !== undefined && steering !== 0) {
     const started = drift.active ? drift : startDrift(drift, speed, minSpeedMul);
-    return started.active ? updateDrift(started, steering, speed, FRAME_DT) : started;
+    return started.active ? updateDrift(started, steering, speed, FRAME_DT, slipAngleBonus) : started;
   }
   if (drift.active) return endDrift(drift);
   return updateDrift(drift, 0, speed, FRAME_DT);
@@ -189,7 +194,7 @@ export const movePlayer = (
   const driftBoostMul = input?.driftBoostMultiplier ?? 1;
 
   const driftState = updatePlayerDrift(
-    p.drift, p.speed, handbrake, steering, input?.driftMinSpeedMultiplier ?? 1,
+    p.drift, p.speed, handbrake, steering, input?.driftMinSpeedMultiplier ?? 1, input?.driftAngleBonus ?? 0,
   );
   const speedRecovery = PLAYER.SPEED_RECOVERY * accelMul;
   const { speed: spd, velocity: vel, nx, ny } = calculateMovement(

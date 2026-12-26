@@ -130,7 +130,7 @@ const updateSinglePlayer = (p: Player, i: number, ctx: UpdateContext): Player =>
   const result = movePlayer(
     { ...p, angle: p.angle + cmd.turnRate },
     effectiveBaseSpd, pts, GAME.TRACK_WIDTH,
-    toMoveInput(cmd.handbrake, cmd.steering, ce),
+    toMoveInput(cmd.handbrake, cmd.steering, ce, courseEffect.driftAngleBonus),
   );
   let np = result.player;
 

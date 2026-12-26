@@ -2,7 +2,6 @@
 // メニュー・結果・ポーズの表示、キャンペーンへの切り替えを行う
 
 import React, { useEffect, useRef, useState } from 'react';
-import { saveScore, getHighScore } from '../../../shared/storage/score-storage';
 import {
   PageContainer,
   GameContainer,
@@ -17,13 +16,15 @@ import {
 } from './RacingGamePage.styles';
 
 import { createFrameStepper } from '../application/frame-stepper';
+import { loadBestTimes, saveRaceTime, type BestTimes } from '../application/use-cases/best-times';
 import { RACE_TIMING } from '../domain/race/constants';
 import { COURSES } from '../domain/track/course';
-import { clamp, formatTime } from '../domain/shared/math-utils';
+import { clamp } from '../domain/shared/math-utils';
 import { AUDIO } from '../infrastructure/audio/constants';
 import { soundEngine } from '../infrastructure/audio/sound-engine';
 import { CANVAS, RENDER } from '../infrastructure/renderer/constants';
 import { createConfetti } from '../infrastructure/renderer/effect-factory';
+import { createLocalStorageRepository } from '../infrastructure/storage/score-repository';
 import { OPTIONS } from './constants';
 import { tapDraftCard } from './free-race/race-draft';
 import { drawRace } from './free-race/race-draw';
@@ -31,6 +32,7 @@ import { createRaceSession, type HighlightSummary, type RaceControls, type RaceR
 import { updateRace } from './free-race/race-update';
 import { useInput } from './hooks/use-input';
 import { useIdle } from './hooks/use-idle';
+import { BestTime } from './components/BestTime';
 import { TouchControls } from './components/TouchControls';
 import { VolumeControl } from './components/VolumeControl';
 import { MenuPanel } from './components/MenuPanel';
@@ -39,6 +41,9 @@ import RacingGameCampaign from './RacingGameCampaign';
 
 /** 走っている（または走り出す前の）フェーズ */
 const PLAYING_PHASES = ['countdown', 'race', 'draft'];
+
+const storage = createLocalStorageRepository();
+const NO_RECORD: BestTimes = { current: 0, legacy: 0 };
 
 export default function RacingGame() {
   const [campaignActive, setCampaignActive] = useState(false);
@@ -54,7 +59,9 @@ export default function RacingGame() {
   const [results, setResults] = useState<RaceResults | null>(null);
   const [highlightSummary, setHighlightSummary] = useState<HighlightSummary>([]);
 
-  const [bests, setBests] = useState<Record<string, number>>({});
+  const [bests, setBests] = useState<BestTimes>(NO_RECORD);
+  /** 記録を残すたびに増やし、ベストタイムを読み直す */
+  const [savedCount, setSavedCount] = useState(0);
   const [paused, setPaused] = useState(false);
   const [vol, setVol] = useState(AUDIO.defaultVolume);
   const [muted, setMuted] = useState(false);
@@ -101,22 +108,16 @@ export default function RacingGame() {
     return () => { onKeyDown.current = null; };
   });
 
-  // Sound Cleanup & Best Time Loading
+  useEffect(() => () => soundEngine.cleanup(), []);
+
+  // 今の設定のベストタイムを読む
   useEffect(() => {
-    const loadBests = async () => {
-      const newBests: Record<string, number> = {};
-      for (let c = 0; c < COURSES.length; c++) {
-        for (const l of OPTIONS.laps) {
-          const key = `c${c}-l${l}`;
-          const time = await getHighScore('racing', key, 'asc');
-          if (time > 0) newBests[key] = time;
-        }
-      }
-      setBests(newBests);
-    };
-    loadBests();
-    return () => soundEngine.cleanup();
-  }, []);
+    let isCurrent = true;
+    loadBestTimes(storage, { course, laps, speed }).then(times => {
+      if (isCurrent) setBests(times);
+    });
+    return () => { isCurrent = false; };
+  }, [course, laps, speed, savedCount]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -144,12 +145,7 @@ export default function RacingGame() {
         setHighlightSummary(highlights);
         setResults(raceResults);
         if (p1Time === null) return;
-        const key = `c${course}-l${laps}`;
-        saveScore('racing', p1Time, key).then(() => {
-          getHighScore('racing', key, 'asc').then(t => {
-            setBests(prev => ({ ...prev, [key]: t }));
-          });
-        });
+        saveRaceTime(storage, { course, laps, speed }, p1Time).then(() => setSavedCount(prev => prev + 1));
       },
     };
 
@@ -208,9 +204,7 @@ export default function RacingGame() {
     setDemo(false);
   };
 
-  const bestTimeStr = bests[`c${course}-l${laps}`]
-    ? formatTime(bests[`c${course}-l${laps}`])
-    : '--:--.-';
+  const bestTime = <BestTime speedLabel={OPTIONS.speed[speed].label} times={bests} />;
 
   if (campaignActive) {
     return <RacingGameCampaign onExit={() => setCampaignActive(false)} />;
@@ -222,9 +216,7 @@ export default function RacingGame() {
         <div style={{ textAlign: 'center' }}>
           <Title>Racing Game</Title>
           <SubTitle>{COURSES[clamp(course, 0, COURSES.length - 1)]?.name || ''}</SubTitle>
-          <div style={{ color: '#fbbf24', fontSize: '1rem', marginTop: '0.5rem' }}>
-            Best: {bestTimeStr}
-          </div>
+          {bestTime}
         </div>
 
         <CanvasContainer>
@@ -250,7 +242,7 @@ export default function RacingGame() {
               mode={mode}
               results={results}
               highlightSummary={highlightSummary}
-              bestTime={bestTimeStr}
+              bestTime={bestTime}
               onReset={reset}
             />
           )}
