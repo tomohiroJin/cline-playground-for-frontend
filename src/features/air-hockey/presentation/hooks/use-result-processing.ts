@@ -3,18 +3,22 @@
  *
  * 責務:
  * - スコア保存・ハイスコア読込
+ * - 戦績の記録
  * - 実績チェック・保存
  * - 難易度オートアジャスト
  * - アンロック更新
  * - デイリーチャレンジ結果保存
  * - ストーリーモードクリア処理
  */
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { saveScore, getHighScore } from '../../../../shared/storage/score-storage';
-import type { Difficulty, ItemType, MatchStats } from '../../domain/types';
+import type { Difficulty, MatchStats } from '../../domain/types';
 
 import { Achievement, checkAchievements } from '../../domain/achievements';
 import { getUnlockedAchievements, saveUnlockedAchievements } from '../../infrastructure/storage/achievement-storage';
+import { getCharacterByDifficulty } from '../../domain/characters';
+import { getFieldsWon, recordOutcome } from '../../domain/player-record';
+import { getPlayerRecord, savePlayerRecord } from '../../infrastructure/storage/player-record-storage';
 import { recordMatchResult, getSuggestedDifficulty } from '../../domain/difficulty-adjust';
 import { getStreakRecord, saveStreakRecord } from '../../infrastructure/storage/streak-record-storage';
 import { checkUnlocks, describeNewUnlocks, UnlockState } from '../../domain/unlock';
@@ -47,6 +51,12 @@ export type UseResultProcessingReturn = {
   newlyUnlockedCharacterName: string | undefined;
 };
 
+/** 戦った相手のキャラクター ID */
+const getOpponentId = ({ gameMode, currentStage, isDailyMode, selectedCpuCharacter, difficulty }: UseGameModeReturn): string => {
+  if (gameMode === 'story' && currentStage) return currentStage.characterId;
+  return (!isDailyMode && selectedCpuCharacter ? selectedCpuCharacter : getCharacterByDifficulty(difficulty)).id;
+};
+
 export function useResultProcessing({
   screen, winner, scoreRef, statsRef, mode, dex,
 }: UseResultProcessingParams): UseResultProcessingReturn {
@@ -57,11 +67,6 @@ export function useResultProcessing({
   const [unlockState, setUnlockState] = useState<UnlockState>(() => getUnlockState());
   const [newUnlocks, setNewUnlocks] = useState<string[]>([]);
   const [newlyUnlockedCharacterName, setNewlyUnlockedCharacterName] = useState<string | undefined>(undefined);
-
-  // 実績追跡用 ref
-  const winStreakRef = useRef(0);
-  const fieldsWonRef = useRef<string[]>([]);
-  const itemTypesUsedRef = useRef<ItemType[]>([]);
 
   // ハイスコア読み込み
   useEffect(() => {
@@ -89,17 +94,18 @@ export function useResultProcessing({
       getHighScore('air_hockey', key).then(setHighScore)
     );
     const isWin = winner === 'player';
-    if (isWin) {
-      winStreakRef.current += 1;
-      if (!fieldsWonRef.current.includes(mode.field.id)) {
-        fieldsWonRef.current = [...fieldsWonRef.current, mode.field.id];
-      }
-    } else {
-      winStreakRef.current = 0;
-    }
 
-    // アイテムの種類は、勝敗によらず試合をまたいで集める
-    itemTypesUsedRef.current = [...new Set([...itemTypesUsedRef.current, ...statsRef.current.playerItemTypes])];
+    // 戦績（リロードしても続く。実績の材料にもなる）
+    const record = recordOutcome(getPlayerRecord(), {
+      isWin,
+      fieldId: mode.field.id,
+      opponentId: getOpponentId(mode),
+      winScore: mode.winScore,
+      durationMs: statsRef.current.matchDuration,
+      itemTypes: statsRef.current.playerItemTypes,
+      isDaily: mode.isDailyMode,
+    });
+    savePlayerRecord(record);
 
     // 実績チェック
     const alreadyUnlocked = getUnlockedAchievements();
@@ -109,10 +115,10 @@ export function useResultProcessing({
       difficulty: mode.difficulty,
       fieldId: mode.field.id,
       stats: statsRef.current,
-      winStreak: winStreakRef.current,
+      winStreak: record.winStreak,
       maxScoreDiff: statsRef.current.maxDeficit,
-      fieldsWon: fieldsWonRef.current,
-      itemTypesUsed: itemTypesUsedRef.current,
+      fieldsWon: getFieldsWon(record),
+      itemTypesUsed: record.itemTypes,
     }, alreadyUnlocked);
     if (newlyUnlocked.length > 0) {
       setNewAchievements(newlyUnlocked);

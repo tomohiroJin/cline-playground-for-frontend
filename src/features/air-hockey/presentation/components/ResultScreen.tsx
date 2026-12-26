@@ -4,6 +4,7 @@ import { MenuCard, GameTitle, StartButton } from '../styles';
 import { MatchStats, Difficulty, Character } from '../../domain/types';
 import { Achievement } from '../../domain/achievements';
 import { DIFFICULTY_LABELS } from '../../domain/config';
+import { formatMatchTime } from '../format-match-time';
 
 type ResultScreenProps = {
   winner: string | null;
@@ -255,13 +256,6 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
   const mvp = stats ? getMvpCategory(stats) : undefined;
 
-  // 試合時間のフォーマット
-  const formatTime = (ms: number) => {
-    const minutes = Math.floor(ms / 60000);
-    const seconds = Math.floor((ms % 60000) / 1000);
-    return `${minutes}:${String(seconds).padStart(2, '0')}`;
-  };
-
   return (
     <MenuCard style={{ position: 'relative', overflow: 'hidden' }}>
       {(isMultiPlayerMode || isWin) && <ConfettiOverlay />}
@@ -341,7 +335,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             <StatRow label="Items" playerValue={animPlayerItems} cpuValue={animCpuItems} />
             <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', marginTop: '8px', color: '#b4b4b4', fontSize: '0.8rem' }}>
               <span>Max Speed: {stats.maxPuckSpeed.toFixed(1)}</span>
-              <span>Time: {formatTime(stats.matchDuration)}</span>
+              <span>Time: {formatMatchTime(stats.matchDuration)}</span>
             </div>
           </div>
         )}

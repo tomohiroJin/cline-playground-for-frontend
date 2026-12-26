@@ -36,6 +36,7 @@ src/features/air-hockey/
     achievements.ts         # 実績の定義・判定
     unlock.ts               # フィールド / アイテムの解放条件
     difficulty-adjust.ts    # 連勝・連敗による難易度の提案
+    player-record.ts        # 一人用の戦績と、実績の進み具合
     daily-challenge.ts      # デイリーチャレンジの生成
     match-rules.ts          # 試合のルール（ステージの調整・デイリーの特殊ルール・ペアマッチのゴール幅）
     match-stats.ts          # 試合の統計の記録
@@ -45,7 +46,7 @@ src/features/air-hockey/
     audio/sound.ts          # 効果音・BGM（Web Audio API）
     device/                 # gamepad（Gamepad API）・haptics（振動）・perf-probe（性能計測）
     storage/                # localStorage の読み書き（ストーリー進行・図鑑・実績・解放・
-                            #   連勝記録・音量・デイリー結果・チュートリアル）
+                            #   連勝記録・戦績・音量・デイリー結果・チュートリアル）
   presentation/
     AirHockeyPage.tsx       # ページ（manifest から読み込まれる入口）
     AirHockeyGame.tsx       # 画面の切り替えと、フック・画面部品の組み立て
