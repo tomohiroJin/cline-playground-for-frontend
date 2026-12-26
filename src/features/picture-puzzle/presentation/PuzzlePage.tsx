@@ -10,7 +10,7 @@ import {
 import ClearHistoryList from './components/ClearHistoryList';
 import { getClearHistory, ClearHistory } from '../infrastructure/storage/clear-history-store';
 import { migrateClearHistory } from '../infrastructure/storage/migrate-clear-history';
-import { PuzzleRecord } from '../domain/types';
+import { PuzzleRecord, ThemeId } from '../domain/types';
 import { SetupSectionComponent } from './components/SetupSection';
 import { GameSectionComponent } from './components/GameSection';
 import { useGameFlow } from './hooks/use-game-flow';
@@ -21,14 +21,17 @@ import CollectionView from './components/CollectionView';
 import { themes } from '../domain/theme/themes';
 import { LocalDailyRecordStorage } from '../infrastructure/storage/daily-records-store';
 import { LocalMedalStorage } from '../infrastructure/storage/medal-store';
+import { LocalKeptThemesStorage } from '../infrastructure/storage/kept-themes-store';
 import {
   DailyRecordStorage,
+  KeptThemesStorage,
   MedalStorage,
   PuzzleRecordStorage,
   TotalClearsStorage,
 } from '../application/ports/storage-port';
 import { selectDailyPuzzle } from '../application/use-cases/select-daily-puzzle';
 import { DailyStatus, getDailyStatus } from '../application/use-cases/get-daily-status';
+import { keepUnlockedThemes } from '../application/use-cases/keep-unlocked-themes';
 import { recordDailyClear } from '../application/use-cases/record-daily-clear';
 import { recordChallengeMedal } from '../application/use-cases/record-challenge-medal';
 import { dateStringToSeed } from '../domain/puzzle/value-objects/seed';
@@ -43,6 +46,7 @@ const defaultRecordStorage = new LocalPuzzleRecordStorage();
 const defaultTotalClearsStorage = new LocalTotalClearsStorage();
 const defaultDailyRecordStorage = new LocalDailyRecordStorage();
 const defaultMedalStorage = new LocalMedalStorage();
+const defaultKeptThemesStorage = new LocalKeptThemesStorage();
 
 interface PuzzlePageProps {
   /** パズル記録ストレージ（テスト時のモック差し替え用） */
@@ -53,6 +57,8 @@ interface PuzzlePageProps {
   readonly dailyRecordStorage?: DailyRecordStorage;
   /** 鑑定メダルのストレージ（テスト時のモック差し替え用） */
   readonly medalStorage?: MedalStorage;
+  /** 条件が変わる前に解放していたテーマのストレージ（テスト時のモック差し替え用） */
+  readonly keptThemesStorage?: KeptThemesStorage;
 }
 
 /**
@@ -63,6 +69,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
   totalClearsStorage = defaultTotalClearsStorage,
   dailyRecordStorage = defaultDailyRecordStorage,
   medalStorage = defaultMedalStorage,
+  keptThemesStorage = defaultKeptThemesStorage,
 }) => {
   // タイトル画面の状態
   const [showTitle, setShowTitle] = useState(true);
@@ -78,6 +85,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
   const [clearHistory, setClearHistory] = useState<ClearHistory[]>([]);
   const [puzzleRecords, setPuzzleRecords] = useState<PuzzleRecord[]>([]);
   const [totalClears, setTotalClears] = useState(0);
+  const [keptThemeIds, setKeptThemeIds] = useState<ThemeId[]>([]);
   const [medals, setMedals] = useState<MedalRecord[]>([]);
   const [dailyStatus, setDailyStatus] = useState<DailyStatus>();
   // 完成したときに添えるひとこと
@@ -166,7 +174,8 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
   // 初回マウント時にデータマイグレーション実行
   useEffect(() => {
     migrateClearHistory();
-  }, []);
+    setKeptThemeIds(keepUnlockedThemes(keptThemesStorage, totalClearsStorage));
+  }, [keptThemesStorage, totalClearsStorage]);
 
   // ゲームの状態が変わったときにクリア履歴を更新
   // 記録・累計クリア数の読み取りは書き込みと同じポート経由に統一する（単一の真実源）
@@ -212,6 +221,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
           records={puzzleRecords}
           totalClears={totalClears}
           medals={medals}
+          keptThemeIds={keptThemeIds}
           onBack={() => setShowCollection(false)}
         />
       ) : showTitle ? (
@@ -233,6 +243,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
           division={division}
           records={puzzleRecords}
           totalClears={totalClears}
+          keptThemeIds={keptThemeIds}
           banner={mode === 'challenge' ? <ChallengeBanner division={division} /> : undefined}
         />
       ) : (

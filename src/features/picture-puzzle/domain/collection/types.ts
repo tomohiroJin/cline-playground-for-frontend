@@ -20,6 +20,8 @@ export interface ArtworkStatus {
   readonly bestMoves?: number;
   /** 全難易度合算のクリア回数 */
   readonly clearCount: number;
+  /** 達成した難易度と、それぞれの最高ランク（難易度の低い順） */
+  readonly achievements: readonly { readonly division: number; readonly rank: PuzzleRank }[];
   /** 鑑定チャレンジで獲得したメダル（難易度の低い順） */
   readonly medals: readonly MedalRecord[];
   /** 最終クリア日時（ISO文字列・未収蔵は undefined） */

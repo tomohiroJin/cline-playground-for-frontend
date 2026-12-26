@@ -1,7 +1,11 @@
 import { PuzzleImage, PuzzleRecord, Theme, ThemeId, compareRank } from '../types';
 import { ArtworkStatus, RoomCollection, CuratorGoal, CollectionSummary } from './types';
 import { MedalRecord } from '../puzzle/services/challenge-evaluator';
-import { isThemeUnlocked, UnlockContext } from '../theme/theme-unlock-service';
+import {
+  countQualifyingClears,
+  describeClearCondition,
+  getUnlockedThemeIds,
+} from '../theme/theme-unlock-service';
 
 /**
  * 1作品（imageId）について、全難易度のレコードを最良値へ集約する。
@@ -17,6 +21,9 @@ export const aggregateByArtwork = (
     imageId: image.id,
     title: image.alt,
     filename: image.filename,
+    achievements: mine
+      .map(r => ({ division: r.division, rank: r.bestRank }))
+      .sort((a, b) => a.division - b.division),
     medals: medals
       .filter(m => m.imageId === image.id)
       .sort((a, b) => a.division - b.division),
@@ -51,10 +58,14 @@ export const aggregateByArtwork = (
 };
 
 /** 未開館室の解放条件文言を生成する */
-const buildUnlockHint = (theme: Theme, totalClears: number): string => {
+const buildUnlockHint = (
+  theme: Theme,
+  progress: { readonly totalClears: number; readonly records: readonly PuzzleRecord[] }
+): string => {
   const cond = theme.unlockCondition;
   if (cond.type === 'clearCount') {
-    return `あと ${Math.max(0, cond.count - totalClears)} 点で開館（${cond.count}回クリア）`;
+    const rest = Math.max(0, cond.count - countQualifyingClears(cond, progress));
+    return `あと ${rest} 回で開館（${describeClearCondition(cond)}）`;
   }
   if (cond.type === 'themesClear') {
     return '全展示室で1点以上収蔵すると開館';
@@ -64,22 +75,19 @@ const buildUnlockHint = (theme: Theme, totalClears: number): string => {
 
 /**
  * 展示室ごとの収蔵状況を構築する。
- * アンロック判定は既存 theme-unlock-service を再利用する。
+ * 解放の判定は theme-unlock-service に任せる。
  */
 export const buildRoomCollections = (
   themes: readonly Theme[],
   records: readonly PuzzleRecord[],
   totalClears: number,
-  medals: readonly MedalRecord[] = []
+  medals: readonly MedalRecord[] = [],
+  keptThemeIds: readonly ThemeId[] = []
 ): RoomCollection[] => {
-  const themeImageIds = new Map<ThemeId, string[]>();
-  for (const theme of themes) {
-    themeImageIds.set(theme.id, theme.images.map(img => img.id));
-  }
-  const context: UnlockContext = { totalClears, records, themeImageIds };
+  const unlocked = getUnlockedThemeIds(themes, { totalClears, records, keptThemeIds });
 
   return themes.map(theme => {
-    const isUnlocked = isThemeUnlocked(theme.unlockCondition, context);
+    const isUnlocked = unlocked.has(theme.id);
     const artworks = theme.images.map(img => aggregateByArtwork(img, records, medals));
     const collectedCount = artworks.filter(a => a.isCollected).length;
     return {
@@ -87,7 +95,7 @@ export const buildRoomCollections = (
       name: theme.name,
       description: theme.description,
       isUnlocked,
-      unlockHint: isUnlocked ? undefined : buildUnlockHint(theme, totalClears),
+      unlockHint: isUnlocked ? undefined : buildUnlockHint(theme, { totalClears, records }),
       collectedCount,
       totalCount: theme.images.length,
       artworks,
@@ -116,8 +124,9 @@ export const buildCollectionSummary = (
   themes: readonly Theme[],
   records: readonly PuzzleRecord[],
   totalClears: number,
-  medals: readonly MedalRecord[] = []
+  medals: readonly MedalRecord[] = [],
+  keptThemeIds: readonly ThemeId[] = []
 ): CollectionSummary => {
-  const rooms = buildRoomCollections(themes, records, totalClears, medals);
+  const rooms = buildRoomCollections(themes, records, totalClears, medals, keptThemeIds);
   return { rooms, goal: evaluateCuratorGoal(rooms) };
 };

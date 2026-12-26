@@ -1,3 +1,6 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { UnlockCondition } from '../types';
 import { themes } from './themes';
 
 describe('themes', () => {
@@ -30,5 +33,22 @@ describe('themes', () => {
     const mystery = themes.find(t => t.id === 'mystery');
     expect(mystery).toBeDefined();
     expect(mystery!.unlockCondition.type).toBe('themesClear');
+  });
+
+  it('README の解放条件表と一致していること', () => {
+    const describeInReadme = (cond: UnlockCondition): string => {
+      switch (cond.type) {
+        case 'always':
+          return '初期解放';
+        case 'clearCount':
+          return `${cond.minDivision}x${cond.minDivision} 以上を ${cond.count} 回クリア`;
+        case 'themesClear':
+          return `ほかの ${cond.themeIds.length} テーマすべてで 1 回以上クリア`;
+      }
+    };
+    const readme = readFileSync(join(__dirname, '../../README.md'), 'utf8');
+    for (const { name, unlockCondition } of themes) {
+      expect(readme).toContain(`| ${name} | ${describeInReadme(unlockCondition)}`);
+    }
   });
 });

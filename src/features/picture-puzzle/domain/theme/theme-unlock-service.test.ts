@@ -1,5 +1,6 @@
-import { isThemeUnlocked, UnlockContext } from './theme-unlock-service';
-import { UnlockCondition, ThemeId } from '../types';
+import { getUnlockedThemeIds, isThemeUnlocked, UnlockContext } from './theme-unlock-service';
+import { UnlockCondition, PuzzleRecord, ThemeId } from '../types';
+import { themes } from './themes';
 
 describe('ThemeUnlockService', () => {
   const createContext = (overrides?: Partial<UnlockContext>): UnlockContext => ({
@@ -113,6 +114,47 @@ describe('ThemeUnlockService', () => {
         ],
       });
       expect(isThemeUnlocked(condition, context)).toBe(false);
+    });
+  });
+
+  describe('実際のテーマの解放', () => {
+    const cleared = (imageId: string, division: number, clearCount: number): PuzzleRecord => ({
+      imageId,
+      division,
+      bestScore: 1000,
+      bestRank: 'クリア',
+      bestTime: 100,
+      bestMoves: 100,
+      clearCount,
+      lastClearDate: '2026-12-26T00:00:00.000Z',
+    });
+    const unlockedBy = (records: PuzzleRecord[]) =>
+      getUnlockedThemeIds(themes, {
+        totalClears: records.reduce((sum, r) => sum + r.clearCount, 0),
+        records,
+      });
+    const initial = ['illustration-gallery', 'world-scenery', 'nostalgia'];
+
+    it('2×2 だけを何度解いても、初めから開いているテーマしか開かない', () => {
+      const records = themes
+        .filter(t => initial.includes(t.id))
+        .flatMap(t => t.images.map(img => cleared(img.id, 2, 1000)));
+      expect([...unlockedBy(records)]).toEqual(initial);
+    });
+
+    it('3×3 以上を5回で海と空、4×4 以上を5回で四季が開く', () => {
+      expect(unlockedBy([cleared('moonlight_dancer', 3, 4)]).has('sea-and-sky')).toBe(false);
+
+      const by3 = unlockedBy([cleared('moonlight_dancer', 3, 5)]);
+      expect(by3.has('sea-and-sky')).toBe(true);
+      expect(by3.has('four-seasons')).toBe(false);
+
+      const by4 = unlockedBy([
+        cleared('moonlight_dancer', 4, 3),
+        cleared('camel_in_the_desert', 5, 2),
+      ]);
+      expect(by4.has('sea-and-sky')).toBe(true);
+      expect(by4.has('four-seasons')).toBe(true);
     });
   });
 });

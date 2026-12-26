@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArtFrame } from './ArtFrame';
 import { ArtworkStatus } from '../../domain/collection/types';
-import { FrameFigure, Thumb, EmptySlot, Caption, Rank, Detail } from './ArtworkFrame.styles';
+import { FrameFigure, Thumb, EmptySlot, Caption, Rank, Detail, Achievement } from './ArtworkFrame.styles';
 import { MEDAL_TEXT } from '../utils/medal-text';
 import { formatElapsedTime } from '../utils/format-elapsed-time';
 
@@ -27,6 +27,14 @@ const ArtworkFrame: React.FC<ArtworkFrameProps> = ({ artwork }) => (
             {`${artwork.bestScore.toLocaleString()}pts`}
             {artwork.bestTime !== undefined && ` ・ ${formatElapsedTime(artwork.bestTime)}`}
             {artwork.bestMoves !== undefined && ` ・ ${artwork.bestMoves}手`}
+          </Detail>
+          <Detail>
+            達成{' '}
+            {artwork.achievements.map(({ division, rank }) => (
+              <Achievement key={division}>
+                {division}×{division} {rank}
+              </Achievement>
+            ))}
           </Detail>
           {artwork.medals.length > 0 && (
             <Detail>

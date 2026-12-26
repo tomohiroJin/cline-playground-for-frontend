@@ -61,7 +61,7 @@ describe('ThemeSelector', () => {
   it('ロック中のテーマにはロックアイコンが表示されること', () => {
     render(<ThemeSelector {...defaultProps} />);
     // 海と空は5回クリアで解放、totalClears=0なのでロック中
-    const seaTab = screen.getByText(/海と空/);
+    const seaTab = screen.getByRole('button', { name: /海と空/ });
     expect(seaTab.textContent).toContain('🔒');
   });
 
@@ -78,7 +78,7 @@ describe('ThemeSelector', () => {
 
   it('ロック中テーマをクリックしても画像が表示されないこと', () => {
     render(<ThemeSelector {...defaultProps} />);
-    fireEvent.click(screen.getByText(/海と空/));
+    fireEvent.click(screen.getByRole('button', { name: /海と空/ }));
     // ロック中テーマのクリックは無視されるため、イラストギャラリーの画像が表示されたまま
     expect(screen.getByAltText('雪山の浮世絵風イラスト')).toBeInTheDocument();
   });
@@ -98,6 +98,41 @@ describe('ThemeSelector', () => {
     ];
     render(<ThemeSelector {...defaultProps} records={records} />);
     expect(screen.getByText('★★★')).toBeInTheDocument();
+  });
+
+  it('鍵の付いたテーマの開け方と、今の回数が見えること', () => {
+    const themes: Theme[] = [
+      mockThemes[0],
+      { ...mockThemes[1], unlockCondition: { type: 'clearCount', count: 5, minDivision: 3 } },
+    ];
+    const record: PuzzleRecord = {
+      imageId: 'snowy_mountain_ukiyoe',
+      division: 2,
+      bestScore: 3000,
+      bestRank: '★★★',
+      bestTime: 10,
+      bestMoves: 6,
+      clearCount: 7,
+      lastClearDate: '2026-12-26T00:00:00Z',
+    };
+    const records = [record, { ...record, division: 3, clearCount: 2 }];
+    const { rerender } = render(
+      <ThemeSelector {...defaultProps} themes={themes} records={records} totalClears={9} />
+    );
+    expect(
+      screen.getByText('🔒 海と空: 3×3以上を5回クリアで解放（現在 2回）')
+    ).toBeInTheDocument();
+
+    rerender(
+      <ThemeSelector
+        {...defaultProps}
+        themes={themes}
+        records={records}
+        totalClears={9}
+        keptThemeIds={['sea-and-sky']}
+      />
+    );
+    expect(screen.queryByText(/🔒/)).not.toBeInTheDocument();
   });
 
   describe('handleImageSelect 非同期テスト', () => {

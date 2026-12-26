@@ -35,7 +35,7 @@ describe('CollectionView', () => {
     expect(screen.getByText('イラストギャラリー')).toBeInTheDocument();
     expect(screen.getByText('1 / 2')).toBeInTheDocument();
     expect(screen.getByText('海と空')).toBeInTheDocument();
-    expect(screen.getByText(/あと 4 点で開館/)).toBeInTheDocument();
+    expect(screen.getByText(/あと 4 回で開館/)).toBeInTheDocument();
   });
 
   it('戻るボタンで onBack を呼ぶ', () => {

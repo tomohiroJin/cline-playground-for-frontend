@@ -46,6 +46,13 @@ export const Rank = styled.span`
   letter-spacing: 0.1em;
 `;
 
+/** 難易度ごとの達成。難易度とランクの間では折り返さない */
+export const Achievement = styled.span`
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0 3px;
+`;
+
 /** 収蔵済み作品の実績（スコア・タイム・手数）を表示する行 */
 export const Detail = styled.span`
   display: block;

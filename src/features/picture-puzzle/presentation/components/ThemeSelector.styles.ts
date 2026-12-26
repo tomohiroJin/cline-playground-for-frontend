@@ -58,10 +58,11 @@ export const ThemeDescription = styled.p`
 `;
 
 export const UnlockHint = styled.p`
-  font-size: 0.8rem;
-  color: #f57c00;
-  margin-bottom: 12px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: ${galleryTokens.goldText};
   text-align: center;
+  margin: 0 0 4px;
 `;
 
 export const ProgressBar = styled.div`

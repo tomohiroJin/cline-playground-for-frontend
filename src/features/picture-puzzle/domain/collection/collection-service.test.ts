@@ -51,6 +51,10 @@ describe('aggregateByArtwork', () => {
     expect(result.bestRank).toBe('★★★');
     expect(result.bestTime).toBe(80);
     expect(result.bestMoves).toBe(40);
+    expect(result.achievements).toEqual([
+      { division: 3, rank: '★☆☆' },
+      { division: 5, rank: '★★★' },
+    ]);
     expect(result.clearCount).toBe(5);
     expect(result.lastClearDate).toBe('2026-07-05T00:00:00.000Z');
   });

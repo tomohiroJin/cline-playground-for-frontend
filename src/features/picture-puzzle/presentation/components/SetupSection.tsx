@@ -6,7 +6,7 @@ import {
 import ThemeSelector from './ThemeSelector';
 import DifficultySelector from './DifficultySelector';
 import { themes } from '../../domain/theme/themes';
-import { PuzzleRecord } from '../../domain/types';
+import { PuzzleRecord, ThemeId } from '../../domain/types';
 
 /**
  * SetupSectionコンポーネントのプロパティの型定義
@@ -20,6 +20,8 @@ export type SetupSectionProps = {
   division: number;
   records: PuzzleRecord[];
   totalClears: number;
+  /** 条件が変わる前に解放していたテーマ */
+  keptThemeIds?: readonly ThemeId[];
   /** 開始ボタンの上に出す、遊び方ごとの案内 */
   banner?: React.ReactNode;
 };
@@ -36,6 +38,7 @@ export const SetupSectionComponent: React.FC<SetupSectionProps> = ({
   division,
   records,
   totalClears,
+  keptThemeIds,
   banner,
 }) => (
   <SetupSection>
@@ -43,6 +46,7 @@ export const SetupSectionComponent: React.FC<SetupSectionProps> = ({
       themes={themes}
       records={records}
       totalClears={totalClears}
+      keptThemeIds={keptThemeIds}
       onImageSelect={handleImageSelect}
     />
     <DifficultySelector value={division} onChange={handleDifficultyChange} disabled={!imageUrl} />

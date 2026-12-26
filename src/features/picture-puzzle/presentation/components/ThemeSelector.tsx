@@ -1,7 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { getImageSize } from '../../infrastructure/image/get-image-size';
 import { Theme, ThemeId, PuzzleImage, PuzzleRecord } from '../../domain/types';
-import { isThemeUnlocked } from '../../domain/theme/theme-unlock-service';
+import {
+  countQualifyingClears,
+  describeClearCondition,
+  getUnlockedThemeIds,
+} from '../../domain/theme/theme-unlock-service';
 import {
   SelectorContainer,
   Title,
@@ -22,16 +26,22 @@ export interface ThemeSelectorProps {
   themes: Theme[];
   records: PuzzleRecord[];
   totalClears: number;
+  /** 条件が変わる前に解放していたテーマ */
+  keptThemeIds?: readonly ThemeId[];
   onImageSelect: (url: string, width: number, height: number) => void;
 }
 
-const getUnlockHintText = (theme: Theme, totalClears: number): string => {
+const getUnlockHintText = (
+  theme: Theme,
+  progress: { totalClears: number; records: PuzzleRecord[] }
+): string => {
   const cond = theme.unlockCondition;
   if (cond.type === 'clearCount') {
-    return `${cond.count}回クリアで解放（現在 ${totalClears}回）`;
+    const current = countQualifyingClears(cond, progress);
+    return `${describeClearCondition(cond)}で解放（現在 ${current}回）`;
   }
   if (cond.type === 'themesClear') {
-    return '全テーマで1回以上クリアすると解放';
+    return 'ほかの全テーマを1回以上クリアで解放';
   }
   return '';
 };
@@ -40,28 +50,17 @@ const ThemeSelector: React.FC<ThemeSelectorProps> = ({
   themes,
   records,
   totalClears,
+  keptThemeIds,
   onImageSelect,
 }) => {
   const [selectedThemeId, setSelectedThemeId] = useState<ThemeId>(themes[0]?.id ?? 'illustration-gallery');
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
 
-  const themeImageIds = useMemo(() => {
-    const map = new Map<ThemeId, string[]>();
-    for (const theme of themes) {
-      map.set(theme.id, theme.images.map(img => img.id));
-    }
-    return map;
-  }, [themes]);
-
-  const unlockedThemes = useMemo(() => {
-    const set = new Set<ThemeId>();
-    for (const theme of themes) {
-      if (isThemeUnlocked(theme.unlockCondition, { totalClears, records, themeImageIds })) {
-        set.add(theme.id);
-      }
-    }
-    return set;
-  }, [themes, totalClears, records, themeImageIds]);
+  const unlockedThemes = useMemo(
+    () => getUnlockedThemeIds(themes, { totalClears, records, keptThemeIds }),
+    [themes, totalClears, records, keptThemeIds]
+  );
+  const lockedThemes = themes.filter(theme => !unlockedThemes.has(theme.id));
 
   const selectedTheme = themes.find(t => t.id === selectedThemeId) ?? themes[0];
   const isUnlocked = unlockedThemes.has(selectedThemeId);
@@ -109,7 +108,7 @@ const ThemeSelector: React.FC<ThemeSelectorProps> = ({
               $active={theme.id === selectedThemeId}
               $locked={locked}
               onClick={() => handleThemeClick(theme.id)}
-              title={locked ? getUnlockHintText(theme, totalClears) : theme.description}
+              title={locked ? getUnlockHintText(theme, { totalClears, records }) : theme.description}
             >
               {locked ? '🔒 ' : ''}
               {theme.name}
@@ -118,11 +117,18 @@ const ThemeSelector: React.FC<ThemeSelectorProps> = ({
         })}
       </ThemeTabs>
 
+      {/* 鍵の付いたテーマは選べないので、開け方をここに並べる */}
+      {lockedThemes.map(theme => (
+        <UnlockHint key={theme.id}>
+          🔒 {theme.name}: {getUnlockHintText(theme, { totalClears, records })}
+        </UnlockHint>
+      ))}
+
       {selectedTheme && (
         <>
           <ThemeDescription>{selectedTheme.description}</ThemeDescription>
           {!isUnlocked && (
-            <UnlockHint>{getUnlockHintText(selectedTheme, totalClears)}</UnlockHint>
+            <UnlockHint>{getUnlockHintText(selectedTheme, { totalClears, records })}</UnlockHint>
           )}
           {isUnlocked && (
             <>

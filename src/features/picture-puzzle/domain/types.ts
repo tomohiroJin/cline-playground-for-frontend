@@ -52,7 +52,8 @@ export type ThemeId =
 /** アンロック条件 */
 export type UnlockCondition =
   | { type: 'always' }
-  | { type: 'clearCount'; count: number }
+  /** minDivision を指定すると、その分割数以上のクリアだけを数える */
+  | { type: 'clearCount'; count: number; minDivision?: number }
   | { type: 'themesClear'; themeIds: ThemeId[] };
 
 /** パズル画像定義 */
