@@ -112,3 +112,25 @@ export const InstructionsList = styled.ul`
     margin-bottom: 8px;
   }
 `;
+
+/** 設定画面からタイトル（本日の一枚・鑑定チャレンジ・収蔵目録）へ戻るボタン */
+export const BackToTitleButton = styled.button`
+  margin: 0 0 24px;
+  padding: 6px 18px;
+  min-height: 44px;
+  background: transparent;
+  border: 1px solid ${galleryTokens.frameBorder};
+  border-radius: 4px;
+  color: ${galleryTokens.ink};
+  cursor: pointer;
+  font-size: 0.85rem;
+
+  &:hover {
+    background: ${galleryTokens.mat};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${galleryTokens.ink};
+    outline-offset: 2px;
+  }
+`;

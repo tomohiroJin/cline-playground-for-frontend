@@ -1,5 +1,7 @@
 import { selectDailyPuzzle, DAILY_DIVISIONS } from './select-daily-puzzle';
 import { Theme } from '../../domain/types';
+import { themes as realThemes } from '../../domain/theme/themes';
+import { dateStringToSeed } from '../../domain/puzzle/value-objects/seed';
 
 const themes: Theme[] = [
   {
@@ -42,5 +44,18 @@ describe('selectDailyPuzzle', () => {
     // 全画像フラット [img_a, img_b, img_c] の index 2
     expect(daily.imageId).toBe('img_c');
     expect(daily.filename).toBe('c.webp');
+  });
+
+  it('どの作品も、1年のうちに3つの難易度すべてで出題される', () => {
+    const divisionsByImage = new Map<string, Set<number>>();
+    for (let day = 0; day < 365; day++) {
+      const date = new Date(Date.UTC(2027, 0, 1 + day)).toISOString().slice(0, 10).replace(/-/g, '');
+      const { imageId, division } = selectDailyPuzzle(realThemes, dateStringToSeed(date));
+      divisionsByImage.set(imageId, (divisionsByImage.get(imageId) ?? new Set()).add(division));
+    }
+    expect(divisionsByImage.size).toBe(realThemes.flatMap(t => t.images).length);
+    for (const divisions of divisionsByImage.values()) {
+      expect(divisions.size).toBe(DAILY_DIVISIONS.length);
+    }
   });
 });

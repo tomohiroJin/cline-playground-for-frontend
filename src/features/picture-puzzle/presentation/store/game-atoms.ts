@@ -10,6 +10,18 @@ export type GamePhase = 'title' | 'setup' | 'playing' | 'result';
 /** ゲームフェーズ atom */
 export const gamePhaseAtom = atom<GamePhase>('title');
 
+/** 遊び方（通常 / 本日の一枚 / 鑑定チャレンジ） */
+export type PuzzleMode = 'normal' | 'daily' | 'challenge';
+
+/** 遊び方 atom */
+export const puzzleModeAtom = atom<PuzzleMode>('normal');
+
+/** 挑戦中の「本日の一枚」の出題日（YYYYMMDD） */
+export const dailyDateAtom = atom<string | null>(null);
+
+/** 初期配置のシード。null なら、やり直すたびに違う配置になる */
+export const puzzleSeedAtom = atom<number | null>(null);
+
 /** 選択画像URL */
 export const selectedImageUrlAtom = atom<string | null>(null);
 
