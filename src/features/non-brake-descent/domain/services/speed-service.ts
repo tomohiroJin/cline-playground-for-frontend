@@ -7,7 +7,7 @@ import { mathUtils } from '../math-utils';
 export const speedDomain = {
   /** 速度からランクを取得する */
   getRank: (speed: number): SpeedRankValue =>
-    speed < 6 ? SPEED_RANK.LOW : speed < 10 ? SPEED_RANK.MID : SPEED_RANK.HIGH,
+    speed < CONFIG.speed.midFrom ? SPEED_RANK.LOW : speed < CONFIG.speed.highFrom ? SPEED_RANK.MID : SPEED_RANK.HIGH,
   /** 速度に応じた色を取得する */
   getColor: (speed: number): string =>
     ['#00ff88', '#ffcc00', '#ff3344'][speedDomain.getRank(speed)],

@@ -2,6 +2,7 @@ export const GAME_STATE = {
   TITLE: 'title',
   COUNTDOWN: 'countdown',
   PLAY: 'play',
+  PAUSED: 'paused',
   DYING: 'dying',
   OVER: 'over',
   CLEAR: 'clear',

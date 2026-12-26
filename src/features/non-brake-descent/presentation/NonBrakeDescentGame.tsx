@@ -10,6 +10,7 @@ import { GAME_STATE } from '../domain/constants';
 import { geometryDomain } from '../domain/services/geometry-service';
 import { mathUtils } from '../domain/math-utils';
 import { MobileControls } from './renderers/UiOverlays';
+import { PauseButton, PauseOverlay } from './renderers/PauseOverlay';
 import { useGameEngine } from './hooks/use-game-engine';
 import { TitleScreen } from './screens/TitleScreen';
 import { PlayScreen } from './screens/PlayScreen';
@@ -35,11 +36,12 @@ export const NonBrakeDescentGame: React.FC<NonBrakeDescentGameProps> = ({ onScor
   const bgColor = currentRamp ? geometryDomain.getRampColor(player.ramp).bg : '#0a0a1a';
 
   // 表示フラグ
-  const isPlaying = gameState === GAME_STATE.PLAY || gameState === GAME_STATE.DYING || gameState === GAME_STATE.COUNTDOWN;
+  const isPaused = gameState === GAME_STATE.PAUSED;
+  const isPlaying = gameState === GAME_STATE.PLAY || isPaused || gameState === GAME_STATE.DYING || gameState === GAME_STATE.COUNTDOWN;
   const showResult = gameState === GAME_STATE.OVER || gameState === GAME_STATE.CLEAR;
   const showTap = isMobile && (gameState === GAME_STATE.TITLE || gameState === GAME_STATE.OVER
     || (gameState === GAME_STATE.CLEAR && clearAnim.phase === 2));
-  const showMobileControls = isMobile && (gameState === GAME_STATE.PLAY || gameState === GAME_STATE.COUNTDOWN);
+  const showMobileControls = isMobile && (gameState === GAME_STATE.PLAY || isPaused || gameState === GAME_STATE.COUNTDOWN);
 
   const title = useMemo(() => 'NON-BRAKE DESCENT', []);
 
@@ -70,10 +72,11 @@ export const NonBrakeDescentGame: React.FC<NonBrakeDescentGameProps> = ({ onScor
         {gameState === GAME_STATE.TITLE && <TitleScreen hiScore={hiScore} isMobile={isMobile} />}
         {showResult && (
           <ResultScreen
-            type={gameState} score={engine.score} hiScore={hiScore}
+            isClear={gameState === GAME_STATE.CLEAR} death={engine.death?.type}
+            points={engine.points} maxCombo={engine.maxCombo} hiScore={hiScore} godMode={engine.godMode}
             reachedRamp={player.ramp + 1} totalRamps={totalRamps}
             isNewHighScore={engine.isNewHighScore} clearAnim={clearAnim} isMobile={isMobile}
-            onRetrySameCourse={engine.retrySameCourse}
+            onRetrySameCourse={engine.retrySameCourse} onTitle={engine.goToTitle}
           />
         )}
         {isPlaying && (
@@ -93,9 +96,11 @@ export const NonBrakeDescentGame: React.FC<NonBrakeDescentGameProps> = ({ onScor
             reducedMotion={engine.reducedMotion}
           />
         )}
+        {gameState === GAME_STATE.PLAY && <PauseButton onPause={engine.togglePause} />}
+        {isPaused && <PauseOverlay isMobile={isMobile} onResume={engine.togglePause} onQuit={engine.goToTitle} />}
       </div>
       {showMobileControls ? <MobileControls touchKeys={engine.touchKeys} onTouch={engine.handleTouch} /> : undefined}
-      {!isMobile ? <div style={{ marginTop: 8, color: '#556', fontSize: 10 }}>← → 移動 / Z 加速 / X ジャンプ / SPACE 開始</div> : undefined}
+      {!isMobile ? <div style={{ marginTop: 8, color: '#556', fontSize: 10 }}>← → 移動 / Z 加速 / X ジャンプ / P ポーズ / SPACE 開始</div> : undefined}
       {showTap ? <div style={{ marginTop: 15, color: '#44ffaa', fontSize: 14 }}>タップしてスタート</div> : undefined}
     </div>
   );
