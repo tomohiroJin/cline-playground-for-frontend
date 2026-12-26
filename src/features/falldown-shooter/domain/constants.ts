@@ -1,6 +1,6 @@
 // 落ち物シューティング 定数定義
 
-import type { Config, KeyboardHandlers, PowerType, PowerTypeInfo, SkillType, SkillInfo, DemoSlide, ComboConfig } from './types';
+import type { Config, KeyboardHandlers, PowerType, PowerTypeInfo, SkillType, SkillInfo, DemoSlide, ComboConfig, RunStats, StageRule } from './types';
 
 export const CONFIG: Config = {
   grid: { width: 12, height: 18, cellSize: 30 },
@@ -11,6 +11,8 @@ export const CONFIG: Config = {
   },
   score: { block: 10, line: 100 },
   stages: [1, 2, 4, 8],
+  // 全ステージのクリア後。1ステージごとに必要ラインが増え、ブロックの出る間隔が縮む
+  endless: { linesStep: 2, maxLines: 16, spawnScaleStep: 0.06, minSpawnScale: 0.5 },
   powerUp: {
     chance: 0.15,
     duration: { triple: 8000, pierce: 6000, slow: 5000, downshot: 7000 },
@@ -29,6 +31,31 @@ export const BLOCK_COLORS: string[] = [
   '#FFEAA7',
   '#DDA0DD',
 ];
+
+/** 始まりの盤面に置くマスの色 */
+export const STAGE_LAYOUT_COLOR = '#6b7280';
+
+const VALLEY = ['##........##', '###......###', '####....####'];
+const MOUNTAIN = ['....####....', '...######...', '..########..'];
+const PILLARS = ['.##..##..##.', '.##..##..##.', '.##..##..##.'];
+
+/** ステージ1〜4の性質 */
+export const STAGE_RULES: readonly StageRule[] = [
+  { name: '空の盤面', layout: [], hardChance: 0 },
+  { name: '谷: 真ん中の低い所を埋めよう', layout: VALLEY, hardChance: 0 },
+  { name: '硬いブロック: 2発当てると落ちる', layout: [], hardChance: 0.3 },
+  { name: '山と硬いブロック', layout: MOUNTAIN, hardChance: 0.2 },
+];
+
+/** エンドレスの性質。この順に繰り返す */
+export const ENDLESS_RULES: readonly StageRule[] = [
+  { name: '柱: 細い溝を埋めよう', layout: PILLARS, hardChance: 0.2 },
+  { name: '谷と硬いブロック', layout: VALLEY, hardChance: 0.3 },
+  { name: '硬いブロックだらけ', layout: [], hardChance: 0.5 },
+  { name: '山と硬いブロック', layout: MOUNTAIN, hardChance: 0.3 },
+];
+
+export const EMPTY_STATS: RunStats = { lines: 0, shotCells: 0, maxCombo: 0, seconds: 0 };
 
 export const BLOCK_SHAPES: number[][][] = [
   [[1, 1]],
@@ -173,7 +200,8 @@ export const DEMO_SLIDES: DemoSlide[] = [
     title: '🎯 クリア条件',
     content: [
       'ラインを揃えて消そう！',
-      ...CONFIG.stages.map((n, i) => `Stage ${i + 1}: ${n}ライン`),
+      ...CONFIG.stages.map((n, i) => `Stage ${i + 1}: ${n}ライン（${STAGE_RULES[i].name}）`),
+      '全部クリアするとエンドレスへ進める',
     ],
   },
   {
@@ -200,6 +228,7 @@ export const DEMO_SLIDES: DemoSlide[] = [
     title: '💡 コツ',
     content: [
       '低い列の近くで撃って、穴を埋めよう',
+      '白い枠のブロックは硬い。2発当てよう',
       '光るブロックでパワーアップ！',
       'ピンチ時は必殺技で打開！',
       '赤線を超えるとゲームオーバー',

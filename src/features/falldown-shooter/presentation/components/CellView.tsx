@@ -11,12 +11,13 @@ interface CellProps {
   color: string;
   size: number;
   power?: PowerType | null;
+  hard?: boolean;
 }
 
-export const CellComponent: React.FC<CellProps> = React.memo(({ x, y, color, size, power }) => {
+export const CellComponent: React.FC<CellProps> = React.memo(({ x, y, color, size, power, hard = false }) => {
   const p = power ? POWER_TYPES[power] : null;
   return (
-    <CellWrapper $x={x} $y={y} $size={size} $color={p?.color || color} $hasPower={!!p}>
+    <CellWrapper $x={x} $y={y} $size={size} $color={p?.color || color} $hasPower={!!p} $hard={hard}>
       {p?.icon}
     </CellWrapper>
   );

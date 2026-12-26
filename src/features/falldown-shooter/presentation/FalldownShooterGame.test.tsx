@@ -4,6 +4,7 @@ import { FalldownShooterGame } from './FalldownShooterGame';
 import { blockDomain } from '../domain/block';
 import { createBlock } from '../__tests__/helpers/factories';
 import { gameAudio } from '../infrastructure/audio';
+import { saveScore } from '../../../shared/storage/score-storage';
 
 // ShareButton のモック
 jest.mock('../../../shared/components/ShareButton', () => ({
@@ -380,6 +381,35 @@ describe('FalldownShooterGame 統合テスト', () => {
       expect(byKey[0]).toBeGreaterThanOrEqual(5);
       expect(byKey[1]).toBe(0);
       expect(byButton).toEqual(byKey);
+    });
+  });
+
+  describe('エンドレス', () => {
+    test('4面をクリアすると続きへ進め、途中でやめても別枠のランキングに残ること', async () => {
+      // どのステージも、数本まとめて揃うブロックだけが落ちてくるようにする
+      jest.spyOn(blockDomain, 'create').mockImplementation(() =>
+        createBlock({ id: `full-${Math.random()}`, y: 0, shape: Array.from({ length: 4 }, () => Array(12).fill(1)) })
+      );
+      const advanceUntil = (label: RegExp) => {
+        for (let ms = 0; ms < 60_000 && !screen.queryByText(label); ms += 50) {
+          act(() => { jest.advanceTimersByTime(50); });
+        }
+        return screen.getByText(label);
+      };
+      render(<FalldownShooterGame />);
+      fireEvent.click(screen.getByText('Start'));
+      for (const cleared of [/Stage 1 Clear/, /Stage 2 Clear/, /Stage 3 Clear/]) {
+        advanceUntil(cleared);
+        fireEvent.click(screen.getByText('Next'));
+      }
+      fireEvent.click(advanceUntil(/エンドレスへ/));
+      expect(screen.getByText('ST5')).toBeInTheDocument();
+      expect(saveScore).not.toHaveBeenCalledWith(expect.anything(), expect.anything(), 'normal-endless');
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await act(async () => { fireEvent.click(screen.getByText(/Title/)); });
+      expect(saveScore).toHaveBeenLastCalledWith('falling-shooter', expect.any(Number), 'normal-endless');
+      jest.restoreAllMocks();
     });
   });
 });

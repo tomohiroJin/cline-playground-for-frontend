@@ -42,11 +42,13 @@ export const blockDomain = {
     random: RandomFn,
     gridWidth: number,
     existingBlocks: BlockData[] = [],
-    powerUpChance: number = CONFIG.powerUp.chance
+    powerUpChance: number = CONFIG.powerUp.chance,
+    hardChance: number = 0
   ): BlockData => {
     const shape = pick(random, BLOCK_SHAPES);
     const power =
       random() < powerUpChance ? pick(random, Object.keys(POWER_TYPES) as PowerType[]) : null;
+    const hard = hardChance > 0 && random() < hardChance;
     const shapeWidth = shape[0].length;
     const shapeHeight = shape.length;
 
@@ -74,6 +76,7 @@ export const blockDomain = {
           shape,
           color: pick(random, BLOCK_COLORS),
           power,
+          hard,
         };
 
         const newBlockFutureCells = blockDomain.getFutureCells(block, CONFIG.spawn.safeZone);
@@ -109,6 +112,7 @@ export const blockDomain = {
       shape,
       color: pick(random, BLOCK_COLORS),
       power,
+      hard,
     };
   },
 

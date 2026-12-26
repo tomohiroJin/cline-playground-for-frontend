@@ -7,6 +7,7 @@ import { gridDomain } from './grid';
 import { blockDomain } from './block';
 import { bulletDomain } from './bullet';
 import { collisionDomain } from './collision';
+import { stageDomain } from './stage';
 
 export const gameLogic = {
   processBullets: (
@@ -41,6 +42,15 @@ export const gameLogic = {
         if (!target) continue;
 
         hit = true;
+        const hardIdx = result.blocks.findIndex(b => b.hard && b.id === target.blockId);
+        if (hardIdx >= 0) {
+          // 殻が割れるだけで、マスは落ちない
+          result.hitCount++;
+          result.blocks[hardIdx] = { ...result.blocks[hardIdx], hard: false };
+          if (!bullet.pierce) break;
+          hit = false;
+          continue;
+        }
         result.score += CONFIG.score.block;
         result.hitCount++;
 
@@ -211,7 +221,7 @@ export const gameLogic = {
   },
 
   getSpawnInterval: (time: number, stage: number, spawnMultiplier = 1.0): number =>
-    calcTiming(CONFIG.timing.spawn, time, stage) * spawnMultiplier,
+    calcTiming(CONFIG.timing.spawn, time, stage) * stageDomain.getSpawnScale(stage) * spawnMultiplier,
   getFallSpeed: (time: number, stage: number, slow: boolean, fallMultiplier = 1.0): number =>
     calcTiming(CONFIG.timing.fall, time, stage) * (slow ? 2 : 1) * fallMultiplier,
 };

@@ -54,6 +54,7 @@ export const scoringDomain = {
         playerY: gameLogic.calculatePlayerY(grid),
         score: state.score + Math.round(baseScore * bonusMultiplier),
         lines,
+        stats: { ...state.stats, lines: state.stats.lines + cleared },
       },
       baseScore,
       bonusMultiplier,

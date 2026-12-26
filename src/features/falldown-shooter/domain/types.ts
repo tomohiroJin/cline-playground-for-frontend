@@ -22,6 +22,7 @@ export interface Config {
   };
   score: { block: number; line: number };
   stages: number[];
+  endless: { linesStep: number; maxLines: number; spawnScaleStep: number; minSpawnScale: number };
   powerUp: {
     chance: number;
     duration: Record<string, number>;
@@ -59,6 +60,8 @@ export interface BlockData {
   shape: number[][];
   color: string;
   power: PowerType | null;
+  /** 硬い殻つき。1発当てると割れて、普通のブロックになる */
+  hard?: boolean;
 }
 
 export interface BulletData {
@@ -68,6 +71,24 @@ export interface BulletData {
   dx: number;
   dy: number;
   pierce: boolean;
+}
+
+/** ステージごとの性質 */
+export interface StageRule {
+  /** クリア画面で予告する説明 */
+  name: string;
+  /** 始まりの盤面（上の行から。# がマス） */
+  layout: readonly string[];
+  /** 硬いブロックが出る割合 */
+  hardChance: number;
+}
+
+/** 1回の遊び（開始からゲームオーバーまで）の記録 */
+export interface RunStats {
+  lines: number;
+  shotCells: number;
+  maxCombo: number;
+  seconds: number;
 }
 
 export interface GameState {
@@ -82,6 +103,7 @@ export interface GameState {
   linesNeeded: number;
   playerY: number;
   time: number;
+  stats: RunStats;
 }
 
 export interface ExplosionData {
@@ -131,7 +153,7 @@ export interface CellDrop extends KnockedCell {
 
 /** ライン成立の結果。実際に入る点は Math.round(baseScore * bonusMultiplier) */
 export interface LineSettlement {
-  changes: Pick<GameState, 'grid' | 'playerY' | 'score' | 'lines'>;
+  changes: Pick<GameState, 'grid' | 'playerY' | 'score' | 'lines' | 'stats'>;
   baseScore: number;
   bonusMultiplier: number;
   outcome: GameStatus;

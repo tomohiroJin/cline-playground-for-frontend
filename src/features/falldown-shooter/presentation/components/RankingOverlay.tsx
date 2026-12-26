@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import type { Difficulty } from '../../domain/types';
+import { CONFIG } from '../../domain/constants';
+import { stageDomain } from '../../domain/stage';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../../domain/difficulty';
 import { getScores, type ScoreRecord } from '../../../../shared/storage/score-storage';
 import {
@@ -71,16 +73,32 @@ const formatDate = (timestamp: number): string => {
 
 export const RankingOverlay: React.FC<RankingOverlayProps> = ({ onClose }) => {
   const [tab, setTab] = useState<Difficulty>('normal');
+  const [isEndless, setIsEndless] = useState(false);
   const [scores, setScores] = useState<ScoreRecord[]>([]);
 
   useEffect(() => {
-    getScores('falling-shooter', RANKING_LIMIT, tab).then(setScores);
-  }, [tab]);
+    const stage = CONFIG.stages.length + (isEndless ? 1 : 0);
+    getScores('falling-shooter', RANKING_LIMIT, stageDomain.getRecordKey(tab, stage)).then(setScores);
+  }, [tab, isEndless]);
 
   return (
     <RankingContainer>
       <OverlayContent>
         <OverlayTitle $color="#facc15">🏆 ランキング</OverlayTitle>
+
+        <TabContainer>
+          {[false, true].map(endless => (
+            <Tab
+              key={String(endless)}
+              $color="#6366f1"
+              $isActive={isEndless === endless}
+              aria-pressed={isEndless === endless}
+              onClick={() => setIsEndless(endless)}
+            >
+              {endless ? 'エンドレス' : '通常'}
+            </Tab>
+          ))}
+        </TabContainer>
 
         <TabContainer>
           {DIFFICULTY_ORDER.map(key => (
