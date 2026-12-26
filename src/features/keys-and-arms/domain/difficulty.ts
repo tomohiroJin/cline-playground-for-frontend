@@ -35,11 +35,12 @@ export const difficulty = {
   /** Stage 2 enemy goal count */
   grassGoal(loop: number): number { return 10 + loop * 4; },
 
-  /** Stage 2 enemy composition probabilities → {shifterChance, dasherChance} */
-  grassEnemyMix(loop: number): { shifter: number; dasher: number } {
-    if (loop === 1) return { shifter: .15, dasher: 0 };
-    if (loop === 2) return { shifter: .25, dasher: .3 };
-    return { shifter: .3, dasher: .45 };
+  /** 草原の敵の割合。残りは普通の敵。鎧の敵は4周目から出て、9周目まで増える */
+  grassEnemyMix(loop: number): { shifter: number; dasher: number; armored: number } {
+    if (loop === 1) return { shifter: .15, dasher: 0, armored: 0 };
+    if (loop === 2) return { shifter: .25, dasher: .3, armored: 0 };
+    const armored = loop < 4 ? 0 : Math.min(.25, .1 + (loop - 4) * .03);
+    return { shifter: .3, dasher: .45, armored };
   },
 
   /** Cage max progress for a given loop */

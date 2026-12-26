@@ -109,9 +109,27 @@ describe('Keys & Arms - 難易度設定', () => {
       expect(mix.dasher).toBe(0.45);
     });
 
-    it('ループ5以降もループ3と同じ値', () => {
-      const mix = difficulty.grassEnemyMix(5);
-      expect(mix).toEqual({ shifter: 0.3, dasher: 0.45 });
+    it('シフターとダッシャーの割合は、ループ5以降もループ3と同じ', () => {
+      expect(difficulty.grassEnemyMix(5)).toMatchObject({ shifter: 0.3, dasher: 0.45 });
+    });
+
+    it('鎧の敵は、ループ3までは出ない', () => {
+      for (const loop of [1, 2, 3]) expect(difficulty.grassEnemyMix(loop).armored).toBe(0);
+    });
+
+    it('鎧の敵は、ループ4から出て、ループ9まで増え続ける', () => {
+      expect(difficulty.grassEnemyMix(4).armored).toBeCloseTo(0.1);
+      for (let loop = 4; loop < 9; loop++) {
+        expect(difficulty.grassEnemyMix(loop + 1).armored).toBeGreaterThan(difficulty.grassEnemyMix(loop).armored);
+      }
+      expect(difficulty.grassEnemyMix(9).armored).toBe(0.25);
+    });
+
+    it('どのループでも、割合の合計は1を超えない', () => {
+      for (let loop = 1; loop <= 30; loop++) {
+        const { shifter, dasher, armored } = difficulty.grassEnemyMix(loop);
+        expect(shifter + dasher + armored).toBeLessThanOrEqual(1);
+      }
     });
   });
 

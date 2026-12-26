@@ -50,8 +50,9 @@ export function createHelpScreen(ctx: EngineContext) {
 
     // ヒント
     $.globalAlpha = .5;
-    txtC('STAY OUT OF ROOMS THAT SHOW "!"', W / 2, sy + 148, 6);
-    txtC('PLACE ALL 3 KEYS AT THE DOOR', W / 2, sy + 164, 6);
+    txtC('STAY OUT OF ROOMS THAT SHOW "!"', W / 2, sy + 142, 6);
+    txtC('PLACE ALL 3 KEYS AT THE DOOR', W / 2, sy + 156, 6);
+    txtC('KEY ROOMS CHANGE EVERY LOOP', W / 2, sy + 170, 6);
     $.globalAlpha = 1;
 
     // スプライト装飾
@@ -90,7 +91,8 @@ export function createHelpScreen(ctx: EngineContext) {
 
     // ヒント
     $.globalAlpha = .5;
-    txtC('ATTACK WHEN "!" SHOWS. A MISS BREAKS THE COMBO', W / 2, sy + 168, 6);
+    txtC('ATTACK WHEN "!" SHOWS. A MISS BREAKS THE COMBO', W / 2, sy + 156, 6);
+    txtC('LOOP 4+: ARMORED FOES TAKE 2 HITS', W / 2, sy + 170, 6);
     $.globalAlpha = 1;
 
     // スプライト装飾

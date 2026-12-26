@@ -21,6 +21,14 @@ export function createPrairieRenderer(ctx: EngineContext, drawPrairieBG: () => v
   const { $, circle, circleS, onFill, onStroke, rect, txt, txtC, px, iSlime, iGoblin, iSkel } = draw;
   const { popups } = particles;
 
+  /** 鎧の敵。騎士の側に盾を構える */
+  function drawArmored(x: number, y: number, on: boolean) {
+    iSlime(x, y, on);
+    rect(x + 1, y - 1, 18, 6, on); // 兜
+    rect(x - 7, y - 1, 7, 23, on); // 盾
+    if (on) { $.fillStyle = BG; $.fillRect(x - 5, y + 2, 3, 17); $.fillStyle = ON; $.fillRect(x - 5, y + 9, 3, 3); }
+  }
+
   /** 草原描画 */
   function grsDraw() {
     const prairie = game.grs;
@@ -35,7 +43,7 @@ export function createPrairieRenderer(ctx: EngineContext, drawPrairieBG: () => v
     }
     if (prairie.guardFlash > 0) { onFill(prairie.guardFlash / 4 * .3); $.fillRect(16, 44, W - 32, 4); $.globalAlpha = 1; }
 
-    const eDr: Record<string, (x: number, y: number, on: boolean) => void> = { slime: iSlime, goblin: iGoblin, skel: iSkel };
+    const eDr: Record<string, (x: number, y: number, on: boolean) => void> = { slime: iSlime, goblin: iGoblin, skel: iSkel, armor: drawArmored };
     const kL = ['↑', '→', '↓'];
 
     for (let ln = 0; ln < 3; ln++) {
