@@ -10,6 +10,7 @@ import type { SynergyBonusResult } from '../evolution/synergy-service';
 import { ENV_DMG } from '../constants/biome';
 import { BOSS_HIT_CAP } from '../constants/battle';
 import { calcEnvDmg, calcPlayerAtk, aliveAllies, RIT_LOW_HP_RATIO } from './combat-calculator';
+import { omenRageDamage } from './omen-service';
 import { synergyBonusOf } from '../evolution/synergy-service';
 import {
   keystonePlayerAtkMods,
@@ -136,9 +137,13 @@ export function tickEnemyPhase(next: RunState, e: Enemy, events: TickEvent[], rn
     return;
   }
   let ed = Math.max(1, e.atk - (next.def + sb.defBonus));
+  let rage = omenRageDamage(next);
   // shield バフ適用
   const shieldBuff = next.sk.bfs.find(b => b.fx.t === 'shield');
-  if (shieldBuff && shieldBuff.fx.t === 'shield') ed = Math.max(1, Math.floor(ed * (1 - shieldBuff.fx.dR)));
+  if (shieldBuff && shieldBuff.fx.t === 'shield') {
+    ed = Math.max(1, Math.floor(ed * (1 - shieldBuff.fx.dR)));
+    rage = Math.floor(rage * (1 - shieldBuff.fx.dR));
+  }
   const tk = next.al.find(a => a.a && a.tk);
   if (tk) {
     const td = Math.max(1, Math.floor(ed * 0.6));
@@ -148,6 +153,11 @@ export function tickEnemyPhase(next: RunState, e: Enemy, events: TickEvent[], rn
       tk.a = 0;
       next.log.push({ x: '☠ ' + tk.n + ' 倒れた', c: 'xc' });
     }
+  }
+  // 怒りは、盾役の仲間でも肩代わりできない
+  if (rage > 0) {
+    ed += rage;
+    next.log.push({ x: '  😡 ' + e.n + ' の怒り +' + rage, c: 'xc' });
   }
   next.hp -= ed;
   next.dmgTaken += ed;

@@ -136,6 +136,10 @@ export interface Difficulty {
   readonly am: number;
   /** ボス連戦数（1=通常、2以上で連戦） */
   readonly bb: number;
+  /** 最終ボスの体力倍率（hm に掛ける。既定1）。火力の低い組み立ては倒しきるまでのターンが延びる */
+  readonly fhm?: number;
+  /** 予兆: 最終ボスが恐れるタグの進化が need 枚に1枚足りないごとに、怒りが毎ターン最大HPの step ずつ増える */
+  readonly omen?: { readonly need: number; readonly step: number };
 }
 
 /** 速度オプション */

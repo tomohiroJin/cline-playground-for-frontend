@@ -12,10 +12,12 @@ import { effATK } from '../../domain/battle/combat-calculator';
 import { simEvo } from '../../domain/evolution/evolution-service';
 import { civLvs, civLv } from '../../domain/shared/civ-utils';
 import { awkInfo } from '../../domain/awakening/awakening-service';
+import { omenStatus } from '../../domain/battle/omen-service';
 import { calcSynergies } from '../../domain/evolution/synergy-service';
 import { ProgressBar } from './shared/ProgressBar';
 import { StatPreview } from './shared/StatPreview';
 import { CivBadge } from './shared/CivBadge';
+import { OmenNotice } from './shared/OmenNotice';
 import { AwakeningBadges } from './shared/AwakeningBadges';
 import { CivLevelsDisplay } from './shared/CivLevelsDisplay';
 import { StatLine } from './shared/StatLine';
@@ -55,6 +57,9 @@ export const EvolutionScreen: React.FC<Props> = ({ run, evoPicks, evoKeystone, d
   const m = BIO[run.cBT as keyof typeof BIO];
   const lvs = civLvs(run);
   const nxtA = awkInfo(run);
+  // 備えが足りないあいだだけ、予兆のタグに印を付ける
+  const omen = omenStatus(run);
+  const omenTag = omen && omen.short > 0 ? omen.tag : undefined;
   const curA = effATK(run);
   const activeSynergies = calcSynergies(run.evs);
   const biomeForBg = run.cBT as string;
@@ -102,6 +107,8 @@ export const EvolutionScreen: React.FC<Props> = ({ run, evoPicks, evoKeystone, d
           ))}
         </div>
       )}
+
+      <OmenNotice run={run} />
 
       {/* シナジー状況 */}
       <SynergyBadges synergies={activeSynergies} showCount />
@@ -163,7 +170,7 @@ export const EvolutionScreen: React.FC<Props> = ({ run, evoPicks, evoKeystone, d
                         background: isNew ? info.cl + '30' : info.cl + '10',
                         border: `1px solid ${info.cl}${isNew ? '60' : '25'}`,
                       }}>
-                        {info.ic}{info.nm} {curCount}→{nextCount}
+                        {tag === omenTag && '🌑'}{info.ic}{info.nm} {curCount}→{nextCount}
                       </span>
                     );
                   })}
