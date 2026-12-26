@@ -1,17 +1,40 @@
 import styled, { keyframes } from 'styled-components';
 import IconButton from './IconButton';
+import { MAX_BOARD_WIDTH } from '../../domain/constants';
 
-export const BoardContainer = styled.div`
+/** 元の画像の大きさ。盤面の縦横比と、拡大しすぎない上限に使う */
+type ImageSizeProps = { $imageWidth: number; $imageHeight: number };
+
+/** 盤面の上（余白・額縁）と下（状況の表示）に残す高さ（px）。案内を出す遊び方では GameSection が広げる */
+const VERTICAL_RESERVE = 'var(--board-vertical-reserve, 90px)';
+/** 画面がどれだけ低くても、これより小さくはしない幅（px） */
+const MIN_BOARD_WIDTH = 200;
+
+/** 画面の高さに収まる盤面の幅 */
+const boardWidth = (viewportHeight: string, { $imageWidth, $imageHeight }: ImageSizeProps) => `max(
+    ${MIN_BOARD_WIDTH}px,
+    min(
+      ${Math.min(MAX_BOARD_WIDTH, $imageWidth)}px,
+      calc((${viewportHeight} - ${VERTICAL_RESERVE}) * ${$imageWidth / $imageHeight})
+    )
+  )`;
+
+export const BoardContainer = styled.div<ImageSizeProps>`
+  /* 高さに収まる幅を基準にし、横に入りきらなければ額縁の内側いっぱいまで縮む */
+  width: ${props => boardWidth('100vh', props)};
+  width: ${props => boardWidth('100dvh', props)};
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   margin-bottom: 20px;
 `;
 
-export const Board = styled.div<{ width: number; height: number; $completed?: boolean }>`
+export const Board = styled.div<ImageSizeProps & { $completed?: boolean }>`
   position: relative;
-  width: ${props => props.width}px;
-  height: ${props => props.height}px;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: ${props => props.$imageWidth} / ${props => props.$imageHeight};
   background-color: ${props => (props.$completed ? 'transparent' : '#f0f0f0')};
   border: 2px solid ${props => (props.$completed ? 'transparent' : '#ccc')};
   border-radius: ${props => (props.$completed ? '0' : '4px')};
@@ -37,7 +60,9 @@ export const GridCell = styled.div<{ $completed?: boolean }>`
 
 export const StatusBar = styled.div`
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-around;
+  box-sizing: border-box;
   width: 100%;
   margin-top: 10px;
   padding: 8px 10px;

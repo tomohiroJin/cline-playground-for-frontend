@@ -16,8 +16,6 @@ const defaultProps = {
   imageUrl: 'test-image.jpg',
   originalWidth: 100,
   originalHeight: 100,
-  pieceWidth: 50,
-  pieceHeight: 50,
   division: 2,
   onClick: jest.fn(),
   boardRef: React.createRef(),
@@ -33,7 +31,7 @@ describe('パズルピース', () => {
     );
 
     const element = container.firstChild as HTMLElement;
-    expect(element).toHaveStyle('transform: translate(0px, 0px)');
+    expect(element).toHaveStyle('transform: translate(0%, 0%)');
     expect(container.firstChild).toBeInTheDocument();
   });
 
@@ -65,7 +63,7 @@ describe('パズルピース', () => {
     rerender(<PuzzlePiece {...defaultProps} piece={updatedPiece} />);
 
     const element = container.firstChild as HTMLElement;
-    expect(element).toHaveStyle('transform: translate(50px, 50px)');
+    expect(element).toHaveStyle('transform: translate(100%, 100%)');
   });
 
   it('空白ピースの場合は画像が表示されないこと', () => {
