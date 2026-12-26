@@ -16,6 +16,7 @@ import type {
   TagStats,
   ClassifyStats,
 } from '../types';
+import { sumHistory } from '../achievement/lifetime-totals';
 
 /** テストデータの日時（実行した時刻に左右されないよう固定する） */
 const FIXED_NOW = new Date('2025-06-15T14:00:00');
@@ -146,13 +147,14 @@ export function createHistoryEntry(overrides: Partial<GameHistoryEntry> = {}): G
 
 // ── AchievementContext ───────────────────────────
 
-/** テスト用の AchievementContext を生成 */
+/** テスト用の AchievementContext を生成（通算の成績は、指定が無ければ履歴の合計） */
 export function createAchievementContext(overrides: Partial<AchievementContext> = {}): AchievementContext {
   return {
     result: createSavedGameResult(),
     sprintCorrectRates: [70, 75, 70],
     unlockedIds: [],
     history: [],
+    pastTotals: sumHistory(overrides.history ?? []),
     now: new Date(FIXED_NOW),
     ...overrides,
   };
