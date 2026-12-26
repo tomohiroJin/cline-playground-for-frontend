@@ -213,6 +213,7 @@ function GameInner() {
           ending: state.ending,
           isNewEnding: state.isNewEnding,
           isNewDiffClear: state.isNewDiffClear,
+          victoryReward: state.victoryReward,
           usedSecondLife: state.usedSecondLife,
           chainNext: state.chainNext,
           log: state.log,

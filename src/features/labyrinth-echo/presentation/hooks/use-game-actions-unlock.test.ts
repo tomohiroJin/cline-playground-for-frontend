@@ -43,6 +43,11 @@ describe('知見の継承の購入', () => {
     expect(purchase('u1', { kp: 1, unlocked: [] })).toBeNull();
   });
 
+  it('関門の難易度をクリアするまでは、KP が足りても買えない', () => {
+    expect(purchase('u24', { kp: 100, unlocked: [], clearedDifficulties: ['easy'] })).toBeNull();
+    expect(purchase('u24', { kp: 100, unlocked: [], clearedDifficulties: ['normal'] })).toEqual({ unlocked: ['u24'], kp: 88 });
+  });
+
   it('購入済みなら何も変わらない', () => {
     expect(purchase('u1', { kp: 100, unlocked: ['u1'] })).toBeNull();
   });

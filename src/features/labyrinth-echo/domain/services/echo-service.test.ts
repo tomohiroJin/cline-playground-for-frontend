@@ -20,6 +20,10 @@ describe('echo-service', () => {
     expect(isFragmentUnlockable(frag('f_lian_4'), 2)).toBe(true);
   });
 
+  it('selectSafetyNetFragment は、集め終わりに近い先人の続きを選ぶ', () => {
+    expect(selectSafetyNetFragment(3, ['f_lian_1', 'f_twins_1', 'f_twins_2'])?.id).toBe('f_twins_3');
+  });
+
   it('selectSafetyNetFragment は解禁済み未収集の最小 order を返す', () => {
     const f = selectSafetyNetFragment(0, []);
     expect(f?.id).toBe('f_lian_1'); // depth0 で唯一 gate0
@@ -27,8 +31,8 @@ describe('echo-service', () => {
 
   it('selectSafetyNetFragment は収集済みを除外する', () => {
     const f = selectSafetyNetFragment(1, ['f_lian_1']);
-    // depth1: gate<=1 の未収集のうち order 最小 → f_lian_2 か f_twins_1（order2 vs order1）
-    expect(f?.id).toBe('f_twins_1');
+    // 集め始めた先人の続きを、まだ1片も無い先人より優先する
+    expect(f?.id).toBe('f_lian_2');
   });
 
   it('全断片を集め切ると null を返す', () => {

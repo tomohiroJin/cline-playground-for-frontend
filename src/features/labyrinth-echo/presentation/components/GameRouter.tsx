@@ -4,6 +4,7 @@
  * フェーズに応じた画面コンポーネントの切り替えを担当する。
  * ビジネスロジックを一切持たない純粋なルーティングコンポーネント。
  */
+import type { VictoryReward } from '../../domain/services/reward-service';
 import type { ReactNode, CSSProperties } from 'react';
 import type { Player } from '../../domain/models/player';
 import type { DifficultyDef } from '../../domain/models/difficulty';
@@ -44,6 +45,7 @@ export interface GameState {
   ending: EndingDef | null;
   isNewEnding: boolean;
   isNewDiffClear: boolean;
+  victoryReward: VictoryReward | null;
   usedSecondLife: boolean;
   chainNext: string | null;
   log: readonly LogEntry[];
@@ -131,7 +133,7 @@ export const GameRouter = (props: GameRouterProps) => {
   const { phase, game, derived, ui, handlers, particles, eventCount } = props;
 
   const {
-    player, diff, event, floor, step, ending, isNewEnding, isNewDiffClear,
+    player, diff, event, floor, step, ending, isNewEnding, isNewDiffClear, victoryReward,
     usedSecondLife, log, resTxt, resChg, drainInfo, legacyId, finaleStep,
   } = game;
 
@@ -222,7 +224,7 @@ export const GameRouter = (props: GameRouterProps) => {
     return <GameOverScreen particles={particles} player={player} meta={meta} diff={diff} floor={floor} floorMeta={floorMeta} floorColor={floorColor} progressPct={progressPct} log={log} usedSecondLife={usedSecondLife} startRun={startRun} setPhase={setPhase} />;
   }
   if (phase === "victory") {
-    return <VictoryScreen particles={particles} ending={ending} isNewEnding={isNewEnding} isNewDiffClear={isNewDiffClear} diff={diff} player={player} usedSecondLife={usedSecondLife} log={log} meta={meta} floor={floor} startRun={startRun} setPhase={setPhase} />;
+    return <VictoryScreen particles={particles} ending={ending} isNewEnding={isNewEnding} isNewDiffClear={isNewDiffClear} reward={victoryReward} diff={diff} player={player} usedSecondLife={usedSecondLife} log={log} meta={meta} floor={floor} startRun={startRun} setPhase={setPhase} />;
   }
 
   if (phase === "finale") {

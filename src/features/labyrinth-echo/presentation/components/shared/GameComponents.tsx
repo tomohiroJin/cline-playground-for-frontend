@@ -99,6 +99,8 @@ interface DiffCardProps {
   inf: number;
   onSelect: (d: DifficultyDef) => void;
   cleared: boolean;
+  /** 生還で得る断片の数 */
+  fragments: number;
 }
 
 interface DiffBadgeProps {
@@ -249,7 +251,7 @@ export const RecordPanel = ({ entries, borderColor = "rgba(50,50,80,.12)", label
 );
 
 /** 難易度選択カード */
-export const DiffCard = ({ d, hp, mn, inf, onSelect, cleared }: DiffCardProps) => (
+export const DiffCard = ({ d, hp, mn, inf, fragments, onSelect, cleared }: DiffCardProps) => (
   <button onClick={() => onSelect(d)} style={{
     display: "block", width: "100%", textAlign: "left", padding: "16px 18px", marginBottom: 10, borderRadius: 12,
     background: `linear-gradient(135deg, rgba(${d.id === "abyss" ? "180,40,40" : "99,102,241"},.08), rgba(20,20,40,.6))`,
@@ -276,6 +278,7 @@ export const DiffCard = ({ d, hp, mn, inf, onSelect, cleared }: DiffCardProps) =
       </div>
       <div style={{ textAlign: "right", fontFamily: "var(--sans)" }}>
         <div style={{ fontSize: 11, color: "#fbbf24" }}>脱出 +{d.rewards.kpOnWin}pt</div>
+        <div style={{ fontSize: 10, color: "#60a5fa" }}>断片 +{fragments}</div>
         <div style={{ fontSize: 10, color: "#706080" }}>失敗 +{d.rewards.kpOnDeath}pt</div>
       </div>
     </div>

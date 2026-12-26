@@ -8,6 +8,7 @@ import { CFG } from '../../../domain/constants/config';
 import { DIFFICULTY } from '../../../domain/constants/difficulty-defs';
 import { maxSelectablePressure, applyPressureToDifficulty, dullUnlocks, unlockRetention } from '../../../domain/services/pressure-service';
 import { unlockedLegacies, mergeLegacyIntoFx, getLegacyById } from '../../../domain/services/legacy-service';
+import { FRAGMENTS_FOR_NEW_ENDING, fragmentsOnWin } from '../../../domain/services/reward-service';
 import type { FxState } from '../../../domain/models/unlock';
 import type { DifficultyDef } from '../../../domain/models/difficulty';
 import type { MetaState } from '../../../domain/models/meta-state';
@@ -41,7 +42,7 @@ export const DiffSelectScreen = ({ particles, fx, meta, selectDiff, setPhase }: 
     <Page particles={particles}>
       <div className="card" style={{ marginTop: "4vh", animation: "fadeUp .5s ease" }}>
         <h2 style={{ fontSize: 22, color: "#c4b5fd", letterSpacing: 4, textAlign: "center", marginBottom: 6 }}>難易度選択</h2>
-        <p style={{ fontSize: 11, color: "var(--dim)", textAlign: "center", marginBottom: 16, fontFamily: "var(--sans)" }}>高難度ほど獲得知見ポイントが増加する</p>
+        <p style={{ fontSize: 11, color: "var(--dim)", textAlign: "center", marginBottom: 16, fontFamily: "var(--sans)" }}>高難度ほど獲得知見ポイントが増加する<br />生還で得る残響の断片も増え、初めての結末ならさらに +{FRAGMENTS_FOR_NEW_ENDING}</p>
 
         {/* echoDepth > 0 のときのみ残響圧セレクタを表示 */}
         {maxP > 0 && (
@@ -58,7 +59,7 @@ export const DiffSelectScreen = ({ particles, fx, meta, selectDiff, setPhase }: 
               ))}
             </div>
             <div style={{ fontSize: 10, color: "var(--dim)", marginTop: 8, lineHeight: 1.6 }}>
-              {p === 0 ? "圧をかけると迷宮が手強く化け、亡霊が現れる。報酬も増える。" : "侵蝕とダメージが増し、発見した先人の亡霊が襲来する。KP報酬が増加。"}
+              {p === 0 ? "圧をかけると迷宮が手強く化け、亡霊が現れる。報酬も増える。" : "侵蝕とダメージが増し、発見した先人の亡霊が襲来する。KP報酬と断片が増加。"}
               {unlockRetention(p) < 1 && (
                 <div style={{ color: "#fda4af" }}>
                   知見の継承の数値が {Math.round(unlockRetention(p) * 100)}% に鈍り、受ける損失も毎回揺らぐ。{fx.secondLife && !dullUnlocks(fx, p).secondLife && "「二度目の命」も働かない。"}
@@ -110,6 +111,7 @@ export const DiffSelectScreen = ({ particles, fx, meta, selectDiff, setPhase }: 
               hp={CFG.BASE_HP + previewFx.hpBonus + eff.modifiers.hpMod}
               mn={CFG.BASE_MN + previewFx.mentalBonus + eff.modifiers.mnMod}
               inf={CFG.BASE_INF + previewFx.infoBonus}
+              fragments={fragmentsOnWin(d.id, p)}
               cleared={meta.clearedDifficulties?.includes(d.id)}
               // 圧は selectDiff 側で適用されるため、基底難易度 d を渡して二重適用を防ぐ
               onSelect={() => selectDiff(d, p, legacyId)} />

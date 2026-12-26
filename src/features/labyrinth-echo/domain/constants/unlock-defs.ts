@@ -36,12 +36,12 @@ export const UNLOCKS: readonly UnlockDef[] = Object.freeze([
   { id: "u18", name: "応急手当",     description: "回復効果 +15%（重複可）", cost: 8, icon: "💊", category: "basic", effects: { healMult: 1.15 } },
   { id: "u19", name: "鋼の精神",     description: "精神ダメージ -12%（重複可）", cost: 10, icon: "🧠", category: "basic", effects: { mnReduce: 0.88 } },
   { id: "u20", name: "不死身の体",   description: "HPダメージ -8%（重複可）",   cost: 10, icon: "⛊",  category: "basic", effects: { hpReduce: 0.92 } },
-  // ── 特別（SPECIAL: 修羅クリア必須、高コスト） ──
+  // ── 特別（SPECIAL: gateRequirement 以上の難易度のクリアが必須。遊び方を変えるものは手前に置く） ──
   { id: "u21", name: "二度目の命",   description: "HP/精神が0になった時、一度だけ半分回復して復活", cost: 35, icon: "🔄", category: "special", gateRequirement: "abyss", effects: { secondLife: true } },
-  { id: "u22", name: "呪い耐性",     description: "呪い状態異常を完全無効化",   cost: 18, icon: "🛡",  category: "special", gateRequirement: "abyss", effects: { curseImmune: true } },
-  { id: "u23", name: "連鎖の記憶",   description: "連続イベントの発生確率が上昇", cost: 15, icon: "🔗", category: "special", gateRequirement: "abyss", effects: { chainBoost: true } },
-  { id: "u24", name: "交渉術",       description: "遭遇イベントの精神条件が緩和", cost: 18, icon: "🤝", category: "special", gateRequirement: "abyss", effects: { negotiator: true } },
-  { id: "u25", name: "第六感",       description: "精神低下時、精神条件判定を緩和", cost: 22, icon: "👁‍🗨", category: "special", gateRequirement: "abyss", effects: { mentalSense: true } },
+  { id: "u22", name: "呪い耐性",     description: "呪い状態異常を完全無効化",   cost: 12, icon: "🛡",  category: "special", gateRequirement: "normal", effects: { curseImmune: true } },
+  { id: "u23", name: "連鎖の記憶",   description: "連続イベントの発生確率が上昇", cost: 8, icon: "🔗", category: "special", gateRequirement: "easy", effects: { chainBoost: true } },
+  { id: "u24", name: "交渉術",       description: "遭遇イベントの精神条件が緩和", cost: 12, icon: "🤝", category: "special", gateRequirement: "normal", effects: { negotiator: true } },
+  { id: "u25", name: "第六感",       description: "精神低下時、精神条件判定を緩和", cost: 18, icon: "👁‍🗨", category: "special", gateRequirement: "hard", effects: { mentalSense: true } },
   { id: "u26", name: "歴戦の傷",     description: "初期HP +12、初期精神力 +10", cost: 28, icon: "⚔",  category: "special", gateRequirement: "abyss", effects: { hpBonus: 12, mentalBonus: 10 } },
   { id: "u27", name: "叡智の結晶",   description: "初期情報値 +6、情報取得量 +10%", cost: 25, icon: "💎", category: "special", gateRequirement: "abyss", effects: { infoBonus: 6, infoMult: 1.1 } },
   { id: "u28", name: "全ダメージ軽減",description: "HPダメージ -5%、精神ダメージ -5%", cost: 25, icon: "🌀", category: "special", gateRequirement: "abyss", effects: { hpReduce: 0.95, mnReduce: 0.95 } },
@@ -64,7 +64,7 @@ export const UNLOCKS: readonly UnlockDef[] = Object.freeze([
 /** アンロックカテゴリ定義 — アンロック画面のレイアウトを駆動 */
 export const UNLOCK_CATS: readonly UnlockCatDef[] = Object.freeze([
   { key: "basic",   label: "基本",       color: "#818cf8" },
-  { key: "special", label: "特別（修羅クリアで解放）", color: "#fbbf24" },
+  { key: "special", label: "特別（難易度クリアで解放）", color: "#fbbf24" },
   { key: "trophy",  label: "難易度クリア報酬", color: "#f97316" },
   { key: "achieve", label: "実績解放",    color: "#4ade80" },
 ]);

@@ -6,6 +6,7 @@
  * 副作用は useEffect + ChoiceFeedback で分離。
  */
 import { useReducer, useMemo, createContext, useContext } from 'react';
+import type { VictoryReward } from '../../domain/services/reward-service';
 import type { Player } from '../../domain/models/player';
 import type { DifficultyDef } from '../../domain/models/difficulty';
 import type { EndingDef } from '../../domain/models/ending';
@@ -82,6 +83,8 @@ export interface GameReducerState {
   readonly ending: EndingDef | null;
   readonly isNewEnding: boolean;
   readonly isNewDiffClear: boolean;
+  /** 直前の生還で得た報酬 */
+  readonly victoryReward: VictoryReward | null;
 
   // UI 状態
   readonly showLog: boolean;
@@ -101,7 +104,7 @@ export type GameAction =
   | { type: 'SELECT_DIFFICULTY'; difficulty: DifficultyDef; player: Player; pressure: number; legacyId: string | null; paths: readonly PathDef[] }
   | { type: 'ENTER_PATH'; path: PathId; player: Player; event: GameEvent }
   | { type: 'APPLY_CHOICE'; player: Player; resTxt: string; resChg: ResChg; drainInfo: DrainInfo | null; logEntry: LogEntry; chainNext: string | null; usedSecondLife: boolean; revenantDefeated?: boolean }
-  | { type: 'SET_VICTORY'; ending: EndingDef; isNewEnding: boolean; isNewDiffClear: boolean }
+  | { type: 'SET_VICTORY'; ending: EndingDef; isNewEnding: boolean; isNewDiffClear: boolean; reward: VictoryReward }
   | { type: 'SET_GAME_OVER' }
   | { type: 'ADVANCE_STEP'; event: GameEvent; step: number; usedIds: readonly string[] }
   | { type: 'CHANGE_FLOOR'; floor: number; usedIds: readonly string[]; paths: readonly PathDef[] }
@@ -134,6 +137,7 @@ export const createInitialState = (): GameReducerState => ({
   ending: null,
   isNewEnding: false,
   isNewDiffClear: false,
+  victoryReward: null,
   showLog: false,
   lastBought: null,
 });
@@ -164,6 +168,7 @@ export const gameReducer = (state: GameReducerState, action: GameAction): GameRe
         ending: null,
         isNewEnding: false,
         isNewDiffClear: false,
+        victoryReward: null,
         drainInfo: null,
         resTxt: '',
         resChg: null,
@@ -201,6 +206,7 @@ export const gameReducer = (state: GameReducerState, action: GameAction): GameRe
         ending: action.ending,
         isNewEnding: action.isNewEnding,
         isNewDiffClear: action.isNewDiffClear,
+        victoryReward: action.reward,
       };
 
     case 'SET_GAME_OVER':

@@ -2,6 +2,7 @@
  * 迷宮の残響 - コレクション系画面（アンロック・称号・実績）
  */
 import { ReactNode } from 'react';
+import { isGateOpen } from '../../../domain/services/unlock-service';
 import type { UIPhase } from '../../hooks/use-game-orchestrator';
 import { DIFFICULTY } from '../../../domain/constants/difficulty-defs';
 import { UNLOCKS } from '../../../domain/constants/unlock-defs';
@@ -45,9 +46,9 @@ export const UnlocksScreen = ({ particles, meta, lastBought, doUnlock, setPhase 
               const af  = meta.kp >= u.cost;
               const trophyLocked = u.category === "trophy" && u.difficultyRequirement && !(meta.clearedDifficulties as readonly string[]).includes(u.difficultyRequirement) && !meta.endings?.includes(u.difficultyRequirement);
               const achieveLocked = u.category === "achieve" && u.achievementCondition && !u.achievementCondition(meta);
-              const gateLocked = u.gateRequirement && !meta.clearedDifficulties?.includes(u.gateRequirement);
+              const gateLocked = !isGateOpen(u.gateRequirement, meta.clearedDifficulties);
               const locked = !!(trophyLocked || achieveLocked || gateLocked);
-              const lockDesc = gateLocked ? `${DIFFICULTY.find(d=>d.id===u.gateRequirement)?.name ?? u.gateRequirement}をクリアして解放`
+              const lockDesc = gateLocked ? `${DIFFICULTY.find(d=>d.id===u.gateRequirement)?.name ?? u.gateRequirement}${u.gateRequirement === 'abyss' ? '' : '以上'}をクリアして解放`
                 : achieveLocked ? u.achievementDescription
                 : trophyLocked ? `${DIFFICULTY.find(d=>d.id===u.difficultyRequirement)?.name ?? u.difficultyRequirement}難度をクリアして解放`
                 : u.description;

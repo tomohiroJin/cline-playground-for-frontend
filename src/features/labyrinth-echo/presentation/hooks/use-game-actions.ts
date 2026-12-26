@@ -13,7 +13,8 @@ import { rollDamageSwing } from '../../domain/services/pressure-service';
 import { checkSecondLife } from '../../domain/services/combat-service';
 import { determineEnding } from '../../domain/services/ending-service';
 import { isTrueRouteUnlocked, determineTrueEnding } from '../../domain/services/finale-service';
-import { incrementEchoDepth, selectSafetyNetFragment } from '../../domain/services/echo-service';
+import { applyVictory, victoryReward } from '../../domain/services/reward-service';
+import { canPurchase } from '../../domain/services/unlock-service';
 import { pickEvent, findChainEvent } from '../../domain/events/event-utils';
 import { processChoice } from '../../domain/events/event-utils';
 import { getRandomSource } from '../get-random-source';
@@ -122,32 +123,16 @@ const commitVictory = (
   const isNewDiff = diffId ? !meta.clearedDifficulties?.includes(diffId) : false;
   safeTimeout(() => sfx(audioSfx.victory), 500);
   safeTimeout(() => {
-    dispatch({ type: 'SET_VICTORY', ending, isNewEnding: isNew, isNewDiffClear: isNewDiff });
-    updateMeta(m => {
-      const newDepth = incrementEchoDepth(m.echoDepth);
-      const safety = selectSafetyNetFragment(newDepth, m.fragments);
-      const fragments = safety && !m.fragments.includes(safety.id)
-        ? [...m.fragments, safety.id]
-        : m.fragments;
-      return {
-        escapes: m.escapes + 1,
-        // 基礎KP + エンディングボーナス + 圧ボーナス（圧×基礎KP×0.25） + 撃破亡霊数
-        kp: m.kp + (state.diff?.rewards.kpOnWin ?? 4) + ending.bonusKp
-            + Math.round((state.diff?.rewards.kpOnWin ?? 4) * state.pressure * 0.25) + state.revenantsThisRun,
-        bestFloor: Math.max(m.bestFloor, state.floor),
-        endings: m.endings.includes(ending.id) ? m.endings : [...m.endings, ending.id],
-        clearedDifficulties: !diffId || m.clearedDifficulties.includes(diffId)
-          ? m.clearedDifficulties
-          : [...m.clearedDifficulties, diffId],
-        lastRun: {
-          cause: "escape", floor: state.floor, endingId: ending.id,
-          hp: drained.hp, mn: drained.mn, inf: drained.inf,
-        },
-        echoDepth: newDepth,
-        fragments,
-        maxPressureCleared: Math.max(m.maxPressureCleared, state.pressure),
-      };
-    });
+    const input = { ending, difficulty: state.diff, pressure: state.pressure, revenants: state.revenantsThisRun };
+    dispatch({ type: 'SET_VICTORY', ending, isNewEnding: isNew, isNewDiffClear: isNewDiff, reward: victoryReward(meta, input) });
+    updateMeta(m => ({
+      ...applyVictory(m, input),
+      bestFloor: Math.max(m.bestFloor, state.floor),
+      lastRun: {
+        cause: "escape", floor: state.floor, endingId: ending.id,
+        hp: drained.hp, mn: drained.mn, inf: drained.inf,
+      },
+    }));
   }, 2500);
 };
 
@@ -400,7 +385,7 @@ const useDoUnlock = (deps: GameActionsDeps) => {
 
   return useCallback((uid: string) => {
     const def = UNLOCKS.find(u => u.id === uid);
-    if (!def || meta.unlocked.includes(uid) || meta.kp < def.cost) return;
+    if (!def || !canPurchase(def, meta)) return;
     sfx(audioSfx.heal);
     dispatch({ type: 'SET_LAST_BOUGHT', id: uid });
     safeTimeout(() => dispatch({ type: 'SET_LAST_BOUGHT', id: null }), 600);

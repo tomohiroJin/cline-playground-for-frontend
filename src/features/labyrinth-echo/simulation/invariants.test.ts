@@ -29,7 +29,7 @@ describe('checkCareer 故意の不正を検出', () => {
   it('depth が 6 を超えたら error', () => {
     const bad: CareerResult = {
       unlocked: false, runsToUnlock: 1, escapesToUnlock: 1, deathsToUnlock: 0,
-      finalDepth: 7, finalFragments: 1, timeline: [baseStep({ depth: 7 })], legacyUnlocks: [],
+      finalDepth: 7, finalFragments: 1, timeline: [baseStep({ depth: 7 })], legacyUnlocks: [], styleUnlockRun: null,
     };
     expect(checkCareer(bad).some(v => v.rule === 'depth_max')).toBe(true);
   });
@@ -37,7 +37,7 @@ describe('checkCareer 故意の不正を検出', () => {
   it('断片数が19を超えたら error', () => {
     const bad: CareerResult = {
       unlocked: false, runsToUnlock: 1, escapesToUnlock: 1, deathsToUnlock: 0,
-      finalDepth: 6, finalFragments: 20, timeline: [baseStep({ fragmentCount: 20 })], legacyUnlocks: [],
+      finalDepth: 6, finalFragments: 20, timeline: [baseStep({ fragmentCount: 20 })], legacyUnlocks: [], styleUnlockRun: null,
     };
     expect(checkCareer(bad).some(v => v.rule === 'fragment_max')).toBe(true);
   });
@@ -46,7 +46,7 @@ describe('checkCareer 故意の不正を検出', () => {
     const bad: CareerResult = {
       unlocked: false, runsToUnlock: 2, escapesToUnlock: 2, deathsToUnlock: 0,
       finalDepth: 1, finalFragments: 2,
-      timeline: [baseStep({ runIndex: 1, depth: 2 }), baseStep({ runIndex: 2, depth: 1 })], legacyUnlocks: [],
+      timeline: [baseStep({ runIndex: 1, depth: 2 }), baseStep({ runIndex: 2, depth: 1 })], legacyUnlocks: [], styleUnlockRun: null,
     };
     expect(checkCareer(bad).some(v => v.rule === 'depth_monotonic')).toBe(true);
   });
@@ -54,7 +54,7 @@ describe('checkCareer 故意の不正を検出', () => {
   it('escapes+deaths != runs なら error', () => {
     const bad: CareerResult = {
       unlocked: false, runsToUnlock: 5, escapesToUnlock: 2, deathsToUnlock: 2,
-      finalDepth: 2, finalFragments: 2, timeline: [baseStep()], legacyUnlocks: [],
+      finalDepth: 2, finalFragments: 2, timeline: [baseStep()], legacyUnlocks: [], styleUnlockRun: null,
     };
     expect(checkCareer(bad).some(v => v.rule === 'run_count')).toBe(true);
   });
@@ -62,7 +62,7 @@ describe('checkCareer 故意の不正を検出', () => {
   it('真ルート解禁なのに depth<6 or 断片<19 なら error', () => {
     const bad: CareerResult = {
       unlocked: true, runsToUnlock: 1, escapesToUnlock: 1, deathsToUnlock: 0,
-      finalDepth: 5, finalFragments: 10, timeline: [baseStep({ depth: 5, fragmentCount: 10 })], legacyUnlocks: [],
+      finalDepth: 5, finalFragments: 10, timeline: [baseStep({ depth: 5, fragmentCount: 10 })], legacyUnlocks: [], styleUnlockRun: null,
     };
     expect(checkCareer(bad).some(v => v.rule === 'true_route_condition')).toBe(true);
   });
@@ -71,7 +71,7 @@ describe('checkCareer 故意の不正を検出', () => {
     const bad: CareerResult = {
       unlocked: false, runsToUnlock: 2, escapesToUnlock: 2, deathsToUnlock: 0,
       finalDepth: 3, finalFragments: 2,
-      timeline: [baseStep({ runIndex: 1, fragmentCount: 3 }), baseStep({ runIndex: 2, fragmentCount: 2 })], legacyUnlocks: [],
+      timeline: [baseStep({ runIndex: 1, fragmentCount: 3 }), baseStep({ runIndex: 2, fragmentCount: 2 })], legacyUnlocks: [], styleUnlockRun: null,
     };
     expect(checkCareer(bad).some(v => v.rule === 'fragment_monotonic')).toBe(true);
   });
@@ -79,7 +79,7 @@ describe('checkCareer 故意の不正を検出', () => {
   it('escapes > runs は run_count に統合され error として検出される（escapes_le_runs 廃止: Issue #143）', () => {
     const bad: CareerResult = {
       unlocked: false, runsToUnlock: 2, escapesToUnlock: 3, deathsToUnlock: 0,
-      finalDepth: 3, finalFragments: 5, timeline: [baseStep()], legacyUnlocks: [],
+      finalDepth: 3, finalFragments: 5, timeline: [baseStep()], legacyUnlocks: [], styleUnlockRun: null,
     };
     // escapes(3)+deaths(0) != runs(2) のため run_count が発火する（escapes>runs を含意）
     expect(checkCareer(bad).some(v => v.rule === 'run_count')).toBe(true);

@@ -5,6 +5,7 @@ import { useState, useEffect, ReactNode } from 'react';
 import { CFG } from '../../../domain/constants/config';
 import { DIFFICULTY } from '../../../domain/constants/difficulty-defs';
 import { UNLOCKS } from '../../../domain/constants/unlock-defs';
+import { canPurchase } from '../../../domain/services/unlock-service';
 import type { MetaState } from '../../../domain/models/meta-state';
 import type { UIPhase } from '../../hooks/use-game-orchestrator';
 import { ENDINGS } from '../../../domain/constants/ending-defs';
@@ -134,7 +135,7 @@ export const TitleScreen = ({ meta, particles, startRun, enableAudio, setPhase, 
           {meta.runs > 0 ? `${meta.runs + 1}回目の探索を開始` : "探索を開始する"}
         </button>
         {meta.runs > 0 && (() => {
-          const buyable = UNLOCKS.filter(u => !meta.unlocked.includes(u.id) && u.cost > 0 && meta.kp >= u.cost && (!u.gateRequirement || meta.clearedDifficulties?.includes(u.gateRequirement))).length;
+          const buyable = UNLOCKS.filter(u => canPurchase(u, meta)).length;
           return <button className={`btn tc ${selectedIndex === 1 ? 'selected' : ''}`} onMouseEnter={() => setSelectedIndex(1)} onClick={() => { enableAudio(); setPhase("unlocks"); }}>
             知見の継承{"\u3000"}<span style={{ color: "#fbbf24", fontFamily: "var(--sans)" }}>◈ {meta.kp}pt</span>
             {buyable > 0 && <span style={{ fontSize: 10, color: "#4ade80", marginLeft: 8, fontFamily: "var(--sans)" }}>({buyable}個解放可能)</span>}

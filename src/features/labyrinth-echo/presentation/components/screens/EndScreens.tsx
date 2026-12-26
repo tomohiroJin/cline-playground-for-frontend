@@ -3,6 +3,9 @@
  */
 import React from 'react';
 import { ENDINGS, DEATH_FLAVORS, DEATH_TIPS } from '../../../domain/constants/ending-defs';
+import { ECHO_FRAGMENTS } from '../../../domain/constants/echo-fragment-defs';
+import { unlockedLegacies } from '../../../domain/services/legacy-service';
+import type { VictoryReward } from '../../../domain/services/reward-service';
 import type { FloorMetaDef } from '../../../domain/constants/floor-meta';
 import type { EndingDef } from '../../../domain/models/ending';
 import type { LogEntry } from '../../../domain/models/game-state';
@@ -110,6 +113,7 @@ interface VictoryScreenProps {
   ending: EndingDef | null;
   isNewEnding: boolean;
   isNewDiffClear: boolean;
+  reward: VictoryReward | null;
   diff: DifficultyDef | null;
   player: Player | null;
   usedSecondLife: boolean;
@@ -121,9 +125,14 @@ interface VictoryScreenProps {
 }
 
 /** 勝利画面（マルチエンディング） */
-export const VictoryScreen = ({ particles, ending, isNewEnding, isNewDiffClear, diff, player, usedSecondLife, log, meta, floor, startRun, setPhase }: VictoryScreenProps) => {
+export const VictoryScreen = ({ particles, ending, isNewEnding, isNewDiffClear, reward, diff, player, usedSecondLife, log, meta, floor, startRun, setPhase }: VictoryScreenProps) => {
   const end = ending ?? ENDINGS[ENDINGS.length - 1];
-  const totalKp = (diff?.rewards.kpOnWin ?? 4) + end.bonusKp;
+  const kpParts = reward?.kpParts;
+  const totalKp = reward?.kp ?? (diff?.rewards.kpOnWin ?? 4) + end.bonusKp;
+  const gained = reward?.fragments ?? [];
+  // この生還で集め終えた先人の継承
+  const newLegacies = unlockedLegacies(meta.fragments)
+    .filter(l => ECHO_FRAGMENTS.some(f => f.predecessorId === l.predecessorId && gained.includes(f.id)));
   const endingKey = end.id as EndingImageKey;
   const bgImg = LE_IMAGES.endings[endingKey] || LE_IMAGES.endings.standard;
 
@@ -205,9 +214,20 @@ export const VictoryScreen = ({ particles, ending, isNewEnding, isNewDiffClear, 
         <div style={{ padding: "12px 16px", background: "rgba(251,191,36,.05)", borderRadius: 10, border: "1px solid rgba(251,191,36,.12)", marginBottom: 20, animation: "popIn .4s ease .3s both" }}>
           <div style={{ fontSize: 13, color: "#fbbf24", fontFamily: "var(--sans)", fontWeight: 700, textAlign: "center" }}>
             獲得知見 +{totalKp}pt
-            <span style={{ fontSize: 10, color: "#706080", fontWeight: 400, marginLeft: 6 }}>（基本{diff?.rewards.kpOnWin ?? 4} + ED{end.bonusKp}）</span>
+            <span style={{ fontSize: 10, color: "#706080", fontWeight: 400, marginLeft: 6 }}>（基本{diff?.rewards.kpOnWin ?? 4} + ED{end.bonusKp}{kpParts && kpParts.pressure > 0 && ` + 圧${kpParts.pressure}`}{kpParts && kpParts.revenants > 0 && ` + 亡霊${kpParts.revenants}`}）</span>
           </div>
           <div style={{ fontSize: 11, color: "#706080", fontFamily: "var(--sans)", textAlign: "center", marginTop: 4 }}>合計: {meta.kp}pt</div>
+          {gained.length > 0 && (
+            <div style={{ fontSize: 12, color: "#60a5fa", fontFamily: "var(--sans)", textAlign: "center", marginTop: 8 }}>
+              残響の断片 +{gained.length}
+              <span style={{ fontSize: 10, color: "#706080", marginLeft: 6 }}>（{meta.fragments.length}/{ECHO_FRAGMENTS.length}・残響書庫で読める）</span>
+            </div>
+          )}
+          {newLegacies.map(l => (
+            <div key={l.id} style={{ fontSize: 12, color: l.color, fontFamily: "var(--sans)", textAlign: "center", marginTop: 6, fontWeight: 700 }}>
+              「{l.name}」が解禁された。難易度選択で選べる
+            </div>
+          ))}
         </div>
         <Section label="エンディング回収" style={{ background: "rgba(8,8,20,.5)" }}>
           <EndingGrid endings={ENDINGS} collected={meta.endings} />
