@@ -4,7 +4,7 @@ import { Layer, PauseButton, ReadyBadge } from './styles';
 import ClearChoiceScreen from './ClearChoiceScreen';
 import PauseOverlay from './PauseOverlay';
 import GameHud from './GameHud';
-import LaneGrid from './LaneGrid';
+import LaneGrid, { type DisplayAids } from './LaneGrid';
 import EmotionPanel from './EmotionPanel';
 import AnnounceOverlayComp from './AnnounceOverlay';
 import PerkSelectScreen from './PerkSelectScreen';
@@ -13,11 +13,11 @@ interface Props {
   active: boolean;
   rs: RenderState;
   volume: number;
+  aids: DisplayAids;
   onPause: () => void;
   onPauseItemClick: (index: number) => void;
   getLaneInfo: (lane: number) => {
     mult: number;
-    restricted: boolean;
     shelter: boolean;
     forecast: string;
   };
@@ -26,7 +26,7 @@ interface Props {
 }
 
 // ゲーム画面統合（HUD + レーン + キャラ + エモーション）
-const GameScreen: React.FC<Props> = ({ active, rs, volume, getLaneInfo, onPerkClick, onPause, onPauseItemClick }) => {
+const GameScreen: React.FC<Props> = ({ active, rs, volume, aids, getLaneInfo, onPerkClick, onPause, onPauseItemClick }) => {
   const { game } = rs;
   if (!game) return <Layer $active={active} />;
 
@@ -38,7 +38,9 @@ const GameScreen: React.FC<Props> = ({ active, rs, volume, getLaneInfo, onPerkCl
         segments={rs.segments}
         segTexts={rs.segTexts}
         laneArt={rs.laneArt}
-        beatAnimating={rs.beatAnimating}
+        beatMs={rs.beatMs}
+        paused={rs.pause !== null}
+        aids={aids}
         shaking={rs.shaking}
         flash={rs.flash}
         popText={rs.popText}

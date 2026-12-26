@@ -59,7 +59,6 @@ export const STY: Record<string, StyleDef> = {
     bf: ['バランス型'],
     df: [],
     mu: [1, 2, 4],
-    rs: [],
     wm: 0,
     cm: 0,
     sh: 0,
@@ -73,7 +72,6 @@ export const STY: Record<string, StyleDef> = {
     bf: ['最大×8', '死亡PT+50%'],
     df: ['1レーン避難所化'],
     mu: [1, 2, 8],
-    rs: [],
     wm: 0,
     cm: 0,
     sh: 0,
@@ -88,7 +86,6 @@ export const STY: Record<string, StyleDef> = {
     bf: ['安全×3', 'CLEAR+100%'],
     df: ['他×1~2'],
     mu: [3, 1, 2],
-    rs: [],
     wm: 0,
     cm: 0,
     sh: 0,
@@ -102,7 +99,6 @@ export const STY: Record<string, StyleDef> = {
     bf: ['移動CD-40%', '予告+2'],
     df: ['加速+25%'],
     mu: [1, 2, 4],
-    rs: [],
     wm: -0.25,
     cm: -0.4,
     sh: 0,
@@ -116,7 +112,6 @@ export const STY: Record<string, StyleDef> = {
     bf: ['各ST1回シールド'],
     df: ['発動後5CY凍結'],
     mu: [1, 2, 4],
-    rs: [],
     wm: 0,
     cm: 0,
     sh: 1,
@@ -135,7 +130,7 @@ export const SHP: readonly ShopItem[] = [
   { id: 'quickjudge', tp: 's', nm: '瞬間判断型', ds: '予告UP/CD高速/加速', co: 200 },
   { id: 'reversal', tp: 's', nm: '一発逆転型', ds: '各ST1回シールド', co: 300 },
   { id: 'ui_danger', tp: 'u', nm: '危険強調', ds: '障害レーンのセグ列を強調', co: 50 },
-  { id: 'ui_timing', tp: 'u', nm: 'タイミングバー+', ds: 'ビートバー高視認性', co: 80 },
+  { id: 'ui_timing', tp: 'u', nm: 'タイミングバー+', ds: '判定までのバーを太く・目盛り付きに', co: 80 },
   { id: 'ui_art', tp: 'u', nm: 'アート強化', ds: 'コンボ/シールド時キャラ変化', co: 120 },
   { id: 'start_shield', tp: 'u', nm: '初期シールド', ds: '開始時シールド+1', co: 250 },
   { id: 'slot2', tp: 'u', nm: 'スタイル複合', ds: 'PLAYスタイルを2つ装備可能', co: 350 },
@@ -319,9 +314,7 @@ export const PERKS: readonly PerkDef[] = [
     tp: 'risk',
     ic: '▌',
     fn: (g: GameState, rng: PerkRng) => {
-      const c = LANES.filter(
-        l => !g.st.sf.includes(l) && !g.st.rs.includes(l)
-      );
+      const c = LANES.filter(l => !g.st.sf.includes(l));
       if (c.length >= 2) {
         const pick = rng.pick(c);
         g.st.sf.push(pick);

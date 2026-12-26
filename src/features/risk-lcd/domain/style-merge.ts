@@ -9,7 +9,6 @@ import { STY } from './game-config';
  * - 速度修飾(wm, cm): 加算
  * - シールド(sh): 加算
  * - フリーズ(sp), 死亡ボーナス(db), クリアボーナス(cb): 最大値
- * - 制限レーン(rs): 和集合
  * - 予告セット(bfSet): 合計が小さい方を採用
  * - autoBlock: 1つでもあれば有効化
  *
@@ -19,7 +18,6 @@ export function mergeStyles(ids: string[]): MergedStyle {
   if (ids.length === 0) throw new Error('mergeStyles: empty');
   const b: MergedStyle = {
     mu: [1, 2, 4],
-    rs: [],
     sf: [],
     wm: 0,
     cm: 0,
@@ -34,9 +32,6 @@ export function mergeStyles(ids: string[]): MergedStyle {
     const s = STY[id];
     if (!s) return;
     b.mu = b.mu.map((v, i) => Math.max(v, s.mu[i]));
-    s.rs.forEach(r => {
-      if (!b.rs.includes(r)) b.rs.push(r);
-    });
     b.wm += s.wm;
     b.cm += s.cm;
     b.sh += s.sh;

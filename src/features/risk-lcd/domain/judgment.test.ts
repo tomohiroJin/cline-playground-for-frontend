@@ -7,7 +7,6 @@ function defaultParams(overrides: Partial<JudgeCycleParams> = {}): JudgeCyclePar
     obstacles: [2],
     shields: 0,
     shelterLanes: [],
-    restrictedLanes: [],
     laneMultiplier: 2,
     topMultiplier: 4,
     comboCount: 0,
@@ -209,18 +208,6 @@ describe('judgeCycle', () => {
 
       // (10+0)*2*1*1*2 = 40
       expect(result.scoreGained).toBe(40);
-    });
-
-    it('制限レーンでは0点', () => {
-      const result = judgeCycle(defaultParams({
-        playerLane: 0,
-        obstacles: [2],
-        restrictedLanes: [0],
-        laneMultiplier: 1,
-      }));
-
-      expect(result.zeroed).toBe(true);
-      expect(result.scoreGained).toBe(0);
     });
   });
 

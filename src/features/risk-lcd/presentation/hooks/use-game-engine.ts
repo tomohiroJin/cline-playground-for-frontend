@@ -76,7 +76,8 @@ export interface RenderState {
   announce: AnnounceInfo | null;
   segments: (SegState | null)[][];
   segTexts: string[][];
-  beatAnimating: boolean;
+  /** ビートバーが満ちるまでの時間(ms)。サイクルの外では null */
+  beatMs: number | null;
   flash: boolean;
   shaking: boolean;
   popText: { lane: number; text: string; id: number } | null;
@@ -113,7 +114,7 @@ export function initRender(): RenderState {
     announce: null,
     segments: segs,
     segTexts: texts,
-    beatAnimating: false,
+    beatMs: null,
     flash: false,
     shaking: false,
     popText: null,
@@ -203,18 +204,24 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patch]);
 
+  /** 表示を変える購入品が、いまのランで効くか（デイリーは全員同じ条件なので効かない） */
+  const hasAid = useCallback(
+    (id: string) => !gRef.current?.dailyMode && store.hasUnlock(id),
+    [store],
+  );
+
   // アート状態の解決（ref と store のみ参照するため参照安定）
   const resolveArtKey = useCallback((lane: number): ArtKey => {
     const g = gRef.current;
     if (!g || lane !== g.lane) return 'ghost';
     if (!g.alive) return 'dead';
-    if (g.shields > 0 && store.hasUnlock('ui_art')) return 'shield';
-    if (g.comboCount >= 4 && store.hasUnlock('ui_art')) return 'combo';
+    if (g.shields > 0 && hasAid('ui_art')) return 'shield';
+    if (g.comboCount >= 4 && hasAid('ui_art')) return 'combo';
     if (g.artState === 'danger') return 'danger';
     if (g.artState === 'walk') return 'walk';
     if (g.artState === 'safe') return 'safe';
     return 'idle';
-  }, [store]);
+  }, [hasAid]);
 
   const resolveEmoKey = useCallback((g: GameState | null): EmoKey => {
     if (!g) return 'idle';
@@ -562,8 +569,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const getLaneInfo = useCallback(
     (lane: number) => {
       const g = gRef.current;
-      if (!g) return { mult: 1, restricted: false, shelter: false, forecast: '' };
-      const restricted = g.st.rs.includes(lane);
+      if (!g) return { mult: 1, shelter: false, forecast: '' };
       const shelter = g.st.sf.includes(lane);
       const mult = g.st.mu[lane];
       const bf = calcEffBf(
@@ -577,7 +583,6 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
       const vis = ROWS - bf;
       return {
         mult,
-        restricted,
         shelter,
         forecast: visLabel(vis),
       };
@@ -610,6 +615,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
     dispatch,
     selectAndAct,
     getLaneInfo,
+    hasAid,
     loadShareData,
     openPause,
   };

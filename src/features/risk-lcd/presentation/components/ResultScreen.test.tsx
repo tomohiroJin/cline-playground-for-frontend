@@ -7,7 +7,6 @@ import type { GameState, PerkDef, MergedStyle } from '../../domain/types';
 function createTestGameState(overrides?: Partial<GameState>): GameState {
   const defaultStyle: MergedStyle = {
     mu: [1, 2, 4],
-    rs: [],
     sf: [],
     wm: 0,
     cm: 0,

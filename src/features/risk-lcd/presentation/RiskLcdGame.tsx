@@ -23,7 +23,7 @@ import ResultScreen from './components/ResultScreen';
 const RiskLcdGame: React.FC = () => {
   const store = useStore();
   const audio = useAudio(store.getVolume);
-  const { state: rs, dispatch, selectAndAct, getLaneInfo, loadShareData, openPause } = useGameEngine(store, audio);
+  const { state: rs, dispatch, selectAndAct, getLaneInfo, hasAid, loadShareData, openPause } = useGameEngine(store, audio);
   const screenRef = useRef<HTMLDivElement>(null);
 
   useInput(dispatch, screenRef);
@@ -111,6 +111,7 @@ const RiskLcdGame: React.FC = () => {
           <GameScreen
             active={rs.screen === 'G'}
             rs={rs}
+            aids={{ danger: hasAid('ui_danger'), timing: hasAid('ui_timing') }}
             volume={store.getVolume()}
             onPause={openPause}
             onPauseItemClick={selectAndAct}

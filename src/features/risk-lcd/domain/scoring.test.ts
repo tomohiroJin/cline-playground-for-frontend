@@ -98,7 +98,7 @@ describe('buildSummary', () => {
   it('スコア倍率が表示される', () => {
     const result = buildSummary({
       scoreMult: 1.5,
-      st: { mu: [1, 2, 4], rs: [], sf: [], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
+      st: { mu: [1, 2, 4], sf: [], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
       slowMod: 0,
       speedMod: 0,
       revive: 0,
@@ -110,7 +110,7 @@ describe('buildSummary', () => {
   it('避難所情報を含むサマリーを生成する', () => {
     const game = {
       scoreMult: 1,
-      st: { mu: [1, 2, 4], rs: [], sf: [0, 2], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
+      st: { mu: [1, 2, 4], sf: [0, 2], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
       slowMod: 0,
       speedMod: 0,
       revive: 0,
@@ -123,7 +123,7 @@ describe('buildSummary', () => {
   it('速度増加（FAST）情報を含むサマリーを生成する', () => {
     const game = {
       scoreMult: 1,
-      st: { mu: [1, 2, 4], rs: [], sf: [], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
+      st: { mu: [1, 2, 4], sf: [], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
       slowMod: 0,
       speedMod: -0.2,
       revive: 0,
@@ -136,7 +136,7 @@ describe('buildSummary', () => {
   it('全修飾が含まれるサマリーを生成する', () => {
     const game = {
       scoreMult: 1.5,
-      st: { mu: [1, 2, 4], rs: [], sf: [1], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
+      st: { mu: [1, 2, 4], sf: [1], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
       slowMod: 0.15,
       speedMod: -0.2,
       revive: 1,
@@ -154,7 +154,7 @@ describe('buildSummary', () => {
   it('修飾がない場合は空文字列を返す', () => {
     const game = {
       scoreMult: 1,
-      st: { mu: [1, 2, 4], rs: [], sf: [], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
+      st: { mu: [1, 2, 4], sf: [], wm: 0, cm: 0, sh: 0, sp: 0, db: 0, cb: 0, bfSet: [0, 4, 6], autoBlock: 0 },
       slowMod: 0,
       speedMod: 0,
       revive: 0,

@@ -90,7 +90,6 @@ export function simulateRun(params: {
         obstacles,
         shields: g.shields,
         shelterLanes: g.st.sf,
-        restrictedLanes: g.st.rs,
         laneMultiplier: g.st.mu[g.lane],
         topMultiplier: Math.max(...g.st.mu),
         comboCount: g.comboCount,

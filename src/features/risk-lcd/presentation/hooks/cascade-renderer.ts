@@ -86,8 +86,6 @@ export interface FinalFrameParams {
   obstacles: readonly number[];
   /** 避難所レーン配列 */
   shelterLanes: readonly number[];
-  /** 制限レーン配列 */
-  restrictedLanes: readonly number[];
 }
 
 /** ファイナルフレームの描画結果 */
@@ -100,7 +98,7 @@ export interface FinalFrameResult {
  * サイクル最終フレーム（判定直前）の表示を描画する純粋関数
  */
 export function renderFinalFrame(params: FinalFrameParams): FinalFrameResult {
-  const { obstacles, shelterLanes, restrictedLanes } = params;
+  const { obstacles, shelterLanes } = params;
   const segs = createSegments(shelterLanes);
   const texts = createSegTexts(shelterLanes);
 
@@ -120,7 +118,7 @@ export function renderFinalFrame(params: FinalFrameParams): FinalFrameResult {
   // 安全レーン表示
   const mid = Math.floor(ROWS / 2);
   LANES.filter(
-    (l) => (!obstacles.includes(l) && !restrictedLanes.includes(l)) || shelterLanes.includes(l),
+    (l) => !obstacles.includes(l) || shelterLanes.includes(l),
   ).forEach((l) => {
     const isShl = shelterLanes.includes(l);
     segs[l][mid] = 'safe';

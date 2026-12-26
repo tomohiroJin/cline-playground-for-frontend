@@ -10,7 +10,6 @@ describe('mergeStyles', () => {
       const result = mergeStyles(['standard']);
 
       expect(result.mu).toEqual([1, 2, 4]);
-      expect(result.rs).toEqual([]);
       expect(result.sf).toEqual([]);
       expect(result.sh).toBe(0);
       expect(result.sp).toBe(0);

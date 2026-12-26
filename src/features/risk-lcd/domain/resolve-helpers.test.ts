@@ -12,7 +12,6 @@ function createTestGameState(overrides: Partial<GameState> = {}): GameState {
   return {
     st: {
       mu: [1, 2, 4],
-      rs: [],
       sf: [],
       wm: 0,
       cm: 0,

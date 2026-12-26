@@ -17,9 +17,18 @@ import {
   FlashOverlay,
 } from './styles';
 
+export interface DisplayAids {
+  /** 危険強調 */
+  danger: boolean;
+  /** タイミングバー+ */
+  timing: boolean;
+}
+
+/** 障害の予告として見えている状態。「SAFE?」は正体が分かるまで含めない */
+const THREAT_STATES: ReadonlySet<SegState | null> = new Set<SegState>(['warn', 'danger', 'impact']);
+
 interface LaneInfo {
   mult: number;
-  restricted: boolean;
   shelter: boolean;
   forecast: string;
 }
@@ -29,7 +38,11 @@ interface Props {
   segments: (SegState | null)[][];
   segTexts: string[][];
   laneArt: ArtKey[];
-  beatAnimating: boolean;
+  /** ビートバーが満ちるまでの時間(ms)。サイクルの外では null */
+  beatMs: number | null;
+  paused: boolean;
+  /** 購入した表示の補助 */
+  aids: DisplayAids;
   shaking: boolean;
   flash: boolean;
   popText: { lane: number; text: string; id: number } | null;
@@ -47,7 +60,9 @@ const LaneGrid: React.FC<Props> = ({
   segments,
   segTexts,
   laneArt,
-  beatAnimating,
+  beatMs,
+  paused,
+  aids,
   shaking,
   flash,
   popText,
@@ -58,18 +73,17 @@ const LaneGrid: React.FC<Props> = ({
     <GameField $shaking={shaking}>
       {LANES.map((lane) => {
         const info = getLaneInfo(lane);
-        const multText = info.restricted
-          ? '──'
-          : info.shelter
-            ? '避'
-            : '×' + info.mult;
+        const multText = info.shelter ? '避' : '×' + info.mult;
 
         return (
-          <LaneCol key={lane} $shelter={info.shelter}>
+          <LaneCol
+            key={lane}
+            $shelter={info.shelter}
+            $alert={aids.danger && segments[lane]?.some(s => THREAT_STATES.has(s))}
+          >
             <LaneHeader>
               <MultLabel
                 $here={lane === game.lane}
-                $restricted={info.restricted}
                 $shelter={info.shelter}
               >
                 {multText}
@@ -93,8 +107,13 @@ const LaneGrid: React.FC<Props> = ({
                 );
               })}
             </SegsCol>
-            <BeatBarBg>
-              <BeatBarFill $visible={beatAnimating} $animate={beatAnimating} />
+            <BeatBarBg $strong={aids.timing}>
+              {beatMs !== null && (
+                <BeatBarFill
+                  $strong={aids.timing}
+                  style={{ animationDuration: `${beatMs}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+                />
+              )}
             </BeatBarBg>
             <CharacterArt
               artKey={laneArt[lane]}

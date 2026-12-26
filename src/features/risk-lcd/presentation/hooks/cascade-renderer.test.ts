@@ -106,7 +106,6 @@ describe('renderFinalFrame', () => {
     const result = renderFinalFrame({
       obstacles: [1],
       shelterLanes: [],
-      restrictedLanes: [],
     });
 
     for (let r = 0; r < ROWS - 1; r++) {
@@ -120,7 +119,6 @@ describe('renderFinalFrame', () => {
     const result = renderFinalFrame({
       obstacles: [1],
       shelterLanes: [],
-      restrictedLanes: [],
     });
 
     const mid = Math.floor(ROWS / 2);
@@ -134,23 +132,10 @@ describe('renderFinalFrame', () => {
     const result = renderFinalFrame({
       obstacles: [1],
       shelterLanes: [0],
-      restrictedLanes: [],
     });
 
     const mid = Math.floor(ROWS / 2);
     expect(result.segs[0][mid]).toBe('safe');
     expect(result.texts[0][mid]).toBe('SHELTER');
-  });
-
-  it('制限レーンには SAFE 表示が入らない', () => {
-    const result = renderFinalFrame({
-      obstacles: [1],
-      shelterLanes: [],
-      restrictedLanes: [0],
-    });
-
-    const mid = Math.floor(ROWS / 2);
-    // レーン0 は制限 → safe にならない
-    expect(result.segs[0][mid]).not.toBe('safe');
   });
 });
