@@ -1,5 +1,6 @@
 import type { SegState } from './use-game-engine';
 import { ROWS, LANES } from '../../domain/game-config';
+import { isFakeRevealed, type FakeSign } from '../../domain/cycle-helpers';
 import { createSegments, createSegTexts } from './segment-helpers';
 
 /** カスケードフレーム描画のパラメータ */
@@ -8,8 +9,8 @@ export interface CascadeFrameParams {
   row: number;
   /** 障害物レーン配列 */
   obstacles: readonly number[];
-  /** フェイク障害物のレーンインデックス（-1 で無効） */
-  fakeIdx: number;
+  /** 「SAFE?」の表示（出さないサイクルは null） */
+  fake: FakeSign | null;
   /** レーンごとの bf（予告開始行）を計算する関数 */
   calcBf: (lane: number) => number;
   /** 避難所レーン配列 */
@@ -30,20 +31,31 @@ export interface CascadeFrameResult {
  * 各行（row）ごとに障害物の表示状態を計算する。
  */
 export function renderCascadeFrame(params: CascadeFrameParams): CascadeFrameResult {
-  const { row, obstacles, fakeIdx, calcBf, shelterLanes } = params;
+  const { row, obstacles, fake, calcBf, shelterLanes } = params;
   const segs = createSegments(shelterLanes);
   const texts = createSegTexts(shelterLanes);
 
+  // 避難所のレーンは落ちてきても安全なので、「SAFE?」は出さない
+  const sign = fake && !shelterLanes.includes(fake.lane) ? fake : null;
+  const hidden = sign !== null && !isFakeRevealed(row, calcBf(sign.lane));
+
+  if (sign && (hidden || !sign.falls)) {
+    const { lane } = sign;
+    for (let r = calcBf(lane); r <= row; r++) {
+      const head = r === row;
+      segs[lane][r] = hidden ? (head ? 'fake' : 'fakeTrail') : 'fakeSafe';
+      texts[lane][r] = hidden ? (head ? 'SAFE?' : '?') : head ? '─SAFE─' : '・';
+    }
+  }
+
   obstacles.forEach((l) => {
+    if (hidden && l === sign?.lane) return;
     const bf = calcBf(l);
     const shl = shelterLanes.includes(l);
 
     // 現在行に障害物セグメントを描画
     if (row >= bf) {
-      if (l === fakeIdx && row < ROWS - 2) {
-        segs[l][row] = 'fake';
-        texts[l][row] = 'SAFE?';
-      } else if (shl) {
+      if (shl) {
         segs[l][row] = 'shieldWarn';
         texts[l][row] = '╳';
       } else {
@@ -63,7 +75,7 @@ export function renderCascadeFrame(params: CascadeFrameParams): CascadeFrameResu
   // 接近時の危険レーン判定
   const dangerLanes =
     row >= ROWS - 3
-      ? obstacles.filter((l) => !shelterLanes.includes(l) && row >= calcBf(l))
+      ? obstacles.filter((l) => !shelterLanes.includes(l) && row >= calcBf(l) && !(hidden && l === sign?.lane))
       : [];
 
   return { segs, texts, dangerLanes };

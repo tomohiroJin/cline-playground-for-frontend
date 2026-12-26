@@ -9,7 +9,7 @@ describe('renderCascadeFrame', () => {
     const result = renderCascadeFrame({
       row: 5,
       obstacles: [1],
-      fakeIdx: -1,
+      fake: null,
       calcBf,
       shelterLanes: [],
     });
@@ -25,7 +25,7 @@ describe('renderCascadeFrame', () => {
     const result = renderCascadeFrame({
       row: 2,
       obstacles: [1],
-      fakeIdx: -1,
+      fake: null,
       calcBf: () => 3,
       shelterLanes: [],
     });
@@ -34,25 +34,53 @@ describe('renderCascadeFrame', () => {
     expect(result.segs[1][2]).toBeNull();
   });
 
-  it('フェイク障害物が SAFE? で表示される', () => {
-    const result = renderCascadeFrame({
-      row: 4,
-      obstacles: [1],
-      fakeIdx: 1,
-      calcBf,
-      shelterLanes: [],
+  describe('「SAFE?」の表示', () => {
+    const frame = (row: number, falls: boolean, shelterLanes: number[] = []) => renderCascadeFrame({
+      row,
+      obstacles: falls ? [1] : [0],
+      fake: { lane: 1, falls },
+      calcBf: () => 0,
+      shelterLanes,
     });
 
-    // row=4 < ROWS-2=6 かつ l===fakeIdx → fake
-    expect(result.segs[1][4]).toBe('fake');
-    expect(result.texts[1][4]).toBe('SAFE?');
+    it('正体が分かるまでは、落ちてくる側も消える側も同じ表示になる', () => {
+      const real = frame(3, true);
+      const bluff = frame(3, false);
+
+      expect(real.texts[1].slice(0, 4)).toEqual(['?', '?', '?', 'SAFE?']);
+      expect(bluff.texts[1]).toEqual(real.texts[1]);
+      expect(bluff.segs[1]).toEqual(real.segs[1]);
+    });
+
+    it('正体が分かると、落ちてくる側は ╳、消える側は SAFE に変わる', () => {
+      const real = frame(4, true);
+      const bluff = frame(4, false);
+
+      expect(real.segs[1].slice(0, 5)).toEqual(['danger', 'danger', 'danger', 'danger', 'warn']);
+      expect(bluff.segs[1].slice(0, 5)).toEqual(Array(5).fill('fakeSafe'));
+      expect(bluff.texts[1][4]).toBe('─SAFE─');
+    });
+
+    it('正体が分かるまでは、危険レーンに含めない', () => {
+      const at = (row: number) => renderCascadeFrame({
+        row, obstacles: [1], fake: { lane: 1, falls: true }, calcBf: () => 4, shelterLanes: [],
+      }).dangerLanes;
+
+      expect(at(5)).toEqual([]);
+      expect(at(6)).toEqual([1]);
+    });
+
+    it('避難所のレーンには出さない', () => {
+      expect(frame(2, true, [1]).segs[1][2]).toBe('shieldWarn');
+      expect(frame(2, false, [1]).segs[1][2]).toBe('shield');
+    });
   });
 
   it('避難所レーンの障害物は shieldWarn で表示される', () => {
     const result = renderCascadeFrame({
       row: 5,
       obstacles: [0],
-      fakeIdx: -1,
+      fake: null,
       calcBf,
       shelterLanes: [0],
     });
@@ -64,7 +92,7 @@ describe('renderCascadeFrame', () => {
     const result = renderCascadeFrame({
       row: ROWS - 2,
       obstacles: [1],
-      fakeIdx: -1,
+      fake: null,
       calcBf,
       shelterLanes: [],
     });

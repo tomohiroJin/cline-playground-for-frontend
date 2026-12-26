@@ -13,6 +13,7 @@
 - **↑ / ↓ キー**: メニュー / リスト項目の選択
 - **クリック / タップ**: メニュー項目・リスト項目を直接クリック/タップで選択・実行
 - **タッチスワイプ**: 左右で移動、上下で項目選択
+- **Esc / Backspace / 画面右上の Ⅱ**: プレイ中の中断
 
 ## ゲームモード
 
@@ -33,8 +34,17 @@
 
 ### PRACTICE（練習モード）
 
-ステージ1のみ、スコア非記録、PT非獲得の気軽な練習モード。
-操作感やゲームシステムの確認に最適。
+本番で到達したステージと、付ける修飾を選んで1ステージだけ遊ぶ。スコアと PT は残らない。
+未プレイならステージ1だけ選べる。選んだ内容は、ページを閉じるまで覚えている。
+
+### 中断と音量
+
+プレイ中に中断すると、進行と演出がすべて止まる。中断メニューから再開・音量・タイトルへ戻るを選ぶ。
+
+- 止めたまま次の手を考えられないよう、中断中は盤面を隠す。再開すると盤面を見せて0.8秒置いてから動き出す
+- 別のタブやアプリへ移ると自動で中断する
+- タイトルへ戻ると、そのランの記録と PT は残らない
+- 音量は3段階と消音。タイトルの SOUND でも変えられ、保存される
 
 ## ゲームシステム
 
@@ -44,6 +54,12 @@
 - 各レーンには倍率（×1〜×8）が割り当てられ、安全に回避したレーンの倍率に応じてスコア獲得
 - 予告システムにより、障害が来るレーンが段階的に表示される
 - 全6ステージ（裏ステージはアンロック購入で解禁）
+
+### フェイク「SAFE?」
+
+ST4 以降、30% のサイクルで1つのレーンに `?` の列と `SAFE?` が出る。落ちてくる場合と、消える場合が半々にある。
+途中の行で、落ちてくるなら `╳`、消えるなら `SAFE` に変わる。予告が短いレーンほど変わるのが遅い（`isFakeRevealed`）。
+避難所のレーンには出さない。
 
 ### プレイスタイル
 
@@ -85,7 +101,7 @@ BUFF はシールド・予告強化・スコアUP、RISK は高倍率と引き�
 初回プレイ時（`tutorialDone === false && plays === 0`）に自動で4ステップのチュートリアルを表示:
 
 1. **予告を読め**: セグメント表示の見方
-2. **回避せよ**: レーン移動操作
+2. **回避せよ**: レーン移動操作。実際に危険なレーンから動くまで先へ進めない
 3. **倍率とスコア**: リスク＆リターンの仕組み
 4. **ビルドを構築**: パーク選択の基本
 
@@ -176,8 +192,9 @@ src/features/risk-lcd/
     obstacle.ts                   # 障害の配置
     stage-progress.ts             # ステージのクリア判定と設定の生成
     style-merge.ts                # 複数スタイルの合成
-    cycle-helpers.ts              # サイクルの速度計算とフェイク障害の選択
+    cycle-helpers.ts              # サイクルの速度計算とフェイクの抽選・正体が分かる行
     resolve-helpers.ts            # 判定結果をゲーム状態へ反映
+    practice.ts                   # 練習で選べるステージと修飾
     rng.ts                        # 乱数のインターフェース（RngApi）
     daily-rng.ts                  # デイリーの乱数（日付と用途ごとの列）・固定の装備・モディファイアの抽選
     seeded-random.ts              # SeededRand（mulberry32 PRNG）/ dateToSeed / getDailyId
@@ -185,6 +202,7 @@ src/features/risk-lcd/
       point-ops.ts
       style-ops.ts
       daily-ops.ts
+      volume-ops.ts
   infrastructure/
     audio-config.ts               # 効果音の設定（周波数・長さ・波形）
     share.ts                      # 共有 URL の生成とパース、ビルドコードの生成
@@ -204,6 +222,7 @@ src/features/risk-lcd/
       use-audio.ts                # Web Audio API での効果音の再生
       use-input.ts                # キーボード・スワイプ入力
       cascade-renderer.ts         # 障害が降りてくる表示の組み立て
+      pausable-timers.ts          # まとめて止めて再開できる setTimeout の束
       segment-helpers.ts          # セグメント表示の初期化
       render-effects.ts           # 被弾・回避の演出
       phases/
@@ -221,8 +240,10 @@ src/features/risk-lcd/
       ListPanel.tsx               # 共通リストパネル
       CharacterArt.tsx            # キャラクターの ASCII アート表示
       EmotionPanel.tsx            # エモーションパネル表示
-      TitleScreen.tsx             # タイトル画面（6メニュー項目）
+      TitleScreen.tsx             # タイトル画面（7メニュー項目）
       DailyScreen.tsx             # デイリーチャレンジ画面
+      PracticeScreen.tsx          # 練習の設定画面
+      PauseOverlay.tsx            # 中断メニュー
       TutorialScreen.tsx          # チュートリアル画面（4ステップ）
       StyleListScreen.tsx         # プレイスタイルの装備画面
       UnlockShopScreen.tsx        # PT でのアンロック画面
@@ -264,7 +285,7 @@ interface RngApi {
 - **Web Audio API**: オシレーターベースのビープ音/SE（16種類の効果音）
 - **Web Share API**: リザルト共有（対応ブラウザのみ）
 - **Web Fonts**: Silkscreen（ピクセルフォント）、Orbitron（テクノフォント）
-- **タイマーベース制御**: setTimeout / useRef による精密なビート制御
+- **タイマーベース制御**: setTimeout の束（`PausableTimers`）でビートを刻む。進行に関わるタイマーは必ず `addTimer` で積む（直接 setTimeout を使うと中断で止まらない）
 - **ローグライト要素**: ランダムパーク選択/モディファイア/スタイル組み合わせ
 - **決定論的RNG**: mulberry32 PRNG + FNV-1a ハッシュによるシード生成
 - **データ圧縮**: ランレングス符号化 + Base64url によるゴーストデータ圧縮
