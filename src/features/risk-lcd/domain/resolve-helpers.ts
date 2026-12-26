@@ -69,12 +69,16 @@ export function applyDodgeStateUpdate(
   }
 
   // ニアミス・リスク
-  if (judgment.nearMiss) g.nearMiss++;
+  if (judgment.nearMiss) {
+    g.nearMiss++;
+    g.runNearMiss++;
+  }
   if (judgment.riskPoint) g.riskScore++;
 
   // コンボ更新
   g.comboCount = judgment.comboCount;
   g.maxCombo = judgment.maxCombo;
+  g.runMaxCombo = Math.max(g.runMaxCombo, judgment.maxCombo);
 
   // フリーズ中
   if (judgment.frozen) {

@@ -16,9 +16,7 @@ interface Props {
 const AnnounceOverlayComp: React.FC<Props> = ({ announce }) => (
   <AnnounceOverlay>
     <AnnTitle>
-      {announce.kind === 'start'
-        ? `STAGE ${announce.stage + 1}`
-        : 'CLEAR!'}
+      {announce.title}
     </AnnTitle>
     <AnnSub>
       {announce.kind === 'start'

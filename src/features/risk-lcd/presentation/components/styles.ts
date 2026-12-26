@@ -937,9 +937,9 @@ export const PerkName = styled.div`
   margin-bottom: 2px;
 `;
 
-export const PerkDesc = styled.div`
-  font-size: 8px;
-  color: ${LCD.warn};
+export const PerkDesc = styled.div<{ $strong?: boolean }>`
+  font-size: ${({ $strong }) => ($strong ? 10 : 8)}px;
+  color: ${({ $strong }) => ($strong ? LCD.on : LCD.warn)};
   line-height: 1.4;
 `;
 
@@ -1145,6 +1145,14 @@ export const ResultComment = styled.div`
   text-align: center;
   line-height: 1.5;
   max-width: 220px;
+`;
+
+export const ResultBest = styled.div`
+  font-family: ${FONT.lcd};
+  font-size: 10px;
+  color: ${LCD.on};
+  text-align: center;
+  line-height: 1.5;
 `;
 
 export const ResultStats = styled.div`

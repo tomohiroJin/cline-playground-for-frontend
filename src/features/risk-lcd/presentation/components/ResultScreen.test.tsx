@@ -32,8 +32,10 @@ function createTestGameState(overrides?: Partial<GameState>): GameState {
     score: 1200,
     total: 35,
     comboCount: 0,
-    maxCombo: 8,
-    nearMiss: 5,
+    maxCombo: 1,
+    runMaxCombo: 8,
+    nearMiss: 0,
+    runNearMiss: 5,
     riskScore: 3,
     scoreMult: 1,
     comboBonus: 0,
@@ -148,6 +150,33 @@ describe('ResultScreen', () => {
       render(<ResultScreen {...defaultProps} />);
       expect(screen.getByText('HIGH RISK')).toBeInTheDocument();
       expect(screen.getByText('3')).toBeInTheDocument();
+    });
+  });
+
+  describe('ベストの表示', () => {
+    const renderWith = (score: number, extra: object, overrides?: Partial<GameState>) =>
+      render(<ResultScreen {...defaultProps} game={{ ...createTestGameState({ score, ...overrides }), ...extra }} />);
+
+    it('更新したら NEW BEST を出す', () => {
+      renderWith(1200, { _bestBefore: 1000, _styleBestBefore: 500 });
+      expect(screen.getByText(/NEW BEST! 1000 → 1200/)).toBeInTheDocument();
+    });
+
+    it('全体に届かなくても、装備ごとのベストを更新したら出す', () => {
+      renderWith(800, { _bestBefore: 1000, _styleBestBefore: 500 });
+      expect(screen.getByText(/^BEST: 1000/)).toBeInTheDocument();
+      expect(screen.getByText(/この装備の NEW BEST! 500 → 800/)).toBeInTheDocument();
+    });
+
+    it('デイリーは、その日のベストと比べる', () => {
+      renderWith(800, { _bestBefore: 800 }, { dailyMode: true });
+      expect(screen.getByText("TODAY'S BEST: 800")).toBeInTheDocument();
+      expect(screen.queryByText(/NEW BEST/)).not.toBeInTheDocument();
+    });
+
+    it('EXTRA で終えたら、本編のステージ数と EXTRA の段を並べる', () => {
+      renderWith(800, {}, { stage: 7, maxStg: 4 });
+      expect(screen.getByText('5/5 +EX3')).toBeInTheDocument();
     });
   });
 

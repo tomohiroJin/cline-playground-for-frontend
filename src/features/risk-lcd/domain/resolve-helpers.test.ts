@@ -347,3 +347,17 @@ describe('refillStageShields', () => {
     expect(g.shields).toBe(2);
   });
 });
+
+describe('ラン全体の記録', () => {
+  it('ステージの分を 0 に戻しても、最大コンボとニアミスを数え続ける', () => {
+    const dodge = { hit: false, nearMiss: true, comboCount: 6, maxCombo: 6 } as CycleJudgment;
+    const g = createTestGameState({ maxCombo: 0, nearMiss: 0, runMaxCombo: 0, runNearMiss: 0 });
+    applyDodgeStateUpdate(g, dodge, [0]);
+
+    g.maxCombo = 0;
+    g.nearMiss = 0;
+    applyDodgeStateUpdate(g, { ...dodge, comboCount: 2, maxCombo: 2 }, [0]);
+
+    expect(g).toMatchObject({ maxCombo: 2, nearMiss: 1, runMaxCombo: 6, runNearMiss: 2 });
+  });
+});

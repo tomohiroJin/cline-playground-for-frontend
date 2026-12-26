@@ -87,6 +87,14 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     ],
   },
   {
+    cat: 'クリア後',
+    items: [
+      { nm: 'EXTRA', ds: '全ステージをクリアすると、終わりのない EXTRA へ続けられる。段が進むほど速く、同時障害も増える。避難所は使えない。倒れてもクリアの記録は残る。' },
+      { nm: 'ランク', ds: 'クリアすればB以上。3500点でA、6000点でS、12000点でS+。EXTRA で稼いだ点も入る。' },
+      { nm: 'ベスト', ds: '全体・その日のデイリー・装備の組み合わせごとに残る。更新すると結果画面に NEW BEST と出る。' },
+    ],
+  },
+  {
     cat: '練習・中断・音量',
     items: [
       { nm: 'PRACTICE', ds: '本番で到達したステージと、付ける修飾を選んで練習できる。スコアと PT は残らない。' },
@@ -153,6 +161,10 @@ export const MENU_SOUND = 6;
 export const PAUSE_RESUME = 0;
 export const PAUSE_SOUND = 1;
 export const PAUSE_QUIT = 2;
+
+// 全クリア後の選択肢
+export const CLEAR_CONTINUE = 0;
+export const CLEAR_FINISH = 1;
 
 // 練習の設定画面の項目
 export const PRACTICE_STAGE = 0;

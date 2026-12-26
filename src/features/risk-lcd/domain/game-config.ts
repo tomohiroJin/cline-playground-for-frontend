@@ -154,7 +154,7 @@ export const MODS: readonly ModDef[] = [
     nm: 'DOUBLE THREAT',
     ds: '同時障害+50%',
     fn: (c: RuntimeStageConfig) => {
-      c._dblChance = 0.5;
+      c._dblChance = (c._dblChance ?? 0) + 0.5;
     },
   },
   {
@@ -333,11 +333,11 @@ export const PERKS: readonly PerkDef[] = [
   },
 ];
 
-// ランクテーブル
+// ランクテーブル（クリア時の閾値は __tests__/rank-distribution.test.ts の自動プレイで決めた）
 export const RANK_TABLE: readonly RankEntry[] = [
-  { test: (s, c) => c && s >= 5000, g: 'S+', c: '伝説のビルド。世界が恐怖した。' },
-  { test: (s, c) => c && s >= 4000, g: 'S', c: '完璧なビルド。闘を支配する者。' },
-  { test: (s, c) => c && s >= 2500, g: 'A', c: '見事な戦略。恐怖と共に歩む者。' },
+  { test: (s, c) => c && s >= 12000, g: 'S+', c: '伝説のビルド。世界が恐怖した。' },
+  { test: (s, c) => c && s >= 6000, g: 'S', c: '完璧なビルド。闘を支配する者。' },
+  { test: (s, c) => c && s >= 3500, g: 'A', c: '見事な戦略。恐怖と共に歩む者。' },
   { test: (_s, c) => c, g: 'B', c: 'クリアおめでとう。ビルドを見直してみては？' },
   { test: (s, _c, t) => t >= 3 && s >= 800, g: 'B', c: '惜しい！ビルド次第で届く。' },
   { test: (s, _c, t) => t >= 2 && s >= 400, g: 'C', c: '悪くない。パークを活かせ。' },

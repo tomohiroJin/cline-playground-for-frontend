@@ -1,12 +1,14 @@
 import React, { useState, useCallback } from 'react';
 import type { GameState } from '../../domain/types';
 import { computeRank } from '../../domain/scoring';
+import { extraLevel } from '../../domain/stage-progress';
 import { encodeShareUrl, encodeBuild } from '../../infrastructure/share';
 import {
   ResultLayer,
   ResultTitle,
   ResultRank,
   ResultComment,
+  ResultBest,
   ResultStats,
   ResultRow,
   ResultPt,
@@ -89,11 +91,20 @@ const ResultScreen: React.FC<Props> = ({ active, game, hasGold }) => {
     _rank?: { g: string; c: string };
     _earnedPt?: number;
     _dailyReward?: number;
+    _bestBefore?: number;
+    _styleBestBefore?: number;
   };
   const cleared = extra._cleared ?? false;
   const rank = extra._rank ?? computeRank(game.score, cleared, game.stage);
   const earnedPt = extra._earnedPt ?? Math.max(1, Math.floor(game.score * 0.1));
   const dailyReward = extra._dailyReward ?? 0;
+
+  // ベストの表示（デイリーは、その日のベストと比べる）
+  const bestBefore = extra._bestBefore;
+  const isNewBest = bestBefore !== undefined && game.score > bestBefore;
+  const styleBestBefore = extra._styleBestBefore;
+  const isNewStyleBest = styleBestBefore !== undefined && game.score > styleBestBefore;
+  const level = extraLevel(game.stage, game.maxStg);
 
   // 練習モードの判定
   const isPractice = game.practiceMode;
@@ -111,10 +122,10 @@ const ResultScreen: React.FC<Props> = ({ active, game, hasGold }) => {
 
   const stats: [string, string | number][] = [
     ['SCORE', game.score],
-    ['STAGE', `${game.stage + 1}/${game.maxStg + 1}`],
+    ['STAGE', `${game.stage - level + 1}/${game.maxStg + 1}${level > 0 ? ` +EX${level}` : ''}`],
     ['CYCLES', game.total],
-    ['MAX COMBO', game.maxCombo],
-    ['NEAR MISS', game.nearMiss],
+    ['MAX COMBO', game.runMaxCombo],
+    ['NEAR MISS', game.runNearMiss],
     ['SHELTER', game.shelterSaves],
     ['HIGH RISK', game.riskScore],
   ];
@@ -128,6 +139,19 @@ const ResultScreen: React.FC<Props> = ({ active, game, hasGold }) => {
       <ResultComment>
         {isPractice ? '練習モードです。' : rank.c}
       </ResultComment>
+      {bestBefore !== undefined && (
+        <ResultBest>
+          {isNewBest ? `★ NEW BEST! ${bestBefore} → ${game.score} ★` : `${isDaily ? "TODAY'S BEST" : 'BEST'}: ${bestBefore}`}
+          {styleBestBefore !== undefined && !isNewBest && (
+            <>
+              <br />
+              {isNewStyleBest
+                ? `★ この装備の NEW BEST! ${styleBestBefore} → ${game.score} ★`
+                : `この装備の BEST: ${styleBestBefore}`}
+            </>
+          )}
+        </ResultBest>
+      )}
       <ResultStats>
         {stats.map(([label, value]) => (
           <ResultRow key={label}>

@@ -29,7 +29,7 @@ import { createGameState } from './create-game-state';
 import { calcEffBf, computeStageBonus, buildSummary } from '../../../domain/scoring';
 import { judgeCycle } from '../../../domain/judgment';
 import { placeObstacles } from '../../../domain/obstacle';
-import { isStageCleared, createStageConfig } from '../../../domain/stage-progress';
+import { isStageCleared, createStageConfig, extraLevel } from '../../../domain/stage-progress';
 import { rngFor, rollStageModifier, modifierPurpose } from '../../../domain/daily-rng';
 import { getDailyId } from '../../../domain/seeded-random';
 import type { AnnounceInfo } from '../use-game-engine';
@@ -109,6 +109,7 @@ export function useRunningPhase(
         // クリア演出
         const annInfo: AnnounceInfo = {
           kind: 'clear',
+          title: 'CLEAR!',
           stage: g.stage,
           cycles: cfg.cy,
           mod: null,
@@ -120,8 +121,11 @@ export function useRunningPhase(
 
         addTimer(() => {
           patch({ announce: null });
-          if (g.stage >= g.maxStg) {
+          if (g.stage === g.maxStg) g.cleared = true;
+          if (g.stage === g.maxStg && g.practiceMode) {
             callbacksRef.current.endGame(true);
+          } else if (g.stage === g.maxStg) {
+            callbacksRef.current.showClear();
           } else {
             callbacksRef.current.showPerks();
           }
@@ -318,6 +322,8 @@ export function useRunningPhase(
     g.phase = 'announce';
     g.cycle = 0;
     refillStageShields(g);
+    // 避難所に居続けるだけで先へ進めてしまうので、EXTRA では無くす
+    if (extraLevel(g.stage, g.maxStg) > 0) g.st.sf = [];
     g.frozen = 0;
     g.comboCount = 0;
     setArtTemp('idle', 0);
@@ -328,6 +334,7 @@ export function useRunningPhase(
     // ステージ設定生成（domain/stage-progress.ts の純粋関数を使用）
     const cfg = createStageConfig({
       stageIndex: g.stage,
+      lastStage: g.maxStg,
       modifier: g.stageMod ?? undefined,
     });
     g.curStgCfg = cfg;
@@ -344,6 +351,7 @@ export function useRunningPhase(
 
     const info: AnnounceInfo = {
       kind: 'start',
+      title: extraLevel(g.stage, g.maxStg) > 0 ? `EXTRA ${extraLevel(g.stage, g.maxStg)}` : `STAGE ${g.stage + 1}`,
       stage: g.stage,
       cycles: cfg.cy,
       mod: g.stageMod,

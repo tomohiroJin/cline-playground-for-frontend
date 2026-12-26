@@ -3,7 +3,7 @@ import type { SaveData, DailyData } from '../../domain/types';
 import { saveStorage } from '../../infrastructure/save-storage';
 import { getDailyId } from '../../domain/seeded-random';
 import { addPoints, spendPoints } from '../../domain/save-data/point-ops';
-import { toggleEquip, maxEquipSlots } from '../../domain/save-data/style-ops';
+import { toggleEquip, maxEquipSlots, recordStyleBest } from '../../domain/save-data/style-ops';
 import { nextVolume, normalizeVolume } from '../../domain/save-data/volume-ops';
 import { recordDaily } from '../../domain/save-data/daily-ops';
 
@@ -107,6 +107,14 @@ export function useStore() {
     [persist],
   );
 
+  // 組み合わせごとのベスト更新
+  const updateStyleBest = useCallback(
+    (loadout: readonly string[], score: number) => {
+      persist(recordStyleBest(dataRef.current, loadout, score));
+    },
+    [persist],
+  );
+
   // 今日のデイリーデータを取得（日付が異なれば null）
   const getDailyData = useCallback((): DailyData | null => {
     const d = dataRef.current;
@@ -163,6 +171,7 @@ export function useStore() {
     isEq,
     toggleEq,
     updateBest,
+    updateStyleBest,
     getDailyData,
     isDailyPlayed,
     recordDailyPlay,

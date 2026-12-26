@@ -1,5 +1,6 @@
 import React from 'react';
 import type { GameState } from '../../domain/types';
+import { stageLabel } from '../../domain/stage-progress';
 import {
   Hud,
   HudScore,
@@ -35,7 +36,7 @@ const GameHud: React.FC<Props> = ({ game }) => {
             {'◆'.repeat(Math.max(0, game.shields))}
           </HudShield>
         )}
-        <HudStage>ST{game.stage + 1}</HudStage>
+        <HudStage>{stageLabel(game.stage, game.maxStg)}</HudStage>
         <HudCycle>
           {game.cycle}/{cfg?.cy ?? 0}
         </HudCycle>

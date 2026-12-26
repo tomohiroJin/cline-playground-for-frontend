@@ -108,6 +108,7 @@ interface MockStore {
   isEq: jest.Mock;
   toggleEq: jest.Mock;
   updateBest: jest.Mock;
+  updateStyleBest: jest.Mock;
   getDailyData: jest.Mock;
   isDailyPlayed: jest.Mock;
   recordDailyPlay: jest.Mock;
@@ -139,6 +140,7 @@ export function createMockStore(overrides?: Partial<MockStore>): MockStore {
     isEq: jest.fn((id: string) => id === 'standard'),
     toggleEq: jest.fn().mockReturnValue(true),
     updateBest: jest.fn(),
+    updateStyleBest: jest.fn(),
     getDailyData: jest.fn().mockReturnValue(null),
     isDailyPlayed: jest.fn().mockReturnValue(false),
     recordDailyPlay: jest.fn().mockReturnValue(0),

@@ -11,11 +11,13 @@ import type { RngApi } from '../../../domain/rng';
  *
  *   Running → endGame → Result
  *   Running → showPerks → Perk
+ *   Running → showClear → Perk（EXTRA へ続ける）/ Result（終える）
  *   Perk → announce → Running
  */
 export interface PhaseCallbacks {
   endGame: (cleared: boolean) => void;
   showPerks: () => void;
+  showClear: () => void;
   announce: () => void;
 }
 
