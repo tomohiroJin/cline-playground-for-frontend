@@ -11,7 +11,7 @@ import {
   RatingValue,
 } from '../../domain/types/game-state';
 import { GameMap, AutoMapState, Position } from '../../domain/types/world';
-import { Player, PlayerClass, PlayerClassValue } from '../../domain/types/player';
+import { Player, PlayerClass, PlayerClassValue, UpgradeId } from '../../domain/types/player';
 import { Enemy } from '../../domain/types/enemy';
 import { Item } from '../../domain/types/items';
 import { DebugState, initDebugState } from '../../infrastructure/debug/debug-service';
@@ -32,12 +32,17 @@ import { getStageConfig } from '../../domain/config/stage-config';
 import { useSyncedState } from '../state/use-synced-state';
 import { DateClockProvider } from '../../infrastructure/clock/clock-provider';
 import { PausableClock } from '../../infrastructure/clock/pausable-clock';
+import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
+import { MathRandomProvider } from '../../infrastructure/random/random-provider';
+import { applyUpgrade, drawUpgradeOffer, ensureUpgradeOffer } from '../../domain/services/upgrade-service';
 import { usePause } from './use-pause';
 import { useGameSetup } from './use-game-setup';
 import { useScreenTransition } from './use-screen-transition';
 import { useStageManagement } from './use-stage-management';
 import { useGameAudio } from './use-game-audio';
 import { useBossBattle } from './use-boss-battle';
+
+const randomProvider = new MathRandomProvider();
 
 /**
  * ゲーム状態管理フックの戻り値型定義
@@ -87,6 +92,12 @@ export interface GameState {
   showHelp: boolean;
   /** ゲーム内の時計（一時停止中は進まない） */
   clock: PausableClock;
+  /** 敵・罠・アイテムの ID を振る。配置とドロップで番号が重ならないよう、1つだけを使う */
+  idGenerator: SequentialIdGenerator;
+  /** 提示中の強化の候補 */
+  upgradeOffer: readonly UpgradeId[];
+  handleOpenLevelUp: () => void;
+  handleUpgradeChoice: (id: UpgradeId) => void;
   isPaused: boolean;
   showPauseMenu: boolean;
   showTutorial: boolean;
@@ -158,6 +169,7 @@ export function useGameState(): GameState {
   const [isNewBest, setIsNewBest] = useState(false);
   const [showKeyRequiredMessage, setShowKeyRequiredMessage] = useState(false);
   const [currentStage, setCurrentStage] = useState<StageNumber>(1);
+  const [upgradeOffer, setUpgradeOffer] = useState<readonly UpgradeId[]>([]);
   const [stageRewards, setStageRewards] = useState<StageRewardHistory[]>([]);
 
   const currentStageConfig = getStageConfig(currentStage);
@@ -170,13 +182,15 @@ export function useGameState(): GameState {
     startTutorialIfNeeded, handleTutorialFinish, handleHelpToggle, handlePauseToggle,
   } = usePause(screen, clock, pendingLevelPoints > 0);
 
+  const [idGenerator] = useState(() => new SequentialIdGenerator());
+
   // サブフック: ゲームセットアップ
   const { initStage } = useGameSetup({
     setMap, setPlayer, setEnemies, setItems, setTraps, setWalls,
     setPendingLevelPoints, setIsGameOver, setCombatState, setAttackEffect,
     setGoalPos, setMapState, setTimer, setShowHelp,
     setClearTime, setIsNewBest, setShowLevelUpModal,
-  }, clock);
+  }, clock, idGenerator);
 
   const comboStateRef = useRef<ComboState>(createComboState());
 
@@ -194,6 +208,23 @@ export function useGameState(): GameState {
     saveDeepestRecord(selectedClass, { stage: currentStage, level, killCount, cleared: false });
   }, [clock, playerRef, selectedClass, currentStage]);
 
+  // 強化の画面を開く。選ばずに閉じて開き直しても、候補は変わらない
+  const handleOpenLevelUp = useCallback(() => {
+    if (pendingLevelPointsRef.current <= 0) return;
+    setUpgradeOffer(ensureUpgradeOffer(playerRef.current, upgradeOffer, randomProvider));
+    setShowLevelUpModal(true);
+  }, [pendingLevelPointsRef, playerRef, upgradeOffer, setShowLevelUpModal]);
+
+  const handleUpgradeChoice = useCallback((id: UpgradeId) => {
+    if (pendingLevelPointsRef.current <= 0 || !upgradeOffer.includes(id)) return;
+    const upgraded = applyUpgrade(playerRef.current, id);
+    const remaining = pendingLevelPointsRef.current - 1;
+    setPlayer(upgraded);
+    setPendingLevelPoints(remaining);
+    setUpgradeOffer(drawUpgradeOffer(upgraded, upgradeOffer, randomProvider));
+    if (remaining <= 0) setShowLevelUpModal(false);
+  }, [pendingLevelPointsRef, playerRef, upgradeOffer, setPlayer, setPendingLevelPoints, setShowLevelUpModal]);
+
   const getRunResult = (cleared: boolean): RunResult => createRunResult({
     player,
     stage: currentStage,
@@ -208,6 +239,7 @@ export function useGameState(): GameState {
     setCurrentStage(1);
     setStageRewards([]);
     comboStateRef.current = createComboState();
+    setUpgradeOffer([]);
     startStage(1, playerClass);
     startTutorialIfNeeded();
   }, [startStage, startTutorialIfNeeded]);
@@ -245,7 +277,7 @@ export function useGameState(): GameState {
     pendingLevelPoints, setPendingLevelPoints, pendingLevelPointsRef,
     showLevelUpModal, setShowLevelUpModal,
     timer, setTimer,
-    clock, isPaused, showPauseMenu, showTutorial,
+    clock, idGenerator, upgradeOffer, handleOpenLevelUp, handleUpgradeChoice, isPaused, showPauseMenu, showTutorial,
     showHelp, clearTime, setClearTime,
     clearRating, setClearRating,
     isNewBest, setIsNewBest,

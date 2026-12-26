@@ -24,6 +24,7 @@ function createTestPlayer(level: number): Player {
     killCount: 0,
     bossKills: 0,
     damageTaken: 0,
+    perks: [],
     stats: { attackPower: 2, attackRange: 1, moveSpeed: 4, attackSpeed: 1, healBonus: 0 },
     slowedUntil: 0,
     hasKey: false,

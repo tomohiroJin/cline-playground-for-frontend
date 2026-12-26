@@ -3,10 +3,8 @@
  * シンプルな迷路ゲーム - タイトル→プロローグ→ゲーム→クリア の画面遷移
  */
 import React, { useCallback, useRef } from 'react';
-import { processLevelUp } from '../domain/entities/player';
 import { ScreenState } from '../domain/types/game-state';
 import { toggleDebugOption, DebugState } from '../infrastructure/debug/debug-service';
-import { StatTypeValue } from '../domain/types/player';
 import { PageContainer } from './IpnePage.styles';
 
 // 画面コンポーネント
@@ -59,28 +57,6 @@ const IpnePage: React.FC = () => {
     setScreen: state.setScreen,
     onPlayerDeath: state.handlePlayerDeath,
   }, effectQueueRef, state.currentStageConfig.maxLevel, floatingTextManagerRef, state.clock, state.isPaused);
-
-  // MVP3: レベルアップ選択（ポイント制対応）
-  const handleLevelUpChoice = useCallback((stat: StatTypeValue) => {
-    const leveledPlayer = processLevelUp(state.player, stat);
-    state.setPlayer(leveledPlayer);
-    state.setPendingLevelPoints(prev => {
-      const newPoints = prev - 1;
-      if (newPoints <= 0) {
-        state.setShowLevelUpModal(false);
-      }
-      return newPoints;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.player, state.setPendingLevelPoints, state.setPlayer, state.setShowLevelUpModal]);
-
-  // レベルアップ画面を開く
-  const handleOpenLevelUpModal = useCallback(() => {
-    if (state.pendingLevelPoints > 0) {
-      state.setShowLevelUpModal(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.pendingLevelPoints, state.setShowLevelUpModal]);
 
   // レベルアップ画面を閉じる
   const handleCloseLevelUpModal = useCallback(() => {
@@ -162,7 +138,7 @@ const IpnePage: React.FC = () => {
             onPauseToggle={state.handlePauseToggle}
             showKeyRequiredMessage={state.showKeyRequiredMessage}
             pendingLevelPoints={state.pendingLevelPoints}
-            onOpenLevelUpModal={handleOpenLevelUpModal}
+            onOpenLevelUpModal={state.handleOpenLevelUp}
             effectQueueRef={effectQueueRef}
             floatingTextManagerRef={floatingTextManagerRef}
             comboStateRef={state.comboStateRef}
@@ -175,12 +151,13 @@ const IpnePage: React.FC = () => {
             <LevelUpOverlayComponent
               player={state.player}
               pendingPoints={state.pendingLevelPoints}
-              onChoose={handleLevelUpChoice}
+              offer={state.upgradeOffer}
+              onChoose={state.handleUpgradeChoice}
               onClose={handleCloseLevelUpModal}
             />
           )}
           {state.showPauseMenu && !state.showHelp && (
-            <PauseMenu onResume={state.handlePauseToggle} onHelp={state.handleHelpToggle} />
+            <PauseMenu player={state.player} onResume={state.handlePauseToggle} onHelp={state.handleHelpToggle} />
           )}
           {state.showTutorial && <TutorialOverlay onFinish={state.handleTutorialFinish} />}
         </>

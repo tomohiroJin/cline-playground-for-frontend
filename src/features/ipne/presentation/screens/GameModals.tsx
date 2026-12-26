@@ -22,6 +22,8 @@ import {
   LevelUpChoiceLabel,
   LevelUpChoiceValue,
   LevelUpCloseButton,
+  PerkChoice,
+  PerkDescription,
   RemainingPointsText,
   HelpOverlay as HelpOverlayStyled,
   HelpContainer,
@@ -37,12 +39,14 @@ import {
   GuideText,
   ClassImage,
 } from '../IpnePage.styles';
-import { Player, PlayerClass, PlayerClassValue, StatTypeValue } from '../../domain/types/player';
+import { Player, PlayerClass, PlayerClassValue, UpgradeId } from '../../domain/types/player';
 import { ClassBest } from '../../domain/types/game-state';
 import { formatTimeShort } from '../../application/services/timer-service';
 import { KEY_RULES } from '../../domain/config/guide';
 import { CLASS_CONFIGS } from '../../domain/value-objects/player-class';
-import { LEVEL_UP_CHOICES, canChooseStat } from '../../domain/services/progression-service';
+import { OwnedPerks } from './OwnedPerks';
+import { COMBO_BONUS_TEXT, findPerk, getClassPerks } from '../../domain/services/upgrade-service';
+import { LEVEL_UP_CHOICES } from '../../domain/services/progression-service';
 import type { EffectTypeValue } from '../effects/effect-types';
 import warriorClassImg from '../../assets/images/ipne_class_warrior.webp';
 import thiefClassImg from '../../assets/images/ipne_class_thief.webp';
@@ -114,6 +118,7 @@ export const ClassSelectScreen: React.FC<{
             <ClassStats>
               <span>HP: 20 / 攻撃力: 2</span>
               <span>攻撃速度: 速 / 回復+1</span>
+              <span>専用の特性: {getClassPerks(PlayerClass.WARRIOR).map(({ name }) => name).join('・')}</span>
             </ClassStats>
             <ClassBestRecord best={bests[PlayerClass.WARRIOR]} />
           </ClassCard>
@@ -130,6 +135,7 @@ export const ClassSelectScreen: React.FC<{
             <ClassStats>
               <span>HP: 12 / 攻撃力: 1</span>
               <span>移動速度: 速 / 罠視認: ○</span>
+              <span>専用の特性: {getClassPerks(PlayerClass.THIEF).map(({ name }) => name).join('・')}</span>
             </ClassStats>
             <ClassBestRecord best={bests[PlayerClass.THIEF]} />
           </ClassCard>
@@ -150,48 +156,59 @@ export const ClassSelectScreen: React.FC<{
  */
 const formatStatValue = (value: number): number => Math.round(value * 10) / 10;
 
+/** 強化の候補1つ（能力値は変化する値、特性は効果を添える） */
+const UpgradeChoice: React.FC<{ player: Player; id: UpgradeId; onChoose: (id: UpgradeId) => void }> = ({
+  player,
+  id,
+  onChoose,
+}) => {
+  const perk = findPerk(id);
+  if (perk) {
+    return (
+      <PerkChoice onClick={() => onChoose(id)}>
+        <LevelUpChoiceLabel>
+          特性「{perk.name}」{perk.exclusiveTo && `（${CLASS_CONFIGS[perk.exclusiveTo].name}専用）`}
+        </LevelUpChoiceLabel>
+        <PerkDescription>{perk.description}</PerkDescription>
+      </PerkChoice>
+    );
+  }
+  const choice = LEVEL_UP_CHOICES.find(({ stat }) => stat === id);
+  if (!choice) return null;
+  const current = player.stats[choice.stat];
+  return (
+    <LevelUpChoice onClick={() => onChoose(id)}>
+      <LevelUpChoiceLabel>{choice.description}</LevelUpChoiceLabel>
+      <LevelUpChoiceValue>
+        {`${formatStatValue(current)} → ${formatStatValue(current + choice.increase)}`}
+      </LevelUpChoiceValue>
+    </LevelUpChoice>
+  );
+};
+
 /**
- * レベルアップオーバーレイコンポーネント（MVP3、ポイント制対応）
+ * レベルアップオーバーレイコンポーネント（抽選された候補から1つ選ぶ）
  */
 export const LevelUpOverlayComponent: React.FC<{
   player: Player;
   pendingPoints: number;
-  onChoose: (stat: StatTypeValue) => void;
+  offer: readonly UpgradeId[];
+  onChoose: (id: UpgradeId) => void;
   onClose: () => void;
-}> = ({ player, pendingPoints, onChoose, onClose }) => {
-  const choices = LEVEL_UP_CHOICES.map(choice => ({
-    ...choice,
-    canChoose: canChooseStat(player.stats, choice.stat),
-    currentValue: player.stats[choice.stat as keyof typeof player.stats],
-  }));
-
-  return (
-    <LevelUpOverlay>
-      <LevelUpTitle>🎉 レベルアップ！</LevelUpTitle>
-      <LevelUpSubtitle>強化する能力を選んでください</LevelUpSubtitle>
-      {pendingPoints > 1 && (
-        <RemainingPointsText>残りポイント: {pendingPoints}</RemainingPointsText>
-      )}
-      <LevelUpChoicesContainer>
-        {choices.map(choice => (
-          <LevelUpChoice
-            key={choice.stat}
-            $disabled={!choice.canChoose}
-            onClick={() => choice.canChoose && onChoose(choice.stat)}
-          >
-            <LevelUpChoiceLabel>{choice.description}</LevelUpChoiceLabel>
-            <LevelUpChoiceValue $disabled={!choice.canChoose}>
-              {choice.canChoose
-                ? `${formatStatValue(choice.currentValue)} → ${formatStatValue(choice.currentValue + choice.increase)}`
-                : '上限'}
-            </LevelUpChoiceValue>
-          </LevelUpChoice>
-        ))}
-      </LevelUpChoicesContainer>
-      <LevelUpCloseButton onClick={onClose}>後で選ぶ</LevelUpCloseButton>
-    </LevelUpOverlay>
-  );
-};
+}> = ({ player, pendingPoints, offer, onChoose, onClose }) => (
+  <LevelUpOverlay>
+    <LevelUpTitle>🎉 レベルアップ！</LevelUpTitle>
+    <LevelUpSubtitle>強化を1つ選んでください</LevelUpSubtitle>
+    {pendingPoints > 1 && (
+      <RemainingPointsText>残りポイント: {pendingPoints}</RemainingPointsText>
+    )}
+    <LevelUpChoicesContainer>
+      {offer.map(id => <UpgradeChoice key={id} player={player} id={id} onChoose={onChoose} />)}
+    </LevelUpChoicesContainer>
+    <OwnedPerks player={player} />
+    <LevelUpCloseButton onClick={onClose}>後で選ぶ</LevelUpCloseButton>
+  </LevelUpOverlay>
+);
 
 /**
  * ヘルプオーバーレイコンポーネント（MVP4）
@@ -246,7 +263,9 @@ export const HelpOverlayComponent: React.FC<{ onClose: () => void }> = ({ onClos
         <GuideText>迷宮を探索し、鍵を手に入れてゴールへ。全5ステージの突破が目標です。</GuideText>
         {KEY_RULES.map(rule => <GuideText key={rule}>{rule}</GuideText>)}
         <GuideText>
-          敵を倒すとレベルが上がり、「★ 強化」で能力を選べます。全ステージを突破したときのタイムで評価が決まります。
+          敵を倒すとレベルが上がり、「★ 強化」で3つの候補から1つ選べます。候補は毎回変わり、職業専用の特性もあります。
+          {COMBO_BONUS_TEXT}
+         全ステージを突破したときのタイムで評価が決まります。
           ヘルプ・強化の選択・一時停止の間は、敵もタイムも止まります。
         </GuideText>
       </HelpSection>

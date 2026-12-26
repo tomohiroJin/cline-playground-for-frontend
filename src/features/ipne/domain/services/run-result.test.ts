@@ -3,7 +3,7 @@ import { createComboState } from './combo-service';
 import { createRunResult, isDeeper } from './run-result';
 
 const run = {
-  player: { ...createPlayer(1, 1), level: 7, killCount: 12, damageTaken: 5, bossKills: 1 },
+  player: { ...createPlayer(1, 1), level: 7, killCount: 12, damageTaken: 5, bossKills: 1, perks: ['heavyBlow' as const] },
   stage: 3 as const,
   cleared: false,
   time: 65_000,
@@ -15,7 +15,7 @@ describe('ランの結果', () => {
   it('到達ステージ・時間・撃破数・レベル・最大コンボ・報酬をまとめる', () => {
     expect(createRunResult(run)).toEqual({
       stage: 3, cleared: false, time: 65_000, level: 7, killCount: 12, maxCombo: 4,
-      rewards: ['最大HP強化', '攻撃力強化'], titles: [],
+      rewards: ['最大HP強化', '攻撃力強化'], titles: [], perks: ['剛撃'],
     });
   });
 

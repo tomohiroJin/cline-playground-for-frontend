@@ -2,7 +2,7 @@
  * プレイヤー操作モジュール
  */
 
-import { Player, PlayerClass, PlayerClassValue, PlayerStats, StatTypeValue } from '../types/player';
+import { PerkType, PerkTypeValue, Player, PlayerClass, PlayerClassValue, PlayerStats, StatTypeValue } from '../types/player';
 import { GameMap, DirectionValue, Direction } from '../types/world';
 import { Wall } from '../types/gimmicks';
 import { canMove } from '../services/collision-service';
@@ -58,6 +58,7 @@ export const createPlayer = (
     killCount: 0,
     bossKills: 0,
     damageTaken: 0,
+    perks: [],
     stats: { ...INITIAL_STATS[playerClass] },
     slowedUntil: 0,
     // MVP6追加
@@ -109,6 +110,9 @@ export const updatePlayerDirection = (player: Player, direction: DirectionValue)
   return { ...player, direction };
 };
 
+/** 特性を習得しているか */
+export const hasPerk = (player: Player, perk: PerkTypeValue): boolean => player.perks.includes(perk);
+
 /** ダメージ処理結果（参照同等性に依存しない明示的な結果型） */
 export interface DamageResult {
   player: Player;
@@ -138,7 +142,9 @@ export const damagePlayer = (
       hp: newHp,
       damageTaken: player.damageTaken + actualDamage,
       isInvincible: true,
-      invincibleUntil: currentTime + invincibleDuration,
+      invincibleUntil: currentTime + invincibleDuration * (hasPerk(player, PerkType.AFTERIMAGE)
+        ? GAME_BALANCE.perks.afterimageInvincibleMultiplier
+        : 1),
     },
     tookDamage: true,
     actualDamage,
@@ -153,6 +159,10 @@ export const healPlayer = (player: Player, healAmount: number): Player => {
     hp: Math.min(player.maxHp, player.hp + healAmount),
   };
 };
+
+/** 敵を倒したときの回復（戦利の活力を習得しているとき） */
+export const healOnKill = (player: Player): Player =>
+  hasPerk(player, PerkType.KILL_HEAL) ? healPlayer(player, GAME_BALANCE.perks.killHealAmount) : player;
 
 /** 無敵判定 */
 export const isPlayerInvincible = (player: Player, currentTime: number): boolean => {
