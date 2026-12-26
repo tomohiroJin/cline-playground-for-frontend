@@ -712,3 +712,12 @@ export const LogReviewContainer = styled.div`
   padding: 6px;
   margin-top: 4px;
 `;
+
+/** ボタンに添えるキーの表示。指で操作する端末では出さない */
+export const KeyHint = styled.kbd`
+  font: inherit;
+  font-size: 10px;
+  opacity: 0.6;
+  margin-right: 4px;
+  @media (hover: none) and (pointer: coarse) { display: none; }
+`;

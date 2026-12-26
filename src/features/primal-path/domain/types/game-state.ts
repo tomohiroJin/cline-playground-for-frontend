@@ -58,6 +58,8 @@ export interface RunState extends
   ksGuardUsed?: boolean;
   /** 覚醒効果の増加率（霊の祖。既定0） */
   awkMul?: number;
+  /** このバイオームの敵の並び（ウェーブ順） */
+  lineup?: readonly import('./units').WaveSlot[];
   /** 予兆: 最終ボスが恐れるタグ（氷河期・大災厄のみ） */
   omen?: import('./evolution').SynergyTag;
   /** 種火の祖の踏破スケール基準ステ（ラン初期化時に snapshot） */

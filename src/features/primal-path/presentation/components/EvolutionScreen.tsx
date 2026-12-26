@@ -17,6 +17,7 @@ import { calcSynergies } from '../../domain/evolution/synergy-service';
 import { ProgressBar } from './shared/ProgressBar';
 import { StatPreview } from './shared/StatPreview';
 import { CivBadge } from './shared/CivBadge';
+import { NextFoe } from './shared/NextFoe';
 import { OmenNotice } from './shared/OmenNotice';
 import { AwakeningBadges } from './shared/AwakeningBadges';
 import { CivLevelsDisplay } from './shared/CivLevelsDisplay';
@@ -108,6 +109,7 @@ export const EvolutionScreen: React.FC<Props> = ({ run, evoPicks, evoKeystone, d
         </div>
       )}
 
+      <NextFoe run={run} />
       <OmenNotice run={run} />
 
       {/* シナジー状況 */}

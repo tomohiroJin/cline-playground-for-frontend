@@ -4,6 +4,7 @@
  */
 import React, { useRef, useEffect } from 'react';
 import type { Enemy } from '../../../domain/types/units';
+import { TRAITS } from '../../../domain/constants/battle';
 import { drawEnemy, drawBurnFx } from '../../sprites';
 import { HpBar } from '../shared/HpBar';
 import { GamePanel, EnemySprite, StatText, PopupContainer, PopupText } from '../../styles';
@@ -21,6 +22,7 @@ export interface EnemyPanelProps {
 export const EnemyPanel: React.FC<EnemyPanelProps> = ({ enemy, boss, burn, turn, isHit, popups }) => {
   const esprRef = useRef<HTMLCanvasElement>(null);
   const burnFrameRef = useRef(0);
+  const trait = enemy.trait && TRAITS[enemy.trait];
 
   // 敵スプライト描画
   useEffect(() => {
@@ -44,11 +46,12 @@ export const EnemyPanel: React.FC<EnemyPanelProps> = ({ enemy, boss, burn, turn,
         }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 12, color: boss ? '#ff6040' : '#f05050', marginBottom: 2 }}>
-            {boss ? '👑 ' : ''}{enemy.n}{enemy.hp <= 0 ? ' 💀' : ''}
+            {boss ? '👑 ' : ''}{enemy.elite ? '⭐精鋭 ' : ''}{enemy.n}{enemy.hp <= 0 ? ' 💀' : ''}
             {burn ? <span style={{ marginLeft: 4, fontSize: 13, animation: 'none' }}>🔥</span> : null}
           </div>
           <HpBar value={enemy.hp} max={enemy.mhp} variant="eh" showPct />
           <StatText>ATK {enemy.atk} DEF {enemy.def} <span style={{ color: '#c0a040' }}>🦴{enemy.bone}</span></StatText>
+          {trait && <div style={{ fontSize: 11, color: '#c0a080' }}>{trait.ic}{trait.nm}: {trait.desc}</div>}
         </div>
       </div>
       <PopupContainer>

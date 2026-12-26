@@ -10,6 +10,7 @@ import type { SynergyBonusResult } from '../evolution/synergy-service';
 import { ENV_DMG } from '../constants/biome';
 import { BOSS_HIT_CAP } from '../constants/battle';
 import { calcEnvDmg, calcPlayerAtk, aliveAllies, RIT_LOW_HP_RATIO } from './combat-calculator';
+import { directDamage, dodges, enemyHit } from './enemy-traits';
 import { omenRageDamage } from './omen-service';
 import { synergyBonusOf } from '../evolution/synergy-service';
 import {
@@ -68,7 +69,8 @@ export function tickPlayerPhase(next: RunState, e: Enemy, events: TickEvent[], r
   next.cr = prevCr;
   next.aM = prevAM;
 
-  const dm = Math.max(1, pa.dmg - e.def);
+  const dodged = dodges(e, next.wTurn);
+  const dm = dodged ? 0 : directDamage(e, Math.max(1, pa.dmg - e.def));
   if (dm > next.maxHit) next.maxHit = dm;
 
   if (next.fe === 'rit' && next.hp < next.mhp * RIT_LOW_HP_RATIO && next.wTurn === 1) {
@@ -77,14 +79,17 @@ export function tickPlayerPhase(next: RunState, e: Enemy, events: TickEvent[], r
 
   e.hp -= dm;
   next.dmgDealt += dm;
-  next.log.push({
+  if (dodged) next.log.push({ x: '💨 ' + e.n + ' は身をかわした！', c: 'cc' });
+  else next.log.push({
     x: '⚔ → ' + e.n + ' ' + dm + (pa.crit ? ' 💥会心' : '') + (dm === 1 ? ' ⚠DEF硬い' : ''),
     c: pa.crit ? 'gc' : dm === 1 ? 'xc' : '',
   });
-  events.push({ type: 'sfx', sfx: pa.crit ? 'crit' : 'hit' });
-  events.push({ type: 'popup', v: dm, crit: pa.crit, heal: false, tgt: 'en' });
+  if (!dodged) {
+    events.push({ type: 'sfx', sfx: pa.crit ? 'crit' : 'hit' });
+    events.push({ type: 'popup', v: dm, crit: pa.crit, heal: false, tgt: 'en' });
+  }
 
-  if (next.burn) {
+  if (next.burn && e.trait !== 'fireproof') {
     // burnDmgMul が未設定の場合は 1 として既存挙動を維持。chain_blaze スタックで倍率を追加積算
     const bd = Math.floor(pa.dmg * 0.2 * sb.burnMul * (next.burnDmgMul ?? 1) * (1 + (next.ksStacks?.chain_blaze ?? 0)));
     e.hp -= bd;
@@ -103,7 +108,7 @@ export function tickAllyPhase(next: RunState, e: Enemy, events: TickEvent[], sb:
       next.log.push({ x: '  💚 ' + a.n + ' +' + h, c: 'lc' });
       events.push({ type: 'popup', v: h, crit: false, heal: true, tgt: 'pl' });
     } else {
-      const ad = Math.max(1, (a.atk + sb.allyAtkBonus) - e.def);
+      const ad = directDamage(e, Math.max(1, (a.atk + sb.allyAtkBonus) - e.def));
       e.hp -= ad;
       next.dmgDealt += ad;
       next.log.push({ x: '  ' + a.n + ' → ' + ad, c: '' });
@@ -136,7 +141,7 @@ export function tickEnemyPhase(next: RunState, e: Enemy, events: TickEvent[], rn
     events.push({ type: 'sfx', sfx: 'envDmg' });
     return;
   }
-  let ed = Math.max(1, e.atk - (next.def + sb.defBonus));
+  let ed = enemyHit(e, next.def + sb.defBonus);
   let rage = omenRageDamage(next);
   // shield バフ適用
   const shieldBuff = next.sk.bfs.find(b => b.fx.t === 'shield');

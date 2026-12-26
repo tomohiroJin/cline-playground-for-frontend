@@ -6,6 +6,7 @@ import type { ProgressionAction } from '../actions';
 import { startRunState } from '../../../domain/progression/run-service';
 import { startFinalBoss } from '../../../domain/battle/boss-service';
 import { applyBiomeSelection } from '../../../domain/progression/biome-service';
+import { withLineup } from '../../../domain/battle/enemy-traits';
 import { applyChallenge } from '../../../domain/challenge/challenge-service';
 import { applyKeystone } from '../../../domain/keystone/keystone-service';
 import { CHALLENGES } from '../../../domain/constants/achievement';
@@ -49,7 +50,7 @@ export function progressionReducer(state: GameState, action: ProgressionAction):
     case 'PICK_BIOME': {
       // 演出の待ち時間のあいだに時間切れになると、終了後に届く
       if (!state.run || state.phase === 'over') return state;
-      const next = applyBiomeSelection(state.run, action.biome);
+      const next = withLineup(applyBiomeSelection(state.run, action.biome), Math.random);
       return transitionToEvoPicks(state, next);
     }
 

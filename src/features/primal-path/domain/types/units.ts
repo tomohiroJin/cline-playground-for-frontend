@@ -27,6 +27,15 @@ export interface Ally {
   synHp?: number;
 }
 
+/** 敵の個性 */
+export type EnemyTrait = 'shell' | 'fireproof' | 'flurry' | 'evasive';
+
+/** 1ウェーブ分の敵の指定（foe は登録順の番号） */
+export interface WaveSlot {
+  readonly foe: number;
+  readonly elite: boolean;
+}
+
 /** 敵テンプレート */
 export interface EnemyTemplate {
   readonly n: string;
@@ -34,6 +43,7 @@ export interface EnemyTemplate {
   readonly atk: number;
   readonly def: number;
   readonly bone: number;
+  readonly trait?: EnemyTrait;
 }
 
 /** 敵 (実行時) */
@@ -44,6 +54,9 @@ export interface Enemy {
   atk: number;
   def: number;
   bone: number;
+  trait?: EnemyTrait;
+  /** 精鋭か */
+  elite?: boolean;
   /** ボスか（true のとき1ターンの被ダメージに上限が掛かり一撃で倒せない） */
   boss?: boolean;
   /**

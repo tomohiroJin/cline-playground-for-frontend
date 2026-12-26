@@ -21,6 +21,7 @@ import { SkillPanel } from './battle/SkillPanel';
 import { EnemyPanel } from './battle/EnemyPanel';
 import { PlayerPanel } from './battle/PlayerPanel';
 import { useBattlePopups } from './battle/use-battle-popups';
+import { useBattleKeys } from '../hooks/use-battle-keys';
 import { useHitFlash } from './battle/use-hit-flash';
 import {
   Screen,
@@ -89,6 +90,8 @@ export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispa
     }
     dispatch({ type: 'BATTLE_TICK', nextRun });
   }, [run, playSfx, addPopup, dispatch]);
+
+  useBattleKeys({ battleSpd, available: avlSkills, onUseSkill: handleSkill, dispatch });
 
   if (!e) return null;
 
