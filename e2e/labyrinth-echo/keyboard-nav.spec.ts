@@ -19,11 +19,12 @@ test.describe('迷宮の残響 - キーボードナビゲーション', () => {
   });
 
   test('タイトル画面でEnterキーを押すと探索開始する', async ({ page }) => {
-    // Act
-    await page.keyboard.press('Enter');
-
-    // Assert — 難易度選択画面に遷移
-    await expect(page.getByText('難易度選択')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText(/探索を開始/)).toBeVisible();
+    // 読み込み画面にも題名が出るので、ボタンを待つ。出た直後は受付前のことがあるため、届くまで押し直す
+    await expect(async () => {
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('難易度選択')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
   });
 
   test('難易度選択画面で↑↓キーで選択を移動できる', async ({ page }) => {
