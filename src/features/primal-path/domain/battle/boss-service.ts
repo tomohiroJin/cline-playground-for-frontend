@@ -4,6 +4,7 @@
  * 最終ボスの選出・開始・撃破処理を担当する。
  */
 import type { RunState } from '../types/game-state';
+import type { Difficulty } from '../types/common';
 import {
   BOSS,
   FINAL_BOSS_ORDER,
@@ -21,6 +22,11 @@ export function resolveFinalBossKey(r: RunState): string {
   return r.cT >= r.cL && r.cT >= r.cR ? 'ft' : r.cL >= r.cR ? 'fl' : 'fr';
 }
 
+/** 最終ボスの体力倍率 */
+export function finalBossHpMul(dd: Difficulty): number {
+  return dd.hm * (dd.fhm ?? 1);
+}
+
 /** 最終ボス戦を開始する */
 export function startFinalBoss(r: RunState): { nextRun: RunState; bossKey: string } {
   const bk = resolveFinalBossKey(r);
@@ -28,7 +34,7 @@ export function startFinalBoss(r: RunState): { nextRun: RunState; bossKey: strin
   next._fbk = bk;
   next._fPhase = 1;
   next.cBT = 'final';
-  next.en = scaleEnemy(BOSS[bk], next.dd.hm, next.dd.am, 1);
+  next.en = scaleEnemy(BOSS[bk], finalBossHpMul(next.dd), next.dd.am, 1);
   next.en.boss = true; // 最終ボスも一撃不可（被ダメージ上限）
   next.en.armor = Math.floor(next.en.mhp * BOSS_ARMOR_RATIO); // 装甲を付与
   next.cW = next.wpb + 1;
@@ -53,7 +59,7 @@ export function handleFinalBossKill(r: RunState): { nextRun: RunState; gameWon: 
       : next._fbk;
     // BOSS_CHAIN_SCALE でスケーリング
     const chainScale = BOSS_CHAIN_SCALE[Math.min(next._fPhase - 1, BOSS_CHAIN_SCALE.length - 1)];
-    next.en = scaleEnemy(BOSS[nextBossKey], next.dd.hm, next.dd.am, chainScale);
+    next.en = scaleEnemy(BOSS[nextBossKey], finalBossHpMul(next.dd), next.dd.am, chainScale);
     next.en.boss = true; // 連戦ボスも一撃不可（被ダメージ上限）
     next.en.armor = Math.floor(next.en.mhp * BOSS_ARMOR_RATIO); // 装甲を付与
     // 戦闘状態リセット

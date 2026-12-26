@@ -177,6 +177,107 @@ describe('RacingGame', () => {
     expect(angle()).toBe(released);
   });
 
+  it('自由対戦で、タッチのボタンだけでドリフトし、離すと加速する', () => {
+    startRace('🏃ソロ');
+    advance(RACE_TIMING.COUNTDOWN + 200);
+    const car = () => jest.mocked(movePlayer).mock.lastCall![0];
+
+    const drift = screen.getByRole('button', { name: 'DRIFT' });
+    fireEvent.touchStart(screen.getByRole('button', { name: '▶' }));
+    fireEvent.touchStart(drift);
+    advance(200);
+    expect(car().drift.active).toBe(true);
+    fireEvent.touchEnd(drift);
+    advance(50);
+    expect(car().drift.active).toBe(false);
+    expect(car().drift.boostRemaining).toBeGreaterThan(0);
+  });
+
+  it('自由対戦のポーズボタンは、遊んでいる間だけ出て、押すと止まる', () => {
+    render(<RacingGame />);
+    expect(screen.queryByRole('button', { name: 'ポーズ' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('🏁 スタート!'));
+    fireEvent.click(screen.getByRole('button', { name: 'ポーズ' }));
+    expect(screen.getByText('PAUSED')).toBeInTheDocument();
+    const before = countdownElapsed();
+    advance(10000);
+    expect(countdownElapsed()).toBeLessThan(before + 100);
+    fireEvent.click(screen.getByText('Resume'));
+    advance(RACE_TIMING.COUNTDOWN + 200);
+    expect(drawHUD).toHaveBeenCalled();
+  });
+
+  describe('キャンペーンのポーズ', () => {
+    const PAUSE = { name: 'ポーズ' };
+    const startStage = () => {
+      render(<RacingGame />);
+      fireEvent.click(screen.getByText(/CAMPAIGN/));
+      fireEvent.click(screen.getByLabelText(/STAGE 1 FOREST/));
+      pressKey('x');
+      advanceInSteps(RACE_TIMING.COUNTDOWN + 500);
+    };
+    const remaining = () => screen.getByLabelText('残り時間').textContent;
+
+    it('ボタンで止まり、RESUME で続きから走る', () => {
+      startStage();
+      fireEvent.click(screen.getByRole('button', PAUSE));
+      advance(100);
+      expect(screen.getByRole('dialog', PAUSE)).toBeInTheDocument();
+      const before = remaining();
+      jest.mocked(movePlayer).mockClear();
+      advanceInSteps(10000);
+      expect(remaining()).toBe(before);
+      expect(movePlayer).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByText('RESUME'));
+      advance(100);
+      expect(screen.queryByRole('dialog', PAUSE)).not.toBeInTheDocument();
+      expect(movePlayer).toHaveBeenCalled();
+    });
+
+    it('P で止めて再開でき、ポーズ中の ESC でステージセレクトへ戻る', () => {
+      startStage();
+      pressKey('p');
+      advance(100);
+      expect(screen.getByRole('dialog', PAUSE)).toBeInTheDocument();
+      pressKey('p');
+      advance(100);
+      expect(screen.queryByRole('dialog', PAUSE)).not.toBeInTheDocument();
+
+      pressKey('Escape');
+      advance(100);
+      expect(screen.getByRole('dialog', PAUSE)).toBeInTheDocument();
+      pressKey('Escape');
+      expect(screen.getByText('STAGE SELECT')).toBeInTheDocument();
+
+      // 次に始めたステージは、止まっていない
+      fireEvent.click(screen.getByLabelText(/STAGE 1 FOREST/));
+      pressKey('x');
+      advanceInSteps(500);
+      expect(screen.queryByRole('dialog', PAUSE)).not.toBeInTheDocument();
+    });
+  });
+
+  it('ボタンを押したままステージが終わっても、次のステージで曲がり続けない', () => {
+    render(<RacingGame />);
+    fireEvent.click(screen.getByText(/CAMPAIGN/));
+    const start = () => {
+      fireEvent.click(screen.getByLabelText(/STAGE 1 FOREST/));
+      pressKey('x');
+      advanceInSteps(RACE_TIMING.COUNTDOWN + 200);
+    };
+    start();
+    fireEvent.touchStart(screen.getByRole('button', { name: '◀' }));
+    pressKey('Escape');
+    advance(100);
+    pressKey('Escape'); // 指を離す前に、ボタンごと画面が変わる
+    start();
+    const angle = () => jest.mocked(movePlayer).mock.lastCall![0].angle;
+    const before = angle();
+    advance(100);
+    expect(angle()).toBe(before);
+  });
+
   describe('キャンペーンのステージ紹介', () => {
     const INTRO = { name: 'ステージ intro' };
     const openStage = () => {

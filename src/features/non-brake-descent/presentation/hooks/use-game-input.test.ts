@@ -11,6 +11,7 @@ describe('useGameInput', () => {
         state: GAME_STATE.PLAY,
         clearPhase: 0,
         startCountdown: jest.fn(),
+        retrySameCourse: jest.fn(), togglePause: jest.fn(),
         goToTitle: jest.fn(),
         onCheat: jest.fn(),
       })
@@ -33,7 +34,7 @@ describe('useGameInput', () => {
   it('画面のボタンを押したまま転んだら、次のゲームへ持ち越さないこと', () => {
     const { result, rerender } = renderHook(
       ({ state }: { state: GameStateValue }) =>
-        useGameInput({ state, clearPhase: 0, startCountdown: jest.fn(), goToTitle: jest.fn(), onCheat: jest.fn() }),
+        useGameInput({ state, clearPhase: 0, startCountdown: jest.fn(), retrySameCourse: jest.fn(), togglePause: jest.fn(), goToTitle: jest.fn(), onCheat: jest.fn() }),
       { initialProps: { state: GAME_STATE.COUNTDOWN as GameStateValue } }
     );
     result.current.touchKeys.current.accel = true;
@@ -44,5 +45,42 @@ describe('useGameInput', () => {
     // ここでボタンが画面から消え、離した知らせが届かなくなる
     rerender({ state: GAME_STATE.DYING });
     expect(result.current.touchKeys.current.accel).toBe(false);
+  });
+
+  describe('ポーズのキー', () => {
+    const setup = (state: GameStateValue) => {
+      const callbacks = { startCountdown: jest.fn(), retrySameCourse: jest.fn(), togglePause: jest.fn(), goToTitle: jest.fn(), onCheat: jest.fn() };
+      renderHook(() => useGameInput({ state, clearPhase: 0, ...callbacks }));
+      const press = (init: KeyboardEventInit) =>
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', init));
+        });
+      return { ...callbacks, press };
+    };
+
+    it.each([GAME_STATE.PLAY, GAME_STATE.PAUSED])('%s の間は P と Escape で切り替え、押し続けても1回だけなこと', state => {
+      const { press, togglePause } = setup(state);
+      press({ code: 'KeyP' });
+      press({ code: 'KeyP', repeat: true });
+      press({ code: 'KeyP', ctrlKey: true });
+      expect(togglePause).toHaveBeenCalledTimes(1);
+      press({ code: 'Escape' });
+      expect(togglePause).toHaveBeenCalledTimes(2);
+    });
+
+    it('T でタイトルへ戻るのは、ポーズ中だけなこと', () => {
+      const playing = setup(GAME_STATE.PLAY);
+      playing.press({ code: 'KeyT' });
+      expect(playing.goToTitle).not.toHaveBeenCalled();
+      const paused = setup(GAME_STATE.PAUSED);
+      paused.press({ code: 'KeyT' });
+      expect(paused.goToTitle).toHaveBeenCalledTimes(1);
+    });
+
+    it('カウントダウン中はポーズしないこと', () => {
+      const { press, togglePause } = setup(GAME_STATE.COUNTDOWN);
+      press({ code: 'KeyP' });
+      expect(togglePause).not.toHaveBeenCalled();
+    });
   });
 });

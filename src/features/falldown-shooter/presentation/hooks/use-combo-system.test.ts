@@ -137,6 +137,22 @@ describe('useComboSystem', () => {
       expect(result.current.comboState.multiplier).toBe(1.0);
     });
 
+    it('ポーズ中はコンボが切れず、再開後の残り時間で切れる', () => {
+      const { result, rerender } = renderHook(({ isPlaying }) => useComboSystem(isPlaying), {
+        initialProps: { isPlaying: true },
+      });
+      act(() => { result.current.registerHit(); });
+      act(() => { jest.advanceTimersByTime(1500); });
+      rerender({ isPlaying: false });
+      act(() => { jest.advanceTimersByTime(10_000); });
+      expect(result.current.comboState.count).toBe(1);
+      rerender({ isPlaying: true });
+      act(() => { jest.advanceTimersByTime(400); });
+      expect(result.current.comboState.count).toBe(1);
+      act(() => { jest.advanceTimersByTime(100); });
+      expect(result.current.comboState.count).toBe(0);
+    });
+
     it('連続ヒットでタイマーがリセットされる', () => {
       const { result } = renderHook(() => useComboSystem());
 

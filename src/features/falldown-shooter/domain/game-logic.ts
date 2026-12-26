@@ -1,12 +1,13 @@
 // 落ち物シューティング ゲームロジックモジュール
 
-import type { BlockData, BulletData, BulletProcessResult, PowerType, RandomFn } from './types';
+import type { BlockData, BulletData, BulletProcessResult, CellDrop, KnockedCell, PowerType, RandomFn } from './types';
 import { CONFIG } from './constants';
 import { calcTiming } from './utils';
 import { gridDomain } from './grid';
 import { blockDomain } from './block';
 import { bulletDomain } from './bullet';
 import { collisionDomain } from './collision';
+import { stageDomain } from './stage';
 
 export const gameLogic = {
   processBullets: (
@@ -25,6 +26,7 @@ export const gameLogic = {
       score: 0,
       hitCount: 0,
       pendingBombs: [],
+      knocked: [],
     };
 
     bullets.forEach(bullet => {
@@ -40,6 +42,15 @@ export const gameLogic = {
         if (!target) continue;
 
         hit = true;
+        const hardIdx = result.blocks.findIndex(b => b.hard && b.id === target.blockId);
+        if (hardIdx >= 0) {
+          // 殻が割れるだけで、マスは落ちない
+          result.hitCount++;
+          result.blocks[hardIdx] = { ...result.blocks[hardIdx], hard: false };
+          if (!bullet.pierce) break;
+          hit = false;
+          continue;
+        }
         result.score += CONFIG.score.block;
         result.hitCount++;
 
@@ -57,6 +68,7 @@ export const gameLogic = {
             const cells = blockDomain.toSingleCells(random, result.blocks[idx]).filter(
               c => !(c.x === target.x && c.y === target.y)
             );
+            result.knocked.push({ x: target.x, y: target.y, color: result.blocks[idx].color });
             result.blocks.splice(idx, 1, ...cells);
           }
         } else {
@@ -71,6 +83,35 @@ export const gameLogic = {
     });
 
     return result;
+  },
+
+  /**
+   * 撃ち落としたマスを、真下と両隣のうち一番低い列へ落とす（同じ高さなら真下、左、右の順）。
+   * 撃った高さより上へは動かない。行き先が無いマスは消える
+   */
+  dropCells: (
+    knocked: KnockedCell[],
+    blocks: BlockData[],
+    grid: (string | null)[][]
+  ): { grid: (string | null)[][]; drops: CellDrop[] } => {
+    const newGrid = gridDomain.clone(grid);
+    const fallingCells = new Set(blocks.flatMap(blockDomain.getCells).map(c => `${c.x},${c.y}`));
+    const drops: CellDrop[] = [];
+
+    knocked.forEach(cell => {
+      let best: CellDrop | null = null;
+      for (const toX of [cell.x, cell.x - 1, cell.x + 1]) {
+        if (toX < 0 || toX >= newGrid[0].length) continue;
+        const toY = gridDomain.findLandingRow(newGrid, toX);
+        if (toY < cell.y || fallingCells.has(`${toX},${toY}`)) continue;
+        if (!best || toY > best.toY) best = { ...cell, toX, toY };
+      }
+      if (!best) return;
+      newGrid[best.toY][best.toX] = cell.color;
+      drops.push(best);
+    });
+
+    return { grid: newGrid, drops };
   },
 
   applyExplosion: (
@@ -135,13 +176,11 @@ export const gameLogic = {
     score: blocks.reduce((s, b) => s + blockDomain.getCells(b).length * CONFIG.score.block, 0),
   }),
 
+  /** 最下段を1ライン分として消す。最下段が空なら何もしない */
   applyClearBottom: (grid: (string | null)[][]) => {
     const bottomRow = grid.length - 1;
-    if (!grid[bottomRow].some(c => c !== null)) {
-      return { grid, score: 0, cleared: false };
-    }
-    const score = grid[bottomRow].filter(c => c !== null).length * CONFIG.score.block;
-    return { grid: gridDomain.clearRow(grid, bottomRow), score, cleared: true };
+    const cleared = grid[bottomRow].some(c => c !== null);
+    return { grid: cleared ? gridDomain.clearRow(grid, bottomRow) : grid, cleared };
   },
 
   processBlockFalling: (blocks: BlockData[], grid: (string | null)[][], height: number) => {
@@ -182,7 +221,7 @@ export const gameLogic = {
   },
 
   getSpawnInterval: (time: number, stage: number, spawnMultiplier = 1.0): number =>
-    calcTiming(CONFIG.timing.spawn, time, stage) * spawnMultiplier,
+    calcTiming(CONFIG.timing.spawn, time, stage) * stageDomain.getSpawnScale(stage) * spawnMultiplier,
   getFallSpeed: (time: number, stage: number, slow: boolean, fallMultiplier = 1.0): number =>
     calcTiming(CONFIG.timing.fall, time, stage) * (slow ? 2 : 1) * fallMultiplier,
 };

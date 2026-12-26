@@ -50,6 +50,19 @@ test.describe('Non-Brake Descent 基本フロー', () => {
     ).toBeVisible({ timeout: 5_000 });
   });
 
+  test('ポーズして遊び方を見て、再開できる', async ({ page }) => {
+    await expect(page.getByText('NON-BRAKE').first()).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press('Space');
+    // 最初の3本の坂には障害物が無いので、始まってすぐに転ぶことはない
+    await expect(page.getByRole('button', { name: 'ポーズ' })).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press('p');
+
+    const dialog = page.getByRole('dialog', { name: 'ポーズ中' });
+    await expect(dialog.getByRole('region', { name: '遊び方' })).toBeVisible();
+    await dialog.getByRole('button', { name: /再開/ }).click();
+    await expect(dialog).toBeHidden();
+  });
+
   test('カウントダウン後にプレイ画面に遷移する', async ({ page }) => {
     // Arrange: タイトル画面が表示されるまで待機
     await expect(page.getByText('NON-BRAKE').first()).toBeVisible({ timeout: 30_000 });

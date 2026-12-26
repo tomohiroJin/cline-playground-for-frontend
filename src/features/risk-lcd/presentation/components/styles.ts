@@ -369,7 +369,7 @@ export const ListItem = styled.div<{
 export const LiName = styled.div`
   font-family: ${FONT.ui};
   font-weight: 700;
-  font-size: 7.5px;
+  font-size: 10px;
   color: ${LCD.on};
   letter-spacing: 1px;
   display: flex;
@@ -379,17 +379,17 @@ export const LiName = styled.div`
 
 export const LiDesc = styled.div`
   font-family: ${FONT.lcd};
-  font-size: 6.5px;
-  color: ${LCD.warn};
-  line-height: 1.3;
+  font-size: 9px;
+  color: ${LCD.on};
+  line-height: 1.4;
   margin-top: 1px;
 `;
 
 export const LiDesc2 = styled.div`
   font-family: ${FONT.lcd};
-  font-size: 6.5px;
-  color: ${LCD.dim};
-  line-height: 1.3;
+  font-size: 9px;
+  color: ${LCD.warn};
+  line-height: 1.4;
 `;
 
 export const LiCost = styled.div`
@@ -635,7 +635,7 @@ export const SegsCol = styled.div`
 `;
 
 export const Segment = styled.div<{
-  $state?: 'ghost' | 'warn' | 'danger' | 'impact' | 'safe' | 'near' | 'fake' | 'shield' | 'shieldWarn' | 'ghostPlayer';
+  $state?: 'ghost' | 'warn' | 'danger' | 'impact' | 'safe' | 'near' | 'fake' | 'fakeTrail' | 'fakeSafe' | 'shield' | 'shieldWarn' | 'ghostPlayer';
 }>`
   flex: 1;
   display: flex;
@@ -678,9 +678,20 @@ export const Segment = styled.div<{
         `;
       case 'fake':
         return css`
+          color: ${LCD.on};
+          font-size: 12px;
+        `;
+      case 'fakeSafe':
+        return css`
+          color: ${LCD.on};
+          font-size: 12px;
+          letter-spacing: 1px;
+        `;
+      case 'fakeTrail':
+        return css`
           color: ${LCD.warn};
-          font-size: 7px;
-          animation: ${blink} 0.25s steps(1) infinite;
+          font-size: 20px;
+          @media (max-height: 640px) { font-size: 16px; }
         `;
       case 'shield':
         return css`color: rgba(24, 28, 18, 0.04);`;
@@ -733,7 +744,7 @@ export const Hud = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 3px 8px;
+  padding: 3px 40px 3px 8px;
   height: 32px;
   flex-shrink: 0;
   border-bottom: 2px solid ${LCD.on};
@@ -741,7 +752,7 @@ export const Hud = styled.div`
 
   @media (max-height: 640px) {
     height: 26px;
-    padding: 1px 6px;
+    padding: 1px 40px 1px 6px;
   }
 `;
 
@@ -952,6 +963,61 @@ export const PerkSummary = styled.div`
   margin-top: 2px;
 `;
 
+// ── 中断 ──
+export const PauseLayer = styled(PerkOverlay)`
+  z-index: 95;
+  justify-content: center;
+  gap: 12px;
+`;
+
+export const PauseTitle = styled(PerkTitle)`
+  font-size: 20px;
+`;
+
+export const PauseNote = styled.div`
+  font-size: 9px;
+  color: ${LCD.on};
+  text-align: center;
+  line-height: 1.5;
+`;
+
+export const PauseButton = styled.button`
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 86;
+  width: 40px;
+  height: 32px;
+  border: none;
+  background: none;
+  color: ${LCD.on};
+  font-family: ${FONT.ui};
+  font-weight: 900;
+  font-size: 14px;
+  cursor: pointer;
+
+  @media (max-height: 640px) {
+    height: 26px;
+  }
+`;
+
+export const ReadyBadge = styled.div`
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 95;
+  padding: 6px 14px;
+  border: 2px solid ${LCD.on};
+  background: ${LCD.bg};
+  font-family: ${FONT.ui};
+  font-weight: 900;
+  font-size: 16px;
+  color: ${LCD.on};
+  letter-spacing: 3px;
+  white-space: nowrap;
+`;
+
 // ── タイトル画面 ──
 export const TitleLayer = styled(Layer)`
   align-items: center;
@@ -1155,10 +1221,16 @@ export const DailyModifier = styled.div`
   margin: 4px 0;
 `;
 
+export const DailyRule = styled(DailyModifier)`
+  font-size: 9px;
+  color: ${LCD.on};
+  margin: 0;
+`;
+
 export const DailyStatus = styled.div`
   font-family: ${FONT.lcd};
   font-size: 9px;
-  color: ${LCD.dim};
+  color: ${LCD.on};
   letter-spacing: 1px;
 `;
 
@@ -1204,8 +1276,8 @@ export const TutorialTitle = styled.div`
 
 export const TutorialBody = styled.div`
   font-family: ${FONT.lcd};
-  font-size: 9px;
-  color: ${LCD.warn};
+  font-size: 10px;
+  color: ${LCD.on};
   text-align: center;
   line-height: 1.6;
   max-width: 220px;
@@ -1227,6 +1299,24 @@ export const TutorialAction = styled.div<{ $selected?: boolean }>`
       border-color: ${LCD.on};
       background: rgba(24, 28, 18, 0.03);
     `}
+`;
+
+export const TryBoard = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  grid-template-rows: repeat(3, 28px);
+  border: 2px solid ${LCD.on};
+`;
+
+export const TryCell = styled.div<{ $on: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid ${LCD.ghost};
+  font-family: ${FONT.ui};
+  font-weight: 900;
+  font-size: 18px;
+  color: ${({ $on }) => ($on ? LCD.on : LCD.ghost)};
 `;
 
 // ── シェアボタン ──

@@ -11,6 +11,7 @@ import type { DifficultyDef } from '../../domain/models/difficulty';
 import type { EndingDef } from '../../domain/models/ending';
 import type { LogEntry } from '../../domain/models/game-state';
 import type { GameEvent } from '../../domain/events/event-utils';
+import type { PathDef, PathId } from '../../domain/constants/path-defs';
 
 /** UI フェーズ（プレゼンテーション層固有のフェーズ一覧） */
 export type UIPhase =
@@ -59,6 +60,10 @@ export interface GameReducerState {
   readonly log: readonly LogEntry[];
   readonly chainNext: string | null;
   readonly usedSecondLife: boolean;
+  /** 階層の入口で示している道 */
+  readonly paths: readonly PathDef[];
+  /** この階層で選んだ道（残りの場面には同じ種別を出さない） */
+  readonly chosenPath: PathId | null;
   /** 選択中の残響圧 */
   readonly pressure: number;
   /** このランで撃破した亡霊数 */
@@ -93,13 +98,13 @@ export type GameAction =
   | { type: 'SET_LAST_BOUGHT'; id: string | null }
 
   // ゲームフロー（事前計算済みの結果を受け取る）
-  | { type: 'SELECT_DIFFICULTY'; difficulty: DifficultyDef; player: Player; pressure: number; legacyId: string | null }
-  | { type: 'SET_EVENT'; event: GameEvent }
+  | { type: 'SELECT_DIFFICULTY'; difficulty: DifficultyDef; player: Player; pressure: number; legacyId: string | null; paths: readonly PathDef[] }
+  | { type: 'ENTER_PATH'; path: PathId; player: Player; event: GameEvent }
   | { type: 'APPLY_CHOICE'; player: Player; resTxt: string; resChg: ResChg; drainInfo: DrainInfo | null; logEntry: LogEntry; chainNext: string | null; usedSecondLife: boolean; revenantDefeated?: boolean }
   | { type: 'SET_VICTORY'; ending: EndingDef; isNewEnding: boolean; isNewDiffClear: boolean }
   | { type: 'SET_GAME_OVER' }
   | { type: 'ADVANCE_STEP'; event: GameEvent; step: number; usedIds: readonly string[] }
-  | { type: 'CHANGE_FLOOR'; floor: number }
+  | { type: 'CHANGE_FLOOR'; floor: number; usedIds: readonly string[]; paths: readonly PathDef[] }
   // 終章フェーズ
   | { type: 'OFFER_TRUE_ROUTE' }
   | { type: 'ENTER_FINALE' }
@@ -117,6 +122,8 @@ export const createInitialState = (): GameReducerState => ({
   log: [],
   chainNext: null,
   usedSecondLife: false,
+  paths: [],
+  chosenPath: null,
   pressure: 0,
   revenantsThisRun: 0,
   legacyId: null,
@@ -149,6 +156,8 @@ export const gameReducer = (state: GameReducerState, action: GameAction): GameRe
         log: [],
         chainNext: null,
         usedSecondLife: false,
+        paths: action.paths,
+        chosenPath: null,
         pressure: action.pressure,
         revenantsThisRun: 0,
         legacyId: action.legacyId,
@@ -162,10 +171,12 @@ export const gameReducer = (state: GameReducerState, action: GameAction): GameRe
         finaleStep: 0,
       };
 
-    case 'SET_EVENT':
+    case 'ENTER_PATH':
       return {
         ...state,
         phase: 'event',
+        chosenPath: action.path,
+        player: action.player,
         event: action.event,
       };
 
@@ -211,6 +222,9 @@ export const gameReducer = (state: GameReducerState, action: GameAction): GameRe
         phase: 'floor_intro',
         floor: action.floor,
         step: 0,
+        usedIds: [...action.usedIds],
+        paths: action.paths,
+        chosenPath: null,
       };
 
     case 'NAVIGATE_MENU':

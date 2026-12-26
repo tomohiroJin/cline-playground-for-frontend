@@ -5,7 +5,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { useDeepSeaGame } from './use-deep-sea-game';
 import { loadAchievements } from '../../infrastructure/achievement-storage';
-import { CONFIG, CURRENT_FORCE, FRAME_MS } from '../../domain/constants';
+import { CONFIG, CURRENT_FORCE, ENEMY_CONFIG, FRAME_MS, WEAPON_COOLDOWN } from '../../domain/constants';
 import { entityFactory } from '../../domain/entity-factory';
 import { TEST_MODE_SEQUENCE } from '../../domain/test-mode';
 
@@ -56,6 +56,12 @@ const openTitle = async (): Promise<Hook> => {
 
 const startPlaying = async (hook: Hook) => {
   await act(async () => hook.current.startGame());
+};
+
+/** 描画の時刻と一緒に進む時計にする */
+const linkClock = () => {
+  const start = Date.now() - frameTime;
+  jest.spyOn(Date, 'now').mockImplementation(() => start + frameTime);
 };
 
 describe('useDeepSeaGame', () => {
@@ -149,14 +155,9 @@ describe('useDeepSeaGame', () => {
   });
 
   describe('画面の更新の速さ', () => {
-    /** 描画の時刻と一緒に進む時計 */
-    const useLinkedClock = () => {
-      const start = Date.now() - frameTime;
-      jest.spyOn(Date, 'now').mockImplementation(() => start + frameTime);
-    };
 
     test.each([30, 60, 75, 120, 144])('%i Hz の画面でも、左を0.3秒押したときに動く距離が同じであること', async hz => {
-      useLinkedClock();
+      linkClock();
       const hook = await openTitle();
       await startPlaying(hook);
       advanceFrame(0);
@@ -175,8 +176,24 @@ describe('useDeepSeaGame', () => {
       expect(startX - gd.player.x).toBeLessThan(perUpdate * 19.1);
     });
 
+    test('60Hz と 120Hz で、敵の落ちる速さが同じであること', async () => {
+      const fall = async (hz: number) => {
+        linkClock();
+        const hook = await openTitle();
+        await startPlaying(hook);
+        advanceFrame(0);
+        const gd = hook.current.gameData.current;
+        gd.enemies = [entityFactory.enemy(Math.random, 'tank', 100, 100)];
+        for (let i = 0; i < hz; i++) advanceFrame(1000 / hz);
+        return gd.enemies[0].y - 100;
+      };
+      const at60 = await fall(60);
+      expect(at60).toBeGreaterThan(50);
+      expect(Math.abs((await fall(120)) - at60)).toBeLessThanOrEqual(ENEMY_CONFIG.tank.speed);
+    });
+
     test('裏にあったタブに戻っても、たまった時間をまとめて進めないこと', async () => {
-      useLinkedClock();
+      linkClock();
       const hook = await openTitle();
       await startPlaying(hook);
       step();
@@ -192,6 +209,98 @@ describe('useDeepSeaGame', () => {
       expect(gd.invincible).toBe(true);
       for (let i = 0; i < 62; i++) step();
       expect(gd.invincible).toBe(false);
+    });
+  });
+
+  describe('押している間の連射', () => {
+    /** 1秒進め、その間に撃った時刻を集める */
+    const collectShots = (hook: Hook) => {
+      const times = new Set<number>();
+      for (let i = 0; i < 60; i++) {
+        step();
+        times.add(hook.current.gameData.current.lastShotTime);
+      }
+      return [...times];
+    };
+
+    /** 武器の間隔ごとに撃っているか（更新の区切りで1回分までは遅れてよい） */
+    const expectSteadyFire = (times: number[]) => {
+      expect(times.length).toBeGreaterThanOrEqual(7);
+      for (let i = 1; i < times.length; i++) {
+        expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(WEAPON_COOLDOWN.torpedo);
+        expect(times[i] - times[i - 1]).toBeLessThan(WEAPON_COOLDOWN.torpedo + 18);
+      }
+    };
+
+    test('Z を1回押したままにすると、キーリピートが無くても武器の間隔で撃ち続け、離すと止まること', async () => {
+      linkClock();
+      const hook = await openTitle();
+      await startPlaying(hook);
+      press('keydown', 'z');
+      expectSteadyFire(collectShots(hook));
+      press('keyup', 'z');
+      expect(collectShots(hook)).toHaveLength(1);
+    });
+
+    test('SHOT ボタンでも撃ち続け、スティックを動かしても止まらないこと', async () => {
+      linkClock();
+      const hook = await openTitle();
+      await startPlaying(hook);
+      act(() => hook.current.handleTouchShoot(true));
+      act(() => hook.current.handleTouchMove(1, -1));
+      expectSteadyFire(collectShots(hook));
+      act(() => hook.current.handleTouchShoot(false));
+      expect(collectShots(hook)).toHaveLength(1);
+    });
+  });
+
+  describe('ポーズ', () => {
+    test.each(['Escape', 'p', 'P'])('%s で止まり、もう一度押すと続きから始まること', async key => {
+      linkClock();
+      const hook = await openTitle();
+      await startPlaying(hook);
+      step();
+      const gd = hook.current.gameData.current;
+      gd.enemies.push(entityFactory.enemy(Math.random, 'fast', 100, 100));
+      gd.enemyBullets.push(entityFactory.enemyBullet(Math.random, 700, 100, { x: 0, y: 3 }));
+      gd.invincible = true;
+      gd.invincibleEndTime = hook.current.now + 1000;
+
+      press('keydown', key);
+      press('keyup', key);
+      expect(hook.current.gameState).toBe('paused');
+      const nowAtPause = hook.current.now;
+      const position = () => [gd.enemies[0].y, gd.enemyBullets[0].y, gd.spawnTimer];
+      const before = position();
+      for (let i = 0; i < 300; i++) step();
+      expect(position()).toEqual(before);
+
+      press('keydown', key);
+      expect(hook.current.gameState).toBe('playing');
+      // 止まっていた5秒は、ゲームの中の時刻に入らない
+      expect(hook.current.now).toBe(nowAtPause);
+      step();
+      expect(position()[0]).toBeGreaterThan(before[0]);
+      expect(gd.invincible).toBe(true);
+    });
+
+    test('押していた操作を離した扱いにし、止まっている間の操作を受け取らないこと', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      press('keydown', 'ArrowLeft');
+      act(() => hook.current.handleTouchMove(1, 1));
+      act(() => hook.current.togglePause());
+      press('keydown', 'z');
+      const gd = hook.current.gameData.current;
+      expect(gd.keys).toEqual({});
+      expect(gd.input).toEqual({ dx: 0, dy: 0 });
+      expect(gd.bullets).toHaveLength(0);
+    });
+
+    test('タイトルではポーズしないこと', async () => {
+      const hook = await openTitle();
+      press('keydown', 'Escape');
+      expect(hook.current.gameState).toBe('title');
     });
   });
 

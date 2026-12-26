@@ -7,7 +7,10 @@ import {
   SC, GHOST_SPR, GHOST_DIR, GHOST_DY, K_R, K_RW, K_PK, K_CLR, K_JP, K_AT, K_PR, K_HU, K_CR, K_CRW, K_CJP, K_CCLR, K_CDK, K_CL, K_CL2, K_DK, K_RE, BAT_FU, BAT_FD, BAT_P, KEY_D, BOLT, MIM_C, MIM_CRK, MIM_O, SPIDER, SPIDER_T, DOOR_D,
 } from '../../canvas/sprites';
 import { L1T, L1B, L2T, L2B, L3T, KY1, POS, W, H } from '../../../domain/constants';
+import { HOME_ROOMS, caveRooms } from '../../../domain/cave-layout';
+import { drawAtRoom } from './draw-at-room';
 import { BG, ON, GH } from '../../canvas/palette';
+import { ACTION_LABEL } from '../../../application/input';
 
 
 import type { EngineContext } from '../../engine-context';
@@ -25,7 +28,7 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
 
   /** 洞窟描画 */
   function cavDraw() {
-    const cave = game.cav; const s = SC; const wf = Math.floor(game.tick / (beatLength() / 2)) % 2;
+    const cave = game.cav; const s = SC; const rooms = caveRooms(game.loop); const wf = Math.floor(game.tick / (beatLength() / 2)) % 2;
     drawCaveBG();
 
     // 鍵ステータスHUD（上部中央）
@@ -53,8 +56,8 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
       else drawK(K_R, tp.x - 10, tp.y, s, true, cave.dir);
       $.globalAlpha = 1; }
 
-    // BAT（pos 4）
-    { const cx = POS[4].x, perchY = L1T + 2, midY = L1T + 16, swoopY = L1T + 32;
+    // BAT
+    drawAtRoom($, HOME_ROOMS.bat, rooms.bat, () => { const cx = POS[HOME_ROOMS.bat].x, perchY = L1T + 2, midY = L1T + 16, swoopY = L1T + 32;
       px(BAT_P, cx - 12, perchY, s, false); px(BAT_FU, cx - 12, midY, s, false); px(BAT_FD, cx - 12, swoopY, s, false);
       rect(cx + 16, swoopY + 10, 14, 3, true); px(KEY_D, cx + 18, swoopY - 1, s, false);
       if (!cave.keys[1]) { px(KEY_D, cx + 18, swoopY - 1, s, true);
@@ -63,10 +66,10 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
           case 1: px(wf ? BAT_FU : BAT_FD, cx - 12, midY, s, true); break;
           case 2: px(wf ? BAT_FU : BAT_FD, cx - 12, swoopY, s, true); break; } }
       if (cave.batPhase === 2 && !cave.keys[1] && Math.floor(game.tick / 4) % 2) txt('!', cx - 20, swoopY + 2, 8);
-      if (cave.batWasDanger > 0 && cave.batPhase === 0 && !cave.keys[1]) txt('○', cx - 20, perchY + 4, 7); }
+      if (cave.batWasDanger > 0 && cave.batPhase === 0 && !cave.keys[1]) txt('○', cx - 20, perchY + 4, 7); });
 
-    // CAGE TRAP（pos 9）— ACTホールドでケージ開放
-    { const cx = POS[9].x;
+    // CAGE TRAP— ACTホールドでケージ開放
+    drawAtRoom($, HOME_ROOMS.cage, rooms.cage, () => { const cx = POS[HOME_ROOMS.cage].x;
       // ケージ枠（バー）
       rect(cx - 22, L2T + 4, 4, L2B - L2T - 8, false); rect(cx + 20, L2T + 4, 4, L2B - L2T - 8, false);
       // ケージバー（縦）
@@ -84,9 +87,9 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
         { const bx = cx - 22, by2 = L2B - 10, bw = 44, bh = 5;
           $.fillStyle = GH; $.fillRect(bx, by2, bw, bh);
           $.fillStyle = ON; $.fillRect(bx, by2, Math.floor(bw * cageOpen), bh);
-          if (cave.pos === 9 && !cave.carrying && !cave.trapOn)
-          { if (cave.cageHolding) { txt('HOLD', cx - 16, L2B - 22, 5); }
-            else { if (Math.floor(game.tick / 16) % 2) txt('HOLD Z', cx - 18, L2B - 22, 5); } } }
+          if (cave.pos === rooms.cage && !cave.carrying && !cave.trapOn)
+          { if (cave.cageHolding) { txtC('HOLD', cx, L2B + 10, 5); }
+            else { if (Math.floor(game.tick / 16) % 2) txtC('HOLD ' + ACTION_LABEL, cx, L2B + 10, 5); } } }
         // 帯電
         if (cave.trapOn) { onFill(.12 + Math.sin(game.tick * .9) * .06);
           for (let i = 0; i < 6; i++) $.fillRect(cx - 14 + i * 6, L2T + 30 + (i % 2 ? -3 : 3), 5, 2); $.globalAlpha = 1;
@@ -95,10 +98,12 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
         // ホールド振動
         if (cave.cageHolding) { const shk = Math.floor(game.tick / 2) % 2 ? 1 : -1;
           onFill(.15); $.fillRect(cx - 24 + shk, L2T + 2, 48, 2); $.fillRect(cx - 24 - shk, L2B - 4, 48, 2); $.globalAlpha = 1; } }
-      $.fillStyle = ON; cave.trapSparks.forEach(sp => { $.globalAlpha = sp.l / 10; $.fillRect(sp.x, sp.y, 2, 2); }); $.globalAlpha = 1; }
+    });
 
-    // MIMIC（pos 5、呼吸エフェクト付き）
-    { const cx = POS[5].x, by = L2T + 10; const shk = cave.mimicShake > 0 ? (Math.floor(game.tick / 2) % 2 ? 1 : -1) : 0;
+    $.fillStyle = ON; cave.trapSparks.forEach(sp => { $.globalAlpha = sp.l / 10; $.fillRect(sp.x, sp.y, 2, 2); }); $.globalAlpha = 1;
+
+    // MIMIC（呼吸エフェクト付き）
+    drawAtRoom($, HOME_ROOMS.mimic, rooms.mimic, () => { const cx = POS[HOME_ROOMS.mimic].x, by = L2T + 10; const shk = cave.mimicShake > 0 ? (Math.floor(game.tick / 2) % 2 ? 1 : -1) : 0;
       px(MIM_C, cx - 14, by, s, false); px(MIM_O, cx - 14, by - 6, s, false); px(KEY_D, cx - 6, by + 8, s, false);
       if (!cave.keys[2]) {
         if (cave.mimicOpen) { const ch = Math.floor(game.tick / 4) % 2; px(MIM_O, cx - 14 + shk, by - 6 + (ch ? 2 : 0), s, true); if (Math.floor(game.tick / 4) % 2) txt('!', cx - 20, by - 4, 7); }
@@ -112,7 +117,7 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
         { const bx = cx - 14, by2 = by + 34, bw = 30, bh = 5;
           $.fillStyle = GH; $.fillRect(bx, by2, bw, bh);
           $.fillStyle = ON; $.fillRect(bx, by2, Math.floor(bw * (cave.pryCount / 5)), bh);
-          if (cave.pos === 5 && !cave.carrying && !cave.mimicOpen) { if (Math.floor(game.tick / 16) % 2) txt('MASH Z', cx - 20, by + 42, 5); } } } }
+          if (cave.pos === rooms.mimic && !cave.carrying && !cave.mimicOpen) { if (Math.floor(game.tick / 16) % 2) txtC('MASH ' + ACTION_LABEL, cx, L2B + 10, 5); } } } });
 
     // DOOR（pos 10、グローエフェクト付き）
     { const cx = POS[10].x, by = L3T + 4;
@@ -189,9 +194,9 @@ export function createCaveRenderer(ctx: EngineContext, drawCaveBG: () => void) {
           else if (cp === 1 || cp === 8) drawK(cave.carrying ? K_CCLR : K_CLR, kx, ky - 2 + bry, s, true, d);
           else if (cp === 3) drawK(cave.carrying ? K_CJP : K_JP, kx, ky - 6 + bry, s, true, d);
           else if (cp === 6) { if (cave.carrying) px(K_CDK, kx, ky + 4, s, true); else px(K_DK, kx, ky + 4, s, true); }
-          else if (cp === 4 && !cave.keys[1]) drawK(K_R, kx, ky + bry, s, true, -1);
-          else if (cp === 5 && !cave.keys[2]) drawK(K_R, kx, ky + bry, s, true, 1);
-          else if (cp === 9 && !cave.keys[0]) px(K_RE, kx, ky - 2 + bry, s, true);
+          else if (cp === rooms.bat && !cave.keys[1]) drawK(K_R, kx, ky + bry, s, true, -1);
+          else if (cp === rooms.mimic && !cave.keys[2]) drawK(K_R, kx, ky + bry, s, true, 1);
+          else if (cp === rooms.cage && !cave.keys[0]) px(K_RE, kx, ky - 2 + bry, s, true);
           else if (cp === 10) px(K_RE, kx, ky - 2 + bry, s, true);
           else if (cave.carrying) drawK(K_CR, kx, ky - 2 + bry, s, true, d);
           else drawK(K_R, kx, ky + bry, s, true, d);

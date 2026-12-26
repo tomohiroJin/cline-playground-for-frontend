@@ -18,6 +18,7 @@ export type {
 
 export type {
   Question,
+  QuestionLevel,
   QuestionsByCategory,
   AnswerResult,
   AnswerResultWithDetail,
@@ -39,6 +40,7 @@ export type {
   AchievementRarity,
   AchievementDefinition,
   AchievementContext,
+  LifetimeTotals,
   AchievementProgress,
 } from './achievement-types';
 

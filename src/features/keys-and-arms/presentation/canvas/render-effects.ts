@@ -8,6 +8,10 @@
 
 import { W, H } from '../../domain/constants';
 import { BG } from './palette';
+import { ACTION_LABEL } from '../../application/input';
+
+/** 文字（濃い色）を読ませるために、画面を覆う薄い色 */
+const VEIL = 'rgba(176,188,152,.85)';
 
 export interface RenderEffects {
   applyScreenShake(shakeT: number, quake: number): void;
@@ -76,22 +80,20 @@ export function createRenderEffects(
     },
 
     drawPauseOverlay(tick) {
-      $.fillStyle = 'rgba(26,40,16,.65)';
+      $.fillStyle = VEIL;
       $.fillRect(0, 0, W, H);
-      $.fillStyle = BG;
       txtC('PAUSED', W / 2, H / 2 - 20, 16);
       if (Math.floor(tick / 18) % 2) {
-        txtC('P: RESUME    ESC: TITLE', W / 2, H / 2 + 14, 6);
+        txtC('P/PAUSE: RESUME    ESC/RST: TITLE', W / 2, H / 2 + 14, 6);
       }
     },
 
     drawResetConfirmOverlay(tick) {
-      $.fillStyle = 'rgba(26,40,16,.75)';
+      $.fillStyle = VEIL;
       $.fillRect(0, 0, W, H);
-      $.fillStyle = BG;
       txtC('RETURN TO TITLE?', W / 2, H / 2 - 20, 10);
       if (Math.floor(tick / 12) % 2) {
-        txtC('Z: YES    ESC: NO', W / 2, H / 2 + 10, 7);
+        txtC(`${ACTION_LABEL}: YES    ESC/RST: NO`, W / 2, H / 2 + 10, 7);
       }
     },
   };

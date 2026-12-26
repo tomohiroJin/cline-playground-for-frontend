@@ -86,7 +86,8 @@ describe('PuzzleBoard', () => {
         hintUsed: false,
         division: 4,
         rank: '★★☆' as const,
-        shuffleMoves: 32,
+        standardMoves: 100,
+        standardSeconds: 150,
       },
       isBestScore: true,
     };
@@ -95,7 +96,7 @@ describe('PuzzleBoard', () => {
 
     // リザルト画面が表示されていることを確認
     expect(screen.getByText('作品を収蔵しました')).toBeInTheDocument();
-    expect(screen.getByText('02:00')).toBeInTheDocument();
+    expect(screen.getByText('02:00 / 目安 02:30')).toBeInTheDocument();
     expect(screen.getByText('もう一度')).toBeInTheDocument();
     expect(screen.getByText('7,250')).toBeInTheDocument();
     expect(screen.getByText('★★☆')).toBeInTheDocument();

@@ -15,6 +15,7 @@ import { getEnemyVisual } from './enemy-visual';
 import { entityFactory } from './entity-factory';
 import { movementStrategies } from './movement';
 import { randomRange, randomChoice } from './random';
+import { requiredStageScore } from './stage-progression';
 import type { EnemyMovementKey } from './enemy-visual';
 import type { RandomFn } from './random';
 import type { GameState, UiState, Difficulty, Enemy, EnemyType, AudioEvent } from './types';
@@ -30,26 +31,18 @@ const MOVEMENT_BY_KEY: Record<EnemyMovementKey, EnemyMoveFn> = {
   weave: movementStrategies.weave,
 };
 
-/** 敵タイプと移動パターンから移動戦略を取得（通常敵は型で決定） */
-export function getMovementStrategy(
-  enemyType: EnemyType | string,
-  movementPattern: number
-): EnemyMoveFn {
+/** 敵タイプから移動戦略を取得 */
+export function getMovementStrategy(enemyType: EnemyType | string): EnemyMoveFn {
   if (enemyType === 'boss' || enemyType.startsWith('boss') || enemyType.startsWith('midboss')) {
     return movementStrategies.boss;
   }
-  // 通常敵4種は ENEMY_VISUALS の型別割り当てを使う（movementPattern 非依存で決定的）
+  // 通常敵4種は ENEMY_VISUALS の型別割り当てを使う
   const visual = getEnemyVisual(enemyType);
   if (visual) {
     return MOVEMENT_BY_KEY[visual.movement];
   }
-  // ENEMY_VISUALS 未定義（mine 等）は従来の pattern フォールバック
-  const strategies: readonly EnemyMoveFn[] = [
-    movementStrategies.straight,
-    movementStrategies.sine,
-    movementStrategies.drift,
-  ];
-  return strategies[movementPattern] ?? movementStrategies.straight;
+  // 機雷は出た場所から動かない（速さは 0）
+  return movementStrategies.straight;
 }
 
 /** Boss5 の各フェーズに応じた特殊処理を適用 */
@@ -129,11 +122,15 @@ export function updateSingleEnemy(
   }
 
   // 移動戦略取得
-  const moveFn = getMovementStrategy(e.enemyType, e.movementPattern);
+  const moveFn = getMovementStrategy(e.enemyType);
   const next = moveFn(e);
   if (enemyAi.shouldShoot(e, now)) {
     next.lastShotAt = now;
-    gd.enemyBullets.push(...enemyAi.createBullets(random, next, gd.player, now));
+    const { bulletSpeedMultiplier } = DIFFICULTY_CONFIG[currentUi.difficulty];
+    gd.enemyBullets.push(
+      ...enemyAi.createBullets(random, next, gd.player, now, STAGE_CONFIG[currentUi.stage].shotPattern)
+        .map(b => ({ ...b, vx: b.vx * bulletSpeedMultiplier, vy: b.vy * bulletSpeedMultiplier }))
+    );
   }
   return next;
 }
@@ -165,11 +162,12 @@ export function spawnEnemies(
   }
   // ステージ内スコア（累計スコア - ステージ開始時スコア）
   const stageScore = currentUi.score - gd.stageStartScore;
+  const bossScore = requiredStageScore(currentUi.stage, currentUi.difficulty);
 
   // ミッドボススポーン
   if (
     !gd.midBossSpawned &&
-    stageScore >= stg.bossScore * 0.5 &&
+    stageScore >= bossScore * 0.5 &&
     !gd.enemies.some(e => isMidboss(e))
   ) {
     const midbossType = `midboss${currentUi.stage}` as EnemyType;
@@ -178,7 +176,7 @@ export function spawnEnemies(
   }
   // ボスWARNING開始
   if (
-    stageScore >= stg.bossScore &&
+    stageScore >= bossScore &&
     !gd.bossWarning &&
     !gd.enemies.some(e => isBoss(e))
   ) {

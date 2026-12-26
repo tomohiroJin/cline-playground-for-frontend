@@ -143,7 +143,8 @@ export class EffectManager {
 
       // リングエフェクト描画（レベルアップ、テレポート罠）
       if (effect.ringRadius !== undefined && effect.ringRadius > 0) {
-        const progress = (Date.now() - effect.startTime) / effect.duration;
+        // 広がり具合から薄さを決める（一時停止やヒットストップの間は止まる）
+        const progress = effect.ringMaxRadius ? effect.ringRadius / effect.ringMaxRadius : 1;
         const ringAlpha = Math.max(0, 1.0 - progress);
 
         ctx.save();

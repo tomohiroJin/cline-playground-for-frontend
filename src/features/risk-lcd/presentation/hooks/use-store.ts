@@ -4,6 +4,7 @@ import { saveStorage } from '../../infrastructure/save-storage';
 import { getDailyId } from '../../domain/seeded-random';
 import { addPoints, spendPoints } from '../../domain/save-data/point-ops';
 import { toggleEquip, maxEquipSlots } from '../../domain/save-data/style-ops';
+import { nextVolume, normalizeVolume } from '../../domain/save-data/volume-ops';
 import { recordDaily } from '../../domain/save-data/daily-ops';
 
 // セーブデータの状態管理と永続化のフック
@@ -120,11 +121,10 @@ export function useStore() {
     return dd?.played ?? false;
   }, [getDailyData]);
 
-  // デイリースコアを記録し、獲得PTを返す
+  // デイリーのスコアとゴーストを、遊んだ日の記録として残し、獲得PTを返す
   const recordDailyPlay = useCallback(
-    (score: number): number => {
-      const today = getDailyId(new Date());
-      const result = recordDaily(dataRef.current, score, today);
+    (score: number, dailyId: string, ghost: string): number => {
+      const result = recordDaily(dataRef.current, score, dailyId, ghost);
       persist(result.data);
       return result.reward;
     },
@@ -138,8 +138,21 @@ export function useStore() {
     persist({ ...d, tutorialDone: true });
   }, [persist]);
 
+  // 音量の段階を取得
+  const getVolume = useCallback(() => normalizeVolume(dataRef.current.volume), []);
+
+  // 音量を次の段階へ
+  const cycleVolume = useCallback(() => {
+    persist({ ...dataRef.current, volume: nextVolume(getVolume()) });
+  }, [persist, getVolume]);
+
   return {
-    data,
+    // 入力処理は初回の描画で作った関数を使い続けるので、いつ読んでも最新の値を返す
+    get data() {
+      return dataRef.current;
+    },
+    getVolume,
+    cycleVolume,
     addPts,
     spend,
     hasStyle,

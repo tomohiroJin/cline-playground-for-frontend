@@ -10,7 +10,8 @@ import type { SynergyBonusResult } from '../evolution/synergy-service';
 import { ENV_DMG } from '../constants/biome';
 import { BOSS_HIT_CAP } from '../constants/battle';
 import { calcEnvDmg, calcPlayerAtk, aliveAllies, RIT_LOW_HP_RATIO } from './combat-calculator';
-import { calcSynergies, applySynergyBonuses } from '../evolution/synergy-service';
+import { omenRageDamage } from './omen-service';
+import { synergyBonusOf } from '../evolution/synergy-service';
 import {
   keystonePlayerAtkMods,
   onKeystoneKill,
@@ -34,10 +35,10 @@ const LOG_TRIM = 35;
 /* ===== フェーズ関数 ===== */
 
 /** 環境ダメージフェーズ */
-export function tickEnvPhase(next: RunState, events: TickEvent[]): void {
+export function tickEnvPhase(next: RunState, events: TickEvent[], sb: SynergyBonusResult): void {
   const envCfg = ENV_DMG[next.cBT as string];
   if (envCfg) {
-    const envD = calcEnvDmg(next.cBT, next.dd.env, next.tb, next.fe);
+    const envD = calcEnvDmg(next.cBT, next.dd.env, next.tb, next.fe, sb.envImmune);
     if (envD > 0) {
       next.hp -= envD;
       next.log.push({ x: envCfg.icon + ' -' + envD, c: envCfg.c });
@@ -113,13 +114,17 @@ export function tickAllyPhase(next: RunState, e: Enemy, events: TickEvent[], sb:
 /** 再生フェーズ */
 export function tickRegenPhase(next: RunState, events: TickEvent[], sb: SynergyBonusResult): void {
   if (next.noHealing) return;
-  if (next.tb.rg > 0) {
-    const rg = Math.max(1, Math.floor(next.mhp * next.tb.rg * (1 + sb.healBonusRatio)));
+  const rate = next.tb.rg + sb.regenRate;
+  if (rate > 0) {
+    const rg = Math.max(1, Math.floor(next.mhp * rate * (1 + sb.healBonusRatio)));
     const actualHeal = Math.min(rg, next.mhp - next.hp);
     next.hp = Math.min(next.hp + rg, next.mhp);
     next.totalHealing += actualHeal;
     next.log.push({ x: '  🌿 再生 +' + rg, c: 'lc' });
     events.push({ type: 'popup', v: rg, crit: false, heal: true, tgt: 'pl' });
+  }
+  if (sb.allyRegen > 0) {
+    next.al.forEach(a => { if (a.a) a.hp = Math.min(a.hp + sb.allyRegen, a.mhp); });
   }
 }
 
@@ -132,9 +137,13 @@ export function tickEnemyPhase(next: RunState, e: Enemy, events: TickEvent[], rn
     return;
   }
   let ed = Math.max(1, e.atk - (next.def + sb.defBonus));
+  let rage = omenRageDamage(next);
   // shield バフ適用
   const shieldBuff = next.sk.bfs.find(b => b.fx.t === 'shield');
-  if (shieldBuff && shieldBuff.fx.t === 'shield') ed = Math.max(1, Math.floor(ed * (1 - shieldBuff.fx.dR)));
+  if (shieldBuff && shieldBuff.fx.t === 'shield') {
+    ed = Math.max(1, Math.floor(ed * (1 - shieldBuff.fx.dR)));
+    rage = Math.floor(rage * (1 - shieldBuff.fx.dR));
+  }
   const tk = next.al.find(a => a.a && a.tk);
   if (tk) {
     const td = Math.max(1, Math.floor(ed * 0.6));
@@ -144,6 +153,11 @@ export function tickEnemyPhase(next: RunState, e: Enemy, events: TickEvent[], rn
       tk.a = 0;
       next.log.push({ x: '☠ ' + tk.n + ' 倒れた', c: 'xc' });
     }
+  }
+  // 怒りは、盾役の仲間でも肩代わりできない
+  if (rage > 0) {
+    ed += rage;
+    next.log.push({ x: '  😡 ' + e.n + ' の怒り +' + rage, c: 'xc' });
   }
   next.hp -= ed;
   next.dmgTaken += ed;
@@ -248,10 +262,9 @@ export function tick(r: RunState, finalMode: boolean, rng: () => number): TickRe
   const eHP0 = e.hp;
 
   // シナジーボーナス計算
-  const synergies = calcSynergies(next.evs);
-  const sb = applySynergyBonuses(synergies);
+  const sb = synergyBonusOf(next.evs);
 
-  tickEnvPhase(next, events);
+  tickEnvPhase(next, events, sb);
   // 環境ダメージが致死量の場合はここで死亡（または復活/不滅）を確定し、
   // 負HPのまま敵撃破経路へ抜けるのを防ぐ
   if (tickDeathCheck(next, events)) {

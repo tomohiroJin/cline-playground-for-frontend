@@ -1,17 +1,18 @@
 // ゲームループ管理フック
 
 import { useRef } from 'react';
-import type { Difficulty, GameStatus, PowerType } from '../../domain/types';
+import type { CellDrop, Difficulty, PowerType } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
-import { CONFIG, SIMULTANEOUS_LINE_BONUS } from '../../domain/constants';
+import type { SettleLines } from './use-line-settlement';
+import { CONFIG } from '../../domain/constants';
 import { DIFFICULTIES } from '../../domain/difficulty';
 import { gameAudio } from '../../infrastructure/audio';
 import { blockDomain } from '../../domain/block';
 import { gridDomain } from '../../domain/grid';
 import { gameLogic } from '../../domain/game-logic';
 import { stageDomain } from '../../domain/stage';
+import { scoringDomain } from '../../domain/scoring';
 import { useInterval } from './use-interval';
-import { saveScore } from '../../../../shared/storage/score-storage';
 
 const { width: W, height: H } = CONFIG.grid;
 
@@ -21,12 +22,13 @@ export interface UseGameLoopParams {
   powers: { slow: boolean };
   soundEnabled: boolean;
   handlePowerUp: (type: PowerType, x: number, y: number) => void;
-  setStatus: (status: GameStatus) => void;
-  loadHighScore: () => void;
   difficulty: Difficulty;
-  /** ライン消しの通知。実際に入る点は Math.round(baseScore * bonusMultiplier) */
-  onLineClear?: (clearedLines: number, baseScore: number, bonusMultiplier: number) => void;
-  comboMultiplier?: number;
+  settleLines: SettleLines;
+  addCharge: (points: number) => void;
+  /** 弾がマスに当たった通知 */
+  onHit?: (hitCount: number) => void;
+  /** マスを撃ち落とした通知 */
+  onDrop?: (drops: CellDrop[]) => void;
 }
 
 export const useGameLoop = ({
@@ -35,19 +37,21 @@ export const useGameLoop = ({
   powers,
   soundEnabled,
   handlePowerUp,
-  setStatus,
-  loadHighScore,
   difficulty,
-  onLineClear,
-  comboMultiplier,
+  settleLines,
+  addCharge,
+  onHit,
+  onDrop,
 }: UseGameLoopParams): void => {
   const { spawnMultiplier, fallMultiplier, scoreMultiplier, powerUpChance } = DIFFICULTIES[difficulty];
-  const comboMult = comboMultiplier ?? 1.0;
   const spawnTimeRef = useRef<number>(0);
 
   // タイマー（1秒ごとに time を加算）
   useInterval(
-    () => gameState.updateState({ time: gameState.stateRef.current.time + 1 }),
+    () => {
+      const { time, stats } = gameState.stateRef.current;
+      gameState.updateState({ time: time + 1, stats: { ...stats, seconds: stats.seconds + 1 } });
+    },
     1000,
     isPlaying
   );
@@ -62,7 +66,7 @@ export const useGameLoop = ({
       if (now - spawnTimeRef.current > spawnInterval) {
         if (gameLogic.canSpawnBlock(state.blocks)) {
           gameState.updateState({
-            blocks: [...state.blocks, blockDomain.create(Math.random, W, state.blocks, powerUpChance)],
+            blocks: [...state.blocks, blockDomain.create(Math.random, W, state.blocks, powerUpChance, stageDomain.getRule(state.stage).hardChance)],
           });
           spawnTimeRef.current = now;
         }
@@ -88,14 +92,28 @@ export const useGameLoop = ({
         handlePowerUp
       );
 
-      if (result.hitCount > 0 && soundEnabled) gameAudio.hit();
+      if (result.hitCount > 0) {
+        if (soundEnabled) gameAudio.hit();
+        if (onHit) onHit(result.hitCount);
+        addCharge(result.score * scoreMultiplier);
+      }
 
       gameState.updateState({
         bullets: result.bullets,
         blocks: result.blocks,
         grid: result.grid,
-        score: state.score + Math.round(result.score * scoreMultiplier),
+        ...scoringDomain.addCells(state, result.score, scoreMultiplier),
       });
+
+      // 撃ち落としたマスは低い列へ積もり、そこでラインが揃うこともある
+      if (result.knocked.length) {
+        const { grid, drops } = gameLogic.dropCells(result.knocked, result.blocks, result.grid);
+        if (onDrop) onDrop(drops);
+        const { stats } = state;
+        gameState.updateState({ stats: { ...stats, shotCells: stats.shotCells + result.knocked.length } });
+        const landed = gridDomain.clearFullLines(grid);
+        settleLines(landed.grid, landed.cleared);
+      }
 
       result.pendingBombs.forEach(({ x, y }) => handlePowerUp('bomb', x, y));
     },
@@ -118,45 +136,9 @@ export const useGameLoop = ({
 
       if (soundEnabled) gameAudio.land();
 
-      const gridWithLanded = blockDomain.placeOnGrid(landing, state.grid);
-      const { grid: clearedGrid, cleared } = gridDomain.clearFullLines(gridWithLanded);
-
-      const simultaneousBonus = SIMULTANEOUS_LINE_BONUS[cleared] ?? 1.0;
-      const baseScore = cleared * CONFIG.score.line * state.stage * scoreMultiplier;
-      const bonusMultiplier = simultaneousBonus * comboMult;
-
-      if (cleared > 0) {
-        if (soundEnabled) gameAudio.line();
-        if (onLineClear) onLineClear(cleared, baseScore, bonusMultiplier);
-      }
-
-      const newLines = state.lines + cleared;
-      const newPlayerY = gameLogic.calculatePlayerY(clearedGrid);
-      const finalScore = state.score + Math.round(baseScore * bonusMultiplier);
-
-      gameState.updateState({
-        blocks: falling,
-        grid: clearedGrid,
-        playerY: newPlayerY,
-        score: finalScore,
-        lines: newLines,
-      });
-
-      if (newLines >= state.linesNeeded) {
-        saveScore('falling-shooter', finalScore, difficulty)
-          .then(() => loadHighScore())
-          .catch(err => console.error(err));
-        setStatus(stageDomain.isFinal(state.stage) ? 'ending' : 'clear');
-        return;
-      }
-
-      if (gameLogic.isGameOver(clearedGrid)) {
-        if (soundEnabled) gameAudio.over();
-        saveScore('falling-shooter', finalScore, difficulty)
-          .then(() => loadHighScore())
-          .catch(err => console.error(err));
-        setStatus('over');
-      }
+      const landed = gridDomain.clearFullLines(blockDomain.placeOnGrid(landing, state.grid));
+      gameState.updateState({ blocks: falling });
+      settleLines(landed.grid, landed.cleared);
     },
     gameLogic.getFallSpeed(
       gameState.stateRef.current.time,

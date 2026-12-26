@@ -16,12 +16,12 @@ interface Props {
 const AnnounceOverlayComp: React.FC<Props> = ({ announce }) => (
   <AnnounceOverlay>
     <AnnTitle>
-      {announce.mod !== null || announce.buildSummary
+      {announce.kind === 'start'
         ? `STAGE ${announce.stage + 1}`
         : 'CLEAR!'}
     </AnnTitle>
     <AnnSub>
-      {announce.mod !== null || announce.buildSummary
+      {announce.kind === 'start'
         ? `× ${announce.cycles} CYCLES`
         : announce.forecast}
     </AnnSub>
@@ -31,7 +31,7 @@ const AnnounceOverlayComp: React.FC<Props> = ({ announce }) => (
         {announce.mod.ds}
       </AnnDetail>
     )}
-    <AnnMod>{announce.forecast}</AnnMod>
+    {announce.kind === 'start' && <AnnMod>{announce.forecast}</AnnMod>}
     {announce.buildSummary && <AnnMod>{announce.buildSummary}</AnnMod>}
   </AnnounceOverlay>
 );

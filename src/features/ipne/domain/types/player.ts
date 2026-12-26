@@ -35,6 +35,21 @@ export const StatType = {
 
 export type StatTypeValue = (typeof StatType)[keyof typeof StatType];
 
+/** 特性の種類（能力値の +1 ではない強化） */
+export const PerkType = {
+  KILL_HEAL: 'killHeal',
+  TRAP_WARD: 'trapWard',
+  HEAVY_BLOW: 'heavyBlow',
+  LAST_STAND: 'lastStand',
+  AMBUSH: 'ambush',
+  AFTERIMAGE: 'afterimage',
+} as const;
+
+export type PerkTypeValue = (typeof PerkType)[keyof typeof PerkType];
+
+/** レベルアップで選べる強化 */
+export type UpgradeId = StatTypeValue | PerkTypeValue;
+
 /** プレイヤー能力値 */
 export interface PlayerStats {
   attackPower: number;
@@ -65,6 +80,12 @@ export interface Player {
   playerClass: PlayerClassValue;
   level: number;
   killCount: number;
+  /** 倒した各ステージのボスの数 */
+  bossKills: number;
+  /** この挑戦で受けたダメージの合計 */
+  damageTaken: number;
+  /** 習得した特性 */
+  perks: readonly PerkTypeValue[];
   stats: PlayerStats;
   slowedUntil: number;
   // MVP6追加

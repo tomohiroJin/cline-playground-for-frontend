@@ -1,5 +1,6 @@
 import { shufflePuzzle } from './shuffle-service';
 import { createPuzzleBoard, isCompleted } from '../aggregates/puzzle-board';
+import { isInCorrectPosition } from '../entities/puzzle-piece';
 import { createSeededRng } from '../value-objects/seed';
 
 describe('ShuffleService', () => {
@@ -53,6 +54,31 @@ describe('ShuffleService', () => {
       const b = shufflePuzzle(board, 30, createSeededRng(777));
       expect(a.pieces.map(p => p.currentPosition)).toEqual(b.pieces.map(p => p.currentPosition));
       expect(a.emptyPosition).toEqual(b.emptyPosition);
+    });
+  });
+
+  describe('shufflePuzzle の崩し方', () => {
+    it('直前の手を取り消さない（2×2 では一方向に回るので、12手で一周して元に戻る）', () => {
+      const board = createPuzzleBoard(2);
+      for (let seed = 1; seed <= 20; seed++) {
+        const completedAt = Array.from({ length: 12 }, (_, i) => i + 1).filter(
+          moves => shufflePuzzle(board, moves, createSeededRng(seed)).isCompleted
+        );
+        expect(completedAt).toEqual([12]);
+      }
+    });
+
+    it('maxCorrectRatio を指定すると、最低回数を過ぎても崩れるまで続ける', () => {
+      const board = createPuzzleBoard(4);
+      const shuffled = shufflePuzzle(board, 1, createSeededRng(1), { maxCorrectRatio: 0.1 });
+      const correct = shuffled.pieces.filter(p => !p.isEmpty && isInCorrectPosition(p)).length;
+      expect(correct).toBeLessThanOrEqual(1);
+    });
+
+    it('偏った乱数でも必ず終わる', () => {
+      const board = createPuzzleBoard(3);
+      const shuffled = shufflePuzzle(board, 1, () => 0, { maxCorrectRatio: 0 });
+      expect(shuffled.pieces).toHaveLength(9);
     });
   });
 });

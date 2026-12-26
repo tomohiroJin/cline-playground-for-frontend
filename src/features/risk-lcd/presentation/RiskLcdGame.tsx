@@ -3,7 +3,6 @@ import { useStore } from './hooks/use-store';
 import { useAudio } from './hooks/use-audio';
 import { useInput } from './hooks/use-input';
 import { useGameEngine } from './hooks/use-game-engine';
-import { lastStageIndex } from './hooks/phases/create-game-state';
 import { decodeShareUrl } from '../infrastructure/share';
 import { getDailyId } from '../domain/seeded-random';
 import { isValidDailyGhost } from '../infrastructure/ghost';
@@ -12,6 +11,7 @@ import LcdScreen from './components/LcdScreen';
 import ControlButtons from './components/ControlButtons';
 import TitleScreen from './components/TitleScreen';
 import DailyScreen from './components/DailyScreen';
+import PracticeScreen from './components/PracticeScreen';
 import TutorialScreen from './components/TutorialScreen';
 import StyleListScreen from './components/StyleListScreen';
 import UnlockShopScreen from './components/UnlockShopScreen';
@@ -22,8 +22,8 @@ import ResultScreen from './components/ResultScreen';
 // 全画面を統合するメインコンポーネント（画面ルーティング）
 const RiskLcdGame: React.FC = () => {
   const store = useStore();
-  const audio = useAudio();
-  const { state: rs, dispatch, selectAndAct, getLaneInfo, loadShareData } = useGameEngine(store, audio);
+  const audio = useAudio(store.getVolume);
+  const { state: rs, dispatch, selectAndAct, getLaneInfo, loadShareData, openPause } = useGameEngine(store, audio);
   const screenRef = useRef<HTMLDivElement>(null);
 
   useInput(dispatch, screenRef);
@@ -52,6 +52,7 @@ const RiskLcdGame: React.FC = () => {
             menuIndex={rs.menuIndex}
             pts={store.data.pts}
             best={store.data.best}
+            volume={store.getVolume()}
             onMenuClick={selectAndAct}
           />
 
@@ -59,16 +60,25 @@ const RiskLcdGame: React.FC = () => {
           <DailyScreen
             active={rs.screen === 'D'}
             dailyData={store.getDailyData()}
-            lastStage={lastStageIndex(store.hasUnlock)}
-            hasGhost={isValidDailyGhost(rs.shareData, getDailyId(new Date()))}
+            hasSharedGhost={isValidDailyGhost(rs.shareData, getDailyId(new Date()))}
             onStart={() => dispatch('act')}
             onBack={() => dispatch('back')}
+          />
+
+          {/* 練習の設定画面 */}
+          <PracticeScreen
+            active={rs.screen === 'P'}
+            selectedIndex={rs.listIndex}
+            setup={rs.practice}
+            bestStage={store.data.bestSt}
+            onItemClick={selectAndAct}
           />
 
           {/* チュートリアル画面 */}
           <TutorialScreen
             active={rs.screen === 'TU'}
             step={rs.tutorialStep ?? 0}
+            lane={rs.tutorialLane}
             onNext={() => dispatch('act')}
             onBack={() => dispatch('back')}
           />
@@ -100,6 +110,9 @@ const RiskLcdGame: React.FC = () => {
           <GameScreen
             active={rs.screen === 'G'}
             rs={rs}
+            volume={store.getVolume()}
+            onPause={openPause}
+            onPauseItemClick={selectAndAct}
             getLaneInfo={getLaneInfo}
             onPerkClick={selectAndAct}
           />
@@ -109,7 +122,6 @@ const RiskLcdGame: React.FC = () => {
             active={rs.screen === 'R'}
             game={rs.game}
             hasGold={store.hasUnlock('gold')}
-            equippedStyles={store.data.eq}
           />
         </div>
       </LcdScreen>

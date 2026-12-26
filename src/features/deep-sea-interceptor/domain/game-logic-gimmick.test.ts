@@ -3,7 +3,6 @@
 // ============================================================================
 
 import { updateFrame } from './game-logic';
-import { calculateRank } from './rank';
 import { buildGameState, buildUiState } from '../test-factories';
 import { CONFIG } from './constants';
 import type { GameState, UiState } from './types';
@@ -134,6 +133,8 @@ describe('環境ギミック', () => {
 
       // 入った直後は壁が閉じておらず、時間がたつと狭まる
       expect(enter(0)).toEqual({ left: 0, right: CONFIG.canvas.width });
+      expect(enter(30_000)).toEqual({ left: 0, right: CONFIG.canvas.width });
+      expect(enter(30_100).left).toBeGreaterThan(0);
       expect(enter(35_000).left).toBeGreaterThan(0);
     });
 
@@ -170,80 +171,6 @@ describe('環境ギミック', () => {
       // Assert
       expect(gd.pressureBounds.left).toBe(0);
       expect(gd.pressureBounds.right).toBe(CONFIG.canvas.width);
-    });
-  });
-});
-
-describe('calculateRank', () => {
-  describe('正常系', () => {
-    it('standard難易度で40000点以上かつ残機ありでSランクになること', () => {
-      // Arrange & Act
-      const rank = calculateRank(40000, 3, 'standard');
-
-      // Assert
-      expect(rank).toBe('S');
-    });
-
-    it('standard難易度で25000点以上でAランクになること', () => {
-      // Arrange & Act
-      const rank = calculateRank(25000, 0, 'standard');
-
-      // Assert
-      expect(rank).toBe('A');
-    });
-
-    it('standard難易度で15000点以上でBランクになること', () => {
-      // Arrange & Act
-      const rank = calculateRank(15000, 0, 'standard');
-
-      // Assert
-      expect(rank).toBe('B');
-    });
-
-    it('standard難易度で5000点以上でCランクになること', () => {
-      // Arrange & Act
-      const rank = calculateRank(5000, 0, 'standard');
-
-      // Assert
-      expect(rank).toBe('C');
-    });
-
-    it('standard難易度で5000点未満でDランクになること', () => {
-      // Arrange & Act
-      const rank = calculateRank(4999, 0, 'standard');
-
-      // Assert
-      expect(rank).toBe('D');
-    });
-  });
-
-  describe('難易度による補正', () => {
-    it('cadet難易度はスコアが2倍で割られること', () => {
-      // Arrange & Act
-      // cadet: 40000 / 2.0 = 20000 → Bランク
-      const rank = calculateRank(40000, 3, 'cadet');
-
-      // Assert
-      expect(rank).toBe('B');
-    });
-
-    it('abyss難易度はスコアが0.5で割られること', () => {
-      // Arrange & Act
-      // abyss: 20000 / 0.5 = 40000 → Sランク（残機あり）
-      const rank = calculateRank(20000, 1, 'abyss');
-
-      // Assert
-      expect(rank).toBe('S');
-    });
-  });
-
-  describe('境界値', () => {
-    it('40000点でも残機0ならAランクになること', () => {
-      // Arrange & Act
-      const rank = calculateRank(40000, 0, 'standard');
-
-      // Assert
-      expect(rank).toBe('A');
     });
   });
 });

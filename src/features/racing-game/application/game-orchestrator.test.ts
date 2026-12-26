@@ -81,6 +81,38 @@ describe('GameOrchestrator', () => {
       const afterState = orchestrator.getState();
       expect(afterState.players[0].x).toBe(pausedState.players[0].x);
     });
+
+    it('止めていた時間は、裏のタブにいた分も含めて、カウントダウンに1度だけ入れない', () => {
+      let now = 1_000_000;
+      const clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
+      const orchestrator = createOrchestrator(createTestConfig());
+      now += 1000;
+      orchestrator.togglePause();
+      now += 60_000;
+      orchestrator.skipTime(50_000); // 60 秒のうち 50 秒は裏のタブにいた
+      orchestrator.togglePause();
+
+      now += RACE_TIMING.COUNTDOWN - 1000 - 10;
+      orchestrator.update(now);
+      expect(orchestrator.getState().phase).toBe('countdown');
+      now += 20;
+      orchestrator.update(now);
+      expect(orchestrator.getState().phase).toBe('race');
+      clock.mockRestore();
+    });
+
+    it('ポーズするとエンジン音が止まり、再開すると鳴る', () => {
+      const audio = createMockAudio();
+      const orchestrator = createOrchestrator({ ...createTestConfig(), audio });
+      orchestrator.update(Date.now() + RACE_TIMING.COUNTDOWN + 100);
+      orchestrator.update(Date.now() + RACE_TIMING.COUNTDOWN + 200);
+      audio.calls.length = 0;
+      orchestrator.togglePause();
+      expect(audio.calls).toEqual(['stopEngine']);
+      orchestrator.togglePause();
+      orchestrator.update(Date.now() + RACE_TIMING.COUNTDOWN + 300);
+      expect(audio.calls).toContain('startEngine');
+    });
   });
 
   describe('ドラフト', () => {

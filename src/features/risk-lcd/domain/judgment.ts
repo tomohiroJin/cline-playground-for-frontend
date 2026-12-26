@@ -43,6 +43,8 @@ export interface JudgeCycleParams {
   restrictedLanes: readonly number[];
   /** プレイヤーレーンの倍率 */
   laneMultiplier: number;
+  /** 全レーンで最も高い倍率 */
+  topMultiplier: number;
   /** 現在のコンボ数 */
   comboCount: number;
   /** コンボボーナス倍率 */
@@ -75,6 +77,7 @@ export function judgeCycle(params: JudgeCycleParams): CycleJudgment {
     shelterLanes,
     restrictedLanes,
     laneMultiplier: mu,
+    topMultiplier,
     comboCount: prevCombo,
     comboBonus,
     scoreMult,
@@ -151,7 +154,7 @@ export function judgeCycle(params: JudgeCycleParams): CycleJudgment {
   const nearMiss = isAdjacentTo(obstacles as number[], playerLane);
   const newCombo = prevCombo + 1;
   const newMaxCombo = Math.max(newCombo, prevMaxCombo);
-  const riskPoint = playerLane === 2 || mu >= 4;
+  const riskPoint = mu >= topMultiplier || mu >= 4;
 
   // フリーズ中は0点
   if (frozen > 0) {

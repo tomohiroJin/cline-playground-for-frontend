@@ -40,6 +40,8 @@ export class GameStateBuilder {
       lives: 5,
       maxLives: 5,
       hiding: false,
+      hideSpots: [],
+      hideSpotIntroduced: false,
       energy: 100,
       invince: 0,
       sprinting: false,
@@ -51,6 +53,7 @@ export class GameStateBuilder {
       msg: null,
       msgTimer: 0,
       score: 0,
+      stats: { spotted: 0, hits: 0, stonesUsed: 0 },
       combo: 0,
       lastKeyTime: 0,
       explored: { '1,1': true },
@@ -140,6 +143,12 @@ export class GameStateBuilder {
     if (energy !== undefined) {
       this.state.energy = energy;
     }
+    return this;
+  }
+
+  /** 隠れ場所を置く（中心の座標） */
+  withHideSpot(x: number, y: number): this {
+    this.state.hideSpots = [...this.state.hideSpots, { x, y }];
     return this;
   }
 

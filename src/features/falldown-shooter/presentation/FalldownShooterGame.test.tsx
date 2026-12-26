@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { FalldownShooterGame } from './FalldownShooterGame';
 import { blockDomain } from '../domain/block';
 import { createBlock } from '../__tests__/helpers/factories';
+import { gameAudio } from '../infrastructure/audio';
+import { saveScore } from '../../../shared/storage/score-storage';
 
 // ShareButton のモック
 jest.mock('../../../shared/components/ShareButton', () => ({
@@ -348,6 +350,66 @@ describe('FalldownShooterGame 統合テスト', () => {
       expect(container.querySelector('[style*="shake-"]')).toBeNull();
       advanceUntilFloatingScore();
       expect(container.querySelector('[style*="shake-2 200ms"]')).not.toBeNull();
+    });
+  });
+
+  describe('長押し', () => {
+    const shotsDuring = (hold: () => void, release: () => void): number[] => {
+      const { unmount } = render(<FalldownShooterGame />);
+      fireEvent.click(screen.getByText('Start'));
+      const shoot = gameAudio.shoot as jest.Mock;
+      hold();
+      act(() => { jest.advanceTimersByTime(1000); });
+      const held = shoot.mock.calls.length;
+      release();
+      act(() => { jest.advanceTimersByTime(1000); });
+      const after = shoot.mock.calls.length - held;
+      shoot.mockClear();
+      unmount();
+      return [held, after];
+    };
+
+    test('Space でも射撃ボタンでも、押している間だけ同じ間隔で連射すること', () => {
+      const byKey = shotsDuring(
+        () => fireEvent.keyDown(window, { key: ' ' }),
+        () => fireEvent.keyUp(window, { key: ' ' })
+      );
+      const byButton = shotsDuring(
+        () => fireEvent.pointerDown(screen.getByLabelText('射撃')),
+        () => fireEvent.pointerUp(screen.getByLabelText('射撃'))
+      );
+      expect(byKey[0]).toBeGreaterThanOrEqual(5);
+      expect(byKey[1]).toBe(0);
+      expect(byButton).toEqual(byKey);
+    });
+  });
+
+  describe('エンドレス', () => {
+    test('4面をクリアすると続きへ進め、途中でやめても別枠のランキングに残ること', async () => {
+      // どのステージも、数本まとめて揃うブロックだけが落ちてくるようにする
+      jest.spyOn(blockDomain, 'create').mockImplementation(() =>
+        createBlock({ id: `full-${Math.random()}`, y: 0, shape: Array.from({ length: 4 }, () => Array(12).fill(1)) })
+      );
+      const advanceUntil = (label: RegExp) => {
+        for (let ms = 0; ms < 60_000 && !screen.queryByText(label); ms += 50) {
+          act(() => { jest.advanceTimersByTime(50); });
+        }
+        return screen.getByText(label);
+      };
+      render(<FalldownShooterGame />);
+      fireEvent.click(screen.getByText('Start'));
+      for (const cleared of [/Stage 1 Clear/, /Stage 2 Clear/, /Stage 3 Clear/]) {
+        advanceUntil(cleared);
+        fireEvent.click(screen.getByText('Next'));
+      }
+      fireEvent.click(advanceUntil(/エンドレスへ/));
+      expect(screen.getByText('ST5')).toBeInTheDocument();
+      expect(saveScore).not.toHaveBeenCalledWith(expect.anything(), expect.anything(), 'normal-endless');
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await act(async () => { fireEvent.click(screen.getByText(/Title/)); });
+      expect(saveScore).toHaveBeenLastCalledWith('falling-shooter', expect.any(Number), 'normal-endless');
+      jest.restoreAllMocks();
     });
   });
 });

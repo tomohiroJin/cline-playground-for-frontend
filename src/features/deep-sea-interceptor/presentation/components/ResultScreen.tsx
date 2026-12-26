@@ -5,7 +5,7 @@
 import React from 'react';
 import { ShareButton } from '../../../../shared/components/ShareButton';
 import { DIFFICULTY_CONFIG, STAGE_CONFIG } from '../../domain/constants';
-import { calculateRank } from '../../domain/rank';
+import { calculateRank, MAX_RANK_POINTS, S_RANK_POINTS, TOTAL_STAGES } from '../../domain/rank';
 import type { Achievement, UiState } from '../../domain/types';
 import { Button, FullScreenOverlay } from '../DeepSeaInterceptorGame.styles';
 import { WEAPON_INFO } from '../weapon-info';
@@ -31,6 +31,8 @@ interface ResultScreenProps {
   /** 最後のステージまでクリアしたか */
   isCleared: boolean;
   uiState: UiState;
+  /** 被弾した回数 */
+  livesLost: number;
   /** 遊んだ時間（ミリ秒） */
   playTime: number;
   newAchievements: readonly Achievement[];
@@ -42,12 +44,18 @@ interface ResultScreenProps {
 export default function ResultScreen({
   isCleared,
   uiState,
+  livesLost,
   playTime,
   newAchievements,
   onRetry,
   onBackToTitle,
 }: ResultScreenProps) {
-  const rank = calculateRank(uiState.score, uiState.lives, uiState.difficulty);
+  const { rank, damagePoints, comboPoints, grazePoints, total } = calculateRank({
+    stagesCleared: isCleared ? TOTAL_STAGES : uiState.stage - 1,
+    livesLost,
+    maxCombo: uiState.maxCombo,
+    grazeCount: uiState.grazeCount,
+  });
   const rankColor = RANK_COLORS[rank] || '#888';
   const stageName = STAGE_CONFIG[uiState.stage]?.name || '';
 
@@ -76,23 +84,29 @@ export default function ResultScreen({
         <div style={{ borderTop: '1px solid #334', margin: '8px 0', paddingTop: 8 }}>
           SCORE: <strong style={{ color: '#fff' }}>{uiState.score.toLocaleString()}</strong>
         </div>
-        <div>MAX COMBO: {uiState.maxCombo}</div>
-        <div>GRAZE: {uiState.grazeCount}</div>
+        <div>被弾: {livesLost} 回（評価 +{damagePoints}）</div>
+        <div>MAX COMBO: {uiState.maxCombo}（評価 +{comboPoints}）</div>
+        <div>GRAZE: {uiState.grazeCount}（評価 +{grazePoints}）</div>
         <div>TIME: {formatTime(playTime)}</div>
       </div>
 
       {/* ランク表示 */}
       <div
         style={{
-          fontSize: 64,
+          fontSize: 48,
           fontWeight: 'bold',
           color: rankColor,
           textShadow: `0 0 30px ${rankColor}`,
-          margin: '18px 0',
+          margin: '12px 0 4px',
         }}
       >
         RANK: {rank}
       </div>
+      <p style={{ fontSize: 14, color: '#aaa', margin: '0 0 12px' }}>
+        {isCleared
+          ? `評価の合計 ${total} / ${MAX_RANK_POINTS}（S は ${S_RANK_POINTS} から）`
+          : 'S・A・B は、全ステージをクリアすると評価で決まります'}
+      </p>
 
       {/* 実績表示 */}
       {newAchievements.length > 0 && (

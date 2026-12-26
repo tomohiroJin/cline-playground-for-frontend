@@ -1,6 +1,8 @@
 import { renderHook, act } from '@testing-library/react';
 import React from 'react';
-import { Provider } from 'jotai';
+import { createStore, Provider } from 'jotai';
+import { PuzzleBoardState } from '../../domain/puzzle/aggregates/puzzle-board';
+import { isAdjacent } from '../../domain/puzzle/value-objects/grid-position';
 import { useGameFlow, UseGameFlowOptions } from './use-game-flow';
 import { MockPuzzleRecordStorage, MockTotalClearsStorage } from '../../test-helpers/mock-storage';
 
@@ -195,6 +197,76 @@ describe('useGameFlow', () => {
       });
 
       expect(result.current.division).toBe(5);
+    });
+  });
+
+  describe('シード付きの開始', () => {
+    const layout = (board: PuzzleBoardState | null) => board?.pieces.map(p => p.currentPosition);
+
+    it('やり直すと同じ初期配置に戻る（途中でも、完成後でも）', () => {
+      const { result } = renderHook(() => useGameFlow(createOptions()), { wrapper });
+      act(() => result.current.handleStartGame({ division: 4, seed: 20261226 }));
+      const initial = layout(result.current.boardState);
+
+      const { pieces, emptyPosition } = result.current.boardState!;
+      const neighbour = pieces.find(
+        p => !p.isEmpty && isAdjacent(p.currentPosition, emptyPosition)
+      )!;
+      act(() => result.current.handlePieceMove(neighbour.id));
+      expect(layout(result.current.boardState)).not.toEqual(initial);
+      act(() => result.current.handleResetGame());
+      expect(layout(result.current.boardState)).toEqual(initial);
+
+      act(() => result.current.completeForDebug());
+      act(() => result.current.handleResetGame());
+      expect(layout(result.current.boardState)).toEqual(initial);
+      expect(result.current.boardState?.moveCount).toBe(0);
+    });
+
+    it('次にシードなしで始めると、前のシードは残らない', () => {
+      const { result } = renderHook(() => useGameFlow(createOptions()), { wrapper });
+      act(() => result.current.handleStartGame({ division: 4, seed: 20261226 }));
+      const seeded = layout(result.current.boardState);
+
+      act(() => result.current.handleStartGame());
+      act(() => result.current.handleResetGame());
+      expect(layout(result.current.boardState)).not.toEqual(seeded);
+    });
+  });
+
+  describe('完成の通知', () => {
+    it('完成ごとに1回だけ onComplete を呼ぶ', () => {
+      const onComplete = jest.fn();
+      const options = { ...createOptions(), onComplete };
+      const { result } = renderHook(() => useGameFlow(options), { wrapper });
+      act(() => result.current.handleImageSelect('http://example.com/test.webp', 100, 100));
+      act(() => result.current.handleStartGame());
+      act(() => result.current.completeForDebug());
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onComplete).toHaveBeenCalledWith({
+        imageId: 'test',
+        score: expect.objectContaining({ division: 4 }),
+      });
+
+      act(() => result.current.handleResetGame());
+      act(() => result.current.completeForDebug());
+      expect(onComplete).toHaveBeenCalledTimes(2);
+    });
+
+    it('完成したままページを離れて戻っても、同じ完成を数え直さない', () => {
+      const options = createOptions();
+      const store = createStore();
+      const shared: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+        React.createElement(Provider, { store }, children);
+
+      const first = renderHook(() => useGameFlow(options), { wrapper: shared });
+      act(() => first.result.current.handleStartGame());
+      act(() => first.result.current.completeForDebug());
+      first.unmount();
+      renderHook(() => useGameFlow(options), { wrapper: shared });
+
+      expect(options.totalClearsStorage.get()).toBe(1);
     });
   });
 });

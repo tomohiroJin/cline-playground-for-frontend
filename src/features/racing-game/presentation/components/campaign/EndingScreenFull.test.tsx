@@ -78,6 +78,37 @@ describe('EndingScreenFull', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it('記録の画面は自動で閉じず、ボタンで戻る', () => {
+    const onComplete = jest.fn();
+    render(
+      <EndingScreenFull stages={stages} progress={buildCompletedProgress()} isReplay={false} onComplete={onComplete} />,
+    );
+    // 独白 3 秒 × 3 と THANK YOU 2 秒を、1 画面ずつ自動で進める
+    [3000, 3000, 3000, 2000].forEach(ms => act(() => { jest.advanceTimersByTime(ms); }));
+    expect(screen.getByLabelText('ステージ記録')).toBeInTheDocument();
+    act(() => { jest.advanceTimersByTime(60_000); });
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('BACK TO STAGE SELECT'));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('NORMAL では HARD を選べることを、HARD では走り切ったことを伝え、その難易度の記録を出す', () => {
+    const progress = updateBestRecord(buildCompletedProgress(), 1, { bestTimeSec: 39, rank: 'GOLD' }, 'HARD');
+    const showRecords = (difficulty: 'NORMAL' | 'HARD') => {
+      const { unmount } = render(
+        <EndingScreenFull stages={stages} progress={progress} difficulty={difficulty} isReplay onComplete={jest.fn()} />,
+      );
+      for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'a' });
+      const text = document.body.textContent ?? '';
+      unmount();
+      return text;
+    };
+    expect(showRecords('NORMAL')).toContain('HARD を選べます');
+    const hard = showRecords('HARD');
+    expect(hard).toContain('HARD の全ステージを走り切りました');
+    expect(hard).toContain('0:39');
+  });
+
   it('クレジット phase で GOLD/SILVER/BRONZE 集計表示（クリック駆動でフェーズ進行）', () => {
     jest.useRealTimers();  // fake timer による効果無効化、自然進行はキー駆動で行う
     const { container } = render(

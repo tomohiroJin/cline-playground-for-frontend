@@ -12,6 +12,7 @@ import { BIO } from '../../domain/constants/biome';
 import { A_SKILLS } from '../../domain/constants/skill';
 import { calcAvlSkills, applySkill } from '../../domain/skill/skill-service';
 import { ProgressBar } from './shared/ProgressBar';
+import { OmenNotice } from './shared/OmenNotice';
 import { SpeedControl } from './shared/SpeedControl';
 import { ChallengeTimer } from './shared/ChallengeTimer';
 import { renderParticles } from './shared/render-particles';
@@ -109,6 +110,7 @@ export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispa
           }}>降伏</SurrenderBtn>
         </SpeedBar>
 
+        {finalMode && <OmenNotice run={run} />}
         <EnemyPanel enemy={e} boss={boss} burn={run.burn} turn={run.turn} isHit={isHit} popups={enPopups} />
 
         <div style={{ fontSize: 13, color: '#302818', margin: '3px 0', letterSpacing: 4, textAlign: 'center' }}>── ⚔ ──</div>

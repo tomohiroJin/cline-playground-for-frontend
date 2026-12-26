@@ -8,6 +8,7 @@ describe('TitleScreen', () => {
     menuIndex: 0,
     pts: 150,
     best: 500,
+    volume: 3,
     onMenuClick: jest.fn(),
   };
 

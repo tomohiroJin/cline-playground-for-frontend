@@ -11,6 +11,7 @@ import type { MetaState } from '../../domain/models/meta-state';
 import type { FxState } from '../../domain/models/unlock';
 import type { AudioSettings } from '../../infrastructure/audio/audio-engine';
 import type { EndingDef } from '../../domain/models/ending';
+import type { PathDef } from '../../domain/constants/path-defs';
 import type { FloorMetaDef } from '../../domain/constants/floor-meta';
 import type { LogEntry } from '../../domain/models/game-state';
 import type { GameEvent } from '../../domain/events/event-utils';
@@ -60,6 +61,8 @@ export interface DerivedState {
   meta: MetaState;
   fx: FxState;
   progressPct: number;
+  /** 階層の入口で選べる道 */
+  paths: readonly PathDef[];
   floorMeta: FloorMetaDef;
   floorColor: string;
   vignette: CSSProperties;
@@ -83,7 +86,7 @@ export interface GameHandlers {
   startRun: () => void;
   enableAudio: () => void;
   selectDiff: (d: DifficultyDef, pressure: number, legacyId: string | null) => void;
-  enterFloor: () => void;
+  enterFloor: (path: PathDef) => void;
   handleChoice: (idx: number) => void;
   proceed: () => void;
   doUnlock: (uid: string) => void;
@@ -129,10 +132,10 @@ export const GameRouter = (props: GameRouterProps) => {
 
   const {
     player, diff, event, floor, step, ending, isNewEnding, isNewDiffClear,
-    usedSecondLife, chainNext, log, resTxt, resChg, drainInfo, legacyId, finaleStep,
+    usedSecondLife, log, resTxt, resChg, drainInfo, legacyId, finaleStep,
   } = game;
 
-  const { meta, fx, progressPct, floorMeta, floorColor, vignette, lowMental } = derived;
+  const { meta, fx, progressPct, paths, floorMeta, floorColor, vignette, lowMental } = derived;
 
   const {
     showLog, audioSettings, lastBought, shake, overlay,
@@ -147,7 +150,7 @@ export const GameRouter = (props: GameRouterProps) => {
 
   const audioOn = audioSettings.sfxEnabled;
   // 1周目はガイダンスを表示
-  const showGuidance = meta.runs <= 1 && ["floor_intro", "event", "result"].includes(phase);
+  const showGuidance = meta.runs <= 1 && ["event", "result"].includes(phase);
 
   if (phase === "title") {
     return <TitleScreen meta={meta} particles={particles} startRun={startRun} enableAudio={enableAudio} setPhase={setPhase} eventCount={eventCount} />;
@@ -178,12 +181,8 @@ export const GameRouter = (props: GameRouterProps) => {
   }
 
   if (phase === "floor_intro") {
-    return (
-      <>
-        <FloorIntroScreen particles={particles} floor={floor} floorMeta={floorMeta} floorColor={floorColor} diff={diff} meta={meta} progressPct={progressPct} player={player} chainNext={chainNext} enterFloor={enterFloor} legacy={getLegacyById(legacyId)} />
-        <GuidanceOverlay show={showGuidance} />
-      </>
-    );
+    // 案内の枠は道の選択肢に重なって押せなくなるため、この画面では出さない
+    return <FloorIntroScreen particles={particles} floor={floor} floorMeta={floorMeta} floorColor={floorColor} diff={diff} meta={meta} progressPct={progressPct} player={player} paths={paths} enterFloor={enterFloor} legacy={getLegacyById(legacyId)} />;
   }
 
   if (phase === "event" && player && event) {

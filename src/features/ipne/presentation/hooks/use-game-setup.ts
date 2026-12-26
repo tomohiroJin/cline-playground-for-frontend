@@ -20,10 +20,10 @@ import { createTimer, startTimer, resumeTimer } from '../../application/services
 import { GameTimer } from '../../domain/types/feedback';
 import { StageNumber, StageConfig } from '../../domain/types/stage';
 import { getStageConfig } from '../../domain/config/stage-config';
-import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
+import type { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
+import { ClockProvider } from '../../domain/ports/clock-provider';
 import { MathRandomProvider } from '../../infrastructure/random/random-provider';
 
-const idGenerator = new SequentialIdGenerator();
 const randomProvider = new MathRandomProvider();
 
 export interface GameSetupSetters {
@@ -49,7 +49,7 @@ export interface GameSetupSetters {
 /**
  * ゲームセットアップフック
  */
-export function useGameSetup(setters: GameSetupSetters) {
+export function useGameSetup(setters: GameSetupSetters, clock: ClockProvider, idGenerator: SequentialIdGenerator) {
   const roomsRef = useRef<Room[]>([]);
 
   const setupGameState = useCallback((
@@ -91,9 +91,9 @@ export function useGameSetup(setters: GameSetupSetters) {
 
     // タイマー初期化
     if (existingTimer) {
-      setters.setTimer(resumeTimer(existingTimer, Date.now()));
+      setters.setTimer(resumeTimer(existingTimer, clock.now()));
     } else {
-      setters.setTimer(startTimer(createTimer()));
+      setters.setTimer(startTimer(createTimer(), clock.now()));
     }
     setters.setShowHelp(false);
     setters.setClearTime(0);
@@ -124,7 +124,7 @@ export function useGameSetup(setters: GameSetupSetters) {
       isFullScreen: false,
     });
 
-  }, [setters]);
+  }, [setters, clock, idGenerator]);
 
   const initStage = useCallback((
     stage: StageNumber,

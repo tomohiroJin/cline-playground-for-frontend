@@ -3,10 +3,12 @@
  *
  * engine.ts の game オブジェクト生成を委譲する。
  * 入力オブジェクト（kd, jp）は外部から注入し共有する。
- * ハイスコアは StorageRepository 経由で注入される。
+ * ハイスコアと遊んだ記録は StorageRepository 経由で注入される。
  */
 
 import type { GameState } from './types/game-state';
+import { EMPTY_RECORDS } from './records';
+import type { GameRecords } from './records';
 import { createInitialCaveState } from './initial-cave-state';
 import { createInitialPrairieState } from './initial-prairie-state';
 import { createInitialBossState } from './initial-boss-state';
@@ -16,6 +18,7 @@ export function createInitialGameState(
   kd: Record<string, boolean>,
   jp: Record<string, boolean>,
   highScore = 0,
+  records: GameRecords = EMPTY_RECORDS,
 ): GameState {
   return {
     // 全体状態
@@ -23,6 +26,7 @@ export function createInitialGameState(
     loop: 1,
     score: 0,
     dispScore: 0,
+    stageScores: { cave: 0, grass: 0, boss: 0 },
     hp: 3,
     maxHp: 3,
     tick: 0,
@@ -34,6 +38,7 @@ export function createInitialGameState(
     shakeT: 0,
     hitStop: 0,
     hi: highScore,
+    records,
     resetConfirm: 0,
     earnedShields: 0,
     bgmBeat: 0,
@@ -45,7 +50,8 @@ export function createInitialGameState(
     kd,
 
     // トランジション
-    transition: { t: 0, txt: '', fn: undefined, sub: '' },
+    transition: { t: 0, txt: '', fn: undefined, sub: '', tip: '', hold: 0 },
+    shownTips: [],
 
     // タイトル画面
     blink: 0,

@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from 'react';
 import { CFG } from '../../../domain/constants/config';
 import { DIFFICULTY } from '../../../domain/constants/difficulty-defs';
-import { maxSelectablePressure, applyPressureToDifficulty } from '../../../domain/services/pressure-service';
+import { maxSelectablePressure, applyPressureToDifficulty, dullUnlocks, unlockRetention } from '../../../domain/services/pressure-service';
 import { unlockedLegacies, mergeLegacyIntoFx, getLegacyById } from '../../../domain/services/legacy-service';
 import type { FxState } from '../../../domain/models/unlock';
 import type { DifficultyDef } from '../../../domain/models/difficulty';
@@ -34,8 +34,8 @@ export const DiffSelectScreen = ({ particles, fx, meta, selectDiff, setPhase }: 
   const legacies = unlockedLegacies(meta.fragments);
   const [legacyId, setLegacyId] = useState<string | null>(null);
   const selectedLegacy = getLegacyById(legacyId);
-  // レガシー反映後の実効 fx（プレビュー用）
-  const previewFx = mergeLegacyIntoFx(fx, selectedLegacy);
+  // 圧による知見の鈍りとレガシーを反映した実効 fx（プレビュー用）
+  const previewFx = mergeLegacyIntoFx(dullUnlocks(fx, p), selectedLegacy);
 
   return (
     <Page particles={particles}>
@@ -59,6 +59,11 @@ export const DiffSelectScreen = ({ particles, fx, meta, selectDiff, setPhase }: 
             </div>
             <div style={{ fontSize: 10, color: "var(--dim)", marginTop: 8, lineHeight: 1.6 }}>
               {p === 0 ? "圧をかけると迷宮が手強く化け、亡霊が現れる。報酬も増える。" : "侵蝕とダメージが増し、発見した先人の亡霊が襲来する。KP報酬が増加。"}
+              {unlockRetention(p) < 1 && (
+                <div style={{ color: "#fda4af" }}>
+                  知見の継承の数値が {Math.round(unlockRetention(p) * 100)}% に鈍り、受ける損失も毎回揺らぐ。{fx.secondLife && !dullUnlocks(fx, p).secondLife && "「二度目の命」も働かない。"}
+                </div>
+              )}
             </div>
           </div>
         )}

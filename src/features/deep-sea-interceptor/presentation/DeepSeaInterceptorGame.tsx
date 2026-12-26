@@ -3,9 +3,17 @@
 // ============================================================================
 
 import React from 'react';
-import { STAGE_CONFIG, CONFIG, BOSS_NAMES } from '../domain/constants';
+import {
+  STAGE_CONFIG, CONFIG, BOSS_NAMES, BIOLUMINESCENCE_COLOR, STAGE_HINT_DURATION_MS,
+} from '../domain/constants';
+import { getStageStartTime } from '../domain/stage-progression';
+import type { Particle } from '../domain/types';
 import { useDeepSeaGame } from './hooks/use-deep-sea-game';
-import { PageContainer, StyledGameContainer, GameGlobalStyles } from './DeepSeaInterceptorGame.styles';
+import { useStageLayout } from './hooks/use-stage-layout';
+import {
+  PageContainer, MenuContainer, StyledGameContainer, HudLayer, PauseButton, SmallButton,
+  GameGlobalStyles,
+} from './DeepSeaInterceptorGame.styles';
 import TitleScreen from './components/TitleScreen';
 import ResultScreen from './components/ResultScreen';
 import PlayerSprite from './components/PlayerSprite';
@@ -14,12 +22,44 @@ import BulletSprite from './components/BulletSprite';
 import EnemyBulletSprite from './components/EnemyBulletSprite';
 import ItemSprite from './components/ItemSprite';
 import HUD from './components/HUD';
+import Darkness from './components/Darkness';
+import Dialog from './components/Dialog';
+import HowToPlay from './components/HowToPlay';
 import TouchControls from './components/TouchControls';
 import StageGimmicks from './components/StageGimmicks';
 import BossWarning from './components/BossWarning';
+import Stage from './components/Stage';
+import StageHint from './components/StageHint';
 import StageClearMessage from './components/StageClearMessage';
 import ShockwaveRing from './components/ShockwaveRing';
 import { neonGlow } from './visuals';
+
+/** 舞台をこの倍率より小さく出す画面では、情報の文字とボタンを拡大する */
+const SMALL_STAGE_SCALE = 0.7;
+
+/** 小さい画面での、情報の文字とボタンの拡大率 */
+const SMALL_STAGE_HUD_SCALE = 1.5;
+
+/** 小さい画面での、左上の情報の左端（ホームボタンを避ける） */
+const SMALL_STAGE_HUD_LEFT = 92;
+
+/** 粒子を描く */
+const renderParticle = (p: Particle) => (
+  <div
+    key={p.id}
+    style={{
+      position: 'absolute',
+      left: p.x,
+      top: p.y,
+      width: p.size,
+      height: p.size,
+      borderRadius: '50%',
+      background: p.color,
+      opacity: p.life / p.maxLife,
+      filter: neonGlow(p.color, 'soft'),
+    }}
+  />
+);
 
 /** Deep Sea Interceptor メインコンポーネント */
 export default function DeepSeaInterceptorGame() {
@@ -30,7 +70,8 @@ export default function DeepSeaInterceptorGame() {
     gameData,
     now,
     startGame,
-    handleCharge,
+    togglePause,
+    handleTouchCharge,
     handleTouchShoot,
     handleTouchMove,
     selectedWeapon,
@@ -40,6 +81,7 @@ export default function DeepSeaInterceptorGame() {
     newAchievements,
     testMode,
   } = useDeepSeaGame();
+  const layout = useStageLayout();
 
   const gd = gameData.current;
   const cfg = STAGE_CONFIG[uiState.stage];
@@ -49,7 +91,7 @@ export default function DeepSeaInterceptorGame() {
     return (
       <PageContainer>
         <GameGlobalStyles />
-        <StyledGameContainer role="region" aria-label="深海シューティングゲーム画面" tabIndex={0}>
+        <MenuContainer role="region" aria-label="深海シューティングゲーム画面" tabIndex={0}>
           <TitleScreen
             selectedWeapon={selectedWeapon}
             onSelectWeapon={setSelectedWeapon}
@@ -59,7 +101,7 @@ export default function DeepSeaInterceptorGame() {
             highScore={uiState.highScore}
             onStart={startGame}
           />
-        </StyledGameContainer>
+        </MenuContainer>
       </PageContainer>
     );
 
@@ -67,16 +109,17 @@ export default function DeepSeaInterceptorGame() {
   if (gameState === 'gameover' || gameState === 'ending') {
     return (
       <PageContainer>
-        <StyledGameContainer>
+        <MenuContainer>
           <ResultScreen
             isCleared={gameState === 'ending'}
             uiState={uiState}
+            livesLost={gd.livesLost}
             playTime={now - (gd.gameStartTime || now)}
             newAchievements={newAchievements}
             onRetry={startGame}
             onBackToTitle={() => setGameState('title')}
           />
-        </StyledGameContainer>
+        </MenuContainer>
       </PageContainer>
     );
   }
@@ -89,9 +132,27 @@ export default function DeepSeaInterceptorGame() {
   // グレイズフラッシュ判定（0.3秒以内）
   const showGraze = now - gd.grazeFlashTime < 300;
 
+  const isSmallStage = layout.scale < SMALL_STAGE_SCALE;
+  const hudScale = isSmallStage ? SMALL_STAGE_HUD_SCALE : 1;
+
+  const pauseDialog = (
+    <Dialog
+      title="ポーズ中"
+      primaryLabel="再開"
+      onPrimary={togglePause}
+      extraActions={
+        <SmallButton type="button" onClick={() => setGameState('title')}>
+          やめてタイトルへ（記録は残りません）
+        </SmallButton>
+      }
+    >
+      <HowToPlay />
+    </Dialog>
+  );
+
   // プレイ画面
   return (
-    <PageContainer>
+    <Stage layout={layout} overlay={gameState === 'paused' && pauseDialog}>
       <StyledGameContainer
         $shake={gd.screenShake > 0}
         style={{ background: `linear-gradient(180deg,${cfg.bg},#010408)` }}
@@ -131,14 +192,26 @@ export default function DeepSeaInterceptorGame() {
         <StageGimmicks gd={gd} gimmick={cfg.gimmick} />
 
         {/* HUD */}
-        <HUD
-          uiState={uiState}
-          stageName={cfg.name}
-          bossEnemy={bossEnemy}
-          showGraze={showGraze}
-          testMode={testMode}
-          now={now}
-        />
+        <HudLayer
+          style={{
+            width: CONFIG.canvas.width / hudScale,
+            height: CONFIG.canvas.height / hudScale,
+            transform: `scale(${hudScale})`,
+          }}
+        >
+          <HUD
+            uiState={uiState}
+            stageName={cfg.name}
+            bossEnemy={bossEnemy}
+            showGraze={showGraze}
+            testMode={testMode}
+            now={now}
+            left={isSmallStage ? SMALL_STAGE_HUD_LEFT : undefined}
+          />
+          <PauseButton type="button" aria-label="ポーズ" onClick={togglePause}>
+            Ⅱ
+          </PauseButton>
+        </HudLayer>
 
         {/* エンティティ */}
         <PlayerSprite
@@ -159,22 +232,11 @@ export default function DeepSeaInterceptorGame() {
         {gd.items.map(i => (
           <ItemSprite key={i.id} item={i} />
         ))}
-        {gd.particles.map(p => (
-          <div
-            key={p.id}
-            style={{
-              position: 'absolute',
-              left: p.x,
-              top: p.y,
-              width: p.size,
-              height: p.size,
-              borderRadius: '50%',
-              background: p.color,
-              opacity: p.life / p.maxLife,
-              filter: neonGlow(p.color, 'soft'),
-            }}
-          />
-        ))}
+        {gd.particles.filter(p => p.color !== BIOLUMINESCENCE_COLOR).map(renderParticle)}
+
+        {/* 暗闇。目印になる発光プランクトンだけは、暗闇の上に描く */}
+        {cfg.gimmick === 'bioluminescence' && <Darkness player={gd.player} isLit={gd.luminescence} />}
+        {gd.particles.filter(p => p.color === BIOLUMINESCENCE_COLOR).map(renderParticle)}
 
         {/* チャージバー */}
         {gd.charging && (
@@ -197,14 +259,6 @@ export default function DeepSeaInterceptorGame() {
             />
           </div>
         )}
-
-        {/* タッチコントロール */}
-        <TouchControls
-          onMove={handleTouchMove}
-          onShoot={handleTouchShoot}
-          onCharge={handleCharge}
-          charging={gd.charging}
-        />
 
         {/* WARNING表示（強化版） */}
         {gd.bossWarning && (
@@ -242,6 +296,9 @@ export default function DeepSeaInterceptorGame() {
           <StageClearMessage bonus={1000 * (uiState.stage - 1) + gd.maxCombo * 10 + gd.grazeCount * 5} />
         )}
 
+        {/* 面の始まりの説明 */}
+        {now - getStageStartTime(gd) < STAGE_HINT_DURATION_MS && <StageHint text={cfg.hint} />}
+
         {/* CSS アニメーション */}
         <style>{`
           @keyframes blink {
@@ -250,6 +307,16 @@ export default function DeepSeaInterceptorGame() {
           }
         `}</style>
       </StyledGameContainer>
-    </PageContainer>
+
+      {/* タッチコントロール */}
+      <TouchControls
+        top={layout.controlsTop}
+        height={layout.controlsHeight}
+        onMove={handleTouchMove}
+        onShoot={handleTouchShoot}
+        onCharge={handleTouchCharge}
+        charging={gd.charging}
+      />
+    </Stage>
   );
 }

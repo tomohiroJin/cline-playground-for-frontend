@@ -8,7 +8,7 @@
 import { simulateRun } from './run-simulator';
 import { simulateCareer } from './career-simulator';
 import type { CareerResult } from './career-simulator';
-import { carefulPolicy, randomPolicy, lorePolicy, recklessPolicy } from './policies';
+import { carefulPolicy, randomPolicy, lorePolicy, recklessPolicy, seekEndingPolicy } from './policies';
 import type { RunPolicy } from './run-simulator';
 import { checkCareer, checkRun, checkSurvivalMonotonic, checkEndingCoverage } from './invariants';
 import type { Violation } from './invariants';
@@ -238,6 +238,10 @@ const CENSUS_POLICIES: { name: string; policy: RunPolicy }[] = [
   { name: 'careful', policy: carefulPolicy },
   { name: 'random', policy: randomPolicy },
   { name: 'reckless', policy: recklessPolicy },
+  { name: 'seek-iron', policy: seekEndingPolicy('iron') },
+  { name: 'seek-battered', policy: seekEndingPolicy('battered') },
+  { name: 'seek-madness', policy: seekEndingPolicy('madness') },
+  { name: 'seek-cursed', policy: seekEndingPolicy('cursed') },
 ];
 const CENSUS_FXS: { name: string; fx: FxState }[] = [
   { name: '無補助', fx: BASE_FX },
@@ -248,7 +252,7 @@ const CENSUS_PRESSURES = [0, 3, 6];
 /**
  * ④-b エンディング到達性センサス。
  *
- * 難易度×圧×policy(careful/random)×fx(無補助/フル強化) を広く掃引し、脱出時の endingId を集計。
+ * 難易度×圧×policy(careful/random/reckless/seek-*)×fx(無補助/フル強化) を広く掃引し、脱出時の endingId を集計。
  * 全ENDの到達回数と「最初に到達した条件」を返す。到達0回のENDは到達不能の疑いとして可視化する。
  * 真END（te_*）は終章専用で単発runでは出ないため別枠で示す（finale-flow テストが担保）。
  */

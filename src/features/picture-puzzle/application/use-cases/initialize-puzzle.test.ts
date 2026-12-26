@@ -1,5 +1,6 @@
 import { createSeededRandom } from '../../../../tests/seeded-random';
 import { initializePuzzle } from './initialize-puzzle';
+import { isInCorrectPosition } from '../../domain/puzzle/entities/puzzle-piece';
 
 describe('initializePuzzle ユースケース', () => {
   it('指定された分割数でパズルを初期化する', () => {
@@ -61,6 +62,38 @@ describe('initializePuzzle シード対応', () => {
     [99999999, 3],
   ])('シード %i・分割数 %i でも完成済みボードは返さない', (seed, division) => {
     expect(initializePuzzle(division, { seed }).isCompleted).toBe(false);
+  });
+});
+
+describe('initializePuzzle の崩れ具合', () => {
+  /** 開始時点で正しい位置にあるピースの割合 */
+  const correctRatio = (division: number, seed: number): number => {
+    const tiles = initializePuzzle(division, { seed }).pieces.filter(p => !p.isEmpty);
+    return tiles.filter(isInCorrectPosition).length / tiles.length;
+  };
+
+  it.each([
+    [2, 0],
+    [3, 0.15],
+    [4, 0.15],
+    [5, 0.15],
+    [6, 0.15],
+    [8, 0.15],
+    [10, 0.15],
+    [16, 0.2],
+    [32, 0.25],
+  ])('%i 分割では、正しい位置に残るピースが %f 以下', (division, limit) => {
+    const seeds = division >= 16 ? 10 : 100;
+    for (let seed = 1; seed <= seeds; seed++) {
+      expect(correctRatio(division, seed)).toBeLessThanOrEqual(limit);
+    }
+  });
+
+  it('2×2 でも、シードによって3通り以上の配置になる', () => {
+    const layouts = Array.from({ length: 50 }, (_, seed) =>
+      JSON.stringify(initializePuzzle(2, { seed }).pieces.map(p => p.currentPosition))
+    );
+    expect(new Set(layouts).size).toBeGreaterThanOrEqual(3);
   });
 });
 

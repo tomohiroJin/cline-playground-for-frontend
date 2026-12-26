@@ -69,37 +69,33 @@ describe('updatePlayerPosition', () => {
 
 describe('getMovementStrategy', () => {
   test('ボスタイプにはboss戦略を返すこと', () => {
-    expect(getMovementStrategy('boss1', 0)).toBe(movementStrategies.boss);
-    expect(getMovementStrategy('boss3', 1)).toBe(movementStrategies.boss);
+    expect(getMovementStrategy('boss1')).toBe(movementStrategies.boss);
+    expect(getMovementStrategy('boss3')).toBe(movementStrategies.boss);
   });
 
   test('ミッドボスにはboss戦略を返すこと', () => {
-    expect(getMovementStrategy('midboss1', 0)).toBe(movementStrategies.boss);
-    expect(getMovementStrategy('midboss3', 2)).toBe(movementStrategies.boss);
+    expect(getMovementStrategy('midboss1')).toBe(movementStrategies.boss);
+    expect(getMovementStrategy('midboss3')).toBe(movementStrategies.boss);
   });
 
   test('basic は drift 戦略を返す', () => {
-    expect(getMovementStrategy('basic', 0)).toBe(movementStrategies.drift);
+    expect(getMovementStrategy('basic')).toBe(movementStrategies.drift);
   });
 
   test('fast は weave 戦略を返す', () => {
-    expect(getMovementStrategy('fast', 0)).toBe(movementStrategies.weave);
+    expect(getMovementStrategy('fast')).toBe(movementStrategies.weave);
   });
 
   test('shooter は sine 戦略を返す', () => {
-    expect(getMovementStrategy('shooter', 0)).toBe(movementStrategies.sine);
+    expect(getMovementStrategy('shooter')).toBe(movementStrategies.sine);
   });
 
   test('tank は straight 戦略を返す', () => {
-    expect(getMovementStrategy('tank', 0)).toBe(movementStrategies.straight);
+    expect(getMovementStrategy('tank')).toBe(movementStrategies.straight);
   });
 
-  test('通常敵の動きは movementPattern に依存しない（型で決定）', () => {
-    expect(getMovementStrategy('basic', 0)).toBe(getMovementStrategy('basic', 2));
-  });
-
-  test('ENEMY_VISUALS 未定義の通常敵(mine)は movementPattern フォールバック', () => {
-    expect(getMovementStrategy('mine', 1)).toBe(movementStrategies.sine);
+  test('mine は straight 戦略を返す（速さが 0 なので動かない）', () => {
+    expect(getMovementStrategy('mine')).toBe(movementStrategies.straight);
   });
 });
 

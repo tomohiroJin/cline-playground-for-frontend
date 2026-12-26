@@ -5,6 +5,8 @@ import {
   STORAGE_KEYS,
   createRecord,
   loadBestRecords,
+  loadClassBests,
+  saveDeepestRecord,
   saveBestRecords,
   isBestRecord,
   updateBestRecord,
@@ -179,6 +181,53 @@ describe('record', () => {
 
       const stored = loadBestRecords();
       expect(stored[PlayerClass.WARRIOR]?.time).toBe(120000);
+    });
+  });
+
+  describe('古い形式の記録', () => {
+    const legacy = { time: 100000, rating: Rating.S, playerClass: PlayerClass.WARRIOR, date: '2024-01-01T00:00:00.000Z' };
+    const store = (value: unknown) => localStorage.setItem(STORAGE_KEYS.BEST_RECORDS, JSON.stringify(value));
+
+    test('突破ステージ数の無い旧版の記録も読めること', () => {
+      store({ warrior: legacy });
+      expect(loadClassBests()).toEqual({
+        warrior: { fastest: legacy, deepest: undefined },
+        thief: { fastest: undefined, deepest: undefined },
+      });
+    });
+
+    test('5ステージのクリアは、旧版より遅くても記録になり、旧版の記録も残ること', () => {
+      store({ warrior: legacy });
+      const clear = { ...createRecord(900000, Rating.A, PlayerClass.WARRIOR), stagesCleared: 5 };
+      expect(saveRecord(clear).isNewBest).toBe(true);
+      saveRecord({ ...clear, time: 800000 });
+      expect(loadBestRecords().warrior).toMatchObject({ time: 800000, stagesCleared: 5, legacy });
+    });
+
+    test('最深到達を保存する前のクリアからは、全ステージ突破を補うこと', () => {
+      store({ thief: { ...legacy, stagesCleared: 5 } });
+      saveDeepestRecord(PlayerClass.THIEF, { stage: 2, level: 5, killCount: 8, cleared: false });
+      expect(loadClassBests().thief.deepest).toEqual({ stage: 5, cleared: true });
+    });
+
+    test.each([null, [], 'x', 3, { warrior: null, thief: 5 }, { warrior: { time: 'x' } }, { warrior: { time: 1, rating: 'z' } }])(
+      '壊れた記録 %j を読んでも落ちず、無いものとして扱うこと',
+      value => {
+        store(value);
+        localStorage.setItem(STORAGE_KEYS.DEEPEST_RECORDS, JSON.stringify(value));
+        expect(loadBestRecords()).toEqual({});
+        expect(loadClassBests().warrior).toEqual({ fastest: undefined, deepest: undefined });
+      }
+    );
+  });
+
+  describe('saveDeepestRecord', () => {
+    test('より深く進んだときだけ、職業ごとに更新すること', () => {
+      saveDeepestRecord(PlayerClass.WARRIOR, { stage: 3, level: 12, killCount: 40, cleared: false });
+      saveDeepestRecord(PlayerClass.WARRIOR, { stage: 1, level: 1, killCount: 0, cleared: false });
+      saveDeepestRecord(PlayerClass.THIEF, { stage: 2, level: 9, killCount: 20, cleared: false });
+      expect(loadClassBests().warrior.deepest).toMatchObject({ stage: 3, cleared: false });
+      expect(loadClassBests().thief.deepest).toMatchObject({ stage: 2, cleared: false });
     });
   });
 

@@ -1,4 +1,5 @@
 import { useRef, useCallback } from 'react';
+import { MAX_VOLUME } from '../../domain/save-data/volume-ops';
 import type { Note } from '../../infrastructure/audio-config';
 import {
   SE_MV, SE_TICK, SE_WR, SE_ER,
@@ -9,7 +10,7 @@ import {
 type OscType = OscillatorType;
 
 // Web Audio API サウンド生成フック
-export function useAudio() {
+export function useAudio(getVolume: () => number) {
   const ctxRef = useRef<AudioContext | null>(null);
 
   // AudioContext 取得（遅延初期化）
@@ -26,13 +27,15 @@ export function useAudio() {
   // 単音ビープ
   const beep = useCallback(
     (freq: number, dur: number, type: OscType = 'square', vol = 0.1) => {
+      const level = getVolume();
+      if (level === 0) return;
       try {
         const ctx = getCtx();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.value = freq;
-        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.setValueAtTime(vol * (level / MAX_VOLUME), ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -42,7 +45,7 @@ export function useAudio() {
         // オーディオ未対応環境では無視
       }
     },
-    [getCtx],
+    [getCtx, getVolume],
   );
 
   // シーケンス再生

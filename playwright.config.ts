@@ -36,7 +36,8 @@ export default defineConfig({
     command: isCI ? 'npx serve dist -s -l 3000' : 'npm start',
     port: 3000,
     reuseExistingServer: !isCI,
-    timeout: 120_000,
+    /* 初回のコンパイルは、遅いディスク（Windows のマウントなど）だと数分かかる */
+    timeout: 600_000,
   },
   /* テスト結果レポート */
   reporter: [

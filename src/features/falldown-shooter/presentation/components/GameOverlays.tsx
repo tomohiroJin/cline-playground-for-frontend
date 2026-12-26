@@ -1,7 +1,7 @@
 // ゲームオーバーレイ管理コンポーネント
 
 import React from 'react';
-import type { GameStatus, Difficulty } from '../../domain/types';
+import type { GameStatus, Difficulty, RunStats } from '../../domain/types';
 import {
   StartScreen,
   ClearScreen,
@@ -14,6 +14,7 @@ interface GameOverlaysProps {
   status: GameStatus;
   stage: number;
   score: number;
+  stats: RunStats;
   difficulty: Difficulty;
   onDifficultyChange: (d: Difficulty) => void;
   onStart: () => void;
@@ -28,6 +29,7 @@ export const GameOverlays: React.FC<GameOverlaysProps> = ({
   status,
   stage,
   score,
+  stats,
   difficulty,
   onDifficultyChange,
   onStart,
@@ -46,10 +48,12 @@ export const GameOverlays: React.FC<GameOverlaysProps> = ({
       />
     )}
     {status === 'paused' && <PauseOverlay onResume={onResume} onTitle={onTitle} />}
-    {status === 'clear' && <ClearScreen stage={stage} onNext={onNext} />}
+    {status === 'clear' && <ClearScreen stage={stage} onNext={onNext} onTitle={onTitle} />}
     {status === 'over' && (
       <GameOverScreen
         score={score}
+        stage={stage}
+        stats={stats}
         onRetry={onStart}
         onTitle={onTitle}
         onRanking={onRanking}
@@ -58,6 +62,9 @@ export const GameOverlays: React.FC<GameOverlaysProps> = ({
     {status === 'ending' && (
       <EndingScreen
         score={score}
+        stage={stage}
+        stats={stats}
+        onEndless={onNext}
         onRetry={onStart}
         onTitle={onTitle}
         onRanking={onRanking}

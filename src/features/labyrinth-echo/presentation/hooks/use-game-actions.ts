@@ -8,6 +8,9 @@
 import { useCallback, useRef } from 'react';
 import { CFG } from '../../domain/constants/config';
 import { UNLOCKS } from '../../domain/constants/unlock-defs';
+import { offerPaths } from '../../domain/services/path-service';
+import { rollDamageSwing } from '../../domain/services/pressure-service';
+import { checkSecondLife } from '../../domain/services/combat-service';
 import { determineEnding } from '../../domain/services/ending-service';
 import { isTrueRouteUnlocked, determineTrueEnding } from '../../domain/services/finale-service';
 import { incrementEchoDepth, selectSafetyNetFragment } from '../../domain/services/echo-service';
@@ -180,34 +183,6 @@ const handleEscapeOutcome = (
   );
 };
 
-// ── SecondLife 復活判定 ──
-
-/** SecondLife 復活のチェック結果 */
-interface SecondLifeCheckResult {
-  readonly player: Player;
-  readonly activated: boolean;
-}
-
-/** SecondLife 復活を判定する（純粋関数） */
-const checkSecondLifeActivation = (
-  player: Player,
-  fx: FxState,
-  usedSecondLife: boolean,
-): SecondLifeCheckResult => {
-  const isDead = player.hp <= 0 || player.mn <= 0;
-  if (!isDead || !fx.secondLife || usedSecondLife) {
-    return { player, activated: false };
-  }
-  return {
-    player: {
-      ...player,
-      hp: Math.max(player.hp, Math.ceil(player.maxHp / 2)),
-      mn: Math.max(player.mn, Math.ceil(player.maxMn / 2)),
-    },
-    activated: true,
-  };
-};
-
 /** 死亡判定を実行し、該当する場合はゲームオーバーを遅延発火する */
 const scheduleDeathIfNeeded = (
   player: Player,
@@ -247,7 +222,7 @@ const resolveBossRetry = (
 
   // ボス再戦前に通常イベントを挟む
   if (bossCount < CFG.MAX_BOSS_RETRIES && postBoss < 2) {
-    const nextEvent = pickEvent({ events, floor: state.floor, usedIds: nextUsedIds, meta, fx, rng: getRandomSource(), pressure: state.pressure });
+    const nextEvent = pickEvent({ events, floor: state.floor, usedIds: nextUsedIds, meta, fx, rng: getRandomSource(), pressure: state.pressure, exceptType: state.chosenPath });
     if (nextEvent) {
       dispatch({ type: 'ADVANCE_STEP', event: nextEvent, step: nextStep, usedIds: nextUsedIds });
       return;
@@ -304,10 +279,10 @@ const useHandleChoice = (
     const {
       choice, outcome, mods, chainId, playerFlag,
       drained: rawDrained, drain, impact,
-    } = processChoice({ event: state.event, choiceIdx: idx, player: state.player, fx, diff: state.diff });
+    } = processChoice({ event: state.event, choiceIdx: idx, player: state.player, fx, diff: state.diff, damageSwing: rollDamageSwing(state.pressure, getRandomSource()) });
 
     // SecondLife 復活判定
-    const secondLife = checkSecondLifeActivation(rawDrained, fx, state.usedSecondLife);
+    const secondLife = checkSecondLife(rawDrained, fx, state.usedSecondLife);
     if (secondLife.activated) {
       flash("heal", 800);
       sfx(audioSfx.heal);
@@ -393,7 +368,8 @@ const useProceed = (deps: GameActionsDeps, handleGameOver: (cause: string) => vo
 
     if (nextFloor > state.floor && nextFloor <= CFG.MAX_FLOOR) {
       sfx(audioSfx.levelUp);
-      dispatch({ type: 'CHANGE_FLOOR', floor: nextFloor });
+      const paths = offerPaths({ events, floor: nextFloor, usedIds: nextUsedIds, meta, pressure: state.pressure, rng: getRandomSource() });
+      dispatch({ type: 'CHANGE_FLOOR', floor: nextFloor, usedIds: nextUsedIds, paths });
       return;
     }
 
@@ -404,7 +380,7 @@ const useProceed = (deps: GameActionsDeps, handleGameOver: (cause: string) => vo
     }
 
     // 通常のイベント選出（圧を伝播して亡霊ゲートを機能させる）
-    const nextEvent = pickEvent({ events, floor: state.floor, usedIds: nextUsedIds, meta, fx, rng: getRandomSource(), pressure: state.pressure });
+    const nextEvent = pickEvent({ events, floor: state.floor, usedIds: nextUsedIds, meta, fx, rng: getRandomSource(), pressure: state.pressure, exceptType: state.chosenPath });
     if (nextEvent) {
       dispatch({ type: 'ADVANCE_STEP', event: nextEvent, step: nextStep, usedIds: nextUsedIds });
     } else {

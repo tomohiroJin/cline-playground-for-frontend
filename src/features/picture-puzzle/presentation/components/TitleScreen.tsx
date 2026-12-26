@@ -3,6 +3,8 @@ import styled, { keyframes } from 'styled-components';
 import { SetupSection, StartButton } from '../PuzzlePage.styles';
 import { ArtFrame } from './ArtFrame';
 import { galleryTokens } from '../gallery-theme';
+import { DailyStatus } from '../../application/use-cases/get-daily-status';
+import { formatElapsedTime } from '../utils/format-elapsed-time';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(16px); }
@@ -67,12 +69,50 @@ const SecondaryButton = styled.button`
   }
 `;
 
+/** 「本日の一枚」の状況（挑戦済みかどうか・成績・連続日数） */
+const DailyNote = styled.p`
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: ${galleryTokens.sub};
+  text-align: center;
+  animation: ${fadeIn} 0.8s ease-out 0.9s both;
+`;
+
+const DailyDone = styled.span`
+  display: block;
+  color: ${galleryTokens.goldText};
+  font-weight: bold;
+`;
+
+const DailyStatusNote: React.FC<{ status: DailyStatus }> = ({ status }) => {
+  const { puzzle, record, streak } = status;
+  return (
+    <DailyNote data-testid="daily-status">
+      {puzzle.title}・{puzzle.division}×{puzzle.division}
+      {record && (
+        <DailyDone>
+          挑戦済み {record.bestRank}・{record.bestScore.toLocaleString()}pts・
+          {formatElapsedTime(record.bestTime)}・{record.bestMoves}手
+        </DailyDone>
+      )}
+      {streak > 0 && (
+        <DailyDone>
+          {record ? `連続 ${streak}日` : `連続 ${streak}日。今日解くと ${streak + 1}日`}
+        </DailyDone>
+      )}
+    </DailyNote>
+  );
+};
+
 type TitleScreenProps = {
   onStart: () => void;
   onDebugActivate: () => void;
   onOpenCollection: () => void;
   onStartDaily: () => void;
   onStartChallenge: () => void;
+  /** 「本日の一枚」の状況 */
+  dailyStatus?: DailyStatus;
 };
 
 const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -81,6 +121,7 @@ const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenCollection,
   onStartDaily,
   onStartChallenge,
+  dailyStatus,
 }) => {
   const bufferRef = useRef('');
 
@@ -104,6 +145,7 @@ const TitleScreen: React.FC<TitleScreenProps> = ({
       <Kicker>Your Private Gallery</Kicker>
       <EnterButton onClick={onStart}>入館する</EnterButton>
       <SecondaryButton onClick={onStartDaily}>本日の一枚</SecondaryButton>
+      {dailyStatus && <DailyStatusNote status={dailyStatus} />}
       <SecondaryButton onClick={onStartChallenge}>鑑定チャレンジ</SecondaryButton>
       <SecondaryButton onClick={onOpenCollection}>収蔵目録を見る</SecondaryButton>
     </SetupSection>

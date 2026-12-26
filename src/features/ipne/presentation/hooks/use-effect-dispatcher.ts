@@ -22,6 +22,7 @@ import {
   playTeleportSound,
   playDyingSound,
 } from '../../infrastructure/audio/sound-effect';
+import { ClockProvider } from '../../domain/ports/clock-provider';
 import { EffectType } from '../effects/effect-types';
 import { FloatingTextManager, FloatingTextType } from '../effects/floating-text';
 import { EnemyType } from '../../domain/types/enemy';
@@ -33,6 +34,7 @@ export interface EffectDispatcherRefs {
   playerRef: React.MutableRefObject<Player>;
   effectQueueRef?: React.MutableRefObject<EffectEvent[]>;
   floatingTextManagerRef?: React.MutableRefObject<FloatingTextManager>;
+  clock: ClockProvider;
 }
 
 /** エフェクトディスパッチに必要なSetter群 */
@@ -41,6 +43,8 @@ export interface EffectDispatcherSetters {
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>;
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>;
+  /** 倒れた時点で、経過時間を止めて記録を残す */
+  onPlayerDeath: () => void;
 }
 
 /**
@@ -50,8 +54,8 @@ export function useEffectDispatcher(
   refs: EffectDispatcherRefs,
   setters: EffectDispatcherSetters,
 ) {
-  const { mapRef, playerRef, effectQueueRef, floatingTextManagerRef } = refs;
-  const { setCombatState, setMapState, setIsGameOver, setScreen } = setters;
+  const { mapRef, playerRef, effectQueueRef, floatingTextManagerRef, clock } = refs;
+  const { setCombatState, setMapState, setIsGameOver, setScreen, onPlayerDeath } = setters;
 
   // 遅延ディスパッチ（GAME_OVER 演出など）の setTimeout を管理し、アンマウント時に解放する
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -64,16 +68,16 @@ export function useEffectDispatcher(
     for (const effect of effects) {
       if (effect.kind === 'sound') {
         dispatchSoundEffect(
-          effect, playerRef, setCombatState,
+          effect, clock, playerRef, setCombatState,
           floatingTextManagerRef, effectQueueRef,
         );
       } else if (effect.kind === 'display') {
         dispatchDisplayEffect(
-          effect, mapRef, setMapState, setIsGameOver, setScreen, timersRef,
+          effect, mapRef, setMapState, setIsGameOver, setScreen, onPlayerDeath, timersRef,
         );
       }
     }
-  }, [mapRef, playerRef, setCombatState, setIsGameOver, setMapState, setScreen, effectQueueRef, floatingTextManagerRef]);
+  }, [mapRef, playerRef, setCombatState, setIsGameOver, setMapState, setScreen, onPlayerDeath, effectQueueRef, floatingTextManagerRef, clock]);
 
   return { dispatchTickEffects };
 }
@@ -81,6 +85,7 @@ export function useEffectDispatcher(
 /** 音声エフェクトのディスパッチ */
 function dispatchSoundEffect(
   effect: GameTickEffect & { kind: 'sound' },
+  clock: ClockProvider,
   playerRef: React.MutableRefObject<Player>,
   setCombatState: React.Dispatch<React.SetStateAction<CombatState>>,
   floatingTextManagerRef?: React.MutableRefObject<FloatingTextManager>,
@@ -88,7 +93,7 @@ function dispatchSoundEffect(
 ) {
   switch (effect.type) {
     case TickSoundEffect.PLAYER_DAMAGE: {
-      const now = Date.now();
+      const now = clock.now();
       setCombatState(prev => ({ ...prev, lastDamageAt: now }));
       playPlayerDamageSound();
       if (floatingTextManagerRef && effect.damage) {
@@ -137,7 +142,7 @@ function dispatchSoundEffect(
           playerRef.current.x,
           playerRef.current.y,
           FloatingTextType.HEAL,
-          Date.now(),
+          clock.now(),
         );
       }
       if (effectQueueRef) {
@@ -180,7 +185,7 @@ function dispatchSoundEffect(
           playerRef.current.x,
           playerRef.current.y,
           FloatingTextType.INFO,
-          Date.now(),
+          clock.now(),
         );
       }
       break;
@@ -209,6 +214,7 @@ function dispatchDisplayEffect(
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>,
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>,
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>,
+  onPlayerDeath: () => void,
   timersRef: React.MutableRefObject<ReturnType<typeof setTimeout>[]>,
 ) {
   switch (effect.type) {
@@ -220,6 +226,7 @@ function dispatchDisplayEffect(
     case TickDisplayEffect.GAME_OVER: {
       // 死亡アニメーション状態に遷移（1.5秒後にゲームオーバー画面へ）。
       // タイマーは ref に登録し、アンマウント時に解放して未マウントへの setState を防ぐ。
+      onPlayerDeath();
       setScreen(ScreenState.DYING);
       const timer = setTimeout(() => {
         setIsGameOver(true);

@@ -37,6 +37,7 @@ const PlayerSprite = memo(function PlayerSprite({ x, y, opacity, shield }: Playe
         />
       )}
       <svg
+        data-testid="player"
         style={{ position: 'absolute', left: x - 20, top: y - 20, opacity }}
         width={40}
         height={52}

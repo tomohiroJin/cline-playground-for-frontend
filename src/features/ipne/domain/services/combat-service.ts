@@ -2,11 +2,11 @@
  * 戦闘処理
  */
 import { Direction, GameMap, Position } from '../types/world';
-import { Enemy } from '../types/enemy';
-import { Player } from '../types/player';
+import { Enemy, EnemyState } from '../types/enemy';
+import { PerkType, Player } from '../types/player';
 import { Wall, WallType, WallState } from '../types/gimmicks';
 import { applyKnockbackToEnemy, damageEnemy, isEnemyAlive } from '../entities/enemy';
-import { canPlayerAttack, setAttackCooldown, getEffectiveAttackCooldown } from '../entities/player';
+import { canPlayerAttack, hasPerk, setAttackCooldown, getEffectiveAttackCooldown } from '../entities/player';
 import { canMove, isWall } from './collision-service';
 import { damageWall as applyDamageToWall, getWallAt } from '../entities/wall';
 import { GAME_BALANCE } from '../config/game-balance';
@@ -124,35 +124,43 @@ export const getAttackableWall = (player: Player, walls: Wall[], map: GameMap): 
   return undefined;
 };
 
+/** 向いている方向への1マスの差分 */
+const getStep = (direction: Player['direction']): Position => ({
+  x: direction === Direction.RIGHT ? 1 : direction === Direction.LEFT ? -1 : 0,
+  y: direction === Direction.DOWN ? 1 : direction === Direction.UP ? -1 : 0,
+});
+
+/** 敵を向いている方向へ弾く（壁の手前で止まる） */
 const applyKnockback = (
   enemy: Enemy,
-  direction: Player['direction'],
+  player: Player,
   map: GameMap,
   currentTime: number,
   walls: Wall[]
 ): Enemy => {
-  let nextX = enemy.x;
-  let nextY = enemy.y;
-
-  switch (direction) {
-    case Direction.UP:
-      nextY -= COMBAT_CONFIG.knockbackDistance;
-      break;
-    case Direction.DOWN:
-      nextY += COMBAT_CONFIG.knockbackDistance;
-      break;
-    case Direction.LEFT:
-      nextX -= COMBAT_CONFIG.knockbackDistance;
-      break;
-    case Direction.RIGHT:
-      nextX += COMBAT_CONFIG.knockbackDistance;
-      break;
+  const distance = hasPerk(player, PerkType.HEAVY_BLOW)
+    ? GAME_BALANCE.perks.heavyBlowDistance
+    : COMBAT_CONFIG.knockbackDistance;
+  const step = getStep(player.direction);
+  let moved = enemy;
+  for (let i = 0; i < distance && canMove(map, moved.x + step.x, moved.y + step.y, walls); i++) {
+    moved = { ...moved, x: moved.x + step.x, y: moved.y + step.y };
   }
 
-  const canKnockback = canMove(map, nextX, nextY, walls);
-  const moved = canKnockback ? { ...enemy, x: nextX, y: nextY } : enemy;
+  return applyKnockbackToEnemy(moved, player.direction, currentTime + COMBAT_CONFIG.knockbackDuration);
+};
 
-  return applyKnockbackToEnemy(moved, direction, currentTime + COMBAT_CONFIG.knockbackDuration);
+/** まだプレイヤーに気づいていない敵か */
+const isUnaware = ({ state }: Enemy): boolean =>
+  state === EnemyState.IDLE || state === EnemyState.PATROL || state === EnemyState.RETURN;
+
+/** 特性を反映した、敵1体へのダメージ */
+const getAttackDamage = (player: Player, enemy: Enemy): number => {
+  const { perks } = GAME_BALANCE;
+  const isCornered = player.hp <= player.maxHp * perks.lastStandHpRatio;
+  const power = player.stats.attackPower +
+    (isCornered && hasPerk(player, PerkType.LAST_STAND) ? perks.lastStandAttackBonus : 0);
+  return isUnaware(enemy) && hasPerk(player, PerkType.AMBUSH) ? power * perks.ambushMultiplier : power;
 };
 
 export const playerAttack = (
@@ -174,12 +182,11 @@ export const playerAttack = (
   if (target) {
     const updatedEnemies = enemies.map(enemy => {
       if (enemy.id !== target.id) return enemy;
-      // プレイヤーの攻撃力ステータスを使用
-      const damaged = damageEnemy(enemy, player.stats.attackPower);
+      const damaged = damageEnemy(enemy, getAttackDamage(player, enemy));
       if (!isEnemyAlive(damaged)) {
         return damaged;
       }
-      return applyKnockback(damaged, player.direction, map, currentTime, walls);
+      return applyKnockback(damaged, player, map, currentTime, walls);
     });
 
     return {

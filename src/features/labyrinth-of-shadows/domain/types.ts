@@ -53,6 +53,30 @@ export interface Item extends Entity {
   dropped?: boolean;
 }
 
+/** 1プレイの振り返りに使う回数 */
+export interface PlayStats {
+  /** 追跡型に見つかった回数 */
+  spotted: number;
+  /** ダメージを受けた回数 */
+  hits: number;
+  /** 投げた小石の数 */
+  stonesUsed: number;
+}
+
+/** 脱出時のスコアの内訳 */
+export interface ScoreBreakdown {
+  /** 探索中に得た点（鍵・回復薬の加点からダメージの減点を引いたもの） */
+  readonly explore: number;
+  readonly clear: number;
+  readonly time: number;
+  readonly lives: number;
+  readonly noDamage: number;
+  readonly stealth: number;
+  /** 難易度の倍率。上の合計に掛ける */
+  readonly multiplier: number;
+  readonly total: number;
+}
+
 export interface GameState {
   maze: number[][];
   items: Item[];
@@ -66,6 +90,10 @@ export interface GameState {
   lives: number;
   maxLives: number;
   hiding: boolean;
+  /** 隠れ場所の中心。この中でだけ隠れられる */
+  hideSpots: readonly Entity[];
+  /** 隠れ場所に初めて入ったときの案内を出したか */
+  hideSpotIntroduced: boolean;
   energy: number;
   invince: number;
   sprinting: boolean;
@@ -77,6 +105,9 @@ export interface GameState {
   msg: string | null;
   msgTimer: number;
   score: number;
+  stats: PlayStats;
+  /** 脱出したときだけ入る */
+  scoreBreakdown?: ScoreBreakdown;
   combo: number;
   lastKeyTime: number;
   explored: Record<string, boolean>;

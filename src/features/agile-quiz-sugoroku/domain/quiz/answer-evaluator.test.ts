@@ -7,7 +7,7 @@ import {
   nextGameStats,
 } from './answer-evaluator';
 import { INITIAL_GAME_STATS } from '../constants';
-import { GameStats } from '../types';
+import type { Difficulty, GameStats } from '../types';
 
 describe('回答処理の純粋計算ロジック', () => {
   // ── computeAnswerResult ──────────────────────
@@ -58,6 +58,16 @@ describe('回答処理の純粋計算ロジック', () => {
       expect(computeDebtDelta(false, eventId, difficulty)).toBe(expected);
     });
 
+    it('同じ誤答列なら、合計は hard が normal の2倍、extreme は1ミス15以上になる', () => {
+      const misses = ['planning', 'impl1', 'test1', 'refinement', 'impl2', 'test2', 'review'];
+      const total = (difficulty: Difficulty) =>
+        misses.reduce((sum, eventId) => sum + computeDebtDelta(false, eventId, difficulty), 0);
+      expect(total('normal')).toBe(20);
+      expect(total('hard')).toBe(40);
+      // 負債の出る5工程がどれも最低値の15になる（実装は3倍でも15）
+      expect(total('extreme')).toBe(75);
+    });
+
     it('extreme でも、正解や負債の出ない工程では増えない', () => {
       expect(computeDebtDelta(true, 'impl1', 'extreme')).toBe(0);
       expect(computeDebtDelta(false, 'planning', 'extreme')).toBe(0);
@@ -93,6 +103,20 @@ describe('回答処理の純粋計算ロジック', () => {
   });
 
   // ── nextGameStats ────────────────────────────
+
+  describe('緊急対応の見返り', () => {
+    it('正解すると負債が5減り、不正解や時間切れでは変わらない', () => {
+      expect(computeDebtDelta(true, 'emergency')).toBe(-5);
+      expect(computeDebtDelta(true, 'emergency', 'extreme')).toBe(-5);
+      expect(computeDebtDelta(false, 'emergency', 'extreme')).toBe(0);
+    });
+
+    it('負債は0より小さくならない', () => {
+      const answer = { correct: true, speed: 3, eventId: 'emergency' };
+      expect(nextGameStats({ ...INITIAL_GAME_STATS, debt: 12 }, answer, -5).debt).toBe(7);
+      expect(nextGameStats({ ...INITIAL_GAME_STATS, debt: 3 }, answer, -5).debt).toBe(0);
+    });
+  });
 
   describe('nextGameStats - コンボ計算', () => {
     it('正解でコンボが1増加', () => {

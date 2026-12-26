@@ -1,7 +1,7 @@
 import type { RngApi } from './rng';
 
-// ゲーム画面の種別（D=Daily, TU=Tutorial）
-export type ScreenId = 'T' | 'D' | 'TU' | 'Y' | 'G' | 'H' | 'HP' | 'R';
+// ゲーム画面の種別（D=Daily, P=Practice, TU=Tutorial）
+export type ScreenId = 'T' | 'D' | 'P' | 'TU' | 'Y' | 'G' | 'H' | 'HP' | 'R';
 
 // パーク画面内の仮想画面
 export type GamePhase = 'idle' | 'announce' | 'warn' | 'judge' | 'perks' | 'done';
@@ -127,6 +127,8 @@ export interface DailyData {
   bestScore: number;
   /** 初回プレイ報酬を受領済みか */
   firstPlayRewarded: boolean;
+  /** ベストを出したときの動き（圧縮済み）。この項目ができる前の記録には無い */
+  ghost?: string;
 }
 
 // セーブデータ
@@ -142,10 +144,14 @@ export interface SaveData {
   daily?: DailyData;
   /** チュートリアル完了フラグ */
   tutorialDone?: boolean;
+  /** 音量の段階（0=消音。無ければ最大） */
+  volume?: number;
 }
 
 // ゲーム状態
 export interface GameState {
+  /** このランで使っているスタイル */
+  loadout: string[];
   st: MergedStyle;
   score: number;
   stage: number;
@@ -192,6 +198,8 @@ export interface GameState {
   dailyId?: string;
   /** 練習モードか */
   practiceMode: boolean;
+  /** 練習モードで選んだ修飾（無しは null） */
+  practiceMod: ModDef | null;
   /** ゴースト記録用ログ（各サイクルの resolve 時のレーン位置） */
   ghostLog: number[];
 }

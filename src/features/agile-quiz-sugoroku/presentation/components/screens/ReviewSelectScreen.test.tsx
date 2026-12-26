@@ -53,4 +53,11 @@ describe('ReviewSelectScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /タイトルへ戻る|戻る/ }));
     expect(onBack).toHaveBeenCalled();
   });
+  it('ジャンルを選ぶと、そのジャンルで復習を始める（誤答とブックマークが0件でも選べる）', () => {
+    const onSelect = jest.fn();
+    render(<ReviewSelectScreen wrongCount={0} bookmarkCount={0} onSelectSource={onSelect} onBack={() => undefined} />);
+    expect(screen.getByText(/ジャンルから復習/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'スクラム' }));
+    expect(onSelect).toHaveBeenCalledWith('tag', 'scrum');
+  });
 });

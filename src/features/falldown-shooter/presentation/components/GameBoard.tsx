@@ -4,10 +4,11 @@ import React from 'react';
 import type { GameState } from '../../domain/types';
 import { CONFIG } from '../../domain/constants';
 import { blockDomain } from '../../domain/block';
+import type { DropTrailItem } from '../hooks/use-drop-trails';
 import { CellComponent } from './CellView';
 import { BulletView } from './BulletView';
 import { PlayerShip } from './PlayerShip';
-import { LaserEffectComponent, ExplosionEffectComponent, BlastEffectComponent } from './Effects';
+import { DropTrailComponent, LaserEffectComponent, ExplosionEffectComponent, BlastEffectComponent } from './Effects';
 import { GameArea, DangerLine } from '../FalldownShooterPage.styles';
 
 interface GameBoardProps {
@@ -15,6 +16,7 @@ interface GameBoardProps {
   playerX: number;
   cellSize: number;
   explosions: { id: string; x: number; y: number }[];
+  trails: DropTrailItem[];
   laserX: number | null;
   showBlast: boolean;
 }
@@ -25,6 +27,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   playerX,
   cellSize,
   explosions,
+  trails,
   laserX,
   showBlast,
 }) => {
@@ -56,6 +59,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 color={block.color}
                 size={cellSize}
                 power={i === 0 ? block.power : null}
+                hard={block.hard}
               />
             )
         )
@@ -63,6 +67,9 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
       {state.bullets.map(b => (
         <BulletView key={b.id} bullet={b} size={cellSize} />
+      ))}
+      {trails.map(({ id, ...drop }) => (
+        <DropTrailComponent key={id} drop={drop} size={cellSize} />
       ))}
       {explosions.map(e => (
         <ExplosionEffectComponent key={e.id} x={e.x} y={e.y} size={cellSize} />

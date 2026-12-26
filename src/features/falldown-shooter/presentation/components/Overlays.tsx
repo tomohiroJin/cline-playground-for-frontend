@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect, ReactNode } from 'react';
 import { ShareButton } from '../../../../shared/components/ShareButton';
-import type { ParticleData, Difficulty } from '../../domain/types';
-import { CONFIG, EFFECT, DEMO_SLIDES } from '../../domain/constants';
+import type { ParticleData, Difficulty, RunStats } from '../../domain/types';
+import { CONFIG, CONTROL_HELP, EFFECT, DEMO_SLIDES } from '../../domain/constants';
+import { stageDomain } from '../../domain/stage';
 import { uid, pick } from '../../domain/utils';
 import { DifficultySelector } from './DifficultySelector';
 import {
@@ -12,6 +13,8 @@ import {
   OverlayTitle,
   OverlayText,
   Button,
+  ControlList,
+  StatList,
   DemoContainer,
   DemoContent,
   DemoTitle,
@@ -29,17 +32,21 @@ const ScoreOverlay: React.FC<{
   title: string;
   titleColor: string;
   score: number;
+  stage?: number;
+  stats?: RunStats;
   shareText: string;
   primaryLabel: string;
   onPrimary: () => void;
+  onEndless?: () => void;
   onTitle: () => void;
   onRanking?: () => void;
   children?: ReactNode;
-}> = ({ title, titleColor, score, shareText, primaryLabel, onPrimary, onTitle, onRanking, children }) => (
+}> = ({ title, titleColor, score, stage, stats, shareText, primaryLabel, onPrimary, onEndless, onTitle, onRanking, children }) => (
   <OverlayComponent>
     {children}
     <OverlayTitle $color={titleColor}>{title}</OverlayTitle>
     <OverlayText $color="white">Score: {score}</OverlayText>
+    {stats && <ResultStats stage={stage} stats={stats} />}
     <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
       <ShareButton
         text={shareText}
@@ -47,7 +54,10 @@ const ScoreOverlay: React.FC<{
       />
     </div>
     <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-      <Button onClick={onPrimary}>{primaryLabel}</Button>
+      {onEndless && <Button onClick={onEndless}>エンドレスへ</Button>}
+      <Button onClick={onPrimary} $variant={onEndless ? 'secondary' : 'primary'}>
+        {primaryLabel}
+      </Button>
       <Button onClick={onTitle} $variant="secondary">
         Title
       </Button>
@@ -68,7 +78,23 @@ export const StartScreen: React.FC<{
 }> = ({ onStart, difficulty, onDifficultyChange, onRanking }) => (
   <OverlayComponent>
     <OverlayTitle $color="#22d3ee">落ち物シューティング</OverlayTitle>
-    <OverlayText>← → Space</OverlayText>
+    <OverlayText>
+      撃ったマスは低い列へ落ちる。
+      <br />
+      穴を埋めてラインを揃えよう！
+    </OverlayText>
+    <ControlList>
+      {CONTROL_HELP.map(({ action, label, note }) => (
+        <React.Fragment key={action}>
+          <dt>{action}</dt>
+          <dd>{label}</dd>
+          <dd>
+            <small>{note}</small>
+          </dd>
+        </React.Fragment>
+      ))}
+    </ControlList>
+    <OverlayText>移動と射撃は、画面のボタンでも長押しできます</OverlayText>
     <DifficultySelector selected={difficulty} onSelect={onDifficultyChange} />
     <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center' }}>
       <Button onClick={onStart}>Start</Button>
@@ -79,26 +105,67 @@ export const StartScreen: React.FC<{
   </OverlayComponent>
 );
 
-export const ClearScreen: React.FC<{ stage: number; onNext: () => void }> = ({
+/** クリア画面。次のステージの性質を予告する */
+export const ClearScreen: React.FC<{ stage: number; onNext: () => void; onTitle?: () => void }> = ({
   stage,
   onNext,
+  onTitle,
 }) => (
   <OverlayComponent>
     <OverlayTitle $color="#4ade80">🎉 Stage {stage} Clear!</OverlayTitle>
-    <Button onClick={onNext}>Next</Button>
+    <OverlayText>
+      次は {stageDomain.getLinesNeeded(stage + 1)} ライン
+      <br />
+      {stageDomain.getRule(stage + 1).name}
+    </OverlayText>
+    <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center' }}>
+      <Button onClick={onNext}>Next</Button>
+      {stageDomain.isEndless(stage) && onTitle && (
+        <Button onClick={onTitle} $variant="secondary">
+          記録してやめる
+        </Button>
+      )}
+    </div>
   </OverlayComponent>
 );
 
+/** 結果の内訳。1回の遊び（開始から終わりまで）の合計を出す */
+const ResultStats: React.FC<{ stage?: number; stats: RunStats }> = ({ stage, stats }) => {
+  const minutes = Math.floor(stats.seconds / 60);
+  const seconds = String(stats.seconds % 60).padStart(2, '0');
+  const items: [string, string][] = [
+    ...(stage ? [['到達ステージ', String(stage)] as [string, string]] : []),
+    ['消したライン', String(stats.lines)],
+    ['撃ち落とし', `${stats.shotCells}マス`],
+    ['最大コンボ', String(stats.maxCombo)],
+    ['時間', `${minutes}:${seconds}`],
+  ];
+  return (
+    <StatList aria-label="結果の内訳">
+      {items.map(([label, value]) => (
+        <React.Fragment key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </React.Fragment>
+      ))}
+    </StatList>
+  );
+};
+
 export const GameOverScreen: React.FC<{
   score: number;
+  stage?: number;
+  stats?: RunStats;
   onRetry: () => void;
   onTitle: () => void;
   onRanking?: () => void;
-}> = ({ score, onRetry, onTitle, onRanking }) => (
+}> = ({ score, stage, stats, onRetry, onTitle, onRanking }) => (
   <ScoreOverlay
     title="Game Over"
     titleColor="#ef4444"
     score={score}
+    stage={stage}
+    stats={stats}
     shareText={`Falling Shooterで${score}点を獲得しました！`}
     primaryLabel="Retry"
     onPrimary={onRetry}
@@ -175,17 +242,24 @@ export const Fireworks: React.FC = () => {
 
 export const EndingScreen: React.FC<{
   score: number;
+  stage?: number;
+  stats?: RunStats;
+  /** 押すと、点を引き継いで続きのステージへ進む */
+  onEndless?: () => void;
   onRetry: () => void;
   onTitle: () => void;
   onRanking?: () => void;
-}> = ({ score, onRetry, onTitle, onRanking }) => (
+}> = ({ score, stage, stats, onEndless, onRetry, onTitle, onRanking }) => (
   <ScoreOverlay
     title="🎊 Clear! 🎊"
     titleColor="#facc15"
     score={score}
+    stage={stage}
+    stats={stats}
     shareText={`Falling Shooterをクリア！スコア: ${score}点`}
     primaryLabel="Again"
     onPrimary={onRetry}
+    onEndless={onEndless}
     onTitle={onTitle}
     onRanking={onRanking}
   >

@@ -1,43 +1,22 @@
 /**
  * リザルト画面コンポーネント
  *
- * ゲームオーバー + クリア共通のリザルト表示。
- * ScreenOverlay の OVER/CLEAR 状態部分を独立コンポーネントとして抽出する。
+ * ゲームオーバー + クリア共通のリザルト表示。クリア直後は脱出の演出を先に見せる。
  */
 import React from 'react';
-import { ScreenOverlay } from '../renderers/UiOverlays';
-import type { ClearAnim, GameStateValue } from '../../domain/types';
+import { ResultPanel } from '../renderers/ResultPanel';
+import type { ResultPanelProps } from '../renderers/ResultPanel';
+import { ClearAnimation } from '../renderers/UiOverlays';
+import type { ClearAnim } from '../../domain/types';
 
-interface ResultScreenProps {
-  readonly type: GameStateValue;
-  readonly score: number;
-  readonly hiScore: number;
-  readonly reachedRamp: number;
-  readonly totalRamps: number;
-  readonly isNewHighScore: boolean;
+interface ResultScreenProps extends Omit<ResultPanelProps, 'frame'> {
   readonly clearAnim: ClearAnim;
-  readonly isMobile: boolean;
 }
 
 /** リザルト画面（ゲームオーバー・クリア共通） */
-export const ResultScreen: React.FC<ResultScreenProps> = ({
-  type,
-  score,
-  hiScore,
-  reachedRamp,
-  totalRamps,
-  isNewHighScore,
-  clearAnim,
-  isMobile,
-}) => (
-  <ScreenOverlay
-    type={type}
-    score={score}
-    hiScore={hiScore}
-    reachedRamp={reachedRamp}
-    totalRamps={totalRamps}
-    isNewHighScore={isNewHighScore}
-    clearAnim={clearAnim}
-    isMobile={isMobile}
-  />
-);
+export const ResultScreen: React.FC<ResultScreenProps> = ({ clearAnim, ...panel }) =>
+  panel.isClear && clearAnim.phase === 1 ? (
+    <ClearAnimation frame={clearAnim.frame} />
+  ) : (
+    <ResultPanel {...panel} frame={clearAnim.frame} />
+  );

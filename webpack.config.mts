@@ -21,6 +21,8 @@ const isDev = process.argv.includes('--mode')
 const config: Configuration = {
   mode: isDev ? 'development' : 'production',
   devtool: isDev ? 'source-map' : false,
+  // 開発時は変換結果を node_modules/.cache/webpack に残し、2回目以降の起動を速くする
+  cache: isDev ? { type: 'filesystem', buildDependencies: { config: [__filename] } } : false,
   entry: './src/index.tsx',
   output: {
     path: path.resolve(__dirname, 'dist'),
@@ -40,9 +42,9 @@ const config: Configuration = {
         use: {
           loader: 'ts-loader',
           options: {
-            // 本番ビルドでは型検査を省く（メモリ不足対策）。型検査は npm run typecheck が担い、
-            // CI の専用ジョブと pre-deploy.sh で必ず通る
-            transpileOnly: !isDev,
+            // ビルドでは型検査を省く（本番はメモリ不足対策、開発は起動時間の短縮）。
+            // 型検査は npm run typecheck が担い、CI の専用ジョブと pre-deploy.sh で必ず通る
+            transpileOnly: true,
           },
         },
       },

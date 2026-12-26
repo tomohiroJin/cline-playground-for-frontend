@@ -4,7 +4,7 @@
  * 旧 answer-processor.ts から移動。
  */
 import { AnswerResult, Difficulty, GameStats } from '../types';
-import { DEBT_EVENTS, getDebtPoints } from '../constants';
+import { CONFIG, DEBT_EVENTS, getDebtPoints } from '../constants';
 import { getDifficultyConfig } from '../scoring/difficulty';
 
 /** 回答計算の入力 */
@@ -29,12 +29,14 @@ export function computeAnswerResult(input: AnswerInput): AnswerResult {
  *
  * 工程ごとの負債に難易度の倍率を掛け、整数に丸める。
  * 1ミスあたりの最低値がある難易度（Extreme）では、それを下回らない。
+ * 緊急対応に正解すると、負債が減る（負の値を返す）。
  */
 export function computeDebtDelta(
   isCorrect: boolean,
   eventId: string,
   difficulty: Difficulty = 'normal',
 ): number {
+  if (isCorrect && eventId === 'emergency') return -CONFIG.emergency.successRepayment;
   if (isCorrect || !DEBT_EVENTS[eventId]) return 0;
   const { debtMultiplier, missDebtPenalty } = getDifficultyConfig(difficulty);
   return Math.max(Math.round(getDebtPoints(eventId) * debtMultiplier), missDebtPenalty);
@@ -51,7 +53,7 @@ export function nextGameStats(
     totalCorrect: prev.totalCorrect + (result.correct ? 1 : 0),
     totalQuestions: prev.totalQuestions + 1,
     speeds: [...prev.speeds, result.speed],
-    debt: prev.debt + debtDelta,
+    debt: Math.max(0, prev.debt + debtDelta),
     emergencyCount: prev.emergencyCount + (result.eventId === 'emergency' ? 1 : 0),
     emergencySuccess: prev.emergencySuccess + (result.eventId === 'emergency' && result.correct ? 1 : 0),
     combo: newCombo,

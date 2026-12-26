@@ -104,6 +104,7 @@ const AgileQuizSugorokuPage: React.FC = () => {
           sprintCount={sprintCount}
           stats={game.stats}
           derived={game.derived}
+          timeLimit={sprintFlow.baseTimeLimit}
           visible={fade.visible}
           onBegin={sprintFlow.beginSprint}
         />

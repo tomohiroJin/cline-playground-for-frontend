@@ -14,6 +14,13 @@ export type ItemType = 'power' | 'speed' | 'shield' | 'spread' | 'bomb' | 'life'
 /** 武器タイプ */
 export type WeaponType = 'torpedo' | 'sonarWave' | 'bioMissile';
 
+/**
+ * 撃つ敵（shooter）の弾の形
+ *
+ * aimed: 自機狙い1発／fan: 遅い3方向／ring: ゆっくり広がる全方向／pincer: 自機の両脇を通る速い2発
+ */
+export type ShotPattern = 'aimed' | 'fan' | 'ring' | 'pincer';
+
 /** 難易度 */
 export type Difficulty = 'cadet' | 'standard' | 'abyss';
 
@@ -57,7 +64,6 @@ export interface Enemy extends BaseEntity {
   lastShotAt: number;
   /** 最後に被弾した時刻（被弾フラッシュ演出用）。0 は未被弾 */
   lastHitAt?: number;
-  movementPattern: number;
   angle: number;
   bossPhase: number;
   /** Boss5 外殻の状態（true=開いている=ダメージ有効） */
@@ -121,7 +127,8 @@ export interface GameState {
   bossDefeatedTime: number;
   invincible: boolean;
   invincibleEndTime: number;
-  input: { dx: number; dy: number };
+  /** タッチの入力（shoot は SHOT ボタンを押している間 true） */
+  input: { dx: number; dy: number; shoot?: boolean };
   keys: Record<string, boolean>;
   combo: number;
   comboTimer: number;

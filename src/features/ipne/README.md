@@ -21,10 +21,33 @@
 | 4 | 第四層 | 95×95 | 47体 | Lv19 | ボス |
 | 5 | 最深部 | 100×100 | 55体 | Lv22 | メガボス |
 
+### 鍵とゴール
+
+- ゴール（緑色のタイル）は鍵がないと開かない。鍵はステージごとに必要
+- 各ステージのボスとメガボスは、4マス以内のプレイヤーへ2マスを一気に詰める突進をすることがある
+- 鍵の入手方法は2つ。迷宮のどこかに1つ落ちている鍵を拾うか、ゴールの部屋にいるボスを倒す
+- 最終ステージのゴールに着くと、ストーリーを挟んで最終クリア画面へ進む
+
+### チュートリアルと一時停止
+
+- 初めて遊ぶときだけ、操作・鍵のルール・強化を説明するチュートリアルを出す（スキップできる。見終えたことを `ipne_tutorial_completed` に保存する）
+- 強化の選択・ヘルプ・一時停止・チュートリアルを開いている間は、敵も経過時間も止まる。ゲーム内の時刻は1つの時計（`pausable-clock.ts`）で測り、止めている間は進まないので、再開しても無敵や攻撃間隔の残りは変わらない
+
 ### レベルアップシステム
 
 - 敵を撃破して経験値（累計撃破数）を獲得し、レベルアップ
-- レベルアップ時に5つの能力から1つを選択して強化
+- レベルアップのたびに、抽選で出る3つの候補から1つを選んで強化する。直前と同じ組は続けて出ない。「後で選ぶ」で閉じても候補は変わらない
+- 候補は5つの能力値（上限に達したものを除く）と、下の特性。特性は1つの挑戦で1回だけ習得できる
+
+| 特性 | 効果 | 職業 |
+|------|------|------|
+| 戦利の活力 | 敵を倒すたびに HP が1回復 | 共通 |
+| 罠よけ | ダメージ罠と減速罠が効かない（転移罠は効く） | 共通 |
+| 剛撃 | 攻撃で敵を2マス弾き飛ばす | 戦士 |
+| 背水 | HP が30%以下の間、攻撃力+2 | 戦士 |
+| 不意打ち | 気づかれていない敵へのダメージが2倍 | 盗賊 |
+| 残影 | 被弾後の無敵時間が1.5倍 | 盗賊 |
+
   - 攻撃力 +1（上限なし）
   - 攻撃距離 +1（上限3）
   - 移動速度 +1（上限8）
@@ -57,12 +80,21 @@
 
 ボス撃破後、次ステージへ進む前に特別な報酬を1つ選択できる（最大HP+5、攻撃力+1、各種能力強化）。
 
+### 挑戦の結果と記録
+
+- ゲームオーバーと最終クリアの画面に、到達ステージ・経過時間・撃破数・レベル・最大コンボ・選んだ報酬を出す
+- 最終クリアでは、進み方に応じた称号も付く（無傷の踏破／影の潜行者＝ボスを1体も倒さず突破／核の破壊者＝全ステージのボスを撃破）
+- 職業選択の画面に、職業ごとの最速タイムと最深到達を出す。最深到達は、ステージに入った時点・倒れた時点・全ステージ突破の時点で更新する
+- 保存先は、最速タイムが `ipne_best_records`、最深到達が `ipne_deepest_records`。1ステージだけだった旧版の記録もそのまま読め、5ステージのクリアで置き換わるときは `legacy` に残す
+
 ## 操作方法
 
 - **WASD / 矢印キー**: 移動
-- **スペース**: 攻撃
+- **スペース**: 攻撃（押したまま方向を入れると、動かずに向きだけ変わる）
 - **M**: オートマップ切り替え
-- **モバイル**: 十字キーボタン操作
+- **H**: ヘルプ
+- **Esc**: 一時停止（開いている画面があれば閉じる）
+- **モバイル**: 十字キーボタン・ATK ボタン・右上のボタン（強化・H・❚❚・マップ）
 
 ## 技術詳細
 
@@ -97,8 +129,10 @@ src/features/ipne/
       pathfinder-service.ts         #   経路探索
       maze-generator.ts             #   迷路生成（BSP法）
       map-service.ts                #   マップの作成
+      upgrade-service.ts            #   強化の抽選・特性の定義と適用
       progression-service.ts        #   レベルアップ・能力値成長・ステージ報酬
       goal-service.ts               #   ゴール判定
+      run-result.ts                 #   挑戦の結果・称号・最深到達の比較
       ending-service.ts             #   クリアタイムの評価・ゲームオーバーの文
       combo-service.ts              #   コンボカウンター
       gimmick-placement/            #   罠と特殊壁の配置（候補の検出・採点・決定）
@@ -114,6 +148,7 @@ src/features/ipne/
       stage-config.ts               #   5ステージの設定
       game-balance.ts               #   バランス定数
       story.ts                      #   ストーリー・エピローグ・報酬の選択肢
+      guide.ts                      #   チュートリアルとヘルプの説明文
     ports/                          # 依存を差し替えるためのインターフェース
       id-generator.ts / random-provider.ts / clock-provider.ts
     contracts/
@@ -140,9 +175,10 @@ src/features/ipne/
       audio-settings.ts             #     音量・ミュートの設定と保存
     browser/browser-env-provider.ts #   ブラウザ環境
     clock/clock-provider.ts         #   ClockProvider の実装
+    clock/pausable-clock.ts         #   一時停止できるゲーム内の時計
     random/random-provider.ts       #   RandomProvider の実装
     id/sequential-id-generator.ts   #   IdGenerator の実装
-    storage/                        #   localStorage の抽象と、クリア記録の保存
+    storage/                        #   localStorage の抽象と、クリア記録・最深到達の保存
     debug/debug-service.ts          #   デバッグ表示
   presentation/                     # プレゼンテーション層（React UI）
     IpnePage.tsx                    #   ページ（manifest から読み込まれる入口）
@@ -153,6 +189,7 @@ src/features/ipne/
       use-game-setup.ts             #   マップ生成・初期化
       use-player-actions.ts         #   プレイヤーの操作（移動・向き・攻撃）
       use-screen-transition.ts      #   画面遷移
+      use-pause.ts                  #   重ねて出す画面の開閉と一時停止
       use-stage-management.ts       #   ステージ進行・報酬・引き継ぎ
       use-game-audio.ts             #   BGM の切り替え・音声設定
       use-boss-battle.ts            #   ボス戦の最中かどうかの判定
@@ -162,8 +199,11 @@ src/features/ipne/
       Title.tsx / Prologue.tsx      #   タイトル・プロローグ
       Game.tsx                      #   メインゲーム画面
       GameCanvas.tsx / GameHUD.tsx / GameControls.tsx / GameModals.tsx
+      Tutorial.tsx / PauseMenu.tsx  #   初回のチュートリアル・一時停止
       StageClear.tsx / StageStory.tsx / StageReward.tsx  # ステージの合間
       FinalClear.tsx / Clear.tsx    #   最終クリア・ゲームオーバー
+      OwnedPerks.tsx                #   習得済みの特性（強化の選択・一時停止で共用）
+      RunSummary.tsx                #   挑戦の結果の一覧（上の2画面で共用）
       use-game-render.ts            #   Canvas 描画の呼び出し
       render/                       #   Canvas 描画（地形・敵・プレイヤー・重ね表示）
     sprites/                        #   ドット絵と描画
@@ -211,7 +251,8 @@ presentation/effects/
 - コンボ時間窓: 3秒
 - 表示最小値: 2コンボ以上
 - エフェクト倍率: 最大1.8倍（10コンボ以上）
-- ダメージには影響しない（演出のみ）
+- ダメージには影響しない
+- 3コンボ以上の撃破では、15%の確率で敵が回復薬（小）を落とす（もともと品を落とす敵は、その抽選を優先する）
 
 #### ステージ別BGM
 
@@ -240,6 +281,6 @@ presentation/effects/
 - **レイヤードアーキテクチャ**: application / domain / infrastructure / presentation の4層
 - **ローグライク要素**: ランダム迷路生成、リアルタイム戦闘、クラスシステム、レベルアップ
 - **5ステージ進行**: 段階的な難易度上昇、ステージ別ビジュアル、ステージクリア報酬
-- **成長システム**: 撃破数ベースのレベルアップ（最大Lv22）、5種能力選択、HP自動回復
+- **成長システム**: 撃破数ベースのレベルアップ（最大Lv22）、能力値5種と特性6種からの抽選、HP自動回復
 - **オートマップ**: 探索済みエリアの自動記録
-- **ヘルプ**: ゲーム中に操作方法を表示
+- **ヘルプ**: ゲーム中に操作方法と鍵のルールを表示（表示中は時間が止まる）

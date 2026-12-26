@@ -189,11 +189,11 @@ describe('geometryDomain', () => {
       expect(geometryDomain.getObstacleOffset({ ...enemy, moveDir: -1 }, 0).dx).toBe(-25);
     });
 
-    it('飛ぶ敵は上下にだけ最大20揺れること', () => {
+    it('飛ぶ敵は、坂から34の高さを中心に上下にだけ最大3揺れること', () => {
       const enemy = buildObstacle({ t: OBSTACLE_TYPE.ENEMY_V, vSpeed: Math.PI / 20 });
       const offset = geometryDomain.getObstacleOffset(enemy, 10);
       expect(offset.dx).toBe(0);
-      expect(offset.dy).toBeCloseTo(20);
+      expect(offset.dy).toBeCloseTo(-31);
     });
 
     it('敵でない障害物は動かないこと', () => {

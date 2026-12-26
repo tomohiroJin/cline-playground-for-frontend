@@ -217,3 +217,7 @@ export const getNextStage = (current: StageNumber): StageNumber | undefined => {
 export const isFinalStage = (stage: StageNumber): boolean => {
   return stage === TOTAL_STAGES;
 };
+
+/** ステージ番号として正しい値か（保存データの確認に使う） */
+export const isStageNumber = (value: unknown): value is StageNumber =>
+  typeof value === 'number' && Object.values(STAGE_CONFIGS).some(({ stage }) => stage === value);

@@ -62,9 +62,9 @@ export function battleReducer(state: GameState, action: BattleAction): GameState
           clears: state.save.clears + 1,
           best: { ...state.save.best, [nextRun.di]: 1 },
         };
-        // 神話世界（di===3）クリアで周回カウントをインクリメント
+        // 神話世界（di===3）をクリアすると、遊んだ周回の次が開く（低い周回で勝っても、開いた周回は減らない）
         if (nextRun.di === 3) {
-          save.loopCount = (state.save.loopCount ?? 0) + 1;
+          save.loopCount = Math.max(state.save.loopCount ?? 0, nextRun.loopCount + 1);
         }
         return { ...state, save, run: nextRun, phase: 'over', gameResult: true, finalMode: false };
       }

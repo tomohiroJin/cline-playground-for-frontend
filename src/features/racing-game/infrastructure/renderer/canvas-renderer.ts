@@ -18,7 +18,7 @@ import {
 } from './canvas-drawing';
 import { drawDraftUI } from './draft-drawing';
 import { drawConfetti, drawParticles } from './effect-drawing';
-import { drawCountdown, drawGo, drawHighlightBanner } from './hud-drawing';
+import { drawCountdown, drawDriftIndicator, drawGo, drawHighlightBanner } from './hud-drawing';
 
 /** Canvas RendererPort の生成 */
 export const createCanvasRenderer = (
@@ -55,9 +55,10 @@ export const createCanvasRenderer = (
     drawKart(ctx, player);
   },
 
-  renderHud(_players: readonly Player[], _courseName: string, _maxLaps: number, _raceStart: number): void {
-    // キャンペーンの HUD は React の StageHud が表示するため、Canvas には何も描かない。
+  renderHud(players: readonly Player[], _courseName: string, _maxLaps: number, _raceStart: number): void {
+    // キャンペーンの HUD は React の StageHud が表示するため、Canvas には車に付く文字だけを描く。
     // 自由対戦（RacingGame.tsx）はこの RendererPort を使わず、drawHUD を直接呼ぶ。
+    players.forEach(p => drawDriftIndicator(ctx, p));
   },
 
   renderEffects(particles: readonly Particle[], sparks: readonly Spark[]): void {

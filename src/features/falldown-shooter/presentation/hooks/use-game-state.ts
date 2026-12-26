@@ -1,7 +1,7 @@
 // ゲーム状態管理フック
 
 import { useState, useCallback, useRef } from 'react';
-import type { GameState } from '../../domain/types';
+import type { GameState, RunStats } from '../../domain/types';
 import { stageDomain } from '../../domain/stage';
 import { CONFIG } from '../../domain/constants';
 
@@ -9,7 +9,7 @@ export interface UseGameStateReturn {
   state: GameState;
   stateRef: React.MutableRefObject<GameState>;
   updateState: (changes: Partial<GameState>) => void;
-  resetState: (stage: number, score: number) => void;
+  resetState: (stage: number, score: number, stats?: RunStats) => void;
 }
 
 const { width: W, height: H } = CONFIG.grid;
@@ -23,8 +23,8 @@ export const useGameState = (): UseGameStateReturn => {
     forceUpdate(n => n + 1);
   }, []);
 
-  const resetState = useCallback((stage: number, score: number) => {
-    stateRef.current = stageDomain.create(stage, score, W, H);
+  const resetState = useCallback((stage: number, score: number, stats?: RunStats) => {
+    stateRef.current = stageDomain.create(stage, score, W, H, stats);
     forceUpdate(n => n + 1);
   }, []);
 

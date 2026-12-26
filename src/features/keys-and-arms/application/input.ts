@@ -8,6 +8,9 @@
 /** アクションキー（拾う・攻撃・設置・開始などに使う）の唯一の定義 */
 export const ACTION_KEYS = ['z', ' '] as const;
 
+/** 画面の案内に出すアクションキーの名前（キーボードのキー / 画面のボタン） */
+export const ACTION_LABEL = 'Z/ACT';
+
 /** 指定キーがアクションキーかどうか */
 export function isActionKey(key: string): boolean {
   return (ACTION_KEYS as readonly string[]).includes(key.toLowerCase());

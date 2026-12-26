@@ -9,6 +9,7 @@ describe('FinalClearScreen', () => {
     clearTime: 180000, // 3分
     rating: 'b' as const,
     isNewBest: false,
+    result: { stage: 5 as const, cleared: true, time: 180000, level: 20, killCount: 120, maxCombo: 6, rewards: [], perks: [], titles: ['核の破壊者'] },
   };
 
   beforeEach(() => {
@@ -64,5 +65,11 @@ describe('FinalClearScreen', () => {
 
     rerender(<FinalClearScreen {...defaultProps} rating="d" />);
     expect(screen.getByText('D')).toBeInTheDocument();
+  });
+
+  test('今回の結果と称号が表示されること', () => {
+    render(<FinalClearScreen {...defaultProps} />);
+    expect(screen.getByText('120体')).toBeInTheDocument();
+    expect(screen.getByText('★ 核の破壊者')).toBeInTheDocument();
   });
 });

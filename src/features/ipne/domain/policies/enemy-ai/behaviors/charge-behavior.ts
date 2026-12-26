@@ -2,9 +2,23 @@
 import { Enemy, EnemyState, EnemyType } from '../../../types/enemy';
 import { GameMap, Position } from '../../../types/world';
 import { RandomProvider } from '../../../ports/random-provider';
+import { GAME_BALANCE } from '../../../config/game-balance';
 import { shouldChase, shouldStopChase } from '../ai-geometry';
 import { manhattanDistance as getManhattanDistance } from '../../../services/geometry-service';
 import { moveEnemyTowards, attemptLunge } from '../enemy-movement';
+
+/**
+ * 各ステージのボス（最終ボスを含む）の突進。2マスを一気に詰める
+ *
+ * 隣にいるときは、プレイヤーを飛び越えてしまうので突進しない。
+ */
+const lungeAsBoss = (enemy: Enemy, player: Position, map: GameMap, random: RandomProvider): Enemy | null => {
+  if (enemy.type !== EnemyType.BOSS && enemy.type !== EnemyType.MEGA_BOSS) return null;
+  const distance = getManhattanDistance(enemy, player);
+  if (distance < 2) return null;
+  const { lungeMaxDistance, lungeNearChance, lungeFarChance } = GAME_BALANCE.enemyAi;
+  return attemptLunge(enemy, player, map, lungeMaxDistance, distance <= 2 ? lungeNearChance : lungeFarChance, random);
+};
 
 export const updateChargeEnemy = (
   enemy: Enemy,
@@ -16,7 +30,7 @@ export const updateChargeEnemy = (
   if (enemy.state === EnemyState.KNOCKBACK) return enemy;
 
   if (shouldChase(enemy, player)) {
-    const moved = moveEnemyTowards(enemy, player, map);
+    const moved = lungeAsBoss(enemy, player, map, random) ?? moveEnemyTowards(enemy, player, map);
     return {
       ...moved,
       state: EnemyState.CHASE,
@@ -30,15 +44,7 @@ export const updateChargeEnemy = (
   }
 
   if (enemy.state === EnemyState.CHASE) {
-    if (enemy.type === EnemyType.BOSS) {
-      const distance = getManhattanDistance(enemy, player);
-      const lungeChance = distance <= 2 ? 0.55 : distance <= 4 ? 0.4 : 0.25;
-      const lungeRange = distance <= 2 ? 3 : 4;
-      const lunge = attemptLunge(enemy, player, map, lungeRange, lungeChance, random);
-      return lunge ?? moveEnemyTowards(enemy, player, map);
-    }
-    const lunge = attemptLunge(enemy, player, map, 2, 0.2, random);
-    return lunge ?? moveEnemyTowards(enemy, player, map);
+    return moveEnemyTowards(enemy, player, map);
   }
 
   return { ...enemy, state: EnemyState.IDLE };

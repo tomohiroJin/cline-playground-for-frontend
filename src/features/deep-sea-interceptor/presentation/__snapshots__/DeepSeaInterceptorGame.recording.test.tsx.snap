@@ -2,28 +2,28 @@
 
 exports[`各画面の記録 タイトル: ソナーと新兵を選ぶ 1`] = `
 {
-  "elements": 34,
-  "html": "510870f41e12ee30",
-  "styles": "3ad7c408efef9313",
-  "text": "深海迎撃DEEP SEA INTERCEPTORWEAPON SELECT○ トーピードバランス型の魚雷● ソナーウェーブ近距離特化の音波○ バイオミサイルホーミング型の生体弾DIFFICULTYCADET（初心者）STANDARD（通常）ABYSS（上級）移動: 矢印キーショット: Zチャージ: XSTART GAMEHIGH SCORE: 12345",
+  "elements": 57,
+  "html": "80332ff27349caf1",
+  "styles": "7a4d4f468e02be8e",
+  "text": "深海迎撃DEEP SEA INTERCEPTORWEAPON SELECT○ トーピードバランス型の魚雷● ソナーウェーブ近距離特化の音波○ バイオミサイルホーミング型の生体弾DIFFICULTYCADET（初心者）STANDARD（通常）ABYSS（上級）START GAME操作キーボードタッチ移動矢印キー / W A S D左下のスティックショットZ（押し続けると連射）SHOT（押し続けると連射）チャージX を押し続けて離すCHARGE を押し続けて離すポーズ・再開P / Esc左上の Ⅱ遊び方（スコア・アイテム）HIGH SCORE: 12345実績を見る",
 }
 `;
 
 exports[`各画面の記録 タイトル: ミサイルと深淵を選ぶ・テストモード 1`] = `
 {
-  "elements": 35,
-  "html": "ded79e968b430b0c",
-  "styles": "3ad7c408efef9313",
-  "text": "深海迎撃DEEP SEA INTERCEPTORWEAPON SELECT○ トーピードバランス型の魚雷○ ソナーウェーブ近距離特化の音波● バイオミサイルホーミング型の生体弾DIFFICULTYCADET（初心者）STANDARD（通常）ABYSS（上級）移動: 矢印キーショット: Zチャージ: XSTART GAMETEST MODE ACTIVATEDHIGH SCORE: 12345",
+  "elements": 58,
+  "html": "10164b14beab414b",
+  "styles": "7a4d4f468e02be8e",
+  "text": "深海迎撃DEEP SEA INTERCEPTORWEAPON SELECT○ トーピードバランス型の魚雷○ ソナーウェーブ近距離特化の音波● バイオミサイルホーミング型の生体弾DIFFICULTYCADET（初心者）STANDARD（通常）ABYSS（上級）START GAME操作キーボードタッチ移動矢印キー / W A S D左下のスティックショットZ（押し続けると連射）SHOT（押し続けると連射）チャージX を押し続けて離すCHARGE を押し続けて離すポーズ・再開P / Esc左上の Ⅱ遊び方（スコア・アイテム）TEST MODE ACTIVATEDHIGH SCORE: 12345実績",
 }
 `;
 
 exports[`各画面の記録 タイトル: 最初の表示 1`] = `
 {
-  "elements": 34,
-  "html": "ac5666f239c5640a",
-  "styles": "3ad7c408efef9313",
-  "text": "深海迎撃DEEP SEA INTERCEPTORWEAPON SELECT● トーピードバランス型の魚雷○ ソナーウェーブ近距離特化の音波○ バイオミサイルホーミング型の生体弾DIFFICULTYCADET（初心者）STANDARD（通常）ABYSS（上級）移動: 矢印キーショット: Zチャージ: XSTART GAMEHIGH SCORE: 12345",
+  "elements": 57,
+  "html": "aafb152f1c4dd4c4",
+  "styles": "7a4d4f468e02be8e",
+  "text": "深海迎撃DEEP SEA INTERCEPTORWEAPON SELECT● トーピードバランス型の魚雷○ ソナーウェーブ近距離特化の音波○ バイオミサイルホーミング型の生体弾DIFFICULTYCADET（初心者）STANDARD（通常）ABYSS（上級）START GAME操作キーボードタッチ移動矢印キー / W A S D左下のスティックショットZ（押し続けると連射）SHOT（押し続けると連射）チャージX を押し続けて離すCHARGE を押し続けて離すポーズ・再開P / Esc左上の Ⅱ遊び方（スコア・アイテム）HIGH SCORE: 12345実績を見る",
 }
 `;
 
@@ -42,270 +42,252 @@ exports[`各画面の記録 タイトルと結果の操作を、決まった関�
 
 exports[`各画面の記録 プレイ: ステージクリア 1`] = `
 {
-  "elements": 37,
-  "html": "b79019c07e553959",
-  "styles": "f6797fa59b5d57c4",
-  "text": "STAGE 3: 熱水噴出域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGESTAGE CLEARBONUS: +2135 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "elements": 38,
+  "html": "9ad65b7dd4b7b0ce",
+  "styles": "a4feba0248a91c7b",
+  "text": "STAGE 3: 熱水噴出域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345ⅡSTAGE CLEARBONUS: +2135点線の帯は噴き出す予告。赤く光ったら触れない @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: ステージクリアの表示が消える 1`] = `
 {
-  "elements": 34,
-  "html": "8d7b53581a657ea4",
-  "styles": "f6797fa59b5d57c4",
-  "text": "STAGE 3: 熱水噴出域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "elements": 35,
+  "html": "45151c7a4b14dcb5",
+  "styles": "a4feba0248a91c7b",
+  "text": "STAGE 3: 熱水噴出域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ点線の帯は噴き出す予告。赤く光ったら触れない @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: チャージ中 1`] = `
 {
   "elements": 37,
-  "html": "8e083a8f26584179",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "4062faeef5a195d5",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: チャージ完了 1`] = `
 {
   "elements": 37,
-  "html": "36fd872a128c9785",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "249489ff885c2836",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: テストモード 1`] = `
 {
   "elements": 36,
-  "html": "56ba1931ac1ea142",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥POW: 1 GRAZE: 0TEST↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "915fa7f93fc6525f",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥♥POW: 1 GRAZE: 0HI: 12345TESTⅡ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: ボス撃破 1`] = `
 {
   "elements": 37,
-  "html": "986d05230caa3933",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGEBOSS DEFEATED! @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "f15f23f9a7c62bf7",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345ⅡBOSS DEFEATED! @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 全ての種類の物が重なる順番 1`] = `
 {
-  "elements": 95,
-  "html": "c392a31e0e6d19f2",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0マインレイヤーPSBW★♥↑↓←→SHOTCHARGE⚠ WARNING ⚠ANGLER GUARDIANBOSS DEFEATED!STAGE CLEARBONUS: +0 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "elements": 96,
+  "html": "dc667a954a1504a0",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345マインレイヤーⅡPSBW★♥⚠ WARNING ⚠ANGLER GUARDIANBOSS DEFEATED!STAGE CLEARBONUS: +0海流に流される。向きは10秒ごとに変わる @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 右への海流 1`] = `
 {
   "elements": 35,
-  "html": "4a9d91fc7ca8e463",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "421e53e7e2db9fbe",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 名前の無いボスの警告 1`] = `
 {
   "elements": 41,
-  "html": "df2c218f7e8f8e58",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE⚠ WARNING ⚠ANGLER GUARDIAN @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "9c8529ed026b1607",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ⚠ WARNING ⚠ANGLER GUARDIAN @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 始まり 1`] = `
 {
   "elements": 35,
-  "html": "4a9d91fc7ca8e463",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "421e53e7e2db9fbe",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 左への海流 1`] = `
 {
   "elements": 35,
-  "html": "6f46628cba28465b",
-  "styles": "2d1eb1d334b077e1",
-  "text": "← 海流 ←STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "f69f0a9a503fc0ef",
+  "styles": "9e8611cd422209a1",
+  "text": "← 海流 ←STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 揺れとフラッシュとグレイズ 1`] = `
 {
   "elements": 37,
-  "html": "d89c82e0bed28926",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0GRAZE!↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "829970ab8af4ce97",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345GRAZE!Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 機雷原 1`] = `
 {
   "elements": 34,
-  "html": "5b8fbf6710690b13",
-  "styles": "8d4525580a51d159",
-  "text": "STAGE 2: 深海防衛ラインSCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "49923bc0c3a7f409",
+  "styles": "f3772fcc90b5109e",
+  "text": "STAGE 2: 深海防衛ラインSCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 水圧の壁 1`] = `
 {
   "elements": 36,
-  "html": "f004d647342480a9",
-  "styles": "5b49f3bcd78f1333",
-  "text": "STAGE 5: 最深部・海溝SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "9f9113bcb92c7704",
+  "styles": "7a7f89e5276b24ba",
+  "text": "STAGE 5: 最深部・海溝SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 水圧の壁が無い 1`] = `
 {
   "elements": 34,
-  "html": "04bd760a8c3e1aca",
-  "styles": "5b49f3bcd78f1333",
-  "text": "STAGE 5: 最深部・海溝SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "cace5bd666d5d4f3",
+  "styles": "7a7f89e5276b24ba",
+  "text": "STAGE 5: 最深部・海溝SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 水圧以外のステージでは壁を出さない 1`] = `
 {
-  "elements": 34,
-  "html": "9cb72f93443e0540",
-  "styles": "18468c34c0c1af5c",
-  "text": "STAGE 4: 生物発光帯SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "elements": 35,
+  "html": "6c46a42138c492d4",
+  "styles": "91bb05b6d7b5832a",
+  "text": "STAGE 4: 生物発光帯SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 無敵とシールド 1`] = `
 {
   "elements": 36,
-  "html": "bd37dd070699697a",
-  "styles": "2d1eb1d334b077e1",
-  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "4b51cdc7ab3822aa",
+  "styles": "9e8611cd422209a1",
+  "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 熱水柱 1`] = `
 {
   "elements": 36,
-  "html": "467c990ea84eeca2",
-  "styles": "f6797fa59b5d57c4",
-  "text": "STAGE 3: 熱水噴出域SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "882d0ac1c8845148",
+  "styles": "a4feba0248a91c7b",
+  "text": "STAGE 3: 熱水噴出域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 発光 1`] = `
 {
   "elements": 35,
-  "html": "0a21bab87519fac0",
-  "styles": "18468c34c0c1af5c",
-  "text": "STAGE 4: 生物発光帯SCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "e8dd95c4f3a247a6",
+  "styles": "91bb05b6d7b5832a",
+  "text": "STAGE 4: 生物発光帯SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 警告にボスの名前が出る 1`] = `
 {
   "elements": 40,
-  "html": "981929e28759ac31",
-  "styles": "8d4525580a51d159",
-  "text": "STAGE 2: 深海防衛ラインSCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE⚠ WARNING ⚠MINE LAYER @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "d1bf7deed84e3f82",
+  "styles": "f3772fcc90b5109e",
+  "text": "STAGE 2: 深海防衛ラインSCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ⚠ WARNING ⚠MINE LAYER @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 プレイ: 警告の出始め 1`] = `
 {
   "elements": 40,
-  "html": "51e4d833854e0963",
-  "styles": "8d4525580a51d159",
-  "text": "STAGE 2: 深海防衛ラインSCORE: 0HI: 12345♥♥♥POW: 1 GRAZE: 0↑↓←→SHOTCHARGE⚠ WARNING ⚠MINE LAYER @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } ",
+  "html": "0ce1895b3597e8d5",
+  "styles": "f3772fcc90b5109e",
+  "text": "STAGE 2: 深海防衛ラインSCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ⚠ WARNING ⚠MINE LAYER @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
 `;
 
 exports[`各画面の記録 結果: クリア（実績あり） 1`] = `
 {
-  "elements": 25,
-  "html": "40006d058853171f",
-  "styles": "763b52f06310ac75",
-  "text": "MISSION COMPLETESTAGE: 5 - 最深部・海溝DIFFICULTY: ABYSS（上級）WEAPON: バイオミサイルSCORE: 98,765MAX COMBO: 42GRAZE: 7TIME: 2:05RANK: SNEW ACHIEVEMENTS!実績A - 説明A実績B - 説明BHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 27,
+  "html": "916b2b02af4f2f5f",
+  "styles": "9e8ade1bb8d28381",
+  "text": "MISSION COMPLETESTAGE: 5 - 最深部・海溝DIFFICULTY: ABYSS（上級）WEAPON: バイオミサイルSCORE: 98,765被弾: 0 回（評価 +4）MAX COMBO: 42（評価 +0）GRAZE: 7（評価 +0）TIME: 2:05RANK: A評価の合計 4 / 8（S は 6 から）NEW ACHIEVEMENTS!実績A - 説明A実績B - 説明BHIGH SCORE: 12345共有するRETRYTITLE",
 }
 `;
 
 exports[`各画面の記録 結果: ゲームオーバー 1`] = `
 {
-  "elements": 21,
-  "html": "df422d04be7848a6",
-  "styles": "99c0a9bc9bb6e9f2",
-  "text": "MISSION FAILEDSTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0MAX COMBO: 0GRAZE: 0TIME: 2:05RANK: DHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 23,
+  "html": "1e4e7809dab0dda9",
+  "styles": "a4992e98c5a82cde",
+  "text": "MISSION FAILEDSTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 0 回（評価 +4）MAX COMBO: 0（評価 +0）GRAZE: 0（評価 +0）TIME: 2:05RANK: DS・A・B は、全ステージをクリアすると評価で決まりますHIGH SCORE: 12345共有するRETRYTITLE",
 }
 `;
 
-exports[`各画面の記録 結果: 得点 0 1`] = `
+exports[`各画面の記録 結果: 被弾 0 1`] = `
 {
-  "elements": 21,
-  "html": "aa433b85e96b430e",
-  "styles": "763b52f06310ac75",
-  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0MAX COMBO: 0GRAZE: 0TIME: 2:05RANK: DHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 23,
+  "html": "8d90f765e19d7151",
+  "styles": "9e8ade1bb8d28381",
+  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 0 回（評価 +4）MAX COMBO: 100（評価 +2）GRAZE: 0（評価 +0）TIME: 2:05RANK: S評価の合計 6 / 8（S は 6 から）HIGH SCORE: 12345共有するRETRYTITLE",
 }
 `;
 
-exports[`各画面の記録 結果: 得点 3000 1`] = `
+exports[`各画面の記録 結果: 被弾 2 1`] = `
 {
-  "elements": 21,
-  "html": "703c18beada29e28",
-  "styles": "763b52f06310ac75",
-  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 3,000MAX COMBO: 0GRAZE: 0TIME: 2:05RANK: DHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 23,
+  "html": "802b43690c6ffdd8",
+  "styles": "9e8ade1bb8d28381",
+  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 2 回（評価 +3）MAX COMBO: 100（評価 +2）GRAZE: 0（評価 +0）TIME: 2:05RANK: A評価の合計 5 / 8（S は 6 から）HIGH SCORE: 12345共有するRETRYTITLE",
 }
 `;
 
-exports[`各画面の記録 結果: 得点 8000 1`] = `
+exports[`各画面の記録 結果: 被弾 5 1`] = `
 {
-  "elements": 21,
-  "html": "a62c1245039f682d",
-  "styles": "763b52f06310ac75",
-  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 8,000MAX COMBO: 0GRAZE: 0TIME: 2:05RANK: CHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 23,
+  "html": "27608c449238b9c5",
+  "styles": "9e8ade1bb8d28381",
+  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 5 回（評価 +1）MAX COMBO: 100（評価 +2）GRAZE: 0（評価 +0）TIME: 2:05RANK: A評価の合計 3 / 8（S は 6 から）HIGH SCORE: 12345共有するRETRYTITLE",
 }
 `;
 
-exports[`各画面の記録 結果: 得点 15000 1`] = `
+exports[`各画面の記録 結果: 被弾 9 1`] = `
 {
-  "elements": 21,
-  "html": "df3bd70d8a013015",
-  "styles": "763b52f06310ac75",
-  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 15,000MAX COMBO: 0GRAZE: 0TIME: 2:05RANK: BHIGH SCORE: 12345共有するRETRYTITLE",
-}
-`;
-
-exports[`各画面の記録 結果: 得点 30000 1`] = `
-{
-  "elements": 21,
-  "html": "ec3572f872258f07",
-  "styles": "763b52f06310ac75",
-  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 30,000MAX COMBO: 0GRAZE: 0TIME: 2:05RANK: AHIGH SCORE: 12345共有するRETRYTITLE",
-}
-`;
-
-exports[`各画面の記録 結果: 得点 60000 1`] = `
-{
-  "elements": 21,
-  "html": "5cadfe5b5a90cded",
-  "styles": "763b52f06310ac75",
-  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 60,000MAX COMBO: 0GRAZE: 0TIME: 2:05RANK: SHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 23,
+  "html": "cb0257d68f773046",
+  "styles": "9e8ade1bb8d28381",
+  "text": "MISSION COMPLETESTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 9 回（評価 +0）MAX COMBO: 100（評価 +2）GRAZE: 0（評価 +0）TIME: 2:05RANK: B評価の合計 2 / 8（S は 6 から）HIGH SCORE: 12345共有するRETRYTITLE",
 }
 `;
 
 exports[`各画面の記録 結果: 開始時刻が無い 1`] = `
 {
-  "elements": 21,
-  "html": "5764cab24b7ed09e",
-  "styles": "99c0a9bc9bb6e9f2",
-  "text": "MISSION FAILEDSTAGE: 9 - DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0MAX COMBO: 0GRAZE: 0TIME: 0:00RANK: DHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 23,
+  "html": "75b34b4a0a060484",
+  "styles": "a4992e98c5a82cde",
+  "text": "MISSION FAILEDSTAGE: 9 - DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 0 回（評価 +4）MAX COMBO: 0（評価 +0）GRAZE: 0（評価 +0）TIME: 0:00RANK: AS・A・B は、全ステージをクリアすると評価で決まりますHIGH SCORE: 12345共有するRETRYTITLE",
 }
 `;

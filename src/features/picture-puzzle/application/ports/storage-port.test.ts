@@ -70,4 +70,25 @@ describe('buildRecordScore', () => {
     expect(saved.bestMoves).toBe(15);
     expect(saved.clearCount).toBe(2);
   });
+
+  it('点の付け方が変わる前の高得点より低くても、上がったランクは記録する', () => {
+    const storage = createMemoryStorage();
+    const recordScore = buildRecordScore(storage);
+
+    recordScore('img', 2, 2990, '★☆☆', 5, 4);
+    const result = recordScore('img', 2, 2900, '★★★', 16, 6);
+
+    expect(result.isBestScore).toBe(false);
+    expect(storage.get('img', 2)).toMatchObject({ bestScore: 2990, bestRank: '★★★' });
+  });
+
+  it('ベストスコアを更新しても、前に取った上のランクは下げない', () => {
+    const storage = createMemoryStorage();
+    const recordScore = buildRecordScore(storage);
+
+    recordScore('img', 10, 41000, '★★★', 900, 220);
+    recordScore('img', 10, 42000, '★★☆', 800, 1500);
+
+    expect(storage.get('img', 10)).toMatchObject({ bestScore: 42000, bestRank: '★★★' });
+  });
 });

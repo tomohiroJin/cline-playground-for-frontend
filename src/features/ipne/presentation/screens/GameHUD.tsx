@@ -25,6 +25,7 @@ import {
   MapToggleButton,
   HelpButton,
   KeyRequiredMessage,
+  KeyRequiredHint,
   TopRightControls,
   TopLeftStatus,
   TopRightStatus,
@@ -49,6 +50,7 @@ export interface GameHUDProps {
   onMapToggle: () => void;
   showHelp: boolean;
   onHelpToggle: () => void;
+  onPauseToggle: () => void;
   showKeyRequiredMessage: boolean;
 }
 
@@ -68,6 +70,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onMapToggle,
   showHelp,
   onHelpToggle,
+  onPauseToggle,
   showKeyRequiredMessage,
 }) => {
   const hpRatio = player.maxHp === 0 ? 0 : player.hp / player.maxHp;
@@ -117,6 +120,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           <HelpButton onClick={onHelpToggle} aria-label="ヘルプ表示">
             H
           </HelpButton>
+          <HelpButton onClick={onPauseToggle} aria-label="一時停止">
+            ❚❚
+          </HelpButton>
           <MapToggleButton onClick={onMapToggle} aria-label="マップ表示切替">
             🗺️
           </MapToggleButton>
@@ -140,13 +146,22 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             <StatValue>{player.stats.attackSpeed.toFixed(1)}</StatValue>
           </StatRow>
           <StatRow>
+            <StatLabel>回復ボーナス</StatLabel>
+            <StatValue>+{player.stats.healBonus}</StatValue>
+          </StatRow>
+          <StatRow>
             <StatLabel>撃破数</StatLabel>
             <StatValue>{player.killCount}</StatValue>
           </StatRow>
         </StatsDisplay>
       </TopRightStatus>
       {showHelp && <HelpOverlayComponent onClose={onHelpToggle} />}
-      {showKeyRequiredMessage && <KeyRequiredMessage>🔑 鍵が必要です</KeyRequiredMessage>}
+      {showKeyRequiredMessage && (
+        <KeyRequiredMessage>
+          🔑 鍵が必要です
+          <KeyRequiredHint>迷宮で拾うか、ボスを倒すと手に入ります</KeyRequiredHint>
+        </KeyRequiredMessage>
+      )}
     </>
   );
 };

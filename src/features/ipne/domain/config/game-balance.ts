@@ -52,6 +52,12 @@ export const GAME_BALANCE = {
     attackCooldownMs: 1000,
     /** ボスの攻撃クールダウン（ms） */
     bossAttackCooldownMs: 700,
+    /** ボスが突進しうる最大の距離（マス） */
+    lungeMaxDistance: 4,
+    /** ボスが突進する確率（2マス以内） */
+    lungeNearChance: 0.55,
+    /** ボスが突進する確率（それより遠いとき） */
+    lungeFarChance: 0.4,
     /** 遠距離敵が維持したい距離（マス） */
     rangedPreferredDistance: 3,
     /** 敵攻撃アニメーション持続時間（ms） */
@@ -68,6 +74,26 @@ export const GAME_BALANCE = {
     maxEffectMultiplier: 1.8,
     /** 最大エフェクト倍率に達するコンボ数 */
     maxEffectCombo: 10,
+    /** 撃破した敵が回復薬を落としうるコンボ数 */
+    healDropMinCombo: 3,
+    /** そのときに落とす確率 */
+    healDropRate: 0.15,
+  },
+
+  /** 特性（能力値の +1 ではない強化） */
+  perks: {
+    /** 戦利の活力: 撃破ごとの回復量 */
+    killHealAmount: 1,
+    /** 剛撃: ノックバック距離（マス） */
+    heavyBlowDistance: 2,
+    /** 背水: 効果が出る HP の割合 */
+    lastStandHpRatio: 0.3,
+    /** 背水: 攻撃力の上乗せ */
+    lastStandAttackBonus: 2,
+    /** 不意打ち: ダメージの倍率 */
+    ambushMultiplier: 2,
+    /** 残影: 無敵時間の倍率 */
+    afterimageInvincibleMultiplier: 1.5,
   },
 
   /** プレイヤー関連 */
@@ -97,6 +123,8 @@ export const GAME_BALANCE = {
       attackSpeed: 0.5,
       healBonus: 5,
     },
+    /** レベルアップで一度に出す強化の数 */
+    upgradeOfferSize: 3,
     /** 最大レベル */
     maxLevel: 22,
   },

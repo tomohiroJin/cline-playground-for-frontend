@@ -1,18 +1,7 @@
-import { PuzzleImage, PuzzleRank, PuzzleRecord, Theme, ThemeId } from '../types';
+import { PuzzleImage, PuzzleRecord, Theme, ThemeId, compareRank } from '../types';
 import { ArtworkStatus, RoomCollection, CuratorGoal, CollectionSummary } from './types';
+import { MedalRecord } from '../puzzle/services/challenge-evaluator';
 import { isThemeUnlocked, UnlockContext } from '../theme/theme-unlock-service';
-
-/** ランクの優劣順序（大きいほど上位） */
-const RANK_ORDER: Record<PuzzleRank, number> = {
-  'クリア': 0,
-  '★☆☆': 1,
-  '★★☆': 2,
-  '★★★': 3,
-};
-
-/** ランクを比較する。a が上位なら正、同位で 0、下位で負 */
-export const compareRank = (a: PuzzleRank, b: PuzzleRank): number =>
-  RANK_ORDER[a] - RANK_ORDER[b];
 
 /**
  * 1作品（imageId）について、全難易度のレコードを最良値へ集約する。
@@ -20,13 +9,17 @@ export const compareRank = (a: PuzzleRank, b: PuzzleRank): number =>
  */
 export const aggregateByArtwork = (
   image: PuzzleImage,
-  records: readonly PuzzleRecord[]
+  records: readonly PuzzleRecord[],
+  medals: readonly MedalRecord[] = []
 ): ArtworkStatus => {
   const mine = records.filter(r => r.imageId === image.id && r.clearCount > 0);
   const base = {
     imageId: image.id,
     title: image.alt,
     filename: image.filename,
+    medals: medals
+      .filter(m => m.imageId === image.id)
+      .sort((a, b) => a.division - b.division),
   };
 
   if (mine.length === 0) {
@@ -76,7 +69,8 @@ const buildUnlockHint = (theme: Theme, totalClears: number): string => {
 export const buildRoomCollections = (
   themes: readonly Theme[],
   records: readonly PuzzleRecord[],
-  totalClears: number
+  totalClears: number,
+  medals: readonly MedalRecord[] = []
 ): RoomCollection[] => {
   const themeImageIds = new Map<ThemeId, string[]>();
   for (const theme of themes) {
@@ -86,7 +80,7 @@ export const buildRoomCollections = (
 
   return themes.map(theme => {
     const isUnlocked = isThemeUnlocked(theme.unlockCondition, context);
-    const artworks = theme.images.map(img => aggregateByArtwork(img, records));
+    const artworks = theme.images.map(img => aggregateByArtwork(img, records, medals));
     const collectedCount = artworks.filter(a => a.isCollected).length;
     return {
       themeId: theme.id,
@@ -121,8 +115,9 @@ export const evaluateCuratorGoal = (
 export const buildCollectionSummary = (
   themes: readonly Theme[],
   records: readonly PuzzleRecord[],
-  totalClears: number
+  totalClears: number,
+  medals: readonly MedalRecord[] = []
 ): CollectionSummary => {
-  const rooms = buildRoomCollections(themes, records, totalClears);
+  const rooms = buildRoomCollections(themes, records, totalClears, medals);
   return { rooms, goal: evaluateCuratorGoal(rooms) };
 };

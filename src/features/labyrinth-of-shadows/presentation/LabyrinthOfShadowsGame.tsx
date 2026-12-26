@@ -8,7 +8,7 @@ import type { HUDData } from './hud-data';
 import { gameStateFactory } from '../application/entity-factory';
 import { audioService } from '../infrastructure/audio-service';
 import { TitleScreen } from './components/TitleScreen';
-import { ResultScreen } from './components/ResultScreen';
+import { ResultScreen, type ResultData } from './components/ResultScreen';
 import { HUD } from './components/HUD';
 import { Minimap } from './components/Minimap';
 import { Controls } from './components/Controls';
@@ -27,7 +27,10 @@ export default function LabyrinthOfShadowsGame() {
   const [screen, setScreen] = useState<'title' | 'story' | 'playing'>('title');
   const [storyType, setStoryType] = useState<keyof typeof CONTENT.stories>('intro');
   const [diff, setDiff] = useState<Difficulty>('NORMAL');
-  const [resultData, setResultData] = useState({ score: 0, time: 0 });
+  const [resultData, setResultData] = useState<ResultData>({
+    score: 0,
+    time: 0,
+  });
   const [paused, setPaused] = useState(false);
   const [hud, setHud] = useState<HUDData>({
     keys: 0,
@@ -36,6 +39,7 @@ export default function LabyrinthOfShadowsGame() {
     lives: 3,
     maxL: 3,
     hide: false,
+    canHide: false,
     energy: 100,
     eNear: 0,
     score: 0,
@@ -96,6 +100,8 @@ export default function LabyrinthOfShadowsGame() {
       if (g) {
         setResultData({
           score: g.score,
+          stats: g.stats,
+          breakdown: g.scoreBreakdown,
           time: Math.floor((CONFIG.difficulties[diff].time * 1000 - g.time) / 1000),
         });
         saveScore('maze_horror', g.score, diff).then(() => {
@@ -160,8 +166,7 @@ export default function LabyrinthOfShadowsGame() {
       <ResultScreen
         type={storyType}
         onDone={onStoryDone}
-        score={resultData.score}
-        time={resultData.time}
+        {...resultData}
         highScore={highScores[diff]}
       />
     );
@@ -183,8 +188,8 @@ export default function LabyrinthOfShadowsGame() {
         throwRef={throwRef}
         onAlert={onAlert}
       />
-      <HUD h={hud} />
-      <Controls keysRef={keysRef} hiding={hud.hide} energy={hud.energy} stamina={hud.stamina}
+      <HUD h={hud} onPause={togglePause} />
+      <Controls keysRef={keysRef} hiding={hud.hide} canHide={hud.canHide} energy={hud.energy} stamina={hud.stamina}
         sprinting={hud.sprinting} speedCharges={hud.speedCharges} boostActive={hud.boostActive}
         stones={hud.stones} onThrowStone={throwStone} />
       {mazeSize > 0 && (
@@ -203,7 +208,7 @@ export default function LabyrinthOfShadowsGame() {
               ⏸️ ポーズ
             </h2>
             <p style={{ color: '#9ca3af', marginBottom: '1.5rem' }}>
-              Escapeキーで再開
+              「再開」ボタンか Esc キーで続きから遊べます
             </p>
             <div style={{ display: 'flex', gap: '1rem' }}>
               <ControlBtn

@@ -16,6 +16,7 @@ import { MovementState, INITIAL_MOVEMENT_STATE } from '../../domain/services/mov
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { StageNumber } from '../../domain/types/stage';
 import { GameTimer } from '../../domain/types/feedback';
+import { ClockProvider } from '../../domain/ports/clock-provider';
 import { EffectManager } from '../effects/effect-manager';
 import { DeathEffect } from '../effects/death-effect';
 import { FloatingTextManager } from '../effects/floating-text';
@@ -56,6 +57,10 @@ export const GameScreen: React.FC<{
   timer: GameTimer;
   showHelp: boolean;
   onHelpToggle: () => void;
+  /** ゲーム内の時計（一時停止中は進まない） */
+  clock: ClockProvider;
+  isPaused: boolean;
+  onPauseToggle: () => void;
   // MVP6追加
   showKeyRequiredMessage: boolean;
   // レベルアップポイント制
@@ -95,6 +100,9 @@ export const GameScreen: React.FC<{
   timer,
   showHelp,
   onHelpToggle,
+  clock,
+  isPaused,
+  onPauseToggle,
   // MVP6追加
   showKeyRequiredMessage,
   // レベルアップポイント制
@@ -135,7 +143,7 @@ export const GameScreen: React.FC<{
   const bossWarningRef = useRef<BossWarningState>(createBossWarningState());
 
   // ステージ開始演出タイムスタンプ
-  const stageStartTimeRef = useRef<number>(Date.now());
+  const stageStartTimeRef = useRef<number>(clock.now());
 
   // ゲームオーバー遷移タイムスタンプ
   const dyingStartTimeRef = useRef<number>(0);
@@ -174,17 +182,17 @@ export const GameScreen: React.FC<{
   // 死亡アニメーション開始
   useEffect(() => {
     if (isDying) {
-      deathEffectRef.current.start(Date.now());
-      dyingStartTimeRef.current = Date.now();
+      deathEffectRef.current.start(clock.now());
+      dyingStartTimeRef.current = clock.now();
     } else {
       deathEffectRef.current.reset();
     }
-  }, [isDying]);
+  }, [isDying, clock]);
 
   // ステージ変更時にステージ開始演出をリセット
   useEffect(() => {
-    stageStartTimeRef.current = Date.now();
-  }, [currentStage]);
+    stageStartTimeRef.current = clock.now();
+  }, [currentStage, clock]);
 
   // ステージ遷移時に視覚位置トラッカーとヒットストップを全クリア
   // （新ステージで前ステージの補間位置や凍結状態を偽って持ち越さないため）
@@ -196,14 +204,14 @@ export const GameScreen: React.FC<{
   // 点滅表現用の再描画トリガー
   useEffect(() => {
     const interval = setInterval(() => {
-      setRenderTime(Date.now());
+      setRenderTime(clock.now());
     }, 100);
     return () => clearInterval(interval);
-  }, []);
+  }, [clock]);
 
   // Canvas描画（useGameRender フックへ委譲）
   useGameRender({
-    canvasRef, canvasWrapperRef, renderTime, map, player, enemies, items, traps, walls,
+    canvasRef, canvasWrapperRef, renderTime, clock, map, player, enemies, items, traps, walls,
     mapState, goalPos, debugState, attackEffect, lastDamageAt, isDying, currentStage, maxLevel,
     rewardEffects, spriteRenderer, movementStateRef, effectManagerRef, deathEffectRef,
     bossWarningRef, afterImageManagerRef, stageStartTimeRef, dyingStartTimeRef,
@@ -228,6 +236,7 @@ export const GameScreen: React.FC<{
         onMapToggle={onMapToggle}
         showHelp={showHelp}
         onHelpToggle={onHelpToggle}
+        onPauseToggle={onPauseToggle}
         showKeyRequiredMessage={showKeyRequiredMessage}
       />
       {/* Canvas描画エリア */}
@@ -244,6 +253,9 @@ export const GameScreen: React.FC<{
         onAttack={onAttack}
         onMapToggle={onMapToggle}
         onHelpToggle={onHelpToggle}
+        onPauseToggle={onPauseToggle}
+        isPaused={isPaused}
+        clock={clock}
         onDebugToggle={onDebugToggle}
         isDying={isDying}
         isAttackReady={isAttackReady}

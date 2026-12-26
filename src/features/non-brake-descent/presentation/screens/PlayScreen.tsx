@@ -162,7 +162,7 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
         {/* 速度線はズームグループの外（画面端エフェクトのため screen 座標） */}
         <SpeedLinesRenderer lines={speedLines} />
       </svg>
-      {state === GAME_STATE.PLAY ? (
+      {state === GAME_STATE.PLAY || state === GAME_STATE.PAUSED ? (
         <>
           <UIOverlay
             score={score}

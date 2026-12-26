@@ -11,7 +11,8 @@ describe('ResultScreen', () => {
     hintUsed: false,
     division: 4,
     rank: '★★☆',
-    shuffleMoves: 32,
+    standardMoves: 100,
+    standardSeconds: 150,
   };
 
   const defaultProps = {
@@ -30,8 +31,8 @@ describe('ResultScreen', () => {
     expect(screen.getByText('鑑定評価')).toBeInTheDocument();
     expect(screen.getByText('snowy_mountain_ukiyoe')).toBeInTheDocument();
     expect(screen.getByText('4×4')).toBeInTheDocument();
-    expect(screen.getByText('03:45')).toBeInTheDocument();
-    expect(screen.getByText('42手 / 最適 32')).toBeInTheDocument();
+    expect(screen.getByText('03:45 / 目安 02:30')).toBeInTheDocument();
+    expect(screen.getByText('42手 / 目安 100手')).toBeInTheDocument();
     expect(screen.getByText('7,250')).toBeInTheDocument();
     expect(screen.getByText('★★☆')).toBeInTheDocument();
   });

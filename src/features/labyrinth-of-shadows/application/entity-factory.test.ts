@@ -1,5 +1,7 @@
 import { entityFactory, gameStateFactory } from './entity-factory';
 import { CONFIG } from '../domain/config';
+import { walkingDistances } from '../domain/services/pathfinding';
+import { createSeededRandom } from '../../../tests/seeded-random';
 import { GAME_BALANCE } from '../domain/constants';
 
 describe('labyrinth-of-shadows/entity-factory', () => {
@@ -101,10 +103,11 @@ describe('labyrinth-of-shadows/entity-factory', () => {
       expect(speedItems.length).toBe(1);
     });
 
-    test('敵タイプが正しく割り当てられる（EASYは徘徊型のみ）', () => {
+    test('敵タイプが正しく割り当てられる（EASYは徘徊+追跡）', () => {
       const state = gameStateFactory.create('EASY');
       const wanderers = state.enemies.filter(e => e.type === 'wanderer');
       expect(wanderers.length).toBe(1);
+      expect(state.enemies.filter(e => e.type === 'chaser')).toHaveLength(1);
     });
 
     test('敵タイプが正しく割り当てられる（NORMALは徘徊+追跡）', () => {
@@ -158,6 +161,46 @@ describe('通路2セル幅化', () => {
     const cy = Math.floor(g.player.y);
     expect(g.maze[cy][cx]).toBe(0);
   });
+});
+
+describe('開始地点からの距離', () => {
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  it.each(['EASY', 'NORMAL', 'HARD'] as const)(
+    '%s で、どの種でも鍵は6セル・出口は12セル以上歩いた先に置かれる',
+    difficulty => {
+      const { minKeyDistance, minExitDistance } = CONFIG.placement;
+      for (let seed = 1; seed <= 200; seed++) {
+        jest.spyOn(Math, 'random').mockImplementation(createSeededRandom(seed));
+        const g = gameStateFactory.create(difficulty);
+        const steps = walkingDistances(g.maze, Math.floor(g.player.x), Math.floor(g.player.y));
+        const keys = g.items.filter(i => i.type === 'key').map(k => steps[k.y][k.x]);
+
+        expect(keys).toHaveLength(g.reqKeys);
+        expect(Math.min(...keys)).toBeGreaterThanOrEqual(minKeyDistance);
+        const exit = steps[Math.floor(g.exit.y)][Math.floor(g.exit.x)];
+        expect(exit).toBeGreaterThanOrEqual(minExitDistance);
+        expect(exit).toBeLessThan(Infinity);
+      }
+    }
+  );
+});
+
+describe('隠れ場所', () => {
+  it.each(['EASY', 'NORMAL', 'HARD'] as const)(
+    '%s で、決まった数が通路の別々のセルに置かれ、アイテムや出口と重ならない',
+    difficulty => {
+      const g = gameStateFactory.create(difficulty);
+      const cellOf = (e: { x: number; y: number }) => `${Math.floor(e.x)},${Math.floor(e.y)}`;
+      const spots = g.hideSpots.map(cellOf);
+
+      expect(spots).toHaveLength(CONFIG.difficulties[difficulty].hideSpots);
+      expect(new Set(spots).size).toBe(spots.length);
+      const occupied = [...g.items, g.exit, g.player].map(cellOf);
+      expect(spots.filter(s => occupied.includes(s))).toEqual([]);
+      g.hideSpots.forEach(s => expect(g.maze[Math.floor(s.y)][Math.floor(s.x)]).toBe(0));
+    }
+  );
 });
 
 describe('Phase2: 石と索敵の初期状態', () => {

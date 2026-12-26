@@ -1,6 +1,8 @@
 import { CONFIG } from '../domain/config';
 import type { Difficulty, EntityType, EnemyType, Player, Enemy, Item, Entity, GameState } from '../domain/types';
+import { chooseHideSpots } from '../domain/services/hide-spot';
 import { manhattan } from '../domain/services/geometry';
+import { walkingDistances } from '../domain/services/pathfinding';
 import { mazeService } from '../domain/services/maze-service';
 import { GAME_BALANCE } from '../domain/constants';
 
@@ -45,11 +47,20 @@ export const gameStateFactory = {
     const cells = mazeService.getEmptyCells(maze, Math.random);
 
     const playerCell = cells.shift()!;
-    const exitCell = cells.pop()!;
+    const distances = walkingDistances(maze, playerCell.x, playerCell.y);
+    /** 開始地点から min セル以上歩く場所を count 個取り除いて返す。足りなければ遠い順に選ぶ */
+    const takeFarCells = (count: number, min: number) => {
+      const walk = (c: Entity) => distances[c.y][c.x];
+      const far = cells.filter(c => walk(c) >= min);
+      const picked = (far.length >= count ? far : [...cells].sort((a, b) => walk(b) - walk(a))).slice(0, count);
+      picked.forEach(c => cells.splice(cells.indexOf(c), 1));
+      return picked;
+    };
+    const [exitCell] = takeFarCells(1, CONFIG.placement.minExitDistance);
 
     // 先にアイテムを配置済みセルとして cells から取り除く
     const items: Item[] = [
-      ...cells.splice(0, cfg.keys).map(c => entityFactory.createItem(c.x, c.y, 'key')),
+      ...takeFarCells(cfg.keys, CONFIG.placement.minKeyDistance).map(c => entityFactory.createItem(c.x, c.y, 'key')),
       ...cells.splice(0, cfg.traps).map(c => entityFactory.createItem(c.x, c.y, 'trap')),
       ...cells.splice(0, cfg.heals).map(c => entityFactory.createItem(c.x, c.y, 'heal')),
       ...cells.splice(0, cfg.speeds).map(c => entityFactory.createItem(c.x, c.y, 'speed')),
@@ -92,6 +103,9 @@ export const gameStateFactory = {
       lives: cfg.lives,
       maxLives: cfg.lives,
       hiding: false,
+      // アイテム・出口・開始地点を除いた残りから選ぶ
+      hideSpots: chooseHideSpots(maze, cells, cfg.hideSpots),
+      hideSpotIntroduced: false,
       energy: 100,
       invince: 0,
       sprinting: false,
@@ -103,6 +117,7 @@ export const gameStateFactory = {
       msg: null,
       msgTimer: 0,
       score: 0,
+      stats: { spotted: 0, hits: 0, stonesUsed: 0 },
       combo: 0,
       lastKeyTime: 0,
       explored: { [`${playerCell.x},${playerCell.y}`]: true },

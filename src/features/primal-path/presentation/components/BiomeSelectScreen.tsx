@@ -4,6 +4,7 @@ import type { BiomeId, SfxType } from '../../domain/types/common';
 import type { GameAction } from '../hooks/actions';
 import { BIO } from '../../domain/constants/biome';
 import { civLvs } from '../../domain/shared/civ-utils';
+import { synergyBonusOf } from '../../domain/evolution/synergy-service';
 import { biomeBonus, calcEnvDmg } from '../../domain/battle/combat-calculator';
 import { ProgressBar } from './shared/ProgressBar';
 import { Screen, SubTitle, Divider, GameButton } from '../styles';
@@ -18,6 +19,7 @@ interface Props {
 
 export const BiomeSelectScreen: React.FC<Props> = ({ run, options, dispatch, playSfx, showOverlay }) => {
   const lvs = civLvs(run);
+  const { envImmune } = synergyBonusOf(run.evs);
 
   const handlePick = async (b: BiomeId) => {
     playSfx('click');
@@ -36,7 +38,7 @@ export const BiomeSelectScreen: React.FC<Props> = ({ run, options, dispatch, pla
         {options.map(b => {
           const m = BIO[b];
           const afn = biomeBonus(b, lvs);
-          const envD = calcEnvDmg(b, run.dd.env, run.tb, run.fe);
+          const envD = calcEnvDmg(b, run.dd.env, run.tb, run.fe, envImmune);
           return (
             <GameButton key={b} style={{ width: 140, padding: '14px 10px' }} onClick={() => handlePick(b)}>
               <div style={{ fontSize: 28 }}>{m.ic}</div>

@@ -2,7 +2,23 @@
 // Deep Sea Interceptor - ステージの進行
 // ============================================================================
 
-import { BOSS_DEFEAT_DELAY_MS } from './constants';
+import { BOSS_DEFEAT_DELAY_MS, DIFFICULTY_CONFIG, STAGE_CONFIG } from './constants';
+import type { Difficulty, GameState } from './types';
+
+/** 今のステージに入った時刻。ステージ1と、途中のステージから直接始めたときはゲームの開始時刻 */
+export const getStageStartTime = ({ gameStartTime, stageClearTime }: Pick<GameState, 'gameStartTime' | 'stageClearTime'>): number =>
+  Math.max(gameStartTime, stageClearTime);
+
+/**
+ * ボスが出るまでに必要な、ステージ内の得点
+ *
+ * 得点の倍率を打ち消したうえで敵の出る速さを掛けるので、倒す数は易しいほど少なく、
+ * かかる時間は難易度によらず同じくらいになる。
+ */
+export function requiredStageScore(stage: number, difficulty: Difficulty): number {
+  const { scoreMultiplier, spawnRateMultiplier } = DIFFICULTY_CONFIG[difficulty];
+  return STAGE_CONFIG[stage].bossScore * scoreMultiplier * spawnRateMultiplier;
+}
 
 /** ステージ進行結果 */
 export interface StageProgressionResult {

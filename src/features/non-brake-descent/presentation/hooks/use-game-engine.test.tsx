@@ -35,6 +35,7 @@ import { audio } from '../../infrastructure/audio/game-audio';
 import { CONFIG } from '../../domain/config';
 import { GAME_STATE } from '../../domain/constants';
 import { useGameEngine } from './use-game-engine';
+import { createSeededRandom } from '../../domain/seeded-random';
 import { buildObstacle, buildPlayer, buildRamp } from '../../__tests__/helpers/test-factories';
 import { OBSTACLE_TYPE } from '../../domain/constants';
 import { rampGen } from '../../domain/services/generator-service';
@@ -497,8 +498,164 @@ describe('useGameEngine 統合テスト', () => {
       });
 
       expect(result.current.gameState).toBe(GAME_STATE.PLAY);
-      expect(result.current.score).toBe(CONFIG.score.nearMiss + CONFIG.score.enemy);
+      expect(result.current.score).toBe(CONFIG.score.enemy);
       expect(result.current.speed).toBeLessThan(speedBefore);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('同じコースでの再挑戦', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('R で直前と同じコースが元の状態で始まり、Space では別のコースになること', async () => {
+      // コースの種を固定し、最初の坂に岩を置いて、何もしなくても必ず同じ時点で転ぶようにする
+      jest.spyOn(Math, 'random').mockImplementation(createSeededRandom(1));
+      const generate = rampGen.generate;
+      jest.spyOn(rampGen, 'generate').mockImplementation((random, total) => {
+        const [first, ...rest] = generate(random, total);
+        return [{ ...first, obs: [buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 })] }, ...rest];
+      });
+      const { result } = renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const press = (code: string) =>
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+        });
+      /** 何も操作せずに、ミスして結果画面が出るまで進める */
+      const playToResult = () => {
+        for (let tick = 0; tick < 300 && result.current.gameState !== GAME_STATE.OVER; tick++) {
+          act(() => {
+            jest.advanceTimersByTime(17);
+          });
+        }
+        expect(result.current.gameState).toBe(GAME_STATE.OVER);
+      };
+
+      press('Space');
+      const first = JSON.stringify(result.current.ramps);
+      playToResult();
+      press('KeyR');
+      expect(result.current.gameState).toBe(GAME_STATE.COUNTDOWN);
+      expect(JSON.stringify(result.current.ramps)).toBe(first);
+      playToResult();
+      press('Space');
+      expect(JSON.stringify(result.current.ramps)).not.toBe(first);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('ポーズ', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('止めている間は何も進まず、再開すると続きから進むこと', async () => {
+      const { result } = await startCourse([buildRamp(), buildRamp({ dir: -1 }), buildRamp()]);
+      tickUntil(() => result.current.player.x > 100);
+
+      act(() => result.current.togglePause());
+      expect(result.current.gameState).toBe(GAME_STATE.PAUSED);
+      expect(audio.stopBGM).toHaveBeenCalledTimes(1);
+      const { player, speed, score } = result.current;
+      const frame = result.current.frameRef.current;
+      act(() => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(result.current).toMatchObject({ player, speed, score });
+      expect(result.current.frameRef.current).toBe(frame);
+
+      act(() => result.current.togglePause());
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
+      expect(audio.startBGM).toHaveBeenCalledTimes(2);
+      tickUntil(() => result.current.player.ramp === 1);
+    });
+
+    it('止めていた時間は、タイムボーナスを減らさないこと', async () => {
+      /** ゴールまでの間に、指定した時間だけポーズして、タイムボーナスを返す */
+      const playWithPause = async (pauseMs: number) => {
+        const { result, unmount } = await startCourse([buildRamp({ isGoal: true })]);
+        tickUntil(() => result.current.player.x > 100);
+        act(() => result.current.togglePause());
+        act(() => {
+          jest.advanceTimersByTime(pauseMs);
+        });
+        act(() => result.current.togglePause());
+        tickUntil(() => result.current.gameState === GAME_STATE.CLEAR);
+        const { time } = result.current.points;
+        unmount();
+        return time;
+      };
+      const short = await playWithPause(0);
+      const long = await playWithPause(60000);
+      expect(short).toBeGreaterThan(0);
+      // 再開した時刻と描画の間隔のずれ（1刻み = 約0.17点）だけを許す
+      expect(Math.abs(long - short)).toBeLessThanOrEqual(1);
+    });
+
+    it('ポーズからタイトルへ戻ると、途中の得点を保存しないこと', async () => {
+      const { result } = await startCourse([buildRamp(), buildRamp({ dir: -1 }), buildRamp()]);
+      tickUntil(() => result.current.player.ramp === 1);
+      act(() => result.current.togglePause());
+      act(() => result.current.goToTitle());
+      expect(result.current.gameState).toBe(GAME_STATE.TITLE);
+      expect(saveScore).not.toHaveBeenCalled();
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('得点の内訳', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('同じフレームでコインを取ってから岩に当たっても、保存する点と内訳の合計が一致すること', async () => {
+      const obs = [buildObstacle({ t: OBSTACLE_TYPE.SCORE, pos: 0.5 }), buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 })];
+      const { result } = await startCourse([buildRamp({ obs }), buildRamp({ dir: -1 })]);
+      tickUntil(() => result.current.gameState === GAME_STATE.DYING);
+      const { points, score } = result.current;
+      expect(points).toMatchObject({ item: CONFIG.score.item, nearMiss: CONFIG.score.nearMiss });
+      expect(score).toBe(CONFIG.score.item + CONFIG.score.nearMiss);
+      expect(saveScore).toHaveBeenCalledWith('non_brake_descent', score);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  describe('無敵の隠しコマンド', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('無敵で出した点は、保存もハイスコアの更新もしないこと', async () => {
+      jest.spyOn(rampGen, 'generate').mockReturnValue([buildRamp({ isGoal: true })]);
+      const { result } = renderHook(() => useGameEngine());
+      await act(async () => {
+        await Promise.resolve();
+      });
+      for (const key of 'jinjinjin') {
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+        });
+      }
+      act(() => {
+        result.current.startCountdown();
+      });
+      act(() => {
+        jest.advanceTimersByTime(CONFIG.animation.countdownInterval * 3);
+      });
+      for (let tick = 0; tick < 300 && result.current.gameState !== GAME_STATE.CLEAR; tick++) {
+        act(() => {
+          jest.advanceTimersByTime(17);
+        });
+      }
+
+      expect(result.current.gameState).toBe(GAME_STATE.CLEAR);
+      expect(result.current.score).toBeGreaterThan(0);
+      expect(saveScore).not.toHaveBeenCalled();
+      expect(result.current).toMatchObject({ hiScore: 0, isNewHighScore: false });
     });
   });
 
@@ -633,25 +790,26 @@ describe('useGameEngine 統合テスト', () => {
     });
 
     it.each([
-      ['揺れの中央にいる敵は飛び越えられる', 0, false],
-      ['上へ20ずれた敵には、同じジャンプで当たる', -20, true],
-    ])('飛ぶ敵: %s こと', async (_name, dy, isHit) => {
-      jest.spyOn(geometryDomain, 'getObstacleOffset').mockReturnValue({ dx: 0, dy });
+      ['地上を走れば下をくぐれる', false],
+      ['手前で跳ぶと当たる', true],
+    ])('飛ぶ敵: %s こと', async (_name, jumps) => {
       const enemy = buildObstacle({ t: OBSTACLE_TYPE.ENEMY_V, pos: 0.5 });
       const { result } = await startCourse([buildRamp({ obs: [enemy] }), buildRamp({ dir: -1 })]);
 
-      // 敵（x=200）の少し手前で1回だけ跳ぶ
+      // 跳ぶ場合は、敵（x=200）の少し手前で1回だけ
       tickUntil(() => result.current.player.x > 170);
-      act(() => {
-        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }));
-      });
-      tickUntil(() => result.current.player.jumping);
-      act(() => {
-        window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyX' }));
-      });
+      if (jumps) {
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }));
+        });
+        tickUntil(() => result.current.player.jumping);
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyX' }));
+        });
+      }
       tickUntil(() => result.current.player.x > 225 || countCalls(audio.play, 'hit') > 0);
 
-      expect(countCalls(audio.play, 'hit') > 0).toBe(isHit);
+      expect(countCalls(audio.play, 'hit') > 0).toBe(jumps);
     });
   });
 

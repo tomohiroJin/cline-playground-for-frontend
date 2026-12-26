@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Theme, PuzzleRecord } from '../../domain/types';
+import { MedalRecord } from '../../domain/puzzle/services/challenge-evaluator';
 import { buildCollectionSummary } from '../../domain/collection/collection-service';
 import ArtworkFrame from './ArtworkFrame';
 import CuratorGoalBanner from './CuratorGoalBanner';
@@ -20,6 +21,7 @@ export interface CollectionViewProps {
   readonly themes: Theme[];
   readonly records: PuzzleRecord[];
   readonly totalClears: number;
+  readonly medals?: readonly MedalRecord[];
   readonly onBack: () => void;
 }
 
@@ -28,11 +30,12 @@ const CollectionView: React.FC<CollectionViewProps> = ({
   themes,
   records,
   totalClears,
+  medals,
   onBack,
 }) => {
   const summary = useMemo(
-    () => buildCollectionSummary(themes, records, totalClears),
-    [themes, records, totalClears]
+    () => buildCollectionSummary(themes, records, totalClears, medals),
+    [themes, records, totalClears, medals]
   );
 
   return (

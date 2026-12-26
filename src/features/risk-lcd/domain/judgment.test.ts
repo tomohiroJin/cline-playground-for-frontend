@@ -9,6 +9,7 @@ function defaultParams(overrides: Partial<JudgeCycleParams> = {}): JudgeCyclePar
     shelterLanes: [],
     restrictedLanes: [],
     laneMultiplier: 2,
+    topMultiplier: 4,
     comboCount: 0,
     comboBonus: 0,
     scoreMult: 1,
@@ -224,14 +225,26 @@ describe('judgeCycle', () => {
   });
 
   describe('リスクスコア', () => {
-    it('レーン2でリスクポイントが加算される', () => {
+    it('最も高い倍率のレーンなら、左端でもリスクポイントが加算される', () => {
       const result = judgeCycle(defaultParams({
-        playerLane: 2,
-        obstacles: [0],
-        laneMultiplier: 4,
+        playerLane: 0,
+        obstacles: [2],
+        laneMultiplier: 3,
+        topMultiplier: 3,
       }));
 
       expect(result.riskPoint).toBe(true);
+    });
+
+    it('右端でも、最も高い倍率でなければ加算されない', () => {
+      const result = judgeCycle(defaultParams({
+        playerLane: 2,
+        obstacles: [0],
+        laneMultiplier: 2,
+        topMultiplier: 3,
+      }));
+
+      expect(result.riskPoint).toBe(false);
     });
 
     it('倍率4以上でリスクポイントが加算される', () => {

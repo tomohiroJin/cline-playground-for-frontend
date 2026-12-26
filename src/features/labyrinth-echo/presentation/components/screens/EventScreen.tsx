@@ -22,6 +22,8 @@ import { StatusPanel } from './StatusPanel';
 
 /** 条件文字列を具体的なヒントテキストに変換 */
 const conditionToDetailedHint = (cond: string): string => {
+  if (cond.startsWith("hp%>"))    return "体力の残りの割合が高ければ…";
+  if (cond.startsWith("mn%>"))    return "精神力の残りの割合が高ければ…";
   if (cond.startsWith("hp>"))     return "体力に余裕があるなら…";
   if (cond.startsWith("hp<"))     return "体力が低い時に…";
   if (cond.startsWith("mn>"))     return "精神力が高ければ…";

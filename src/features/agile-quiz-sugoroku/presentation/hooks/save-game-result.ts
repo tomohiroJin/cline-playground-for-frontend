@@ -2,18 +2,20 @@
  * ゲーム終了時の判定と保存
  */
 import type { AchievementDefinition } from '../../domain/types';
-import { checkAchievements } from '../../domain/achievement';
+import { addToLifetimeTotals, checkAchievements } from '../../domain/achievement';
 import { calculateGradeWithDifficulty } from '../../domain/scoring';
 import { classifyTeamType } from '../../domain/team';
 import { AchievementRepository } from '../../infrastructure/storage/achievement-repository';
 import { GameResultRepository } from '../../infrastructure/storage/game-repository';
 import { HistoryRepository } from '../../infrastructure/storage/history-repository';
+import { LifetimeTotalsRepository } from '../../infrastructure/storage/lifetime-totals-repository';
 import { LocalStorageAdapter } from '../../infrastructure/storage/local-storage-adapter';
 import type { UseGameReturn } from './use-game';
 
 const storageAdapter = new LocalStorageAdapter();
 const gameResultRepo = new GameResultRepository(storageAdapter);
 const historyRepo = new HistoryRepository(storageAdapter);
+const lifetimeTotalsRepo = new LifetimeTotalsRepository(storageAdapter);
 const achievementRepo = new AchievementRepository(storageAdapter);
 
 type TeamType = ReturnType<typeof classifyTeamType>;
@@ -62,16 +64,22 @@ export const saveGameResult = (game: FinishedGame, teamType: TeamType): Achievem
     teamTypeId: teamType.id,
     teamTypeName: teamType.name,
     timestamp: Date.now(),
+    difficulty: game.difficulty,
   };
   gameResultRepo.save(result);
+
+  // 今回の分を二重に数えないよう、履歴に足す前に「前回まで」を読む
+  const history = historyRepo.loadAll();
+  const pastTotals = lifetimeTotalsRepo.load(history);
+  lifetimeTotalsRepo.save(addToLifetimeTotals(pastTotals, result));
   historyRepo.save(HistoryRepository.toHistoryEntry(result));
 
-  // 今回の結果も履歴に入れてから判定する
   const unlocked = checkAchievements({
     result,
     sprintCorrectRates: derived.sprintCorrectRates,
     unlockedIds: achievementRepo.getUnlockedIds(),
-    history: historyRepo.loadAll(),
+    history,
+    pastTotals,
     now: new Date(),
   });
   const now = Date.now();

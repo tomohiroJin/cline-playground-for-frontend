@@ -2,6 +2,7 @@ import React from 'react';
 import { ArtFrame } from './ArtFrame';
 import { ArtworkStatus } from '../../domain/collection/types';
 import { FrameFigure, Thumb, EmptySlot, Caption, Rank, Detail } from './ArtworkFrame.styles';
+import { MEDAL_TEXT } from '../utils/medal-text';
 import { formatElapsedTime } from '../utils/format-elapsed-time';
 
 export interface ArtworkFrameProps {
@@ -27,6 +28,14 @@ const ArtworkFrame: React.FC<ArtworkFrameProps> = ({ artwork }) => (
             {artwork.bestTime !== undefined && ` ・ ${formatElapsedTime(artwork.bestTime)}`}
             {artwork.bestMoves !== undefined && ` ・ ${artwork.bestMoves}手`}
           </Detail>
+          {artwork.medals.length > 0 && (
+            <Detail>
+              鑑定メダル{' '}
+              {artwork.medals
+                .map(m => `${MEDAL_TEXT[m.medal]} ${m.division}×${m.division}`)
+                .join('・')}
+            </Detail>
+          )}
         </>
       ) : (
         artwork.title

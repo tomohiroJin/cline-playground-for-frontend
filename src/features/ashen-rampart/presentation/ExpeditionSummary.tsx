@@ -3,7 +3,7 @@
  *
  * 遠征が終わったらすぐ、勝敗の見出し（`expeditionHeadline`）・遠征の道のり
  * （層ごとの決着と残った砦の体力・倒した敵の数。`expedition-journey.ts`）・強化した札・
- * 操作（デッキを組み直す／説明をもう一度見る）を出す。
+ * 戦った面の敵の来方（Issue #244。次の遠征のデッキ選びにつなげる）・操作（デッキを組み直す／説明をもう一度見る）を出す。
  * 「説明をもう一度見る」は反復1 から持ち越した minor（5回目）を閉じる導線。
  */
 import React from 'react';
@@ -16,6 +16,8 @@ import {
   journeyRowText,
   type JourneyStatus,
 } from './expedition-journey';
+import { StageCards } from './RoutePreview';
+import { arrivalReviewText } from './stage-arrival';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE } from './layout-constants';
 
@@ -72,6 +74,29 @@ const Line = styled.p`
   margin: 0;
 `;
 
+/** 振り返りのカード1枚の幅の上限（px）。戦った面が1つでも中央に置く */
+const REVIEW_CARD_MAX_WIDTH = 360;
+
+/** 敵の来方の振り返り。カードは構築画面の予告と同じ（幅の広い画面では横に並ぶ） */
+const ArrivalReview = styled.section<{ $cards: number }>`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: ${({ $cards }) => $cards * REVIEW_CARD_MAX_WIDTH}px;
+  text-align: center;
+`;
+
+const ReviewHeading = styled.h3`
+  margin: 0;
+  font-size: 16px;
+`;
+
+const ReviewNote = styled.p`
+  margin: 0;
+  font-size: 12px;
+`;
+
 /** 操作の固定の帯 */
 const ActionRow = styled.div`
   display: flex;
@@ -96,6 +121,10 @@ export interface ExpeditionSummaryProps {
   onShowBriefing: () => void;
 }
 
+export const ARRIVAL_REVIEW_HEADING = '敵の来方';
+/** 組み直すたびに次の遠征の3ステージが引き直される（DeckBuilder がシードを新しく決める） */
+export const NEXT_ARRIVAL_NOTE = '次の遠征の来方は、デッキを組む画面のいちばん上に出る';
+
 const acquiredText = (exp: ExpeditionState): string =>
   exp.acquired.length === 0
     ? 'なし'
@@ -107,6 +136,9 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
   onShowBriefing,
 }) => {
   const journey = expeditionJourney(expedition);
+  // 決着した面だけを振り返る（届かなかった面は戦っていない）
+  const foughtStages = expedition.stages.slice(0, expedition.stageResults.length);
+  const fallenStage = foughtStages.find((_stage, index) => !expedition.stageResults[index]?.won);
   return (
     <Layout data-testid="ashen-rampart-expedition-summary">
       <h2>{expeditionHeadline(expedition)}</h2>
@@ -122,6 +154,14 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
           <Line>{defeatedText(journey.enemiesDefeated)}</Line>
         )}
         <Line>強化した札: {acquiredText(expedition)}</Line>
+        {foughtStages.length > 0 && (
+          <ArrivalReview data-testid="arrival-review" $cards={foughtStages.length}>
+            <ReviewHeading>{ARRIVAL_REVIEW_HEADING}</ReviewHeading>
+            {fallenStage && <Line>{arrivalReviewText(fallenStage)}</Line>}
+            <StageCards stages={foughtStages} />
+            <ReviewNote>{NEXT_ARRIVAL_NOTE}</ReviewNote>
+          </ArrivalReview>
+        )}
       </Body>
       <ActionRow data-testid="summary-actions">
         <ActionButton type="button" onClick={onRebuild}>

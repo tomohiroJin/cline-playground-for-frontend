@@ -5,11 +5,20 @@ import {
   TutorialTitle,
   TutorialBody,
   TutorialAction,
+  TryBoard,
+  TryCell,
 } from './styles';
+import { LANES } from '../../domain/game-config';
+import { TUTORIAL_DANGER_LANE, TUTORIAL_TRY_STEP } from '../ui-config';
+
+/** 試す盤面の行数（最後の行が自分の位置） */
+const TRY_ROWS = 3;
 
 interface Props {
   active: boolean;
   step: number;
+  /** 「回避せよ」で試している位置 */
+  lane: number;
   onNext?: () => void;
   onBack?: () => void;
 }
@@ -22,7 +31,7 @@ const STEPS = [
   },
   {
     title: '回避せよ',
-    body: '◀▶ でレーン移動。\n危険レーンから逃げろ。\n障害が降りてくる前に安全な場所へ！',
+    body: '◀▶ でレーン移動。\n╳ が落ちてくるレーンから逃げろ。',
   },
   {
     title: '倍率とスコア',
@@ -35,8 +44,10 @@ const STEPS = [
 ];
 
 // チュートリアル画面（4ステップ）
-const TutorialScreen: React.FC<Props> = ({ active, step, onNext, onBack }) => {
+const TutorialScreen: React.FC<Props> = ({ active, step, lane, onNext, onBack }) => {
   const s = STEPS[step] ?? STEPS[0];
+  const trying = step === TUTORIAL_TRY_STEP;
+  const inDanger = lane === TUTORIAL_DANGER_LANE;
   const isLast = step >= STEPS.length - 1;
 
   return (
@@ -51,7 +62,25 @@ const TutorialScreen: React.FC<Props> = ({ active, step, onNext, onBack }) => {
           </React.Fragment>
         ))}
       </TutorialBody>
-      <TutorialAction $selected onClick={onNext}>
+      {trying && (
+        <>
+          <TryBoard>
+            {Array.from({ length: TRY_ROWS * LANES.length }, (_, i) => {
+              const col = i % LANES.length;
+              const isPlayerRow = i >= (TRY_ROWS - 1) * LANES.length;
+              return isPlayerRow ? (
+                <TryCell key={i} $on={col === lane}>●</TryCell>
+              ) : (
+                <TryCell key={i} $on={col === TUTORIAL_DANGER_LANE}>╳</TryCell>
+              );
+            })}
+          </TryBoard>
+          <TutorialBody>
+            {inDanger ? 'いまの場所は危険！ ◀▶ で隣へ動こう' : '回避成功！ ● で次へ'}
+          </TutorialBody>
+        </>
+      )}
+      <TutorialAction $selected={!(trying && inDanger)} onClick={onNext}>
         ● {isLast ? 'START' : 'NEXT'}
       </TutorialAction>
       <TutorialAction onClick={onBack}>

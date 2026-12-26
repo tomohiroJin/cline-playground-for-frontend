@@ -141,7 +141,10 @@ const play = async ({ seed, playerClass, maxSteps, finalStage, ignoresKey }: Sce
       if (name === 'prologue') call('onSkip');
       if (name === 'stageClear' || name === 'stageStory') call('onNext');
       if (name === 'stageReward') call('onSelect', 'max_hp');
-      if (name === 'levelUp') call('onChoose', StatType.ATTACK_POWER);
+      if (name === 'levelUp') {
+        const offer = props.offer as readonly string[];
+        call('onChoose', offer.includes(StatType.ATTACK_POWER) ? StatType.ATTACK_POWER : offer[0]);
+      }
       if (name === 'game' && game) {
         if (steps % 40 === 0) game.onMapToggle();
         if (game.pendingLevelPoints > 0) game.onOpenLevelUpModal();
@@ -185,6 +188,8 @@ describe('自動操作で通しで遊んだ結果の記録', () => {
     mockScreens.length = 0;
     mockSounds.length = 0;
     localStorage.clear();
+    // 初回だけ出るチュートリアルは、ここでは見終えたことにする
+    localStorage.setItem('ipne_tutorial_completed', 'true');
   });
 
   afterEach(() => {

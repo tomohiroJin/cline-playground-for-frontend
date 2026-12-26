@@ -58,6 +58,17 @@ export const CONTENT = {
     stoneThrow: [320, 'triangle', 0.12],
     stoneLand: [170, 'square', 0.3],
   },
+  /** 全操作の一覧（遊び方の画面に出す）。操作を変えたら README の表も直す */
+  controls: [
+    { action: '前後に動く', keyboard: 'W / S・↑ / ↓', touch: '▲ / ▼' },
+    { action: '横に動く', keyboard: 'A / D・← / →', touch: '⇦ / ⇨' },
+    { action: '向きを変える', keyboard: 'マウス（画面をクリックして開始）', touch: '◀ / ▶' },
+    { action: '走る', keyboard: 'Shift', touch: '🏃 走る' },
+    { action: '隠れる（青い光の輪の中だけ）', keyboard: 'Space', touch: '👁️ 隠れる' },
+    { action: '加速を使う', keyboard: 'E', touch: '⚡ 加速' },
+    { action: '小石を投げる', keyboard: '左クリック', touch: '🪨 小石' },
+    { action: 'ポーズ / 再開', keyboard: 'Esc', touch: '⏸ → 再開' },
+  ],
   demo: [
     {
       title: '🎯 ゲームの目的',
@@ -81,7 +92,11 @@ export const CONTENT = {
     },
     {
       title: '🙈 隠れる',
-      items: ['Spaceで隠れる', '見られる前に隠れろ', '動けずゲージ消費'],
+      items: [
+        '青い光の輪の中だけで隠れられる',
+        '見られたら先に角を曲がって視線を切る',
+        '触れられると見つかる・ゲージ消費',
+      ],
       icon: '👁️',
     },
     {
@@ -93,6 +108,15 @@ export const CONTENT = {
       title: '🏃 ダッシュ',
       items: ['Shiftで高速移動', '逃げる時に有効', 'スタミナ消費'],
       icon: '💨',
+    },
+    {
+      title: '🏆 スコア',
+      items: [
+        '早く、無傷で、見つからずに脱出するほど高得点',
+        '残りライフも得点になる',
+        '難易度の倍率：初級×1・中級×1.5・上級×2',
+      ],
+      icon: '⭐',
     },
   ],
 } as const;

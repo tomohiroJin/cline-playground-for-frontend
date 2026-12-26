@@ -3,6 +3,7 @@ import { PuzzleScore } from '../../domain/types';
 import { formatElapsedTime } from '../utils/format-elapsed-time';
 import { ShareButton } from '../../../../shared/components/ShareButton';
 import { ChallengeMedal } from '../../domain/puzzle/services/challenge-evaluator';
+import { MEDAL_TEXT } from '../utils/medal-text';
 import {
   ResultOverlay,
   ResultTitle,
@@ -25,10 +26,8 @@ export interface ResultScreenProps {
   onRetry: () => void;
   onBackToSetup: () => void;
   challengeMedal?: ChallengeMedal;
+  exitLabel?: string;
 }
-
-/** 鑑定メダルの種別ごとの表示テキスト */
-const MEDAL_TEXT: Record<ChallengeMedal, string> = { gold: '金', silver: '銀', bronze: '銅' };
 
 const ResultScreen: React.FC<ResultScreenProps> = ({
   imageAlt,
@@ -38,6 +37,7 @@ const ResultScreen: React.FC<ResultScreenProps> = ({
   onRetry,
   onBackToSetup,
   challengeMedal,
+  exitLabel = '設定に戻る',
 }) => {
   const shareText = `パズル「${imageAlt}」(${division}x${division}) をクリア！ スコア: ${score.totalScore.toLocaleString()} ランク: ${score.rank}`;
 
@@ -50,9 +50,9 @@ const ResultScreen: React.FC<ResultScreenProps> = ({
         <ResultLabel>🧩</ResultLabel>
         <ResultValue>{division}×{division}</ResultValue>
         <ResultLabel>⏱</ResultLabel>
-        <ResultValue>{formatElapsedTime(score.elapsedTime)}</ResultValue>
+        <ResultValue>{formatElapsedTime(score.elapsedTime)} / 目安 {formatElapsedTime(score.standardSeconds)}</ResultValue>
         <ResultLabel>👣</ResultLabel>
-        <ResultValue>{score.moveCount}手 / 最適 {score.shuffleMoves}</ResultValue>
+        <ResultValue>{score.moveCount}手 / 目安 {score.standardMoves}手</ResultValue>
         <ResultLabel>📊</ResultLabel>
         <ResultValue>{score.totalScore.toLocaleString()}</ResultValue>
       </ResultList>
@@ -74,7 +74,7 @@ const ResultScreen: React.FC<ResultScreenProps> = ({
           hashtags={['PuzzleGame', 'GamePlatform']}
         />
         <ResultButton onClick={onRetry}>もう一度</ResultButton>
-        <ResultButton $variant="secondary" onClick={onBackToSetup}>設定に戻る</ResultButton>
+        <ResultButton $variant="secondary" onClick={onBackToSetup}>{exitLabel}</ResultButton>
       </ResultButtons>
     </ResultOverlay>
   );

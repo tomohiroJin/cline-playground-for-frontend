@@ -22,3 +22,12 @@ export interface InputPort {
   /** 入力状態のリセット */
   clearDraftInput(playerIndex: number, action: string): void;
 }
+
+/** タッチ用のボタン（左・右・ドリフト）を押しているか。2人対戦では P1 だけが使う */
+export interface TouchState {
+  L: boolean;
+  R: boolean;
+  D: boolean;
+}
+
+export type TouchButtonId = keyof TouchState;

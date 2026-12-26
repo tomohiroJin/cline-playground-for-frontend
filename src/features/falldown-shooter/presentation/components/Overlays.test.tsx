@@ -7,7 +7,7 @@ import {
   EndingScreen,
   DemoScreen,
 } from './Overlays';
-import { DEMO_SLIDES } from '../../domain/constants';
+import { CONTROL_HELP, DEMO_SLIDES } from '../../domain/constants';
 
 // ShareButton のモック（外部依存を分離）
 jest.mock('../../../../shared/components/ShareButton', () => ({
@@ -31,7 +31,11 @@ describe('StartScreen', () => {
 
   test('操作説明を表示すること', () => {
     render(<StartScreen {...defaultProps} />);
-    expect(screen.getByText('← → Space')).toBeInTheDocument();
+    // 移動・射撃・スキル・ポーズのすべてを、実際のキーの表記で載せる
+    CONTROL_HELP.forEach(({ action, label }) => {
+      expect(screen.getByText(action)).toBeInTheDocument();
+      expect(screen.getByText(label)).toBeInTheDocument();
+    });
   });
 
   test('Startボタンクリック時にonStartが呼ばれること', () => {
@@ -160,5 +164,39 @@ describe('DemoScreen', () => {
     });
 
     expect(screen.getByText(DEMO_SLIDES[1].title)).toBeInTheDocument();
+  });
+});
+
+describe('結果の内訳', () => {
+  const stats = { lines: 12, shotCells: 87, maxCombo: 23, seconds: 185 };
+
+  test.each([
+    ['ゲームオーバー', GameOverScreen],
+    ['エンディング', EndingScreen],
+  ])('%s画面に、スコア以外の指標が出ること', (_, Screen) => {
+    render(<Screen score={1000} stage={3} stats={stats} onRetry={jest.fn()} onTitle={jest.fn()} />);
+    const list = screen.getByLabelText('結果の内訳');
+    expect(list).toHaveTextContent('到達ステージ3消したライン12撃ち落とし87マス最大コンボ23時間3:05');
+  });
+
+  test('エンディングからエンドレスへ進めること', () => {
+    const onEndless = jest.fn();
+    render(<EndingScreen score={0} onEndless={onEndless} onRetry={jest.fn()} onTitle={jest.fn()} />);
+    fireEvent.click(screen.getByText('エンドレスへ'));
+    expect(onEndless).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ClearScreen の予告', () => {
+  test('次のステージの必要ラインと性質を出すこと', () => {
+    render(<ClearScreen stage={2} onNext={jest.fn()} />);
+    expect(screen.getByText(/次は 4 ライン/)).toHaveTextContent('硬いブロック');
+  });
+
+  test('エンドレスでは、記録してやめられること', () => {
+    const onTitle = jest.fn();
+    render(<ClearScreen stage={5} onNext={jest.fn()} onTitle={onTitle} />);
+    fireEvent.click(screen.getByText('記録してやめる'));
+    expect(onTitle).toHaveBeenCalledTimes(1);
   });
 });

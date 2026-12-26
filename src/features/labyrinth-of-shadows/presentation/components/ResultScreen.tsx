@@ -1,28 +1,60 @@
 import React, { useState, useEffect } from 'react';
 import { CONTENT } from '../../domain/content';
+import type { PlayStats, ScoreBreakdown } from '../../domain/types';
 import { ShareButton } from '../../../../shared/components/ShareButton';
 import {
   Overlay,
   StoryText,
   StoryMain,
   StoryActions,
+  ResultDetails,
   ResultPanel,
   ControlBtn,
 } from '../styles/game.styles';
 
-interface ResultScreenProps {
+/** 結果画面に出す1プレイの記録 */
+export interface ResultData {
+  score: number;
+  time: number;
+  stats?: PlayStats;
+  /** 脱出したときだけある */
+  breakdown?: ScoreBreakdown;
+}
+
+interface ResultScreenProps extends Partial<ResultData> {
   type: keyof typeof CONTENT.stories;
   onDone: () => void;
-  score?: number;
-  time?: number;
   highScore?: number;
 }
+
+/** 内訳の行。脱出できなかったときは加点が無いので、回数だけを出す */
+const detailRows = (stats: PlayStats, breakdown?: ScoreBreakdown): [string, string][] => {
+  const spotted = `発見 ${stats.spotted}回`;
+  const hits = `被弾 ${stats.hits}回`;
+  const stones: [string, string] = ['使った小石', `${stats.stonesUsed}個`];
+  if (!breakdown) {
+    return [['発見された', `${stats.spotted}回`], ['被弾', `${stats.hits}回`], stones];
+  }
+  const plus = (n: number) => `+${n.toLocaleString()}`;
+  return [
+    ['鍵など', plus(breakdown.explore)],
+    ['脱出', plus(breakdown.clear)],
+    ['残り時間', plus(breakdown.time)],
+    ['残りライフ', plus(breakdown.lives)],
+    [stats.hits === 0 ? '無傷' : hits, plus(breakdown.noDamage)],
+    [stats.spotted === 0 ? '未発見' : spotted, plus(breakdown.stealth)],
+    ['難易度の倍率', `×${breakdown.multiplier}`],
+    stones,
+  ];
+};
 
 export const ResultScreen: React.FC<ResultScreenProps> = ({
   type,
   onDone,
   score,
   time,
+  stats,
+  breakdown,
   highScore,
 }) => {
   const [idx, setIdx] = useState(0);
@@ -90,6 +122,16 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                 </div>
               )}
             </div>
+            {stats && (
+              <ResultDetails aria-label="スコアの内訳">
+                {detailRows(stats, breakdown).map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </ResultDetails>
+            )}
             {highScore !== undefined && (
               <div style={{ color: '#fbbf24', fontSize: '1rem', marginBottom: '1rem' }}>
                 HIGH SCORE: {highScore.toLocaleString()}

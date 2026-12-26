@@ -4,9 +4,13 @@
  * テスト用のインメモリ実装。
  */
 import { PuzzleRecord } from '../domain/types';
+import { DailyRecord } from '../domain/daily/daily-record';
+import { MedalRecord } from '../domain/puzzle/services/challenge-evaluator';
 import {
   PuzzleRecordStorage,
   TotalClearsStorage,
+  DailyRecordStorage,
+  MedalStorage,
   buildRecordScore,
 } from '../application/ports/storage-port';
 
@@ -46,5 +50,34 @@ export class MockTotalClearsStorage implements TotalClearsStorage {
 
   increment(): number {
     return ++this.count;
+  }
+}
+
+/** 「本日の一枚」記録のインメモリ実装 */
+export class MockDailyRecordStorage implements DailyRecordStorage {
+  private records: DailyRecord[] = [];
+
+  getAll(): DailyRecord[] {
+    return [...this.records];
+  }
+
+  save(record: DailyRecord): void {
+    this.records = [...this.records.filter(r => r.date !== record.date), record];
+  }
+}
+
+/** 鑑定メダルのインメモリ実装 */
+export class MockMedalStorage implements MedalStorage {
+  private medals: MedalRecord[] = [];
+
+  getAll(): MedalRecord[] {
+    return [...this.medals];
+  }
+
+  save(record: MedalRecord): void {
+    this.medals = [
+      ...this.medals.filter(r => r.imageId !== record.imageId || r.division !== record.division),
+      record,
+    ];
   }
 }

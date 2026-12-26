@@ -1,12 +1,13 @@
 /**
  * 復習選択画面
  *
- * 誤答 / ブックマーク から復習を開始する入口。タグ別はタグチップ経由で開始する。
+ * 誤答 / ブックマーク / ジャンル から復習を開始する入口。
  * 他の画面（AchievementScreen, StudySelectScreen 等）と同じ PageWrapper + Scanlines + Panel の
  * 標準クロームで包み、ページレベルで表示したときの視覚的統一感を保つ。
  */
 import React from 'react';
 import { ReviewSource } from '../../../domain/quiz';
+import { TAG_MASTER } from '../../../domain/quiz/questions/tag-master';
 import { COLORS } from '../../../domain/constants';
 import { FONTS } from '../../styles/fonts';
 import {
@@ -14,12 +15,14 @@ import {
   Panel,
   Scanlines,
   Button,
+  SectionBox,
 } from '../../styles';
 
 interface ReviewSelectScreenProps {
   wrongCount: number;
   bookmarkCount: number;
-  onSelectSource: (source: ReviewSource) => void;
+  /** 復習元を選ぶ（ジャンルのときは tagId も渡す） */
+  onSelectSource: (source: ReviewSource, tagId?: string) => void;
   onBack: () => void;
 }
 
@@ -64,6 +67,33 @@ export const ReviewSelectScreen: React.FC<ReviewSelectScreenProps> = ({
         >
           ブックマークから復習（{bookmarkCount}）
         </Button>
+        <SectionBox>
+          <div style={{ fontSize: 12, color: COLORS.text, marginBottom: 10, textAlign: 'center', lineHeight: 1.8 }}>
+            ジャンルから復習（1回10問まで）
+            <br />
+            正解した問題は、誤答リストからも外れます
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+            {TAG_MASTER.map((tag) => (
+              <button
+                key={tag.id}
+                onClick={() => onSelectSource('tag', tag.id)}
+                style={{
+                  background: `${tag.color}22`,
+                  border: `1px solid ${tag.color}`,
+                  color: tag.color,
+                  padding: '8px 10px',
+                  minHeight: 36,
+                  borderRadius: 6,
+                  fontSize: 12,
+                  cursor: 'pointer',
+                }}
+              >
+                {tag.name}
+              </button>
+            ))}
+          </div>
+        </SectionBox>
         <Button $color={COLORS.muted} onClick={onBack}>
           タイトルへ戻る
         </Button>

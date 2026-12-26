@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { computeRank } from '../../../domain/scoring';
+import { getDailyId } from '../../../domain/seeded-random';
 import { GhostRecorder } from '../../../infrastructure/ghost';
 import type { useStore } from '../use-store';
 import type { useAudio } from '../use-audio';
@@ -41,7 +42,7 @@ export function useResultPhase(
 
       // デイリーモード: デイリー報酬を計算
       if (g.dailyMode) {
-        const dailyReward = store.recordDailyPlay(g.score);
+        const dailyReward = store.recordDailyPlay(g.score, g.dailyId ?? getDailyId(new Date()), ghostData);
         let ep = Math.floor(g.score * 0.1);
         if (!cleared && g.st.db > 0) ep = Math.floor(ep * (1 + g.st.db));
         ep = Math.max(ep, 1);
@@ -87,6 +88,7 @@ export function useResultPhase(
     patch({
       ...initRender(),
       menuIndex: rsRef.current.menuIndex,
+      practice: rsRef.current.practice,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

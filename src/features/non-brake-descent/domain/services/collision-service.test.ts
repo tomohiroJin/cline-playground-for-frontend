@@ -103,4 +103,20 @@ describe('collisionDomain', () => {
       });
     });
   });
+
+  describe('checkFlying', () => {
+    const { flyHeight, flySwing } = CONFIG.enemy;
+
+    it.each([-flySwing, 0, flySwing])('揺れ %s のどこにいても、地上では当たらず、跳べば当たる', swing => {
+      const enemyY = swing - flyHeight;
+      expect(collisionDomain.checkFlying(200, 200, false, 0, enemyY).hit).toBe(false);
+      expect(collisionDomain.checkFlying(200, 200, true, -60, enemyY).hit).toBe(true);
+    });
+
+    it('跳んで近くをかすめたときだけニアミスになる', () => {
+      expect(collisionDomain.checkFlying(170, 200, true, -60, -flyHeight).nearMiss).toBe(true);
+      expect(collisionDomain.checkFlying(170, 200, false, 0, -flyHeight).nearMiss).toBe(false);
+      expect(collisionDomain.checkFlying(200 - CONFIG.collision.nearMissThreshold, 200, true, -60, -flyHeight).nearMiss).toBe(false);
+    });
+  });
 });

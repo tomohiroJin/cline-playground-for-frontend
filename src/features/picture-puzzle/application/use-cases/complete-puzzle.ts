@@ -11,7 +11,6 @@ import { PuzzleRecordStorage, TotalClearsStorage } from '../ports/storage-port';
 export interface CompletePuzzleGameData {
   readonly imageId: string;
   readonly actualMoves: number;
-  readonly optimalMoves: number;
   readonly elapsedSeconds: number;
   readonly hintUsed: boolean;
   readonly division: number;
@@ -52,7 +51,6 @@ export class CompletePuzzle {
     // スコア計算
     const score = calculateScore({
       actualMoves: data.actualMoves,
-      optimalMoves: data.optimalMoves,
       elapsedSeconds: data.elapsedSeconds,
       hintUsed: data.hintUsed,
       division: data.division,

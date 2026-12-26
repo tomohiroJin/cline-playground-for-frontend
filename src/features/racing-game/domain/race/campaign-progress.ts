@@ -1,22 +1,34 @@
 // キャンペーン進捗（永続化対象、純粋関数）
 
-import type { StageId } from './stage';
+import type { BranchSide, StageId } from './stage';
 import type { StageRank } from './rank';
+import type { CampaignDifficulty } from './difficulty';
+
+/** クリアした記録 */
+export type ClearRecord = {
+  readonly bestTimeSec: number;
+  readonly rank: StageRank;
+};
 
 export type StageRecord = {
   /** ベストタイム（秒）。未クリアは undefined */
   readonly bestTimeSec?: number;
   /** ベストランク。未クリアは 'NONE' */
   readonly rank: StageRank;
-  /**
-   * 分岐ステージで選択された側。Phase 1〜2 では分岐ステージは a を既定とする。
-   * 既存セーブで undefined が混在した場合、リポジトリ読み込み時に 'a' へマイグレーションする。
-   */
-  readonly chosenBranch?: 'a' | 'b';
+  /** 分岐ステージで最後に選んだルート。まだ選んでいなければ undefined */
+  readonly chosenBranch?: BranchSide;
+  /** 分岐ステージの、ルートごとのベスト。bestTimeSec と rank は両ルートを通したベスト */
+  readonly branchRecords?: { readonly a?: ClearRecord; readonly b?: ClearRecord };
 };
 
+export type StageRecords = Readonly<Record<StageId, StageRecord>>;
+
 export type CampaignProgress = {
-  readonly records: Record<StageId, StageRecord>;
+  /** NORMAL の記録 */
+  readonly records: StageRecords;
+  /** HARD の記録 */
+  readonly hardRecords: StageRecords;
+  /** NORMAL で選べるいちばん先のステージ */
   readonly highestUnlocked: StageId;
 };
 
@@ -25,12 +37,16 @@ const FINAL_STAGE_ID: StageId = ALL_STAGE_IDS[ALL_STAGE_IDS.length - 1] as Stage
 
 const emptyRecord = (): StageRecord => ({ rank: 'NONE' });
 
+/** 全ステージ未クリアの記録 */
+export const createEmptyRecords = (): StageRecords => ALL_STAGE_IDS.reduce(
+  (acc, id) => ({ ...acc, [id]: emptyRecord() }),
+  {} as Record<StageId, StageRecord>,
+);
+
 /** 初期進捗（ステージ 1 のみアンロック・全ステージ未クリア） */
 export const createInitialProgress = (): CampaignProgress => ({
-  records: ALL_STAGE_IDS.reduce(
-    (acc, id) => ({ ...acc, [id]: emptyRecord() }),
-    {} as Record<StageId, StageRecord>,
-  ),
+  records: createEmptyRecords(),
+  hardRecords: createEmptyRecords(),
   highestUnlocked: 1,
 });
 
@@ -44,45 +60,90 @@ export const unlockNextStage = (
   return { ...progress, highestUnlocked: nextUnlocked };
 };
 
+/** 難易度ごとの記録 */
+export const getRecords = (
+  progress: CampaignProgress,
+  difficulty: CampaignDifficulty,
+): StageRecords => (difficulty === 'HARD' ? progress.hardRecords : progress.records);
+
+const updateRecord = (
+  progress: CampaignProgress,
+  stageId: StageId,
+  difficulty: CampaignDifficulty,
+  record: StageRecord,
+): CampaignProgress => {
+  const records = { ...getRecords(progress, difficulty), [stageId]: record };
+  return difficulty === 'HARD' ? { ...progress, hardRecords: records } : { ...progress, records };
+};
+
+/** ベスト記録。branch を渡すとそのルートだけのベスト。未クリアなら undefined */
+export const getBestRecord = (record: StageRecord, branch?: BranchSide): ClearRecord | undefined => {
+  if (branch) return record.branchRecords?.[branch];
+  return record.bestTimeSec === undefined
+    ? undefined
+    : { bestTimeSec: record.bestTimeSec, rank: record.rank };
+};
+
+/** 分岐ステージで選んだルートを残す（次に選ぶ時の初期値と、ステージセレクトの表示に使う） */
+export const chooseBranch = (
+  progress: CampaignProgress,
+  stageId: StageId,
+  branch: BranchSide,
+  difficulty: CampaignDifficulty = 'NORMAL',
+): CampaignProgress => updateRecord(
+  progress, stageId, difficulty, { ...getRecords(progress, difficulty)[stageId], chosenBranch: branch });
+
 /**
  * `updateBestRecord` の入力型。
- * bestTimeSec / rank は必須、chosenBranch のみ任意。
+ * bestTimeSec / rank は必須、chosenBranch は分岐ステージのみ。
  */
-export type NewBestRecord = {
-  readonly bestTimeSec: number;
-  readonly rank: StageRank;
-  readonly chosenBranch?: 'a' | 'b';
+export type NewBestRecord = ClearRecord & {
+  readonly chosenBranch?: BranchSide;
 };
+
+const isFaster = (next: ClearRecord, current: ClearRecord | undefined): boolean =>
+  current === undefined || next.bestTimeSec < current.bestTimeSec;
 
 /**
  * ベスト記録を更新（より速いタイムのときのみ更新）。
  * 既存記録より遅い、または同タイムは無視する（既存尊重）。
+ * 分岐ステージでは、全体のベストとルートごとのベストを別々に比べる。
  */
 export const updateBestRecord = (
   progress: CampaignProgress,
   stageId: StageId,
-  newRecord: NewBestRecord,
+  { bestTimeSec, rank, chosenBranch }: NewBestRecord,
+  difficulty: CampaignDifficulty = 'NORMAL',
 ): CampaignProgress => {
-  const existing = progress.records[stageId];
-  const isFaster =
-    existing.bestTimeSec === undefined || newRecord.bestTimeSec < existing.bestTimeSec;
-  if (!isFaster) return progress;
-  return {
-    ...progress,
-    records: {
-      ...progress.records,
-      [stageId]: { ...existing, ...newRecord },
-    },
-  };
+  const existing = getRecords(progress, difficulty)[stageId];
+  const clear: ClearRecord = { bestTimeSec, rank };
+  const best = isFaster(clear, getBestRecord(existing)) ? { ...existing, ...clear } : existing;
+  if (!chosenBranch) return best === existing ? progress : updateRecord(progress, stageId, difficulty, best);
+
+  const branchRecords = isFaster(clear, getBestRecord(existing, chosenBranch))
+    ? { ...existing.branchRecords, [chosenBranch]: clear }
+    : existing.branchRecords;
+  return updateRecord(progress, stageId, difficulty, { ...best, chosenBranch, branchRecords });
 };
 
 /**
- * キャンペーン全クリア判定（派生プロパティ）。
+ * 全クリア判定（派生プロパティ）。
  * `completed` フィールドを別持ちすると不整合を生むため、必ずこの関数で判定する。
+ * HARD は順番を問わず遊べるので、全ステージの記録を見る。
  */
-export const isCampaignCompleted = (progress: CampaignProgress): boolean =>
-  progress.highestUnlocked === FINAL_STAGE_ID &&
-  progress.records[FINAL_STAGE_ID].rank !== 'NONE';
+export const isCampaignCompleted = (
+  progress: CampaignProgress,
+  difficulty: CampaignDifficulty = 'NORMAL',
+): boolean => difficulty === 'HARD'
+  ? ALL_STAGE_IDS.every(id => progress.hardRecords[id].rank !== 'NONE')
+  : progress.highestUnlocked === FINAL_STAGE_ID && progress.records[FINAL_STAGE_ID].rank !== 'NONE';
+
+/** そのステージを選べるか。HARD は NORMAL の全クリアで、全ステージが一度に開く */
+export const isStageUnlocked = (
+  progress: CampaignProgress,
+  stageId: StageId,
+  difficulty: CampaignDifficulty,
+): boolean => (difficulty === 'HARD' ? isCampaignCompleted(progress) : stageId <= progress.highestUnlocked);
 
 /** RESET PROGRESS 用。初期進捗を返す */
 export const resetProgress = (): CampaignProgress => createInitialProgress();

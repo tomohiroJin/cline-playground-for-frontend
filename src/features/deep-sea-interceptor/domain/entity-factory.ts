@@ -4,7 +4,7 @@
 
 import { CONFIG, ENEMY_CONFIG } from './constants';
 import { isBossType } from './enemy';
-import { randomInt, randomRange } from './random';
+import { randomRange } from './random';
 import type { RandomFn } from './random';
 import type { Bullet, Enemy, EnemyBullet, Item, Particle, Bubble, Position, ItemType, WeaponType, EnemyType } from './types';
 
@@ -82,7 +82,6 @@ export const entityFactory = {
       fireRate: cfg.fireRate,
       lastShotAt: 0,
       lastHitAt: 0,
-      movementPattern: randomInt(random, 0, 2),
       angle: 0,
       bossPhase: boss ? 1 : 0,
       // Boss5 用: 外殻は閉じた状態から開始、タイマーを 0 にして即座にカウント開始

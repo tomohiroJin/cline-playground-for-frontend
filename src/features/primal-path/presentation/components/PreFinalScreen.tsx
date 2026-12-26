@@ -5,6 +5,7 @@ import type { GameAction } from '../hooks/actions';
 import { aliveAllies } from '../../domain/battle/combat-calculator';
 import { StatLine } from './shared/StatLine';
 import { CivLevelsDisplay } from './shared/CivLevelsDisplay';
+import { OmenNotice } from './shared/OmenNotice';
 import { AwakeningBadges } from './shared/AwakeningBadges';
 import { AllyList } from './shared/AllyList';
 import { Screen, SubTitle, Divider, GameButton, GamePanel, StatText, Gc, BiomeBg } from '../styles';
@@ -72,6 +73,7 @@ export const PreFinalScreen: React.FC<Props> = ({ run, dispatch, playSfx }) => {
         )}
         {run.burn > 0 && <StatText style={{ marginTop: 2, color: '#f08050' }}>🔥 火傷付与中</StatText>}
       </GamePanel>
+      <OmenNotice run={run} />
       <AllyList allies={run.al} mode="evo" />
 
       {/* カウントダウン表示 */}

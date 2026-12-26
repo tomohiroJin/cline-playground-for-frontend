@@ -1,11 +1,11 @@
 // パワーアップ表示コンポーネント
 
 import React from 'react';
-import type { Powers, PowerType } from '../../domain/types';
-import { POWER_TYPES } from '../../domain/constants';
-import { PowerIndicator, PowerBadge } from '../FalldownShooterPage.styles';
+import type { Powers, PowerTimes, PowerType } from '../../domain/types';
+import { CONFIG, POWER_TYPES } from '../../domain/constants';
+import { PowerIndicator, PowerBadge, PowerTimeBar } from '../FalldownShooterPage.styles';
 
-export const PowerUpIndicator: React.FC<{ powers: Powers }> = React.memo(({ powers }) => {
+export const PowerUpIndicator: React.FC<{ powers: Powers; times?: PowerTimes }> = React.memo(({ powers, times }) => {
   const active = (Object.entries(powers) as [PowerType, boolean][]).filter(
     ([k, v]) => v && k !== 'bomb'
   );
@@ -13,8 +13,9 @@ export const PowerUpIndicator: React.FC<{ powers: Powers }> = React.memo(({ powe
   return (
     <PowerIndicator>
       {active.map(([k]) => (
-        <PowerBadge key={k} $color={POWER_TYPES[k].color}>
+        <PowerBadge key={k} title={`${POWER_TYPES[k].name}: ${POWER_TYPES[k].desc}`} $color={POWER_TYPES[k].color}>
           {POWER_TYPES[k].icon}
+          {times && <PowerTimeBar $ratio={times[k as keyof Powers] / CONFIG.powerUp.duration[k]} />}
         </PowerBadge>
       ))}
     </PowerIndicator>

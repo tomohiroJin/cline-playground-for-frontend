@@ -1,6 +1,6 @@
 // InputPort のキーボード実装
 
-import type { InputPort, InputState, DraftInput } from '../../application/ports/input-port';
+import type { InputPort, InputState, DraftInput, TouchState } from '../../application/ports/input-port';
 
 /** キーマッピング設定 */
 interface KeyMapping {
@@ -59,7 +59,7 @@ interface Ref<T> {
 /** キーボード入力アダプターの生成 */
 export const createKeyboardAdapter = (
   keys: Ref<Record<string, boolean>>,
-  touch: Ref<{ L: boolean; R: boolean }>,
+  touch: Ref<TouchState>,
   mode: string,
 ): InputPort => {
   const getMapping = (playerIndex: number): KeyMapping => {
@@ -76,7 +76,7 @@ export const createKeyboardAdapter = (
       return {
         left: anyPressed(k, mapping.left) || (playerIndex === 0 && touch.current.L),
         right: anyPressed(k, mapping.right) || (playerIndex === 0 && touch.current.R),
-        handbrake: anyPressed(k, mapping.handbrake),
+        handbrake: anyPressed(k, mapping.handbrake) || (playerIndex === 0 && touch.current.D),
       };
     },
 

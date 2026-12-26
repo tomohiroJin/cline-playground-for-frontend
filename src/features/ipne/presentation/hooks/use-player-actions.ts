@@ -3,11 +3,12 @@
  *
  * 操作の結果を状態・音・演出に反映する。
  */
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import {
   movePlayer,
   updatePlayerDirection,
   incrementKillCount,
+  healOnKill,
 } from '../../domain/entities/player';
 import { isGoal, canGoal } from '../../domain/services/goal-service';
 import { Direction } from '../../domain/types/world';
@@ -22,7 +23,7 @@ import { WallState } from '../../domain/types/gimmicks';
 import { shouldLevelUp } from '../../domain/services/progression-service';
 import { getWallAt, revealWall } from '../../domain/entities/wall';
 import { stopTimer, pauseTimer, getElapsedTime } from '../../application/services/timer-service';
-import { createRecord, saveRecord } from '../../infrastructure/storage/record-storage';
+import { createRecord, saveDeepestRecord, saveRecord } from '../../infrastructure/storage/record-storage';
 import { calculateRating } from '../../domain/services/ending-service';
 import { resolvePlayerDamage } from '../../application/use-cases/resolve-player-damage';
 import {
@@ -41,12 +42,9 @@ import {
 import type { EffectEvent } from '../screens/GameModals';
 import { EffectType } from '../effects/effect-types';
 import { FloatingTextManager, FloatingTextType } from '../effects/floating-text';
-import { ComboState, createComboState, registerKill, getComboMultiplier } from '../../domain/services/combo-service';
+import { registerKill, getComboMultiplier } from '../../domain/services/combo-service';
 import { isFinalStage } from '../../domain/config/stage-config';
-import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
 import type { GameState } from './use-game-state';
-
-const idGenerator = new SequentialIdGenerator();
 
 /** その向きに1マス進んだ位置 */
 const getNextPosition = ({ x, y }: Position, direction: DirectionValue): Position => {
@@ -70,14 +68,16 @@ export const usePlayerActions = (
   effectQueueRef: React.MutableRefObject<EffectEvent[]>,
   floatingTextManagerRef: React.MutableRefObject<FloatingTextManager>
 ) => {
-  const comboStateRef = useRef<ComboState>(createComboState());
+  const { comboStateRef } = state;
+  // 倒れる演出の間や、手前に別の画面が開いている間は操作を受け付けない
+  const canAct = state.screen === ScreenState.GAME && !state.isPaused;
 
   // プレイヤー移動ハンドラー
   const handleMove = useCallback(
     (direction: DirectionValue) => {
-      if (state.isGameOver) return;
+      if (!canAct) return;
 
-      const currentTime = Date.now();
+      const currentTime = state.clock.now();
       const nextPosition = getNextPosition(state.player, direction);
 
       const enemyAtTarget = getEnemyAtPosition(state.enemiesRef.current, nextPosition.x, nextPosition.y);
@@ -133,7 +133,7 @@ export const usePlayerActions = (
 
           if (isFinalStage(state.currentStage)) {
             // 最終ステージクリア → タイマー停止・評価計算・記録保存
-            const now = Date.now();
+            const now = state.clock.now();
             const stoppedTimer = stopTimer(state.timer, now);
             const elapsed = getElapsedTime(stoppedTimer, now);
             const rating = calculateRating(elapsed);
@@ -146,11 +146,18 @@ export const usePlayerActions = (
             record.stagesCleared = state.currentStage;
             const { isNewBest: newBest } = saveRecord(record);
             state.setIsNewBest(newBest);
+            saveDeepestRecord(state.selectedClass, {
+              stage: state.currentStage,
+              level: newPlayer.level,
+              killCount: newPlayer.killCount,
+              cleared: true,
+            });
 
-            state.setScreen(ScreenState.FINAL_CLEAR);
+            // 最後の核を止めたストーリーを挟んでから、最終クリア画面へ進む
+            state.setScreen(ScreenState.STAGE_STORY);
           } else {
             // 中間ステージクリア → タイマー一時停止・ステージクリア画面へ
-            const now = Date.now();
+            const now = state.clock.now();
             state.setTimer(prev => pauseTimer(prev, now));
             state.setScreen(ScreenState.STAGE_CLEAR);
           }
@@ -160,21 +167,21 @@ export const usePlayerActions = (
         }
       }
     },
-    [state]
+    [state, canAct]
   );
 
   const handleTurn = useCallback(
     (direction: DirectionValue) => {
-      if (state.isGameOver) return;
+      if (!canAct) return;
       state.setPlayer(prev => updatePlayerDirection(prev, direction));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.isGameOver, state.setPlayer]
+    [canAct, state.setPlayer]
   );
 
   const handleAttack = useCallback(() => {
-    if (state.isGameOver || state.showLevelUpModal) return;
-    const currentTime = Date.now();
+    if (!canAct) return;
+    const currentTime = state.clock.now();
     const beforeEnemies = state.enemiesRef.current;
     const currentWalls = state.wallsRef.current;
     const result = playerAttack(state.playerRef.current, beforeEnemies, state.mapRef.current, currentTime, currentWalls);
@@ -278,16 +285,19 @@ export const usePlayerActions = (
       }
 
       for (const enemy of newlyKilledEnemies) {
-        const deathResult = processEnemyDeath(enemy, idGenerator, Math.random(), Math.random());
+        const deathResult = processEnemyDeath(
+          enemy, state.idGenerator, Math.random(), Math.random(), comboStateRef.current.count
+        );
         if (deathResult.droppedItem) {
           updatedItems = [...updatedItems, deathResult.droppedItem];
         }
       }
 
       let addedPointsInLoop = 0;
-      for (let i = 0; i < newlyKilledEnemies.length; i++) {
-        const killResult = incrementKillCount(updatedPlayer);
-        updatedPlayer = killResult.player;
+      for (const { type } of newlyKilledEnemies) {
+        const isStageBoss = type === EnemyType.BOSS || type === EnemyType.MEGA_BOSS;
+        const killResult = incrementKillCount(updatedPlayer, isStageBoss);
+        updatedPlayer = healOnKill(killResult.player);
 
         const effectiveLevel = updatedPlayer.level + state.pendingLevelPointsRef.current + addedPointsInLoop;
 
@@ -310,7 +320,7 @@ export const usePlayerActions = (
     state.setPlayer(updatedPlayer);
     state.setEnemies(survivingEnemies);
     state.setItems(updatedItems);
-  }, [state, effectQueueRef, floatingTextManagerRef]);
+  }, [state, canAct, comboStateRef, effectQueueRef, floatingTextManagerRef]);
 
-  return { comboStateRef, handleMove, handleTurn, handleAttack };
+  return { handleMove, handleTurn, handleAttack };
 };

@@ -17,12 +17,15 @@ interface GameInputOptions {
   readonly state: GameStateValue;
   readonly clearPhase: ClearAnim['phase'];
   readonly startCountdown: () => void;
+  readonly retrySameCourse: () => void;
+  /** ポーズする・再開する */
+  readonly togglePause: () => void;
   readonly goToTitle: () => void;
   readonly onCheat: () => void;
 }
 
 /** キーボードと画面のボタンの入力を受け取るフック */
-export const useGameInput = ({ state, clearPhase, startCountdown, goToTitle, onCheat }: GameInputOptions) => {
+export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCourse, togglePause, goToTitle, onCheat }: GameInputOptions) => {
   const keys = useRef<Record<string, boolean>>({});
   const touchKeys = useRef<TouchKeys>({ ...NO_TOUCH });
   const handleCheat = useCheatCode('jinjinjin', onCheat);
@@ -54,15 +57,21 @@ export const useGameInput = ({ state, clearPhase, startCountdown, goToTitle, onC
       // ボタンなどにフォーカスがあるときの Space は、その要素に任せる（二重の開始も防ぐ）
       if (event.code === 'Space' && usesKeyItself(event.target)) return;
       keys.current[event.code] = true;
+      const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
       if (isResult) {
         if (event.code === 'Space') startCountdown();
+        else if (event.code === 'KeyR' && !hasModifier) retrySameCourse();
         else if (event.code === 'Escape' || event.code === 'KeyT') goToTitle();
+      } else if (state === GAME_STATE.PLAY || state === GAME_STATE.PAUSED) {
+        // 押し続けたときの繰り返しで、ポーズと再開が入れ替わり続けないようにする
+        if (event.repeat || hasModifier) return;
+        if (event.code === 'KeyP' || event.code === 'Escape') togglePause();
+        else if (event.code === 'KeyT' && state === GAME_STATE.PAUSED) goToTitle();
       } else if (state === GAME_STATE.TITLE) {
         if (event.code === 'Space') startCountdown();
         handleCheat(event.key);
       }
       // 止めるのはゲームが使うキーだけ。Tab・F5 や Ctrl などとの組み合わせはブラウザに任せる
-      const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
       const isGameKey = event.code === 'Space' || (isRunning && PLAY_KEYS.includes(event.code));
       if (isGameKey && !hasModifier) event.preventDefault();
     };
@@ -81,7 +90,7 @@ export const useGameInput = ({ state, clearPhase, startCountdown, goToTitle, onC
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', releaseKeys);
     };
-  }, [state, isResult, startCountdown, goToTitle, handleCheat]);
+  }, [state, isResult, startCountdown, retrySameCourse, togglePause, goToTitle, handleCheat]);
 
   return { keys, touchKeys, handleTouch, handleTap };
 };

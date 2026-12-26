@@ -21,7 +21,8 @@ export default function StageGimmicks({ gd, gimmick }: StageGimmicksProps) {
           style={{
             position: 'absolute',
             bottom: 16,
-            left: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
             color: 'rgba(100,180,220,0.4)',
             fontSize: 28,
             pointerEvents: 'none',
@@ -51,18 +52,6 @@ export default function StageGimmicks({ gd, gimmick }: StageGimmicksProps) {
         />
       ))}
 
-      {/* Stage 4: 発光エフェクト */}
-      {gd.luminescence && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'radial-gradient(circle at 50% 50%, rgba(60,255,170,0.15), transparent 70%)',
-            pointerEvents: 'none',
-          }}
-        />
-      )}
-
       {/* Stage 5: 水圧の壁 */}
       {gimmick === 'pressure' && gd.pressureBounds.left > 0 && (
         <>
@@ -73,7 +62,9 @@ export default function StageGimmicks({ gd, gimmick }: StageGimmicksProps) {
               top: 0,
               width: gd.pressureBounds.left,
               height: '100%',
-              background: 'rgba(0,0,30,0.7)',
+              boxSizing: 'border-box',
+              background: 'rgba(20,30,90,0.6)',
+              borderRight: '4px solid rgba(120,160,255,0.8)',
               pointerEvents: 'none',
             }}
           />
@@ -84,7 +75,9 @@ export default function StageGimmicks({ gd, gimmick }: StageGimmicksProps) {
               top: 0,
               width: CONFIG.canvas.width - gd.pressureBounds.right,
               height: '100%',
-              background: 'rgba(0,0,30,0.7)',
+              boxSizing: 'border-box',
+              background: 'rgba(20,30,90,0.6)',
+              borderLeft: '4px solid rgba(120,160,255,0.8)',
               pointerEvents: 'none',
             }}
           />

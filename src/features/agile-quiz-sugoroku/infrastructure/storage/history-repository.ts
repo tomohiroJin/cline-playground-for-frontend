@@ -65,6 +65,7 @@ export class HistoryRepository {
       teamTypeId: result.teamTypeId,
       teamTypeName: result.teamTypeName,
       timestamp: result.timestamp,
+      difficulty: result.difficulty,
     };
   }
 }
