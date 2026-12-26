@@ -15,11 +15,17 @@ DDD風のドメイン分離による整理されたコード構成が特徴。
 | ジャンプ | X |
 | 開始・再挑戦（新しいコース） | Space |
 | 結果画面から、同じコースでもう一度 | R |
-| 結果画面からタイトルへ | T / Escape |
+| ポーズ・再開 | P / Escape |
+| ポーズ中・結果画面からタイトルへ | T（結果画面では Escape も可） |
 
-モバイルでは、画面のタップで開始し、下のタッチボタンで操作する。
+モバイルでは、画面のタップで開始し、下のタッチボタン（◀ ▶ / JUMP / ACCEL）で操作する。
+ポーズは画面右下の「II」ボタン。再開・タイトルへ・同じコースでもう一度は、画面のボタンで選ぶ。
+
+遊び方（速度帯の規則・障害物・アイテム）は、タイトルとポーズ中に表示する。
 
 ## 障害物のルール
+
+坂を1本下るごとの点は、速度ランクが上がると 2 倍・3 倍になる。速度 8 以上で坂を続けて下るとコンボになる（最大 5x）。
 
 速度ランクは LOW（6 未満）・MID（6 以上 10 未満）・HIGH（10 以上）の3段階。
 
@@ -35,6 +41,12 @@ DDD風のドメイン分離による整理されたコード構成が特徴。
 - 敵の描画と当たり判定は、同じ位置の計算（`getObstacleOffset`）を使う
 - ニアミスの加点は、その速度で触れると損をする障害物だけが対象（MID 以上の小さい穴、MID の敵、下をくぐる飛ぶ敵は対象外）
 - 隠しコマンドの無敵で出した点は、保存もハイスコアの更新もしない
+
+## 得点
+
+得点は内訳（坂・コンボ・コイン・敵・ニアミス・速度・タイム）だけを持ち、合計は `domain/score-breakdown.ts` で計算する。
+速度とタイムのボーナスは終わったときに加わる（タイムはゴールしたときだけ。ポーズ中の時間は数えない）。
+結果画面には、内訳・死因・次のランクまでの差・最大コンボを出す。
 
 ## コース
 
@@ -64,6 +76,7 @@ src/features/non-brake-descent/
     types.ts                #   型定義
     course-sections.ts      #   コースの区間ごとの配分
     seeded-random.ts        #   種から作る乱数
+    score-breakdown.ts      #   得点の内訳と合計
     math-utils.ts           #   数学ユーティリティ
     entities/               #   生成関数（player, obstacle, ramp, particle, background）
     services/               #   衝突判定・コンボ・危険度・座標・物理・スコア・速度
@@ -80,7 +93,7 @@ src/features/non-brake-descent/
     hooks/                  #   use-game-engine（遊びの状態とゲームループ）, use-visual-effects（見た目の演出）,
                             #   use-game-input（入力）, use-screen-timers（画面ごとの時間の進行）, use-cheat-code, use-is-mobile, use-reduced-motion
     screens/                #   タイトル・プレイ・リザルト画面
-    renderers/              #   SVG と HUD の描画
+    renderers/              #   SVG と HUD、遊び方・ポーズ・結果の描画
   __tests__/helpers/        # テスト用の生成関数
 ```
 

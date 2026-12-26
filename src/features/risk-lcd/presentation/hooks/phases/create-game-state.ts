@@ -1,6 +1,7 @@
 import type { GameState, LaneIndex } from '../../../domain/types';
 import { mergeStyles } from '../../../domain/style-merge';
 import { DAILY_LAST_STAGE, DAILY_LOADOUT } from '../../../domain/daily-rng';
+import { DEFAULT_PRACTICE, type PracticeSetup } from '../../../domain/practice';
 import type { useStore } from '../use-store';
 import type { GameMode } from './use-running-phase';
 
@@ -31,12 +32,13 @@ export function createGameState(
   eq: string[],
   store: StoreApi,
   mode: GameMode = 'normal',
+  practice: PracticeSetup = DEFAULT_PRACTICE,
 ): GameState {
   const loadout = mode === 'daily' ? [...DAILY_LOADOUT] : [...eq];
   const hasUnlock = (id: string) => mode !== 'daily' && store.hasUnlock(id);
   const base = mergeStyles(loadout);
   const sh = base.sh + (hasUnlock('start_shield') ? 1 : 0);
-  const mx = mode === 'practice' ? 0 : mode === 'daily' ? DAILY_LAST_STAGE : lastStageIndex(hasUnlock);
+  const mx = mode === 'practice' ? practice.stage : mode === 'daily' ? DAILY_LAST_STAGE : lastStageIndex(hasUnlock);
   const state: GameState = {
     loadout,
     st: {
@@ -53,7 +55,7 @@ export function createGameState(
       autoBlock: base.autoBlock,
     },
     score: 0,
-    stage: 0,
+    stage: mode === 'practice' ? practice.stage : 0,
     cycle: 0,
     lane: INITIAL_LANE,
     alive: true,
@@ -90,6 +92,7 @@ export function createGameState(
     shelterSaves: 0,
     dailyMode: mode === 'daily',
     practiceMode: mode === 'practice',
+    practiceMod: practice.mod,
     ghostLog: [],
   };
   return state;

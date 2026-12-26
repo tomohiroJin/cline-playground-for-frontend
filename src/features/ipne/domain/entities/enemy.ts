@@ -178,13 +178,15 @@ export interface EnemyDeathResult {
  * @param enemy 敵
  * @param dropRandom ドロップ判定用乱数
  * @param itemRandom アイテム種類判定用乱数
+ * @param comboCount この撃破を含むコンボ数
  * @returns 処理結果
  */
 export function processEnemyDeath(
   enemy: Enemy,
   idGenerator: IdGenerator,
   dropRandom: number,
-  itemRandom: number
+  itemRandom: number,
+  comboCount = 0
 ): EnemyDeathResult {
   if (isEnemyAlive(enemy)) {
     return { isDead: false, droppedItem: null };
@@ -200,6 +202,11 @@ export function processEnemyDeath(
     droppedItem = createHealthLarge(enemy.x, enemy.y, idGenerator);
   } else if (shouldDropItem(enemy, dropRandom)) {
     droppedItem = createDropItem(enemy, idGenerator, itemRandom);
+  } else if (
+    comboCount >= GAME_BALANCE.combo.healDropMinCombo &&
+    dropRandom < GAME_BALANCE.combo.healDropRate
+  ) {
+    droppedItem = createHealthSmall(enemy.x, enemy.y, idGenerator);
   }
 
   return { isDead: true, droppedItem };

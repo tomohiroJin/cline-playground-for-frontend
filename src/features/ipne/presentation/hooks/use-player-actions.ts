@@ -8,6 +8,7 @@ import {
   movePlayer,
   updatePlayerDirection,
   incrementKillCount,
+  healOnKill,
 } from '../../domain/entities/player';
 import { isGoal, canGoal } from '../../domain/services/goal-service';
 import { Direction } from '../../domain/types/world';
@@ -43,10 +44,7 @@ import { EffectType } from '../effects/effect-types';
 import { FloatingTextManager, FloatingTextType } from '../effects/floating-text';
 import { registerKill, getComboMultiplier } from '../../domain/services/combo-service';
 import { isFinalStage } from '../../domain/config/stage-config';
-import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
 import type { GameState } from './use-game-state';
-
-const idGenerator = new SequentialIdGenerator();
 
 /** その向きに1マス進んだ位置 */
 const getNextPosition = ({ x, y }: Position, direction: DirectionValue): Position => {
@@ -287,7 +285,9 @@ export const usePlayerActions = (
       }
 
       for (const enemy of newlyKilledEnemies) {
-        const deathResult = processEnemyDeath(enemy, idGenerator, Math.random(), Math.random());
+        const deathResult = processEnemyDeath(
+          enemy, state.idGenerator, Math.random(), Math.random(), comboStateRef.current.count
+        );
         if (deathResult.droppedItem) {
           updatedItems = [...updatedItems, deathResult.droppedItem];
         }
@@ -297,7 +297,7 @@ export const usePlayerActions = (
       for (const { type } of newlyKilledEnemies) {
         const isStageBoss = type === EnemyType.BOSS || type === EnemyType.MEGA_BOSS;
         const killResult = incrementKillCount(updatedPlayer, isStageBoss);
-        updatedPlayer = killResult.player;
+        updatedPlayer = healOnKill(killResult.player);
 
         const effectiveLevel = updatedPlayer.level + state.pendingLevelPointsRef.current + addedPointsInLoop;
 

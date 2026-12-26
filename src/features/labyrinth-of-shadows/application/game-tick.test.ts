@@ -137,3 +137,47 @@ describe('Phase2: 石投げと索敵の統合', () => {
     expect(g.speedBoost).toBeGreaterThan(0);
   });
 });
+
+describe('初級の追跡とスコア', () => {
+  it('初級の追跡型は、見つけて追い、見失うと捜索し、あきらめて巡回に戻る', () => {
+    const easy = gameStateFactory.create('EASY');
+    const chaser = easy.enemies.find(e => e.type === 'chaser')!;
+    const g = GameStateBuilder.create('EASY').withPlayer({ x: 1.5, y: 1.5 }).build();
+    Object.assign(g, { sightRange: easy.sightRange, searchDuration: easy.searchDuration, eSpeed: easy.eSpeed });
+    g.enemies = [{ ...chaser, x: 3.5, y: 1.5, dir: Math.PI, active: true }];
+
+    const seen: string[] = [];
+    const step = () => {
+      const { alerts } = advanceGame(g, 16, NO_INPUT);
+      seen.push(...alerts.map(a => a.kind));
+    };
+    step();
+    expect(g.enemies[0].aiState).toBe('chase');
+
+    // 壁の向こうへ逃げ切ったことにする
+    g.player.x = 7.5;
+    g.player.y = 5.5;
+    for (let i = 0; i < 1000 && !(seen.includes('searching') && g.enemies[0].aiState === 'patrol'); i++) step();
+
+    expect(seen.slice(0, 2)).toEqual(['spotted', 'searching']);
+    expect(g.stats.spotted).toBe(seen.filter(kind => kind === 'spotted').length);
+  });
+
+  it('被弾と使った小石を数え、脱出時の内訳と合計がスコアになる', () => {
+    const g = GameStateBuilder.create('NORMAL')
+      .withPlayer({ x: 1.5, y: 1.5 })
+      .withLives(3)
+      .withScore(200)
+      .withEnemy('wanderer', { x: 1.7, y: 1.5 })
+      .build();
+    advanceGame(g, 16, { ...NO_INPUT, throwStone: true });
+    expect(g.stats).toEqual({ spotted: 0, hits: 1, stonesUsed: 1 });
+
+    g.keys = g.reqKeys;
+    Object.assign(g.player, { x: g.exit.x, y: g.exit.y });
+    expect(advanceGame(g, 16, NO_INPUT).status).toBe('victory');
+
+    expect(g.scoreBreakdown).toMatchObject({ explore: 150, lives: 200, noDamage: 0, stealth: 500, multiplier: 1.5 });
+    expect(g.score).toBe(g.scoreBreakdown!.total);
+  });
+});

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { SfxType, CivType } from '../../domain/types/common';
 import type { GameAction } from '../hooks/actions';
 import { EVOS, SYNERGY_BONUSES, SYNERGY_TAG_INFO } from '../../domain/constants/evolution';
+import { DIFFS } from '../../domain/constants/difficulty';
 import { TOTEMS } from '../../domain/constants/totem';
 import { KEYSTONES, DRAFT_KEYSTONE_RATE } from '../../domain/constants/keystone';
 import { CHALLENGES } from '../../domain/constants/achievement';
@@ -22,6 +23,9 @@ const FILTER_OPTIONS: readonly (CivType | 'all')[] = ['all', 'tech', 'life', 'ri
 const FILTER_LABELS: Record<string, string> = {
   all: '全て', tech: '技術', life: '生活', rit: '儀式',
 };
+
+/** 予兆のある難易度 */
+const OMEN_DIFFS = DIFFS.filter(d => d.omen);
 
 interface Props {
   dispatch: React.Dispatch<GameAction>;
@@ -65,6 +69,13 @@ const RulesTab: React.FC = () => (
     <p>同じタグの進化を<span style={{ color: '#50e090' }}>2つ</span>集めるとTier1ボーナスが発動！</p>
     <p><span style={{ color: '#f0c040' }}>3つ</span>以上でさらに強力なTier2ボーナスに進化。</p>
     <p>進化選択画面でタグの取得状況を確認できます。</p>
+    <br />
+    <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🌑 予兆（{OMEN_DIFFS.map(d => d.n).join('・')}）</p>
+    <p>ランの始めに、最終ボスが恐れるシナジータグが1つ告げられます。</p>
+    {OMEN_DIFFS.slice(0, 1).map(d => (
+      <p key={d.n}>そのタグの進化を<span style={{ color: '#50e090' }}>{d.omen?.need}枚</span>取ってから最終ボスに挑みましょう。足りないと最終ボスが怒り、1枚の不足につき、受けるダメージが毎ターン最大HPの{Math.round((d.omen?.step ?? 0) * 100)}%ずつ増えます。DEFや盾役では防げません（盾の壁なら半減）。</p>
+    ))}
+    <p>進化の候補では、予兆のタグに🌑が付きます。</p>
     <br />
     <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🗺️ ランダムイベント</p>
     <p>バトル後に一定確率でランダムイベントが発生します。</p>

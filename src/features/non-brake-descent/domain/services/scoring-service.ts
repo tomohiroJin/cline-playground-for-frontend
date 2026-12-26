@@ -8,6 +8,12 @@ export const scoringDomain = {
   /** スコアに応じたランクデータを取得する */
   getRankData: (score: number): RankConfig =>
     RANKS.find(rank => score >= rank.minScore) || RANKS[RANKS.length - 1],
+  /** 次に高いランクと、そこまでの点差を取得する（最高ランクなら undefined） */
+  getNextRank: (score: number): { rank: RankConfig; remaining: number } | undefined => {
+    const higher = RANKS.filter(({ minScore }) => minScore > score);
+    const rank = higher[higher.length - 1];
+    return rank && { rank, remaining: rank.minScore - score };
+  },
   /** ランプクリア時のスコアを計算する */
   calcRampScore: (speed: number, combo: number): ScoreCalc => {
     const base = CONFIG.score.rampBase * speedDomain.getMultiplier(speed);

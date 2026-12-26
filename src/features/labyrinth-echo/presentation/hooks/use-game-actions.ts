@@ -8,6 +8,8 @@
 import { useCallback, useRef } from 'react';
 import { CFG } from '../../domain/constants/config';
 import { UNLOCKS } from '../../domain/constants/unlock-defs';
+import { offerPaths } from '../../domain/services/path-service';
+import { rollDamageSwing } from '../../domain/services/pressure-service';
 import { checkSecondLife } from '../../domain/services/combat-service';
 import { determineEnding } from '../../domain/services/ending-service';
 import { isTrueRouteUnlocked, determineTrueEnding } from '../../domain/services/finale-service';
@@ -220,7 +222,7 @@ const resolveBossRetry = (
 
   // ボス再戦前に通常イベントを挟む
   if (bossCount < CFG.MAX_BOSS_RETRIES && postBoss < 2) {
-    const nextEvent = pickEvent({ events, floor: state.floor, usedIds: nextUsedIds, meta, fx, rng: getRandomSource(), pressure: state.pressure });
+    const nextEvent = pickEvent({ events, floor: state.floor, usedIds: nextUsedIds, meta, fx, rng: getRandomSource(), pressure: state.pressure, exceptType: state.chosenPath });
     if (nextEvent) {
       dispatch({ type: 'ADVANCE_STEP', event: nextEvent, step: nextStep, usedIds: nextUsedIds });
       return;
@@ -277,7 +279,7 @@ const useHandleChoice = (
     const {
       choice, outcome, mods, chainId, playerFlag,
       drained: rawDrained, drain, impact,
-    } = processChoice({ event: state.event, choiceIdx: idx, player: state.player, fx, diff: state.diff });
+    } = processChoice({ event: state.event, choiceIdx: idx, player: state.player, fx, diff: state.diff, damageSwing: rollDamageSwing(state.pressure, getRandomSource()) });
 
     // SecondLife 復活判定
     const secondLife = checkSecondLife(rawDrained, fx, state.usedSecondLife);
@@ -366,7 +368,8 @@ const useProceed = (deps: GameActionsDeps, handleGameOver: (cause: string) => vo
 
     if (nextFloor > state.floor && nextFloor <= CFG.MAX_FLOOR) {
       sfx(audioSfx.levelUp);
-      dispatch({ type: 'CHANGE_FLOOR', floor: nextFloor, usedIds: nextUsedIds });
+      const paths = offerPaths({ events, floor: nextFloor, usedIds: nextUsedIds, meta, pressure: state.pressure, rng: getRandomSource() });
+      dispatch({ type: 'CHANGE_FLOOR', floor: nextFloor, usedIds: nextUsedIds, paths });
       return;
     }
 
@@ -377,7 +380,7 @@ const useProceed = (deps: GameActionsDeps, handleGameOver: (cause: string) => vo
     }
 
     // 通常のイベント選出（圧を伝播して亡霊ゲートを機能させる）
-    const nextEvent = pickEvent({ events, floor: state.floor, usedIds: nextUsedIds, meta, fx, rng: getRandomSource(), pressure: state.pressure });
+    const nextEvent = pickEvent({ events, floor: state.floor, usedIds: nextUsedIds, meta, fx, rng: getRandomSource(), pressure: state.pressure, exceptType: state.chosenPath });
     if (nextEvent) {
       dispatch({ type: 'ADVANCE_STEP', event: nextEvent, step: nextStep, usedIds: nextUsedIds });
     } else {

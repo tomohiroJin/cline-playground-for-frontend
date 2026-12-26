@@ -2,6 +2,8 @@
  * 一時停止の画面
  */
 import React from 'react';
+import type { Player } from '../../domain/types/player';
+import { OwnedPerks } from './OwnedPerks';
 import {
   LevelUpCloseButton,
   LevelUpOverlay,
@@ -11,10 +13,15 @@ import {
   OverlayPrimaryButton,
 } from '../IpnePage.styles';
 
-export const PauseMenu: React.FC<{ onResume: () => void; onHelp: () => void }> = ({ onResume, onHelp }) => (
+export const PauseMenu: React.FC<{ player: Player; onResume: () => void; onHelp: () => void }> = ({
+  player,
+  onResume,
+  onHelp,
+}) => (
   <LevelUpOverlay role="dialog" aria-label="一時停止中">
     <LevelUpTitle>一時停止中</LevelUpTitle>
     <LevelUpSubtitle>敵も経過時間も止まっています</LevelUpSubtitle>
+    <OwnedPerks player={player} />
     <OverlayActions>
       <OverlayPrimaryButton autoFocus onClick={onResume}>再開する</OverlayPrimaryButton>
       <LevelUpCloseButton onClick={onHelp}>ヘルプを見る</LevelUpCloseButton>

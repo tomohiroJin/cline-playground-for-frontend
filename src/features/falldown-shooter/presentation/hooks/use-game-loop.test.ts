@@ -4,15 +4,11 @@ import { renderHook, act } from '@testing-library/react';
 import type { Difficulty, GameState } from '../../domain/types';
 import { useGameLoop } from './use-game-loop';
 import { useLineSettlement } from './use-line-settlement';
-import { saveScore } from '../../../../shared/storage/score-storage';
 import { createBlock, createBullet, createGameState, createGrid } from '../../__tests__/helpers/factories';
-
-jest.mock('../../../../shared/storage/score-storage', () => ({
-  saveScore: jest.fn().mockResolvedValue(undefined),
-}));
 
 interface LoopOptions {
   setStatus?: jest.Mock;
+  saveRecord?: jest.Mock;
   addCharge?: jest.Mock;
   onDrop?: jest.Mock;
   difficulty?: Difficulty;
@@ -39,7 +35,7 @@ const runLoop = (initial: GameState, elapsedMs: number, options: LoopOptions = {
       difficulty,
       comboMultiplier: options.comboMultiplier ?? 1,
       setStatus: options.setStatus ?? jest.fn(),
-      loadHighScore: jest.fn(),
+      saveRecord: options.saveRecord ?? jest.fn(),
       addCharge,
     });
     useGameLoop({
@@ -161,12 +157,38 @@ describe('useGameLoop のスコア計算', () => {
     });
 
     test('クリアした後に続けて着地しても、記録を二重に保存しないこと', () => {
-      (saveScore as jest.Mock).mockClear();
       const setStatus = jest.fn();
+      const saveRecord = jest.fn();
       const blocks = [createBlock({ x: 11, y: 9 }), createBlock({ id: 'later', x: 0, y: 16 })];
-      runLoop(createFinishingShot({ linesNeeded: 1, blocks }), 1500, { setStatus });
+      runLoop(createFinishingShot({ linesNeeded: 1, blocks }), 1500, { setStatus, saveRecord });
       expect(setStatus.mock.calls).toEqual([['clear']]);
-      expect(saveScore).toHaveBeenCalledTimes(1);
+      expect(saveRecord).toHaveBeenCalledTimes(1);
+    });
+
+    test('撃ち落とした数と消したラインを、遊びの記録に足すこと', () => {
+      const stats = { lines: 3, shotCells: 40, maxCombo: 5, seconds: 60 };
+      expect(runLoop(createFinishingShot({ stats }), ONE_BULLET_TICK_MS).stats).toEqual({
+        lines: 4,
+        shotCells: 41,
+        maxCombo: 5,
+        seconds: 60,
+      });
+    });
+
+    test('エンドレスでは、クリアの時点では記録を残さず、ゲームオーバーで残すこと', () => {
+      const saveRecord = jest.fn();
+      const setStatus = jest.fn();
+      const options = { saveRecord, setStatus };
+      runLoop(createFinishingShot({ stage: 5, linesNeeded: 1 }), ONE_BULLET_TICK_MS, options);
+      expect(setStatus).toHaveBeenCalledWith('clear');
+      expect(saveRecord).not.toHaveBeenCalled();
+
+      const grid = createGrid();
+      for (let y = 3; y < grid.length; y++) grid[y][0] = 'red';
+      const stacked = createGameState({ grid, stage: 5, linesNeeded: 99, blocks: [createBlock({ x: 0, y: 2 })] });
+      runLoop(stacked, 1000, options);
+      expect(setStatus).toHaveBeenLastCalledWith('over');
+      expect(saveRecord).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -6,6 +6,8 @@ import type { UIPhase } from '../../hooks/use-game-orchestrator';
 import { DIFFICULTY } from '../../../domain/constants/difficulty-defs';
 import { UNLOCKS } from '../../../domain/constants/unlock-defs';
 import { UNLOCK_CATS } from '../../../domain/constants/unlock-defs';
+import type { EndingDef } from '../../../domain/models/ending';
+import { CFG } from '../../../domain/constants/config';
 import type { MetaState } from '../../../domain/models/meta-state';
 import { TITLES } from '../../../domain/constants/title-defs';
 import { ENDINGS } from '../../../domain/constants/ending-defs';
@@ -121,6 +123,21 @@ export const TitlesScreen = ({ particles, meta, updateMeta, setPhase }: TitlesSc
   );
 };
 
+/** まだ見ていない、到達の窓が狭い結末への手がかり */
+const EndingHints = ({ endings, collected }: { endings: readonly EndingDef[]; collected: readonly string[] }) => {
+  const hints = endings.flatMap(e => (e.hint && !collected.includes(e.id) ? [e.hint] : []));
+  if (hints.length === 0) return null;
+  return (
+    <div style={{ marginTop: 12, fontSize: 11, color: "var(--dim)", fontFamily: "var(--sans)", lineHeight: 1.7 }}>
+      <div style={{ color: "#a5b4fc", marginBottom: 4 }}>まだ見ぬ結末への手がかり</div>
+      <ul style={{ margin: 0, paddingLeft: 18 }}>
+        {hints.map(hint => <li key={hint}>{hint}</li>)}
+      </ul>
+      <div style={{ marginTop: 4 }}>いずれも探索者か挑戦者で見られる。呪いのほかは、情報値を {CFG.ENDING_SCHOLAR_INF_MIN} 未満に抑えて脱出すること。</div>
+    </div>
+  );
+};
+
 interface RecordsScreenProps {
   particles: ReactNode;
   meta: MetaState;
@@ -158,6 +175,7 @@ export const RecordsScreen = ({ particles, meta, setPhase }: RecordsScreenProps)
         </Section>
         <Section label={`エンディング回収 (${meta.endings?.length ?? 0}/${ENDINGS.length})`}>
           <EndingGrid endings={ENDINGS} collected={meta.endings} />
+          <EndingHints endings={ENDINGS} collected={meta.endings} />
         </Section>
         <Section label="難易度クリア報酬" color="#f97316">
           {UNLOCKS.filter(u => u.category === "trophy").map(u => {

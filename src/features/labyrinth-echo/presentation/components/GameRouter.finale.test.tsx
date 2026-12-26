@@ -65,6 +65,7 @@ const createDefaultProps = (overrides: {
       meta: createTestMeta(),
       fx: createTestFx(),
       progressPct: 0,
+    paths: [],
       floorMeta: FLOOR_META[1],
       floorColor: FLOOR_META[1].color,
       vignette: {},

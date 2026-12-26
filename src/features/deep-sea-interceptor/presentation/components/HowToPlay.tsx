@@ -3,7 +3,7 @@
 // ============================================================================
 
 import React from 'react';
-import { ITEM_CONFIG } from '../../domain/constants';
+import { ITEM_CONFIG, STAGE_CONFIG } from '../../domain/constants';
 import type { ItemType } from '../../domain/types';
 import { HelpHeading, HelpTable, ItemMark } from '../DeepSeaInterceptorGame.styles';
 import { CONTROLS, ITEM_EFFECTS, SCORING_TIPS } from '../how-to-play-info';
@@ -58,6 +58,17 @@ export default function HowToPlay() {
                 <ItemMark $color={ITEM_CONFIG[type].color}>{ITEM_CONFIG[type].label}</ItemMark>
               </th>
               <td>{ITEM_EFFECTS[type]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </HelpTable>
+      <HelpHeading>ステージ</HelpHeading>
+      <HelpTable>
+        <tbody>
+          {Object.values(STAGE_CONFIG).map(({ name, hint }, index) => (
+            <tr key={name}>
+              <th scope="row">{index + 1}. {name}</th>
+              <td>{hint}</td>
             </tr>
           ))}
         </tbody>

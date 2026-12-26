@@ -47,10 +47,10 @@ export const usePuzzleGame = () => {
     [setBoardState]
   );
 
-  /** パズルをリセットする */
+  /** パズルをリセットする（seed 指定時は同じ配置に戻る） */
   const reset = useCallback(
-    (division: number) => {
-      initialize(division);
+    (division: number, seed?: number) => {
+      initialize(division, seed);
     },
     [initialize]
   );

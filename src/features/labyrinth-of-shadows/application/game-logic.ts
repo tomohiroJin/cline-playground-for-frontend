@@ -7,7 +7,7 @@ import { mazeService } from '../domain/services/maze-service';
 import type { AudioPort } from './ports/audio-port';
 import { GAME_BALANCE } from '../domain/constants';
 import { isPlayerNearItem, isPlayerNearExit, isPlayerCollidingEnemy } from '../domain/services/collision';
-import { calculateKeyScore, calculateVictoryScore, calculateCombo } from '../domain/services/scoring';
+import { calculateKeyScore, calculateScoreBreakdown, calculateCombo } from '../domain/services/scoring';
 import { getEnemyStrategy } from '../domain/services/enemy-strategy';
 import { isInHideSpot } from '../domain/services/hide-spot';
 import { chooseDropCell } from '../domain/services/key-drop';
@@ -194,7 +194,14 @@ export const createGameLogic = (audioService: AudioPort) => ({
     if (!isPlayerNearExit(g.player.x, g.player.y, g.exit.x, g.exit.y)) return null;
 
     if (g.keys >= g.reqKeys) {
-      g.score += calculateVictoryScore(g.time);
+      g.scoreBreakdown = calculateScoreBreakdown({
+        exploreScore: g.score,
+        remainingTime: g.time,
+        lives: g.lives,
+        stats: g.stats,
+        multiplier: CONFIG.difficulties[g.difficulty].scoreMultiplier,
+      });
+      g.score = g.scoreBreakdown.total;
       audioService.play('door', 0.5);
       return 'victory';
     }
@@ -223,6 +230,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
     if (isPlayerCollidingEnemy(g.player.x, g.player.y, e.x, e.y) && g.invince <= 0) {
       const damageMsg = g.hiding ? '💔 触れられて見つかった！' : '💔 ダメージ！';
       g.lives--;
+      g.stats.hits++;
       g.invince = CONFIG.timing.invinceDuration;
       g.score = Math.max(0, g.score - CONFIG.score.damagePenalty);
       g.combo = 0;
@@ -314,7 +322,9 @@ export const createGameLogic = (audioService: AudioPort) => ({
         nearest = e;
       }
       for (const ev of r.events) {
-        if (ev.type === 'ENEMY_ALERT') alerts.push({ kind: ev.alert, x: ev.x, y: ev.y });
+        if (ev.type !== 'ENEMY_ALERT') continue;
+        if (ev.alert === 'spotted') g.stats.spotted++;
+        alerts.push({ kind: ev.alert, x: ev.x, y: ev.y });
       }
     }
     return { closest, nearest, alerts };

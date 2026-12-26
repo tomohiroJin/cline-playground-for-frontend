@@ -112,6 +112,8 @@ interface MockStore {
   isDailyPlayed: jest.Mock;
   recordDailyPlay: jest.Mock;
   markTutorialDone: jest.Mock;
+  getVolume: jest.Mock;
+  cycleVolume: jest.Mock;
 }
 
 /** useStore の戻り値と同じインターフェースのモック */
@@ -141,6 +143,8 @@ export function createMockStore(overrides?: Partial<MockStore>): MockStore {
     isDailyPlayed: jest.fn().mockReturnValue(false),
     recordDailyPlay: jest.fn().mockReturnValue(0),
     markTutorialDone: jest.fn(),
+    getVolume: jest.fn().mockReturnValue(3),
+    cycleVolume: jest.fn(),
   };
   return { ...defaultStore, ...overrides };
 }

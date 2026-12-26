@@ -1,5 +1,5 @@
 import type { RuntimeStageConfig } from './types';
-import { ROWS, CALM_THRESHOLD_RATIO, CALM_SPEED_FACTOR, CYCLE_TAIL_STEPS } from './game-config';
+import { ROWS, LANES, CALM_THRESHOLD_RATIO, CALM_SPEED_FACTOR, CYCLE_TAIL_STEPS } from './game-config';
 import type { RngApi } from './rng';
 
 /** サイクルのタイミング計算結果 */
@@ -10,8 +10,8 @@ export interface CycleTiming {
   step: number;
 }
 
-/** フェイク障害物の出現確率 */
-const FAKE_CHANCE = 0.2;
+/** 「SAFE?」を出す確率。落ちてくる場合と消える場合を合わせた値 */
+const FAKE_CHANCE = 0.3;
 
 /** calcCycleTiming のパラメータ */
 export interface CycleTimingParams {
@@ -38,18 +38,38 @@ export function calcCycleTiming(params: CycleTimingParams): CycleTiming {
   return { totalDur, step };
 }
 
+/** 「SAFE?」の表示。落ちてくる場合と、消える場合がある */
+export interface FakeSign {
+  /** 表示するレーン */
+  lane: number;
+  /** 本当に落ちてくるか */
+  falls: boolean;
+}
+
 /**
- * フェイク障害物のレーンインデックスを選択する
+ * 「SAFE?」を出すレーンを選ぶ。出さないサイクルでは null を返す
  *
- * 条件を満たさない場合は -1 を返す。
+ * 落ちてくる側だけだと「SAFE? は危険」と覚えれば済むので、安全なレーンにも半々で出す。
  */
-export function pickFakeObstacle(
+export function pickFakeSign(
   cfg: RuntimeStageConfig,
   obstacles: readonly number[],
   rng: RngApi,
-): number {
-  if (!cfg.fk || obstacles.length === 0 || !rng.chance(FAKE_CHANCE)) {
-    return -1;
-  }
-  return rng.pick(obstacles);
+): FakeSign | null {
+  if (!cfg.fk || !rng.chance(FAKE_CHANCE)) return null;
+  const falls = rng.chance(0.5);
+  const lanes = falls ? obstacles : LANES.filter(l => !obstacles.includes(l));
+  return lanes.length > 0 ? { lane: rng.pick(lanes), falls } : null;
+}
+
+/** 正体が分かる最初の行 */
+const FAKE_REVEAL_ROW = 4;
+/** 予告が短いレーンで、「SAFE?」を見せておく行数 */
+const FAKE_MIN_ROWS = 2;
+/** どのレーンでも、この行からは正体を見せる */
+const FAKE_LAST_REVEAL_ROW = ROWS - 2;
+
+/** 「SAFE?」の正体（落ちてくるか、消えるか）が画面で分かる行まで来たか */
+export function isFakeRevealed(row: number, forecastRow: number): boolean {
+  return row >= Math.min(Math.max(FAKE_REVEAL_ROW, forecastRow + FAKE_MIN_ROWS), FAKE_LAST_REVEAL_ROW);
 }

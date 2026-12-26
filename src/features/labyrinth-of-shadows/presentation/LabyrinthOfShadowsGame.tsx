@@ -8,7 +8,7 @@ import type { HUDData } from './hud-data';
 import { gameStateFactory } from '../application/entity-factory';
 import { audioService } from '../infrastructure/audio-service';
 import { TitleScreen } from './components/TitleScreen';
-import { ResultScreen } from './components/ResultScreen';
+import { ResultScreen, type ResultData } from './components/ResultScreen';
 import { HUD } from './components/HUD';
 import { Minimap } from './components/Minimap';
 import { Controls } from './components/Controls';
@@ -27,7 +27,10 @@ export default function LabyrinthOfShadowsGame() {
   const [screen, setScreen] = useState<'title' | 'story' | 'playing'>('title');
   const [storyType, setStoryType] = useState<keyof typeof CONTENT.stories>('intro');
   const [diff, setDiff] = useState<Difficulty>('NORMAL');
-  const [resultData, setResultData] = useState({ score: 0, time: 0 });
+  const [resultData, setResultData] = useState<ResultData>({
+    score: 0,
+    time: 0,
+  });
   const [paused, setPaused] = useState(false);
   const [hud, setHud] = useState<HUDData>({
     keys: 0,
@@ -97,6 +100,8 @@ export default function LabyrinthOfShadowsGame() {
       if (g) {
         setResultData({
           score: g.score,
+          stats: g.stats,
+          breakdown: g.scoreBreakdown,
           time: Math.floor((CONFIG.difficulties[diff].time * 1000 - g.time) / 1000),
         });
         saveScore('maze_horror', g.score, diff).then(() => {
@@ -161,8 +166,7 @@ export default function LabyrinthOfShadowsGame() {
       <ResultScreen
         type={storyType}
         onDone={onStoryDone}
-        score={resultData.score}
-        time={resultData.time}
+        {...resultData}
         highScore={highScores[diff]}
       />
     );

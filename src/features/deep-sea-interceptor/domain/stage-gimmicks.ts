@@ -5,16 +5,19 @@
 import { clamp } from '../../../shared/utils/math-utils';
 import {
   CONFIG, STAGE_CONFIG, CURRENT_CHANGE_INTERVAL_MS, CURRENT_FORCE, CURRENT_BULLET_FACTOR,
-  MINE_SPAWN_INTERVAL_MS, MINE_MAX_COUNT, THERMAL_VENT_INTERVAL_MS, THERMAL_VENT_WIDTH,
+  MINE_SPAWN_INTERVAL_MS, MINE_MAX_COUNT, MINE_SAFE_DISTANCE, THERMAL_VENT_INTERVAL_MS, THERMAL_VENT_WIDTH,
   THERMAL_VENT_WARNING_MS, THERMAL_VENT_ACTIVE_MS, THERMAL_VENT_MAX_LIFE_MS,
-  BIOLUMINESCENCE_SPAWN_CHANCE, BIOLUMINESCENCE_DURATION_MS,
+  BIOLUMINESCENCE_SPAWN_CHANCE, BIOLUMINESCENCE_DURATION_MS, BIOLUMINESCENCE_COLOR, BIOLUMINESCENCE_LIFE,
+  BIOLUMINESCENCE_SIZE,
   BIOLUMINESCENCE_DETECT_RANGE, PRESSURE_START_MS, PRESSURE_SHRINK_RATE,
   PRESSURE_MIN_WIDTH_RATIO, FRAME_MS,
 } from './constants';
+import { distance } from './collision';
 import { entityFactory } from './entity-factory';
 import { randomRange } from './random';
+import { getStageStartTime } from './stage-progression';
 import type { RandomFn } from './random';
-import type { GameState, EnemyType } from './types';
+import type { GameState } from './types';
 
 /** Stage 1: 海流 — プレイヤーと弾に横方向の力を適用 */
 function applyCurrentGimmick(gd: GameState, now: number): void {
@@ -30,9 +33,9 @@ function applyCurrentGimmick(gd: GameState, now: number): void {
 /** Stage 2: 機雷原 — 機雷スポーン */
 function applyMinefieldGimmick(random: RandomFn, gd: GameState, now: number, stage: number): void {
   if (now % MINE_SPAWN_INTERVAL_MS < FRAME_MS && gd.enemies.filter(e => e.enemyType === 'mine').length < MINE_MAX_COUNT) {
-    gd.enemies.push(
-      entityFactory.enemy(random, 'mine' as EnemyType, randomRange(random, 80, 720), randomRange(random, 100, 600), stage)
-    );
+    const mine = entityFactory.enemy(random, 'mine', randomRange(random, 80, 720), randomRange(random, 100, 600), stage);
+    // 自機のすぐそばには出さない（避けられないため）
+    if (distance(mine, gd.player) >= MINE_SAFE_DISTANCE) gd.enemies.push(mine);
   }
 }
 
@@ -64,24 +67,23 @@ function applyThermalVentGimmick(random: RandomFn, gd: GameState, now: number): 
 /** Stage 4: 発光プランクトン — 光る粒子を生成 */
 function applyBioluminescenceGimmick(random: RandomFn, gd: GameState, now: number): void {
   if (random() < BIOLUMINESCENCE_SPAWN_CHANCE && gd.particles.length < 60) {
-    gd.particles.push(entityFactory.particle(
+    const plankton = entityFactory.particle(
       random,
       randomRange(random, 20, 780),
       randomRange(random, 20, 980),
-      { color: '#44ffaa', velocity: { x: (random() - 0.5) * 0.5, y: -0.3 }, life: 120 }
-    ));
-  }
-  // プレイヤーが発光粒子に近づくと明るくなる
-  if (!gd.luminescence) {
-    const nearParticle = gd.particles.some(p =>
-      p.color === '#44ffaa' &&
-      Math.abs(p.x - gd.player.x) < BIOLUMINESCENCE_DETECT_RANGE &&
-      Math.abs(p.y - gd.player.y) < BIOLUMINESCENCE_DETECT_RANGE
+      { color: BIOLUMINESCENCE_COLOR, velocity: { x: (random() - 0.5) * 0.5, y: -0.3 }, life: BIOLUMINESCENCE_LIFE }
     );
-    if (nearParticle) {
-      gd.luminescence = true;
-      gd.luminescenceEndTime = now + BIOLUMINESCENCE_DURATION_MS;
-    }
+    gd.particles.push({ ...plankton, size: BIOLUMINESCENCE_SIZE });
+  }
+  // プレイヤーが発光粒子に近づくと、暗闇が晴れる。晴れている間に触れても延びる
+  const nearParticle = gd.particles.some(p =>
+    p.color === BIOLUMINESCENCE_COLOR &&
+    Math.abs(p.x - gd.player.x) < BIOLUMINESCENCE_DETECT_RANGE &&
+    Math.abs(p.y - gd.player.y) < BIOLUMINESCENCE_DETECT_RANGE
+  );
+  if (nearParticle) {
+    gd.luminescence = true;
+    gd.luminescenceEndTime = now + BIOLUMINESCENCE_DURATION_MS;
   }
   if (gd.luminescence && now > gd.luminescenceEndTime) {
     gd.luminescence = false;
@@ -90,8 +92,7 @@ function applyBioluminescenceGimmick(random: RandomFn, gd: GameState, now: numbe
 
 /** Stage 5: 水圧 — ステージに入って一定時間後から壁が収縮 */
 function applyPressureGimmick(gd: GameState, now: number): void {
-  // ステージ5から直接始めたとき（stageClearTime が 0）はゲーム開始から数える
-  const elapsed = now - Math.max(gd.gameStartTime, gd.stageClearTime);
+  const elapsed = now - getStageStartTime(gd);
   if (elapsed > PRESSURE_START_MS && !gd.bossDefeated) {
     const minWidth = CONFIG.canvas.width * PRESSURE_MIN_WIDTH_RATIO;
     const targetHalfWidth = Math.max(minWidth / 2, CONFIG.canvas.width / 2 - (elapsed - PRESSURE_START_MS) * PRESSURE_SHRINK_RATE / FRAME_MS);

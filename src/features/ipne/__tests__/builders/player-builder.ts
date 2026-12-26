@@ -35,6 +35,7 @@ export class PlayerBuilder {
     killCount: 0,
     bossKills: 0,
     damageTaken: 0,
+    perks: [],
     stats: { ...DEFAULT_STATS },
     slowedUntil: 0,
     hasKey: false,

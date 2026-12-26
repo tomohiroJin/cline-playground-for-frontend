@@ -3,7 +3,11 @@
 // ============================================================================
 
 import React from 'react';
-import { STAGE_CONFIG, CONFIG, BOSS_NAMES } from '../domain/constants';
+import {
+  STAGE_CONFIG, CONFIG, BOSS_NAMES, BIOLUMINESCENCE_COLOR, STAGE_HINT_DURATION_MS,
+} from '../domain/constants';
+import { getStageStartTime } from '../domain/stage-progression';
+import type { Particle } from '../domain/types';
 import { useDeepSeaGame } from './hooks/use-deep-sea-game';
 import { useStageLayout } from './hooks/use-stage-layout';
 import {
@@ -18,12 +22,14 @@ import BulletSprite from './components/BulletSprite';
 import EnemyBulletSprite from './components/EnemyBulletSprite';
 import ItemSprite from './components/ItemSprite';
 import HUD from './components/HUD';
+import Darkness from './components/Darkness';
 import Dialog from './components/Dialog';
 import HowToPlay from './components/HowToPlay';
 import TouchControls from './components/TouchControls';
 import StageGimmicks from './components/StageGimmicks';
 import BossWarning from './components/BossWarning';
 import Stage from './components/Stage';
+import StageHint from './components/StageHint';
 import StageClearMessage from './components/StageClearMessage';
 import ShockwaveRing from './components/ShockwaveRing';
 import { neonGlow } from './visuals';
@@ -36,6 +42,24 @@ const SMALL_STAGE_HUD_SCALE = 1.5;
 
 /** 小さい画面での、左上の情報の左端（ホームボタンを避ける） */
 const SMALL_STAGE_HUD_LEFT = 92;
+
+/** 粒子を描く */
+const renderParticle = (p: Particle) => (
+  <div
+    key={p.id}
+    style={{
+      position: 'absolute',
+      left: p.x,
+      top: p.y,
+      width: p.size,
+      height: p.size,
+      borderRadius: '50%',
+      background: p.color,
+      opacity: p.life / p.maxLife,
+      filter: neonGlow(p.color, 'soft'),
+    }}
+  />
+);
 
 /** Deep Sea Interceptor メインコンポーネント */
 export default function DeepSeaInterceptorGame() {
@@ -208,22 +232,11 @@ export default function DeepSeaInterceptorGame() {
         {gd.items.map(i => (
           <ItemSprite key={i.id} item={i} />
         ))}
-        {gd.particles.map(p => (
-          <div
-            key={p.id}
-            style={{
-              position: 'absolute',
-              left: p.x,
-              top: p.y,
-              width: p.size,
-              height: p.size,
-              borderRadius: '50%',
-              background: p.color,
-              opacity: p.life / p.maxLife,
-              filter: neonGlow(p.color, 'soft'),
-            }}
-          />
-        ))}
+        {gd.particles.filter(p => p.color !== BIOLUMINESCENCE_COLOR).map(renderParticle)}
+
+        {/* 暗闇。目印になる発光プランクトンだけは、暗闇の上に描く */}
+        {cfg.gimmick === 'bioluminescence' && <Darkness player={gd.player} isLit={gd.luminescence} />}
+        {gd.particles.filter(p => p.color === BIOLUMINESCENCE_COLOR).map(renderParticle)}
 
         {/* チャージバー */}
         {gd.charging && (
@@ -282,6 +295,9 @@ export default function DeepSeaInterceptorGame() {
         {gd.stageClearTime > 0 && now - gd.stageClearTime < 2000 && (
           <StageClearMessage bonus={1000 * (uiState.stage - 1) + gd.maxCombo * 10 + gd.grazeCount * 5} />
         )}
+
+        {/* 面の始まりの説明 */}
+        {now - getStageStartTime(gd) < STAGE_HINT_DURATION_MS && <StageHint text={cfg.hint} />}
 
         {/* CSS アニメーション */}
         <style>{`

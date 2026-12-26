@@ -16,6 +16,7 @@ src/features/keys-and-arms/
     types/                    #   状態・配置・パーティクルの型
     constants.ts              #   画面の広さ・時間・各ステージの配置・パーティクル設定
     difficulty.ts             #   ループごとの難易度
+    cave-layout.ts            #   周ごとの洞窟の配置（鍵の部屋と部屋の名前）
     math.ts                   #   乱数・範囲の計算
     assert.ts                 #   デバッグ用アサーション
     game-state.ts             #   ゲーム全体の初期状態
@@ -30,7 +31,7 @@ src/features/keys-and-arms/
     start-game.ts             #   ゲーム開始（GOD MODE の判定を含む）
     next-loop.ts              #   次の周へ進む
     input.ts                  #   キー入力の状態とアクションキーの定義
-    stage-tips.ts             #   初めてのステージの前に出す要点
+    stage-tips.ts             #   初めてのステージの前に出す要点と、周ごとの予告
     stage-logic-context.ts    #   ステージのルールが受け取る依存
     stages/*-logic.ts         #   各ステージの初期化と更新（cave / prairie / boss）
   infrastructure/
@@ -82,6 +83,13 @@ src/features/keys-and-arms/
 - コンボ4で、次の攻撃が3レーンすべてに届く（スウィープ）。空振りするとコンボは切れる
 - ガードは1ステージ3回まで。補充はない
 - 5体倒すごとにシールドを1つ得て（最大4つ）、城へ持ち越す
+
+### 周ごとに変わること
+
+- 鍵を守る仕掛け（檻・コウモリ・ミミック）が、3つの部屋を周ごとに入れ替わる。3周で一巡する
+- 4周目から、草原に鎧の敵が出る。1撃目は鎧が割れて1歩下がるだけで、2撃目で倒れる。
+  スウィープとガードなら1撃で倒せる。割合は9周目まで増える（`domain/difficulty.ts`）
+- 罠の周期・腕の速さと休み・拍の長さの下限は、数周で頭打ちのまま変えていない
 
 ### 記録とスコアの表示
 

@@ -60,7 +60,7 @@ describe('難易度と敵弾の速さ', () => {
   });
 });
 
-describe('被弾とパワー', () => {
+describe('被弾とアイテム', () => {
   const player = { x: 400, y: 700 };
   const step = (game: Partial<GameState>, ui: Partial<UiState>) =>
     updateFrame(quiet, buildGameState({ player: { ...player }, ...game }), buildUiState(ui), NOW, noSound).uiState;
@@ -75,5 +75,10 @@ describe('被弾とパワー', () => {
     const item = { items: [buildItem({ ...player, itemType: 'power' })] };
     expect(step(item, { power: CONFIG.player.maxPower })).toMatchObject({ power: CONFIG.player.maxPower, score: 500 });
     expect(step(item, { power: 2 })).toMatchObject({ power: 3, score: 0 });
+  });
+  it.each([['shield', 'shieldEndTime'], ['spread', 'spreadTime']] as const)('%s を取っても、テストモードの終わらない効果が短くならないこと', (itemType, key) => {
+    const items = [buildItem({ ...player, itemType })];
+    expect(step({ items }, { [key]: Infinity })[key]).toBe(Infinity);
+    expect(step({ items }, { [key]: NOW + 1 })[key]).toBe(NOW + CONFIG.timing[itemType]);
   });
 });

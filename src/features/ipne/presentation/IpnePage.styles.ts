@@ -586,6 +586,27 @@ export const LevelUpChoice = styled.button<{ $disabled?: boolean }>`
   }
 `;
 
+export const PerkChoice = styled(LevelUpChoice)`
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  border-color: #fbbf24;
+  text-align: left;
+`;
+
+export const PerkDescription = styled.span`
+  color: #fde68a;
+  font-size: 0.85rem;
+`;
+
+export const OwnedPerksText = styled.p`
+  max-width: 20rem;
+  margin: 1rem;
+  color: #9ca3af;
+  font-size: 0.8rem;
+  text-align: center;
+`;
+
 export const LevelUpChoiceLabel = styled.span`
   color: white;
   font-weight: bold;

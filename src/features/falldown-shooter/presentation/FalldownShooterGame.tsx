@@ -4,6 +4,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import type { Difficulty, GameStatus } from '../domain/types';
 import { CONFIG, FLOATING_SCORE_POSITION, HIGH_SCORE_EFFECT_DURATION } from '../domain/constants';
 import { DIFFICULTIES } from '../domain/difficulty';
+import { stageDomain } from '../domain/stage';
 import { useHeldInput } from './hooks/use-held-input';
 import { useKeyboard } from './hooks/use-keyboard';
 import { useIdleTimer } from './hooks/use-idle-timer';
@@ -79,7 +80,9 @@ export const FalldownShooterGame: React.FC = () => {
   const gameState = useGameState();
   const { state } = gameState;
 
-  const { highScore, loadHighScore } = useHighScore(difficulty);
+  const { highScore, saveRecord } = useHighScore(stageDomain.getRecordKey(difficulty, state.stage));
+  const { stateRef, updateState } = gameState;
+  const saveCurrentScore = useCallback(() => saveRecord(stateRef.current.score), [saveRecord, stateRef]);
   const charge = useSkillCharge(DIFFICULTIES[difficulty].skillChargeMultiplier, soundEnabled);
   const { trails, addTrails } = useDropTrails();
 
@@ -104,12 +107,14 @@ export const FalldownShooterGame: React.FC = () => {
 
   const handleHits = useCallback((hitCount: number) => {
     for (let i = 0; i < hitCount; i++) {
-      const { skillBonus } = registerHit();
+      const { count, skillBonus } = registerHit();
+      const { stats } = stateRef.current;
+      if (count > stats.maxCombo) updateState({ stats: { ...stats, maxCombo: count } });
       if (skillBonus > 0) {
         setSkillCharge((prev: number) => Math.min(prev + skillBonus, CONFIG.skill.maxCharge));
       }
     }
-  }, [registerHit, setSkillCharge]);
+  }, [registerHit, setSkillCharge, stateRef, updateState]);
 
   const handleLineClear = useCallback((clearedLines: number, baseScore: number, bonusMultiplier: number) => {
     lineShake();
@@ -129,7 +134,7 @@ export const FalldownShooterGame: React.FC = () => {
     difficulty,
     comboMultiplier: combo.comboState.multiplier,
     setStatus,
-    loadHighScore,
+    saveRecord: saveCurrentScore,
     addCharge: charge.addCharge,
     onLineClear: handleLineClear,
   });
@@ -162,7 +167,12 @@ export const FalldownShooterGame: React.FC = () => {
     prevScoreRef: { current: 0 } as React.MutableRefObject<number>,
   });
 
-  const { resetGame, goToTitle, nextStage } = flow;
+  const { resetGame, nextStage } = flow;
+  const goToTitle = () => {
+    // エンドレスを途中でやめても、そこまでの点を残す（ゲームオーバーでは残し済み）
+    if (stageDomain.isEndless(state.stage) && status !== 'over') saveCurrentScore();
+    flow.goToTitle();
+  };
 
   // ハイスコア更新検知
   const highScoreNotifiedRef = useRef(false);
@@ -271,6 +281,7 @@ export const FalldownShooterGame: React.FC = () => {
         status={status}
         stage={state.stage}
         score={state.score}
+        stats={state.stats}
         difficulty={difficulty}
         onDifficultyChange={setDifficulty}
         onStart={resetGame}

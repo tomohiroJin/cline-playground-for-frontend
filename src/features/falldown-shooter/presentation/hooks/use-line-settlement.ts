@@ -5,9 +5,9 @@ import type { Difficulty, GameState, GameStatus } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../../domain/constants';
 import { DIFFICULTIES } from '../../domain/difficulty';
+import { stageDomain } from '../../domain/stage';
 import { scoringDomain } from '../../domain/scoring';
 import { gameAudio } from '../../infrastructure/audio';
-import { saveScore } from '../../../../shared/storage/score-storage';
 
 export interface UseLineSettlementParams {
   gameState: UseGameStateReturn;
@@ -15,7 +15,8 @@ export interface UseLineSettlementParams {
   difficulty: Difficulty;
   comboMultiplier: number;
   setStatus: (status: GameStatus) => void;
-  loadHighScore: () => void;
+  /** いまの点をランキングに残す */
+  saveRecord: () => void;
   addCharge: (points: number) => void;
   /** ライン消しの通知。実際に入る点は Math.round(baseScore * bonusMultiplier) */
   onLineClear?: (clearedLines: number, baseScore: number, bonusMultiplier: number) => void;
@@ -30,7 +31,7 @@ export const useLineSettlement = ({
   difficulty,
   comboMultiplier,
   setStatus,
-  loadHighScore,
+  saveRecord,
   addCharge,
   onLineClear,
 }: UseLineSettlementParams): SettleLines => {
@@ -61,11 +62,10 @@ export const useLineSettlement = ({
       if (outcome === 'playing') return;
       finishedRef.current = state;
       if (outcome === 'over' && soundEnabled) gameAudio.over();
-      saveScore('falling-shooter', changes.score, difficulty)
-        .then(() => loadHighScore())
-        .catch(err => console.error(err));
+      // エンドレスは続きがあるので、途中では残さず、終わったときに1件だけ残す
+      if (outcome === 'over' || !stageDomain.isEndless(state.stage)) saveRecord();
       setStatus(outcome);
     },
-    [gameState, soundEnabled, difficulty, comboMultiplier, setStatus, loadHighScore, addCharge, onLineClear]
+    [gameState, soundEnabled, difficulty, comboMultiplier, setStatus, saveRecord, addCharge, onLineClear]
   );
 };

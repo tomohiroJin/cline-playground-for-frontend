@@ -1,7 +1,7 @@
 // ゲームフロー管理フック
 
 import { useCallback } from 'react';
-import type { GameStatus } from '../../domain/types';
+import type { GameStatus, RunStats } from '../../domain/types';
 import type { UseGameStateReturn } from './use-game-state';
 import { CONFIG } from '../../domain/constants';
 import { gameAudio } from '../../infrastructure/audio';
@@ -29,7 +29,7 @@ export interface UseGameFlowParams {
 export interface UseGameFlowReturn {
   status: GameStatus;
   setStatus: (status: GameStatus) => void;
-  startStage: (num: number, score?: number) => void;
+  startStage: (num: number, score?: number, stats?: RunStats) => void;
   goToTitle: () => void;
   resetGame: () => void;
   nextStage: () => void;
@@ -53,8 +53,8 @@ export const useGameFlow = ({
   prevScoreRef,
 }: UseGameFlowParams): UseGameFlowReturn => {
   const startStage = useCallback(
-    (num: number, score: number = 0) => {
-      gameState.resetState(num, score);
+    (num: number, score: number = 0, stats?: RunStats) => {
+      gameState.resetState(num, score, stats);
       prevScoreRef.current = score;
       setPlayerX(Math.floor(W / 2));
       resetCooldown();
@@ -89,7 +89,7 @@ export const useGameFlow = ({
   const nextStage = useCallback(() => {
     const st = gameState.stateRef.current;
     if (soundEnabled) gameAudio.win();
-    startStage(st.stage + 1, st.score);
+    startStage(st.stage + 1, st.score, st.stats);
   }, [startStage, gameState, soundEnabled]);
 
   return {

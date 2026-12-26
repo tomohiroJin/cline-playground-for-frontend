@@ -18,12 +18,14 @@ interface GameInputOptions {
   readonly clearPhase: ClearAnim['phase'];
   readonly startCountdown: () => void;
   readonly retrySameCourse: () => void;
+  /** ポーズする・再開する */
+  readonly togglePause: () => void;
   readonly goToTitle: () => void;
   readonly onCheat: () => void;
 }
 
 /** キーボードと画面のボタンの入力を受け取るフック */
-export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCourse, goToTitle, onCheat }: GameInputOptions) => {
+export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCourse, togglePause, goToTitle, onCheat }: GameInputOptions) => {
   const keys = useRef<Record<string, boolean>>({});
   const touchKeys = useRef<TouchKeys>({ ...NO_TOUCH });
   const handleCheat = useCheatCode('jinjinjin', onCheat);
@@ -60,6 +62,11 @@ export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCours
         if (event.code === 'Space') startCountdown();
         else if (event.code === 'KeyR' && !hasModifier) retrySameCourse();
         else if (event.code === 'Escape' || event.code === 'KeyT') goToTitle();
+      } else if (state === GAME_STATE.PLAY || state === GAME_STATE.PAUSED) {
+        // 押し続けたときの繰り返しで、ポーズと再開が入れ替わり続けないようにする
+        if (event.repeat || hasModifier) return;
+        if (event.code === 'KeyP' || event.code === 'Escape') togglePause();
+        else if (event.code === 'KeyT' && state === GAME_STATE.PAUSED) goToTitle();
       } else if (state === GAME_STATE.TITLE) {
         if (event.code === 'Space') startCountdown();
         handleCheat(event.key);
@@ -83,7 +90,7 @@ export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCours
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', releaseKeys);
     };
-  }, [state, isResult, startCountdown, retrySameCourse, goToTitle, handleCheat]);
+  }, [state, isResult, startCountdown, retrySameCourse, togglePause, goToTitle, handleCheat]);
 
   return { keys, touchKeys, handleTouch, handleTap };
 };

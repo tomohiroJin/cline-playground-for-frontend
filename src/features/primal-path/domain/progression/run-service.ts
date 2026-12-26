@@ -13,6 +13,7 @@ import { WAVES_PER_BIOME } from '../constants/battle';
 import { LOOP_SCALE_FACTOR } from '../constants/scaling';
 import { getTB } from './tree-service';
 import { calcSynergies } from '../evolution/synergy-service';
+import { rollOmen } from '../battle/omen-service';
 import { applyTotem } from '../totem/totem-service';
 
 /* ===== 定数 ===== */
@@ -65,6 +66,7 @@ export function startRunState(di: number, save: SaveData, rng: () => number, tot
     endlessWave: 0,
     _wDmgBase: 0, _fbk: '', _fPhase: 0,
     burnDmgMul: 1, allyAtkBonus: 0,
+    ...(d.omen ? { omen: rollOmen(rng) } : {}),
   };
   // トーテムIDが指定されている場合はトーテム効果を適用する
   return totemId ? applyTotem(run, totemId) : run;

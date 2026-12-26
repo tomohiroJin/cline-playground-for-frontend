@@ -40,6 +40,7 @@ export type {
   AchievementRarity,
   AchievementDefinition,
   AchievementContext,
+  LifetimeTotals,
   AchievementProgress,
 } from './achievement-types';
 

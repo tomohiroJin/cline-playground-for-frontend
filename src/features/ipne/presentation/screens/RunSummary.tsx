@@ -70,6 +70,12 @@ export const RunSummary: React.FC<{ result: RunResult }> = ({ result }) => (
           <dd>{summarizeRewards(result.rewards)}</dd>
         </>
       )}
+      {result.perks.length > 0 && (
+        <>
+          <dt>特性</dt>
+          <dd>{result.perks.join('、')}</dd>
+        </>
+      )}
     </Values>
     {result.titles.map(title => <Title key={title}>★ {title}</Title>)}
   </Panel>

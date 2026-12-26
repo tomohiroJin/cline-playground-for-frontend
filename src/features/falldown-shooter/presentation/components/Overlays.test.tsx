@@ -166,3 +166,37 @@ describe('DemoScreen', () => {
     expect(screen.getByText(DEMO_SLIDES[1].title)).toBeInTheDocument();
   });
 });
+
+describe('結果の内訳', () => {
+  const stats = { lines: 12, shotCells: 87, maxCombo: 23, seconds: 185 };
+
+  test.each([
+    ['ゲームオーバー', GameOverScreen],
+    ['エンディング', EndingScreen],
+  ])('%s画面に、スコア以外の指標が出ること', (_, Screen) => {
+    render(<Screen score={1000} stage={3} stats={stats} onRetry={jest.fn()} onTitle={jest.fn()} />);
+    const list = screen.getByLabelText('結果の内訳');
+    expect(list).toHaveTextContent('到達ステージ3消したライン12撃ち落とし87マス最大コンボ23時間3:05');
+  });
+
+  test('エンディングからエンドレスへ進めること', () => {
+    const onEndless = jest.fn();
+    render(<EndingScreen score={0} onEndless={onEndless} onRetry={jest.fn()} onTitle={jest.fn()} />);
+    fireEvent.click(screen.getByText('エンドレスへ'));
+    expect(onEndless).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ClearScreen の予告', () => {
+  test('次のステージの必要ラインと性質を出すこと', () => {
+    render(<ClearScreen stage={2} onNext={jest.fn()} />);
+    expect(screen.getByText(/次は 4 ライン/)).toHaveTextContent('硬いブロック');
+  });
+
+  test('エンドレスでは、記録してやめられること', () => {
+    const onTitle = jest.fn();
+    render(<ClearScreen stage={5} onNext={jest.fn()} onTitle={onTitle} />);
+    fireEvent.click(screen.getByText('記録してやめる'));
+    expect(onTitle).toHaveBeenCalledTimes(1);
+  });
+});

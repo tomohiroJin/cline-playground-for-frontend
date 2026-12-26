@@ -10,6 +10,7 @@ import { gameAudio } from '../../infrastructure/audio';
 import { blockDomain } from '../../domain/block';
 import { gridDomain } from '../../domain/grid';
 import { gameLogic } from '../../domain/game-logic';
+import { stageDomain } from '../../domain/stage';
 import { scoringDomain } from '../../domain/scoring';
 import { useInterval } from './use-interval';
 
@@ -47,7 +48,10 @@ export const useGameLoop = ({
 
   // タイマー（1秒ごとに time を加算）
   useInterval(
-    () => gameState.updateState({ time: gameState.stateRef.current.time + 1 }),
+    () => {
+      const { time, stats } = gameState.stateRef.current;
+      gameState.updateState({ time: time + 1, stats: { ...stats, seconds: stats.seconds + 1 } });
+    },
     1000,
     isPlaying
   );
@@ -62,7 +66,7 @@ export const useGameLoop = ({
       if (now - spawnTimeRef.current > spawnInterval) {
         if (gameLogic.canSpawnBlock(state.blocks)) {
           gameState.updateState({
-            blocks: [...state.blocks, blockDomain.create(Math.random, W, state.blocks, powerUpChance)],
+            blocks: [...state.blocks, blockDomain.create(Math.random, W, state.blocks, powerUpChance, stageDomain.getRule(state.stage).hardChance)],
           });
           spawnTimeRef.current = now;
         }
@@ -105,6 +109,8 @@ export const useGameLoop = ({
       if (result.knocked.length) {
         const { grid, drops } = gameLogic.dropCells(result.knocked, result.blocks, result.grid);
         if (onDrop) onDrop(drops);
+        const { stats } = state;
+        gameState.updateState({ stats: { ...stats, shotCells: stats.shotCells + result.knocked.length } });
         const landed = gridDomain.clearFullLines(grid);
         settleLines(landed.grid, landed.cleared);
       }

@@ -14,7 +14,9 @@ import { checkSecondLife } from '../domain/services/combat-service';
 import { determineEnding } from '../domain/services/ending-service';
 import { createNewPlayer } from '../domain/services/unlock-service';
 import { createMetaState } from '../domain/models/meta-state';
-import { applyPressureToDifficulty } from '../domain/services/pressure-service';
+import { applyPressureToDifficulty, dullUnlocks, rollDamageSwing } from '../domain/services/pressure-service';
+import { offerPaths, enterPath } from '../domain/services/path-service';
+import type { PathDef, PathId } from '../domain/constants/path-defs';
 import { mergeLegacyIntoFx } from '../domain/services/legacy-service';
 import { CFG } from '../domain/constants/config';
 import { RUN_CAUSE } from './run-cause';
@@ -45,6 +47,8 @@ export interface RunResult {
 /** 選択方針 */
 export interface RunPolicy {
   choose(event: GameEvent, player: Player, fx: FxState, diff: DifficultyDef, rng: RandomSource): number;
+  /** 階層の入口で道を選ぶ（省略時は一様に選ぶ） */
+  choosePath?(paths: readonly PathDef[], player: Player, rng: RandomSource, floor: number): PathDef;
 }
 
 // ポリシー実体は policies.ts に集約（type-only 依存のため循環参照にならない）
@@ -65,6 +69,7 @@ const resolveBossStep = (
   rng: RandomSource,
   pressure: number,
   meta: MetaState,
+  exceptType: PathId | null,
 ): { event: GameEvent } | { gameover: true } => {
   const boss = events.find(e => e.id === CFG.BOSS_EVENT_ID);
   if (boss && !usedIds.includes(CFG.BOSS_EVENT_ID)) return { event: boss };
@@ -74,7 +79,7 @@ const resolveBossStep = (
   const postBoss = usedIds.length - lastBossIdx - 1;
 
   if (bossCount < CFG.MAX_BOSS_RETRIES && postBoss < 2) {
-    const ev = pickEvent({ events: [...events], floor, usedIds: [...usedIds], meta, fx, rng, pressure });
+    const ev = pickEvent({ events, floor, usedIds, meta, fx, rng, pressure, exceptType });
     if (ev) return { event: ev };
   }
   if (bossCount < CFG.MAX_BOSS_RETRIES && boss) return { event: boss };
@@ -97,7 +102,7 @@ export const simulateRun = (params: {
 }): RunResult => {
   const { difficulty: baseDifficulty, fx: baseFx, rng, policy, events, pressure = 0, meta = SIM_META, legacy = null } = params;
   // 残響継承を基礎 fx にマージ（legacy=null のとき baseFx をそのまま使用）
-  const fx = mergeLegacyIntoFx(baseFx, legacy);
+  const fx = mergeLegacyIntoFx(dullUnlocks(baseFx, pressure), legacy);
   // 残響圧を難易度に適用（pressure=0 のとき baseDifficulty そのまま）
   const difficulty = applyPressureToDifficulty(baseDifficulty, pressure);
   // 初期プレイヤー（本番と同じ createNewPlayer を流用＝DRY・定数乖離なし）
@@ -109,14 +114,29 @@ export const simulateRun = (params: {
   let eventsConsumed = 0;
   const fragmentsRead: string[] = [];
 
-  let event = pickEvent({ events: [...events], floor, usedIds, meta, fx, rng, pressure });
+
+  /** この階層で選んだ道（残りの場面には同じ種別を出さない） */
+  let chosenPath: PathId | null = null;
+
+  /** 階層の入口で道を選び、最初のイベントを引く（本番の enterFloor と同じ） */
+  const enterFloor = (): GameEvent | null => {
+    const paths = offerPaths({ events, floor, usedIds, meta, pressure, rng });
+    // 道の種別を持たない合成イベントだけのプール（テスト用）では、道を選ばずに引く
+    if (paths.length === 0) return pickEvent({ events, floor, usedIds, meta, fx, rng, pressure });
+    const path = policy.choosePath?.(paths, player, rng, floor) ?? paths[Math.floor(rng.random() * paths.length)];
+    chosenPath = path.id;
+    player = enterPath(player, path);
+    return pickEvent({ events, floor, usedIds, meta, fx, rng, pressure, types: path.types });
+  };
+
+  let event = enterFloor();
 
   const fail = (cause: RunCause): RunResult =>
     ({ survived: false, floorReached: floor, endingId: null, cause, events: eventsConsumed, fragmentsRead, exit: null });
 
   while (event) {
     const choiceIdx = policy.choose(event, player, fx, difficulty, rng);
-    const res = processChoice({ event, choiceIdx, player, fx, diff: difficulty });
+    const res = processChoice({ event, choiceIdx, player, fx, diff: difficulty, damageSwing: rollDamageSwing(pressure, rng) });
     eventsConsumed++;
 
     // 探索中に読み解いた断片を記録（fl:"frag:<id>"）
@@ -158,17 +178,17 @@ export const simulateRun = (params: {
     usedIds = [...usedIds, event.id];
     if (nextFloor > floor && nextFloor <= CFG.MAX_FLOOR) {
       floor = nextFloor; step = 0;
-      event = pickEvent({ events: [...events], floor, usedIds, meta, fx, rng, pressure });
+      event = enterFloor();
       continue;
     }
     if (nextFloor > CFG.MAX_FLOOR) {
-      const r = resolveBossStep(usedIds, floor, events, fx, rng, pressure, meta);
+      const r = resolveBossStep(usedIds, floor, events, fx, rng, pressure, meta, chosenPath);
       if ('gameover' in r) return fail(RUN_CAUSE.MN_DEPLETED);
       step = nextStep; event = r.event;
       continue;
     }
     step = nextStep;
-    event = pickEvent({ events: [...events], floor, usedIds, meta, fx, rng, pressure });
+    event = pickEvent({ events, floor, usedIds, meta, fx, rng, pressure, exceptType: chosenPath });
   }
   // プール枯渇 = 探索続行不能
   return fail(RUN_CAUSE.MN_DEPLETED);

@@ -77,7 +77,7 @@ export const DifficultyScreen: React.FC<Props> = ({ save, dispatch, playSfx }) =
               {STAGE_THEMES[i]}
             </div>
             <div style={{ color: '#988070', fontSize: 13, marginTop: 2 }}>
-              {d.d}{d.bb > 1 && ` 最終ボス${d.bb}連戦`}{locked && <Xc> (クリア{d.ul}回で解放)</Xc>}
+              {d.d}{d.omen && ' 予兆あり'}{d.bb > 1 && ` 最終ボス${d.bb}連戦`}{locked && <Xc> (クリア{d.ul}回で解放)</Xc>}
             </div>
           </GameButton>
         );

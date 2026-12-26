@@ -84,7 +84,6 @@ export function buildEnemy(overrides: Partial<Enemy> = {}): Enemy {
     canShoot: false,
     fireRate: 0,
     lastShotAt: 0,
-    movementPattern: 0,
     angle: 0,
     bossPhase: 0,
     ...overrides,

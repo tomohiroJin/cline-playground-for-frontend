@@ -2,7 +2,7 @@ export const CONFIG = {
   screen: { width: 400, height: 700 },
   player: { width: 24, height: 30, moveMargin: 25 },
   ramp: { height: 55, total: 100, transitionMargin: 30, startOffset: 45 },
-  speed: { min: 3.5, max: 14, accelRate: 0.12, decelRate: 0.025 },
+  speed: { min: 3.5, max: 14, accelRate: 0.12, decelRate: 0.025, midFrom: 6, highFrom: 10 },
   physics: { gravity: 0.5, friction: 0.96, moveAccel: 0.6 },
   jump: { power: -8, forcedPower: -7, cooldown: 12, landingCooldown: 8 },
   effect: { duration: 180, forceJumpInterval: 55 },
@@ -16,7 +16,7 @@ export const CONFIG = {
     nearMiss: 150,
   },
   collision: { groundThreshold: 22, airThreshold: 18, airYThreshold: -18, nearMissThreshold: 40 },
-  combo: { timeout: 120, maxMultiplier: 5 },
+  combo: { minSpeed: 8, timeout: 120, maxMultiplier: 5 },
   /** 敵の揺れ幅と、飛ぶ敵の高さ（坂の表面からの距離。地上のプレイヤーの頭より必ず上にいる） */
   enemy: { walkSwing: 25, flyHeight: 34, flySwing: 3 },
   combat: { enemyKillSlowdown: 2, bounceMultiplier: 0.4, bounceSpeed: 5 },
