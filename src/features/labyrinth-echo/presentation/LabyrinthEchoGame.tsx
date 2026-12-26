@@ -18,9 +18,11 @@ import type { AudioSettings } from '../infrastructure/audio/audio-engine';
 import { EV } from '../domain/events/event-data';
 import { ECHO_EVENTS } from '../domain/events/echo-events';
 import { REVENANT_EVENTS } from '../domain/events/revenant-events';
-import { validateEvents, pickEvent, findChainEvent } from '../domain/events/event-utils';
+import { validateEvents, pickEvent } from '../domain/events/event-utils';
 import { computeVignette } from './compute-vignette';
-import { applyPressureToDifficulty } from '../domain/services/pressure-service';
+import { applyPressureToDifficulty, dullUnlocks } from '../domain/services/pressure-service';
+import { offerPaths, enterPath } from '../domain/services/path-service';
+import type { PathDef } from '../domain/constants/path-defs';
 import { getRandomSource, resetRandomSourceCache } from './get-random-source';
 import { useTextReveal } from './hooks/use-text-reveal';
 import { useImagePreload } from './hooks/use-image-preload';
@@ -86,10 +88,10 @@ function GameInner() {
   // 派生値
   // baseFx: アンロック状態のみ反映した基本fx（レガシー未適用・DiffSelectScreen のプレビューに使用）
   const baseFx = useMemo(() => computeFx(meta.unlocked), [meta.unlocked]);
-  // activeFx: run 中の legacyId を baseFx に畳み込んだ実効fx（useGameActions/processChoice/computeDrain で使用）
+  // activeFx: 残響圧で鈍らせた baseFx に、run 中の legacyId を畳み込んだ実効fx（useGameActions/processChoice/computeDrain で使用）
   const activeFx = useMemo(
-    () => mergeLegacyIntoFx(baseFx, getLegacyById(state.legacyId)),
-    [baseFx, state.legacyId],
+    () => mergeLegacyIntoFx(dullUnlocks(baseFx, state.pressure), getLegacyById(state.legacyId)),
+    [baseFx, state.legacyId, state.pressure],
   );
   const progressPct = useMemo(() => computeProgress(state.floor, state.step), [state.floor, state.step]);
   const floorMeta = FLOOR_META[state.floor] ?? FLOOR_META[1];
@@ -164,29 +166,26 @@ function GameInner() {
     resetRandomSourceCache();
     // 残響圧を実効難易度に反映する
     const eff = applyPressureToDifficulty(d, pressure);
-    // ラン開始時の実効fx: baseFx にレガシーを畳み込んで初期プレイヤーを生成する
-    const runFx = mergeLegacyIntoFx(baseFx, getLegacyById(legacyId));
+    // ラン開始時の実効fx: 残響圧で鈍らせた baseFx にレガシーを畳み込んで初期プレイヤーを生成する
+    const runFx = mergeLegacyIntoFx(dullUnlocks(baseFx, pressure), getLegacyById(legacyId));
     const player = createNewPlayer(eff, runFx);
-    dispatch({ type: 'SELECT_DIFFICULTY', difficulty: eff, player, pressure, legacyId });
+    const paths = offerPaths({ events: EVENTS, floor: 1, usedIds: [], meta, pressure, rng: getRandomSource() });
+    dispatch({ type: 'SELECT_DIFFICULTY', difficulty: eff, player, pressure, legacyId, paths });
     updateMeta(m => ({ runs: m.runs + 1 }));
-  }, [baseFx, enableAudio, dispatch, updateMeta]);
+  }, [baseFx, meta, enableAudio, dispatch, updateMeta]);
 
-  const enterFloor = useCallback(() => {
+  const enterFloor = useCallback((path: PathDef) => {
+    if (!state.player) return;
+    // イベントピックはレガシー反映後の実効fx（activeFx）を使用する
+    const event = pickEvent({
+      events: EVENTS, floor: state.floor, usedIds: state.usedIds, meta, fx: activeFx,
+      rng: getRandomSource(), pressure: state.pressure, types: path.types,
+    });
+    if (!event) return;
     sfx(audioEngine.sfx.floor);
     safeTimeout(() => sfx(() => audioEngine.sfx.ambient(state.floor)), 500);
-    if (state.chainNext) {
-      const chainEvent = findChainEvent(EVENTS, state.chainNext);
-      if (chainEvent) { dispatch({ type: 'SET_EVENT', event: chainEvent }); return; }
-    }
-    // イベントピックはレガシー反映後の実効fx（activeFx）を使用する
-    const nextEvent = pickEvent({ events: EVENTS, floor: state.floor, usedIds: [...state.usedIds], meta, fx: activeFx, rng: getRandomSource(), pressure: state.pressure });
-    if (nextEvent) dispatch({ type: 'SET_EVENT', event: nextEvent });
-    else {
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn(`[enterFloor] No events for floor ${state.floor}`);
-      }
-    }
-  }, [state.floor, state.usedIds, state.chainNext, state.pressure, sfx, safeTimeout, meta, activeFx, dispatch]);
+    dispatch({ type: 'ENTER_PATH', path: path.id, player: enterPath(state.player, path), event });
+  }, [state.floor, state.usedIds, state.pressure, state.player, sfx, safeTimeout, meta, activeFx, dispatch]);
 
   const setPhase = useCallback((phase: UIPhase) => {
     if (phase === "title") {
@@ -228,6 +227,7 @@ function GameInner() {
           // DiffSelectScreen にはレガシー未適用のベースfxを渡す（プレビューは画面内で合成）
           fx: baseFx,
           progressPct,
+          paths: state.paths,
           floorMeta,
           floorColor,
           vignette,

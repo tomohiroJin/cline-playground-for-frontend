@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { UnlocksScreen } from './CollectionScreens';
+import { RecordsScreen, UnlocksScreen } from './CollectionScreens';
+import { ENDINGS } from '../../../domain/constants/ending-defs';
 import { UNLOCKS } from '../../../domain/constants/unlock-defs';
 import type { MetaState } from '../../../domain/models/meta-state';
 import { createTestMeta } from '../../../__tests__/helpers/factories';
@@ -42,5 +43,22 @@ describe('UnlocksScreen の解放条件', () => {
 
   it('条件を満たした実績は錠が外れる', () => {
     expect(findRow('u36', { runs: 25 })).toHaveTextContent('自動解放');
+  });
+});
+
+describe('RecordsScreen のエンディングの手がかり', () => {
+  it('まだ見ていない窓の狭い結末にだけ手がかりを出す', () => {
+    const iron = ENDINGS.find(e => e.id === 'iron')!;
+    const cursed = ENDINGS.find(e => e.id === 'cursed')!;
+    render(<RecordsScreen particles={null} meta={createTestMeta({ endings: ['iron'] })} setPhase={jest.fn()} />);
+
+    expect(screen.queryByText(iron.hint!)).toBeNull();
+    expect(screen.getByText(cursed.hint!)).toBeInTheDocument();
+  });
+
+  it('すべて見たら手がかりの欄を出さない', () => {
+    render(<RecordsScreen particles={null} meta={createTestMeta({ endings: ENDINGS.map(e => e.id) })} setPhase={jest.fn()} />);
+
+    expect(screen.queryByText('まだ見ぬ結末への手がかり')).toBeNull();
   });
 });

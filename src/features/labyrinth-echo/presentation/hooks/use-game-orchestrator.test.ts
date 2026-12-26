@@ -10,6 +10,7 @@ import {
   type GameReducerState,
   type UIPhase,
 } from './use-game-orchestrator';
+import { PATHS } from '../../domain/constants/path-defs';
 import { createTestPlayer, createTestDifficulty, createTestEvent } from '../../__tests__/helpers/factories';
 
 /** テスト用のデフォルト状態を生成する */
@@ -73,6 +74,7 @@ describe('gameReducer', () => {
         player,
         pressure: 0,
         legacyId: null,
+        paths: [PATHS[0], PATHS[1]],
       });
 
       // Assert
@@ -90,18 +92,30 @@ describe('gameReducer', () => {
     });
   });
 
-  describe('SET_EVENT アクション', () => {
-    it('イベントをセットしてイベント画面に遷移する', () => {
+  describe('ENTER_PATH アクション', () => {
+    it('選んだ道とイベントをセットしてイベント画面に遷移する', () => {
       // Arrange
       const event = createTestEvent();
+      const player = createTestPlayer({ inf: 13 });
       const state = createTestState({ phase: 'floor_intro' });
 
       // Act
-      const next = gameReducer(state, { type: 'SET_EVENT', event });
+      const next = gameReducer(state, { type: 'ENTER_PATH', path: 'trap', player, event });
 
       // Assert
       expect(next.phase).toBe('event');
       expect(next.event).toBe(event);
+      expect(next.player).toBe(player);
+      expect(next.chosenPath).toBe('trap');
+    });
+
+    it('次の階層では新しい道が示され、前の階層で選んだ道は残らない', () => {
+      const state = createTestState({ phase: 'result', chosenPath: 'trap' });
+
+      const next = gameReducer(state, { type: 'CHANGE_FLOOR', floor: 2, usedIds: [], paths: [PATHS[1], PATHS[3]] });
+
+      expect(next.paths).toEqual([PATHS[1], PATHS[3]]);
+      expect(next.chosenPath).toBeNull();
     });
   });
 
@@ -261,7 +275,7 @@ describe('gameReducer', () => {
       const state = createTestState({ phase: 'result', floor: 1, step: 3 });
 
       // Act
-      const next = gameReducer(state, { type: 'CHANGE_FLOOR', floor: 2, usedIds: ['e001', 'e002', 'e003'] });
+      const next = gameReducer(state, { type: 'CHANGE_FLOOR', floor: 2, usedIds: ['e001', 'e002', 'e003'], paths: [PATHS[0]] });
 
       // Assert
       expect(next.phase).toBe('floor_intro');
@@ -272,7 +286,7 @@ describe('gameReducer', () => {
     it('階層の最後のイベントも使用済みに残し、次の階層で同じイベントを出さない', () => {
       const state = createTestState({ phase: 'result', floor: 1, step: 2, usedIds: ['e001', 'e002'] });
 
-      const next = gameReducer(state, { type: 'CHANGE_FLOOR', floor: 2, usedIds: ['e001', 'e002', 'e003'] });
+      const next = gameReducer(state, { type: 'CHANGE_FLOOR', floor: 2, usedIds: ['e001', 'e002', 'e003'], paths: [PATHS[0]] });
 
       expect(next.usedIds).toEqual(['e001', 'e002', 'e003']);
     });
@@ -522,11 +536,11 @@ describe('gameReducer', () => {
       expect(state.phase).toBe('diff_select');
 
       // diff_select → floor_intro
-      state = gameReducer(state, { type: 'SELECT_DIFFICULTY', difficulty: diff, player, pressure: 0, legacyId: null });
+      state = gameReducer(state, { type: 'SELECT_DIFFICULTY', difficulty: diff, player, pressure: 0, legacyId: null, paths: [PATHS[0]] });
       expect(state.phase).toBe('floor_intro');
 
       // floor_intro → event
-      state = gameReducer(state, { type: 'SET_EVENT', event });
+      state = gameReducer(state, { type: 'ENTER_PATH', path: 'exploration', player, event });
       expect(state.phase).toBe('event');
 
       // event → result

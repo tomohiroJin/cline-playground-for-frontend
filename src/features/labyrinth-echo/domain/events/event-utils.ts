@@ -55,6 +55,12 @@ const resolveOutcome = (choice: Choice, player: Player, fx: FxState): Outcome =>
   return choice.o.find(o => o.c === "default") ?? choice.o[0];
 };
 
+/** 体力・精神の減少だけを揺らす（回復と情報は変えない） */
+const swingLosses = (outcome: Outcome, swing: number): Outcome => {
+  const scale = (value: number | undefined) => (value !== undefined && value < 0 ? value * swing : value);
+  return swing === 1 ? outcome : { ...outcome, hp: scale(outcome.hp), mn: scale(outcome.mn) };
+};
+
 /** イベント定義 */
 export interface GameEvent {
   id: string;
@@ -91,6 +97,8 @@ export interface ProcessChoiceParams {
   readonly player: Player;
   readonly fx: FxState;
   readonly diff: DifficultyDef | null;
+  /** 体力・精神の減少に掛ける揺らぎ（既定1。高い残響圧で rollDamageSwing の値を渡す） */
+  readonly damageSwing?: number;
 }
 
 /**
@@ -98,12 +106,12 @@ export interface ProcessChoiceParams {
  * @pre event と player が non-null、0 <= choiceIdx < event.ch.length
  * @post UI コールバックに必要な全派生データを返す
  */
-export const processChoice = ({ event, choiceIdx, player, fx, diff }: ProcessChoiceParams) => {
+export const processChoice = ({ event, choiceIdx, player, fx, diff, damageSwing = 1 }: ProcessChoiceParams) => {
   invariant(event && player, "processChoice", "event and player required");
   invariant(choiceIdx >= 0 && choiceIdx < event.ch.length, "processChoice", `invalid index ${choiceIdx}`);
   const choice  = event.ch[choiceIdx];
   const outcome = resolveOutcome(choice, player, fx);
-  const mods    = applyModifiers(outcome, fx, diff, player.statuses);
+  const mods    = applyModifiers(swingLosses(outcome, damageSwing), fx, diff, player.statuses);
   const chainId = parseChainFlag(outcome.fl ?? null);
   let playerFlag: string | null = chainId ? null : (outcome.fl ?? null);
   if (fx.curseImmune && playerFlag === "add:呪い") playerFlag = null;
@@ -132,16 +140,32 @@ export const validateEvents = (events: GameEvent[], eventTypes: Record<string, E
   return events;
 };
 
-/** pickEvent の入力パラメータ */
-export interface PickEventParams {
-  readonly events: GameEvent[];
+/** eligibleEvents の入力パラメータ */
+export interface EligibleEventsParams {
+  readonly events: readonly GameEvent[];
   readonly floor: number;
-  readonly usedIds: string[];
+  readonly usedIds: readonly string[];
   readonly meta: MetaState;
-  readonly fx: FxState;
-  readonly rng: RandomSource;
   /** 残響圧（minPressure ゲート用、既定0） */
   readonly pressure?: number;
+}
+
+/** 今の階層で抽選の対象になるイベントを返す */
+export const eligibleEvents = ({ events, floor, usedIds, meta, pressure = 0 }: EligibleEventsParams): GameEvent[] =>
+  events.filter(e =>
+    e.fl.includes(floor) && !usedIds.includes(e.id) && !e.chainOnly
+    && (!e.metaCond || e.metaCond(meta))
+    && (!e.minPressure || pressure >= e.minPressure)
+  );
+
+/** pickEvent の入力パラメータ */
+export interface PickEventParams extends EligibleEventsParams {
+  readonly fx: FxState;
+  readonly rng: RandomSource;
+  /** 出してよいイベント種別（選んだ道。省略時はすべて） */
+  readonly types?: readonly string[];
+  /** 出さないイベント種別（この階層で通ってきた道。省略時はなし） */
+  readonly exceptType?: string | null;
 }
 
 /**
@@ -150,12 +174,8 @@ export interface PickEventParams {
  * クロスランイベントは metaCond のチェックが必要。
  * chainBoost: チェイン結果を持つイベントの重みを倍にする。
  */
-export const pickEvent = ({ events, floor, usedIds, meta, fx, rng, pressure = 0 }: PickEventParams): GameEvent | null => {
-  const pool = events.filter(e =>
-    e.fl.includes(floor) && !usedIds.includes(e.id) && !e.chainOnly
-    && (!e.metaCond || e.metaCond(meta))
-    && (!e.minPressure || pressure >= e.minPressure)
-  );
+export const pickEvent = ({ fx, rng, types, exceptType, ...params }: PickEventParams): GameEvent | null => {
+  const pool = eligibleEvents(params).filter(e => (!types || types.includes(e.tp)) && e.tp !== exceptType);
   if (pool.length === 0) return null;
   // 重み付けプールを構築
   const weighted: GameEvent[] = [];

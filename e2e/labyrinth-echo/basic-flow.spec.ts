@@ -68,6 +68,19 @@ test.describe('迷宮の残響 - seed 固定ゲームプレイ', () => {
     expect(bodyText!.length).toBeGreaterThan(50);
   });
 
+  test('2つの道から1つを選ぶと、その種類の場面に入る', async ({ page }) => {
+    await game.startGame();
+    await game.selectDifficulty('探索者');
+    const paths = page.getByRole('button', { name: /の道/ });
+    await expect(paths).toHaveCount(2);
+    const label = (await paths.first().textContent())?.match(/(探索|遭遇|罠|安息)の道/)?.[1];
+
+    await paths.first().click();
+
+    // 種別の札は「探 索」のように字の間を空けて表示する
+    await expect(page.locator('.tag').filter({ hasText: new RegExp(label!.split('').join('\\s*')) }).first()).toBeVisible();
+  });
+
   test('選択肢を選んで結果が表示される', async ({ page }) => {
     // ゲーム開始からフロア進入
     await game.startGame();
