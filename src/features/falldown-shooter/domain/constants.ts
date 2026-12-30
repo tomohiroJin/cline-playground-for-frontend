@@ -2,6 +2,9 @@
 
 import type { Config, KeyboardHandlers, PowerType, PowerTypeInfo, SkillType, SkillInfo, DemoSlide, ComboConfig, RunStats, StageRule } from './types';
 
+/** 画面と共有文に出すゲーム名。一覧（manifest）の題名と同じにする */
+export const GAME_TITLE = 'Falldown Shooter';
+
 export const CONFIG: Config = {
   grid: { width: 12, height: 18, cellSize: 30 },
   timing: {

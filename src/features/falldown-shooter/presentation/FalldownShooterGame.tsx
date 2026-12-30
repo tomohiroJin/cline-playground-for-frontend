@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import type { Difficulty, GameStatus } from '../domain/types';
-import { CONFIG, FLOATING_SCORE_POSITION, HIGH_SCORE_EFFECT_DURATION } from '../domain/constants';
+import { CONFIG, GAME_TITLE, FLOATING_SCORE_POSITION, HIGH_SCORE_EFFECT_DURATION } from '../domain/constants';
 import { DIFFICULTIES } from '../domain/difficulty';
 import { stageDomain } from '../domain/stage';
 import { useHeldInput } from './hooks/use-held-input';
@@ -333,7 +333,7 @@ export const FalldownShooterGame: React.FC = () => {
       {showRanking && <RankingOverlay onClose={() => setShowRanking(false)} />}
 
       <Header>
-        <Title>落ち物シューティング</Title>
+        <Title>{GAME_TITLE}</Title>
         <HighScore>High Score: {highScore}</HighScore>
         {isPlaying && (
           <IconButton onClick={togglePause} aria-label="ゲームを一時停止">
