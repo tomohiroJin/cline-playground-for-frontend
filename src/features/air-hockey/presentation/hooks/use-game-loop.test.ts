@@ -451,8 +451,25 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(renderer.drawVignette).toHaveBeenCalledTimes(2);
       });
 
+      it('打った瞬間にゴールへ入っても、一瞬の停止を挟まずに入ったパックを見せる', () => {
+        const m = startMatch({
+          prepare: g => {
+            Object.assign(g.cpu, { x: W / 2, y: 60 });
+            g.cpuTarget = { x: W / 2, y: 50 };
+            g.pucks = [entityFactory.createPuck(W / 2, 20, 0, -20)];
+          },
+        });
+        m.frame(16);
+        expect(m.refs.statsRef.current.cpuHits).toBe(1);
+        expect(m.refs.scoreRef.current).toEqual({ p: 1, c: 0 });
+        jest.clearAllMocks();
+        m.frame(16);
+        expect(renderer.drawVignette).toHaveBeenCalledTimes(1);
+      });
+
       it('終わると破片が飛び、ゴールの文字が出る', () => {
-        const m = startMatch({ prepare: g => { g.pucks = [puckAtTopGoal()]; } });
+        // 相手のマレットに触れると打撃の火花も飛ぶので、脇へよけておく
+        const m = startMatch({ prepare: g => { g.cpu.x = 100; g.pucks = [puckAtTopGoal()]; } });
         m.frame(16);
         m.frame(399);
         expect(m.game.particles).toHaveLength(0);
@@ -635,9 +652,10 @@ describe('useGameLoop（プレゼンテーション層）', () => {
 
       const strongHit = (reducedMotion: boolean) => startMatch({
         config: { reducedMotion },
-        prepare: g => {
-          g.player.vy = -10;
-          g.pucks = [entityFactory.createPuck(g.player.x, g.player.y - 65, 0, 5)];
+        prepare: (g, refs) => {
+          const { x, y } = g.player;
+          refs.playerTargetRef = { current: { x, y: y - 10 } };
+          g.pucks = [entityFactory.createPuck(x, y - 65, 0, 5)];
         },
       });
 
@@ -660,6 +678,86 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.refs.shakeRef.current).toBeNull();
         m.frame(16);
         expect(m.game.pucks[0].y).toBeLessThan(y);
+      });
+    });
+
+    describe('振って当てた打球', () => {
+      /** パックの下から、1フレームに speed ずつ上へ振る */
+      const swing = (speed: number, config: Partial<GameLoopConfig> = {}, prepare?: (game: GameState) => void) => {
+        const m = startMatch({
+          config,
+          prepare: (g, refs) => {
+            Object.assign(g.player, { x: W / 2, y: H - 200 });
+            g.pucks = [entityFactory.createPuck(W / 2, H - 200 - 70, 0, 0)];
+            refs.playerTargetRef = { current: null };
+            prepare?.(g);
+          },
+        });
+        const move = (dy = -speed) => {
+          m.refs.playerTargetRef!.current = { x: W / 2, y: Math.max(652, m.game.player.y + dy) };
+          m.frame(16);
+        };
+        return { ...m, move };
+      };
+
+      it.each([10, 30, 60])('1フレームに %dpx の速さで振り抜くと、打った数・音・火花が1回ずつになる', speed => {
+        const m = swing(speed);
+        let bursts = 0;
+        for (let i = 0; i < 12; i++) {
+          const before = m.game.particles.length;
+          m.move();
+          if (m.game.particles.length > before) bursts++;
+        }
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        expect(m.sound.hit).toHaveBeenCalledTimes(1);
+        expect(bursts).toBe(1);
+        expect(m.game.pucks[0].vy).toBeLessThan(0);
+      });
+
+      it('一瞬止まる間に手が先へ進んでも、打ったパックを追い越さない', () => {
+        const m = swing(30);
+        m.move();
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        // 止まっている間に、手は 210px 先へ進んでいる
+        for (let i = 0; i < 6; i++) m.frame(16);
+        m.move(-210);
+        expect(m.game.pucks[0].y).toBeLessThan(m.game.player.y);
+        expect(m.game.pucks[0].vy).toBeLessThan(0);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+      });
+
+      it('軽く触れてから強く振り抜くと、反応はもう一度出るが、打った数は1回のまま', () => {
+        const m = swing(0, { reducedMotion: true });
+        m.move(-8);
+        m.game.pucks[0].vy = -6;
+        m.game.pucks[0].lastHit!.speed = 6;
+        m.move(-30);
+        expect(m.sound.hit).toHaveBeenCalledTimes(2);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+      });
+
+      it('間を空けて打ち直すと、別の1回として数える', () => {
+        const m = swing(20, { reducedMotion: true });
+        m.move();
+        jest.advanceTimersByTime(500);
+        Object.assign(m.game.pucks[0], { x: W / 2, y: m.game.player.y - 70, vx: 0, vy: 0 });
+        m.move();
+        expect(m.refs.statsRef.current.playerHits).toBe(2);
+      });
+
+      it('Hide の効果は、振って当てた打球にも1回だけ付く', () => {
+        const m = swing(30, {}, g => { g.effects.player.invisible = 5; });
+        for (let i = 0; i < 9; i++) m.move();
+        expect(m.game.effects.player.invisible).toBe(4);
+        expect(m.game.pucks[0].visible).toBe(false);
+      });
+
+      it('どれだけ速く振っても、打球の速さは上限を超えない', () => {
+        const m = swing(120);
+        m.move(-60);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        expect(m.refs.statsRef.current.maxPuckSpeed).toBeLessThanOrEqual(CONSTANTS.PHYSICS.MAX_SHOT_SPEED);
+        expect(m.refs.statsRef.current.maxPuckSpeed).toBeGreaterThan(CONSTANTS.PHYSICS.MAX_POWER);
       });
     });
 

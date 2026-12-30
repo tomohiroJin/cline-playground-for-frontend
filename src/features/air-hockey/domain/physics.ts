@@ -1,5 +1,5 @@
 import { CONSTANTS, GameConstants } from './constants';
-import { Entity } from './types';
+import { Entity, type Velocity } from './types';
 import { distance, magnitude } from '../../../shared/utils/math-utils';
 
 /** 打ち返し角度バイアスで傾ける最大の角度（30°） */
@@ -42,6 +42,13 @@ export type ShotStyle = {
 /** 打ち方の癖を向きに反映する（自陣へ戻る向きは、自殺点を招くので傾けない） */
 export const aimShot = (x: number, y: number, style: ShotStyle | undefined): { nx: number; ny: number } =>
   style && y * style.forwardY > 0 ? applyDeflectionBias(x, y, style.bias) : { nx: x, ny: y };
+
+/** 向きを変えずに、速さを上限までに抑える */
+export const limitSpeed = <T extends Velocity>(obj: T, maxSpeed: number): T => {
+  const speed = magnitude(obj.vx, obj.vy);
+  if (speed <= maxSpeed) return obj;
+  return { ...obj, vx: (obj.vx / speed) * maxSpeed, vy: (obj.vy / speed) * maxSpeed };
+};
 
 /**
  * 衝突判定の早期リターン（S-1: 距離の二乗比較で sqrt を完全回避）

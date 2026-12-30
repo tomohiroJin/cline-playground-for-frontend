@@ -1,7 +1,7 @@
 export type GameConstants = {
   CANVAS: { WIDTH: number; HEIGHT: number };
   SIZES: { MALLET: number; PUCK: number; ITEM: number };
-  PHYSICS: { FRICTION: number; MIN_SPEED: number; MAX_POWER: number };
+  PHYSICS: { FRICTION: number; MIN_SPEED: number; MAX_POWER: number; MAX_SHOT_SPEED: number };
   TIMING: { ITEM_SPAWN: number; GOAL_EFFECT: number; FLASH: number; HELP_TIMEOUT: number; FEVER_TRIGGER: number; FEVER_INTERVAL: number; OBSTACLE_RESPAWN: number };
   CPU: { easy: number; normal: number; hard: number };
   FEVER: { MAX_EXTRA_PUCKS: number };
@@ -104,7 +104,7 @@ export function screenToCanvas(
 export const CONSTANTS: GameConstants = {
   CANVAS: { WIDTH: 600, HEIGHT: 1200 },
   SIZES: { MALLET: 42, PUCK: 21, ITEM: 24 },
-  PHYSICS: { FRICTION: 0.998, MIN_SPEED: 2.0, MAX_POWER: 16 },
+  PHYSICS: { FRICTION: 0.998, MIN_SPEED: 2.0, MAX_POWER: 16, MAX_SHOT_SPEED: 28 },
   TIMING: { ITEM_SPAWN: 6000, GOAL_EFFECT: 1500, FLASH: 500, HELP_TIMEOUT: 5000, FEVER_TRIGGER: 15000, FEVER_INTERVAL: 10000, OBSTACLE_RESPAWN: 5000 },
   CPU: { easy: 2.0, normal: 4.7, hard: 8.0 },
   FEVER: { MAX_EXTRA_PUCKS: 2 },
