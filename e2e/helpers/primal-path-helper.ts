@@ -4,7 +4,7 @@
  * ゲームの各画面操作を抽象化し、テストの可読性と保守性を向上させる。
  * Page Object パターンに基づき、UI の詳細をカプセル化する。
  */
-import { type Dialog, type Page, expect } from '@playwright/test';
+import { type Dialog, type Locator, type Page, expect } from '@playwright/test';
 
 /** localStorage のキー（GamePageWrapper の注意事項ダイアログ用） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/primal-path';
@@ -103,6 +103,41 @@ export class PrimalPathHelper {
   async startRunAndReachBattle(difficulty?: string): Promise<void> {
     await this.startRun(difficulty);
     await this.advanceToPhase('battle');
+  }
+
+  /**
+   * 終了画面に着くまで、選択を自動で進める（ランを始めた後に呼ぶ）
+   *
+   * @param onScreen 画面ごとに、操作の前に呼ぶ（画面の中身を確かめたいとき）
+   */
+  async playToEnd(onScreen: (screen: string) => Promise<void> = async () => {}): Promise<void> {
+    // 見出しと、その画面で押すもの。戦闘は自動で進むので押さない
+    const main = this.page.locator('main');
+    const steps: ReadonlyArray<readonly [name: string, heading: string, target: Locator | undefined]> = [
+      ['over', '同じ設定でもう一度', undefined],
+      ['evo', PHASE_MARKERS.evo, main.getByRole('button').filter({ hasText: /ATK/ }).first()],
+      ['event', PHASE_MARKERS.event, main.locator('button:not([disabled])').filter({ hasText: '→' }).last()],
+      ['awakening', PHASE_MARKERS.awakening, main.getByRole('button', { name: PHASE_MARKERS.awakening })],
+      ['keystone', 'キーストーンを選べ', main.getByRole('button').first()],
+      ['revive', '仲間復活の儀', main.getByRole('button', { name: /スキップ/ })],
+      ['biome', PHASE_MARKERS.biome, main.getByRole('button').first()],
+      ['prefinal', '全バイオーム踏破！', main.getByRole('button', { name: /すぐに挑む/ })],
+      ['battle', '降伏', undefined],
+    ];
+    for (;;) {
+      let current: (typeof steps)[number] | undefined;
+      for (const step of steps) {
+        if (await this.page.getByText(step[1]).first().isVisible()) {
+          current = step;
+          break;
+        }
+      }
+      if (current) await onScreen(current[0]);
+      if (current?.[0] === 'over') return;
+      // 演出の途中で画面が変わることがあるので、押せなければ次の周で見直す
+      if (current?.[2]) await current[2].click({ timeout: 1_500 }).catch(() => undefined);
+      await this.page.waitForTimeout(100);
+    }
   }
 
   /* ========== バトル画面 ========== */
