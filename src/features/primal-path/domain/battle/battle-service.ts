@@ -4,7 +4,8 @@
  * バトルの開始・終了処理を担当する。
  */
 import type { RunState } from '../types/game-state';
-import { BOSS_ARMOR_RATIO, BOSS_CLEAR_HEAL_RATIO, ELITE_MUL } from '../constants/battle';
+import { BOSS_CLEAR_HEAL_RATIO, ELITE_MUL } from '../constants/battle';
+import { bossArmorMax } from './boss-service';
 import { foeAt } from './enemy-traits';
 import { scaleEnemy } from './combat-calculator';
 import { decSkillCds } from '../skill/skill-service';
@@ -31,7 +32,7 @@ export function startBattle(r: RunState, _finalMode: boolean): RunState {
   // ボスは一撃で倒せないよう被ダメージ上限＋装甲を付与（tick で BOSS_HIT_CAP/装甲を適用）
   if (boss && next.en) {
     next.en.boss = true;
-    next.en.armor = Math.floor(next.en.mhp * BOSS_ARMOR_RATIO);
+    next.en.armor = bossArmorMax(next.en);
   }
   if (elite && next.en) {
     const hp = Math.floor(next.en.mhp * ELITE_MUL.hp);

@@ -512,6 +512,44 @@ export const PopupText = styled.span`
   z-index: 5;
 `;
 
+const armorBreak = keyframes`
+  0% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+`;
+
+/** ボスの装甲を割った瞬間の表示 */
+export const ArmorBreakBanner = styled.div`
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  padding: 4px 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffe080;
+  background: #203048e0;
+  border: 1px solid #a0c8f0;
+  border-radius: 4px;
+  text-shadow: 0 0 10px #f0c040;
+  box-shadow: 0 0 24px #a0c8f080;
+  animation: ${armorBreak} 0.9s ease-out;
+`;
+
+/** 1ターンの上限で止まったダメージの印 */
+export const CappedMark = styled.span`
+  margin-left: 6px;
+  padding: 0 5px;
+  font-size: var(--fs-tiny, 11px);
+  color: #a0c8f0;
+  background: #a0c8f018;
+  border: 1px solid #a0c8f060;
+  border-radius: 6px;
+`;
+
 export const PopupContainer = styled.div`
   position: absolute;
   inset: 0;

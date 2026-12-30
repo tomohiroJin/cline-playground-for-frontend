@@ -34,6 +34,9 @@ import {
   WeatherParticles,
 } from '../styles';
 
+/** 装甲を割った表示を見せる長さ（ミリ秒） */
+const ARMOR_BREAK_MS = 900;
+
 /** バイオームラベルを生成 */
 const buildBiomeLabel = (run: RunState, finalMode: boolean, boss: boolean): string => {
   const m = BIO[run.cBT as BiomeId];
@@ -58,6 +61,7 @@ interface Props {
 export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispatch, playSfx, tickEvents, remaining }) => {
   const { enPopups, plPopups, addPopup } = useBattlePopups();
   const { isHit, triggerHit } = useHitFlash();
+  const { isHit: isArmorBroken, triggerHit: showArmorBreak } = useHitFlash(ARMOR_BREAK_MS);
 
   const e = run.en;
   const boss = run.cW > run.wpb || finalMode;
@@ -71,9 +75,16 @@ export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispa
     for (const ev of tickEvents) {
       if (ev.type === 'popup') addPopup(ev.v, ev.crit, ev.heal, ev.tgt);
       if (ev.type === 'shake_enemy') hasShake = true;
+      if (ev.type === 'armor_break') {
+        showArmorBreak();
+        playSfx('boss');
+      }
     }
     if (hasShake) triggerHit();
-  }, [run.turn, tickEvents, addPopup, triggerHit]);
+  }, [run.turn, tickEvents, addPopup, triggerHit, showArmorBreak, playSfx]);
+
+  // 前の戦闘の知らせが残っていることがあるので、この戦闘のターンが進むまで出さない
+  const capped = run.wTurn > 0 ? tickEvents?.find(ev => ev.type === 'hit_capped') : undefined;
 
   // バイオーム背景
   const biomeForBg = finalMode ? 'final' : (run.cBT as string);
@@ -117,7 +128,8 @@ export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispa
 
       <BattleScrollArea>
         {finalMode && <OmenNotice run={run} />}
-        <EnemyPanel enemy={e} boss={boss} burn={run.burn} turn={run.turn} isHit={isHit} popups={enPopups} />
+        <EnemyPanel enemy={e} boss={boss} burn={run.burn} turn={run.turn} isHit={isHit} popups={enPopups}
+          cappedDamage={capped?.v} isArmorBroken={isArmorBroken && run.wTurn > 0} />
 
         <div style={{ fontSize: 13, color: '#302818', margin: '3px 0', letterSpacing: 4, textAlign: 'center' }}>── ⚔ ──</div>
 
