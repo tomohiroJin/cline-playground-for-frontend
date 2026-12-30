@@ -263,8 +263,8 @@ describe('useGameLoop（プレゼンテーション層）', () => {
       return { game, refs, sound, callbacks, frame, unmount };
     };
 
-    /** 上（CPU 側）のゴールへ入る直前のパック */
-    const puckAtTopGoal = () => entityFactory.createPuck(W / 2, 8, 0, -5);
+    /** 上（CPU 側）のゴールへ入る直前のパック（守っている CPU のマレットには触れない位置） */
+    const puckAtTopGoal = () => entityFactory.createPuck(W / 2, 6, 0, -5);
     /** 下（プレイヤー側）のゴールへ入る直前のパック */
     const puckAtBottomGoal = () => entityFactory.createPuck(W / 2, H - 8, 0, 5);
 
@@ -457,10 +457,12 @@ describe('useGameLoop（プレゼンテーション層）', () => {
 
       it('打った瞬間にゴールへ入っても、一瞬の停止を挟まずに入ったパックを見せる', () => {
         const m = startMatch({
-          prepare: g => {
-            Object.assign(g.cpu, { x: W / 2, y: 60 });
-            g.cpuTarget = { x: W / 2, y: 50 };
-            g.pucks = [entityFactory.createPuck(W / 2, 20, 0, -20)];
+          config: { gameMode: '2p-local' },
+          prepare: (g, refs) => {
+            // 上の人が、背後のパックを自分のゴールへ押し込む
+            Object.assign(g.cpu, { x: W / 2, y: 80 });
+            g.pucks = [entityFactory.createPuck(W / 2, 20, 0, 0)];
+            refs.player2KeysRef = { current: { ...createKeyboardState(), up: true } };
           },
         });
         m.frame(16);

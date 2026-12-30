@@ -169,6 +169,38 @@ export const findMostDangerousPuck = (pucks: readonly Puck[], fieldHeight: numbe
   return approaching.length > 0 ? minBy(approaching, p => p.y / -p.vy) : minBy(pucks, p => p.y);
 };
 
+/** マレットが目標にできる、いちばん奥の位置（px） */
+const MIN_TARGET_Y = 50;
+/** パックに触れずに回り込むときの、マレットとの間隔（px） */
+const DETOUR_MARGIN = 12;
+/** 奥の壁ぎわのパックを待つときに、さらに空ける間隔（px） */
+const WAIT_DISTANCE = 50;
+
+/** 自分のゴールとマレットの間に入り込んだパックのうち、いちばん近いもの */
+const findPuckBehind = ({ cpu, pucks }: GameState, reach: number): Puck | undefined => {
+  const behind = pucks.filter(p => p.y < cpu.y && cpu.y - p.y < reach * 3);
+  return behind.length > 0 ? minBy(behind, p => distance(p.x, p.y, cpu.x, cpu.y)) : undefined;
+};
+
+/** 背後のパックを自分のゴールへ押し込まないよう、横へよけながらゴール側へ戻る位置 */
+const getDetourTarget = (cpu: Vector, puck: Puck, reach: number, W: number): Vector => {
+  const gap = reach + DETOUR_MARGIN;
+  // パックが奥の壁ぎわにあると後ろへ回れない。隅へ追い詰めて止めてしまわないよう、間を空けて出て来るのを待つ
+  const side = cpu.x >= puck.x ? 1 : -1;
+  if (puck.y - gap < MIN_TARGET_Y) return { x: puck.x + side * (gap + WAIT_DISTANCE), y: DEFENSIVE_Y };
+  const x = puck.x + side * gap;
+  // 壁との間が足りなければ、反対側から回り込む
+  const hasRoom = x >= 60 && x <= W - 60;
+  return { x: hasRoom ? x : puck.x - side * gap, y: puck.y - gap };
+};
+
+/** 次の一歩で、背後のパックを自分のゴールの方へ押してしまうか（パックが今の位置でも、1フレーム後でも） */
+const isPushingBack = (next: Vector, puck: Puck, reach: number): boolean => {
+  const limit = reach + DETOUR_MARGIN / 2;
+  return distance(next.x, next.y, puck.x, puck.y) < limit
+    || distance(next.x, next.y, puck.x + puck.vx, puck.y + puck.vy) < limit;
+};
+
 const headingOf = (puck: Puck | undefined): PuckHeading => ({
   x: Math.sign(puck?.vx ?? 0),
   y: Math.sign(puck?.vy ?? 0),
@@ -194,6 +226,11 @@ export const cpuAi = {
 
     // 範囲外ならホームポジションに戻る
     if (cpu.x < 50 || cpu.x > W - 50) return { x: W / 2, y: 80 };
+
+    // パックがマレットよりゴール側にあるときは、前へ押さずに先にゴール側へ戻る
+    const reach = consts.SIZES.MALLET + consts.SIZES.PUCK;
+    const behind = findPuckBehind(game, reach);
+    if (behind) return getDetourTarget(cpu, behind, reach, W);
 
     // パックが CPU 側に向かっている場合
     if (puck && isIncoming(puck, H)) {
@@ -264,7 +301,7 @@ export const cpuAi = {
     }
 
     const clampedTargetX = clamp(target.x, 60, W - 60);
-    const clampedTargetY = clamp(target.y, 50, H / 2 - 50);
+    const clampedTargetY = clamp(target.y, MIN_TARGET_Y, H / 2 - 50);
     const dx = clampedTargetX - game.cpu.x;
     const dy = clampedTargetY - game.cpu.y;
     const dist = distance(0, 0, dx, dy);
@@ -277,6 +314,12 @@ export const cpuAi = {
       newVy = (dy / dist) * speed;
     } else {
       newVx = 0;
+      newVy = 0;
+    }
+
+    const reach = consts.SIZES.MALLET + consts.SIZES.PUCK;
+    const behind = findPuckBehind(game, reach);
+    if (behind && newVy < 0 && isPushingBack({ x: game.cpu.x + newVx, y: game.cpu.y + newVy }, behind, reach)) {
       newVy = 0;
     }
 
