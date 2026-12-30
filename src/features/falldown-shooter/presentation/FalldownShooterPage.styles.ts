@@ -386,6 +386,28 @@ export const DropFlash = styled(Effect)`
   animation: ${fadeOut} ${EFFECT.dropTrail.duration}ms ease-out forwards;
 `;
 
+/** 次に当たるマスの枠。硬い殻の白い枠と見分けられるよう、自機と同じ水色にする */
+export const ShotTarget = styled(Effect)`
+  box-sizing: border-box;
+  border: 2px solid #22d3ee;
+  border-radius: 0.125rem;
+  box-shadow: 0 0 6px #22d3ee;
+`;
+
+/** 落ちる先の影 */
+export const ShotLanding = styled(Effect)<{ $color: string; $clearsLine: boolean }>`
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.125rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  color: #facc15;
+  border: 2px ${props => (props.$clearsLine ? 'solid #facc15' : `dashed ${props.$color}`)};
+  background-color: ${props => (props.$clearsLine ? 'rgba(250, 204, 21, 0.35)' : `${props.$color}40`)};
+`;
+
 export const SkillGaugeContainer = styled.div`
   display: flex;
   align-items: center;

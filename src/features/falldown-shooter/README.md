@@ -20,6 +20,8 @@
 ## 撃つことと揃えること
 
 - 落下中のマスは撃つと、真下と両隣のうち一番低い列へ落ちる（`gameLogic.dropCells`）。同じ高さなら真下、左、右の順。撃った高さより上へは動かず、行き先が無ければ消える
+- 撃つ前に、自機の列で次に当たるマスへ水色の枠、落ちる先に影を出す。撃つとラインが揃うときは影が金色の★になる。硬い殻は割れるだけなので枠だけ
+  - 見通しは `gameLogic.previewShot` が、本物の弾の処理（`processBullets`・`dropCells`）を通して求める。真上への弾1発の結果で、3方向弾の斜めの分は含まない。弾が届くまでに盤面が動くと、変わることがある
 - 積もったマスは下方射撃で削れる（落ちずに消える）
 - 弾が当たるたびにコンボが1つ進み、2秒当たらないと切れる。コンボの倍率はラインの点に掛かる（10コンボで最大5倍）
 - 壊したマスの点は、ステージごとに「必要ライン数 × 12マス × 10点」（難易度倍率を掛ける前）で頭打ちになる。ラインを揃えずに撃ち続けても稼げない（`domain/scoring.ts`）
@@ -81,7 +83,7 @@ src/features/falldown-shooter/
     scoring.ts            # 得点とライン成立のルール（scoringDomain）
     stage.ts              # ステージの性質・初期状態・エンドレスの判定（stageDomain）
     collision.ts          # 衝突判定（collisionDomain）
-    game-logic.ts         # 弾の処理・撃ち落とし・爆発・スキル・落下・ゲームオーバー判定（gameLogic）
+    game-logic.ts         # 弾の処理・撃つ前の見通し・撃ち落とし・爆発・スキル・落下・ゲームオーバー判定（gameLogic）
     utils.ts              # ID 生成・ランダム選択・タイミング計算
 
   infrastructure/
@@ -117,6 +119,7 @@ src/features/falldown-shooter/
       GameBoard.tsx            # ゲーム盤面
       CellView.tsx             # セル
       BulletView.tsx           # 弾
+      ShotPreviewView.tsx      # 次に当たるマスの枠と、落ちる先の影
       PlayerShip.tsx           # プレイヤー（SVG）
       Effects.tsx              # レーザー・爆発・ブラスト・撃ち落としの軌跡
       StatusBar.tsx            # ステージ・ライン・スコア

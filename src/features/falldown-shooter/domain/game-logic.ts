@@ -1,6 +1,6 @@
 // 落ち物シューティング ゲームロジックモジュール
 
-import type { BlockData, BulletData, BulletProcessResult, CellDrop, KnockedCell, PowerType, RandomFn } from './types';
+import type { BlockData, BulletData, BulletProcessResult, CellDrop, KnockedCell, PowerType, RandomFn, ShotPreview } from './types';
 import { CONFIG } from './constants';
 import { calcTiming } from './utils';
 import { gridDomain } from './grid';
@@ -112,6 +112,32 @@ export const gameLogic = {
     });
 
     return { grid: newGrid, drops };
+  },
+
+  /**
+   * いま真上へ撃つと、どのマスに当たってどこへ落ちるかを求める。当たるマスが無ければ null。
+   * 規則を二重に持たないよう、当たる直前の弾を processBullets と dropCells にそのまま通す
+   */
+  previewShot: (
+    playerX: number,
+    playerY: number,
+    blocks: BlockData[],
+    grid: (string | null)[][]
+  ): ShotPreview | null => {
+    const map = collisionDomain.buildMap(blocks, grid);
+    let y = playerY - 1;
+    while (y >= 0 && !map.has(`${playerX},${y}`)) y--;
+    if (y < 0) return null;
+
+    // 弾は今いるマスと次のマスに当たるので、狙いの1つ手前（撃つ位置より下にはしない）から進める
+    const bullet = { id: 'preview', x: playerX, y: Math.min(y + 1, playerY - 1), dx: 0, dy: -1, pierce: false };
+    const shot = gameLogic.processBullets(() => 0, [bullet], blocks, grid, grid[0].length, grid.length, () => undefined);
+    const { grid: landed, drops } = gameLogic.dropCells(shot.knocked, shot.blocks, shot.grid);
+    return {
+      target: { x: playerX, y },
+      drop: drops[0] ?? null,
+      clearsLine: gridDomain.clearFullLines(landed).cleared > 0,
+    };
   },
 
   applyExplosion: (

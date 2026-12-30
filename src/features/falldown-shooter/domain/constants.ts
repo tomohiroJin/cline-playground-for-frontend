@@ -197,6 +197,7 @@ export const DEMO_SLIDES: DemoSlide[] = [
       ...CONTROL_HELP.map(({ action, label, note }) => `${action}: ${label}${note && `（${note}）`}`),
       'ブロックを撃つと、当たったマスが',
       '真下か両隣の一番低い列へ落ちる',
+      '水色の枠が次に当たるマス、影が落ちる先',
     ],
   },
   {
@@ -230,7 +231,7 @@ export const DEMO_SLIDES: DemoSlide[] = [
   {
     title: '💡 コツ',
     content: [
-      '低い列の近くで撃って、穴を埋めよう',
+      '影が金色の★なら、撃つとラインが揃う',
       '白い枠のブロックは硬い。2発当てよう',
       '光るブロックでパワーアップ！',
       'ピンチ時は必殺技で打開！',
