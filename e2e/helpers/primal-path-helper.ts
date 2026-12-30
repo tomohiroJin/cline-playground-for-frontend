@@ -9,6 +9,9 @@ import { type Dialog, type Page, expect } from '@playwright/test';
 /** localStorage のキー（GamePageWrapper の注意事項ダイアログ用） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/primal-path';
 
+/** セーブデータの localStorage のキー */
+const SAVE_STORAGE_KEY = 'primal-path-v7';
+
 /** ゲームフェーズの識別に使うテキストマーカー */
 const PHASE_MARKERS = {
   title: '原始進化録',
@@ -24,10 +27,21 @@ const PHASE_MARKERS = {
   event: 'ランダムイベント',
   endless: 'ウェーブ',
   how: 'あそびかた',
+  awakening: '覚醒する',
 } as const;
 
 export class PrimalPathHelper {
   constructor(readonly page: Page) {}
+
+  /* ========== 準備 ========== */
+
+  /** ゲームを開く前に、セーブデータを用意する（指定しない項目は初期値） */
+  async seedSave(save: { bones?: number; tree?: Record<string, number>; clears?: number }): Promise<void> {
+    const data = { bones: 0, tree: {}, clears: 0, runs: 0, best: {}, loopCount: 0, ...save };
+    await this.page.addInitScript(([key, json]) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, json);
+    }, [SAVE_STORAGE_KEY, JSON.stringify(data)] as const);
+  }
 
   /* ========== ナビゲーション ========== */
 
@@ -126,10 +140,9 @@ export class PrimalPathHelper {
       for (let attempt = 0; attempt < maxAttempts && !confirmed; attempt += 1) {
         // バトル画面に到達するまで中間画面を処理
         await this.advanceToPhase('battle');
-        // GameShell が 960px のため viewport 外になることがあり、force で対応（スクロールは click が行う）
         await this.page
           .getByText('降伏')
-          .click({ force: true, timeout: 2_000 })
+          .click({ timeout: 2_000 })
           .catch((error: unknown) => {
             lastError = error;
           });
@@ -261,8 +274,9 @@ export class PrimalPathHelper {
         continue;
       }
       if (phase === 'awakening') {
-        await this.page.locator('main button').first().click();
-        await this.page.waitForTimeout(1000);
+        await this.page.getByRole('button', { name: PHASE_MARKERS.awakening }).click();
+        // 覚醒の演出が終わるのを待つ
+        await this.page.waitForTimeout(1500);
         continue;
       }
 

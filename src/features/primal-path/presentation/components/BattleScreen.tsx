@@ -28,6 +28,7 @@ import {
   SpeedBar,
   SurrenderBtn,
   PausedOverlay,
+  BattleFixedTop,
   BattleScrollArea,
   BiomeBg,
   WeatherParticles,
@@ -100,7 +101,7 @@ export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispa
       <BiomeBg $biome={biomeForBg} />
       <WeatherParticles $biome={biomeForBg}>{particles}</WeatherParticles>
 
-      <BattleScrollArea>
+      <BattleFixedTop>
         <ProgressBar current={Math.min(run.cW, run.wpb + 1)} max={run.wpb + 1} label={lbl} />
 
         {remaining !== undefined && <ChallengeTimer remaining={remaining} />}
@@ -112,7 +113,9 @@ export const BattleScreen: React.FC<Props> = ({ run, finalMode, battleSpd, dispa
             if (window.confirm('降伏しますか？骨は半分になります。')) dispatch({ type: 'SURRENDER' });
           }}>降伏</SurrenderBtn>
         </SpeedBar>
+      </BattleFixedTop>
 
+      <BattleScrollArea>
         {finalMode && <OmenNotice run={run} />}
         <EnemyPanel enemy={e} boss={boss} burn={run.burn} turn={run.turn} isHit={isHit} popups={enPopups} />
 
