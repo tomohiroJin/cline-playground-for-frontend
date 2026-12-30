@@ -14,6 +14,7 @@ import type { HighlightEvent, HighlightType } from '../../domain/highlight/types
 import { createPlayers } from '../../domain/player/player-factory';
 import type { Player } from '../../domain/player/types';
 import { GAME } from '../../domain/race/constants';
+import type { ProgressSample } from '../../domain/race/race-progress';
 import { clamp, randomInt, safeIndex } from '../../domain/shared/math-utils';
 import type { Point } from '../../domain/shared/types';
 import { COURSES } from '../../domain/track/course';
@@ -35,16 +36,33 @@ export interface RaceSettings {
   readonly colors: readonly [number, number];
 }
 
-/** 結果の画面に出す内容 */
-export interface RaceResults {
-  winnerName: string;
-  winnerColor: string;
-  times: { p1: number; p2: number };
-  fastest: number;
-  lapTimes?: number[];
+/** 1台分の結果 */
+export interface RacerResult {
+  readonly name: string;
+  readonly color: string;
+  readonly isCpu: boolean;
+  readonly isFinished: boolean;
+  /** 走り終えたタイム。走り終えていなければ、勝った車との差から見積もったタイム */
+  readonly timeMs: number;
+  /** 走り終えた周のタイム */
+  readonly lapTimes: readonly number[];
+  /** いちばん速かった周。1周もしていなければ null */
+  readonly fastestLapMs: number | null;
 }
 
-export type HighlightSummary = { type: HighlightType; count: number; totalScore: number }[];
+/** 結果の画面に出す内容 */
+export interface RaceResults {
+  readonly racers: readonly RacerResult[];
+  readonly winnerIndex: number;
+  /** 勝った車と負けた車の差。1人で走った時は null */
+  readonly gapMs: number | null;
+}
+
+/** 人が運転した車ごとの、ハイライトの合計 */
+export interface RacerHighlights {
+  readonly name: string;
+  readonly summary: readonly { type: HighlightType; count: number; totalScore: number }[];
+}
 
 /** 画面とのやり取り。レース中に変わる値は ref で受け取る */
 export interface RaceControls {
@@ -57,7 +75,7 @@ export interface RaceControls {
   setPhase(phase: string): void;
   onDemoEnd(): void;
   /** レースが終わった。p1Time は P1 が完走した時だけ渡す */
-  onFinish(results: RaceResults, highlights: HighlightSummary, p1Time: number | null): void;
+  onFinish(results: RaceResults, highlights: readonly RacerHighlights[], p1Time: number | null): void;
 }
 
 /** 1周した人のカード選択 */
@@ -95,9 +113,12 @@ export interface RaceSession {
   readonly draftedLaps: Set<string>;
   readonly pendingDrafts: DraftTrigger[];
 
+  /** 車ごとの、進み具合の記録（差を測るのに使う） */
+  readonly progressSamples: ProgressSample[][];
   highlights: HighlightTrackerState;
   readonly notifications: (HighlightEvent & { displayTime: number; startTime: number })[];
   cpuCardNotification: { cardName: string; cardIcon: string; startTime: number } | null;
+  /** 次の周へ入った知らせ。startTime は raceNow の時刻（カードを選んでいる間は進まない） */
   lapAnnouncement: { text: string; startTime: number } | null;
 
   particles: Particle[];
@@ -186,6 +207,7 @@ export const createRaceSession = (settings: RaceSettings): RaceSession => {
     draftedLaps: new Set(),
     pendingDrafts: [],
 
+    progressSamples: players.map(() => []),
     highlights: createTracker(players.length),
     notifications: [],
     cpuCardNotification: null,
@@ -200,13 +222,13 @@ export const createRaceSession = (settings: RaceSettings): RaceSession => {
   };
 };
 
-/** ハイライトの検出結果を取り込み、起きていれば通知を出す */
+/** ハイライトの検出結果を取り込み、人の車に起きていれば通知を出す */
 export const applyHighlight = (
   session: RaceSession,
   { tracker, event }: { tracker: HighlightTrackerState; event: HighlightEvent | null },
 ): void => {
   session.highlights = tracker;
-  if (!event) return;
+  if (!event || session.players[event.player].isCpu) return;
   if (session.notifications.length >= MAX_NOTIFICATIONS) session.notifications.shift();
   session.notifications.push({ ...event, displayTime: 0, startTime: session.gameNow() });
 };

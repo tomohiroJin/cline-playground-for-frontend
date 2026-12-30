@@ -11,6 +11,7 @@ import { getTrackInfo } from '../domain/track/track';
 import { getSegmentFriction, getSegmentSpeedModifier } from '../domain/track/course-effect';
 import { handleCollision } from '../domain/race/collision';
 import { updateCheckpoints } from '../domain/race/checkpoint';
+import { getRaceProgress } from '../domain/race/race-progress';
 import { checkLapComplete } from '../domain/race/lap-counter';
 import { clearActiveEffects } from '../domain/card/deck';
 import { computeAllCardEffects, isSlipstreaming } from '../domain/card/card-effect';
@@ -196,7 +197,8 @@ export const updateRacePhase = (
 
   // 逆転検出
   if (state.players.length >= 2) {
-    const positions = state.players.map(p => p.progress);
+    const pts = config.course.points;
+    const positions = state.players.map(p => getRaceProgress(p, getTrackInfo(p.x, p.y, pts, GAME.TRACK_WIDTH), pts));
     state.highlightTracker = applyDetections(state.highlightTracker, [
       (t) => detectOvertake(t, positions, 0, state.players[0].lap, raceTime),
       (t) => detectOvertake(t, positions, 1, state.players[1].lap, raceTime),

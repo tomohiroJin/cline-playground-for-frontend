@@ -126,32 +126,29 @@ export const detectNearMiss = (
   return noEvent(tracker, { nearMissTime: 0 });
 };
 
-/** 順位逆転検出 */
+/**
+ * 順位逆転検出。positions は区間の途中まで含めた進み具合（getRaceProgress）。
+ * 後ろにいた車が、はっきり前へ出た時に1回だけ返す。最初に差がついた時は逆転ではない。
+ */
 export const detectOvertake = (
   tracker: HighlightTrackerState,
-  positions: number[],
+  positions: readonly number[],
   playerIndex: number,
   lap: number,
   time: number,
 ): DetectionResult => {
-  const prevPos = tracker.lastPositions;
-  const patch = { lastPositions: [...positions] };
-
-  if (positions.length < 2 || prevPos.length < 2) {
-    return noEvent(tracker, patch);
+  const lead = positions[playerIndex] - positions[1 - playerIndex];
+  if (positions.length < 2 || tracker.leader === playerIndex || lead < HIGHLIGHT.OVERTAKE_MARGIN) {
+    return noEvent(tracker);
   }
 
-  const wasAhead = prevPos[playerIndex] > prevPos[1 - playerIndex];
-  const isAhead = positions[playerIndex] > positions[1 - playerIndex];
-
-  if (!wasAhead && isAhead) {
-    return withEvent(
-      tracker,
-      createEvent('overtake', playerIndex, lap, time, HIGHLIGHT.OVERTAKE_SCORE, `逆転! +${HIGHLIGHT.OVERTAKE_SCORE}pt`),
-      patch,
-    );
-  }
-  return noEvent(tracker, patch);
+  const patch = { leader: playerIndex };
+  if (tracker.leader === null) return noEvent(tracker, patch);
+  return withEvent(
+    tracker,
+    createEvent('overtake', playerIndex, lap, time, HIGHLIGHT.OVERTAKE_SCORE, `逆転! +${HIGHLIGHT.OVERTAKE_SCORE}pt`),
+    patch,
+  );
 };
 
 /** ファステストラップ検出 */

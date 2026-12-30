@@ -8,7 +8,7 @@ import {
   detectFastestLap,
   detectPhotoFinish,
 } from './event-detector';
-import { createTracker } from './highlight';
+import { createTracker, getSummary } from './highlight';
 import type { DriftState, HeatState } from '../player/types';
 
 const makeDrift = (overrides: Partial<DriftState> = {}): DriftState => ({
@@ -95,17 +95,31 @@ describe('event-detector', () => {
   });
 
   describe('detectOvertake', () => {
-    it('順位が逆転した場合にイベントを返す', () => {
-      const tracker = { ...createTracker(), lastPositions: [10, 20] };
-      const { event } = detectOvertake(tracker, [25, 20], 0, 2, 8000);
-      expect(event).not.toBeNull();
-      expect(event!.type).toBe('overtake');
+    /** 2台の進み具合を順に渡し、逆転した車の番号を集める */
+    const overtakers = (...frames: [number, number][]): number[] => {
+      let tracker = createTracker();
+      return frames.flatMap(positions => [0, 1].flatMap(i => {
+        const result = detectOvertake(tracker, positions, i, 1, 0);
+        tracker = result.tracker;
+        return result.event ? [result.event.player] : [];
+      }));
+    };
+
+    it('後ろの車が前へ出た時に、その車の逆転を返す', () => {
+      expect(overtakers([10, 20], [25, 20])).toEqual([0]);
+      expect(overtakers([20, 10], [20, 25])).toEqual([1]);
     });
 
-    it('順位変動がない場合はイベントなし', () => {
-      const tracker = { ...createTracker(), lastPositions: [20, 10] };
-      const { event } = detectOvertake(tracker, [25, 15], 0, 2, 8000);
-      expect(event).toBeNull();
+    it('前を走り続けている間は、差が縮んでも逆転にしない', () => {
+      expect(overtakers([20, 10], [25, 15], [26, 25.9], [27, 26], [28, 28], [29, 28.5])).toEqual([]);
+    });
+
+    it('並んで小さく前後する間は数えず、はっきり前へ出た時に1回だけ数える', () => {
+      expect(overtakers([5, 4], [5.5, 5.55], [6, 5.9], [6.5, 6.6], [7, 7.5], [8, 8.6])).toEqual([1]);
+    });
+
+    it('走り出して最初に差がついた時は、逆転ではない', () => {
+      expect(overtakers([0, 0], [1, 0.5])).toEqual([]);
     });
   });
 
@@ -137,6 +151,16 @@ describe('event-detector', () => {
       const tracker = createTracker();
       const { event } = detectPhotoFinish(tracker, [60000, 61000], 3, 61000);
       expect(event).toBeNull();
+    });
+  });
+
+  describe('getSummary', () => {
+    it('指定した車の分だけを合計する', () => {
+      let { tracker } = detectFastestLap(createTracker(), 30_000, 1, 1, 0);
+      ({ tracker } = detectFastestLap(tracker, 20_000, 0, 1, 0));
+      ({ tracker } = detectFastestLap(tracker, 10_000, 0, 2, 0));
+      expect(getSummary(tracker, 0)).toEqual([{ type: 'fastest_lap', count: 2, totalScore: 400 }]);
+      expect(getSummary(tracker, 1)).toEqual([{ type: 'fastest_lap', count: 1, totalScore: 200 }]);
     });
   });
 });

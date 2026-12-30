@@ -71,7 +71,8 @@ const drawOverlays = (ctx: CanvasRenderingContext2D, session: RaceSession, phase
 
   if (racing || demo) {
     drawHUD(ctx, session.players, session.course.name, session.maxLaps, session.raceStart, session.raceNow());
-    if (lapAnnouncement && session.gameNow() - lapAnnouncement.startTime < RACE_TIMING.LAP_ANNOUNCE) {
+    // カードを選んでいる間は、残り時間に重なるので出さない。選び終えてから出す
+    if (phase !== 'draft' && lapAnnouncement && session.raceNow() - lapAnnouncement.startTime < RACE_TIMING.LAP_ANNOUNCE) {
       drawAnnouncement(ctx, lapAnnouncement.text, 60, 200);
     }
   }
