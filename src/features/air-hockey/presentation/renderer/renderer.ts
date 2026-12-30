@@ -14,6 +14,7 @@ import {
 } from './draw-effects';
 import { clear, drawField, drawEffectZones, drawShield } from './draw-field';
 import { drawCircle, drawItem, drawFlash, drawHUD } from './draw-item';
+import { drawItemCue, drawItemHint } from './draw-item-guide';
 import { drawMallet, drawMagnetEffect } from './draw-mallet';
 import { drawCountdown, drawPauseOverlay, drawHelp, drawToast } from './draw-overlays';
 import { drawPuckTrail, drawSpeedLines, drawPuck } from './draw-puck';
@@ -30,6 +31,8 @@ export const renderer = {
   drawPuck,
   drawCircle,
   drawItem,
+  drawItemCue,
+  drawItemHint,
   drawFlash,
   drawHUD,
   drawGoalEffect,

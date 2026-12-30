@@ -189,6 +189,7 @@ const dropItem = (game: GameState, id: string, goal: 'top' | 'bottom') => {
 
 describe('試合の動きの記録', () => {
   beforeEach(() => {
+    localStorage.clear();
     jest.useFakeTimers({ now: 1_000_000, doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
   });
 

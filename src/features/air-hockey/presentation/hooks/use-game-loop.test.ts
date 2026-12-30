@@ -49,6 +49,8 @@ jest.mock('../renderer/renderer', () => ({
     drawMallet: jest.fn(),
     drawPuck: jest.fn(),
     drawItem: jest.fn(),
+    drawItemCue: jest.fn(),
+    drawItemHint: jest.fn(),
     drawCountdown: jest.fn(),
     drawPauseOverlay: jest.fn(),
     drawEffectZones: jest.fn(),
@@ -1340,6 +1342,66 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.game.obstacleStates[3].destroyed).toBe(true);
         m.frame(1);
         expect(m.game.obstacleStates[3]).toMatchObject({ hp: 3, destroyed: false });
+      });
+    });
+
+    describe('物を「通す／止める」の合図', () => {
+      const withItem = (y: number, vy: number, fever = false) => startMatch({
+        prepare: g => {
+          Object.assign(g.player, { x: 100 });
+          g.pucks = [entityFactory.createPuck(100, 600, 0, 0)];
+          g.items = [{ ...entityFactory.createItem(Math.random, ITEMS[0], true), x: W / 2, y, vx: 0, vy }];
+          g.fever.active = fever;
+        },
+      });
+      const cues = () => jest.mocked(renderer.drawItemCue).mock.calls.map(c => c[1]);
+      const strengths = () => jest.mocked(renderer.drawItemCue).mock.calls.map(c => c[4].strength);
+
+      beforeEach(() => localStorage.clear());
+
+      it('自陣へ入った物は自分のゴールを物の色で、相手へ向かう物は相手のゴールを警告の色で光らせる', () => {
+        withItem(H * 0.7, 2).frame(16);
+        withItem(H * 0.3, -2).frame(16);
+        expect(cues()).toMatchObject([
+          { side: 'player', kind: 'receive', color: ITEMS[0].color },
+          { side: 'cpu', kind: 'warn' },
+        ]);
+      });
+
+      it('FEVER 中は弱く光らせる', () => {
+        withItem(H * 0.7, 2).frame(16);
+        withItem(H * 0.7, 2, true).frame(16);
+        expect(strengths()[1]).toBeLessThan(strengths()[0]);
+      });
+
+      it('得点の演出中は光らせない', () => {
+        const m = withItem(H * 0.7, 2);
+        m.game.pucks = [puckAtBottomGoal()];
+        m.frame(16);
+        jest.clearAllMocks();
+        m.frame(16);
+        expect(renderer.drawItemCue).not.toHaveBeenCalled();
+      });
+
+      const hints = () => jest.mocked(renderer.drawItemHint).mock.calls.length;
+
+      it('受け取り方の一言は、初めて自陣へ物が来たときだけ約3秒出し、次の試合では出さない', () => {
+        const m = withItem(H * 0.6, 0.1);
+        for (let i = 0; i < 200; i++) m.frame();
+        expect(hints()).toBe(179);
+        withItem(H * 0.6, 0.1).frame();
+        expect(hints()).toBe(179);
+      });
+
+      it('すぐに打ち返されて読めなかったときは、次に来た物でもう一度出す', () => {
+        const m = withItem(H * 0.6, 0.1);
+        for (let i = 0; i < 20; i++) m.frame();
+        expect(hints()).toBe(20);
+        m.game.items[0].vy = -2;
+        m.frame();
+        expect(hints()).toBe(20);
+        withItem(H * 0.6, 0.1).frame();
+        expect(hints()).toBe(21);
       });
     });
 
