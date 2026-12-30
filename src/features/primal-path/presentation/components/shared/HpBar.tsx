@@ -28,7 +28,7 @@ export const HpBar: React.FC<HpBarProps> = ({ value, max, variant, label, showPc
         height: '100%', transition: 'width .3s', width: `${pct}%`, background: low ? BAR_BG.eh : BAR_BG[variant],
         ...(low ? { animation: 'barPulse .8s infinite' } : {}),
       }} />
-      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', textAlign: 'center', fontSize: 12, lineHeight: '14px', color: '#fff', textShadow: '0 1px 2px #000' }}>
+      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', textAlign: variant === 'armor' ? 'left' : 'center', textIndent: variant === 'armor' ? 6 : 0, fontSize: 12, lineHeight: '14px', color: '#fff', textShadow: '0 1px 2px #000' }}>
         {label ? `${label} ` : ''}{Math.max(0, value)}/{max}{showPct ? ` (${Math.round(pct)}%)` : ''}
       </div>
     </div>

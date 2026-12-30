@@ -69,7 +69,7 @@ const EndReason: React.FC<{ run: RunState; ending: RunEnding }> = ({ run, ending
       {foe && (
         <>
           <div style={{ color: '#f05050' }}>
-            {foe.enemy.boss ? '👑 ' : ''}{foe.enemy.elite ? '⭐精鋭 ' : ''}{foe.enemy.n} {ending === 'defeat' ? 'との戦いで倒れた' : 'と戦っていた'}
+            {foe.enemy.boss ? '👑 ' : ''}{foe.enemy.elite ? '⭐精鋭 ' : ''}{foe.enemy.n}{ending === 'defeat' ? 'との戦いで倒れた' : 'と戦っていた'}
           </div>
           <div style={{ fontSize: 12, color: '#b0a888', marginTop: 2 }}>
             残り HP {foe.enemy.hp}/{foe.enemy.mhp}
