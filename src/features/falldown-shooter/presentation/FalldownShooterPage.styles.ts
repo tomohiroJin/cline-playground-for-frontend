@@ -391,7 +391,8 @@ export const ShotTarget = styled(Effect)`
   box-sizing: border-box;
   border: 2px solid #22d3ee;
   border-radius: 0.125rem;
-  box-shadow: 0 0 6px #22d3ee;
+  /* 水色のブロックの上でも枠が見えるよう、内側に暗い線を重ねる */
+  box-shadow: 0 0 6px #22d3ee, inset 0 0 0 2px #111827;
 `;
 
 /** 落ちる先の影 */
