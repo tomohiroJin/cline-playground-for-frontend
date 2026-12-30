@@ -11,6 +11,8 @@ import type { SoundSystem } from '../../domain/types';
 import { FIELDS, ITEMS } from '../../domain/config';
 import { CONSTANTS, getPlayerZone } from '../../domain/constants';
 import { entityFactory } from '../../domain/entities';
+import { createKeyboardState } from '../../domain/keyboard';
+import { createMultiTouchState } from '../../domain/multi-touch';
 import { FREE_BATTLE_CHARACTERS, PLAYER_CHARACTER } from '../../domain/characters';
 import type { ChallengeModifierName } from '../../domain/daily-challenge';
 import { createMatchRules } from '../../domain/match-rules';
@@ -758,6 +760,68 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.refs.statsRef.current.playerHits).toBe(1);
         expect(m.refs.statsRef.current.maxPuckSpeed).toBeLessThanOrEqual(CONSTANTS.PHYSICS.MAX_SHOT_SPEED);
         expect(m.refs.statsRef.current.maxPuckSpeed).toBeGreaterThan(CONSTANTS.PHYSICS.MAX_POWER);
+      });
+    });
+
+    describe('止めたマレット', () => {
+      /** マレットを1フレームで distance だけ動かして止め、上から来たパックが跳ね返った速さ */
+      const bounceAfterMove = (distance: number, mode: 'mouse' | 'keyboard') => {
+        const m = startMatch({
+          config: { reducedMotion: true },
+          prepare: (g, refs) => {
+            Object.assign(g.player, { x: 300 - distance, y: H - 200 });
+            g.pucks = [entityFactory.createPuck(100, 700, 0, 0)];
+            refs.playerTargetRef = { current: null };
+            refs.keysRef = { current: createKeyboardState() };
+          },
+        });
+        if (mode === 'mouse') {
+          m.refs.playerTargetRef!.current = { x: 300, y: H - 200 };
+        } else {
+          m.refs.keysRef!.current = { ...createKeyboardState(), right: true };
+        }
+        m.frame(16);
+        m.refs.keysRef!.current = createKeyboardState();
+        m.game.pucks = [entityFactory.createPuck(m.game.player.x, H - 200 - 70, 0, 8)];
+        m.frame(16);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        const { vx, vy } = m.game.pucks[0];
+        return Math.hypot(vx, vy);
+      };
+
+      it('速く動かして止めた後の跳ね返りは、ゆっくり動かして止めたときと同じ速さになる', () => {
+        expect(bounceAfterMove(200, 'mouse')).toBeCloseTo(bounceAfterMove(2, 'mouse'));
+      });
+
+      it('キーを離したあとも、前の速さが残らない', () => {
+        expect(bounceAfterMove(8, 'keyboard')).toBeCloseTo(bounceAfterMove(2, 'mouse'));
+      });
+
+      it('2人対戦のタッチでも、1P の振った速さが消えない', () => {
+        const position = { x: 300, y: 900 };
+        const m = startMatch({
+          config: { gameMode: '2p-local' },
+          prepare: (g, refs) => {
+            Object.assign(g.player, { x: 300, y: 920 });
+            // 同じ指の動きが、マウスと同じ経路とマルチタッチの両方から届く
+            refs.playerTargetRef = { current: { ...position } };
+            refs.multiTouchRef = { current: { ...createMultiTouchState(), player1Position: position } };
+          },
+        });
+        m.frame(16);
+        expect(m.game.player).toMatchObject({ ...position, vx: 0, vy: -20 });
+      });
+
+      it('2人対戦の相手も、手を止めると前の速さが残らない', () => {
+        const m = startMatch({
+          config: { gameMode: '2p-local' },
+          prepare: (g, refs) => {
+            Object.assign(g.cpu, { vx: 80, vy: 40 });
+            refs.player2KeysRef = { current: createKeyboardState() };
+          },
+        });
+        m.frame(16);
+        expect(m.game.cpu).toMatchObject({ vx: 0, vy: 0 });
       });
     });
 
