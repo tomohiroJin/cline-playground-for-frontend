@@ -9,14 +9,28 @@ export type StageDifficultyHint = 'easy' | 'normal' | 'hard' | 'extreme';
 /** 分岐ステージのルート */
 export type BranchSide = 'a' | 'b';
 
+/** 持ち時間とメダルの基準 */
+export type StageTiming = {
+  /** ステージ開始時の残り時間（秒） */
+  readonly initialTimeSec: number;
+  /** チェックポイント 1 個通過で増える時間（秒）。スタート地点も 1 個に数える */
+  readonly checkpointBonusSec: number;
+  /** GOLD ランク到達タイム（秒）。 goalTime ≤ goldRankTimeSec で GOLD */
+  readonly goldRankTimeSec: number;
+  /** SILVER ランク到達タイム（秒）。 goldRankTimeSec < goalTime ≤ silverRankTimeSec で SILVER */
+  readonly silverRankTimeSec: number;
+};
+
 export type Branch = {
   /** プレイヤーに見せる選択肢のラベル（例: "海岸線ルート"） */
   readonly label: string;
   /** 採用する既存コース index（COURSES 配列のインデックス） */
   readonly courseIndex: number;
+  /** コースの速さに合わせた時間。無ければステージの時間を使う */
+  readonly timing?: StageTiming;
 };
 
-export type Stage = {
+export type Stage = StageTiming & {
   readonly id: StageId;
   /** ステージタイトル（英大文字想定） */
   readonly title: string;
@@ -30,14 +44,6 @@ export type Stage = {
   readonly branch?: { readonly a: Branch; readonly b: Branch };
   /** 難易度ヒント */
   readonly difficulty: StageDifficultyHint;
-  /** ステージ開始時の残り時間（秒） */
-  readonly initialTimeSec: number;
-  /** チェックポイント 1 個通過で増える時間（秒） */
-  readonly checkpointBonusSec: number;
-  /** GOLD ランク到達タイム（秒）。 goalTime ≤ goldRankTimeSec で GOLD */
-  readonly goldRankTimeSec: number;
-  /** SILVER ランク到達タイム（秒）。 goldRankTimeSec < goalTime ≤ silverRankTimeSec で SILVER */
-  readonly silverRankTimeSec: number;
   /** クリア必須のラップ数。本キャンペーンは原則 1 */
   readonly lapsToClear: number;
 };
@@ -72,4 +78,13 @@ export const assertValidStage = (stage: Stage): void => {
     stage.intro.length <= STAGE_INTRO_MAX_LENGTH,
     `stage[${stage.id}].intro length (${stage.intro.length}) must be <= ${STAGE_INTRO_MAX_LENGTH}`,
   );
+};
+
+/** 分岐ステージで選んだルートの時間を反映する。分岐が無ければ、そのまま返す */
+export const applyBranchTiming = (stage: Stage, side: BranchSide): Stage => {
+  const timing = stage.branch?.[side].timing;
+  if (!timing) return stage;
+  const adjusted: Stage = { ...stage, ...timing };
+  assertValidStage(adjusted);
+  return adjusted;
 };

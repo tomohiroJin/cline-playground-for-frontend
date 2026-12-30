@@ -257,6 +257,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
             <StageClearOverlay
               goalTimeSec={loop.outcome.goalTimeSec}
               rank={loop.outcome.rank}
+              goldTimeSec={session.currentStage?.goldRankTimeSec}
               isNewBest={isNewBest}
               onPlayFanfare={() => seEngine.play('clear-fanfare')}
               onContinue={session.continueAfterClear}

@@ -77,9 +77,23 @@ const NewBest = styled.div`
   }
 `;
 
+const GoldGap = styled.div`
+  font-family: ${TOKENS.fontJpNarrative};
+  font-size: 18px;
+  font-weight: bold;
+  color: ${TOKENS.accentGold};
+  margin: -12px 0 20px;
+`;
+
+/** 金の基準までの秒数。届いていないのに 0.0 と出さないよう、0.1 秒に切り上げる */
+const formatGoldGap = (goalTimeSec: number, goldTimeSec: number): string =>
+  (Math.ceil(Number(((goalTimeSec - goldTimeSec) * 10).toFixed(3))) / 10).toFixed(1);
+
 export interface StageClearOverlayProps {
   readonly goalTimeSec: number;
   readonly rank: Exclude<StageRank, 'NONE'>;
+  /** 金の基準。渡すと、金に届かなかった時に残りの秒数を出す */
+  readonly goldTimeSec?: number;
   /** ベストタイム更新時に NEW BEST! を表示 */
   readonly isNewBest?: boolean;
   /** クリア時に SE / BGM を再生するためのコールバック */
@@ -90,6 +104,7 @@ export interface StageClearOverlayProps {
 export const StageClearOverlay: React.FC<StageClearOverlayProps> = ({
   goalTimeSec,
   rank,
+  goldTimeSec,
   isNewBest,
   onPlayFanfare,
   onContinue,
@@ -114,6 +129,9 @@ export const StageClearOverlay: React.FC<StageClearOverlayProps> = ({
         <Time>{formatTimeMScc(goalTimeSec)}</Time>
         <Stat>RANK</Stat>
         <Rank $rank={rank}>{rankGlyph(rank)} {rank}</Rank>
+        {goldTimeSec !== undefined && goalTimeSec > goldTimeSec && (
+          <GoldGap>金まであと {formatGoldGap(goalTimeSec, goldTimeSec)}秒</GoldGap>
+        )}
         {isNewBest && <NewBest>★ NEW BEST! ★</NewBest>}
         <PrimaryButton onClick={onContinue} autoFocus>CONTINUE</PrimaryButton>
       </Panel>

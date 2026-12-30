@@ -38,7 +38,7 @@ describe('executeCampaignTick', () => {
   });
 
   it('ゴール通過なら cleared を返す', () => {
-    const r = { ...createCampaignRuntime(stage), elapsedSec: 50 };
+    const r = { ...createCampaignRuntime(stage), elapsedSec: stage.goldRankTimeSec };
     const result = executeCampaignTick({
       runtime: r,
       prevCheckpointFlags: 0,
@@ -48,7 +48,7 @@ describe('executeCampaignTick', () => {
     });
     expect(result.outcome.kind).toBe('cleared');
     if (result.outcome.kind === 'cleared') {
-      expect(result.outcome.rank).toBe('GOLD');  // stage.gold = 50
+      expect(result.outcome.rank).toBe('GOLD');
     }
   });
 
