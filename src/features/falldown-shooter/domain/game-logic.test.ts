@@ -48,14 +48,42 @@ describe('gameLogic', () => {
   });
 
   describe('applyBlastAll', () => {
-    test('全ブロックを消去してスコアを返すこと', () => {
+    const W = 12;
+    const H = 18;
+
+    test('落下中のマスを全部、低い列へ落とし、マス数ぶんの点を返すこと', () => {
       const blocks = [
-        makeBlock({ id: 'b1', shape: [[1, 1]] }),
-        makeBlock({ id: 'b2', shape: [[1]] }),
+        makeBlock({ id: 'b1', x: 3, y: 4, shape: [[1, 1]] }),
+        makeBlock({ id: 'b2', x: 8, y: 6, shape: [[1]], hard: true }),
       ];
-      const result = gameLogic.applyBlastAll(blocks);
+      const result = gameLogic.applyBlastAll(blocks, gridDomain.create(W, H));
       expect(result.blocks).toEqual([]);
       expect(result.score).toBe(30); // 3 cells * 10 points
+      expect(result.drops).toHaveLength(3);
+      expect(result.grid[H - 1].filter(Boolean)).toHaveLength(3);
+    });
+
+    test('下のマスから順に落とし、穴を埋めてラインを揃えられること', () => {
+      const grid = gridDomain.create(W, H);
+      grid[H - 1] = grid[H - 1].map((_, x) => (x === 5 ? null : 'pile'));
+      const result = gameLogic.applyBlastAll([makeBlock({ x: 5, y: 4, shape: [[1], [1]] })], grid);
+      expect(gridDomain.clearFullLines(result.grid).cleared).toBe(1);
+    });
+
+    test('まだ画面に出ていないブロックは、そのまま残すこと', () => {
+      const above = makeBlock({ id: 'above', x: 5, y: -2, shape: [[1], [1]] });
+      const result = gameLogic.applyBlastAll([above], gridDomain.create(W, H));
+      expect(result.blocks).toEqual([above]);
+      expect(result.drops).toEqual([]);
+    });
+
+    test('高く積もった列では、赤い線より上に積まずに消し、それだけで負けにしないこと', () => {
+      const grid = gridDomain.create(W, H);
+      for (let y = CONFIG.dangerLine + 1; y < H; y++) grid[y] = grid[y].map((_, x) => (x < 11 ? 'pile' : null));
+      const result = gameLogic.applyBlastAll([makeBlock({ x: 4, y: 0, shape: [[1, 1]] })], grid);
+      expect(result.blocks).toEqual([]);
+      expect(result.score).toBe(20);
+      expect(gameLogic.isGameOver(result.grid)).toBe(false);
     });
   });
 

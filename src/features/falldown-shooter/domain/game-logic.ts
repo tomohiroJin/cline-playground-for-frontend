@@ -87,12 +87,13 @@ export const gameLogic = {
 
   /**
    * 撃ち落としたマスを、真下と両隣のうち一番低い列へ落とす（同じ高さなら真下、左、右の順）。
-   * 撃った高さより上へは動かない。行き先が無いマスは消える
+   * 撃った高さより上へは動かない。行き先が無いマスは消える。topRow を渡すと、それより上の行には積まない
    */
   dropCells: (
     knocked: KnockedCell[],
     blocks: BlockData[],
-    grid: (string | null)[][]
+    grid: (string | null)[][],
+    topRow: number = 0
   ): { grid: (string | null)[][]; drops: CellDrop[] } => {
     const newGrid = gridDomain.clone(grid);
     const fallingCells = new Set(blocks.flatMap(blockDomain.getCells).map(c => `${c.x},${c.y}`));
@@ -103,7 +104,7 @@ export const gameLogic = {
       for (const toX of [cell.x, cell.x - 1, cell.x + 1]) {
         if (toX < 0 || toX >= newGrid[0].length) continue;
         const toY = gridDomain.findLandingRow(newGrid, toX);
-        if (toY < cell.y || fallingCells.has(`${toX},${toY}`)) continue;
+        if (toY < Math.max(cell.y, topRow) || fallingCells.has(`${toX},${toY}`)) continue;
         if (!best || toY > best.toY) best = { ...cell, toX, toY };
       }
       if (!best) return;
@@ -197,16 +198,34 @@ export const gameLogic = {
     return { blocks: newBlocks, grid: clearedGrid, score };
   },
 
-  applyBlastAll: (blocks: BlockData[]) => ({
-    blocks: [] as BlockData[],
-    score: blocks.reduce((s, b) => s + blockDomain.getCells(b).length * CONFIG.score.block, 0),
-  }),
+  /**
+   * 画面に見えている落下中のマスを全部、下のものから順に低い列へ落とす。
+   * 積もりすぎて負けないよう、赤い線より上には積まずに消す
+   */
+  applyBlastAll: (blocks: BlockData[], grid: (string | null)[][]) => {
+    const isVisible = (block: BlockData) => blockDomain.getCells(block).some(c => c.y >= 0);
+    const waiting = blocks.filter(b => !isVisible(b));
+    const knocked = blocks
+      .filter(isVisible)
+      .flatMap(b => blockDomain.getCells(b).map(c => ({ ...c, color: b.color })))
+      .sort((a, b) => b.y - a.y);
+    return {
+      blocks: waiting,
+      ...gameLogic.dropCells(knocked, waiting, grid, CONFIG.dangerLine + 1),
+      score: knocked.length * CONFIG.score.block,
+    };
+  },
 
-  /** 最下段を1ライン分として消す。最下段が空なら何もしない */
+  /** 最下段を消して、上の段を1つずつ下げる。最下段が空なら何もしない */
   applyClearBottom: (grid: (string | null)[][]) => {
     const bottomRow = grid.length - 1;
-    const cleared = grid[bottomRow].some(c => c !== null);
-    return { grid: cleared ? gridDomain.clearRow(grid, bottomRow) : grid, cleared };
+    const cells = grid[bottomRow].filter(c => c !== null).length;
+    const cleared = cells > 0;
+    return {
+      grid: cleared ? gridDomain.clearRow(grid, bottomRow) : grid,
+      cleared,
+      score: cells * CONFIG.score.block,
+    };
   },
 
   processBlockFalling: (blocks: BlockData[], grid: (string | null)[][], height: number) => {

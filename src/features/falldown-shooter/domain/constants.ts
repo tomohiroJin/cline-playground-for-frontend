@@ -120,12 +120,12 @@ export const SKILLS: Record<SkillType, SkillInfo> = {
   laser: { icon: '⚡', name: '縦レーザー', desc: '縦一列を全消去', color: '#FFD700', key: KEY_BINDINGS.skill1.label },
   blast: {
     icon: '💥',
-    name: '全画面爆破',
-    desc: '落下中ブロック全破壊',
+    name: '全部撃ち落とし',
+    desc: '落下中のマスを全部、低い列へ',
     color: '#FF6347',
     key: KEY_BINDINGS.skill2.label,
   },
-  clear: { icon: '✨', name: 'ライン消去', desc: '最下段を1ライン分として消す', color: '#00CED1', key: KEY_BINDINGS.skill3.label },
+  clear: { icon: '✨', name: '最下段消し', desc: '山を1段下げる（ライン数は増えない）', color: '#00CED1', key: KEY_BINDINGS.skill3.label },
 };
 
 // レスポンシブ ブレイクポイント定数

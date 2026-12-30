@@ -147,6 +147,8 @@ export const FalldownShooterGame: React.FC = () => {
     scoreMultiplier: DIFFICULTIES[difficulty].scoreMultiplier,
     settleLines,
     onBlast: shake.blastShake,
+    onDrop: addTrails,
+    onSweep: lineShake,
   });
 
   const flow = useGameFlow({
