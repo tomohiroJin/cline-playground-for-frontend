@@ -98,6 +98,8 @@ export const IconButton = styled.button`
 `;
 
 export const GameArea = styled.div<{ $width: number; $height: number }>`
+  /* 枠線を外側に付ける。内側に入れると、右端と最下段のマスが枠の分だけ欠ける */
+  box-sizing: content-box;
   position: relative;
   background-color: #1f2937;
   border: 4px solid #6366f1;
