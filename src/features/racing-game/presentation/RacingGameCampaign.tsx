@@ -214,7 +214,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
                 timeRemainingSec={loop.display.timeRemainingSec}
                 stageNumber={stageNumber}
                 totalStages={totalStages}
-                speed={CAMPAIGN_BASE_SPEED * 60}  /* 表示用 */
+                speed={loop.display.speed}
                 livesRemaining={session.livesRemaining}
                 maxLives={3}
                 currentLap={loop.display.currentLap}
