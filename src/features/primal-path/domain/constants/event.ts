@@ -29,7 +29,7 @@ export const RANDOM_EVENTS: readonly RandomEventDef[] = Object.freeze([
     situationText: '神秘的な力を感じる…',
     choices: Object.freeze([
       Object.freeze({ label: '祈りを捧げる', description: '最もレベルの高い文明が1上がる', effect: Object.freeze({ type: 'civ_level_up' as const, civType: 'dominant' as const }), riskLevel: 'safe' as const }),
-      Object.freeze({ label: '祠を調べる', description: 'ランダムな進化を得るかもしれない', effect: Object.freeze({ type: 'random_evolution' as const }), riskLevel: 'risky' as const }),
+      Object.freeze({ label: '祠を調べる', description: 'ランダムな進化を得る', effect: Object.freeze({ type: 'random_evolution' as const }), riskLevel: 'risky' as const }),
       Object.freeze({ label: '通り過ぎる', description: '何も起こらない', effect: Object.freeze({ type: 'nothing' as const }), riskLevel: 'safe' as const }),
     ]),
   }),
@@ -51,7 +51,7 @@ export const RANDOM_EVENTS: readonly RandomEventDef[] = Object.freeze([
     situationText: '危険な道を選ぶか？',
     choices: Object.freeze([
       Object.freeze({ label: '突っ切る', description: 'HP-20ダメージを受けるがATK+5を得る', effect: Object.freeze({ type: 'stat_change' as const, stat: 'atk' as const, value: 5 }), riskLevel: 'dangerous' as const, cost: Object.freeze({ type: 'hp_damage' as const, amount: 20 }) }),
-      Object.freeze({ label: '迂回して薬草を探す', description: 'HPを回復できるかもしれない', effect: Object.freeze({ type: 'heal' as const, amount: 15 }), riskLevel: 'safe' as const }),
+      Object.freeze({ label: '迂回して薬草を探す', description: 'HPを15回復する', effect: Object.freeze({ type: 'heal' as const, amount: 15 }), riskLevel: 'safe' as const }),
       Object.freeze({ label: '毒を採取する', description: '危険だが骨15を得る', effect: Object.freeze({ type: 'bone_change' as const, amount: 15 }), riskLevel: 'risky' as const, cost: Object.freeze({ type: 'hp_damage' as const, amount: 10 }) }),
     ]),
     biomeAffinity: Object.freeze(['grassland' as const]),
@@ -62,7 +62,7 @@ export const RANDOM_EVENTS: readonly RandomEventDef[] = Object.freeze([
     description: '地面に埋まった巨大な化石を発見した。',
     situationText: 'どう活用する？',
     choices: Object.freeze([
-      Object.freeze({ label: '掘り出す', description: 'DEFが上がるかもしれない', effect: Object.freeze({ type: 'stat_change' as const, stat: 'def' as const, value: 5 }), riskLevel: 'safe' as const }),
+      Object.freeze({ label: '掘り出す', description: 'DEF+5を得る', effect: Object.freeze({ type: 'stat_change' as const, stat: 'def' as const, value: 5 }), riskLevel: 'safe' as const }),
       Object.freeze({ label: '骨として持ち帰る', description: '骨を入手する', effect: Object.freeze({ type: 'bone_change' as const, amount: 20 }), riskLevel: 'safe' as const }),
       Object.freeze({ label: '調べて立ち去る', description: '知見を得て文明レベル+1', effect: Object.freeze({ type: 'civ_level_up' as const, civType: 'dominant' as const }), riskLevel: 'safe' as const }),
     ]),
@@ -86,7 +86,7 @@ export const RANDOM_EVENTS: readonly RandomEventDef[] = Object.freeze([
     description: '空一面の星明かりの下、不思議な力が身体を包む。',
     situationText: '星の力をどう使う？',
     choices: Object.freeze([
-      Object.freeze({ label: '瞑想する', description: 'HPを回復する', effect: Object.freeze({ type: 'heal' as const, amount: 25 }), riskLevel: 'safe' as const }),
+      Object.freeze({ label: '瞑想する', description: 'HPを25回復する', effect: Object.freeze({ type: 'heal' as const, amount: 25 }), riskLevel: 'safe' as const }),
       Object.freeze({ label: '星に願いをかける', description: 'ランダムな進化を得る', effect: Object.freeze({ type: 'random_evolution' as const }), riskLevel: 'risky' as const }),
       Object.freeze({ label: '星を観察する', description: '知恵を得てDEF+3', effect: Object.freeze({ type: 'stat_change' as const, stat: 'def' as const, value: 3 }), riskLevel: 'safe' as const }),
     ]),
