@@ -42,8 +42,14 @@ export const MISSING_WEAKNESS_IDS: readonly string[] = CARD_IDS.filter(
   (id) => WEAKNESS[id] === undefined
 );
 
+/** 攻撃塔の射程の文言。射程を持たない札（支援塔・石壁・塔以外）は undefined */
+export const towerRangeTextOf = (cardId: string): string | undefined => {
+  const range = getCardDefinition(cardId).tower?.range ?? 0;
+  return range > 0 ? `射程${range}` : undefined;
+};
+
 /**
- * 守り手のHP・攻撃力を短く表示する文言。守り手（tower spec を持つカード）で
+ * 守り手のHP・攻撃力（攻撃塔は射程も）を短く表示する文言。守り手（tower spec を持つカード）で
  * なければ undefined
  *
  * HPと攻撃力の逆相関（石壁60/0 → 弓兵8/4、設計書 §7.2）は、盤面では戦闘中の
@@ -54,7 +60,8 @@ export const MISSING_WEAKNESS_IDS: readonly string[] = CARD_IDS.filter(
 export const towerStatsTextOf = (cardId: string): string | undefined => {
   const tower = getCardDefinition(cardId).tower;
   if (!tower) return undefined;
-  return `HP${tower.hp} / 攻撃${tower.damage}`;
+  const range = towerRangeTextOf(cardId);
+  return `HP${tower.hp} / 攻撃${tower.damage}${range ? ` / ${range}` : ''}`;
 };
 
 /** 1秒あたりの tick 数。表示用に秒へ丸めるときだけ使う */

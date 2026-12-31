@@ -10,6 +10,7 @@ import React from 'react';
 import styled from 'styled-components';
 import type { WaveDefinition } from '../domain/combat/waves';
 import { ENEMY_IDS, getEnemySpec } from '../domain/combat/enemies';
+import { BUILDABLE_CARD_IDS, getCardDefinition } from '../domain/cards/card-pool';
 import { getEnemyVisual } from './enemy-visual';
 import { ArtIcon } from './art/ArtIcon';
 import { enemyArtOf } from './art/enemy-art';
@@ -19,6 +20,11 @@ import { COLORS } from './theme';
 export const RANGE_NOTE =
   '射程を持つ敵は、経路の脇に置いた守り手も削ります。守り手の札を選んでマスにマウスを乗せると、射程の届くマスでは知らせが出ます。';
 export const ARMOR_NOTE = '装甲: 1撃ごとにその値だけダメージを減らす（0 まで）。';
+/** 飛行に当たる札は札の定義から集める（名前を直書きすると、札を足したときに事実とずれる） */
+export const ANTI_AIR_NOTE = `対空: ${BUILDABLE_CARD_IDS.map(getCardDefinition)
+  .filter((card) => card.tower?.hitsFlying)
+  .map((card) => card.name)
+  .join('・')}。${getCardDefinition('snare-net').name}で落とせば、ほかの札も当たる。`;
 export const HEAL_NOTE = '回復: 一定の間隔で、周りの敵の HP を戻す。';
 
 const List = styled.ul`
@@ -86,7 +92,7 @@ export const StageEnemyList: React.FC<Props> = ({ waves }) => {
             </Swatch>
             <span>
               {visual.name}
-              {spec.flying ? '（飛行・弩砲のみ有効）' : ''}
+              {spec.flying ? '（飛行・対空の札だけ有効）' : ''}
             </span>
             {spec.attackRange > 0 && <Stat>射程 {spec.attackRange}</Stat>}
             {abilityTextsOf(spec).map((text) => (
@@ -95,6 +101,7 @@ export const StageEnemyList: React.FC<Props> = ({ waves }) => {
           </Row>
         ))}
       </List>
+      {specs.some(({ spec }) => spec.flying) && <Note>{ANTI_AIR_NOTE}</Note>}
       {specs.some(({ spec }) => spec.attackRange > 0) && <Note>{RANGE_NOTE}</Note>}
       {specs.some(({ spec }) => Boolean(spec.armor)) && <Note>{ARMOR_NOTE}</Note>}
       {specs.some(({ spec }) => Boolean(spec.heal)) && <Note>{HEAL_NOTE}</Note>}

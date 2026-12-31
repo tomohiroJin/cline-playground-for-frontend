@@ -17,6 +17,7 @@ import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  beginStage,
   playScript,
   proceedToOffer,
   screenshotPath,
@@ -81,6 +82,7 @@ for (const stage of STAGES) {
         await playScript(page, script.actions);
         await proceedToOffer(page);
         await page.getByRole('button', { name: `${script.upgradeCardName}を強化` }).click();
+        await beginStage(page);
       }
     }
 

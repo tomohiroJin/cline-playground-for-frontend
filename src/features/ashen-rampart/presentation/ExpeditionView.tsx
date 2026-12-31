@@ -1,13 +1,12 @@
 /**
  * 灰燼の城壁 - 遠征の画面遷移（反復7 段階1・設計書 §3.2）
  *
- * ブリーフィング → [ステージ → 獲得3択]×2 → ステージ3 → 結果。
+ * [ステージ → 獲得3択]×2 → ステージ3 → 結果。
  * 敗北したステージからは結果へ直行する。遷移の判断はすべて useExpedition の
  * `expedition.phase` に従い、この部品は分岐して描くだけにする。
  */
 import React, { useState } from 'react';
 import styled from 'styled-components';
-import { nextWavePreview } from './wave-preview';
 import { stagePreviewOf } from './stage-preview';
 import { useExpedition } from './use-expedition';
 import { StageView } from './StageView';
@@ -23,11 +22,13 @@ import { HEADER_CLEARANCE } from './layout-constants';
 interface Props {
   cards: string[];
   seed: number;
+  /** ステージの並びを決めるシード（再戦のとき seed と違う値になる） */
+  routeSeed?: number;
+  /** 同じ敵の並びのまま構築へ戻る */
+  onRematch: () => void;
+  /** 新しい敵の並びで構築へ戻る */
   onRebuild: () => void;
 }
-
-/** ラン開始前（tick 0 より前）を表す。先頭の非空ウェーブが選ばれる（旧 FIRST_WAVE_PREVIEW と同じ） */
-const BEFORE_START_TICK = -1;
 
 /**
  * 獲得3択画面のレイアウト（最終レビュー指摘 Important I1）
@@ -49,36 +50,24 @@ const OfferLayout = styled.div`
   color: ${COLORS.secondary};
 `;
 
-export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
-  const game = useExpedition({ cards, seed });
-  const [isBriefingShown, setIsBriefingShown] = useState(() => !readBriefingSeen());
+export const ExpeditionView: React.FC<Props> = ({ cards, seed, routeSeed, onRematch, onRebuild }) => {
+  const game = useExpedition({ cards, seed, routeSeed });
+  const [isFirstVisit] = useState(() => !readBriefingSeen());
+  const [isBriefingShown, setIsBriefingShown] = useState(false);
   const { expedition } = game;
   const stage = currentStage(expedition);
-
-  const firstStage = expedition.stages[0];
-  const briefing = isBriefingShown ? (
-    <StartOverlay
-      preview={nextWavePreview(
-        { waves: firstStage?.waves ?? [], tick: BEFORE_START_TICK },
-        firstStage?.map.laneNames ?? []
-      )}
-      isReview={expedition.phase === 'ended'}
-      onStart={() => {
-        markBriefingSeen();
-        setIsBriefingShown(false);
-      }}
-    />
-  ) : null;
 
   // 結果画面は説明を開いている間もマウントしたままにする（閉じた後にそのまま戻る）
   if (expedition.phase === 'ended') {
     return (
       <>
-        {briefing}
+        {isBriefingShown && <StartOverlay onClose={() => setIsBriefingShown(false)} />}
         {/* 説明を重ねている間は、下の結果画面を操作・読み上げの対象から外す（設計書 §5） */}
         <div inert={isBriefingShown}>
           <ExpeditionSummary
             expedition={expedition}
+            routeRecords={game.routeRecords}
+            onRematch={onRematch}
             onRebuild={onRebuild}
             onShowBriefing={() => setIsBriefingShown(true)}
           />
@@ -86,7 +75,6 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
       </>
     );
   }
-  if (briefing) return briefing;
   if (expedition.phase === 'offer') {
     return (
       <OfferLayout data-testid="ashen-rampart-offer-layout" data-header-clearance={HEADER_CLEARANCE}>
@@ -109,6 +97,8 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
       isFinalStage={expedition.stageIndex === expedition.stages.length - 1}
       banner={<ExpeditionBar expedition={expedition} />}
       onSettled={game.settleStage}
+      isFirstVisit={isFirstVisit}
+      onBegin={markBriefingSeen}
       onQuit={() => {
         // 放棄を記録してから構築へ戻る（結果画面は出さない。負けたわけではないので）
         game.abandon();

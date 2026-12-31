@@ -11,6 +11,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import type { StageMap } from '../domain/board/stage-map';
+import { leakedEnemiesOf } from '../domain/combat/leaked-enemies';
+import { getCardDefinition } from '../domain/cards/card-pool';
+import { placementKindOf } from '../domain/cards/card-definition';
 import type { CombatState } from '../domain/combat/combat-state';
 import type { StageResult } from '../domain/expedition/expedition-state';
 import { useAshenRampartGame } from './use-ashen-rampart-game';
@@ -19,7 +22,9 @@ import { BattleTopBand } from './BattleTopBand';
 import { LowScreenHint } from './LowScreenHint';
 import { BoardGrid } from './BoardGrid';
 import { HandArea } from './HandArea';
-import { BoardInfoSlot } from './BoardInfoSlot';
+import { BoardInfoSlot, FIRST_GUIDE_TEXT, PREPARE_GUIDE_TEXT } from './BoardInfoSlot';
+import { PrepareLabels } from './PrepareLabels';
+import { StartOverlay } from './StartOverlay';
 import { StageEnemyList } from './StageEnemyList';
 import { MoreBelowScroll } from './MoreBelowScroll';
 import { LevyChoice } from './LevyChoice';
@@ -203,6 +208,12 @@ const QuitActions = styled.div`
 export const SETTLE_TO_OFFER_LABEL = '獲得へ進む';
 export const SETTLE_TO_SUMMARY_LABEL = '遠征の結果へ';
 
+/** いま選んだまま始めて、盤面に置ける札か */
+const isPlaceableNow = (cardId: string, mana: number): boolean => {
+  const card = getCardDefinition(cardId);
+  return placementKindOf(card) !== 'none' && card.cost <= mana;
+};
+
 export interface StageViewProps {
   cards: readonly string[];
   seed: number;
@@ -217,6 +228,10 @@ export interface StageViewProps {
   onSettled: (result: StageResult) => void;
   /** 遠征を途中でやめる（Issue #219 候補3）。渡したときだけ、一時停止中に「やめる」を出す */
   onQuit?: () => void;
+  /** 初めて遊ぶ人か。始める前の案内に、目的と置き方の要点を出す（Issue #460） */
+  isFirstVisit?: boolean;
+  /** 「開始」を押したときに呼ぶ */
+  onBegin?: () => void;
 }
 
 export const StageView: React.FC<StageViewProps> = ({
@@ -230,8 +245,22 @@ export const StageView: React.FC<StageViewProps> = ({
   banner,
   onSettled,
   onQuit,
+  isFirstVisit = false,
+  onBegin,
 }) => {
-  const game = useAshenRampartGame({ cards, seed, map, initialState, expeditionId, stageIndex });
+  // 各層の前に、地図と初手を見る時間を置く。「開始」を押すまで時間は進まない（Issue #460）
+  const [isPreparing, setIsPreparing] = useState(initialState.outcome === 'playing');
+  const [isBriefingShown, setIsBriefingShown] = useState(false);
+  const game = useAshenRampartGame({
+    cards,
+    seed,
+    map,
+    initialState,
+    expeditionId,
+    stageIndex,
+    isWaitingToStart: isPreparing,
+  });
+  const selectedCardId = game.selectedIndex === null ? undefined : game.state.deck.hand[game.selectedIndex];
   // 決着ボタンは押すと無効にする（PR #211 Fix B）。二重クリックで settleStage が
   // 再描画前に2回呼ばれると advanceStage が非'stage'フェーズに対して走るため、
   // OfferChoice と同じ考え方でUI側からも二重送信の経路を断つ
@@ -239,7 +268,15 @@ export const StageView: React.FC<StageViewProps> = ({
   // 「やめる」は確認を1段はさむ（押し間違いで遠征を失わせない）。確認は一時停止中にだけ開く
   const [isQuitConfirming, setIsQuitConfirming] = useState(false);
   const [isQuitting, setIsQuitting] = useState(false);
-  const { togglePause } = game;
+  const { togglePause, selectCard, selectedIndex, state } = game;
+  const begin = useCallback(() => {
+    // 説明を読むために選んだだけの札（その場で効く札・マナの足りない札）は選択を外してから始める
+    if (selectedIndex !== null && selectedCardId !== undefined && !isPlaceableNow(selectedCardId, state.mana)) {
+      selectCard(selectedIndex);
+    }
+    setIsPreparing(false);
+    onBegin?.();
+  }, [selectCard, selectedIndex, selectedCardId, state.mana, onBegin]);
   // 一時停止を切り替えたら確認は閉じる（開いたまま再開し、次に止めたとき勝手に開かないように）
   const handleTogglePause = useCallback(() => {
     setIsQuitConfirming(false);
@@ -252,7 +289,7 @@ export const StageView: React.FC<StageViewProps> = ({
     window.scrollTo(0, 0);
   }, []);
 
-  // スペースキーで一時停止（設計書 §9.6）
+  // スペースキーで一時停止（設計書 §9.6）。始める前は「開始」、説明・確認を開いている間は何もしない
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // 入力要素にフォーカスがある間はスペースを奪わない
@@ -265,117 +302,130 @@ export const StageView: React.FC<StageViewProps> = ({
       }
       if (event.code !== 'Space') return;
       event.preventDefault();
-      handleTogglePause();
+      if (!isPreparing) handleTogglePause();
+      else if (!isBriefingShown && !isQuitConfirming) begin();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleTogglePause]);
+  }, [handleTogglePause, begin, isPreparing, isBriefingShown, isQuitConfirming]);
 
   const isLevyBlocked = game.isPaused || game.state.outcome !== 'playing';
 
   return (
-    <Screen data-testid="ashen-rampart-layout" data-header-clearance={HEADER_CLEARANCE}>
-      <TopArea>
-        <BattleTopBand
-          banner={banner}
-          life={game.state.life}
-          isDanger={game.state.life <= DANGER_LIFE}
-          isLeaking={game.effects.some((e) => e.kind === 'leak')}
-          isPaused={game.isPaused}
-          onTogglePause={handleTogglePause}
-          // 決着した後は決着ボタンで進むので、やめる入口は出さない
-          onQuit={onQuit && game.state.outcome === 'playing' ? () => setIsQuitConfirming(true) : undefined}
-        />
-      </TopArea>
-      <BoardSide data-testid="board-side">
-        <LowScreenHint />
-        {/* 徴発は構築・獲得の両プールから外れており（availability: 'retired'）遠征では描画されない。
-            盤面の上に残すが高さは変わらない（反復7 段階2 §4.0 a。§3.5 により徴発の UI は触らない） */}
-        <LevyChoice options={game.levyOptions} onChoose={game.chooseLevy} disabled={isLevyBlocked} />
-        <BattleAnnouncer message={game.announcement} />
-        <BoardWrapper data-testid="board-wrapper">
-          <BoardGrid
-            map={game.map}
-            state={game.state}
-            placeableCells={game.visiblePlaceableCells}
-            blockedCells={game.blockedCells}
-            effects={game.effects}
-            onCellClick={game.interactCell}
-            inspectedPlate={game.inspectedPlate}
-            reachHintCells={game.threatenedCells}
-            placingCardId={game.placingCardId}
+    <>
+      {isBriefingShown && <StartOverlay onClose={() => setIsBriefingShown(false)} />}
+      <Screen data-testid="ashen-rampart-layout" data-header-clearance={HEADER_CLEARANCE} inert={isBriefingShown}>
+        <TopArea>
+          <BattleTopBand
+            banner={banner}
+            life={game.state.life}
+            isDanger={game.state.life <= DANGER_LIFE}
+            isLeaking={game.effects.some((e) => e.kind === 'leak')}
+            isPaused={game.isPaused}
+            onTogglePause={handleTogglePause}
+            // 決着した後は決着ボタンで進むので、やめる入口は出さない
+            onQuit={onQuit && game.state.outcome === 'playing' ? () => setIsQuitConfirming(true) : undefined}
+            onShowBriefing={isPreparing ? () => setIsBriefingShown(true) : undefined}
           />
-          <CountdownDisplay tick={game.state.tick} />
-          {game.state.outcome !== 'playing' && (
-            <SettleOverlay>
-              <Result>
-                <p>{game.state.outcome === 'won' ? '砦は守られた' : '城壁は灰燼に帰した'}</p>
-                <ActionButton
-                  type="button"
-                  disabled={isSettled}
-                  onClick={() => {
-                    setIsSettled(true);
-                    onSettled({
-                      won: game.state.outcome === 'won',
-                      lifeLeft: game.state.life,
-                      enemiesDefeated: game.enemiesDefeated,
-                    });
-                  }}
-                >
-                  {game.state.outcome === 'won' && !isFinalStage ? SETTLE_TO_OFFER_LABEL : SETTLE_TO_SUMMARY_LABEL}
-                </ActionButton>
-              </Result>
-            </SettleOverlay>
-          )}
-          {onQuit && isQuitConfirming && game.isPaused && game.state.outcome === 'playing' && (
-            <SettleOverlay role="alertdialog" aria-label="遠征をやめる確認">
-              <Result>
-                <p>この遠征をやめますか？ ここまでの進みは残りません</p>
-                <QuitActions>
+        </TopArea>
+        <BoardSide data-testid="board-side">
+          <LowScreenHint />
+          {/* 徴発は構築・獲得の両プールから外れており（availability: 'retired'）遠征では描画されない。
+              盤面の上に残すが高さは変わらない（反復7 段階2 §4.0 a。§3.5 により徴発の UI は触らない） */}
+          <LevyChoice options={game.levyOptions} onChoose={game.chooseLevy} disabled={isLevyBlocked} />
+          <BattleAnnouncer message={game.announcement} />
+          <BoardWrapper data-testid="board-wrapper">
+            <BoardGrid
+              map={game.map}
+              state={game.state}
+              placeableCells={game.visiblePlaceableCells}
+              blockedCells={game.blockedCells}
+              effects={game.effects}
+              onCellClick={game.interactCell}
+              inspectedPlate={game.inspectedPlate}
+              reachHintCells={game.threatenedCells}
+              placingCardId={game.placingCardId}
+            />
+            {isPreparing ? (
+              <PrepareLabels map={game.map} waves={game.state.waves} />
+            ) : (
+              <CountdownDisplay tick={game.state.tick} />
+            )}
+            {game.state.outcome !== 'playing' && (
+              <SettleOverlay>
+                <Result>
+                  <p>{game.state.outcome === 'won' ? '砦は守られた' : '城壁は灰燼に帰した'}</p>
                   <ActionButton
                     type="button"
-                    disabled={isQuitting}
+                    disabled={isSettled}
                     onClick={() => {
-                      setIsQuitting(true);
-                      onQuit();
+                      setIsSettled(true);
+                      onSettled({
+                        won: game.state.outcome === 'won',
+                        lifeLeft: game.state.life,
+                        enemiesDefeated: game.enemiesDefeated,
+                        leaks: leakedEnemiesOf(game.state),
+                      });
                     }}
                   >
-                    遠征をやめる
+                    {game.state.outcome === 'won' && !isFinalStage ? SETTLE_TO_OFFER_LABEL : SETTLE_TO_SUMMARY_LABEL}
                   </ActionButton>
-                  <ActionButton type="button" disabled={isQuitting} onClick={() => setIsQuitConfirming(false)}>
-                    続ける
-                  </ActionButton>
-                </QuitActions>
-              </Result>
-            </SettleOverlay>
-          )}
-        </BoardWrapper>
-      </BoardSide>
-      <InfoColumn data-testid="info-column">
-        <WavePreviewLine state={game.state} laneNames={game.map.laneNames} />
-        {/* 敵の欄だけ列の中でスクロールし、隠れた中身があれば「続きがあります」を出す（設計書 §3.2） */}
-        <MoreBelowScroll scrollTestId="info-enemies" hintTestId="info-more-below">
-          <StageEnemyList waves={game.state.waves} />
-        </MoreBelowScroll>
-        <LifeLossReasonLine reason={game.lifeLossReason} />
-        <BoardInfoSlot
-          rejectionNotice={game.rejectionNotice}
-          inspectedPlate={game.inspectedPlate}
-          // いま札を選んでいる間は再点火チップを出さない（反復7 段階2・§4.3 #4）
-          isDuringCardSelection={game.selectedIndex !== null}
-          inspectedEnemyId={game.inspectedEnemyId}
-          inspectedPlateInReach={game.inspectedPlateInReach}
-        />
-      </InfoColumn>
-      <HandAreaSlot>
-        <HandArea
-          state={game.state}
-          selectedIndex={game.selectedIndex}
-          onSelect={game.selectCard}
-          onDiscard={game.discardCard}
-          overflowNotice={game.overflowNotice}
-        />
-      </HandAreaSlot>
-    </Screen>
+                </Result>
+              </SettleOverlay>
+            )}
+            {onQuit && isQuitConfirming && (game.isPaused || isPreparing) && game.state.outcome === 'playing' && (
+              <SettleOverlay role="alertdialog" aria-label="遠征をやめる確認">
+                <Result>
+                  <p>この遠征をやめますか？ ここまでの進みは残りません</p>
+                  <QuitActions>
+                    <ActionButton
+                      type="button"
+                      disabled={isQuitting}
+                      onClick={() => {
+                        setIsQuitting(true);
+                        onQuit();
+                      }}
+                    >
+                      遠征をやめる
+                    </ActionButton>
+                    <ActionButton type="button" disabled={isQuitting} onClick={() => setIsQuitConfirming(false)}>
+                      続ける
+                    </ActionButton>
+                  </QuitActions>
+                </Result>
+              </SettleOverlay>
+            )}
+          </BoardWrapper>
+        </BoardSide>
+        <InfoColumn data-testid="info-column">
+          <WavePreviewLine state={game.state} laneNames={game.map.laneNames} />
+          {/* 敵の欄だけ列の中でスクロールし、隠れた中身があれば「続きがあります」を出す（設計書 §3.2） */}
+          <MoreBelowScroll scrollTestId="info-enemies" hintTestId="info-more-below">
+            <StageEnemyList waves={game.state.waves} />
+          </MoreBelowScroll>
+          <LifeLossReasonLine reason={game.lifeLossReason} />
+          <BoardInfoSlot
+            rejectionNotice={game.rejectionNotice}
+            inspectedPlate={game.inspectedPlate}
+            // いま札を選んでいる間は再点火チップを出さない（反復7 段階2・§4.3 #4）
+            isDuringCardSelection={game.selectedIndex !== null}
+            inspectedEnemyId={game.inspectedEnemyId}
+            inspectedPlateInReach={game.inspectedPlateInReach}
+            selectedCardId={selectedCardId}
+            prepareGuide={isPreparing ? (isFirstVisit ? FIRST_GUIDE_TEXT : PREPARE_GUIDE_TEXT) : undefined}
+          />
+        </InfoColumn>
+        <HandAreaSlot>
+          <HandArea
+            state={game.state}
+            selectedIndex={game.selectedIndex}
+            onSelect={game.selectCard}
+            onDiscard={game.discardCard}
+            overflowNotice={game.overflowNotice}
+            onStart={isPreparing ? begin : undefined}
+          />
+        </HandAreaSlot>
+      </Screen>
+    </>
   );
 };

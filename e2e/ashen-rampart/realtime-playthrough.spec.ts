@@ -16,7 +16,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { ashenRampartPath, handCardButton, NOTICE_STORAGE_KEY, screenshotPath, writeArtifact } from './layout-helpers';
+import { beginStage, ashenRampartPath, handCardButton, NOTICE_STORAGE_KEY, screenshotPath, writeArtifact } from './layout-helpers';
 
 const isEnabled = process.env.ASHEN_PLAYTHROUGH === '1';
 const SEED = process.env.ASHEN_REALTIME_SEED ?? '4';
@@ -97,11 +97,11 @@ test.describe('実時間の通し遊び', () => {
     await page.goto(ashenRampartPath(SEED), { waitUntil: 'domcontentloaded', timeout: 90_000 });
     await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
     await page.getByRole('button', { name: 'この構成で始める' }).click();
-    await page.getByRole('button', { name: '開始' }).click();
 
     const stages: Array<{ name: string; won: boolean; life: string; seconds: number; missed: number }> = [];
     for (const scripted of scriptedStagesOf(SEED)) {
       await expect(page.getByTestId('board-wrapper')).toBeVisible();
+      await beginStage(page);
       const startedAt = Date.now();
       const settle = page.getByRole('button', { name: SETTLE_BUTTON });
       let missed = 0;

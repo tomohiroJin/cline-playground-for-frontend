@@ -12,6 +12,13 @@
 import React from 'react';
 import styled from 'styled-components';
 import { STAGE_TEMPO_LABEL, type StageDefinition, type StageTempo } from '../domain/expedition/stage-definition';
+import { LIFE_INITIAL } from '../domain/combat/combat-state';
+import {
+  ALL_ROUTE_KEYS,
+  clearedRouteCount,
+  routeKeyOf,
+  type RouteRecords,
+} from '../domain/expedition/route-record';
 import { ArtIcon } from './art/ArtIcon';
 import { enemyArtOf } from './art/enemy-art';
 import { arrivalText, stageArrivalOf } from './stage-arrival';
@@ -20,6 +27,16 @@ import { COLORS } from './theme';
 export const ROUTE_PREVIEW_HEADING = 'この遠征で戦うステージ';
 /** 絵の読み方と、何のために見るか。360px 幅でも1行に収まる長さにする */
 export const ROUTE_PREVIEW_LEAD = '左が序盤、右が後半。敵の来方に合わせて組もう';
+
+/** 再戦で構築へ戻ったときのリード（Issue #460） */
+export const REMATCH_LEAD = '前回と同じ敵。札は混ぜ直すので、引く順は変わる';
+
+/** 踏破の印の1行。並びの数と、この並びで残した砦の体力の最高 */
+export const routeRecordText = (records: RouteRecords, stages: readonly StageDefinition[]): string => {
+  const best = records[routeKeyOf(stages)];
+  const current = best === undefined ? 'この並びは未踏破' : `この並びは最高で砦 ${best} / ${LIFE_INITIAL}`;
+  return `${ALL_ROUTE_KEYS.length}通り中${clearedRouteCount(records)}つ踏破。${current}`;
+};
 
 /**
  * 型のバッジの配色。rush は暖色、late は寒色（色だけに頼らず文字も出す）。
@@ -43,9 +60,9 @@ const CARD_HEIGHT = 60;
 const NARROW_GAP = 6;
 const BORDER = 1;
 
-const WIDE_HEIGHT = BORDER * 2 + PANEL_PADDING * 2 + HEADING_HEIGHT + LEAD_HEIGHT + GAP + CARD_HEIGHT;
+const WIDE_HEIGHT = BORDER * 2 + PANEL_PADDING * 2 + HEADING_HEIGHT + LEAD_HEIGHT * 2 + GAP + CARD_HEIGHT;
 const NARROW_HEIGHT =
-  BORDER * 2 + PANEL_PADDING * 2 + HEADING_HEIGHT + LEAD_HEIGHT + GAP + CARD_HEIGHT * 3 + NARROW_GAP * 2;
+  BORDER * 2 + PANEL_PADDING * 2 + HEADING_HEIGHT + LEAD_HEIGHT * 2 + GAP + CARD_HEIGHT * 3 + NARROW_GAP * 2;
 
 const Panel = styled.section`
   box-sizing: border-box;
@@ -72,13 +89,18 @@ const Heading = styled.h3`
 `;
 
 const Lead = styled.p`
-  margin: 0 0 ${GAP}px;
+  margin: 0;
   height: ${LEAD_HEIGHT}px;
   font-size: 12px;
   line-height: ${LEAD_HEIGHT}px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+`;
+
+const RecordLine = styled(Lead)`
+  margin-bottom: ${GAP}px;
+  color: ${COLORS.opportunity};
 `;
 
 const Cards = styled.div<{ $count: number }>`
@@ -214,10 +236,18 @@ export const StageCards: React.FC<{ stages: readonly StageDefinition[] }> = ({ s
   </Cards>
 );
 
-export const RoutePreview: React.FC<{ stages: readonly StageDefinition[] }> = ({ stages }) => (
+interface RoutePreviewProps {
+  stages: readonly StageDefinition[];
+  records?: RouteRecords;
+  /** 前の遠征と同じ敵の並びに挑み直すところか */
+  isRematch?: boolean;
+}
+
+export const RoutePreview: React.FC<RoutePreviewProps> = ({ stages, records = {}, isRematch = false }) => (
   <Panel data-testid="route-preview">
     <Heading>{ROUTE_PREVIEW_HEADING}</Heading>
-    <Lead>{ROUTE_PREVIEW_LEAD}</Lead>
+    <Lead>{isRematch ? REMATCH_LEAD : ROUTE_PREVIEW_LEAD}</Lead>
+    <RecordLine data-testid="route-record">{routeRecordText(records, stages)}</RecordLine>
     <StageCards stages={stages} />
   </Panel>
 );

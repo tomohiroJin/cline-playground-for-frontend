@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
-import { ROUTE_PREVIEW_LEAD, RoutePreview, TEMPO_BADGE_COLORS } from './RoutePreview';
+import { withRouteCleared } from '../domain/expedition/route-record';
+import { REMATCH_LEAD, ROUTE_PREVIEW_LEAD, RoutePreview, TEMPO_BADGE_COLORS, routeRecordText } from './RoutePreview';
 import { previewExpeditionStages } from '../application/use-cases/preview-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 import { STAGE_TEMPO_LABEL } from '../domain/expedition/stage-definition';
@@ -77,6 +78,22 @@ describe('RoutePreview', () => {
     render(<RoutePreview stages={stages} />);
     expect(appliedValueOf(screen.getByTestId('route-preview'), 'height')).toMatch(/^\d+px$/);
     expect(appliedValueOf(screen.getByTestId('route-preview'), 'overflow')).toBe('hidden');
+  });
+});
+
+describe('踏破の印と再戦の案内（Issue #460）', () => {
+  it('踏破した並びの数と、この並びの最高の体力を出す', () => {
+    expect(routeRecordText({}, stages)).toBe('8通り中0つ踏破。この並びは未踏破');
+    const records = withRouteCleared({}, stages, 9);
+    render(<RoutePreview stages={stages} records={records} />);
+    expect(screen.getByTestId('route-record')).toHaveTextContent('8通り中1つ踏破。この並びは最高で砦 9 / 12');
+  });
+
+  it('再戦のときだけ、同じ敵で札の順が変わることを言う', () => {
+    const { rerender } = render(<RoutePreview stages={stages} />);
+    expect(screen.queryByText(REMATCH_LEAD)).not.toBeInTheDocument();
+    rerender(<RoutePreview stages={stages} isRematch />);
+    expect(screen.getByText(REMATCH_LEAD)).toBeInTheDocument();
   });
 });
 

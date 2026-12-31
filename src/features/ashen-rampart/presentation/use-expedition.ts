@@ -17,10 +17,12 @@ import {
   type ExpeditionState,
   type StageResult,
 } from '../domain/expedition/expedition-state';
+import { withRouteCleared } from '../domain/expedition/route-record';
 import { startExpedition, startStage } from '../application/use-cases/start-expedition';
 import { advanceStage } from '../application/use-cases/advance-stage';
 import { recordAbandonedExpeditions } from '../application/use-cases/record-abandoned-expeditions';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
+import { readRouteRecords, saveRouteCleared } from '../infrastructure/route-records/route-records';
 import { LocalStoragePlayLog } from '../infrastructure/play-log/local-storage-play-log';
 import {
   CURRENT_ITERATION,
@@ -33,6 +35,8 @@ const TIER3 = 3;
 export interface UseExpeditionOptions {
   cards: readonly string[];
   seed: number;
+  /** ステージの並びを決めるシード。再戦では前の遠征の値を渡す。省略時は seed と同じ */
+  routeSeed?: number;
   playLog?: PlayLogPort;
 }
 
@@ -54,12 +58,14 @@ const reachedTier3 = (exp: ExpeditionState): boolean =>
 const stagesCleared = (exp: ExpeditionState): number =>
   exp.outcome === 'cleared' ? exp.stages.length : exp.stageIndex;
 
-export const useExpedition = ({ cards, seed, playLog }: UseExpeditionOptions) => {
+export const useExpedition = ({ cards, seed, routeSeed, playLog }: UseExpeditionOptions) => {
   const logRef = useRef<PlayLogPort>(playLog ?? new LocalStoragePlayLog());
   const [expeditionId] = useState(() => createExpeditionId());
   const [expedition, setExpedition] = useState<ExpeditionState>(() =>
-    startExpedition(cards, seed, createSeededRandom)
+    startExpedition(cards, seed, createSeededRandom, routeSeed)
   );
+  // 遠征を始めた時点の踏破の記録。踏破したら、画面には今回の分を重ねて返す（保存は下の effect）
+  const [recordsAtStart] = useState(readRouteRecords);
   const loggedRef = useRef<Set<string>>(new Set());
 
   /** key ごとに1回だけ記録する（StrictMode の二重実行対策） */
@@ -138,6 +144,15 @@ export const useExpedition = ({ cards, seed, playLog }: UseExpeditionOptions) =>
     );
   }, [recordOnce, expeditionId, expedition]);
 
+  // 印に付ける体力は、道のりの表示と同じ「決着した時点の値」（expedition.life は回復の後）
+  const clearedLife = expedition.outcome === 'cleared' ? expedition.stageResults.at(-1)?.lifeLeft : undefined;
+  useEffect(() => {
+    if (clearedLife === undefined) return;
+    recordOnce('route_cleared', () => saveRouteCleared(expedition.stages, clearedLife));
+  }, [recordOnce, expedition.stages, clearedLife]);
+  const routeRecords =
+    clearedLife === undefined ? recordsAtStart : withRouteCleared(recordsAtStart, expedition.stages, clearedLife);
+
   // ステージの初期状態は遠征の状態から決定的に作れる（派生シード）。
   // 'stage' 以外で startStage を呼ぶと契約違反で例外になるため、ここで絞る
   const stageCombat: CombatState | undefined = useMemo(
@@ -204,5 +219,5 @@ export const useExpedition = ({ cards, seed, playLog }: UseExpeditionOptions) =>
     );
   }, [expedition, expeditionId, recordOnce]);
 
-  return { expeditionId, expedition, stageCombat, settleStage, acquire, abandon };
+  return { expeditionId, expedition, routeRecords, stageCombat, settleStage, acquire, abandon };
 };

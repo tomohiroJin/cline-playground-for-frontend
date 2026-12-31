@@ -31,17 +31,23 @@ const applyUpgrades = (cards: readonly string[], acquired: readonly string[]): s
   return cards.map((id) => (upgraded.has(id) ? upgradedIdOf(id) : id));
 };
 
-/** 遠征を開始する。構築規則を満たさないデッキは契約違反 */
+/**
+ * 遠征を開始する。構築規則を満たさないデッキは契約違反
+ *
+ * `routeSeed` はステージの並びだけを決めるシード。再戦（同じ敵にもう一度挑む。Issue #460）で
+ * 前の遠征の値を渡す。シャッフルと獲得の3択は常に `seed` から導くので、札は混ぜ直される。
+ */
 export const startExpedition = (
   initialDeck: readonly string[],
   seed: number,
-  randomFactory: SeededRandomFactory
+  randomFactory: SeededRandomFactory,
+  routeSeed: number = seed
 ): ExpeditionState => {
   const validation = validateDeck(initialDeck);
   if (!validation.isValid) {
     throw new Error(`デッキが構築規則を満たしていません: ${validation.errors.join(' / ')}`);
   }
-  return createExpedition(seed, initialDeck, previewExpeditionStages(seed, randomFactory));
+  return createExpedition(seed, initialDeck, previewExpeditionStages(routeSeed, randomFactory));
 };
 
 /**

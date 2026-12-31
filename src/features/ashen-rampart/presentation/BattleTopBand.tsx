@@ -136,6 +136,8 @@ interface Props {
   onTogglePause: () => void;
   /** 遠征をやめる操作。渡したときだけ、一時停止中に「やめる」を出す */
   onQuit?: () => void;
+  /** 詳しい説明を開く操作。始める前だけ渡し、「一時停止」の代わりに「説明」を出す（Issue #460） */
+  onShowBriefing?: () => void;
 }
 
 export const BattleTopBand: React.FC<Props> = ({
@@ -146,9 +148,10 @@ export const BattleTopBand: React.FC<Props> = ({
   isPaused,
   onTogglePause,
   onQuit,
+  onShowBriefing,
 }) => {
   const danger = isDanger || isLeaking;
-  const isQuitShown = isPaused && onQuit !== undefined;
+  const isQuitShown = (isPaused || onShowBriefing !== undefined) && onQuit !== undefined;
   return (
     <Band data-testid="battle-top-band" data-quit={isQuitShown}>
       <Cell data-slot="banner">{banner}</Cell>
@@ -172,9 +175,15 @@ export const BattleTopBand: React.FC<Props> = ({
             やめる
           </PauseButton>
         )}
-        <PauseButton type="button" onClick={onTogglePause}>
-          {isPaused ? '再開' : '一時停止'}
-        </PauseButton>
+        {onShowBriefing ? (
+          <PauseButton type="button" onClick={onShowBriefing}>
+            説明
+          </PauseButton>
+        ) : (
+          <PauseButton type="button" onClick={onTogglePause}>
+            {isPaused ? '再開' : '一時停止'}
+          </PauseButton>
+        )}
       </Actions>
     </Band>
   );

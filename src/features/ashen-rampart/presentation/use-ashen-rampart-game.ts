@@ -43,6 +43,11 @@ export interface UseAshenRampartGameOptions {
   /** 遠征のどのステージか。run_started に載せる */
   expeditionId?: string;
   stageIndex?: number;
+  /**
+   * 始める前の「地図と初手を見る時間」か（Issue #460）。
+   * true の間は時間を進めず、置く・捨てるも受け付けない。札を選んで説明を読むことだけできる
+   */
+  isWaitingToStart?: boolean;
 }
 
 export const useAshenRampartGame = ({
@@ -53,6 +58,7 @@ export const useAshenRampartGame = ({
   initialState,
   expeditionId,
   stageIndex,
+  isWaitingToStart = false,
 }: UseAshenRampartGameOptions) => {
   const logRef = useRef<PlayLogPort>(playLog ?? new LocalStoragePlayLog());
   const [runId, setRunId] = useState(() => createRunId());
@@ -66,6 +72,8 @@ export const useAshenRampartGame = ({
   );
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  /** 時間が止まっていて、盤面と手札を操作できない */
+  const isHeld = isPaused || isWaitingToStart;
   const [effects, setEffects] = useState<readonly Effect[]>([]);
   // レンダーごとに matchMedia を読まないよう、初期化関数で1度だけ解決する
   const [prefersReducedMotion] = useState<boolean>(
@@ -92,7 +100,7 @@ export const useAshenRampartGame = ({
 
   // ゲームループ。一時停止中と決着後は進めない
   useEffect(() => {
-    if (isPaused || state.outcome !== 'playing') return undefined;
+    if (isHeld || state.outcome !== 'playing') return undefined;
     const timer = setInterval(() => {
       // StrictMode は useState の関数型 updater を二重に呼び出すことがあるため、
       // ref の読み取り・クリアは updater の外（副作用なし）で行う（togglePause と同じ対策）
@@ -101,7 +109,7 @@ export const useAshenRampartGame = ({
       setState((current) => stepTick(current, actions, map));
     }, TICK_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [isPaused, state.outcome, map]);
+  }, [isHeld, state.outcome, map]);
 
   // tick イベントを寿命付きエフェクトへ変換する。
   // events は毎 tick 置き換わるため、この tick のうちに座標へ解決する
@@ -114,7 +122,7 @@ export const useAshenRampartGame = ({
   // 敵の射程が届く経路外セル（反復7 段階2・§4.3 #5）。台本と地図だけから静的に求まるので
   // ステージの間は一度だけ計算する
   const reachCells = useMemo(() => enemyReachCells(map, state.waves), [map, state.waves]);
-  const placementView = placementViewOf({ state, map, selectedIndex, isPaused, reachCells });
+  const placementView = placementViewOf({ state, map, selectedIndex, isPaused: isHeld, reachCells });
 
   const selectCard = useCallback(
     (handIndex: number) => {
@@ -124,31 +132,31 @@ export const useAshenRampartGame = ({
       const card = getCardDefinition(cardId);
       // カードを選んだのに前の能力表示が残っていると誤読するため閉じる
       closeInspection();
-      if (placementKindOf(card) === 'none') {
+      if (placementKindOf(card) === 'none' && !isWaitingToStart) {
         pendingRef.current.push({ kind: 'play-card', handIndex });
         setSelectedIndex(null);
         return;
       }
       setSelectedIndex((current) => (current === handIndex ? null : handIndex));
     },
-    [isPaused, state.deck.hand, closeInspection]
+    [isPaused, isWaitingToStart, state.deck.hand, closeInspection]
   );
 
   const clickCell = useCallback(
     (pos: CellPos) => {
-      if (isPaused || selectedIndex === null) return;
+      if (isHeld || selectedIndex === null) return;
       pendingRef.current.push({ kind: 'play-card', handIndex: selectedIndex, pos });
       setSelectedIndex(null);
     },
-    [isPaused, selectedIndex]
+    [isHeld, selectedIndex]
   );
 
   const reactivate = useCallback(
     (emberIndex: number) => {
-      if (isPaused) return;
+      if (isHeld) return;
       pendingRef.current.push({ kind: 'reactivate', emberIndex });
     },
-    [isPaused]
+    [isHeld]
   );
 
   /**
@@ -167,7 +175,7 @@ export const useAshenRampartGame = ({
    */
   const discardCard = useCallback(
     (handIndex: number) => {
-      if (isPaused || state.outcome !== 'playing') return;
+      if (isHeld || state.outcome !== 'playing') return;
       pendingRef.current.push({ kind: 'discard', handIndex });
       // 手札は配列で、捨てると後続の札が前へ詰まる。選択中の札そのものを
       // 捨てたら選択解除、選択中より前を捨てたら選択位置も1つ前へずらさないと、
@@ -179,7 +187,7 @@ export const useAshenRampartGame = ({
         return current > handIndex ? current - 1 : current;
       });
     },
-    [isPaused, state.outcome]
+    [isHeld, state.outcome]
   );
 
   /**
@@ -189,10 +197,10 @@ export const useAshenRampartGame = ({
    */
   const chooseLevy = useCallback(
     (index: number) => {
-      if (isPaused || state.outcome !== 'playing') return;
+      if (isHeld || state.outcome !== 'playing') return;
       pendingRef.current.push({ kind: 'choose-levy', optionIndex: index });
     },
-    [isPaused, state.outcome]
+    [isHeld, state.outcome]
   );
 
   /**
@@ -210,7 +218,7 @@ export const useAshenRampartGame = ({
    */
   const interactCell = useCallback(
     (pos: CellPos) => {
-      if (isPaused) return;
+      if (isHeld) return;
       if (selectedIndex !== null) {
         if (!toggleInspect(pos, true)) clickCell(pos);
         return;
@@ -230,7 +238,7 @@ export const useAshenRampartGame = ({
       }
       closeInspection();
     },
-    [isPaused, selectedIndex, state.embers, state.enemies, map, clickCell, reactivate, toggleInspect, toggleEnemyInspect, closeInspection]
+    [isHeld, selectedIndex, state.embers, state.enemies, map, clickCell, reactivate, toggleInspect, toggleEnemyInspect, closeInspection]
   );
 
   // StrictMode は useState の関数型 updater を二重に呼び出すことがあるため、

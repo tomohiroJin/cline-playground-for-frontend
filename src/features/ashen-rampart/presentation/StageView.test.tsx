@@ -23,6 +23,16 @@ const initial = startStage(expedition, createSeededRandom);
 /** シード 42 で引いた層1 のステージのマップ（段階3 まではどのステージも PLAINS_MAP だった） */
 const expeditionMap = currentStage(expedition)!.map;
 
+/**
+ * 「地図と初手を見る時間」を終えて、時間を動かす（Issue #460）
+ *
+ * 決着済みの状態で開いたときは、開始の操作そのものが無い。
+ */
+const beginStage = (): void => {
+  const start = screen.queryByRole('button', { name: '開始' });
+  if (start) fireEvent.click(start);
+};
+
 /** 盤面の既定は遠征が引いたステージのマップ。台本を別のステージから取るテストは、そのステージのマップを渡す（段階3） */
 const renderStage = (initialState: CombatState, isFinalStage: boolean, map: StageMap = expeditionMap) => {
   const onSettled = jest.fn();
@@ -39,6 +49,7 @@ const renderStage = (initialState: CombatState, isFinalStage: boolean, map: Stag
       onSettled={onSettled}
     />
   );
+  beginStage();
   return onSettled;
 };
 
@@ -82,7 +93,7 @@ describe('StageView', () => {
     expect(screen.getByText('城壁は灰燼に帰した')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SETTLE_TO_OFFER_LABEL })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: SETTLE_TO_SUMMARY_LABEL }));
-    expect(onSettled).toHaveBeenCalledWith({ won: false, lifeLeft: 0, enemiesDefeated: 0 });
+    expect(onSettled).toHaveBeenCalledWith({ won: false, lifeLeft: 0, enemiesDefeated: 0, leaks: [] });
   });
 
   it('決着ボタンは押すと無効になり、もう一度押しても onSettled は再度呼ばれない（PR #211 Fix B）', () => {
@@ -117,7 +128,19 @@ describe('StageView', () => {
 
     expect(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL }));
-    expect(onSettled).toHaveBeenCalledWith({ won: true, lifeLeft: wonState.life, enemiesDefeated: 0 });
+    expect(onSettled).toHaveBeenCalledWith({ won: true, lifeLeft: wonState.life, enemiesDefeated: 0, leaks: [] });
+  });
+
+  it('決着を伝えるとき、砦に通した敵の内訳を付ける（Issue #460）', () => {
+    const lost: ActiveEnemy = {
+      id: 1, enemyId: 'swarm', hp: 8, maxHp: 8, progress: 9, spawnTick: 0,
+      laneIndex: 0, alive: false, leaked: true, groundedUntilTick: 0,
+    };
+    const onSettled = renderStage({ ...wonState, enemies: [lost, { ...lost, id: 2 }] }, false);
+    fireEvent.click(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL }));
+    expect(onSettled).toHaveBeenCalledWith(
+      expect.objectContaining({ leaks: [{ laneIndex: 0, enemyId: 'swarm', count: 2 }] })
+    );
   });
 
   it('最終ステージで勝って決着した状態で開くと「遠征の結果へ」が出る（Minor 1）', () => {
@@ -395,7 +418,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
     expect(ghosts()).toHaveLength(0);
   });
 
-  it('弩砲を選んでも盤面のどのセルにも斜線が無く、盤面の下の枠は導線のまま', () => {
+  it('弩砲を選んでも盤面のどのセルにも斜線が無く、盤面の下の枠には選んだ札の説明が出る', () => {
     renderStage(ravineState(['ballista', 'reactor']), false, ravineMap);
     fireEvent.click(cardButton(0));
 
@@ -406,7 +429,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
     cells.forEach((cell) => {
       expect(appliedValueOf(cell, 'background') ?? '').not.toContain('repeating-linear-gradient');
     });
-    expect(screen.getByTestId('inspect-hint')).toBeInTheDocument();
+    expect(within(screen.getByTestId('board-info-slot')).getByTestId('card-info-panel')).toHaveTextContent('弩砲');
     expect(screen.queryByTestId('stripe-legend')).not.toBeInTheDocument();
   });
 
@@ -464,6 +487,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
           onQuit={onQuit}
         />
       );
+      beginStage();
       return onQuit;
     };
     const QUIT_DIALOG = { name: '遠征をやめる確認' };

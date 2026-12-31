@@ -2,7 +2,7 @@
 /**
  * E2E: 完成版の通し（完成版仕上げ計画 Task 5・設計書 §4・§5）
  *
- * 1. ?seed= で開始 → 遠征を最後まで進める → 結果画面で見出しと「デッキを組み直す」が
+ * 1. ?seed= で開始 → 遠征を最後まで進める → 結果画面で見出しと「新しい敵に挑む」が
  *    メモ入力なしで即時に見える → 押すと構築画面に戻り、もう一度「この構成で始める」が押せる
  * 2. 構築・戦闘・結果の各画面の innerText に、遊ぶ人に見せない語（判定・シード・記録をコピー・
  *    反復・振り返りを記録）が含まれない
@@ -50,7 +50,7 @@ test.describe('完成版の通し', () => {
 
     // 結果はすぐ出る（メモ欄・記録ボタン・関門は無い）
     await expect(page.getByRole('heading', { name: RESULT_HEADING })).toBeVisible();
-    const rebuild = page.getByRole('button', { name: 'デッキを組み直す' });
+    const rebuild = page.getByRole('button', { name: '新しい敵に挑む' });
     await expect(rebuild).toBeVisible();
     await expect(page.getByRole('button', { name: '説明をもう一度見る' })).toBeVisible();
     await expect(page.getByRole('textbox')).toHaveCount(0);
@@ -80,9 +80,13 @@ test.describe('完成版の通し', () => {
     await expect(page.getByTestId('route-preview')).toBeVisible();
     await expectNoForbiddenWords(page, '構築画面');
 
-    // 開始の説明
+    // 地図と初手を見る時間と、詳しい説明
     await page.getByRole('button', { name: 'この構成で始める' }).click();
-    await expectNoForbiddenWords(page, '開始の説明');
+    await expect(page.getByRole('button', { name: '開始' })).toBeVisible();
+    await expectNoForbiddenWords(page, '地図と初手を見る時間');
+    await page.getByRole('button', { name: '説明', exact: true }).click();
+    await expectNoForbiddenWords(page, '詳しい説明');
+    await page.getByRole('button', { name: '閉じる' }).click();
 
     // 戦闘
     await page.getByRole('button', { name: '開始' }).click();
@@ -94,6 +98,9 @@ test.describe('完成版の通し', () => {
     await page.getByRole('button', { name: '遠征の結果へ' }).click();
     await expect(page.getByRole('heading', { name: RESULT_HEADING })).toBeVisible();
     await expectNoForbiddenWords(page, '結果画面');
+    await page.getByRole('button', { name: '同じ敵に組み直して挑む' }).click();
+    await expect(page.getByRole('heading', { name: 'デッキを組む' })).toBeVisible();
+    await expectNoForbiddenWords(page, '再戦の構築画面');
   });
 });
 
@@ -193,13 +200,13 @@ test.describe('結果画面の振り返り（Issue #219 候補4）', () => {
 
       const rows = page.getByRole('list', { name: '遠征の道のり' }).getByRole('listitem');
       await expect(rows).toHaveCount(3);
-      await expect(rows.nth(0)).toHaveText(/^層1 .+: 潰えた$/);
+      await expect(rows.nth(0)).toHaveText(/^層1 .+: 潰えた通した敵: .+\d$/);
       await expect(rows.nth(1)).toHaveText(/^層2 .+: 届かず$/);
       await expect(rows.nth(2)).toHaveText(/^層3 .+: 届かず$/);
       // 無配置なので1体も倒していない
       await expect(page.getByText('倒した敵: 0体')).toBeVisible();
       await expectEachFullyVisible(page, rows);
-      await expectFullyVisible(page, page.getByRole('button', { name: 'デッキを組み直す' }));
+      await expectFullyVisible(page, page.getByRole('button', { name: '新しい敵に挑む' }));
       await expectFullyVisible(page, page.getByRole('button', { name: '説明をもう一度見る' }));
       await expectNoForbiddenWords(page, '結果画面の振り返り');
 
