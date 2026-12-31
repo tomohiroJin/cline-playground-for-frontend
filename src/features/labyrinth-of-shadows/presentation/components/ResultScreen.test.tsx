@@ -13,7 +13,7 @@ const showResult = (ui: React.ReactElement) => {
 describe('ResultScreen の操作', () => {
   test('物語の1行目で「スキップ」を押すと、文だけを飛ばして結果を出す', () => {
     const onDone = jest.fn();
-    render(<ResultScreen type="gameover" onDone={onDone} score={100} stats={{ spotted: 1, hits: 3, stonesUsed: 0 }} />);
+    render(<ResultScreen type="gameover" onDone={onDone} score={100} stats={{ spotted: 1, hits: 3, stonesUsed: 0, evaded: 1 }} />);
     fireEvent.click(screen.getByText('スキップ'));
 
     expect(onDone).not.toHaveBeenCalled();
@@ -46,7 +46,7 @@ describe('ResultScreen の内訳', () => {
   afterEach(() => jest.useRealTimers());
 
   test('脱出すると、項目ごとの加点・回数・倍率が読める', () => {
-    const stats = { spotted: 2, hits: 0, stonesUsed: 3 };
+    const stats = { spotted: 2, hits: 0, stonesUsed: 3, evaded: 1 };
     const breakdown = calculateScoreBreakdown({
       exploreScore: 1000, remainingTime: 60000, lives: 2, stats, multiplier: 1.5,
     });
@@ -57,15 +57,15 @@ describe('ResultScreen の内訳', () => {
 
     expect(rows).toEqual([
       '鍵など +1,000', '脱出 +500', '残り時間 +600', '残りライフ +200',
-      '無傷 +300', '発見 2回 +300', '難易度の倍率 ×1.5', '使った小石 3個',
+      '無傷 +300', '発見 2回 +300', '難易度の倍率 ×1.5', 'やり過ごした影 1回', '使った小石 3個',
     ]);
   });
 
   test('脱出できなかったときは、加点を出さず回数だけを出す', () => {
     const details = showResult(
-      <ResultScreen type="gameover" onDone={jest.fn()} score={100} stats={{ spotted: 1, hits: 5, stonesUsed: 0 }} />
+      <ResultScreen type="gameover" onDone={jest.fn()} score={100} stats={{ spotted: 1, hits: 5, stonesUsed: 0, evaded: 1 }} />
     );
-    expect(details.getAllByRole('definition').map(dd => dd.textContent)).toEqual(['1回', '5回', '0個']);
+    expect(details.getAllByRole('definition').map(dd => dd.textContent)).toEqual(['1回', '5回', '1回', '0個']);
   });
 });
 
@@ -93,5 +93,23 @@ describe('脱出したときの結末', () => {
     render(<ResultScreen type="victory" onDone={jest.fn()} notesFound={notesFound} />);
     advance(5);
     expect(screen.queryAllByText(/わたしの字だ/)).toHaveLength(count);
+  });
+});
+
+describe('次に試すこと', () => {
+  const stats = { spotted: 1, hits: 3, stonesUsed: 0, evaded: 1 };
+
+  test.each([['inspected', '赤くまたたく光'], ['seenHiding', '視線を切って'], ['escape', '逃走まで残して']] as const)(
+    '捕まった理由（%s）に合う一言が出る', (hitCause, text) => {
+      render(<ResultScreen type="gameover" onDone={jest.fn()} stats={stats} hitCause={hitCause} />);
+      fireEvent.click(screen.getByText('スキップ'));
+      expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
+    }
+  );
+
+  test('脱出したときは出さない', () => {
+    render(<ResultScreen type="victory" onDone={jest.fn()} stats={stats} hitCause="escape" />);
+    fireEvent.click(screen.getByText('スキップ'));
+    expect(screen.queryByText(/逃走まで残して/)).not.toBeInTheDocument();
   });
 });

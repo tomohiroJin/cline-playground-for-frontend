@@ -20,14 +20,14 @@ interface HUDProps {
 export const HUD: React.FC<HUDProps> = ({ h, onPause }) => (
   <HUDContainer data-testid="hud">
     <HUDGroup>
-      <HUDPanel>
+      <HUDPanel $animate={h.escaping} $borderColor={h.escaping ? '#e6b450' : undefined}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <HudIcon name="key" color="#e6b450" size={24} label="鍵" />
           <div>
             <div style={{ color: '#f0d9a8', fontWeight: 'bold' }}>
               {h.keys} / {h.req}
             </div>
-            <div style={{ color: '#f0d9a8', opacity: 0.6, fontSize: '0.75rem' }}>鍵を集めろ</div>
+            <div style={{ color: '#f0d9a8', opacity: 0.6, fontSize: '0.75rem' }}>{h.escaping ? '扉へ逃げろ！' : '鍵を集めろ'}</div>
           </div>
         </div>
       </HUDPanel>

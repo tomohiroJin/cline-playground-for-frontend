@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CONTENT } from '../../domain/content';
 import { JOURNAL } from '../../domain/journal-text';
-import type { PlayStats, ScoreBreakdown } from '../../domain/types';
+import type { HitCause, PlayStats, ScoreBreakdown } from '../../domain/types';
 import { ShareButton } from '../../../../shared/components/ShareButton';
 import { Backdrop } from '../three/backdrop/Backdrop';
 import {
@@ -24,6 +24,8 @@ export interface ResultData {
   score: number;
   time: number;
   stats?: PlayStats;
+  /** 最後に触れられた理由 */
+  hitCause?: HitCause;
   /** 脱出したときだけある */
   breakdown?: ScoreBreakdown;
 }
@@ -57,9 +59,9 @@ const storyLines = (type: StoryType, notesFound: number): readonly string[] =>
 const detailRows = (stats: PlayStats, breakdown?: ScoreBreakdown): [string, string][] => {
   const spotted = `発見 ${stats.spotted}回`;
   const hits = `被弾 ${stats.hits}回`;
-  const stones: [string, string] = ['使った小石', `${stats.stonesUsed}個`];
+  const tricks: [string, string][] = [['やり過ごした影', `${stats.evaded}回`], ['使った小石', `${stats.stonesUsed}個`]];
   if (!breakdown) {
-    return [['発見された', `${stats.spotted}回`], ['被弾', `${stats.hits}回`], stones];
+    return [['発見された', `${stats.spotted}回`], ['被弾', `${stats.hits}回`], ...tricks];
   }
   const plus = (n: number) => `+${n.toLocaleString()}`;
   return [
@@ -70,7 +72,7 @@ const detailRows = (stats: PlayStats, breakdown?: ScoreBreakdown): [string, stri
     [stats.hits === 0 ? '無傷' : hits, plus(breakdown.noDamage)],
     [stats.spotted === 0 ? '未発見' : spotted, plus(breakdown.stealth)],
     ['難易度の倍率', `×${breakdown.multiplier}`],
-    stones,
+    ...tricks,
   ];
 };
 
@@ -80,6 +82,12 @@ const HEADINGS: Record<Exclude<StoryType, 'intro'>, string> = {
   timeout: '迷宮に、埋もれた',
 };
 
+/** 次に試すこと。脱出できなかったときに1行だけ出す */
+const chooseLesson = (type: StoryType, cause?: HitCause): string | undefined => {
+  if (type === 'timeout') return CONTENT.lessons.timeout;
+  return type === 'gameover' && cause ? CONTENT.lessons[cause] : undefined;
+};
+
 const Figure: React.FC<{ value: string; label: string }> = ({ value, label }) => (
   <div style={{ textAlign: 'center' }}>
     <div style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#f0d9a8' }}>{value}</div>
@@ -87,13 +95,18 @@ const Figure: React.FC<{ value: string; label: string }> = ({ value, label }) =>
   </div>
 );
 
-type ResultSummaryProps = Pick<ResultScreenProps, 'score' | 'time' | 'stats' | 'breakdown' | 'highScore' | 'notesFound'> & {
+type ResultSummaryProps = Pick<ResultScreenProps, 'score' | 'time' | 'stats' | 'hitCause' | 'breakdown' | 'highScore' | 'notesFound'> & {
   type: Exclude<StoryType, 'intro'>;
 };
 
-const ResultSummary: React.FC<ResultSummaryProps> = ({ type, score = 0, time = 0, stats, breakdown, highScore, notesFound = 0 }) => (
+const ResultSummary: React.FC<ResultSummaryProps> = ({ type, score = 0, time = 0, stats, hitCause, breakdown, highScore, notesFound = 0 }) => (
   <>
     <ChapterHeading>{HEADINGS[type]}</ChapterHeading>
+    {chooseLesson(type, hitCause) && (
+      <p style={{ color: '#f0d9a8', margin: '0 auto 1rem', maxWidth: '34rem', textAlign: 'center', lineHeight: 1.7 }}>
+        {chooseLesson(type, hitCause)}
+      </p>
+    )}
     <ResultPanel>
       <div style={{ display: 'flex', gap: '2.5rem', justifyContent: 'center', marginBottom: '1rem' }}>
         <Figure value={score.toLocaleString()} label="スコア" />

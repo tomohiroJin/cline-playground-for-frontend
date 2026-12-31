@@ -126,7 +126,7 @@ export const Controls: React.FC<ControlsProps> = ({
             e.preventDefault();
             onThrowStone();
           }}
-          style={{ backgroundColor: stones > 0 && !hiding ? 'rgba(87, 83, 78, 0.95)' : undefined }}
+          style={{ backgroundColor: stones > 0 ? 'rgba(87, 83, 78, 0.95)' : undefined }}
         >
           <div style={{ fontSize: '1.25rem' }}>🪨</div>
           <div style={{ fontSize: '0.75rem' }}>{`小石 x${stones}`}</div>

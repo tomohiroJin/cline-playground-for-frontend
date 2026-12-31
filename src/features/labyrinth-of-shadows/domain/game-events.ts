@@ -14,7 +14,9 @@ export type GameEvent =
       readonly y: number;
     }
   /** 鍵の音で来た影が、見つけられずに闇へ消えた */
-  | { readonly type: 'ENEMY_VANISHED' };
+  | { readonly type: 'ENEMY_VANISHED' }
+  /** 影が、鍵に近い隠れ場所を覗きに向かった */
+  | { readonly type: 'ENEMY_INSPECTS' };
 
 /** イベントを生成するヘルパー関数 */
 export const createSoundEvent = (sound: SoundName, volume: number): GameEvent => ({
