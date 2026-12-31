@@ -134,3 +134,14 @@ describe('WEAPON_COOLDOWN', () => {
     expect(WEAPON_COOLDOWN.sonarWave).toBe(200);
   });
 });
+
+describe('トーピードの W', () => {
+  const fire = (power: number, hasSpread: boolean) => createBulletsForWeapon(Math.random, 0, 0, 'torpedo', power, hasSpread);
+
+  test.each([1, 2, 3, 4, 5])('POW %d で取っても、元の弾が減らず左右に1発ずつ増えること', power => {
+    const summary = (bullets: ReturnType<typeof fire>) => bullets.map(b => `${b.angle.toFixed(3)}:${b.damage}`);
+    const [normal, spread] = [fire(power, false), fire(power, true)].map(summary);
+    expect(spread).toEqual(expect.arrayContaining(normal));
+    expect(spread).toHaveLength(normal.length + 2);
+  });
+});

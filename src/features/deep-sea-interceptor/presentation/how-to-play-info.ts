@@ -37,7 +37,7 @@ export const ITEM_EFFECTS: Record<ItemType, string> = {
   power: `ショットが強くなる（最大 ${CONFIG.player.maxPower}。被弾すると1つ下がる）。最大のときは ${MAX_POWER_SCORE_BONUS} 点`,
   speed: `自機が速くなる（${CONFIG.player.maxSpeedLevel} 段階まで）`,
   shield: `${CONFIG.timing.shield / 1000}秒間、ダメージを受けない`,
-  spread: `${CONFIG.timing.spread / 1000}秒間、トーピードは3方向、ソナーウェーブは全方向へ撃つ（バイオミサイルは変わらない）`,
+  spread: `${CONFIG.timing.spread / 1000}秒間、トーピードは左右に1発ずつ増え、ソナーウェーブは全方向へ撃つ（バイオミサイルは変わらない）`,
   bomb: `ボス以外の敵と敵弾をすべて消し、${BOMB_SCORE_BONUS} 点`,
   life: `ライフを1つ回復（最大 ${CONFIG.player.maxLives}）`,
 };

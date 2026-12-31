@@ -43,8 +43,8 @@ const TORPEDO_ANGLES_TABLE: readonly { minPower: number; value: number[] }[] = [
   { minPower: 0, value: [0] },
 ];
 
-/** スプレッド時のトーピード発射角度（3WAY） */
-const TORPEDO_SPREAD_ANGLES = [-0.2, 0, 0.2];
+/** スプレッド時に、元の弾へ足すトーピードの発射角度 */
+const TORPEDO_SPREAD_EXTRA_ANGLES = [-0.2, 0.2];
 
 /** バイオミサイルのパワーレベル別発射数テーブル */
 const BIO_MISSILE_COUNT_TABLE: readonly { minPower: number; value: number }[] = [
@@ -71,9 +71,7 @@ export function createBulletsForWeapon(
   switch (weaponType) {
     case 'torpedo': {
       // トーピード: power レベルに応じた弾数
-      const angles = hasSpread
-        ? TORPEDO_SPREAD_ANGLES
-        : lookupByPower(TORPEDO_ANGLES_TABLE, power);
+      const angles = [...lookupByPower(TORPEDO_ANGLES_TABLE, power), ...(hasSpread ? TORPEDO_SPREAD_EXTRA_ANGLES : [])];
       for (const a of angles) {
         bullets.push(
           entityFactory.bullet(random, x, y - 24, {
