@@ -8,6 +8,18 @@ export const KEY_RULES = [
   '鍵の入手方法は2つ。迷宮のどこかに1つ落ちている鍵を拾うか、ゴールの部屋にいるボスを倒します。',
 ] as const;
 
+/** 敵の攻撃の避け方 */
+export const DODGE_RULES = [
+  '敵は攻撃の前に構えます。床の赤いマスは、その攻撃が当たる場所です。',
+  '構えの間に赤いマスから出れば空振りします。壁の向こうには届きません。',
+] as const;
+
+/** 地図の読み方 */
+export const MAP_RULES = [
+  '地図の縁の矢印は、開始位置から見た鍵（黄のひし形）とボス（赤い冠）のおおよその方角です。',
+  '一度見た鍵・ボス・回復薬（緑の十字）は、離れても地図に残ります。',
+] as const;
+
 export interface TutorialStep {
   title: string;
   lines: readonly string[];
@@ -24,6 +36,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     ],
   },
   { title: 'ゴールには鍵が要る', lines: KEY_RULES },
+  { title: '構えを見て避ける', lines: DODGE_RULES },
+  { title: '地図の手がかりを読む', lines: MAP_RULES },
   {
     title: '強くなる・ひと休みする',
     lines: [

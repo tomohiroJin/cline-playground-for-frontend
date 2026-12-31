@@ -2,7 +2,9 @@
  * 自動マッピング機能
  * プレイヤーの移動に応じて探索状態を更新し、マップを描画する
  */
+import { drawMapClues } from './draw-map-clues';
 import {
+  AutoMapState,
   ExplorationState,
   ExplorationStateValue,
   Position,
@@ -83,43 +85,33 @@ export function isGoalDiscovered(
   return state === ExplorationState.EXPLORED || state === ExplorationState.VISIBLE;
 }
 
+/** 地図を描く正方形（canvas 内の px） */
+export interface MapFrame {
+  x: number;
+  y: number;
+  size: number;
+}
+
+/** 全画面モードで地図を描く位置（画面中央、80%サイズ） */
+export const getFullScreenMapFrame = (canvasWidth: number, canvasHeight: number): MapFrame => {
+  const size = Math.min(canvasWidth, canvasHeight) * 0.8;
+  return { x: (canvasWidth - size) / 2, y: (canvasHeight - size) / 2, size };
+};
+
 /**
  * 自動マップをCanvas上に描画
  */
 export function drawAutoMap(
   ctx: CanvasRenderingContext2D,
   map: GameMap,
-  exploration: ExplorationStateValue[][],
+  mapState: Pick<AutoMapState, 'exploration' | 'landmarks' | 'hints'>,
   player: Position,
   goalPos: Position,
-  isFullScreen: boolean
+  { x: mapX, y: mapY, size: mapSize }: MapFrame
 ): void {
-  // Canvas要素のチェック
-  if (!ctx || !ctx.canvas) {
-    return;
-  }
-
+  const { exploration } = mapState;
   const mapWidth = map[0].length;
   const mapHeight = map.length;
-
-  // 描画領域の設定
-  let mapX: number;
-  let mapY: number;
-  let mapSize: number;
-
-  if (isFullScreen) {
-    // 全画面モード（画面中央、80%サイズ）
-    const canvasWidth = ctx.canvas.width;
-    const canvasHeight = ctx.canvas.height;
-    mapSize = Math.min(canvasWidth, canvasHeight) * 0.8;
-    mapX = (canvasWidth - mapSize) / 2;
-    mapY = (canvasHeight - mapSize) / 2;
-  } else {
-    // 小窓モード（右上、200x200px）
-    mapSize = 200;
-    mapX = ctx.canvas.width - mapSize - 10;
-    mapY = 10;
-  }
 
   const tileSize = mapSize / Math.max(mapWidth, mapHeight);
 
@@ -186,6 +178,8 @@ export function drawAutoMap(
     ctx.fillStyle = '#10b981';
     ctx.fillRect(goalX, goalY, tileSize, tileSize);
   }
+
+  drawMapClues(ctx, mapState, { x: mapX, y: mapY, size: mapSize }, tileSize, mapWidth, mapHeight);
 
   // プレイヤー位置（円形マーカー）
   const playerX = mapX + player.x * tileSize + tileSize / 2;

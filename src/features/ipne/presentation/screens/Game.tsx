@@ -31,6 +31,7 @@ import { VisualPositionTracker } from './render/visual-position';
 import { GameHUD } from './GameHUD';
 import { GameControls } from './GameControls';
 import { GameCanvas } from './GameCanvas';
+import { MiniMap, useMiniMapLayout } from './MiniMap';
 
 
 /**
@@ -124,6 +125,17 @@ export const GameScreen: React.FC<{
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
+  const regionRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const miniMapLayout = useMiniMapLayout({ regionRef, fieldRef: canvasRef, controlsRef });
+  // 小地図が戦場に重なる狭い画面では、地図のボタンが押されるまで出さない
+  const [allowsMiniMapOverField, setAllowsMiniMapOverField] = useState(false);
+  const isMiniMapMode = mapState.isMapVisible && !mapState.isFullScreen;
+  const isMiniMapHeldBack = miniMapLayout?.coversField === true && !allowsMiniMapOverField;
+  const handleMapToggle = () => {
+    if (isMiniMapMode && isMiniMapHeldBack) setAllowsMiniMapOverField(true);
+    else onMapToggle();
+  };
   const movementStateRef = useRef<MovementState>(INITIAL_MOVEMENT_STATE);
   const [renderTime, setRenderTime] = useState(0);
 
@@ -222,7 +234,7 @@ export const GameScreen: React.FC<{
   const isAttackReady = renderTime >= player.attackCooldownUntil;
 
   return (
-    <GameRegion role="region" aria-label="ゲーム画面">
+    <GameRegion ref={regionRef} role="region" aria-label="ゲーム画面">
       {/* HUD（ステータス表示、ボタン等） */}
       <GameHUD
         player={player}
@@ -233,7 +245,7 @@ export const GameScreen: React.FC<{
         maxLevel={maxLevel}
         pendingLevelPoints={pendingLevelPoints}
         onOpenLevelUpModal={onOpenLevelUpModal}
-        onMapToggle={onMapToggle}
+        onMapToggle={handleMapToggle}
         showHelp={showHelp}
         onHelpToggle={onHelpToggle}
         onPauseToggle={onPauseToggle}
@@ -244,6 +256,9 @@ export const GameScreen: React.FC<{
         canvasRef={canvasRef}
         canvasWrapperRef={canvasWrapperRef}
       />
+      {isMiniMapMode && !isMiniMapHeldBack && miniMapLayout && (
+        <MiniMap layout={miniMapLayout} map={map} mapState={mapState} player={player} goalPos={goalPos} />
+      )}
       {/* コントロール（D-pad、攻撃ボタン、キーボード入力） */}
       <GameControls
         player={player}
@@ -251,7 +266,7 @@ export const GameScreen: React.FC<{
         onMove={onMove}
         onTurn={onTurn}
         onAttack={onAttack}
-        onMapToggle={onMapToggle}
+        onMapToggle={handleMapToggle}
         onHelpToggle={onHelpToggle}
         onPauseToggle={onPauseToggle}
         isPaused={isPaused}
@@ -260,6 +275,7 @@ export const GameScreen: React.FC<{
         isDying={isDying}
         isAttackReady={isAttackReady}
         movementStateRef={movementStateRef}
+        containerRef={controlsRef}
       />
     </GameRegion>
   );

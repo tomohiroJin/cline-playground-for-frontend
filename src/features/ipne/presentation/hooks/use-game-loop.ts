@@ -11,6 +11,8 @@ import { GameMap, AutoMapState } from '../../domain/types/world';
 import { ScreenState, ScreenStateValue, CombatState } from '../../domain/types/game-state';
 import { MAX_LEVEL } from '../../domain/services/progression-service';
 import { tickGameState } from '../../application/engine/tick-game-state';
+import { updateMapClues } from '../../application/use-cases/map-clues';
+import { calculateViewport } from '../services/viewport-service';
 import { ClockProvider } from '../../domain/ports/clock-provider';
 import { MathRandomProvider } from '../../infrastructure/random/random-provider';
 import { FloatingTextManager } from '../effects/floating-text';
@@ -97,6 +99,10 @@ export function useGameLoop(
       setItems(tickResult.items);
       setTraps(tickResult.traps);
       setPendingLevelPoints(tickResult.pendingLevelPoints);
+
+      const map = mapRef.current;
+      const { x, y, width, height } = calculateViewport(tickResult.player, map[0]?.length ?? 0, map.length);
+      setMapState(prev => updateMapClues(prev, { x, y, width, height }, tickResult.items, tickResult.enemies));
     }, 200);
 
     return () => clearInterval(interval);
@@ -104,7 +110,7 @@ export function useGameLoop(
     screen, dispatchTickEffects,
     enemiesRef, itemsRef, mapRef, pendingLevelPointsRef,
     playerRef, setEnemies, setItems, setPendingLevelPoints,
-    setPlayer, setTraps, trapsRef, wallsRef, stageMaxLevel,
+    setPlayer, setTraps, setMapState, trapsRef, wallsRef, stageMaxLevel,
     randomProvider, clock, isPaused,
   ]);
 }

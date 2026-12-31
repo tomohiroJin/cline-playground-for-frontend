@@ -154,6 +154,14 @@ export const Canvas = styled.canvas`
   box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
 `;
 
+// 小地図（位置と大きさは mini-map-layout.ts が決める）
+export const MiniMapCanvas = styled.canvas`
+  position: absolute;
+  z-index: 12;
+  border-radius: 0.375rem;
+  pointer-events: none;
+`;
+
 // モバイル操作用コントロール
 export const ControlsContainer = styled.div`
   display: flex;

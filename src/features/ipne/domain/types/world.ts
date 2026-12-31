@@ -63,9 +63,30 @@ export const ExplorationState = {
 
 export type ExplorationStateValue = (typeof ExplorationState)[keyof typeof ExplorationState];
 
+/** 地図に印を付けるものの種類 */
+export type LandmarkKind = 'key' | 'potion' | 'boss';
+
+/** 一度見て、地図に残っているもの（ボスは最後に見た位置） */
+export interface Landmark extends Position {
+  id: string;
+  kind: LandmarkKind;
+}
+
+/** まだ見ていないものの、おおよその方角 */
+export interface MapHint {
+  targetId: string;
+  kind: LandmarkKind;
+  /** 方角を測った位置（ステージの開始位置） */
+  origin: Position;
+  /** 8方位（各軸 -1 / 0 / +1） */
+  direction: Position;
+}
+
 /** 自動マッピング状態 */
 export interface AutoMapState {
   exploration: ExplorationStateValue[][];
+  landmarks: Landmark[];
+  hints: MapHint[];
   isMapVisible: boolean;
   isFullScreen: boolean;
 }

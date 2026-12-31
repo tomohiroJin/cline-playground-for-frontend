@@ -139,6 +139,8 @@ const createTestMapState = (width: number, height: number): AutoMapState => ({
   exploration: Array.from({ length: height }, () =>
     Array.from({ length: width }, () => ExplorationState.UNEXPLORED)
   ),
+  landmarks: [],
+  hints: [],
   isMapVisible: false,
   isFullScreen: false,
 });
@@ -333,5 +335,27 @@ describe('GameScreen 統合テスト', () => {
   it('回復ボーナスを表示する', () => {
     render(<GameScreen {...createMinimalProps()} />);
     expect(screen.getByText('回復ボーナス')).toBeInTheDocument();
+  });
+
+  describe('小地図と HP バー', () => {
+    // jsdom では要素の大きさが0なので、小地図を置ける場所がない狭い画面と同じになる
+    it('置ける場所がない画面では、地図のボタンを押すまで小地図を戦場に重ねない', () => {
+      const props = createMinimalProps();
+      props.mapState = { ...props.mapState, isMapVisible: true };
+      render(<GameScreen {...props} />);
+      expect(screen.queryByRole('img', { name: '小地図' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'マップ表示切替' }));
+      expect(screen.getByRole('img', { name: '小地図' })).toBeInTheDocument();
+      expect(props.onMapToggle).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'マップ表示切替' }));
+      expect(props.onMapToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('HP バーは左端を基準に縮む', () => {
+      render(<GameScreen {...createMinimalProps()} />);
+      expect(screen.getByText(/^HP/).parentElement).toHaveStyle({ justifyContent: 'flex-start' });
+    });
   });
 });

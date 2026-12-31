@@ -12,6 +12,7 @@ import { Enemy } from '../../domain/types/enemy';
 import { Item } from '../../domain/types/items';
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { initExploration, updateExploration } from '../../application/use-cases/auto-mapping';
+import { createMapHints } from '../../application/use-cases/map-clues';
 import { spawnEnemies, spawnEnemiesForStage } from '../../application/use-cases/enemy-spawner';
 import { spawnItems } from '../../domain/entities/item';
 import { placeGimmicks } from '../../domain/services/gimmick-placement/gimmick-placement';
@@ -120,6 +121,8 @@ export function useGameSetup(setters: GameSetupSetters, clock: ClockProvider, id
     const updatedExploration = updateExploration(exploration, startPos, newMap);
     setters.setMapState({
       exploration: updatedExploration,
+      landmarks: [],
+      hints: createMapHints(startPos, spawnedItems, spawnedEnemies),
       isMapVisible: true,
       isFullScreen: false,
     });

@@ -89,12 +89,16 @@ afterEach(() => {
 });
 
 describe('初回のチュートリアル', () => {
-  it('初回だけ出て、鍵の要ることと入手方法を伝える', () => {
+  it('初回だけ出て、鍵の入手方法・敵の構えの避け方・地図の読み方を伝える', () => {
     const { unmount } = render(<IpnePage />);
     startGame();
     click('次へ');
     expect(screen.getByText(/鍵がないと開きません/)).toBeInTheDocument();
     expect(screen.getByText(/ボスを倒します/)).toBeInTheDocument();
+    click('次へ');
+    expect(screen.getByText(/赤いマスから出れば空振り/)).toBeInTheDocument();
+    click('次へ');
+    expect(screen.getByText(/おおよその方角/)).toBeInTheDocument();
     click('次へ');
     click('はじめる');
     expect(screen.queryByRole('dialog', { name: 'チュートリアル' })).not.toBeInTheDocument();

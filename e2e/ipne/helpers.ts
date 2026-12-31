@@ -11,3 +11,8 @@ export const startIpne = async (page: Page, playerClass: '戦士' | '盗賊'): P
   await page.getByRole('button', { name: 'スキップ' }).click();
   await expect(page.getByRole('region', { name: 'ゲーム画面' })).toBeVisible();
 };
+
+/** 初回だけ出るチュートリアルを飛ばす */
+export const skipTutorial = async (page: Page): Promise<void> => {
+  await page.getByRole('dialog', { name: 'チュートリアル' }).getByRole('button', { name: 'スキップ' }).click();
+};
