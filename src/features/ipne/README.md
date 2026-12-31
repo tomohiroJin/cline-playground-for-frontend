@@ -15,11 +15,13 @@
 
 | ステージ | 名称 | 迷路サイズ | 敵数 | レベル上限 | ボス |
 |---------|------|-----------|------|-----------|------|
-| 1 | 第一層 | 80×80 | 25体 | Lv10 | ボス |
-| 2 | 第二層 | 85×85 | 31体 | Lv13 | ボス |
-| 3 | 第三層 | 90×90 | 40体 | Lv16 | ボス |
-| 4 | 第四層 | 95×95 | 47体 | Lv19 | ボス |
-| 5 | 最深部 | 100×100 | 55体 | Lv22 | メガボス |
+| 1 | 第一層 | 60×60 | 25体 | Lv10 | ボス |
+| 2 | 第二層 | 64×64 | 31体 | Lv13 | ボス |
+| 3 | 第三層 | 68×68 | 40体 | Lv16 | ボス |
+| 4 | 第四層 | 72×72 | 47体 | Lv19 | ボス |
+| 5 | 最深部 | 76×76 | 55体 | Lv22 | メガボス |
+
+敵数は上限。部屋の広さで1部屋に置ける数（1〜4体）が決まるので、実際に置かれる数はこれより少ない（ステージ1で平均18体ほど）。
 
 ### 鍵とゴール
 
@@ -68,10 +70,31 @@
 - 攻撃は壁の向こうに届かない。壊した壁とすり抜け壁は、プレイヤーの攻撃と同じく通す。気づく・追いかける判定は距離だけを見る（壁は関係しない）
 - 攻撃の合間に、隣から踏み込まれる・自分からぶつかると、構えなしで接触のダメージを受ける
 
+### 回避と見切り
+
+- 回避（Shift／Q／「回避」ボタン）は、押している方向（なければ向いている方向）へ戦士は2マス、盗賊は3マス動く。壁の手前で止まり、敵はすり抜けるが、敵のいるマスには止まらない。進めない向きでも、その場で身をかわす
+- 回避の間（250ms）は攻撃を受けない。再使用は戦士1.2秒・盗賊0.9秒
+- 敵の構えが届くマスから、構えの残りが450ms以内のときに回避すると「見切り」。1.5秒以内の次の一撃が2倍になり（敵に当てたときだけ使う）、気力も大きくたまる。見切った攻撃は、当たる更新が過ぎるまで受けない
+
+### 気力と職業技
+
+- 気力（0〜100）は、攻撃を当てる（+4）・倒す（+8）・見切る（+25）とたまる。満タンで技を1回出せる（E／「技」ボタン）。ステージをまたいで持ち越す。技ではたまらない
+- 戦士「旋風斬り」: 周囲2マス（壁は越えない）の敵すべてに攻撃力の2倍を与え、弾き飛ばす
+- 盗賊「影走り」: 向いている方向へ最大5マス駆け抜け、通り道の敵すべてに3倍を与える
+- 技を出した直後の300msは攻撃を受けない
+
+### 調査
+
+- 各ステージに3地点。スタート・ゴール（ボス）・鍵の部屋を避け、別々の部屋に置く
+- 隣か上に立っている間だけ進み、合わせて2.5秒で終わる。離れても進んだ分は残る
+- 調べ始めた瞬間に警報が鳴り、3〜6マス離れた所に敵が2〜3体現れる（1地点につき1回）。現れた敵は0.9秒は動かず攻撃もしない
+- 終えるごとに、前任の調査員の記録（`survey-records.ts`。5ステージ×3件）を1つ読め、強化を1回選べる（レベル上限なら HP+8）。3つ終えると HP が全回復する。記録は一時停止の画面で読み返せる
+- 調べずに進むこともできる。最終評価は、調査1件につき20秒を引いた時間で決める（表示と記録の時間は実時間のまま）
+
 ### 地図の手がかり
 
 - ステージ開始時に、鍵とボスのおおよその方角（開始位置から見た8方位）を地図の縁に示す。位置は示さない。見つけると方角は消える
-- 一度画面に映った鍵（黄のひし形）・回復薬（緑の十字）・ボス（赤い冠）は、離れても地図に残る。ボスは最後に見た位置に残る。拾う・倒すと消える。鍵を1つ持ったら、残りの鍵の印と方角も消える
+- 一度画面に映った鍵（黄のひし形）・回復薬（緑の十字）・ボス（赤い冠）・調査地点（水色の六角形。終えると灰色）は、離れても地図に残る。ボスは最後に見た位置に残る。拾う・倒すと消える。鍵を1つ持ったら、残りの鍵の印と方角も消える
 - 小地図は戦場に重ねず、戦場の下の帯か操作ボタンの右のうち、広く取れるほうに置く。操作ボタンを出さない PC の画面では、戦場の右の欄に置く。どちらにも置けない小さな画面では、地図のボタンを押すまで出さない
 
 ### HP 自動回復
@@ -96,8 +119,8 @@
 
 ### 挑戦の結果と記録
 
-- ゲームオーバーと最終クリアの画面に、到達ステージ・経過時間・撃破数・レベル・最大コンボ・選んだ報酬を出す
-- 最終クリアでは、進み方に応じた称号も付く（無傷の踏破／影の潜行者＝ボスを1体も倒さず突破／核の破壊者＝全ステージのボスを撃破）
+- ゲームオーバーと最終クリアの画面に、到達ステージ・経過時間・撃破数・レベル・最大コンボ・調査記録の数・選んだ報酬を出す
+- 最終クリアでは、進み方に応じた称号も付く（無傷の踏破／影の潜行者＝ボスを1体も倒さず突破／核の破壊者＝全ステージのボスを撃破／調査完了＝記録15件をすべて回収）
 - 職業選択の画面に、職業ごとの最速タイムと最深到達を出す。最深到達は、ステージに入った時点・倒れた時点・全ステージ突破の時点で更新する
 - 保存先は、最速タイムが `ipne_best_records`、最深到達が `ipne_deepest_records`。1ステージだけだった旧版の記録もそのまま読め、5ステージのクリアで置き換わるときは `legacy` に残す
 
@@ -105,10 +128,12 @@
 
 - **WASD / 矢印キー**: 移動
 - **スペース**: 攻撃（押したまま方向を入れると、動かずに向きだけ変わる）
+- **Shift / Q**: 回避
+- **E**: 職業技（気力が満タンのとき）
 - **M**: オートマップ切り替え
 - **H**: ヘルプ
 - **Esc**: 一時停止（開いている画面があれば閉じる）
-- **モバイル**: 十字キーボタン・ATK ボタン・右上のボタン（強化・ヘルプ・一時停止・マップ）
+- **モバイル**: 十字キーボタン・ATK・技・回避ボタン・右上のボタン（強化・ヘルプ・一時停止・マップ）
 
 ## 技術詳細
 
@@ -130,6 +155,7 @@ src/features/ipne/
       stage.ts                      #   StageNumber, StageConfig, StageRewardType 等
       game-state.ts                 #   ScreenState, CombatState, Rating, GameRecord 等
       feedback.ts                   #   TimerState, GameTimer
+      skill.ts / survey.ts          #   職業技の見た目・調査地点と記録
       audio.ts                      #   AudioSettings, SoundEffectType, BgmType 等
     entities/                       # 生成と状態変更（純粋関数。ID は IdGenerator から受け取る）
       player.ts / enemy.ts / trap.ts / wall.ts / item.ts
@@ -138,6 +164,10 @@ src/features/ipne/
     services/                       # ドメインサービス
       combat-service.ts             #   戦闘判定・ダメージ計算
       collision-service.ts          #   衝突判定
+      line-movement.ts              #   壁の手前まで直線に進むマス（回避・影走りで共用）
+      dash-service.ts               #   回避と見切り
+      skill-service.ts              #   気力と職業技
+      survey-placement.ts           #   調査地点の配置
       movement-service.ts           #   連続移動
       geometry-service.ts           #   距離計算
       pathfinder-service.ts         #   経路探索
@@ -163,6 +193,7 @@ src/features/ipne/
       stage-config.ts               #   5ステージの設定
       game-balance.ts               #   バランス定数
       story.ts                      #   ストーリー・エピローグ・報酬の選択肢
+      survey-records.ts             #   調査記録の本文
       guide.ts                      #   チュートリアルとヘルプの説明文
     ports/                          # 依存を差し替えるためのインターフェース
       id-generator.ts / random-provider.ts / clock-provider.ts
@@ -173,12 +204,14 @@ src/features/ipne/
       tick-game-state.ts            #   1回分のゲーム更新（下の use-cases を順に呼ぶ）
     use-cases/
       resolve-player-damage.ts      #   ダメージ解決
+      resolve-attack-outcome.ts     #   攻撃・技の結果（気力・コンボ・ドロップ・レベルアップ）
+      resolve-survey.ts             #   調査の進み・警報・報酬
       resolve-item-pickup-effects.ts #  アイテム取得効果
       resolve-knockback.ts          #   ノックバック
       resolve-traps.ts              #   罠の発動
       resolve-regen.ts              #   HP 自動回復
       resolve-enemy-updates.ts      #   敵更新・死亡した敵の除去
-      enemy-spawner.ts              #   敵の配置
+      enemy-spawner.ts              #   敵の配置・警報で現れる敵
       auto-mapping.ts               #   オートマップ
       map-clues.ts                  #   見たものの印・鍵とボスの方角
       draw-map-clues.ts             #   印と方角の描画
@@ -204,7 +237,8 @@ src/features/ipne/
     hooks/
       use-game-state.ts             #   画面全体の状態をまとめるフック
       use-game-setup.ts             #   マップ生成・初期化
-      use-player-actions.ts         #   プレイヤーの操作（移動・向き・攻撃）
+      use-player-actions.ts         #   プレイヤーの操作（移動・向き・攻撃・回避・技）
+      player-action-feedback.ts     #   攻撃・技の結果を音と演出に反映
       use-screen-transition.ts      #   画面遷移
       use-pause.ts                  #   重ねて出す画面の開閉と一時停止
       use-stage-management.ts       #   ステージ進行・報酬・引き継ぎ
@@ -216,15 +250,17 @@ src/features/ipne/
       Title.tsx / Prologue.tsx      #   タイトル・プロローグ
       Game.tsx                      #   メインゲーム画面
       GameCanvas.tsx / GameHUD.tsx / GameControls.tsx / GameModals.tsx
-      BossBar.tsx / PlayerStatList.tsx / HudIcons.tsx  # ボスの体力・能力値・図柄
+      BossBar.tsx / PlayerStatList.tsx / KeyGuide.tsx / HudIcons.tsx  # ボスの体力・能力値・キーの早見・図柄
       Tutorial.tsx / PauseMenu.tsx  #   初回のチュートリアル・一時停止
       StageClear.tsx / StageStory.tsx / StageReward.tsx  # ステージの合間
       FinalClear.tsx / Clear.tsx    #   最終クリア・ゲームオーバー
+      ActionButtons.tsx / ActionStatus.tsx  # 回避・技のボタン、気力と調査の残り
+      SurveyNotice.tsx / SurveyLog.tsx      # 調査を終えた知らせ、記録の読み返し
       OwnedPerks.tsx                #   習得済みの特性（強化の選択・一時停止で共用）
       RunSummary.tsx                #   挑戦の結果の一覧（上の2画面で共用）
       MiniMap.tsx / mini-map-layout.ts #  小地図と、その置き場所
       use-game-render.ts            #   Canvas 描画の呼び出し
-      render/                       #   Canvas 描画（地形・光・敵の攻撃の予告・敵・プレイヤー・重ね表示）
+      render/                       #   Canvas 描画（地形・光・敵の攻撃の予告・調査地点・敵・技・プレイヤー・重ね表示）
     hud-theme.ts                    #   画面の部品の色と書体
     sprites/                        #   ドット絵と描画（sprite-sculptor が部品から組み立て、terrain-* が地形を描く）
     effects/                        #   エフェクトシステム（後述）

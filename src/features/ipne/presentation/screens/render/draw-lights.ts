@@ -6,6 +6,7 @@ import type { Position } from '../../../domain/types/world';
 import { WallState, WallType } from '../../../domain/types/gimmicks';
 import { EnemyType } from '../../../domain/types/enemy';
 import type { Enemy, EnemyTypeValue } from '../../../domain/types/enemy';
+import { SurveyState } from '../../../domain/types/survey';
 import { drawLighting, getFlicker, getLanternColor } from '../../effects/lighting';
 import type { Light } from '../../effects/lighting';
 import { computeVisibilityPolygon } from '../../effects/visibility';
@@ -59,6 +60,9 @@ export const collectLights = (frame: FrameContext): Light[] => {
 
   for (const item of items) {
     if (isNearScreen(item)) add(item, { color: ITEM_GLOW[item.type], radius: 1.6, strength: 0.75 });
+  }
+  for (const point of frame.surveyPoints ?? []) {
+    if (point.state !== SurveyState.DONE && isNearScreen(point)) add(point, { color: [124, 232, 214], radius: 2.8, strength: 0.8 });
   }
   for (const enemy of enemies) {
     if (!isNearScreen(enemy)) continue;

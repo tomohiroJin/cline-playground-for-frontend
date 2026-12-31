@@ -20,6 +20,58 @@ export const GAME_BALANCE = {
     playerAttackDamage: 1,
   },
 
+  /** 回避（移動先へ一気に抜ける動き） */
+  dash: {
+    /** 進む距離（マス） */
+    distance: { warrior: 2, thief: 3 },
+    /** 再使用までの時間（ms） */
+    cooldownMs: { warrior: 1200, thief: 900 },
+    /** 回避の長さ（ms）。この間は攻撃を受けない */
+    durationMs: 250,
+  },
+
+  /** 見切り（当たる直前の回避） */
+  focus: {
+    /** 攻撃が当たるまでの残りがこれ以内なら見切りになる（ms） */
+    windowMs: 450,
+    /** 次の攻撃が強くなる時間（ms） */
+    durationMs: 1500,
+    /** 次の攻撃のダメージの倍率 */
+    damageMultiplier: 2,
+  },
+
+  /** 職業技と気力 */
+  skill: {
+    maxGauge: 100,
+    /** 攻撃を1体に当てたとき・倒したとき・見切ったときにたまる気力 */
+    gaugePerHit: 4,
+    gaugePerKill: 8,
+    gaugePerFocus: 25,
+    /** 技を出している間、攻撃を受けない時間（ms） */
+    invincibleMs: 300,
+    /** 旋風斬り（戦士） */
+    whirlwind: { range: 2, damageMultiplier: 2, knockbackDistance: 2 },
+    /** 影走り（盗賊） */
+    shadowRun: { range: 5, damageMultiplier: 3 },
+  },
+
+  /** 調査地点 */
+  survey: {
+    /** 1か所の調査にかかる時間（ms） */
+    durationMs: 2500,
+    /** 調査が進む距離（縦横の合計マス数） */
+    reach: 1,
+    /** レベル上限で強化を選べないときの回復量 */
+    healAtMaxLevel: 8,
+    /** 警報で現れる敵の、プレイヤーからの距離（マス） */
+    reinforcementMinDistance: 3,
+    reinforcementMaxDistance: 6,
+    /** 警報で現れた敵が動き出すまでの時間（ms） */
+    reinforcementDelayMs: 900,
+    /** 最終評価で、調査1件につき経過時間から引く時間（ms） */
+    ratingBonusMs: 20000,
+  },
+
   /** 回復関連 */
   regen: {
     /** 基本回復間隔（ms） */

@@ -5,6 +5,7 @@
  */
 import { Enemy, EnemyType } from '../../domain/types/enemy';
 import { Item, ItemType, ItemTypeValue } from '../../domain/types/items';
+import { SurveyPoint, SurveyState } from '../../domain/types/survey';
 import { AutoMapState, Landmark, LandmarkKind, MapHint, Position } from '../../domain/types/world';
 
 /** 画面に映っている範囲（タイル単位） */
@@ -23,7 +24,7 @@ const ITEM_KINDS: Partial<Record<ItemTypeValue, LandmarkKind>> = {
 };
 
 /** いま迷宮にあり、地図に載せる対象になるもの */
-const listTargets = (items: readonly Item[], enemies: readonly Enemy[]): Landmark[] => [
+const listTargets = (items: readonly Item[], enemies: readonly Enemy[], surveyPoints: readonly SurveyPoint[] = []): Landmark[] => [
   ...items.flatMap(({ id, type, x, y }) => {
     const kind = ITEM_KINDS[type];
     return kind ? [{ id, kind, x, y }] : [];
@@ -31,6 +32,9 @@ const listTargets = (items: readonly Item[], enemies: readonly Enemy[]): Landmar
   ...enemies
     .filter(({ type, hp }) => hp > 0 && (type === EnemyType.BOSS || type === EnemyType.MEGA_BOSS))
     .map(({ id, x, y }): Landmark => ({ id, kind: 'boss', x, y })),
+  ...surveyPoints.map(({ id, x, y, state }): Landmark => ({
+    id, kind: state === SurveyState.DONE ? 'surveyDone' : 'survey', x, y,
+  })),
 ];
 
 /** 8方位に丸める */
@@ -53,7 +57,9 @@ const isInside = ({ x, y }: Position, area: VisibleArea): boolean =>
   x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height;
 
 const isSameLandmarks = (a: readonly Landmark[], b: readonly Landmark[]): boolean =>
-  a.length === b.length && a.every(({ id, x, y }, i) => id === b[i].id && x === b[i].x && y === b[i].y);
+  a.length === b.length && a.every(({ id, kind, x, y }, i) =>
+    id === b[i].id && kind === b[i].kind && x === b[i].x && y === b[i].y
+  );
 
 /**
  * 画面に映ったものを地図に書き足し、なくなったものを消す（変わらなければ同じ状態を返す）
@@ -61,10 +67,11 @@ const isSameLandmarks = (a: readonly Landmark[], b: readonly Landmark[]): boolea
  * 鍵は1つあれば足りるので、持った後は残りの鍵を示さない。
  */
 export const updateMapClues = (
-  state: AutoMapState, area: VisibleArea, items: readonly Item[], enemies: readonly Enemy[], hasKey = false
+  state: AutoMapState, area: VisibleArea, items: readonly Item[], enemies: readonly Enemy[], hasKey = false,
+  surveyPoints: readonly SurveyPoint[] = []
 ): AutoMapState => {
   const known = new Map(state.landmarks.map(landmark => [landmark.id, landmark]));
-  const targets = listTargets(items, enemies).filter(({ kind }) => !(hasKey && kind === 'key'));
+  const targets = listTargets(items, enemies, surveyPoints).filter(({ kind }) => !(hasKey && kind === 'key'));
   const landmarks = targets.flatMap(target => {
     const landmark = isInside(target, area) ? target : known.get(target.id);
     return landmark ? [landmark] : [];

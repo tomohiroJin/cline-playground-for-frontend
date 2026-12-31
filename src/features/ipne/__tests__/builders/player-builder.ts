@@ -40,6 +40,12 @@ export class PlayerBuilder {
     slowedUntil: 0,
     hasKey: false,
     lastRegenAt: 0,
+    dashUntil: 0,
+    dashCooldownUntil: 0,
+    evadeUntil: 0,
+    focusUntil: 0,
+    skillGauge: 0,
+    surveyLog: [],
   };
 
   at(x: number, y: number): this {

@@ -12,7 +12,10 @@ import { Player } from '../../domain/types/player';
 import { Enemy } from '../../domain/types/enemy';
 import { Item } from '../../domain/types/items';
 import { DebugState } from '../../infrastructure/debug/debug-service';
+import { canDash } from '../../domain/services/dash-service';
 import { MovementState, INITIAL_MOVEMENT_STATE } from '../../domain/services/movement-service';
+import type { SkillEffect } from '../../domain/types/skill';
+import type { SurveyPoint } from '../../domain/types/survey';
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { StageNumber } from '../../domain/types/stage';
 import { GameTimer } from '../../domain/types/feedback';
@@ -31,9 +34,13 @@ import { VisualPositionTracker } from './render/visual-position';
 import { GameHUD } from './GameHUD';
 import { GameControls } from './GameControls';
 import { GameCanvas } from './GameCanvas';
+import { SurveyNotice, SurveyNoticeView } from './SurveyNotice';
 import { BossBar } from './BossBar';
 import { MiniMap, useMiniMapLayout } from './MiniMap';
 
+
+const NOOP = () => undefined;
+const NO_SURVEY_POINTS: SurveyPoint[] = [];
 
 /**
  * ゲーム画面コンポーネント
@@ -51,6 +58,13 @@ export const GameScreen: React.FC<{
   onMove: (direction: (typeof Direction)[keyof typeof Direction]) => void;
   onTurn: (direction: (typeof Direction)[keyof typeof Direction]) => void;
   onAttack: () => void;
+  /** 回避する（押している方向があれば渡す） */
+  onDash?: (direction?: (typeof Direction)[keyof typeof Direction]) => void;
+  /** 職業技を出す */
+  onSkill?: () => void;
+  surveyPoints?: SurveyPoint[];
+  surveyNotice?: SurveyNotice;
+  skillEffect?: SkillEffect;
   onMapToggle: () => void;
   onDebugToggle: (option: keyof Omit<DebugState, 'enabled'>) => void;
   attackEffect?: { position: Position; until: number };
@@ -94,6 +108,11 @@ export const GameScreen: React.FC<{
   onMove,
   onTurn,
   onAttack,
+  onDash = NOOP,
+  onSkill = NOOP,
+  surveyPoints = NO_SURVEY_POINTS,
+  surveyNotice,
+  skillEffect,
   onMapToggle,
   onDebugToggle,
   attackEffect,
@@ -225,7 +244,7 @@ export const GameScreen: React.FC<{
   // Canvas描画（useGameRender フックへ委譲）
   useGameRender({
     canvasRef, canvasWrapperRef, renderTime, clock, map, player, enemies, items, traps, walls,
-    mapState, goalPos, debugState, attackEffect, lastDamageAt, isDying, currentStage, maxLevel,
+    mapState, goalPos, debugState, attackEffect, skillEffect, surveyPoints, lastDamageAt, isDying, currentStage, maxLevel,
     rewardEffects, spriteRenderer, movementStateRef, effectManagerRef, deathEffectRef,
     bossWarningRef, afterImageManagerRef, stageStartTimeRef, dyingStartTimeRef,
     playerAttackUntilRef, playerDamageUntilRef, lastAttackEffectKeyRef, lastDamageAtRef,
@@ -239,6 +258,7 @@ export const GameScreen: React.FC<{
       {/* HUD（ステータス表示、ボタン等） */}
       <GameHUD
         player={player}
+        surveyPoints={surveyPoints}
         lastDamageAt={lastDamageAt}
         renderTime={renderTime}
         timer={timer}
@@ -259,6 +279,7 @@ export const GameScreen: React.FC<{
       >
         <BossBar enemies={enemies} player={player} stage={currentStage ?? 1} />
       </GameCanvas>
+      <SurveyNoticeView notice={surveyNotice} now={renderTime} />
       {isMiniMapMode && !isMiniMapHeldBack && miniMapLayout && (
         <MiniMap layout={miniMapLayout} map={map} mapState={mapState} player={player} goalPos={goalPos} />
       )}
@@ -269,6 +290,9 @@ export const GameScreen: React.FC<{
         onMove={onMove}
         onTurn={onTurn}
         onAttack={onAttack}
+        onDash={onDash}
+        onSkill={onSkill}
+        isDashReady={canDash(player, renderTime)}
         onMapToggle={handleMapToggle}
         onHelpToggle={onHelpToggle}
         onPauseToggle={onPauseToggle}

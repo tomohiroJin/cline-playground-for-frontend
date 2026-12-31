@@ -1,9 +1,10 @@
 import { createPlayer } from '../entities/player';
 import { createComboState } from './combo-service';
+import { SURVEY_RECORDS } from '../config/survey-records';
 import { createRunResult, isDeeper } from './run-result';
 
 const run = {
-  player: { ...createPlayer(1, 1), level: 7, killCount: 12, damageTaken: 5, bossKills: 1, perks: ['heavyBlow' as const] },
+  player: { ...createPlayer(1, 1), level: 7, killCount: 12, damageTaken: 5, bossKills: 1, perks: ['heavyBlow' as const], surveyLog: ['1-1', '1-2'] },
   stage: 3 as const,
   cleared: false,
   time: 65_000,
@@ -14,7 +15,7 @@ const run = {
 describe('ランの結果', () => {
   it('到達ステージ・時間・撃破数・レベル・最大コンボ・報酬をまとめる', () => {
     expect(createRunResult(run)).toEqual({
-      stage: 3, cleared: false, time: 65_000, level: 7, killCount: 12, maxCombo: 4,
+      stage: 3, cleared: false, time: 65_000, level: 7, killCount: 12, maxCombo: 4, surveyCount: 2,
       rewards: ['最大HP強化', '攻撃力強化'], titles: [], perks: ['剛撃'],
     });
   });
@@ -26,6 +27,11 @@ describe('ランの結果', () => {
     expect(titlesOf(0, 0)).toEqual(['無傷の踏破', '影の潜行者']);
     expect(titlesOf(3, 5)).toEqual(['核の破壊者']);
     expect(titlesOf(3, 2)).toEqual([]);
+  });
+
+  it('すべての調査記録を集めて突破すると、称号が付く', () => {
+    const player = { ...run.player, bossKills: 2, surveyLog: SURVEY_RECORDS.map(({ id }) => id) };
+    expect(createRunResult({ ...run, stage: 5, cleared: true, player }).titles).toEqual([expect.stringContaining('調査完了')]);
   });
 });
 

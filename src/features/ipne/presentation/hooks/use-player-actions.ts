@@ -4,47 +4,51 @@
  * 操作の結果を状態・音・演出に反映する。
  */
 import { useCallback } from 'react';
-import {
-  movePlayer,
-  updatePlayerDirection,
-  incrementKillCount,
-  healOnKill,
-} from '../../domain/entities/player';
+import { movePlayer, updatePlayerDirection } from '../../domain/entities/player';
+import { isEnemyAlive } from '../../domain/entities/enemy';
+import { getWallAt, revealWall } from '../../domain/entities/wall';
 import { isGoal, canGoal } from '../../domain/services/goal-service';
 import { Direction } from '../../domain/types/world';
 import type { DirectionValue, Position } from '../../domain/types/world';
+import type { Enemy } from '../../domain/types/enemy';
+import type { Player } from '../../domain/types/player';
 import { ScreenState } from '../../domain/types/game-state';
+import { Wall, WallState } from '../../domain/types/gimmicks';
 import { updateExploration } from '../../application/use-cases/auto-mapping';
-import { EnemyType } from '../../domain/types/enemy';
+import { AttackOutcome, resolveAttackOutcome } from '../../application/use-cases/resolve-attack-outcome';
+import { resolvePlayerDamage } from '../../application/use-cases/resolve-player-damage';
 import { playerAttack, COMBAT_CONFIG } from '../../domain/services/combat-service';
 import { getEnemyAtPosition } from '../../domain/services/collision-service';
-import { processEnemyDeath } from '../../domain/entities/enemy';
-import { WallState } from '../../domain/types/gimmicks';
-import { shouldLevelUp } from '../../domain/services/progression-service';
-import { getWallAt, revealWall } from '../../domain/entities/wall';
+import { dashPlayer } from '../../domain/services/dash-service';
+import { canUseSkill, executeSkill, SKILLS } from '../../domain/services/skill-service';
 import { stopTimer, pauseTimer, getElapsedTime } from '../../application/services/timer-service';
 import { createRecord, saveDeepestRecord, saveRecord } from '../../infrastructure/storage/record-storage';
-import { calculateRating } from '../../domain/services/ending-service';
-import { resolvePlayerDamage } from '../../application/use-cases/resolve-player-damage';
+import { MathRandomProvider } from '../../infrastructure/random/random-provider';
+import { calculateRating, getRatedTime } from '../../domain/services/ending-service';
 import {
   playPlayerDamageSound,
-  playEnemyKillSoundWithPitch,
-  playBossKillSound,
-  playLevelUpSound,
   playMoveStepSound,
   playWallBumpSound,
   playAttackSwingSound,
   playAttackMissSound,
-  playEnemyDamageSound,
+  playDashSound,
   playDoorOpenSound,
+  playFocusSound,
+  playSkillSound,
   playWallBreakSound,
 } from '../../infrastructure/audio/sound-effect';
 import type { EffectEvent } from '../screens/GameModals';
-import { EffectType } from '../effects/effect-types';
 import { FloatingTextManager, FloatingTextType } from '../effects/floating-text';
-import { registerKill, getComboMultiplier } from '../../domain/services/combo-service';
 import { isFinalStage } from '../../domain/config/stage-config';
+import { showGaugeFilled, showHits, showKills, showLevelUps } from './player-action-feedback';
 import type { GameState } from './use-game-state';
+
+const randomProvider = new MathRandomProvider();
+
+/** 斬撃を見せる時間（ms） */
+const ATTACK_EFFECT_MS = 150;
+
+const countBroken = (walls: readonly Wall[]): number => walls.filter(({ state }) => state === WallState.BROKEN).length;
 
 /** その向きに1マス進んだ位置 */
 const getNextPosition = ({ x, y }: Position, direction: DirectionValue): Position => {
@@ -72,6 +76,81 @@ export const usePlayerActions = (
   // 倒れる演出の間や、手前に別の画面が開いている間は操作を受け付けない
   const canAct = state.screen === ScreenState.GAME && !state.isPaused;
 
+  /** 動いた先で、地図とゴールを確かめる */
+  const arriveAt = useCallback((arrived: Player) => {
+    state.setMapState(prev => ({ ...prev, exploration: updateExploration(prev.exploration, arrived, state.map) }));
+
+    // ゴール判定
+    if (isGoal(state.map, arrived.x, arrived.y)) {
+      if (canGoal(arrived)) {
+        playDoorOpenSound();
+
+        if (isFinalStage(state.currentStage)) {
+          // 最終ステージクリア → タイマー停止・評価計算・記録保存
+          const now = state.clock.now();
+          const stoppedTimer = stopTimer(state.timer, now);
+          const elapsed = getElapsedTime(stoppedTimer, now);
+          // 表示と記録の時間は実時間のまま、評価だけ調査の寄り道を差し引く
+        const rating = calculateRating(getRatedTime(elapsed, arrived.surveyLog.length));
+
+          state.setClearTime(elapsed);
+          state.setClearRating(rating);
+          state.setTimer(stoppedTimer);
+
+          const record = createRecord(elapsed, rating, state.selectedClass);
+          record.stagesCleared = state.currentStage;
+          const { isNewBest: newBest } = saveRecord(record);
+          state.setIsNewBest(newBest);
+          saveDeepestRecord(state.selectedClass, {
+            stage: state.currentStage,
+            level: arrived.level,
+            killCount: arrived.killCount,
+            cleared: true,
+          });
+
+          // 最後の核を止めたストーリーを挟んでから、最終クリア画面へ進む
+          state.setScreen(ScreenState.STAGE_STORY);
+        } else {
+          // 中間ステージクリア → タイマー一時停止・ステージクリア画面へ
+          const now = state.clock.now();
+          state.setTimer(prev => pauseTimer(prev, now));
+          state.setScreen(ScreenState.STAGE_CLEAR);
+        }
+      } else {
+        state.setShowKeyRequiredMessage(true);
+        setTimeout(() => state.setShowKeyRequiredMessage(false), 2000);
+      }
+    }
+  }, [state]);
+
+  /** 特殊壁に触れたら、発見済みにする */
+  const revealWallAt = useCallback(({ x, y }: Position) => {
+    const touched = getWallAt(state.wallsRef.current, x, y);
+    if (touched?.state !== WallState.INTACT) return;
+    state.setWalls(state.wallsRef.current.map(wall => (wall.x === x && wall.y === y ? revealWall(wall) : wall)));
+  }, [state]);
+
+  /** 攻撃や技で敵に与えた結果を、状態・音・演出に反映する */
+  const applyAttackOutcome = useCallback((attacker: Player, after: Enemy[], now: number, fillsGauge: boolean): AttackOutcome => {
+    const outcome = resolveAttackOutcome({
+      player: attacker, before: state.enemiesRef.current, after, items: state.itemsRef.current,
+      combo: comboStateRef.current, pendingLevelPoints: state.pendingLevelPointsRef.current,
+      maxLevel: state.currentStageConfig.maxLevel, now, random: randomProvider, idGenerator: state.idGenerator, fillsGauge,
+    });
+    const targets = { effectQueue: effectQueueRef.current, floatingTexts: floatingTextManagerRef.current, now };
+    showHits(outcome, targets);
+    showKills(outcome, targets);
+    showLevelUps(outcome, targets);
+    showGaugeFilled(attacker, outcome.player, canUseSkill, targets);
+
+    comboStateRef.current = outcome.combo;
+    state.setPlayer(outcome.player);
+    state.setEnemies(outcome.enemies);
+    state.setItems(outcome.items);
+    if (outcome.levelUps.length > 0) state.setPendingLevelPoints(outcome.pendingLevelPoints);
+    return outcome;
+  }, [state, comboStateRef, effectQueueRef, floatingTextManagerRef]);
+
   // プレイヤー移動ハンドラー
   const handleMove = useCallback(
     (direction: DirectionValue) => {
@@ -82,7 +161,10 @@ export const usePlayerActions = (
       const player = state.playerRef.current;
       const nextPosition = getNextPosition(player, direction);
 
-      const enemyAtTarget = getEnemyAtPosition(state.enemiesRef.current, nextPosition.x, nextPosition.y);
+      // 倒れる演出の途中の敵には、触れても傷つかない
+      const enemyAtTarget = getEnemyAtPosition(
+        state.enemiesRef.current.filter(isEnemyAlive), nextPosition.x, nextPosition.y
+      );
 
       if (enemyAtTarget) {
         const damageResult = resolvePlayerDamage({
@@ -103,14 +185,7 @@ export const usePlayerActions = (
         return;
       }
 
-      // 移動先に特殊壁があれば発見済みにする
-      const wallAtTarget = getWallAt(state.wallsRef.current, nextPosition.x, nextPosition.y);
-      if (wallAtTarget && wallAtTarget.state === WallState.INTACT) {
-        const updatedWalls = state.wallsRef.current.map(w =>
-          w.x === wallAtTarget.x && w.y === wallAtTarget.y ? revealWall(w) : w
-        );
-        state.setWalls(updatedWalls);
-      }
+      revealWallAt(nextPosition);
 
       const newPlayer = movePlayer(player, direction, state.map, state.wallsRef.current);
       state.setPlayer(newPlayer);
@@ -121,55 +196,9 @@ export const usePlayerActions = (
       } else {
         playWallBumpSound();
       }
-
-      // 探索状態を更新
-      state.setMapState(prev => ({
-        ...prev,
-        exploration: updateExploration(prev.exploration, newPlayer, state.map),
-      }));
-
-      // ゴール判定
-      if (isGoal(state.map, newPlayer.x, newPlayer.y)) {
-        if (canGoal(newPlayer)) {
-          playDoorOpenSound();
-
-          if (isFinalStage(state.currentStage)) {
-            // 最終ステージクリア → タイマー停止・評価計算・記録保存
-            const now = state.clock.now();
-            const stoppedTimer = stopTimer(state.timer, now);
-            const elapsed = getElapsedTime(stoppedTimer, now);
-            const rating = calculateRating(elapsed);
-
-            state.setClearTime(elapsed);
-            state.setClearRating(rating);
-            state.setTimer(stoppedTimer);
-
-            const record = createRecord(elapsed, rating, state.selectedClass);
-            record.stagesCleared = state.currentStage;
-            const { isNewBest: newBest } = saveRecord(record);
-            state.setIsNewBest(newBest);
-            saveDeepestRecord(state.selectedClass, {
-              stage: state.currentStage,
-              level: newPlayer.level,
-              killCount: newPlayer.killCount,
-              cleared: true,
-            });
-
-            // 最後の核を止めたストーリーを挟んでから、最終クリア画面へ進む
-            state.setScreen(ScreenState.STAGE_STORY);
-          } else {
-            // 中間ステージクリア → タイマー一時停止・ステージクリア画面へ
-            const now = state.clock.now();
-            state.setTimer(prev => pauseTimer(prev, now));
-            state.setScreen(ScreenState.STAGE_CLEAR);
-          }
-        } else {
-          state.setShowKeyRequiredMessage(true);
-          setTimeout(() => state.setShowKeyRequiredMessage(false), 2000);
-        }
-      }
+      arriveAt(newPlayer);
     },
-    [state, canAct]
+    [state, canAct, arriveAt, revealWallAt]
   );
 
   const handleTurn = useCallback(
@@ -183,146 +212,58 @@ export const usePlayerActions = (
 
   const handleAttack = useCallback(() => {
     if (!canAct) return;
-    const currentTime = state.clock.now();
-    const beforeEnemies = state.enemiesRef.current;
-    const currentWalls = state.wallsRef.current;
-    const result = playerAttack(state.playerRef.current, beforeEnemies, state.mapRef.current, currentTime, currentWalls);
+    const now = state.clock.now();
+    const walls = state.wallsRef.current;
+    const result = playerAttack(state.playerRef.current, state.enemiesRef.current, state.mapRef.current, now, walls);
+    if (!result.didAttack) return;
 
-    if (result.didAttack) {
-      // 攻撃振り音（攻撃するたびに鳴る）
-      playAttackSwingSound();
-      state.setCombatState(prev => ({ ...prev, lastAttackAt: currentTime }));
+    playAttackSwingSound();
+    state.setCombatState(prev => ({ ...prev, lastAttackAt: now }));
+    state.setAttackEffect(result.attackPosition && { position: result.attackPosition, until: now + ATTACK_EFFECT_MS });
 
-      // 敵にダメージを与えたかチェック
-      const damagedEnemy = result.enemies.find(e => {
-        const before = beforeEnemies.find(b => b.id === e.id);
-        return before && e.hp < before.hp;
-      });
-
-      if (damagedEnemy) {
-        // 敵被弾音
-        playEnemyDamageSound();
-        // フローティングダメージ表示
-        const before = beforeEnemies.find(b => b.id === damagedEnemy.id);
-        if (before) {
-          const dmg = before.hp - damagedEnemy.hp;
-          floatingTextManagerRef.current.addText(
-            `${dmg}`,
-            damagedEnemy.x,
-            damagedEnemy.y,
-            dmg >= result.player.stats.attackPower * 2 ? FloatingTextType.CRITICAL : FloatingTextType.DAMAGE,
-            currentTime
-          );
-        }
-      }
-
-      if (result.attackPosition) {
-        state.setAttackEffect({ position: result.attackPosition, until: currentTime + 150 });
-        if (!damagedEnemy && !result.hitWall) {
-          // 空振り音（敵にも壁にもヒットしなかった）
-          playAttackMissSound();
-        }
-      } else {
-        state.setAttackEffect(undefined);
-      }
-    }
-
+    const { hits } = applyAttackOutcome(result.player, result.enemies, now, true);
+    if (result.attackPosition && hits.length === 0 && !result.hitWall) playAttackMissSound();
     if (result.walls) {
-      // 壁破壊チェック: 壁が BROKEN 状態に変わったか
-      const wallBroken = result.walls.some(w => {
-        const before = currentWalls.find(bw => bw.x === w.x && bw.y === w.y);
-        return before && before.state !== WallState.BROKEN && w.state === WallState.BROKEN;
-      });
-      if (wallBroken) {
-        playWallBreakSound();
-      }
+      if (countBroken(result.walls) > countBroken(walls)) playWallBreakSound();
       state.setWalls(result.walls);
     }
+  }, [state, canAct, applyAttackOutcome]);
 
-    // 新たに死亡した敵を特定（既に isDying の敵は除外）
-    const newlyKilledEnemies = result.enemies.filter(e => e.hp <= 0 && !e.isDying);
+  /** 回避。押している方向があればそちらへ、なければ向いている方向へ動く */
+  const handleDash = useCallback((heldDirection?: DirectionValue) => {
+    if (!canAct) return;
+    const now = state.clock.now();
+    const player = state.playerRef.current;
+    const direction = heldDirection ?? player.direction;
+    const result = dashPlayer(player, direction, state.enemiesRef.current, state.mapRef.current, now, state.wallsRef.current);
+    if (!result.didDash) return;
 
-    // 死亡した敵を isDying にマーク（即削除ではなくアニメーション表示のため保持）
-    const updatedEnemiesWithDying = result.enemies.map(enemy => {
-      if (enemy.hp <= 0 && !enemy.isDying) {
-        return { ...enemy, isDying: true, deathStartTime: currentTime };
-      }
-      return enemy;
-    });
-    const survivingEnemies = updatedEnemiesWithDying.filter(enemy => enemy.hp > 0 || enemy.isDying);
-
-    let updatedPlayer = result.player;
-    let updatedItems = state.itemsRef.current;
-
-    if (newlyKilledEnemies.length > 0) {
-      const killedBoss = newlyKilledEnemies.some(e =>
-        e.type === EnemyType.BOSS || e.type === EnemyType.MINI_BOSS || e.type === EnemyType.MEGA_BOSS
-      );
-      if (killedBoss) {
-        playBossKillSound();
-        // ボス撃破エフェクト
-        const boss = newlyKilledEnemies.find(e =>
-          e.type === EnemyType.BOSS || e.type === EnemyType.MINI_BOSS || e.type === EnemyType.MEGA_BOSS
-        );
-        if (boss) {
-          effectQueueRef.current.push({ type: EffectType.BOSS_KILL, x: boss.x, y: boss.y });
-        }
-      } else {
-        // コンボSEピッチ変化
-        const comboCount = comboStateRef.current.count + newlyKilledEnemies.length;
-        playEnemyKillSoundWithPitch(comboCount);
-      }
-
-      // コンボ更新 + 敵撃破エフェクト
-      for (const enemy of newlyKilledEnemies) {
-        comboStateRef.current = registerKill(comboStateRef.current, currentTime);
-        const combo = getComboMultiplier(comboStateRef.current);
-        effectQueueRef.current.push({
-          type: EffectType.ENEMY_DEATH,
-          x: enemy.x,
-          y: enemy.y,
-          enemyType: enemy.type,
-          comboMultiplier: combo,
-        });
-      }
-
-      for (const enemy of newlyKilledEnemies) {
-        const deathResult = processEnemyDeath(
-          enemy, state.idGenerator, Math.random(), Math.random(), comboStateRef.current.count
-        );
-        if (deathResult.droppedItem) {
-          updatedItems = [...updatedItems, deathResult.droppedItem];
-        }
-      }
-
-      let addedPointsInLoop = 0;
-      for (const { type } of newlyKilledEnemies) {
-        const isStageBoss = type === EnemyType.BOSS || type === EnemyType.MEGA_BOSS;
-        const killResult = incrementKillCount(updatedPlayer, isStageBoss);
-        updatedPlayer = healOnKill(killResult.player);
-
-        const effectiveLevel = updatedPlayer.level + state.pendingLevelPointsRef.current + addedPointsInLoop;
-
-        if (effectiveLevel >= state.currentStageConfig.maxLevel) continue;
-
-        if (shouldLevelUp(effectiveLevel, updatedPlayer.killCount)) {
-          state.setPendingLevelPoints(prev => prev + 1);
-          addedPointsInLoop++;
-          playLevelUpSound();
-          // レベルアップエフェクト（螺旋パーティクル + 金色フラッシュ）
-          effectQueueRef.current.push({ type: EffectType.LEVEL_UP, x: updatedPlayer.x, y: updatedPlayer.y });
-          // レベルアップテキスト表示
-          const nextLevel = effectiveLevel + 1;
-          floatingTextManagerRef.current.addText('LEVEL UP!', updatedPlayer.x, updatedPlayer.y - 1, FloatingTextType.INFO, currentTime);
-          floatingTextManagerRef.current.addText(`Lv.${nextLevel}`, updatedPlayer.x, updatedPlayer.y - 0.5, FloatingTextType.COMBO, currentTime + 200);
-        }
-      }
+    playDashSound();
+    if (result.isFocused) {
+      playFocusSound();
+      const targets = { effectQueue: effectQueueRef.current, floatingTexts: floatingTextManagerRef.current, now };
+      targets.floatingTexts.addText('見切り！', player.x, player.y - 0.5, FloatingTextType.CRITICAL, now);
+      showGaugeFilled(player, result.player, canUseSkill, targets);
     }
+    state.setPlayer(result.player);
+    if (result.path.length === 0) revealWallAt(getNextPosition(player, direction));
+    else arriveAt(result.player);
+  }, [state, canAct, arriveAt, revealWallAt, effectQueueRef, floatingTextManagerRef]);
 
-    state.setPlayer(updatedPlayer);
-    state.setEnemies(survivingEnemies);
-    state.setItems(updatedItems);
-  }, [state, canAct, comboStateRef, effectQueueRef, floatingTextManagerRef]);
+  /** 職業技（気力が満タンのときだけ出る） */
+  const handleSkill = useCallback(() => {
+    if (!canAct) return;
+    const now = state.clock.now();
+    const player = state.playerRef.current;
+    const result = executeSkill(player, state.enemiesRef.current, state.mapRef.current, now, state.wallsRef.current);
+    if (!result.effect) return;
 
-  return { handleMove, handleTurn, handleAttack };
+    playSkillSound();
+    floatingTextManagerRef.current.addText(SKILLS[player.playerClass].name, player.x, player.y - 1, FloatingTextType.COMBO, now);
+    state.setSkillEffect(result.effect);
+    const { player: used } = applyAttackOutcome(result.player, result.enemies, now, false);
+    if (used.x !== player.x || used.y !== player.y) arriveAt(used);
+  }, [state, canAct, applyAttackOutcome, arriveAt, floatingTextManagerRef]);
+
+  return { handleMove, handleTurn, handleAttack, handleDash, handleSkill };
 };

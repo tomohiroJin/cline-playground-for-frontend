@@ -3,6 +3,7 @@
  */
 import React from 'react';
 import styled from 'styled-components';
+import { HUD } from '../hud-theme';
 import {
   Overlay,
 } from '../IpnePage.styles';
@@ -21,8 +22,10 @@ const RewardContainer = styled.div`
 `;
 
 const RewardTitle = styled.h2`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 1.5rem;
-  color: #fbbf24;
+  color: ${HUD.lamp};
   margin: 0;
 `;
 

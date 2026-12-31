@@ -21,11 +21,16 @@ import {
   playKeyPickupSound,
   playTeleportSound,
   playDyingSound,
+  playAlarmSound,
+  playSurveyCompleteSound,
 } from '../../infrastructure/audio/sound-effect';
+import { SurveyEvent } from '../../application/use-cases/resolve-survey';
 import { ClockProvider } from '../../domain/ports/clock-provider';
 import { EffectType } from '../effects/effect-types';
 import { FloatingTextManager, FloatingTextType } from '../effects/floating-text';
 import { EnemyType } from '../../domain/types/enemy';
+import { SURVEY_NOTICE_MS } from '../screens/SurveyNotice';
+import type { SurveyNotice } from '../screens/SurveyNotice';
 import type { EffectEvent } from '../screens/GameModals';
 
 /** エフェクトディスパッチに必要なRef群 */
@@ -43,6 +48,7 @@ export interface EffectDispatcherSetters {
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>;
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>;
+  setSurveyNotice: React.Dispatch<React.SetStateAction<SurveyNotice | undefined>>;
   /** 倒れた時点で、経過時間を止めて記録を残す */
   onPlayerDeath: () => void;
 }
@@ -55,7 +61,7 @@ export function useEffectDispatcher(
   setters: EffectDispatcherSetters,
 ) {
   const { mapRef, playerRef, effectQueueRef, floatingTextManagerRef, clock } = refs;
-  const { setCombatState, setMapState, setIsGameOver, setScreen, onPlayerDeath } = setters;
+  const { setCombatState, setMapState, setIsGameOver, setScreen, onPlayerDeath, setSurveyNotice } = setters;
 
   // 遅延ディスパッチ（GAME_OVER 演出など）の setTimeout を管理し、アンマウント時に解放する
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -75,9 +81,11 @@ export function useEffectDispatcher(
         dispatchDisplayEffect(
           effect, mapRef, setMapState, setIsGameOver, setScreen, onPlayerDeath, timersRef,
         );
+      } else if (effect.kind === 'survey') {
+        dispatchSurveyEffect(effect.event, clock.now(), setSurveyNotice, floatingTextManagerRef);
       }
     }
-  }, [mapRef, playerRef, setCombatState, setIsGameOver, setMapState, setScreen, onPlayerDeath, effectQueueRef, floatingTextManagerRef, clock]);
+  }, [mapRef, playerRef, setCombatState, setIsGameOver, setMapState, setScreen, onPlayerDeath, setSurveyNotice, effectQueueRef, floatingTextManagerRef, clock]);
 
   return { dispatchTickEffects };
 }
@@ -205,6 +213,25 @@ function dispatchSoundEffect(
     default:
       break;
   }
+}
+
+/** 調査の警報と完了の知らせ */
+function dispatchSurveyEffect(
+  event: SurveyEvent,
+  now: number,
+  setSurveyNotice: React.Dispatch<React.SetStateAction<SurveyNotice | undefined>>,
+  floatingTextManagerRef?: React.MutableRefObject<FloatingTextManager>,
+) {
+  const { x, y } = event.point;
+  if (event.type === 'alarm') {
+    playAlarmSound();
+    floatingTextManagerRef?.current.addText('警報！', x, y - 0.5, FloatingTextType.PLAYER_DAMAGE, now);
+    return;
+  }
+  playSurveyCompleteSound();
+  floatingTextManagerRef?.current.addText('調査完了', x, y - 0.5, FloatingTextType.INFO, now);
+  const { recordId, reward, isStageComplete } = event;
+  setSurveyNotice({ recordId, reward, isStageComplete, until: now + SURVEY_NOTICE_MS });
 }
 
 /** 表示エフェクトのディスパッチ */

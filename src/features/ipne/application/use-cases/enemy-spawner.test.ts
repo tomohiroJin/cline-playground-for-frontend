@@ -70,6 +70,7 @@ const createStageConfig = (overrides?: Partial<StageConfig>): StageConfig => ({
     wallCount: 0,
     wallRatio: { breakable: 1, passable: 0, invisible: 0 },
   },
+  survey: { points: 3, reinforcements: { min: 2, max: 2, types: ['patrol'] } },
   maxLevel: 5,
   bossType: 'boss',
   ...overrides,

@@ -3,6 +3,7 @@
  * ステージ設定、ギミック配置、報酬、ストーリー
  */
 
+import type { EnemyTypeValue } from './enemy';
 import type { MazeConfig } from './world';
 
 /** ステージ番号（1〜5） */
@@ -57,6 +58,11 @@ export interface StageConfig {
   };
   /** ギミック配置 */
   gimmicks: GimmickPlacementConfig;
+  /** 調査地点の数と、警報で現れる敵 */
+  survey: {
+    points: number;
+    reinforcements: { min: number; max: number; types: readonly EnemyTypeValue[] };
+  };
   /** このステージでのレベル上限 */
   maxLevel: number;
   /** ボスタイプ（通常 or メガ） */

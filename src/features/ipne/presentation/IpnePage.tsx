@@ -45,18 +45,21 @@ const IpnePage: React.FC = () => {
     trapsRef: state.trapsRef,
     wallsRef: state.wallsRef,
     pendingLevelPointsRef: state.pendingLevelPointsRef,
+    surveyPointsRef: state.surveyPointsRef,
   }, {
     setPlayer: state.setPlayer,
     setEnemies: state.setEnemies,
     setItems: state.setItems,
     setTraps: state.setTraps,
     setPendingLevelPoints: state.setPendingLevelPoints,
+    setSurveyPoints: state.setSurveyPoints,
+    setSurveyNotice: state.setSurveyNotice,
     setCombatState: state.setCombatState,
     setMapState: state.setMapState,
     setIsGameOver: state.setIsGameOver,
     setScreen: state.setScreen,
     onPlayerDeath: state.handlePlayerDeath,
-  }, effectQueueRef, state.currentStageConfig.maxLevel, floatingTextManagerRef, state.clock, state.isPaused);
+  }, effectQueueRef, state.currentStageConfig, floatingTextManagerRef, state.clock, state.isPaused, state.idGenerator);
 
   // レベルアップ画面を閉じる
   const handleCloseLevelUpModal = useCallback(() => {
@@ -87,8 +90,9 @@ const IpnePage: React.FC = () => {
     [state.setDebugState]
   );
 
-  // プレイヤーの操作（移動・向き・攻撃）
-  const { handleMove, handleTurn, handleAttack } = usePlayerActions(state, effectQueueRef, floatingTextManagerRef);
+  // プレイヤーの操作（移動・向き・攻撃・回避・技）
+  const { handleMove, handleTurn, handleAttack, handleDash, handleSkill } =
+    usePlayerActions(state, effectQueueRef, floatingTextManagerRef);
 
   // 画面に応じたコンテンツをレンダリング
   return (
@@ -126,6 +130,11 @@ const IpnePage: React.FC = () => {
             onMove={handleMove}
             onTurn={handleTurn}
             onAttack={handleAttack}
+            onDash={handleDash}
+            onSkill={handleSkill}
+            surveyPoints={state.surveyPoints}
+            surveyNotice={state.surveyNotice}
+            skillEffect={state.skillEffect}
             onMapToggle={handleMapToggle}
             onDebugToggle={handleDebugToggle}
             attackEffect={state.attackEffect}

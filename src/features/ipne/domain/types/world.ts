@@ -64,7 +64,7 @@ export const ExplorationState = {
 export type ExplorationStateValue = (typeof ExplorationState)[keyof typeof ExplorationState];
 
 /** 地図に印を付けるものの種類 */
-export type LandmarkKind = 'key' | 'potion' | 'boss';
+export type LandmarkKind = 'key' | 'potion' | 'boss' | 'survey' | 'surveyDone';
 
 /** 一度見て、地図に残っているもの（ボスは最後に見た位置） */
 export interface Landmark extends Position {

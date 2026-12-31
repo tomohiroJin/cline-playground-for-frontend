@@ -5,6 +5,7 @@
  * 各評価に応じたエピローグテキスト・色を提供する
  */
 
+import { GAME_BALANCE } from '../config/game-balance';
 import { Rating, RatingValue, EpilogueText } from '../types/game-state';
 
 // 評価閾値（ミリ秒）— 5ステージ合計基準
@@ -35,6 +36,14 @@ const GAME_OVER_TEXT: EpilogueText = {
     'この犠牲は、無駄にはならない。',
   ],
 };
+
+/**
+ * 評価に使う時間（ms）
+ *
+ * 調査に寄り道した分を引く。調べるほど評価が下がり、寄り道が損になるのを防ぐため。
+ */
+export const getRatedTime = (timeMs: number, surveyCount: number): number =>
+  Math.max(0, timeMs - surveyCount * GAME_BALANCE.survey.ratingBonusMs);
 
 /**
  * クリアタイムから評価を計算する

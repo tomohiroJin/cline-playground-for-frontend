@@ -4,7 +4,9 @@
 import { AutoMapState, Landmark, LandmarkKind, MapHint, Position } from '../../domain/types/world';
 import type { MapFrame } from './auto-mapping';
 
-const CLUE_COLORS: Record<LandmarkKind, string> = { key: '#fbbf24', potion: '#4ade80', boss: '#f87171' };
+const CLUE_COLORS: Record<LandmarkKind, string> = {
+  key: '#fbbf24', potion: '#4ade80', boss: '#f87171', survey: '#7ce8d6', surveyDone: '#64748b',
+};
 
 /** 印の半径（px）。小地図の1マスは2〜3pxしかないので、下限を設ける */
 const getMarkRadius = (size: number): number => Math.max(4, size * 0.022);
@@ -31,6 +33,9 @@ const getMarkPoints = (kind: LandmarkKind, { x, y }: Position, r: number): Posit
       return [
         [-t, -r], [t, -r], [t, -t], [r, -t], [r, t], [t, t], [t, r], [-t, r], [-t, t], [-r, t], [-r, -t], [-t, -t],
       ].map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
+    case 'survey':
+    case 'surveyDone':
+      return [0, 1, 2, 3, 4, 5].map(i => ({ x: x + Math.cos((i * Math.PI) / 3) * r, y: y + Math.sin((i * Math.PI) / 3) * r }));
     case 'boss':
       return [[-r, -r], [-t, -t], [0, -r], [t, -t], [r, -r], [r, r], [-r, r]].map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
   }
@@ -79,7 +84,7 @@ const drawHint = (
   fillShape(ctx, [at(2.4, 0), at(1.4, 0.9), at(1.4, -0.9)], CLUE_COLORS[hint.kind]);
 };
 
-const LANDMARK_ORDER: readonly LandmarkKind[] = ['potion', 'key', 'boss'];
+const LANDMARK_ORDER: readonly LandmarkKind[] = ['surveyDone', 'potion', 'survey', 'key', 'boss'];
 
 /** 印と方角を描く（鍵とボスが回復薬の印に隠れない順に重ねる） */
 export const drawMapClues = (

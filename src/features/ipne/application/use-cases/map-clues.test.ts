@@ -4,6 +4,7 @@
 import { createTestEnemy, createTestItem } from '../../__tests__/test-utils';
 import { EnemyType } from '../../domain/types/enemy';
 import { ItemType } from '../../domain/types/items';
+import { SurveyState } from '../../domain/types/survey';
 import { AutoMapState } from '../../domain/types/world';
 import { createMapHints, updateMapClues } from './map-clues';
 
@@ -80,5 +81,22 @@ describe('見たものの印', () => {
   it('地図のほかの状態は変えない', () => {
     const state = { ...createState(), isMapVisible: false };
     expect(updateMapClues(state, view(53, 36), [key], [boss])).toMatchObject({ isMapVisible: false, exploration: [] });
+  });
+});
+
+describe('調査地点の印', () => {
+  const point = { id: 'survey-1', x: 60, y: 40, progress: 0, state: SurveyState.UNTOUCHED };
+
+  it('画面に映ると印が付き、離れても残る。方角は出さない', () => {
+    expect(updateMapClues(createState(), view(33, 35), [], [boss], false, [point]).landmarks).toEqual([]);
+    const seen = updateMapClues(createState(), view(53, 36), [], [boss], false, [point]);
+    expect(kinds(updateMapClues(seen, view(33, 35), [], [boss], false, [point]))).toEqual([{ kind: 'survey', x: 60, y: 40 }]);
+    expect(seen.hints.map(({ kind }) => kind)).toEqual(['boss']);
+  });
+
+  it('調べ終えると、別の印に変わる', () => {
+    const seen = updateMapClues(createState(), view(53, 36), [], [boss], false, [point]);
+    const done = updateMapClues(seen, view(53, 36), [], [boss], false, [{ ...point, progress: 1, state: SurveyState.DONE }]);
+    expect(kinds(done)).toEqual([{ kind: 'surveyDone', x: 60, y: 40 }]);
   });
 });

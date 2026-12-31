@@ -6,6 +6,7 @@ import type { Player } from '../../domain/types/player';
 import { OwnedPerks } from './OwnedPerks';
 import { PauseStats } from './GameHUD.styles';
 import { PlayerStatList } from './PlayerStatList';
+import { SurveyLog } from './SurveyLog';
 import {
   LevelUpCloseButton,
   LevelUpOverlay,
@@ -25,6 +26,7 @@ export const PauseMenu: React.FC<{ player: Player; onResume: () => void; onHelp:
     <LevelUpSubtitle>敵も経過時間も止まっています</LevelUpSubtitle>
     <PauseStats><PlayerStatList player={player} /></PauseStats>
     <OwnedPerks player={player} />
+    <SurveyLog player={player} />
     <OverlayActions>
       <OverlayPrimaryButton autoFocus onClick={onResume}>再開する</OverlayPrimaryButton>
       <LevelUpCloseButton onClick={onHelp}>ヘルプを見る</LevelUpCloseButton>

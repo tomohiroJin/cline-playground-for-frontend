@@ -8,8 +8,12 @@ import { createPlayer } from '../../domain/entities/player';
 import { findStartPosition, findGoalPosition } from '../../domain/services/goal-service';
 import { GameMap, Room, AutoMapState, Position } from '../../domain/types/world';
 import { Player, PlayerClassValue } from '../../domain/types/player';
-import { Enemy } from '../../domain/types/enemy';
-import { Item } from '../../domain/types/items';
+import { Enemy, EnemyType } from '../../domain/types/enemy';
+import { Item, ItemType } from '../../domain/types/items';
+import { SkillEffect } from '../../domain/types/skill';
+import { SurveyPoint } from '../../domain/types/survey';
+import { placeSurveyPoints } from '../../domain/services/survey-placement';
+import type { SurveyNotice } from '../screens/SurveyNotice';
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { initExploration, updateExploration } from '../../application/use-cases/auto-mapping';
 import { createMapHints } from '../../application/use-cases/map-clues';
@@ -38,6 +42,9 @@ export interface GameSetupSetters {
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
   setCombatState: React.Dispatch<React.SetStateAction<CombatState>>;
   setAttackEffect: React.Dispatch<React.SetStateAction<{ position: Position; until: number } | undefined>>;
+  setSkillEffect: React.Dispatch<React.SetStateAction<SkillEffect | undefined>>;
+  setSurveyPoints: (points: SurveyPoint[]) => void;
+  setSurveyNotice: React.Dispatch<React.SetStateAction<SurveyNotice | undefined>>;
   setGoalPos: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>;
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>;
   setTimer: React.Dispatch<React.SetStateAction<GameTimer>>;
@@ -79,6 +86,8 @@ export function useGameSetup(setters: GameSetupSetters, clock: ClockProvider, id
         hasKey: false, isInvincible: false,
         invincibleUntil: 0, attackCooldownUntil: 0,
         slowedUntil: 0, lastRegenAt: 0,
+        // 気力と調査記録は、次のステージへ持ち越す
+        dashUntil: 0, dashCooldownUntil: 0, evadeUntil: 0, focusUntil: 0,
       });
     } else {
       setters.setPlayer(createPlayer(startPos.x, startPos.y, playerClass));
@@ -89,6 +98,8 @@ export function useGameSetup(setters: GameSetupSetters, clock: ClockProvider, id
     setters.setShowLevelUpModal(false);
     setters.setCombatState({ lastAttackAt: 0, lastDamageAt: 0 });
     setters.setAttackEffect(undefined);
+    setters.setSkillEffect(undefined);
+    setters.setSurveyNotice(undefined);
 
     // タイマー初期化
     if (existingTimer) {
@@ -115,6 +126,17 @@ export function useGameSetup(setters: GameSetupSetters, clock: ClockProvider, id
     const gimmickResult = placeGimmicks(rooms, newMap, [startPos, goal], idGenerator, randomProvider, gimmickConfig, startPos, goal);
     setters.setTraps(gimmickResult.traps);
     setters.setWalls(gimmickResult.walls);
+
+    setters.setSurveyPoints(stageConfig ? placeSurveyPoints({
+      rooms, map: newMap, start: startPos,
+      avoidedRoomsWith: [
+        goal,
+        ...spawnedItems.filter(({ type }) => type === ItemType.KEY),
+        ...spawnedEnemies.filter(({ type }) => type === EnemyType.BOSS || type === EnemyType.MEGA_BOSS),
+      ],
+      occupied: [...gimmickResult.traps, ...spawnedItems, ...spawnedEnemies],
+      count: stageConfig.survey.points,
+    }, randomProvider) : []);
 
     // マップ探索状態初期化
     const exploration = initExploration(newMap[0].length, newMap.length);

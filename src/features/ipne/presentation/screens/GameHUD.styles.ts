@@ -257,6 +257,34 @@ export const SideStats = styled.div`
   }
 `;
 
+export const KeyGuideList = styled.ul`
+  margin: 0.625rem 0 0;
+  padding: 0.625rem 0 0;
+  border-top: 1px solid ${HUD.line};
+  list-style: none;
+  font-size: 0.75rem;
+`;
+
+/** 使えない間は薄くする */
+export const KeyGuideRow = styled.li<{ $ready: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 0.25rem;
+  color: ${HUD.text};
+  opacity: ${props => (props.$ready ? 1 : 0.4)};
+
+  kbd {
+    min-width: 2.75rem;
+    padding: 0.0625rem 0.25rem;
+    border: 1px solid ${HUD.line};
+    font-family: ${HUD.numeric};
+    font-size: 0.6875rem;
+    text-align: center;
+    color: ${HUD.signal};
+  }
+`;
+
 /** 一時停止の画面の能力値 */
 export const PauseStats = styled.div`
   margin-bottom: 1.25rem;
