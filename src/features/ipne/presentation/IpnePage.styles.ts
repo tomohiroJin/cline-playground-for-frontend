@@ -242,7 +242,7 @@ export const HPBarContainer = styled.div`
   z-index: 20;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 `;
 
 export const HPBarFill = styled.div<{ $ratio: number; $color: string }>`
