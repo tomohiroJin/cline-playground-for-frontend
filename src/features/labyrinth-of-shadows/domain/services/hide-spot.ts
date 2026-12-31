@@ -36,6 +36,19 @@ const chooseSpotNearKey = (
   return corners.reduce<Entity | undefined>((best, c) => (!best || isBetter(c, best) ? c : best), undefined);
 };
 
+/**
+ * limit セル以内に、ほかの隅が2つあるかを答える関数を返す。隅の候補は candidates から選ぶ。
+ * 自分自身がいる隅は数えない。2つ求めるのは、片方をほかの鍵が使っても残るようにするため
+ */
+export const findCellsNearCorner = (
+  maze: number[][],
+  candidates: readonly Entity[],
+  limit: number
+): ((cell: Entity) => boolean) => {
+  const walks = candidates.filter(c => isCornerCell(maze, c)).map(c => walkingDistances(maze, c.x, c.y));
+  return ({ x, y }) => walks.filter(steps => steps[y][x] > 0 && steps[y][x] <= limit).length >= 2;
+};
+
 /** 隠れ場所を選ぶ材料。鍵と開始地点はセルの座標 */
 export interface HideSpotPlan {
   readonly maze: number[][];

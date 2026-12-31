@@ -10,6 +10,9 @@ const SHORT_SCREEN = '@media (max-height: 500px) and (orientation: landscape)';
 /** 縦持ちのうち、特に小さいスマートフォン（320×568 など） */
 const SMALL_PORTRAIT = '@media (max-width: 767px) and (max-height: 600px) and (orientation: portrait)';
 
+/** 題名と物語に使う明朝体 */
+const SERIF = "'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, 'Noto Serif JP', 'Noto Serif CJK JP', serif";
+
 export const PageContainer = styled.div`
   position: fixed;
   inset: 0;
@@ -17,7 +20,7 @@ export const PageContainer = styled.div`
   padding-top: 80px;
   box-sizing: border-box;
   height: 100dvh;
-  background: linear-gradient(to bottom, #030712, #111827, #000000);
+  background: radial-gradient(ellipse at 60% 30%, #171a24, #07080d 60%, #000);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -66,6 +69,13 @@ export const TitleContainer = styled.div`
   flex-direction: column;
   align-items: center;
 
+  /* 広い画面では左に寄せ、右に廊下の奥を見せる */
+  @media (min-width: 900px) and (min-height: 501px) {
+    align-self: flex-start;
+    align-items: flex-start;
+    margin-left: clamp(3rem, 9vw, 9rem);
+  }
+
   ${SHORT_SCREEN} {
     width: 100%;
     padding: 0 1rem;
@@ -73,21 +83,21 @@ export const TitleContainer = styled.div`
 `;
 
 export const TitleMain = styled.h1`
+  font-family: ${SERIF};
   font-size: 3rem;
-  font-weight: bold;
-  margin-bottom: 0.25rem;
-  letter-spacing: 0.05em;
-  text-shadow:
-    0 0 40px #dc2626,
-    0 0 80px #991b1b;
-  color: white;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+  letter-spacing: 0.14em;
+  line-height: 1.15;
+  color: #f3ead8;
+  text-shadow: 0 0 34px rgba(255, 160, 70, 0.45), 0 2px 12px #000;
 
   @media (min-width: 768px) {
-    font-size: 4rem;
+    font-size: 4.25rem;
   }
 
   ${SMALL_PORTRAIT} {
-    font-size: 2.5rem;
+    font-size: 2.125rem;
   }
 
   ${SHORT_SCREEN} {
@@ -98,29 +108,45 @@ export const TitleMain = styled.h1`
 `;
 
 export const TitleSub = styled.p`
-  color: #ef4444;
-  font-size: 1.5rem;
-  margin-bottom: 0.25rem;
-  font-weight: 300;
-  letter-spacing: 0.1em;
+  font-family: ${SERIF};
+  color: #c9a878;
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+  letter-spacing: 0.32em;
+  text-shadow: 0 1px 8px #000;
+
+  ${SMALL_PORTRAIT} {
+    font-size: 0.8125rem;
+    margin-bottom: 0.375rem;
+  }
 
   ${SHORT_SCREEN} {
-    font-size: 1rem;
+    font-size: 0.8125rem;
     margin-bottom: 0;
   }
 `;
 
-export const TitleJapanese = styled.p`
-  color: #6b7280;
-  font-size: 0.75rem;
-  margin-bottom: 1.5rem;
+/** 章の名前。一度抜けると、続きがあることを示す */
+export const TitleChapter = styled.p`
+  font-family: ${SERIF};
+  color: #d8d2c4;
+  font-size: 0.9375rem;
+  letter-spacing: 0.12em;
+  margin: 0 0 1.5rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid rgba(201, 168, 120, 0.4);
+  text-shadow: 0 1px 8px #000;
 
   ${SMALL_PORTRAIT} {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.625rem;
+    padding-top: 0.375rem;
+    font-size: 0.8125rem;
   }
 
   ${SHORT_SCREEN} {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.625rem;
+    padding-top: 0.25rem;
+    font-size: 0.8125rem;
   }
 `;
 
@@ -144,43 +170,28 @@ export const MenuContainer = styled.div`
   }
 `;
 
+const DIFFICULTY_COLOR: Record<string, string> = { easy: '#7ea878', normal: '#d9973f', hard: '#c2453a' };
+
 export const DiffButton = styled.button<{ $gradientClass: string }>`
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 2px;
   font-weight: bold;
-  font-size: 1rem;
-  transition: all 0.2s;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  border: 1px solid;
-  color: white;
+  font-size: 1.0625rem;
+  letter-spacing: 0.08em;
+  transition: background 0.2s, padding 0.2s;
+  border: 1px solid rgba(243, 234, 216, 0.16);
+  border-left: 3px solid ${props => DIFFICULTY_COLOR[props.$gradientClass] ?? '#c9a878'};
+  background: linear-gradient(to right, rgba(10, 10, 14, 0.88), rgba(10, 10, 14, 0.6));
+  color: #f3ead8;
   width: 100%;
   text-align: left;
+  cursor: pointer;
 
-  &:hover {
-    transform: scale(1.05);
+  &:hover,
+  &:focus-visible {
+    background: linear-gradient(to right, rgba(74, 48, 22, 0.92), rgba(20, 16, 14, 0.7));
+    padding-left: 1.5rem;
   }
-
-  ${props => {
-    switch (props.$gradientClass) {
-      case 'easy':
-        return css`
-          background: linear-gradient(to right, #065f46, #047857);
-          border-color: rgba(16, 185, 129, 0.3);
-        `;
-      case 'normal':
-        return css`
-          background: linear-gradient(to right, #b45309, #d97706);
-          border-color: rgba(245, 158, 11, 0.3);
-        `;
-      case 'hard':
-        return css`
-          background: linear-gradient(to right, #991b1b, #b91c1c);
-          border-color: rgba(239, 68, 68, 0.3);
-        `;
-      default:
-        return '';
-    }
-  }}
 
   ${SHORT_SCREEN} {
     padding: 0.625rem 0.75rem;
@@ -205,24 +216,176 @@ export const ButtonInfo = styled.div`
   font-weight: normal;
 `;
 
-export const StoryText = styled.p<{ $active: boolean }>`
-  color: white;
-  margin-bottom: 1rem;
-  transition: all 0.7s;
-  font-size: ${props => (props.$active ? '1.5rem' : '1.125rem')};
-  opacity: ${props => (props.$active ? 1 : 0.3)};
-  text-shadow: ${props => (props.$active ? '0 0 30px rgba(255,255,255,0.5)' : 'none')};
-  text-align: center;
+const rise = keyframes`
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: none; }
+`;
 
-  ${SMALL_PORTRAIT} {
-    margin-bottom: 0.5rem;
-    font-size: ${props => (props.$active ? '1.125rem' : '0.875rem')};
+/** 物語の画面。後ろの3Dが見えるよう、下だけを暗くする */
+export const StoryStage = styled.div<{ $showsResult: boolean }>`
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: background 1.5s;
+  background: ${props => (props.$showsResult
+    ? 'rgba(2, 3, 6, 0.6)'
+    : 'linear-gradient(to bottom, rgba(0, 0, 0, 0.35), transparent 25%, transparent 45%, rgba(0, 0, 0, 0.88) 88%)')};
+`;
+
+/** 扉の先のまぶしさ */
+export const Glare = styled.div<{ $level: number }>`
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: ${props => props.$level};
+  background: radial-gradient(ellipse at 50% 46%, #fffaf0, #dfe9ff 45%, #8fa9d8);
+  transition: opacity ${props => (props.$level > 0 ? '2.4s' : '1.6s')} ease-in;
+`;
+
+/** 物語の1行。今の行だけを出す */
+export const StoryLine = styled.p`
+  font-family: ${SERIF};
+  max-width: 40rem;
+  margin: auto 0 0;
+  padding: 0 1.5rem;
+  color: #f6f0e4;
+  font-size: 1.5rem;
+  line-height: 1.8;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-shadow: 0 0 6px #000, 0 0 18px #000, 0 2px 3px #000;
+  animation: ${rise} 0.9s ease-out;
+
+  ${NARROW_SCREEN} {
+    font-size: 1.1875rem;
   }
 
   ${SHORT_SCREEN} {
-    margin-bottom: 0.375rem;
-    font-size: ${props => (props.$active ? '1.125rem' : '0.875rem')};
+    font-size: 1.125rem;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const reveal = keyframes`
+  from { opacity: 0; letter-spacing: 0.5em; }
+  to { opacity: 1; letter-spacing: 0.24em; }
+`;
+
+/** 章の終わりに出す題字 */
+export const ChapterCard = styled.div`
+  font-family: ${SERIF};
+  margin: auto 0;
+  text-align: center;
+  color: #f6f0e4;
+  text-shadow: 0 0 40px rgba(143, 180, 232, 0.8), 0 2px 10px #000;
+
+  h2 {
+    margin: 0;
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    animation: ${reveal} 2.4s ease-out;
+  }
+
+  p {
+    margin: 1.25rem 0 0;
+    font-size: clamp(1.125rem, 2.5vw, 1.625rem);
+    letter-spacing: 0.4em;
+    color: #cfdcf5;
+    animation: ${fadeIn} 1.8s 2.2s ease-out both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    h2,
+    p {
+      animation: none;
+    }
+  }
+`;
+
+/** 結果の上に残す、章の名前 */
+export const ChapterHeading = styled.p`
+  font-family: ${SERIF};
+  margin: 0;
+  color: #f6f0e4;
+  font-size: 1.375rem;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-shadow: 0 2px 10px #000;
+
+  ${SHORT_SCREEN} {
+    font-size: 1rem;
+  }
+`;
+
+/** 拾った手記・タイトルで読み返す手記の紙 */
+export const NotePaper = styled.article`
+  font-family: ${SERIF};
+  color: #33241a;
+  background: linear-gradient(160deg, #e9d9b2, #d3bb86);
+  box-shadow: inset 0 0 28px rgba(96, 60, 20, 0.45), 0 10px 30px rgba(0, 0, 0, 0.6);
+  padding: 1rem 1.375rem;
+  line-height: 1.8;
+
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.9375rem;
+  }
+`;
+
+/** 迷宮の中で手記を拾ったときの置き場所。操作の邪魔をしない */
+export const FoundNote = styled.div`
+  position: absolute;
+  z-index: 11;
+  top: 5.5rem;
+  left: 50%;
+  transform: translateX(-50%) rotate(-0.8deg);
+  width: min(23rem, 62vw);
+  pointer-events: none;
+  animation: ${fadeIn} 0.5s ease-out;
+
+  small {
+    display: block;
+    margin-top: 0.375rem;
+    text-align: right;
+    opacity: 0.7;
+  }
+
+  ${NARROW_SCREEN} {
+    top: 15.5rem;
+    width: min(21rem, 88vw);
+  }
+
+  ${SHORT_SCREEN} {
+    top: 3.75rem;
+    width: min(21rem, 48vw);
+  }
+`;
+
+export const JournalList = styled.div`
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+`;
+
+export const UnreadNote = styled.p`
+  margin: 0;
+  padding: 0.875rem 1.375rem;
+  border: 1px dashed rgba(243, 234, 216, 0.25);
+  color: #8d8778;
+  text-align: center;
 `;
 
 export const HUDContainer = styled.div`
@@ -258,10 +421,10 @@ export const HUDGroup = styled.div<{ $align?: 'left' | 'right' }>`
 `;
 
 export const HUDPanel = styled.div<{ $borderColor?: string; $bg?: string; $animate?: boolean }>`
-  background-color: ${props => props.$bg || 'rgba(0, 0, 0, 0.85)'};
+  background-color: ${props => props.$bg || 'rgba(8, 8, 12, 0.62)'};
   padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  border: 1px solid ${props => props.$borderColor || 'rgba(255, 255, 255, 0.2)'};
+  border-radius: 3px;
+  border: 1px solid ${props => props.$borderColor || 'rgba(243, 234, 216, 0.14)'};
   ${props =>
     props.$animate &&
     css`
@@ -302,10 +465,10 @@ export const MinimapContainer = styled.div`
   position: absolute;
   bottom: 2rem;
   left: 0.75rem;
-  background-color: rgba(0, 0, 0, 0.8);
+  background-color: rgba(8, 8, 12, 0.7);
   padding: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+  border: 1px solid rgba(243, 234, 216, 0.14);
   z-index: 10;
   transform: scale(0.8);
   transform-origin: bottom left;
@@ -441,8 +604,8 @@ export const ControlBtn = styled.button<{
 `;
 
 export const ModalContent = styled.div`
-  background: linear-gradient(to bottom right, #111827, #1f2937);
-  border-radius: 1rem;
+  background: rgba(11, 11, 15, 0.93);
+  border-radius: 4px;
   padding: 2rem;
   max-width: 28rem;
   width: 90%;
@@ -461,20 +624,21 @@ export const ModalContent = styled.div`
 
 export const MessageOverlay = styled.div<{ $visible: boolean }>`
   position: absolute;
-  top: 50%;
+  /* 正面の影を隠さないよう、中央より少し下に出す */
+  top: 64%;
   left: 50%;
   transform: translate(-50%, -50%);
   /* left: 50% のままだと画面の半分の幅で折り返すので、文の長さに合わせる */
   width: max-content;
   max-width: 90%;
   box-sizing: border-box;
-  background-color: rgba(0, 0, 0, 0.8);
-  padding: 1rem 2rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: white;
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.78) 18%, rgba(0, 0, 0, 0.78) 82%, transparent);
+  padding: 0.875rem 4rem;
+  color: #f3ead8;
   font-weight: bold;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 6px #000;
   opacity: ${props => (props.$visible ? 1 : 0)};
   transition: opacity 0.2s;
   pointer-events: none;
@@ -497,49 +661,29 @@ export const DemoDot = styled.div<{ $active: boolean }>`
 `;
 
 export const HelpPanel = styled.div`
-  background-color: rgba(0, 0, 0, 0.5);
-  border-radius: 0.75rem;
-  padding: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  width: 100%;
   max-width: 18rem;
   text-align: center;
 
-  ${SMALL_PORTRAIT} {
-    padding: 0.5rem;
-  }
-
   ${SHORT_SCREEN} {
     max-width: 40rem;
-    width: 100%;
-    padding: 0.5rem;
   }
 `;
 
-export const HelpGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
-  font-size: 0.875rem;
-  margin-bottom: 0.75rem;
-
-  /* キーボードの無いスマートフォンでは、場所を「遊び方」のボタンに譲る */
-  ${SMALL_PORTRAIT} {
-    display: none;
-  }
-
-  ${SHORT_SCREEN} {
-    display: none;
-  }
+/** 「遊び方」と「手記」のボタンを横に並べる */
+export const HelpButtons = styled.div`
+  display: flex;
+  gap: 0.5rem;
 `;
 
 export const HelpButton = styled.button`
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background-color: rgba(31, 41, 55, 0.95);
-  color: white;
+  border-radius: 2px;
+  border: 1px solid rgba(243, 234, 216, 0.22);
+  background-color: rgba(10, 10, 14, 0.8);
+  color: #f3ead8;
   font-weight: bold;
   cursor: pointer;
 `;
@@ -568,7 +712,7 @@ export const HowToPlayBody = styled.div`
 
   h3 {
     margin: 1rem 0 0.25rem;
-    color: #facc15;
+    color: #e6b450;
     font-weight: bold;
   }
 
@@ -590,23 +734,6 @@ export const HowToPlayBody = styled.div`
   }
 `;
 
-export const KeyHelp = styled.div`
-  background-color: rgba(31, 41, 55, 0.5);
-  border-radius: 0.5rem;
-  padding: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-
-  ${SMALL_PORTRAIT} {
-    padding: 0.25rem;
-  }
-
-  ${SHORT_SCREEN} {
-    padding: 0.25rem;
-  }
-`;
-
 export const DemoIcon = styled.div`
   font-size: 3rem;
   margin-bottom: 1rem;
@@ -620,7 +747,7 @@ export const DemoIcon = styled.div`
 export const DemoTitle = styled.h2`
   font-size: 1.5rem;
   font-weight: bold;
-  color: #facc15;
+  color: #e6b450;
   margin-bottom: 1.5rem;
 
   ${SHORT_SCREEN} {
@@ -678,11 +805,9 @@ export const ResultDetails = styled.dl`
   }
 `;
 
-/**
- * 物語の文と結果の置き場所。
- * 下の操作ボタンの分を残した枠にし、入りきらない分は枠の中で送る
- */
+/** 結果の置き場所。入りきらない分は枠の中で送る */
 export const StoryMain = styled.div`
+  position: relative;
   flex: 1;
   min-height: 0;
   width: 100%;
@@ -699,23 +824,18 @@ export const StoryMain = styled.div`
   > :last-child {
     margin-bottom: auto;
   }
+  > ${StoryLine}:last-child {
+    margin-bottom: 0;
+  }
 
-  /* 高さが足りないので、文と結果を左右に並べる */
   ${SHORT_SCREEN} {
-    flex-direction: row;
-    justify-content: center;
-    gap: 1rem;
     padding: 0.5rem 1rem 0 4rem;
-
-    > * {
-      margin-top: auto;
-      margin-bottom: auto;
-    }
   }
 `;
 
 /** 物語の画面の「スキップ」と「ゲーム開始 / タイトルへ」 */
 export const StoryActions = styled.div`
+  position: relative;
   display: flex;
   flex-shrink: 0;
   gap: 1rem;

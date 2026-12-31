@@ -6,7 +6,7 @@ import { calculateScoreBreakdown } from '../../domain/services/scoring';
 /** 物語の文が出そろい、結果が出るまで進める */
 const showResult = (ui: React.ReactElement) => {
   render(ui);
-  for (let i = 0; i < 4; i++) act(() => jest.advanceTimersByTime(1800));
+  for (let i = 0; i < 8; i++) act(() => jest.advanceTimersByTime(6000));
   return within(screen.getByLabelText('スコアの内訳'));
 };
 
@@ -66,5 +66,32 @@ describe('ResultScreen の内訳', () => {
       <ResultScreen type="gameover" onDone={jest.fn()} score={100} stats={{ spotted: 1, hits: 5, stonesUsed: 0 }} />
     );
     expect(details.getAllByRole('definition').map(dd => dd.textContent)).toEqual(['1回', '5回', '0個']);
+  });
+});
+
+describe('脱出したときの結末', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const advance = (lines: number) => {
+    for (let i = 0; i < lines; i++) act(() => jest.advanceTimersByTime(2800));
+  };
+
+  test('文の後に章の題字と「つづく」を見せてから、結果を出す', () => {
+    const onChapterCard = jest.fn();
+    render(<ResultScreen type="victory" onDone={jest.fn()} score={1} onChapterCard={onChapterCard} />);
+    advance(5);
+    expect(screen.getByRole('heading', { name: /第一章.*石牢.*了/ })).toBeInTheDocument();
+    expect(screen.getByText(/つづく/)).toBeInTheDocument();
+    expect(onChapterCard).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('スコア')).not.toBeInTheDocument();
+
+    act(() => jest.advanceTimersByTime(6000));
+    expect(screen.getByText('スコア')).toBeInTheDocument();
+  });
+
+  test.each([[5, 0], [6, 1]])('手記が%i枚のとき、手記の正体に触れる文は%i回出る', (notesFound, count) => {
+    render(<ResultScreen type="victory" onDone={jest.fn()} notesFound={notesFound} />);
+    advance(5);
+    expect(screen.queryAllByText(/わたしの字だ/)).toHaveLength(count);
   });
 });

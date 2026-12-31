@@ -18,6 +18,8 @@ export const GAME_BALANCE = {
      * (通路半幅0.5 − プレイヤー半径0.2 = 0.3) より小さくし、横移動での回避を可能にする
      */
     TRAP_PICKUP_DISTANCE: 0.28,
+    /** 手記の取得距離。壁に貼ってあるので、通りすがりに取れるよう広めにする */
+    NOTE_PICKUP_DISTANCE: 0.8,
     /** 出口到達判定距離 */
     EXIT_DISTANCE: 0.55,
     /** 敵との衝突判定距離 */
@@ -31,6 +33,8 @@ export const GAME_BALANCE = {
     /** 鍵のそばに置く隠れ場所の、鍵から歩く距離（セル） */
     MIN_KEY_DISTANCE: 4,
     MAX_KEY_DISTANCE: 7,
+    /** 鍵は、隠れ場所にできる隅がこの距離（セル）以内に2つある所へ置く */
+    REACH_LIMIT: 12,
   },
   enemy: {
     /** BFS パス再計算間隔（ms） */
@@ -118,7 +122,7 @@ export const GAME_BALANCE = {
     /** 鍵の音で敵が来るとき、隠れ場所へ歩いて入り終えてから敵が着くまでに残す余裕（ms） */
     HIDE_MARGIN: 3000,
     /** 鍵が鳴っている間の影の速さ。歩く速さに対する倍率（走れば離せるが、歩くと追いつかれる） */
-    NOISE_SPEED_RATIO: 1.275,
+    NOISE_SPEED_RATIO: 1.35,
     /** 同時に来る影どうしの、現れる場所の間隔（セル） */
     APPEAR_GAP: 4,
     /** 鍵のあった場所を捜す時間（ms） */

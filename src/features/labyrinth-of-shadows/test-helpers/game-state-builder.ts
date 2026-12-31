@@ -41,6 +41,7 @@ export class GameStateBuilder {
       maxLives: 5,
       hiding: false,
       hideSpots: [],
+      notes: [],
       keyCallsLeft: 0,
       hideSpotIntroduced: false,
       energy: 100,

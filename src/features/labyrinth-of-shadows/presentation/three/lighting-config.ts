@@ -8,12 +8,12 @@
 export const MOOD = {
   /** 指数フォグ色（暗紫） */
   fog: '#05040a',
-  /** フォグ密度（Phase1-3 の 0.11 を踏襲） */
-  fogDensity: 0.11,
+  /** フォグ密度（広間の奥や縦穴まで見えるよう、少し薄くした） */
+  fogDensity: 0.1,
   /** 環境光色（石壁の寒色に寄せる） */
-  ambient: '#3a4258',
+  ambient: '#5a6a92',
   /** 環境光強度 */
-  ambientIntensity: 0.35,
+  ambientIntensity: 0.75,
   /** トーチ火の橙 */
   torch: '#ffb060',
 } as const;
@@ -29,7 +29,7 @@ export const torchFlicker = (timeSec: number): number =>
   0.5;
 
 /** トーチ点光源の基準強度（物理ベース照明準拠で高め） */
-const TORCH_BASE_INTENSITY = 9;
+const TORCH_BASE_INTENSITY = 13;
 /** フリッカによる強度振幅 */
 const TORCH_FLICKER_AMP = 3;
 
@@ -43,7 +43,7 @@ export const torchIntensity = (flicker: number, reducedMotion: boolean, pitch = 
 
 /** トーチ点光源の減衰の強さと、届く距離（セル） */
 export const TORCH_DECAY = 1.6;
-export const TORCH_DISTANCE = 8;
+export const TORCH_DISTANCE = 10;
 
 /**
  * トーチを目線より上に掲げる高さ（セル）。
@@ -52,11 +52,14 @@ export const TORCH_DISTANCE = 8;
  */
 export const torchLift = (pitch: number): number => 1 + Math.max(0, pitch) * 0.66;
 
+/** 色調変換の前に掛ける、画面全体の明るさ。にじみの判定には影響しない */
+export const EXPOSURE = 1.35;
+
 /** Bloom（発光体のにじみ）設定。壁・床は閾値を超えないため にじまない */
 export const BLOOM_CONFIG = {
   intensity: 0.9,
-  luminanceThreshold: 0.35,
-  luminanceSmoothing: 0.3,
+  luminanceThreshold: 0.95,
+  luminanceSmoothing: 0.2,
   mipmapBlur: true,
 } as const;
 

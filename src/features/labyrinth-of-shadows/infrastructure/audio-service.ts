@@ -1,5 +1,6 @@
 import { CONTENT } from '../domain/content';
 import type { SoundName } from '../domain/types';
+import { createSoundKit, playNoiseLayer, startWind, type SoundKit } from './sound-kit';
 
 // ==================== AUDIO SERVICE ====================
 export const audioService = {
@@ -10,6 +11,8 @@ export const audioService = {
   bgmGain2: null as GainNode | null,
   bgmLfo: null as OscillatorNode | null,
   bgmRunning: false,
+  stopWind: null as (() => void) | null,
+  kit: null as { ctx: AudioContext; parts: SoundKit } | null,
 
   ensureCtx() {
     if (!this.ctx)
@@ -22,68 +25,42 @@ export const audioService = {
     return this.ctx;
   },
 
+  /** 残響と雑音の部品。音の入れ物が替わったら作り直す */
+  getKit(ctx: AudioContext): SoundKit {
+    if (this.kit?.ctx !== ctx) this.kit = { ctx, parts: createSoundKit(ctx) };
+    return this.kit.parts;
+  },
+
   play(type: SoundName, vol = 0.3) {
-    try {
-      const ctx = this.ensureCtx();
-      const sound = CONTENT.sounds[type] || CONTENT.sounds.footstep;
-      const [freq, wave, dur] = sound;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      // 3D音響（StereoPannerNode）
-      let lastNode: AudioNode = gain;
-      if (typeof StereoPannerNode !== 'undefined') {
-        const panner = ctx.createStereoPanner();
-        gain.connect(panner);
-        panner.connect(ctx.destination);
-        lastNode = panner;
-      } else {
-        gain.connect(ctx.destination);
-      }
-
-      osc.connect(gain);
-      if (lastNode !== gain) {
-        // すでに接続済み
-      } else {
-        gain.connect(ctx.destination);
-      }
-
-      osc.frequency.value = freq + (Math.random() - 0.5) * 10;
-      osc.type = wave;
-      gain.gain.setValueAtTime(vol * 0.1, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-      osc.start();
-      osc.stop(ctx.currentTime + dur);
-    } catch {
-      // オーディオ初期化失敗時は無視
-    }
+    this.playSpatial(type, vol, 0);
   },
 
   // 空間音響付き再生（pan: -1.0=左, 0=中央, 1.0=右）
   playSpatial(type: SoundName, vol = 0.3, pan = 0) {
     try {
       const ctx = this.ensureCtx();
-      const sound = CONTENT.sounds[type] || CONTENT.sounds.footstep;
-      const [freq, wave, dur] = sound;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
+      const kit = this.getKit(ctx);
+      const [freq, wave, dur] = CONTENT.sounds[type] || CONTENT.sounds.footstep;
 
+      let target = kit.output;
       if (typeof StereoPannerNode !== 'undefined') {
         const panner = ctx.createStereoPanner();
         panner.pan.value = Math.max(-1, Math.min(1, pan));
-        gain.connect(panner);
-        panner.connect(ctx.destination);
-      } else {
-        gain.connect(ctx.destination);
+        panner.connect(kit.output);
+        target = panner;
       }
 
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(target);
       osc.frequency.value = freq + (Math.random() - 0.5) * 10;
       osc.type = wave;
       gain.gain.setValueAtTime(vol * 0.1, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
       osc.start();
       osc.stop(ctx.currentTime + dur);
+      playNoiseLayer(ctx, kit, type, vol, target);
     } catch {
       // オーディオ初期化失敗時は無視
     }
@@ -125,6 +102,7 @@ export const audioService = {
       lfoGain.connect(this.bgmOsc.frequency);
       this.bgmLfo.start();
 
+      this.stopWind = startWind(ctx, this.getKit(ctx));
       this.bgmRunning = true;
     } catch {
       // BGM開始失敗時は無視
@@ -138,6 +116,7 @@ export const audioService = {
       this.bgmOsc?.stop();
       this.bgmOsc2?.stop();
       this.bgmLfo?.stop();
+      this.stopWind?.();
     } catch {
       // 停止時のエラーは無視
     }
@@ -146,6 +125,7 @@ export const audioService = {
     this.bgmOsc2 = null;
     this.bgmGain2 = null;
     this.bgmLfo = null;
+    this.stopWind = null;
     this.bgmRunning = false;
   },
 

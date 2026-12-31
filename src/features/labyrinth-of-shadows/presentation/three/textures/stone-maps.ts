@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import * as THREE from 'three';
 import { generateStoneTexture, type StoneKind } from './stone-texture';
 
@@ -13,27 +12,35 @@ function toDataTexture(pixels: Uint8Array, size: number, srgb: boolean): THREE.D
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
+  // 床を斜めに見ても、ぼやけないようにする
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
 
+export interface StoneMaps {
+  readonly map: THREE.DataTexture;
+  readonly roughnessMap: THREE.DataTexture;
+  readonly normalMap: THREE.DataTexture;
+}
+
+const TEXTURE_SIZE = 512;
+const cache = new Map<StoneKind, StoneMaps>();
+
 /**
  * 石積みの color/roughness/normal を DataTexture 化して返す。
- * 生成は決定論的なので seed 固定で毎回同じ見た目になる。
- * 繰り返し回数（repeat）はデフォルト(1,1)のまま返すため、
- * 呼び出し側で用途に応じて `texture.repeat.set(...)` を設定する。
+ * 生成は決定論的で時間がかかるので、種別ごとに1回だけ作って使い回す。
+ * 何枚貼るかは、形の側の UV で決める
  */
-export function useStoneMaps(
-  kind: StoneKind,
-  seed = 1337,
-): { map: THREE.DataTexture; roughnessMap: THREE.DataTexture; normalMap: THREE.DataTexture } {
-  return useMemo(() => {
-    const size = 128;
-    const t = generateStoneTexture({ size, seed, kind });
-    return {
-      map: toDataTexture(t.color, size, true),
-      roughnessMap: toDataTexture(t.roughness, size, false),
-      normalMap: toDataTexture(t.normal, size, false),
-    };
-  }, [kind, seed]);
+export function getStoneMaps(kind: StoneKind): StoneMaps {
+  const cached = cache.get(kind);
+  if (cached) return cached;
+  const t = generateStoneTexture({ size: TEXTURE_SIZE, seed: 1337, kind });
+  const maps = {
+    map: toDataTexture(t.color, TEXTURE_SIZE, true),
+    roughnessMap: toDataTexture(t.roughness, TEXTURE_SIZE, false),
+    normalMap: toDataTexture(t.normal, TEXTURE_SIZE, false),
+  };
+  cache.set(kind, maps);
+  return maps;
 }
