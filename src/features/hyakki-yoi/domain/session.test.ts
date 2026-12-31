@@ -6,7 +6,9 @@ import {
   commitCurrentBoard,
   createSession,
   getCurrentBoard,
+  countSolved,
   getMitate,
+  getMitateRemaining,
   getNextIndex,
   getResumeIndex,
   isAllSolved,
@@ -24,7 +26,7 @@ import type { Session } from './session';
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, riddle: '', solution, clues: computeClues(solution) };
+  return { id, name: id, hint: '', riddle: '', solution, clues: computeClues(solution) };
 };
 
 /** 1問目は上の行の2マス、2問目は左上の1マスを塗ると完成する */
@@ -191,11 +193,11 @@ describe('judgeGuess（見立ての判定）', () => {
   });
 
   it('選んだ妖怪が違えば外れとする', () => {
-    expect(judgeGuess(start(), 'second')?.correct).toBe(false);
+    expect(judgeGuess(paintHalf(start()), 'second')?.correct).toBe(false);
   });
 
   it('すでに正解した問題では、見立てを受け付けない', () => {
-    expect(judgeGuess(guessCurrent(start(), 'first'), 'first')).toBeUndefined();
+    expect(judgeGuess(guessCurrent(paintHalf(start()), 'first'), 'first')).toBeUndefined();
   });
 
   it('写し終えた問題では、見立てを受け付けない', () => {
@@ -209,7 +211,7 @@ describe('guessCurrent（見立て）', () => {
   });
 
   it('外すと、外した回数を数える', () => {
-    expect(getMitate(guessCurrent(start(), 'second'), 0)).toEqual({ missCount: 1, hitProgress: undefined });
+    expect(getMitate(guessCurrent(paintHalf(start()), 'second'), 0)).toEqual({ missCount: 1, hitProgress: undefined });
   });
 
   it('外しても罰はなく、盤面はそのままで、続けて見立てられる', () => {
@@ -222,7 +224,7 @@ describe('guessCurrent（見立て）', () => {
   });
 
   it('正解したあとの見立ては、記録を変えない', () => {
-    const hit = guessCurrent(start(), 'first');
+    const hit = guessCurrent(paintHalf(start()), 'first');
 
     expect(guessCurrent(hit, 'second')).toEqual(hit);
   });
@@ -230,11 +232,14 @@ describe('guessCurrent（見立て）', () => {
 
 describe('getSeal（朱印）', () => {
   it('写し終えるまでは、朱印は決まらない', () => {
-    expect(getSeal(guessCurrent(start(), 'first'), 0)).toBeUndefined();
+    expect(getSeal(guessCurrent(paintHalf(start()), 'first'), 0)).toBeUndefined();
   });
 
   it('半分より前に見立てに正解して写し終えると、金朱になる', () => {
-    expect(getSeal(solveFirst(guessCurrent(start(), 'first')), 0)).toBe('kinshu');
+    const four = createSession([definePuzzle('four', ['##', '##'])]);
+    const guessed = guessCurrent(paint(four, 0, 0), 'four');
+
+    expect(getSeal(paint(paint(paint(guessed, 0, 1), 1, 0), 1, 1), 0)).toBe('kinshu');
   });
 
   it('半分まで塗ってから見立てに正解して写し終えると、朱になる', () => {
@@ -242,7 +247,7 @@ describe('getSeal（朱印）', () => {
   });
 
   it('一度外してから正解して写し終えると、墨になる', () => {
-    expect(getSeal(solveFirst(guessCurrent(guessCurrent(start(), 'second'), 'first')), 0)).toBe('sumi');
+    expect(getSeal(paint(guessCurrent(guessCurrent(paintHalf(start()), 'second'), 'first'), 0, 1), 0)).toBe('sumi');
   });
 
   it('見立てないまま写し終えると、墨になる', () => {
@@ -364,5 +369,43 @@ describe('getResumeIndex（絵巻で続きになる問題）', () => {
     const session = paint(selectPuzzle(solveFirst(start()), 1), 0, 0);
 
     expect(getResumeIndex(session)).toBeUndefined();
+  });
+});
+
+describe('見立てが開く条件', () => {
+  /** 塗るべきマスは8つ。2マスで開く */
+  const EIGHT = [definePuzzle('eight', ['####', '####', '....'])];
+  const startEight = (): Session => createSession(EIGHT);
+
+  it('はじめは閉じていて、あと何マスで開くかが分かる', () => {
+    expect(getMitateRemaining(startEight(), 0)).toBe(2);
+  });
+
+  it('閉じているあいだは、見立てても何も起きない（外した回数も増えない）', () => {
+    const session = paint(startEight(), 0, 0);
+
+    expect([judgeGuess(session, 'eight'), guessCurrent(session, 'other')]).toEqual([undefined, session]);
+  });
+
+  it('答えと違うマスに塗っても、数が届けば開く', () => {
+    const session = paint(paint(startEight(), 2, 0), 2, 1);
+
+    expect([getMitateRemaining(session, 0), judgeGuess(session, 'eight')?.correct]).toEqual([0, true]);
+  });
+
+  it('一度開いたら、塗りを消しても、元に戻しても閉じない', () => {
+    const opened = paint(paint(startEight(), 0, 0), 0, 1);
+
+    expect([
+      getMitateRemaining(paint(paint(opened, 0, 0), 0, 1), 0),
+      getMitateRemaining(undo(undo(opened)), 0),
+      judgeGuess(undo(undo(opened)), 'eight')?.correct,
+    ]).toEqual([0, 0, true]);
+  });
+});
+
+describe('countSolved（写し終えた数）', () => {
+  it('解いた問題の数を数える', () => {
+    expect([countSolved(start()), countSolved(paintHalf(start())), countSolved(solveFirst(start()))]).toEqual([0, 0, 1]);
   });
 });

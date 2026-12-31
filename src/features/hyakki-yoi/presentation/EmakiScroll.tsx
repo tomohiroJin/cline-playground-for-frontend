@@ -1,6 +1,6 @@
 /**
  * 絵巻。横長で、右から左へ読む。
- * 未解決の枠は霧の中に謎かけだけ（縦書き）。解いた枠は、写した絵と朱の名札と朱印。
+ * 未解決の枠は霧の中に控えの前半だけ（縦書き）。解いた枠は、写した絵と朱の名札と朱印。
  * 12体がそろうと、左端（巻末）に赤い円が昇る。
  */
 import React, { useEffect, useRef } from 'react';
@@ -107,8 +107,8 @@ const FrameButton = styled.button`
   }
 `;
 
-// 縦書きの謎かけ。墨の滲みは、同色の text-shadow を重ねる
-const Riddle = styled.span`
+// 縦書きの控え（読める前半だけ）。墨の滲みは、同色の text-shadow を重ねる
+const Hint = styled.span`
   writing-mode: vertical-rl;
   font-size: 1.125rem;
   letter-spacing: 0.15em;
@@ -181,7 +181,7 @@ const describeFrame = (frame: ScrollFrame, index: number): string => {
   if (frame.state === 'solved') {
     return `${number} ${frame.yokai.name}${frame.seal === undefined ? '' : `（朱印：${SEAL_LABELS[frame.seal]}）`}`;
   }
-  return `${number} 謎かけ「${frame.yokai.riddle}」${STATE_NOTES[frame.state]}`;
+  return `${number} 控え「${frame.yokai.hint}」${STATE_NOTES[frame.state]}`;
 };
 
 const renderSolvedFrame = (frame: ScrollFrame) => (
@@ -226,7 +226,7 @@ const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, resumeIndex, onOpen, 
               {frame.state === 'solved' ? (
                 renderSolvedFrame(frame)
               ) : (
-                <Riddle>{frame.yokai.riddle}</Riddle>
+                <Hint>{frame.yokai.hint}</Hint>
               )}
             </FrameButton>
           </FrameSlot>

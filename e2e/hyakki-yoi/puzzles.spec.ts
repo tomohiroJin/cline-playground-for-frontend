@@ -28,8 +28,8 @@ const PHONE_VIEWPORT = { width: 390, height: 844 };
 const cellAt = (page: Page, row: number, col: number): Locator =>
   page.locator(`button[data-row="${row}"][data-col="${col}"]`);
 
-const FIRST_FRAME = '一 謎かけ「先に立つ青」を写す';
-const SECOND_FRAME = '二 謎かけ「誰も持たない灯」を写す';
+const FIRST_FRAME = '一 控え「先を行くもの」を写す';
+const SECOND_FRAME = '二 控え「灰を残さぬもの」を写す';
 
 /** ページを開き、絵巻の画面にする。注意書きと導入は、初めて開いたときだけ出るので、出ていれば閉じる */
 const openScroll = async (page: Page, path = '/hyakki-yoi') => {
@@ -197,6 +197,7 @@ test.describe('百鬼うつし・宵 進行の保存', () => {
     await openGame(page);
 
     // 1問目を、見立てに当ててから解く（金朱）。2問目は途中まで
+    await fillSolution(page, 0, 0.3);
     await guess(page, '青鬼');
     await fillSolution(page, 0);
     await page.getByRole('button', { name: '次の問題へ' }).click();
@@ -273,9 +274,13 @@ test.describe('百鬼うつし・宵 矛盾を見る', () => {
 });
 
 test.describe('百鬼うつし・宵 見立てと朱印', () => {
-  test('謎かけを見て途中で見立て、写し終えると朱印が出る。見立て時の塗り進み具合がログに残る', async ({ page }) => {
+  test('見立ては25%塗ると開き、写し終えると朱印が出る。見立て時の塗り進み具合がログに残る', async ({ page }) => {
     await openGame(page);
-    await expect(page.getByText('謎かけ「先に立つ青」')).toBeVisible();
+    await expect(page.getByRole('note', { name: '控え「先を行くもの」' })).toBeVisible();
+
+    // 塗る前は見立てられず、あと何マスで開くかが出る（鬼は塗るべきマスが57なので、15マス）
+    await expect(page.getByRole('combobox', { name: '見立て' })).toBeDisabled();
+    await expect(page.getByText('あと15マス塗ると、見立てられる')).toBeVisible();
 
     // 六割ほど塗ったところで、まず外す（罰はなく、続けられる）
     await fillSolution(page, 0, 0.6);
@@ -293,7 +298,7 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
 
     // 2問目は外さずに、半分より前に当てる → 金朱
     await page.getByRole('button', { name: '次の問題へ' }).click();
-    await expect(page.getByText('謎かけ「誰も持たない灯」')).toBeVisible();
+    await expect(page.getByRole('note', { name: '控え「灰を残さぬもの」' })).toBeVisible();
     await fillSolution(page, 1, 0.4);
     await guess(page, '鬼火');
     await fillSolution(page, 1);
@@ -476,9 +481,9 @@ test.describe('百鬼うつし・宵 キーボードと補助の表示', () => {
 /** 15×15 の問題（ろくろ首）を開く。解く順番でろくろ首より前の問題を、解いた状態にして始める */
 const openWide = async (page: Page) => {
   await openWithProgress(page, buildSolvedProgress(SOLVE_ORDER.slice(SOLVE_ORDER.indexOf('rokurokubi'))));
-  await page.getByRole('button', { name: '七 謎かけ「夜だけ遠出する顔」を写す' }).click();
+  await page.getByRole('button', { name: '七 控え「高みからのぞく顔」を写す' }).click();
   await expect(page.locator('button[data-row]')).toHaveCount(225);
-  await expect(page.getByText('謎かけ「夜だけ遠出する顔」')).toBeVisible();
+  await expect(page.getByRole('note', { name: '控え「高みからのぞく顔」' })).toBeVisible();
 };
 
 test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => {
@@ -561,7 +566,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
     );
     saved.progress.puzzles.tengu = { board, missCount: 0 };
     await openWithProgress(page, JSON.stringify(saved));
-    await page.getByRole('button', { name: '十一 謎かけ「晴れた空の石」を写す' }).click();
+    await page.getByRole('button', { name: '十一 控え「空から来るもの」を写す' }).click();
     return cellAt(page, lastRow, lastCol);
   };
 
@@ -595,7 +600,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
     await expect(page.getByText('完成 ― 天狗')).toBeVisible();
 
     await next.click();
-    await expect(page.getByText('謎かけ「名の無い鳴き声」')).toBeVisible();
+    await expect(page.getByRole('note', { name: '控え「闇の中の声」' })).toBeVisible();
   });
 
   test('動きを減らす設定では、絵をすぐに見せる', async ({ page }) => {
@@ -611,7 +616,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
   test('途中まで写した絵巻を開き直すと、続きの枠が見える位置から始まる', async ({ page }) => {
     await openWithProgress(page, buildSolvedProgress(['nue']));
 
-    await expect(page.getByRole('button', { name: '十二 謎かけ「名の無い鳴き声」を写す' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: '十二 控え「闇の中の声」を写す' })).toBeInViewport({ ratio: 1 });
   });
 
   test('青鬼の盤の数字の読み方は、1行に収まる', async ({ page }) => {
@@ -626,7 +631,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
 test.describe('百鬼うつし・宵 数字が 0 の列', () => {
   test('琵琶を1マス塗ると、0 の列に×が付く', async ({ page }) => {
     await openWithProgress(page, buildSolvedProgress(SOLVE_ORDER.slice(SOLVE_ORDER.indexOf('biwa'))));
-    await page.getByRole('button', { name: '四 謎かけ「弾き手のいない四つの糸」を写す' }).click();
+    await page.getByRole('button', { name: '四 控え「ひとりでに鳴るもの」を写す' }).click();
     const [row, col] = listSolutionCells(PUZZLES.findIndex((puzzle) => puzzle.id === 'biwa'))[0] ?? [1, 1];
     const zeroColumn = page.getByRole('columnheader', { name: '1列目の数字 0' });
     await expect(zeroColumn.locator('s')).toHaveText('0');
@@ -694,7 +699,7 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
     await expect(sun).toHaveCount(0);
 
     // 鵺を写し終えると「巻末へ」が出る（「次の問題へ」は出ない）
-    await page.getByRole('button', { name: '十二 謎かけ「名の無い鳴き声」を写す' }).click();
+    await page.getByRole('button', { name: '十二 控え「闇の中の声」を写す' }).click();
     await expect(page.getByRole('button', { name: '巻末へ' })).toHaveCount(0);
     await fillSolution(page, PUZZLES.findIndex((puzzle) => puzzle.id === 'nue'));
     await page.getByRole('button', { name: '巻末へ' }).click();
@@ -749,7 +754,7 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
     await page.getByRole('button', { name: '絵巻へ戻る' }).click();
 
     // 途中の送り狼は、盤面が残っている
-    await page.getByRole('button', { name: '十 謎かけ「後ろの足音」を写す' }).click();
+    await page.getByRole('button', { name: '十 控え「つかず離れぬもの」を写す' }).click();
     await expect(page.locator('button[data-mark="filled"]')).toHaveCount(okuriokami.join('').split('#').length - 1);
   });
 

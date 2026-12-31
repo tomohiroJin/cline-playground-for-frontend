@@ -5,21 +5,25 @@ import { buildScrollFrames } from './scroll';
 import { createSession, guessCurrent, markCurrentCell } from './session';
 
 const ROSTER: ReadonlyArray<Yokai> = [
-  { id: 'first', card: '一', name: 'いち', riddle: '一つめ' },
-  { id: 'second', card: '二', name: 'に', riddle: '二つめ' },
-  { id: 'third', card: '三', name: 'さん', riddle: '三つめ' },
+  { id: 'first', card: '一', name: 'いち', hint: '一つめの前半', riddle: '一つめ' },
+  { id: 'second', card: '二', name: 'に', hint: '二つめの前半', riddle: '二つめ' },
+  { id: 'third', card: '三', name: 'さん', hint: '三つめの前半', riddle: '三つめ' },
 ];
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, riddle: '', solution, clues: computeClues(solution) };
+  return { id, name: id, hint: '', riddle: '', solution, clues: computeClues(solution) };
 };
 
 /** 名簿3体のうち、問題があるのは先頭の2体だけ */
-const PUZZLES = [definePuzzle('first', ['#.', '..']), definePuzzle('second', ['##', '..'])];
+const PUZZLES = [definePuzzle('first', ['##', '##']), definePuzzle('second', ['##', '..'])];
 
 const start = () => createSession(PUZZLES);
-const solveFirst = () => markCurrentCell(guessCurrent(start(), 'first'), 0, 0, 'filled');
+/** 1問目を、1マス塗って（25%）見立てが開いたところで当ててから、写し終える */
+const solveFirst = () => {
+  const guessed = guessCurrent(markCurrentCell(start(), 0, 0, 'filled'), 'first');
+  return ([[0, 1], [1, 0], [1, 1]] as const).reduce((session, [row, col]) => markCurrentCell(session, row, col, 'filled'), guessed);
+};
 
 describe('buildScrollFrames（絵巻の枠）', () => {
   it('名簿の順に、名簿の数だけ枠を並べる', () => {
@@ -39,8 +43,8 @@ describe('buildScrollFrames（絵巻の枠）', () => {
 
     expect([frame?.picture, frame?.seal]).toEqual([
       [
-        [true, false],
-        [false, false],
+        [true, true],
+        [true, true],
       ],
       'kinshu',
     ]);

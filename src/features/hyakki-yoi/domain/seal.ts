@@ -19,6 +19,9 @@ export const SEAL_LABELS: Readonly<Record<Seal, string>> = {
   sumi: '墨',
 };
 
+/** 見立てが開く境目。塗ったマスの数が、塗るべき総マス数のこの割合に達したら開く */
+export const MITATE_OPEN_RATIO = 0.25;
+
 /** 1問の見立ての経過 */
 export type Mitate = {
   /** 外した回数 */
@@ -36,6 +39,19 @@ export const computePaintProgress = (board: Board, solution: Grid): number => {
   return total === 0 ? 0 : targets.filter(({ filled, painted }) => filled && painted).length / total;
 };
 
+/** 塗ったマスの数。正しいかどうかは問わない（×は数えない） */
+const countPlaced = (board: Board): number => board.flat().filter((mark) => mark === 'filled').length;
+
+/** 塗るべき総マス数。数字の合計と同じなので、画面に出しても答えは漏れない */
+const countTargets = (solution: Grid): number => solution.flat().filter(Boolean).length;
+
+/**
+ * 見立てが開くまで、あと何マス塗ればよいか。0 なら開く。
+ * 置いた数だけで数える（正しく塗れた数で数えると、減り方から正誤が分かってしまうため）。
+ */
+export const countUntilMitate = (board: Board, solution: Grid): number =>
+  Math.max(0, Math.ceil(countTargets(solution) * MITATE_OPEN_RATIO) - countPlaced(board));
+
 /** 朱印を決める。外したことがある、または正解しないまま写し終えたときは墨 */
 export const decideSeal = ({ missCount, hitProgress }: Mitate): Seal => {
   if (missCount > 0 || hitProgress === undefined || hitProgress >= SEAL_THRESHOLDS.sumi) return 'sumi';
@@ -48,7 +64,6 @@ export const decideSeal = ({ missCount, hitProgress }: Mitate): Seal => {
  * まちがえて塗ったマスがあると、実際の朱印は目安より良くなることはあっても、悪くなることは無い。
  */
 export const forecastSeal = (board: Board, solution: Grid, { missCount }: Mitate): Seal => {
-  const placed = board.flat().filter((mark) => mark === 'filled').length;
-  const total = solution.flat().filter((filled) => filled).length;
-  return decideSeal({ missCount, hitProgress: total === 0 ? 0 : placed / total });
+  const total = countTargets(solution);
+  return decideSeal({ missCount, hitProgress: total === 0 ? 0 : countPlaced(board) / total });
 };

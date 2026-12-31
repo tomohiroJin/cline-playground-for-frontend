@@ -1,7 +1,7 @@
 /**
  * 百鬼うつし・宵 ― 絵巻を写す
  * 導入 → 絵巻 → 問題 → 結末 の4画面。12体がそろうと、絵巻の左端に赤い円が昇り、結末を出す。
- *絵巻の枠から問題を開き、謎かけを手がかりに、途中でいつでも正体を見立てられる。
+ * 絵巻の枠から問題を開き、虫に喰われた控えと、写しかけの絵を手がかりに、正体を見立てる。
  * 写し終えると、名前と朱印と解説文を表示する。進行と設定は localStorage に保存し、開き直しても続きから遊べる。
  */
 import React, { useCallback, useEffect, useReducer, useState } from 'react';
@@ -18,6 +18,7 @@ import {
   canUndo,
   getCurrentBoard,
   getMitate,
+  getMitateRemaining,
   getNextIndex,
   getResumeIndex,
   getSeal,
@@ -34,6 +35,7 @@ import { manifest } from '../manifest';
 import ClueGuide from './ClueGuide';
 import CommentaryPanel from './CommentaryPanel';
 import DrawingPanel from './DrawingPanel';
+import EatenNote from './EatenNote';
 import EmakiScroll from './EmakiScroll';
 import EndingScreen from './EndingScreen';
 import FinishedPicture from './FinishedPicture';
@@ -75,9 +77,10 @@ const Title = styled.h1`
   font-size: 1.25rem;
 `;
 
-const Riddle = styled.p`
+const TalismanHeading = styled.h2`
   margin: 0;
   font-size: 1.125rem;
+  font-weight: normal;
 `;
 
 const Controls = styled.div`
@@ -324,6 +327,7 @@ const HyakkiYoiPage: React.FC = () => {
           key={puzzle.id}
           roster={ROSTER}
           closed={mitate.hitProgress !== undefined}
+          remaining={getMitateRemaining(session, currentIndex)}
           lastGuess={state.lastGuess}
           forecast={forecastSeal(getCurrentBoard(session), puzzle.solution, mitate)}
           missed={mitate.missCount > 0}
@@ -338,10 +342,10 @@ const HyakkiYoiPage: React.FC = () => {
       <BackButton type="button" onClick={() => dispatch({ type: 'scrollOpened' })}>
         絵巻へ戻る
       </BackButton>
-      {puzzle !== undefined && !isTalisman && <Riddle>謎かけ「{puzzle.riddle}」</Riddle>}
+      {puzzle !== undefined && !isTalisman && <EatenNote hint={puzzle.hint} riddle={solved ? puzzle.riddle : undefined} />}
       {isTalisman && (
         <>
-          <Riddle as="h2">{TALISMAN_TITLE}</Riddle>
+          <TalismanHeading>{TALISMAN_TITLE}</TalismanHeading>
           <ScrollGuide>{TALISMAN_GUIDE}</ScrollGuide>
         </>
       )}

@@ -6,7 +6,7 @@ import type { GameAction, GameState } from './game-reducer';
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, riddle: '', solution, clues: computeClues(solution) };
+  return { id, name: id, hint: '', riddle: '', solution, clues: computeClues(solution) };
 };
 
 /** 1問目は上の行の3マス、2問目は左上の1マスを塗ると完成する */
@@ -159,20 +159,30 @@ describe('reduceGame の「矛盾を見る」', () => {
 });
 
 describe('reduceGame の見立て', () => {
+  /** 1マス塗ると、見立てが開く（塗るべきマスは3つ） */
+  const OPEN_MITATE: GameAction = { type: 'cellMarked', row: 0, col: 0, mark: 'filled' };
+
+  it('見立てが開く前は、何も起きない', () => {
+    const state = play([{ type: 'guessed', yokaiId: 'second' }]);
+
+    expect([state.lastGuess, getMitate(state.session, 0).missCount]).toEqual([undefined, 0]);
+  });
+
   it('正解すると、当たりとして覚える', () => {
-    expect(play([{ type: 'guessed', yokaiId: 'first' }]).lastGuess).toBe('hit');
+    expect(play([OPEN_MITATE, { type: 'guessed', yokaiId: 'first' }]).lastGuess).toBe('hit');
   });
 
   it('外すと、外れとして覚える', () => {
-    expect(play([{ type: 'guessed', yokaiId: 'second' }]).lastGuess).toBe('miss');
+    expect(play([OPEN_MITATE, { type: 'guessed', yokaiId: 'second' }]).lastGuess).toBe('miss');
   });
 
   it('見立ての経過を進行に記録する', () => {
-    expect(getMitate(play([{ type: 'guessed', yokaiId: 'second' }]).session, 0).missCount).toBe(1);
+    expect(getMitate(play([OPEN_MITATE, { type: 'guessed', yokaiId: 'second' }]).session, 0).missCount).toBe(1);
   });
 
   it('受け付けない見立て（正解したあと）は、直前の結果を変えない', () => {
     const state = play([
+      OPEN_MITATE,
       { type: 'guessed', yokaiId: 'first' },
       { type: 'guessed', yokaiId: 'second' },
     ]);
@@ -182,9 +192,10 @@ describe('reduceGame の見立て', () => {
 
   it('問題を移ると、直前の見立ての結果を消す', () => {
     const state = play([
-      ...STROKE_ACROSS,
-      { type: 'strokeEnded' },
+      OPEN_MITATE,
       { type: 'guessed', yokaiId: 'first' },
+      { type: 'cellMarked', row: 0, col: 1, mark: 'filled' },
+      { type: 'cellMarked', row: 0, col: 2, mark: 'filled' },
       { type: 'puzzleSelected', index: 1 },
     ]);
 

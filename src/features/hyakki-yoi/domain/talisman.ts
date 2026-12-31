@@ -126,5 +126,5 @@ export const listReserveTalismans = (): ReadonlyArray<Grid> => RESERVE_TALISMANS
 /** その日の護符の紋を、問題の形にする。id に日付を含めるので、日が変わると別の問題になる */
 export const createTalismanPuzzle = (dateKey: string): Puzzle => {
   const { grid } = generateTalisman(dateKey);
-  return { id: `talisman-${dateKey}`, name: '護符の紋', riddle: '', solution: grid, clues: computeClues(grid) };
+  return { id: `talisman-${dateKey}`, name: '護符の紋', hint: '', riddle: '', solution: grid, clues: computeClues(grid) };
 };

@@ -13,7 +13,9 @@ export type Puzzle = {
   readonly id: string;
   /** 完成したときに表示する名前 */
   readonly name: string;
-  /** 盤面のそばに出す謎かけ。名前を含まない */
+  /** 控えの前半。盤面のそばに出す */
+  readonly hint: string;
+  /** 控えの続き（謎かけ）。写し終えたら出す */
   readonly riddle: string;
   /** 答えの絵。数字の算出と検証にだけ使い、完成判定には使わない */
   readonly solution: Grid;
@@ -25,7 +27,7 @@ const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const yokai = findYokai(id);
   if (yokai === undefined) throw new Error(`名簿に無い id の問題は作れない: ${id}`);
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: yokai.name, riddle: yokai.riddle, solution, clues: computeClues(solution) };
+  return { id, name: yokai.name, hint: yokai.hint, riddle: yokai.riddle, solution, clues: computeClues(solution) };
 };
 
 export const PUZZLES: ReadonlyArray<Puzzle> = [
