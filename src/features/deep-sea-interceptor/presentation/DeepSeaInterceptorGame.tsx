@@ -12,7 +12,6 @@ import { useDeepSeaGame } from './hooks/use-deep-sea-game';
 import { useStageLayout } from './hooks/use-stage-layout';
 import {
   PageContainer, MenuContainer, StyledGameContainer, HudLayer, PauseButton, SmallButton,
-  GameGlobalStyles,
 } from './DeepSeaInterceptorGame.styles';
 import TitleScreen from './components/TitleScreen';
 import ResultScreen from './components/ResultScreen';
@@ -95,7 +94,6 @@ export default function DeepSeaInterceptorGame() {
   if (gameState === 'title')
     return (
       <PageContainer>
-        <GameGlobalStyles />
         <MenuContainer role="region" aria-label="深海シューティングゲーム画面" tabIndex={0}>
           <TitleScreen
             selectedWeapon={selectedWeapon}
