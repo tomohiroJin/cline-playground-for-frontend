@@ -93,7 +93,7 @@ describe('StageView', () => {
     expect(screen.getByText('城壁は灰燼に帰した')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SETTLE_TO_OFFER_LABEL })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: SETTLE_TO_SUMMARY_LABEL }));
-    expect(onSettled).toHaveBeenCalledWith({ won: false, lifeLeft: 0, enemiesDefeated: 0 });
+    expect(onSettled).toHaveBeenCalledWith({ won: false, lifeLeft: 0, enemiesDefeated: 0, leaks: [] });
   });
 
   it('決着ボタンは押すと無効になり、もう一度押しても onSettled は再度呼ばれない（PR #211 Fix B）', () => {
@@ -128,7 +128,19 @@ describe('StageView', () => {
 
     expect(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL }));
-    expect(onSettled).toHaveBeenCalledWith({ won: true, lifeLeft: wonState.life, enemiesDefeated: 0 });
+    expect(onSettled).toHaveBeenCalledWith({ won: true, lifeLeft: wonState.life, enemiesDefeated: 0, leaks: [] });
+  });
+
+  it('決着を伝えるとき、砦に通した敵の内訳を付ける（Issue #460）', () => {
+    const lost: ActiveEnemy = {
+      id: 1, enemyId: 'swarm', hp: 8, maxHp: 8, progress: 9, spawnTick: 0,
+      laneIndex: 0, alive: false, leaked: true, groundedUntilTick: 0,
+    };
+    const onSettled = renderStage({ ...wonState, enemies: [lost, { ...lost, id: 2 }] }, false);
+    fireEvent.click(screen.getByRole('button', { name: SETTLE_TO_OFFER_LABEL }));
+    expect(onSettled).toHaveBeenCalledWith(
+      expect.objectContaining({ leaks: [{ laneIndex: 0, enemyId: 'swarm', count: 2 }] })
+    );
   });
 
   it('最終ステージで勝って決着した状態で開くと「遠征の結果へ」が出る（Minor 1）', () => {

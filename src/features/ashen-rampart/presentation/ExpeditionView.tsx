@@ -22,6 +22,11 @@ import { HEADER_CLEARANCE } from './layout-constants';
 interface Props {
   cards: string[];
   seed: number;
+  /** ステージの並びを決めるシード（再戦のとき seed と違う値になる） */
+  routeSeed?: number;
+  /** 同じ敵の並びのまま構築へ戻る */
+  onRematch: () => void;
+  /** 新しい敵の並びで構築へ戻る */
   onRebuild: () => void;
 }
 
@@ -45,8 +50,8 @@ const OfferLayout = styled.div`
   color: ${COLORS.secondary};
 `;
 
-export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
-  const game = useExpedition({ cards, seed });
+export const ExpeditionView: React.FC<Props> = ({ cards, seed, routeSeed, onRematch, onRebuild }) => {
+  const game = useExpedition({ cards, seed, routeSeed });
   const [isFirstVisit] = useState(() => !readBriefingSeen());
   const [isBriefingShown, setIsBriefingShown] = useState(false);
   const { expedition } = game;
@@ -61,6 +66,8 @@ export const ExpeditionView: React.FC<Props> = ({ cards, seed, onRebuild }) => {
         <div inert={isBriefingShown}>
           <ExpeditionSummary
             expedition={expedition}
+            routeRecords={game.routeRecords}
+            onRematch={onRematch}
             onRebuild={onRebuild}
             onShowBriefing={() => setIsBriefingShown(true)}
           />

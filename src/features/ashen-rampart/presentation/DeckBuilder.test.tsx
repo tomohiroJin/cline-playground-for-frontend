@@ -217,6 +217,24 @@ describe('デッキ全体の残り（画面の寸法の設計書 §4.2）', () =
     expect(remaining).toHaveTextContent('あと20枚');
   });
 
+  it('型ごとに用意してある説明を、読み込むボタンに添える（Issue #460）', () => {
+    render(<DeckBuilder onStart={jest.fn()} />);
+    Object.values(PRESET_DECKS).forEach((preset) => {
+      const button = screen.getByRole('button', { name: `${preset.name} を読み込む` });
+      expect(screen.getByText(preset.description)).toBeInTheDocument();
+      expect(button).toHaveAccessibleDescription(preset.description);
+    });
+  });
+
+  it('再戦では並びのシードで予告し、始めるときは新しいシードを渡す（Issue #460）', () => {
+    const onStart = jest.fn();
+    render(<DeckBuilder onStart={onStart} initialCards={PRESET_DECKS.swift!.cards} initialSeed={5} rematchRouteSeed={11} />);
+    const names = screen.getAllByTestId('route-preview-row').map((row) => row.textContent);
+    previewExpeditionStages(11, createSeededRandom).forEach((stage, i) => expect(names[i]).toContain(stage.name));
+    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
+    expect(onStart).toHaveBeenCalledWith([...PRESET_DECKS.swift!.cards], 5);
+  });
+
   it('予告パネルは見出しの直後・プリセットのボタンより前にあり、足元の帯には入らない', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     const slot = screen.getByTestId('route-preview');

@@ -3,7 +3,8 @@
  *
  * 遠征が終わったらすぐ、勝敗の見出し（`expeditionHeadline`）・遠征の道のり
  * （層ごとの決着と残った砦の体力・倒した敵の数。`expedition-journey.ts`）・強化した札・
- * 戦った面の敵の来方（Issue #244。次の遠征のデッキ選びにつなげる）・操作（デッキを組み直す／説明をもう一度見る）を出す。
+ * 戦った面の敵の来方（Issue #244。次の遠征のデッキ選びにつなげる）・操作（同じ敵に組み直して挑む／
+ * 新しい敵に挑む／説明をもう一度見る。Issue #460）を出す。
  * 「説明をもう一度見る」は反復1 から持ち越した minor（5回目）を閉じる導線。
  */
 import React from 'react';
@@ -14,9 +15,12 @@ import {
   defeatedText,
   expeditionJourney,
   journeyRowText,
+  leakedTotalText,
+  leaksText,
   type JourneyStatus,
 } from './expedition-journey';
-import { StageCards } from './RoutePreview';
+import type { RouteRecords } from '../domain/expedition/route-record';
+import { StageCards, routeRecordText } from './RoutePreview';
 import { arrivalReviewText } from './stage-arrival';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE } from './layout-constants';
@@ -70,6 +74,13 @@ const JourneyItem = styled.li<{ $status: JourneyStatus }>`
   font-weight: ${({ $status }) => ($status === 'fallen' ? 700 : 400)};
 `;
 
+/** 層の行に添える、通した敵の内訳 */
+const Leaks = styled.span`
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+`;
+
 const Line = styled.p`
   margin: 0;
 `;
@@ -105,25 +116,33 @@ const ActionRow = styled.div`
   gap: 8px;
 `;
 
-const ActionButton = styled.button`
+const ActionButton = styled.button<{ $primary?: boolean }>`
   min-height: 44px;
   padding: 0 16px;
-  background: transparent;
-  color: ${COLORS.secondary};
-  border: 1px solid ${COLORS.secondary};
+  background: ${({ $primary }) => ($primary ? COLORS.opportunity : 'transparent')};
+  color: ${({ $primary }) => ($primary ? COLORS.dominant : COLORS.secondary)};
+  border: 1px solid ${({ $primary }) => ($primary ? COLORS.opportunity : COLORS.secondary)};
   border-radius: 4px;
+  font-weight: ${({ $primary }) => ($primary ? 700 : 400)};
   cursor: pointer;
 `;
 
 export interface ExpeditionSummaryProps {
   expedition: ExpeditionState;
+  /** 踏破の記録（この遠征の分を含む）。踏破したときだけ画面に出す */
+  routeRecords?: RouteRecords;
+  /** 同じ敵の並びで、デッキを組む画面へ戻る */
+  onRematch: () => void;
+  /** 敵の並びを引き直して、デッキを組む画面へ戻る */
   onRebuild: () => void;
   onShowBriefing: () => void;
 }
 
 export const ARRIVAL_REVIEW_HEADING = '敵の来方';
-/** 組み直すたびに次の遠征の3ステージが引き直される（DeckBuilder がシードを新しく決める） */
-export const NEXT_ARRIVAL_NOTE = '次の遠征の来方は、デッキを組む画面のいちばん上に出る';
+export const REMATCH_LABEL = '同じ敵に組み直して挑む';
+export const NEW_ROUTE_LABEL = '新しい敵に挑む';
+/** 「新しい敵に挑む」では3ステージが引き直される（DeckBuilder がシードを新しく決める） */
+export const NEXT_ARRIVAL_NOTE = '次に挑む敵の来方は、デッキを組む画面のいちばん上に出る';
 
 const acquiredText = (exp: ExpeditionState): string =>
   exp.acquired.length === 0
@@ -132,6 +151,8 @@ const acquiredText = (exp: ExpeditionState): string =>
 
 export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
   expedition,
+  routeRecords = {},
+  onRematch,
   onRebuild,
   onShowBriefing,
 }) => {
@@ -139,20 +160,31 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
   // 決着した面だけを振り返る（届かなかった面は戦っていない）
   const foughtStages = expedition.stages.slice(0, expedition.stageResults.length);
   const fallenStage = foughtStages.find((_stage, index) => !expedition.stageResults[index]?.won);
+  const isCleared = expedition.outcome === 'cleared';
+  const retryActions = [
+    { label: REMATCH_LABEL, onClick: onRematch, isPrimary: !isCleared },
+    { label: NEW_ROUTE_LABEL, onClick: onRebuild, isPrimary: isCleared },
+  ].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
   return (
     <Layout data-testid="ashen-rampart-expedition-summary">
       <h2>{expeditionHeadline(expedition)}</h2>
       <Body data-testid="summary-body" data-scroll-allowed="true">
         <Journey aria-label="遠征の道のり">
-          {journey.rows.map(row => (
-            <JourneyItem key={row.tier} $status={row.status}>
-              {journeyRowText(row)}
-            </JourneyItem>
-          ))}
+          {journey.rows.map((row, index) => {
+            const leaks = leaksText(row.leaks, expedition.stages[index]?.map.laneNames ?? []);
+            return (
+              <JourneyItem key={row.tier} $status={row.status}>
+                {journeyRowText(row)}
+                {leaks && <Leaks>{leaks}</Leaks>}
+              </JourneyItem>
+            );
+          })}
         </Journey>
         {journey.enemiesDefeated !== undefined && (
           <Line>{defeatedText(journey.enemiesDefeated)}</Line>
         )}
+        {journey.enemiesLeaked !== undefined && <Line>{leakedTotalText(journey.enemiesLeaked)}</Line>}
+        {isCleared && <Line data-testid="route-record">{routeRecordText(routeRecords, expedition.stages)}</Line>}
         <Line>強化した札: {acquiredText(expedition)}</Line>
         {foughtStages.length > 0 && (
           <ArrivalReview data-testid="arrival-review" $cards={foughtStages.length}>
@@ -164,9 +196,11 @@ export const ExpeditionSummary: React.FC<ExpeditionSummaryProps> = ({
         )}
       </Body>
       <ActionRow data-testid="summary-actions">
-        <ActionButton type="button" onClick={onRebuild}>
-          デッキを組み直す
-        </ActionButton>
+        {retryActions.map(({ label, onClick, isPrimary }) => (
+          <ActionButton key={label} type="button" $primary={isPrimary} data-primary={isPrimary} onClick={onClick}>
+            {label}
+          </ActionButton>
+        ))}
         <ActionButton type="button" onClick={onShowBriefing}>
           説明をもう一度見る
         </ActionButton>

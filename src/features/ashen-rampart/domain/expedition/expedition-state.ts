@@ -16,6 +16,7 @@
  */
 import { applyAcquisition } from './acquisition';
 import type { StageDefinition } from './stage-definition';
+import type { LeakedGroup } from '../combat/leaked-enemies';
 import { LIFE_INITIAL, STAGE_CLEAR_HEAL } from '../combat/combat-state';
 
 export type ExpeditionPhase = 'stage' | 'offer' | 'ended';
@@ -27,6 +28,8 @@ export interface StageResult {
   lifeLeft: number;
   /** そのステージで倒した敵の数。結果画面の振り返りに使う。較正は数えないので省ける */
   enemiesDefeated?: number;
+  /** そのステージで砦に通した敵の内訳。結果画面の振り返りに使う（省ける理由は同じ） */
+  leaks?: readonly LeakedGroup[];
 }
 
 export interface ExpeditionState {

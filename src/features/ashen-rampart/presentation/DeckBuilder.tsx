@@ -18,11 +18,11 @@
  * 1行分の表示は DeckCardRow へ分割した
  * （反復7 段階1・反復1 から持ち越した「行数」minor の5回目）。
  */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { BUILDABLE_CARD_IDS, DECK_SIZE, PRESET_DECKS } from '../domain/cards/card-pool';
 import { countByCard, costCurve, validateDeck } from '../domain/cards/deck-builder';
-import { DeckCardRow, Controls, StepButton } from './DeckCardRow';
+import { DeckCardRow, StepButton } from './DeckCardRow';
 import { COLORS } from './theme';
 import { HEADER_CLEARANCE } from './layout-constants';
 import { deckRemainingText } from './deck-count-text';
@@ -30,6 +30,7 @@ import { RoutePreview } from './RoutePreview';
 import { createSeed } from '../application/use-cases/start-run';
 import { previewExpeditionStages } from '../application/use-cases/preview-expedition';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
+import { readRouteRecords } from '../infrastructure/route-records/route-records';
 import { MORE_CARDS_BELOW_TEXT } from './deck-footer';
 import { DeckFooterBand, MoreBelowCue } from './DeckFooterBand';
 import { useContentHiddenBelow } from './use-content-hidden-below';
@@ -48,6 +49,31 @@ const Cards = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 8px;
+`;
+
+/** 型ごとに、読み込むボタンと用意済みの説明（card-pool.ts）を組にする（Issue #460） */
+const Presets = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px 16px;
+`;
+
+const Preset = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const PresetButton = styled(StepButton)`
+  flex: none;
+  padding: 0 8px;
+`;
+
+const PresetNote = styled.p`
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
 `;
 
 const StartButton = styled.button`
@@ -90,17 +116,22 @@ interface Props {
    * 省略時はマウントごとに `createSeed()` で決める（組み直しで同じ遠征を繰り返さない）
    */
   initialSeed?: number;
+  /** 再戦のとき、前の遠征の並びを決めたシード。予告をこの並びにする（Issue #460） */
+  rematchRouteSeed?: number;
 }
 
-export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, initialSeed }) => {
+export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, initialSeed, rematchRouteSeed }) => {
   const [cards, setCards] = useState<string[]>(() => (initialCards ? [...initialCards] : []));
   // 予告と遠征の開始に同じシードを使う。画面には出さない
   const [seed] = useState<number>(() => initialSeed ?? createSeed());
+  const presetNoteId = useId();
   const cardListRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const isMoreBelow = useContentHiddenBelow(cardListRef, footerRef);
 
-  const stages = useMemo(() => previewExpeditionStages(seed, createSeededRandom), [seed]);
+  const routeSeed = rematchRouteSeed ?? seed;
+  const stages = useMemo(() => previewExpeditionStages(routeSeed, createSeededRandom), [routeSeed]);
+  const [routeRecords] = useState(readRouteRecords);
 
   const counts = countByCard(cards);
   const validation = validateDeck(cards);
@@ -118,14 +149,21 @@ export const DeckBuilder: React.FC<Props> = ({ onStart, initialCards, initialSee
   return (
     <Layout data-testid="ashen-rampart-deckbuilder-layout" data-header-clearance={HEADER_CLEARANCE}>
       <h2>デッキを組む</h2>
-      <RoutePreview stages={stages} />
-      <Controls>
+      <RoutePreview stages={stages} records={routeRecords} isRematch={rematchRouteSeed !== undefined} />
+      <Presets>
         {Object.values(PRESET_DECKS).map((preset) => (
-          <StepButton key={preset.id} type="button" onClick={() => setCards([...preset.cards])}>
-            {preset.name} を読み込む
-          </StepButton>
+          <Preset key={preset.id}>
+            <PresetButton
+              type="button"
+              aria-describedby={`${presetNoteId}-${preset.id}`}
+              onClick={() => setCards([...preset.cards])}
+            >
+              {preset.name} を読み込む
+            </PresetButton>
+            <PresetNote id={`${presetNoteId}-${preset.id}`}>{preset.description}</PresetNote>
+          </Preset>
         ))}
-      </Controls>
+      </Presets>
 
       <Cards ref={cardListRef} data-testid="deck-card-list">
         {BUILDABLE_CARD_IDS.map((id) => (

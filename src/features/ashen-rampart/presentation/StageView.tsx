@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import type { StageMap } from '../domain/board/stage-map';
+import { leakedEnemiesOf } from '../domain/combat/leaked-enemies';
 import { getCardDefinition } from '../domain/cards/card-pool';
 import { placementKindOf } from '../domain/cards/card-definition';
 import type { CombatState } from '../domain/combat/combat-state';
@@ -363,6 +364,7 @@ export const StageView: React.FC<StageViewProps> = ({
                         won: game.state.outcome === 'won',
                         lifeLeft: game.state.life,
                         enemiesDefeated: game.enemiesDefeated,
+                        leaks: leakedEnemiesOf(game.state),
                       });
                     }}
                   >
