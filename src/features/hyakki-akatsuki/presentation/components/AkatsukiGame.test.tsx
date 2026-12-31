@@ -1412,6 +1412,18 @@ describe('AkatsukiGame（文章・屏風・記録）', () => {
 
       expect(screen.getByTestId('ending')).toHaveAttribute('data-ending', 'few');
       expect(screen.getByTestId('ending')).toHaveTextContent(ENDINGS.few);
+      expect(document.querySelector('[data-art="ending-few"]')).toBeInTheDocument();
+    });
+
+    it('屏風が十二扇そろっている人には、白い屏風の文と絵を出さない', () => {
+      const seen = ['oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue'];
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen, highScore: 0 }));
+      renderGame();
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(screen.getByTestId('ending')).toHaveTextContent(/おれの顔を長いこと見ていた。$/u);
+      expect(document.querySelector('[data-art]')).not.toBeInTheDocument();
     });
 
     it('見覚えが4〜8体なら、ところどころ空きの残る結末', () => {

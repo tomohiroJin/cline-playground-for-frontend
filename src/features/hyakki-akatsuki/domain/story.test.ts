@@ -4,12 +4,14 @@ import {
   CAUGHT_LINES,
   EDOKORO_SCENES,
   ENDINGS,
+  ENDING_FEW_WITH_FULL_BYOBU,
   HOUR_CALLS,
   HOUR_SCENES,
   INTRO_SCENES,
   ZUKAN_CREDO,
   ZUKAN_NOTES,
   endingKindOf,
+  endingOf,
 } from './story';
 import { YOKAI_IDS } from './yokai';
 
@@ -54,6 +56,7 @@ const ALL_TEXTS: ReadonlyArray<readonly [string, string]> = [
   ['見つかったときの結び', CAUGHT_CLOSING],
   ['図鑑の決まり文句', ZUKAN_CREDO],
   ['結末（0〜3）', ENDINGS.few],
+  ['結末（0〜3、屏風がそろっている人）', ENDING_FEW_WITH_FULL_BYOBU],
   ['結末（4〜8）', ENDINGS.some],
   ['結末（9〜12）', ENDINGS.many],
 ];
@@ -184,6 +187,17 @@ describe('story（暁の文章）', () => {
         expect(text.startsWith('東が赤くなった。')).toBe(true);
         expect(text).toContain('絵師は名を聞かなかった。形を言え、とだけ言った。');
       });
+    });
+
+    it('屏風が十二扇そろっている人の few だけ、最後の1文を替え、白い屏風の絵を出さない', () => {
+      const few = endingOf(3, 12);
+
+      expect(few).toMatchObject({ kind: 'few', hasPicture: false });
+      expect(few.text.endsWith('おれは口をあけて、とじた。地べたばかり見ていた。絵師は筆をおいて、おれの顔を長いこと見ていた。')).toBe(true);
+      expect(few.text).not.toContain('屏風');
+      expect(endingOf(3, 11)).toEqual({ kind: 'few', text: ENDINGS.few, hasPicture: true });
+      expect(endingOf(4, 12)).toEqual({ kind: 'some', text: ENDINGS.some, hasPicture: true });
+      expect(endingOf(12, 12)).toEqual({ kind: 'many', text: ENDINGS.many, hasPicture: true });
     });
 
     it('9体以上の結末は、絵師がいちばん右に青い鬼を描いて終わる', () => {

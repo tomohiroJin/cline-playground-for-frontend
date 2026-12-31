@@ -8,6 +8,7 @@
  *  - 禁じ手: 「空亡」、経文の本文、「封印」「契約」「名を返す」「友人」、実在人物の名と台詞、怪異を倒す描写
  */
 import type { HourId } from './rules';
+import { YOKAI_IDS } from './yokai';
 import type { YokaiId } from './yokai';
 
 /** 場面の番号。絵（assets/images/<id>.webp）と対にする */
@@ -52,7 +53,7 @@ export const HOUR_SCENES: Readonly<Record<HourId, StoryScene>> = {
   rat: {
     id: 'hour-rat',
     text:
-      '戸が細くあいて、手だけが出た。朱の包みを渡すと、手はすぐに引っこんだ。使いはすんだ。あとは、帰るだけだ。',
+      '戸が細くあいて、手だけが出た。朱の包みをよこすと、手はすぐに引っこんだ。使いはすんだ。あとは、帰るだけだ。',
   },
   ox: {
     id: 'hour-ox',
@@ -178,3 +179,24 @@ export const ENDINGS: Readonly<Record<EndingKind, string>> = {
 
 export const endingKindOf = (memorizedCount: number): EndingKind =>
   memorizedCount >= ENDING_FROM.many ? 'many' : memorizedCount >= ENDING_FROM.some ? 'some' : 'few';
+
+/** 屏風が十二扇そろっている人の few の結末。「白いままの屏風」と食い違わないよう、最後の1文だけを替える */
+export const ENDING_FEW_WITH_FULL_BYOBU = ENDINGS.few.replace(
+  '絵師は筆をおいて、白いままの屏風を長いこと見ていた。',
+  '絵師は筆をおいて、おれの顔を長いこと見ていた。'
+);
+
+export type Ending = {
+  readonly kind: EndingKind;
+  readonly text: string;
+  /** 結末の絵を出すか（白い屏風の絵は、屏風がそろっている人には出さない） */
+  readonly hasPicture: boolean;
+};
+
+/** memorizedCount は今夜見覚えた数、seenCount は屏風に入っている扇の数（今夜のぶんを含む） */
+export const endingOf = (memorizedCount: number, seenCount: number): Ending => {
+  const kind = endingKindOf(memorizedCount);
+  return kind === 'few' && seenCount >= YOKAI_IDS.length
+    ? { kind, text: ENDING_FEW_WITH_FULL_BYOBU, hasPicture: false }
+    : { kind, text: ENDINGS[kind], hasPicture: true };
+};

@@ -18,7 +18,7 @@ import { countChoices } from '../../domain/choices';
 import type { BestNight } from '../../domain/hour-scores';
 import type { EdokoroScene } from '../../domain/story';
 import { HOUR_RULES } from '../../domain/rules';
-import { CAUGHT_CLOSING, CAUGHT_LINES, ENDINGS, HOUR_CALLS, HOUR_SCENES, ZUKAN_NOTES, endingKindOf } from '../../domain/story';
+import { CAUGHT_CLOSING, CAUGHT_LINES, HOUR_CALLS, HOUR_SCENES, ZUKAN_NOTES, endingOf } from '../../domain/story';
 import { COLORS } from '../colors';
 import { describeStreak } from '../gain-text';
 import { useAkatsukiGame } from '../hooks/use-akatsuki-game';
@@ -484,6 +484,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
     );
   }
 
+  const ending = endingOf(game.memorized.length, record.seen.length);
   // 夜明けなら結末のすぐ下に、見つかったなら盤面とボタンの下に置く
   const nightByobu = (
     <>
@@ -524,11 +525,13 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
       )}
       {status === 'survived' && (
         <>
-          <EndingPicture>
-            <ScenePicture scene={`ending-${endingKindOf(game.memorized.length)}`} />
-          </EndingPicture>
-          <Story data-testid="ending" data-ending={endingKindOf(game.memorized.length)}>
-            {ENDINGS[endingKindOf(game.memorized.length)]}
+          {ending.hasPicture && (
+            <EndingPicture>
+              <ScenePicture scene={`ending-${ending.kind}`} />
+            </EndingPicture>
+          )}
+          <Story data-testid="ending" data-ending={ending.kind}>
+            {ending.text}
           </Story>
           {nightByobu}
         </>
