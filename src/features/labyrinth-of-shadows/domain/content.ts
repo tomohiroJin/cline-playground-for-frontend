@@ -63,6 +63,8 @@ export const CONTENT = {
     stoneLand: [170, 'square', 0.3],
     gate: [240, 'square', 0.22],
     chapter: [65, 'sine', 4],
+    snuff: [130, 'sine', 0.7],
+    grasp: [46, 'sawtooth', 0.9],
   },
   /** 全操作の一覧（遊び方の画面に出す）。操作を変えたら README の表も直す */
   controls: [

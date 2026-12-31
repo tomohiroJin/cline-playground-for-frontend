@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unknown-property */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import type { GameState } from '../../domain/types';
@@ -14,11 +14,12 @@ import { ExitDoor } from './ExitDoor';
 import { HallSet } from './HallSet';
 import { ItemMeshes } from './ItemMeshes';
 import { LightPool } from './LightPool';
-import { createLiveSources, createStaticSources } from './light-sources';
+import { createLiveSources, createStaticSources, createTorchSources } from './light-sources';
+import { createTorchGlow, type TorchGlow } from './torch-glow';
 import { MazeSurfaces } from './MazeSurfaces';
 import { NoteMeshes } from './NoteMeshes';
 import { useQuality } from './use-quality';
-import { createSceneFx } from './scene-fx';
+import { createSceneFx, type SceneFx } from './scene-fx';
 import { HideSpotMeshes } from './HideSpotMeshes';
 import { EnemyMeshes } from './EnemyMeshes';
 import { StoneMeshes } from './StoneMeshes';
@@ -54,26 +55,31 @@ const FRAME_STYLE: React.CSSProperties = {
 const FULL_SCREEN_STYLE: React.CSSProperties = { position: 'absolute', inset: 0 };
 
 /** 迷宮の中身。迷路が変わらない限り作り直さない */
-const MazeContents = React.memo(function MazeContents({ gameRef, dustCount }: {
+const MazeContents = React.memo(function MazeContents({ gameRef, dustCount, glowRef, fxRef }: {
   gameRef: React.MutableRefObject<GameState | null>;
   dustCount: number;
+  glowRef: React.RefObject<TorchGlow | null>;
+  fxRef: React.RefObject<SceneFx>;
 }) {
   const g = gameRef.current;
   const plan = useMemo(() => (g ? planDecor(g) : null), [g]);
-  const fixedSources = useMemo(() => (g && plan ? createStaticSources(g, plan) : []), [g, plan]);
+  const fixedSources = useMemo(() => (g ? createStaticSources(g) : []), [g]);
+  const glow = useMemo(() => createTorchGlow(plan?.torches ?? []), [plan]);
+  // 進行側（GameController）が毎フレーム明るさを進める
+  useLayoutEffect(() => { glowRef.current = glow; }, [glow, glowRef]);
   if (!g || !plan) return null;
   return (
     <>
       <MazeSurfaces maze={g.maze} hall={g.hall} />
-      <Decor plan={plan} />
+      <Decor plan={plan} getTorchLevel={glow.level} />
       {g.hall && <HallSet hall={g.hall} />}
       <ItemMeshes gameRef={gameRef} />
       <NoteMeshes gameRef={gameRef} />
       <ExitDoor gameRef={gameRef} />
       <HideSpotMeshes gameRef={gameRef} />
-      <EnemyMeshes gameRef={gameRef} />
+      <EnemyMeshes gameRef={gameRef} fxRef={fxRef} />
       <StoneMeshes gameRef={gameRef} />
-      <LightPool getSources={() => [...fixedSources, ...createLiveSources(g)]} />
+      <LightPool getSources={() => [...createTorchSources(plan, glow.level), ...fixedSources, ...createLiveSources(g)]} />
       <Mist width={g.maze[0].length} depth={g.maze.length} />
       <Dust count={dustCount} />
     </>
@@ -90,6 +96,7 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
   const reducedMotion = usePrefersReducedMotion();
   const { quality, reportFrame } = useQuality();
   const fxRef = useRef(createSceneFx());
+  const glowRef = useRef<TorchGlow | null>(null);
 
   // デスクトップ: ポインタロック中の左クリックで石を投げる
   useEffect(() => {
@@ -124,12 +131,13 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
         <color attach="background" args={[MOOD.fog]} />
         <ambientLight color={MOOD.ambient} intensity={MOOD.ambientIntensity} />
         <FaintEnvironment />
-        <MazeContents gameRef={gameRef} dustCount={quality.dustCount} />
+        <MazeContents gameRef={gameRef} dustCount={quality.dustCount} glowRef={glowRef} fxRef={fxRef} />
         <GameController
           {...props}
           lookRef={lookRef}
           reducedMotion={reducedMotion}
           fxRef={fxRef}
+          glowRef={glowRef}
           shadows={quality.shadows}
           onFrame={reportFrame}
         />
