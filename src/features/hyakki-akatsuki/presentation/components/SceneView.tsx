@@ -10,13 +10,13 @@ import { COLORS } from '../colors';
 import { MINCHO } from '../yokai-fuda';
 import { ScenePicture } from './ScenePicture';
 
-// 絵・文・ボタンが1画面に収まるよう、背の低い画面では、絵の幅を高さに合わせて縮める
+// 絵・文・ボタンが1画面に収まるよう、背の低い画面では、絵の幅を高さに合わせて縮める（390px は、文が4行のときの、絵のほかの高さ）
 const Section = styled.section`
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  width: clamp(260px, calc((100svh - 360px) * 1.5), min(92vw, 600px));
+  width: clamp(260px, calc((100svh - 390px) * 1.5), min(92vw, 600px));
   cursor: pointer;
 `;
 
