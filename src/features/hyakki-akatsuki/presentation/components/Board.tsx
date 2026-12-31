@@ -3,6 +3,8 @@
  * 「次の手で危険になるマス」は、朱の斜線の模様と「×」の角印で示す（色だけにしない）。
  * 妖怪の札にマウスを乗せるか長押しすると、その妖怪のぶんだけを破線の枠で囲み、次の3手分の位置に「1」「2」「3」を薄く出す。
  * 盤面の上で指を 30px 以上動かして離すと、その向きに1手動く（スワイプ）。
+ * 見つかって終わったら、見つけた妖怪の危険範囲だけを、同じ朱の斜線と「×」に破線の枠を重ねて残す（data-danger="found"）。
+ * 見覚えた手では、増えた得点の理由を、童のそばの札に出す（次の手で消える。GainLabel）。
  * 襟の守りが身代わりになった手では、盤面の明かりが1度だけ、ふっと消えて戻る。
  * 行列の妖怪は角丸の枠、辻の妖怪は四角い枠（data-kind）。
  * 通行に関わる目印（川・橋・松）と、朝日の差す列（data-sunlit）も示す。
@@ -14,6 +16,7 @@ import { isSunlitAt, placementsAt, yokaiDangerCellsAt } from '../../domain/dange
 import type { HourBoard, Terrain } from '../../domain/hour-board';
 import { BOARD_SIZE, isSamePosition, movePosition, toPositionKey } from '../../domain/position';
 import type { Direction, Position } from '../../domain/position';
+import type { ScoreGain } from '../../domain/score';
 import { nextDangerCellsOf, okamiPositionOf } from '../../domain/turn';
 import type { GameState } from '../../domain/turn';
 import { yokaiKindOf } from '../../domain/yokai';
@@ -23,6 +26,7 @@ import { useSwipe } from '../hooks/use-swipe';
 import { ROAD_NAMES, hasLattice, hasRoads, roadKindAt } from '../landmarks';
 import type { RoadKind } from '../landmarks';
 import type { YokaiFocus } from '../hooks/use-yokai-focus';
+import { GainLabel } from './GainLabel';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 
 const TERRAIN_NAMES: Readonly<Record<Terrain, string>> = {
@@ -266,6 +270,10 @@ type BoardProps = {
   readonly board: HourBoard;
   readonly state: GameState;
   readonly focus: YokaiFocus;
+  /** 直前の手で増えた得点の理由。空なら、何も出さない */
+  readonly gains: ReadonlyArray<ScoreGain>;
+  /** 見つかって終わったとき、見つけた妖怪の危険マス。それまでは空 */
+  readonly foundCells: ReadonlyArray<Position>;
   readonly onMove: (direction: Direction) => void;
 };
 
@@ -276,7 +284,8 @@ type CellView = {
   /** このマスにいる妖怪（送り狼を含む） */
   readonly yokai: ReadonlyArray<YokaiId>;
   readonly alerted: ReadonlyArray<YokaiId>;
-  readonly isNextDanger: boolean;
+  /** next: 次の手で危険。found: 見つかって終わったときの、見つけた妖怪の危険範囲 */
+  readonly danger: 'next' | 'found' | undefined;
   readonly isSunlit: boolean;
   /** 見ている妖怪の、次の手の危険範囲に入っているか */
   readonly rangeOf: YokaiId | undefined;
@@ -320,9 +329,15 @@ const focusedTrail = (board: HourBoard, state: GameState, focused: YokaiId | und
       return new Map([...cells, [key, [...(cells.get(key) ?? []), ahead]]]);
     }, new Map<string, ReadonlyArray<number>>());
 
-const toCellViews = (board: HourBoard, state: GameState, focused: YokaiId | undefined): ReadonlyArray<CellView> => {
+const toCellViews = (
+  board: HourBoard,
+  state: GameState,
+  focused: YokaiId | undefined,
+  foundCells: ReadonlyArray<Position>
+): ReadonlyArray<CellView> => {
   const isPlaying = state.status === 'playing';
   const nextDangerKeys = toKeySet(isPlaying ? nextDangerCellsOf(board, state) : []);
+  const foundKeys = toKeySet(foundCells);
   const rangeKeys = focusedRangeKeys(board, state, isPlaying ? focused : undefined);
   const yokaiCells = yokaiByCell(board, state);
   const trail = focusedTrail(board, state, isPlaying ? focused : undefined);
@@ -342,7 +357,7 @@ const toCellViews = (board: HourBoard, state: GameState, focused: YokaiId | unde
       yokai,
       // 送り狼は見覚えられても気づかない
       alerted: yokai.filter((one) => one !== 'okami' && state.alerted.includes(one)),
-      isNextDanger: nextDangerKeys.has(key),
+      danger: nextDangerKeys.has(key) ? 'next' : foundKeys.has(key) ? 'found' : undefined,
       isSunlit: isSunlitAt(board, state.step, position),
       rangeOf: rangeKeys.has(key) ? focused : undefined,
       trail: trail.get(key) ?? [],
@@ -353,6 +368,8 @@ const toCellViews = (board: HourBoard, state: GameState, focused: YokaiId | unde
   });
 };
 
+const DANGER_NAMES = { next: '次の手で危険', found: '見つけた妖怪の危険範囲' } as const;
+
 const describeCell = (view: CellView): string =>
   [
     `東へ${view.position.x + 1}、南へ${view.position.y + 1}`,
@@ -362,14 +379,17 @@ const describeCell = (view: CellView): string =>
     ...view.yokai.map((yokai) => YOKAI_FUDA[yokai]),
     view.alerted.length > 0 ? '気づかれている' : '',
     view.isSunlit ? '朝日' : '',
-    view.isNextDanger ? '次の手で危険' : '',
+    view.danger ? DANGER_NAMES[view.danger] : '',
     ...view.trail.map((ahead) => `見ている妖怪の${ahead}手先`),
   ]
     .filter((part) => part !== '')
     .join('、');
 
-export const Board: React.FC<BoardProps> = ({ board, state, focus, onMove }) => {
+export const Board: React.FC<BoardProps> = ({ board, state, focus, gains, foundCells, onMove }) => {
   const swipe = useSwipe(onMove);
+  const views = toCellViews(board, state, focus.focused, foundCells);
+  const cellsWhere = (matches: (view: CellView) => boolean): ReadonlyArray<Position> =>
+    views.filter(matches).map(({ position }) => position);
   return (
     <Grid
       role="group"
@@ -382,7 +402,7 @@ export const Board: React.FC<BoardProps> = ({ board, state, focus, onMove }) => 
       $lattice={hasLattice(board.hour)}
       {...swipe}
     >
-      {toCellViews(board, state, focus.focused).map((view) => {
+      {views.map((view) => {
         const { position, moveDirection } = view;
         return (
           <Cell
@@ -393,15 +413,15 @@ export const Board: React.FC<BoardProps> = ({ board, state, focus, onMove }) => 
             data-y={position.y}
             data-terrain={view.terrain}
             data-road={view.road}
-            data-danger={view.isNextDanger ? 'next' : undefined}
+            data-danger={view.danger}
             data-range={view.rangeOf}
             data-trail={view.trail.length > 0 ? view.trail.join(' ') : undefined}
-            $danger={view.isNextDanger}
+            $danger={view.danger !== undefined}
             $terrain={view.terrain}
             $ground={view.road ?? (view.isOffRoad ? 'off-road' : 'plain')}
             $reachable={moveDirection !== undefined}
             data-sunlit={view.isSunlit ? 'true' : undefined}
-            $inRange={view.rangeOf !== undefined}
+            $inRange={view.rangeOf !== undefined || view.danger === 'found'}
             $sunlit={view.isSunlit}
             onClick={moveDirection ? () => onMove(moveDirection) : undefined}
           >
@@ -430,11 +450,20 @@ export const Board: React.FC<BoardProps> = ({ board, state, focus, onMove }) => 
                 童
               </PlayerPiece>
             )}
-            {view.isNextDanger && <DangerMark aria-hidden="true">×</DangerMark>}
+            {view.danger && <DangerMark aria-hidden="true">×</DangerMark>}
             {view.trail.length > 0 && <TrailMark aria-hidden="true">{view.trail.join('')}</TrailMark>}
           </Cell>
         );
       })}
+      {/* 妖怪の危険範囲を見ているあいだは、範囲と数字を隠さないよう、理由を引っこめる */}
+      {gains.length > 0 && focus.focused === undefined && (
+        <GainLabel
+          gains={gains}
+          player={state.player}
+          yokaiCells={cellsWhere(({ yokai }) => yokai.length > 0)}
+          dangerCells={cellsWhere(({ danger }) => danger !== undefined)}
+        />
+      )}
     </Grid>
   );
 };
