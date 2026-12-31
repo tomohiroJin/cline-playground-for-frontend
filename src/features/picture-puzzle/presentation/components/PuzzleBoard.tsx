@@ -7,7 +7,6 @@ import {
   StatusBar,
   StatusItem,
   HintToggleButton,
-  HintImage,
   OverlayToggleButton,
   EyeIcon,
   CompleteImage,
@@ -243,7 +242,6 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
             <EyeIcon>{overlayVisible ? '👁️' : '👁️‍🗨️'}</EyeIcon>
           </OverlayToggleButton>
         )}
-        {hintMode && !completed && <HintImage $imageUrl={imageUrl} title="ヒント画像" />}
       </Board>
       <StatusBar>
         <StatusItem>⏱ {formatElapsedTime(elapsedTime)}</StatusItem>

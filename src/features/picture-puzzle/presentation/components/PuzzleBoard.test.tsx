@@ -120,17 +120,13 @@ describe('PuzzleBoard', () => {
   });
 
   // ヒントモードのテスト
-  it('ヒントモードが有効の場合、ヒント画像が表示される', () => {
+  it('ヒントモードが有効の場合、ボタンが「ヒントを隠す」に変わる', () => {
     const props = {
       ...baseProps,
       hintMode: true,
     };
 
     render(<PuzzleBoard {...props} />);
-
-    // ヒント画像が表示されていることを確認
-    const hintImage = screen.getByTitle('ヒント画像');
-    expect(hintImage).toBeInTheDocument();
 
     // ヒントボタンのテキストが変わっていることを確認
     expect(screen.getByText('ヒントを隠す')).toBeInTheDocument();

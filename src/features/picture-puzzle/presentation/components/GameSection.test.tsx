@@ -20,7 +20,7 @@ describe('GameSectionComponent の盤面額装', () => {
     },
   ];
 
-  const renderGameSection = () =>
+  const renderGameSection = (hintModeEnabled = false) =>
     render(
       <GameSectionComponent
         imageUrl="test-url"
@@ -29,7 +29,7 @@ describe('GameSectionComponent の盤面額装', () => {
         division={3}
         elapsedTime={65}
         completed={false}
-        hintModeEnabled={false}
+        hintModeEnabled={hintModeEnabled}
         emptyPosition={{ row: 0, col: 0 }}
         moveCount={4}
         correctRate={0}
@@ -53,5 +53,18 @@ describe('GameSectionComponent の盤面額装', () => {
     expect(frame).toBeInTheDocument();
     // 額縁が盤面（ボードグリッド）を内包していること
     expect(frame).toContainElement(screen.getByTitle('ボードグリッド'));
+  });
+
+  it('ヒントを出すと、完成した絵の見本が盤面の外に出る', () => {
+    renderGameSection(true);
+
+    const sample = screen.getByAltText('完成した絵の見本');
+    expect(sample).toHaveAttribute('src', 'test-url');
+    expect(screen.getByTestId('art-frame')).not.toContainElement(sample);
+  });
+
+  it('ヒントを出していなければ、見本は出ない', () => {
+    renderGameSection();
+    expect(screen.queryByAltText('完成した絵の見本')).not.toBeInTheDocument();
   });
 });

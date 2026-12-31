@@ -1,11 +1,13 @@
 import React from 'react';
 import {
   GameSection,
+  Stage,
   StartButton,
 } from '../PuzzlePage.styles';
 import { PuzzlePiece, PuzzleScore } from '../../domain/types';
 import PuzzleBoard from './PuzzleBoard';
 import { ArtFrame } from './ArtFrame';
+import { HintSample } from './HintSample';
 import { ShareButton } from '../../../../shared/components/ShareButton';
 import { ChallengeMedal } from '../../domain/puzzle/services/challenge-evaluator';
 
@@ -80,6 +82,7 @@ export const GameSectionComponent: React.FC<GameSectionProps> = ({
     {imageUrl && originalImageSize && (
       <>
         {banner}
+        <Stage>
         <ArtFrame>
           <PuzzleBoard
             imageUrl={imageUrl}
@@ -104,6 +107,8 @@ export const GameSectionComponent: React.FC<GameSectionProps> = ({
             exitLabel={exitLabel}
           />
         </ArtFrame>
+        {hintModeEnabled && !completed && <HintSample imageUrl={imageUrl} />}
+        </Stage>
         <>
           {completed && (
             <div
