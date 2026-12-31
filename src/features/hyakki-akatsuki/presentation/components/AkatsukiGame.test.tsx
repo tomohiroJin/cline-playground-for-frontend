@@ -5,12 +5,16 @@ import type { BestScoreJob } from './AkatsukiGame';
 import { PLAY_LOG_KEY, playLogStorage } from '../../infrastructure/play-log-storage';
 import { RECORD_KEY, recordStorage } from '../../infrastructure/record-storage';
 import type { HourBoard } from '../../domain/hour-board';
+import type { BestNight, HourScore } from '../../domain/hour-scores';
 import { CAUGHT_LINES, ENDINGS, ZUKAN_NOTES } from '../../domain/story';
 import { BOARD_BASE, FIXED_BOAR_HOUR } from '../../test-helpers';
 
+/** 最善点と、その刻ごとの成績 */
+const bestOf = (score: number, hours: ReadonlyArray<HourScore> = []): BestNight => ({ score, hours });
+
 // 固定の盤面（最善は 410 点）で遊ぶ
 const renderGame = (props: Partial<React.ComponentProps<typeof AkatsukiGame>> = {}): void => {
-  render(<AkatsukiGame boards={[FIXED_BOAR_HOUR]} bestScore={410} seed={1} repository={playLogStorage} records={recordStorage} showDevLog={false} {...props} />);
+  render(<AkatsukiGame boards={[FIXED_BOAR_HOUR]} bestScore={bestOf(410)} seed={1} repository={playLogStorage} records={recordStorage} showDevLog={false} {...props} />);
 };
 
 const cellAt = (x: number, y: number): HTMLElement => {
@@ -734,7 +738,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
     });
 
     it('遊んでいるあいだは数えない', () => {
-      const countBestScore = jest.fn(() => 570);
+      const countBestScore = jest.fn(() => bestOf(570));
       renderGame({ bestScore: countBestScore });
 
       playSequence('↓→');
@@ -746,7 +750,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
     });
 
     it('夜が終わると、まず「数えている」と出し、そのあとで最善点と割合を出す', () => {
-      const countBestScore = jest.fn(() => 570);
+      const countBestScore = jest.fn(() => bestOf(570));
       renderGame({ bestScore: countBestScore });
 
       playSequence('・・・');
@@ -760,7 +764,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
     });
 
     it('結果の表示が先に描かれるよう、決めた待ち時間が過ぎるまでは数え始めない', () => {
-      const countBestScore = jest.fn(() => 570);
+      const countBestScore = jest.fn(() => bestOf(570));
       renderGame({ bestScore: countBestScore });
       playSequence('・・・');
 
@@ -782,7 +786,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
     });
 
     it('数え始める前に「もう一度」を押したら、数えない', () => {
-      const countBestScore = jest.fn(() => 570);
+      const countBestScore = jest.fn(() => bestOf(570));
       renderGame({ bestScore: countBestScore });
       playSequence('・・・');
 
@@ -795,7 +799,7 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
     });
 
     it('夜明けまで生き延びたときも、結末を先に出してから数える', () => {
-      const countBestScore = jest.fn(() => 570);
+      const countBestScore = jest.fn(() => bestOf(570));
       renderGame({ bestScore: countBestScore });
 
       playSequence('↓→・↑→→↓↑↑←←↓');
@@ -814,12 +818,12 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
 describe('今夜の最善点を、小分けに数えるとき', () => {
   /** n 回区切ってから score を返す計算 */
   const jobOf = (pauses: number, score: number, onStep: () => void = () => undefined) =>
-    function* job(): Generator<undefined, number, undefined> {
+    function* job(): Generator<undefined, BestNight, undefined> {
       for (let index = 0; index < pauses; index += 1) {
         onStep();
         yield undefined;
       }
-      return score;
+      return bestOf(score);
     };
 
   describe('runBestScoreSlice', () => {
@@ -852,8 +856,8 @@ describe('今夜の最善点を、小分けに数えるとき', () => {
     });
 
     it('終わったら、最善点を返す', () => {
-      expect(runBestScoreSlice(jobOf(3, 570)(), 8, clockOf(0))).toBe(570);
-      expect(runBestScoreSlice(jobOf(0, 0)(), 8, clockOf(0))).toBe(0);
+      expect(runBestScoreSlice(jobOf(3, 570)(), 8, clockOf(0))).toEqual(bestOf(570));
+      expect(runBestScoreSlice(jobOf(0, 0)(), 8, clockOf(0))).toEqual(bestOf(0));
     });
 
     it('続きから進められる', () => {
@@ -865,7 +869,7 @@ describe('今夜の最善点を、小分けに数えるとき', () => {
         undefined,
         undefined,
       ]);
-      expect(runBestScoreSlice(job, 8, clock)).toBe(570);
+      expect(runBestScoreSlice(job, 8, clock)).toEqual(bestOf(570));
     });
   });
 
@@ -1091,7 +1095,7 @@ describe('AkatsukiGame（四刻の通し）', () => {
     });
 
     it('最後の刻を生き延びると、夜明けになり、今夜の最善点を出す', () => {
-      renderGame({ boards: TWO_HOURS, bestScore: 1000 });
+      renderGame({ boards: TWO_HOURS, bestScore: bestOf(1000) });
       playSequence(CLEAR_FIXED);
       fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
 
@@ -1103,7 +1107,7 @@ describe('AkatsukiGame（四刻の通し）', () => {
     });
 
     it('2つ目の刻で見つかっても、最善点を出す。「もう一度」で亥の刻からやり直す', () => {
-      renderGame({ boards: TWO_HOURS, bestScore: 1000 });
+      renderGame({ boards: TWO_HOURS, bestScore: bestOf(1000) });
       playSequence(CLEAR_FIXED);
       fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
       playSequence('・・・');
@@ -1519,6 +1523,190 @@ describe('AkatsukiGame（文章・図鑑・記録）', () => {
       playSequence('↓→・↑→→↓↑↑←←↓');
 
       expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 0 });
+    });
+  });
+});
+
+describe('AkatsukiGame（得点の理由・見つかった理由・刻ごとの差）', () => {
+  // 固定の盤面を 410 点で生き延びる入力列。4手目に傘、5手目に目、6手目に狐を続けて見覚える
+  const CLEAR_FIXED = '↓→・↑→→↓↑↑←←↓';
+  const TWO_HOURS: ReadonlyArray<HourBoard> = [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }];
+  const gainLabel = (): HTMLElement | null => screen.queryByTestId('score-gain');
+  const gainPoints = (): number =>
+    [...document.querySelectorAll<HTMLElement>('[data-points]')].reduce((total, { dataset }) => total + Number(dataset.points), 0);
+  const streak = (): HTMLElement | null => screen.queryByTestId('streak');
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  describe('得点の理由', () => {
+    it('見覚えた手で「新しい形 +100」を盤面に出し、見覚えのない次の手で消す', () => {
+      renderGame();
+      playSequence('↓→・');
+      expect(gainLabel()).not.toBeInTheDocument();
+
+      playSequence('↑');
+      expect(gainLabel()).toHaveTextContent('新しい形 +100');
+      expect(screen.getByRole('group', { name: '辻の盤面' })).toContainElement(gainLabel());
+
+      playSequence('↓');
+      expect(gainLabel()).not.toBeInTheDocument();
+    });
+
+    it('続けて見覚えると、連続の点も分けて出す', () => {
+      renderGame();
+
+      playSequence('↓→・↑→→');
+
+      expect(gainLabel()).toHaveTextContent('新しい形 +100');
+      expect(gainLabel()).toHaveTextContent('3手つづけて +30');
+    });
+
+    it('どの手でも、出した点の合計が、増えた得点と一致する（刻を生き延びた点を含む）', () => {
+      renderGame();
+
+      const turns = [...CLEAR_FIXED].map((symbol) => {
+        const before = Number(score().textContent);
+        playSequence(symbol);
+        return { shown: gainPoints(), gained: Number(score().textContent) - before };
+      });
+
+      expect(turns.map(({ shown }) => shown)).toEqual(turns.map(({ gained }) => gained));
+      expect(turns.reduce((total, { gained }) => total + gained, 0)).toBe(410);
+      expect(gainLabel()).toHaveTextContent('生き延びた +50');
+    });
+
+    it('次の刻へ進むと消える', () => {
+      renderGame({ boards: TWO_HOURS });
+      playSequence(CLEAR_FIXED);
+
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      expect(gainLabel()).not.toBeInTheDocument();
+    });
+
+    it('妖怪の危険範囲を見ているあいだは引っこめて、範囲を隠さない', () => {
+      renderGame();
+      playSequence('↓→・↑');
+
+      fireEvent.mouseEnter(pieceOf('oni'));
+      expect(gainLabel()).not.toBeInTheDocument();
+
+      fireEvent.mouseLeave(pieceOf('oni'));
+      expect(gainLabel()).toBeInTheDocument();
+    });
+
+    it('連続の回数は、2手目から得点の横に出し、途切れると消す', () => {
+      renderGame();
+      playSequence('↓→・↑');
+      expect(streak()).not.toBeInTheDocument();
+
+      playSequence('→');
+      expect(streak()).toHaveTextContent('2手つづけて');
+
+      playSequence('→');
+      expect(streak()).toHaveTextContent('3手つづけて');
+
+      playSequence('↓');
+      expect(streak()).not.toBeInTheDocument();
+    });
+
+    it('連続の途中で見つかったら、回数を残さない', () => {
+      renderGame();
+      playSequence('↓→・↑→→');
+
+      // 襟の守りが身代わりになって切れる
+      playSequence('↑');
+
+      expect(screen.getByTestId('guarded')).toBeInTheDocument();
+      expect(streak()).not.toBeInTheDocument();
+    });
+
+    it('盤の下の説明は、隣で手を終えると100点になることから始まる', () => {
+      renderGame();
+
+      expect(screen.getByText(/^妖怪の上下左右の隣で手を終えると、形を見覚えて100点。/u)).toBeInTheDocument();
+    });
+  });
+
+  describe('見つかった理由', () => {
+    const foundKeys = (): ReadonlyArray<string> => keysOf('[data-danger="found"]');
+
+    it('見つかったら、見つけた妖怪の危険範囲だけを盤面に残し、自分のマスがその中に入って見える', () => {
+      renderGame();
+      playSequence('・・');
+      expect(foundKeys()).toEqual([]);
+
+      playSequence('・');
+
+      // 3手目の鬼は (3,2)。周囲8マスと自分のマス
+      expect(yokaiPosition('oni')).toBe('3,2');
+      expect(foundKeys()).toEqual(['2,1', '2,2', '2,3', '3,1', '3,2', '3,3', '4,1', '4,2', '4,3']);
+      expect(playerPosition()).toBe('3,3');
+      expect(nextDangerKeys()).toEqual([]);
+      expect(cellAt(3, 3)).toHaveTextContent('×');
+      expect(cellAt(3, 3)).toHaveAccessibleName(expect.stringContaining('見つけた妖怪の危険範囲'));
+    });
+
+    it('「もう一度」で消える', () => {
+      renderGame();
+      playSequence('・・・');
+
+      fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+
+      expect(foundKeys()).toEqual([]);
+    });
+  });
+
+  describe('刻ごとの差', () => {
+    const BEST = bestOf(1000, [
+      { hour: 'boar', score: 420, memorized: 3 },
+      { hour: 'rat', score: 580, memorized: 2 },
+    ]);
+    const rowText = (hour: string): ReadonlyArray<string | null> =>
+      [...document.querySelectorAll(`[data-hour-score="${hour}"] td`)].map((cell) => cell.textContent);
+    const widestRows = (): ReadonlyArray<string | undefined> =>
+      [...document.querySelectorAll<HTMLElement>('[data-widest="true"]')].map((row) => row.dataset.hourScore);
+
+    it('夜が終わるまでは出さない', () => {
+      renderGame({ boards: TWO_HOURS, bestScore: BEST });
+
+      playSequence(CLEAR_FIXED);
+
+      expect(screen.queryByTestId('hour-scores')).not.toBeInTheDocument();
+    });
+
+    it('夜が終わると、刻ごとの得点と見覚えの数を並べ、差がいちばん大きい刻に印を付ける', () => {
+      renderGame({ boards: TWO_HOURS, bestScore: BEST });
+      playSequence(CLEAR_FIXED);
+      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+
+      playSequence('↓↓↓・・・・・・・・・');
+
+      expect(rowText('boar')).toEqual(['410', '420']);
+      expect(rowText('rat')).toEqual(['50', '580']);
+      expect(widestRows()).toEqual(['rat']);
+      expect([...document.querySelectorAll('[data-memorized-count] td')].map((cell) => cell.textContent)).toEqual(['3／12', '5／12']);
+      expect(screen.getByTestId('hour-scores')).toHaveTextContent('一つの例');
+    });
+
+    it('始めていない刻は「―」とし、印の相手にしない', () => {
+      renderGame({ boards: TWO_HOURS, bestScore: BEST });
+
+      playSequence('・・・');
+
+      expect(rowText('boar')).toEqual(['0', '420']);
+      expect(rowText('rat')).toEqual(['―', '580']);
+      expect(widestRows()).toEqual(['boar']);
+    });
+
+    it('最善に届いていれば、印を付けない', () => {
+      renderGame({ bestScore: bestOf(410, [{ hour: 'boar', score: 410, memorized: 3 }]) });
+
+      playSequence(CLEAR_FIXED);
+
+      expect(widestRows()).toEqual([]);
     });
   });
 });

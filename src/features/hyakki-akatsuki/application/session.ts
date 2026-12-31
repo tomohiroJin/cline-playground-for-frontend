@@ -3,7 +3,11 @@
  * 刻を生き延びたら、得点・見覚えた種・御札を持ち越して、次の刻の盤面へ移る。
  */
 import type { HourBoard } from '../domain/hour-board';
-import { createInitialState, finderOf, resolveTurn } from '../domain/turn';
+import { hourScoreOf } from '../domain/hour-scores';
+import type { HourScore } from '../domain/hour-scores';
+import type { Position } from '../domain/position';
+import type { ScoreGain } from '../domain/score';
+import { createInitialState, finderOf, foundCellsOf, gainsOf, resolveTurn } from '../domain/turn';
 import type { GameState, PlayerAction } from '../domain/turn';
 import type { YokaiId } from '../domain/yokai';
 import { recordTurn } from './play-log';
@@ -23,6 +27,12 @@ export type Session = {
   readonly newlyMemorized: ReadonlyArray<YokaiId>;
   /** 見つかって終わったとき、見つけた妖怪 */
   readonly caughtBy: YokaiId | undefined;
+  /** 見つかって終わったとき、見つけた妖怪の危険マス（自分のいるマスを含む） */
+  readonly caughtCells: ReadonlyArray<Position>;
+  /** 直前の手で増えた得点の理由（次の手で入れ替わる） */
+  readonly gains: ReadonlyArray<ScoreGain>;
+  /** 生き延びて、次へ進んだ刻の成績 */
+  readonly pastHours: ReadonlyArray<HourScore>;
 };
 
 /**
@@ -40,6 +50,9 @@ export const startSession = (boards: ReadonlyArray<HourBoard>, playId: string, s
   turns: [],
   newlyMemorized: [],
   caughtBy: undefined,
+  caughtCells: [],
+  gains: [],
+  pastHours: [],
 });
 
 export const nightStatusOf = (session: Session): NightStatus =>
@@ -60,9 +73,17 @@ export const advanceSession = (boards: ReadonlyArray<HourBoard>, session: Sessio
         turns: [...session.turns, recordTurn(board, session.game, action, result.value)],
         newlyMemorized: result.value.memorized.slice(session.game.memorized.length),
         caughtBy: finderOf(board, session.game, result.value),
+        caughtCells: foundCellsOf(board, session.game, result.value),
+        gains: gainsOf(board, session.game, result.value),
       }
     : session;
 };
+
+/** 始めた刻ごとの成績（いまの刻まで）。得点の合計は、いまの得点に等しい */
+export const hourScoresOf = (boards: ReadonlyArray<HourBoard>, session: Session): ReadonlyArray<HourScore> => [
+  ...session.pastHours,
+  hourScoreOf(boards[session.hourIndex].hour, session.pastHours, session.game),
+];
 
 /** 刻を生き延びたあと、次の刻へ移る。移れないとき（遊んでいる途中、見つかったあと、夜明けのあと）は元の session を返す */
 export const enterNextHour = (boards: ReadonlyArray<HourBoard>, session: Session): Session => {
@@ -74,6 +95,8 @@ export const enterNextHour = (boards: ReadonlyArray<HourBoard>, session: Session
     hourIndex,
     game: createInitialState(boards[hourIndex], charms, { score, memorized }),
     newlyMemorized: [],
+    gains: [],
+    pastHours: hourScoresOf(boards, session),
   };
 };
 

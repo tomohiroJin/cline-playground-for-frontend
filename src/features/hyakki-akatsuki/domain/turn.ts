@@ -21,7 +21,8 @@ import type { HourBoard } from './hour-board';
 import { isSamePosition, movePosition } from './position';
 import { CHARM_RULES, OKAMI_LAG, OKAMI_WAIT_LIMIT } from './rules';
 import type { Direction, Position } from './position';
-import { scoreSightings } from './score';
+import { explainSightings, scoreSightings } from './score';
+import type { ScoreGain } from './score';
 import type { YokaiId } from './yokai';
 
 export type GameStatus = 'playing' | 'survived' | 'caught';
@@ -239,3 +240,21 @@ export const finderOf = (board: HourBoard, before: GameState, after: GameState):
   );
   return finder?.yokai ?? (board.tsuji?.kind === 'okami' ? 'okami' : undefined);
 };
+
+/**
+ * 見つかって終わった手で、プレイヤーを見つけた妖怪の危険マス（before がその手の前、after がその手のあと）。
+ * 送り狼は危険マスを持たないので、襲われたマス（プレイヤーのいるマス）だけを返す。見つかって終わっていなければ空。
+ */
+export const foundCellsOf = (board: HourBoard, before: GameState, after: GameState): ReadonlyArray<Position> => {
+  const finder = finderOf(board, before, after);
+  if (finder === undefined) return [];
+  const cells = yokaiDangerCellsAt(board, finder, after.step, before.alerted.includes(finder));
+  return cells.length > 0 ? cells : [after.player];
+};
+
+/** その手で増えた得点の理由。合計は、before と after の得点の差に等しい */
+export const gainsOf = (board: HourBoard, before: GameState, after: GameState): ReadonlyArray<ScoreGain> => [
+  // 見つかった手・身代わりになった手では、alerted が空なので、見覚えの理由は付かない
+  ...explainSightings({ sighted: after.alerted, memorized: before.memorized, streak: after.streak }),
+  ...(after.status === 'survived' ? [{ kind: 'survived' as const, count: 1, points: board.surviveBonus }] : []),
+];

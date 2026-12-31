@@ -1,9 +1,11 @@
-import { advanceSession, enterNextHour, nightStatusOf, startSession, toPlayLog } from './session';
+import { advanceSession, enterNextHour, hourScoresOf, nightStatusOf, startSession, toPlayLog } from './session';
 import type { Session } from './session';
 import type { HourBoard } from '../domain/hour-board';
+import { adoptNight } from '../domain/evaluate';
+import { sumGains } from '../domain/score';
 import { NO_CHARMS } from '../domain/turn';
 import type { PlayerAction } from '../domain/turn';
-import { BOARD_BASE } from '../test-helpers';
+import { BOARD_BASE, toActions } from '../test-helpers';
 
 // 狐（斜め4マスが危険）が3行目を右から左へ歩く
 const foxBoard: HourBoard = {
@@ -156,6 +158,61 @@ describe('session（1回のプレイと、その記録）', () => {
 
     it('遊んでいるあいだは caughtBy は undefined', () => {
       expect(advanceSession(BOARDS, start(), UP).caughtBy).toBeUndefined();
+    });
+  });
+
+  describe('得点の理由と、刻ごとの成績（番号 20261225 の四刻）', () => {
+    const night = (adoptNight(20261225) ?? []).map(({ board }) => board);
+    // 手を順に打ち、刻を生き延びたら次の刻へ進みながら、1手ごとの session を残す
+    const playNight = (sequences: ReadonlyArray<string>): ReadonlyArray<Session> =>
+      sequences.reduce<ReadonlyArray<Session>>(
+        (played, sequence) =>
+          toActions(sequence).reduce((sessions, action) => [...sessions, advanceSession(night, sessions[sessions.length - 1], action)], [
+            ...played,
+            enterNextHour(night, played[played.length - 1]),
+          ]),
+        [startSession(night, 'play-1', 20261225)]
+      );
+    const BEST = ['↓↓→↑・・→→↑↑・↑', '↑♪↓→→・→←←・↑↑↑↓↑', '・・→↑→・→↓←↑↓↓←・←↓', '↓←↓・←♪↑↑♪・↑・・←↓↓↑↓↑↓'];
+
+    it.each([
+      ['最善の手順（夜明けまで）', BEST, { status: 'survived', score: 2310 }],
+      ['身代わりをはさんで見つかる手順', [BEST[0], '・・・・・・・・・・・・・・'], { status: 'caught', charms: { collar: 0, song: 1 } }],
+    ])('%s のどの手でも、理由の点の合計が、増えた得点と一致する', (_name, sequences, expected) => {
+      const sessions = playNight(sequences);
+      const last = sessions[sessions.length - 1];
+
+      expect(sessions.slice(1).map(({ gains }) => sumGains(gains))).toEqual(
+        sessions.slice(1).map(({ game }, index) => game.score - sessions[index].game.score)
+      );
+      expect(last.game).toMatchObject(expected);
+    });
+
+    it('次の刻へ移ると、理由は消える', () => {
+      const sessions = playNight([BEST[0], '']);
+
+      expect(sessions[sessions.length - 2].gains).not.toEqual([]);
+      expect(sessions[sessions.length - 1]).toMatchObject({ hourIndex: 1, gains: [] });
+    });
+
+    it('刻ごとの成績は、始めた刻だけを並べ、合計がいまの得点と見覚えの数になる', () => {
+      const sessions = playNight([BEST[0], BEST[1].slice(0, 8)]);
+      const last = sessions[sessions.length - 1];
+      const hours = hourScoresOf(night, last);
+
+      expect(hours.map(({ hour }) => hour)).toEqual(['boar', 'rat']);
+      expect(hours[0]).toEqual({ hour: 'boar', score: 410, memorized: 3 });
+      expect(hours.reduce((total, { score }) => total + score, 0)).toBe(last.game.score);
+      expect(hours.reduce((total, { memorized }) => total + memorized, 0)).toBe(last.game.memorized.length);
+    });
+
+    it('見つかって終わったら、見つけた妖怪の危険マスを caughtCells に残し、自分のマスを含む', () => {
+      const sessions = playNight(['・・・']);
+      const last = sessions[sessions.length - 1];
+
+      expect(last).toMatchObject({ game: { status: 'caught' }, caughtBy: 'oni' });
+      expect(last.caughtCells).toContainEqual(last.game.player);
+      expect(sessions[sessions.length - 2].caughtCells).toEqual([]);
     });
   });
 });
