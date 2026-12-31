@@ -28,6 +28,7 @@ import { DEFAULT_PRACTICE, cyclePracticeMod, cyclePracticeStage, type PracticeSe
 import { PausableTimers } from './pausable-timers';
 import { createSegments, createSegTexts } from './segment-helpers';
 import { rand } from '../../infrastructure/random';
+import { activeShelters, shelterUsesLeft } from '../../domain/shelter';
 import { forecastSteps } from '../../domain/forecast';
 import { GhostPlayer, isValidDailyGhost } from '../../infrastructure/ghost';
 import { getDailyId } from '../../domain/seeded-random';
@@ -194,7 +195,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   // セグメント状態をクリア
   const clearSegs = useCallback(() => {
     const g = gRef.current;
-    const shelters = g?.st.sf ?? [];
+    const shelters = g ? activeShelters(g) : [];
     const segs = createSegments(shelters);
     const texts = createSegTexts(shelters);
     patch({
@@ -576,12 +577,12 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const getLaneInfo = useCallback(
     (lane: number) => {
       const g = gRef.current;
-      if (!g) return { mult: 1, shelter: false, forecast: 0 };
-      const shelter = g.st.sf.includes(lane);
+      if (!g) return { mult: 1, shelterLeft: 0, forecast: 0 };
+      const shelterLeft = shelterUsesLeft(g, lane);
       const mult = g.st.mu[lane];
       return {
         mult,
-        shelter,
+        shelterLeft,
         forecast: forecastSteps(g, lane),
       };
     },

@@ -70,7 +70,7 @@ export const STY: Record<string, StyleDef> = {
   highrisk: {
     nm: 'ハイリスク信者',
     bf: ['最大×8', '死亡PT+50%'],
-    df: ['1レーン避難所化'],
+    df: ['1レーン避難所化(各ST2回)'],
     mu: [1, 2, 8],
     wm: 0,
     cm: 0,
@@ -125,7 +125,7 @@ export const STY_KEYS = Object.keys(STY);
 
 // ショップアイテム
 export const SHP: readonly ShopItem[] = [
-  { id: 'highrisk', tp: 's', nm: 'ハイリスク信者', ds: '最大×8/1レーン避難所化/死亡PT+50%', co: 100 },
+  { id: 'highrisk', tp: 's', nm: 'ハイリスク信者', ds: '最大×8/1レーン避難所化(各ST2回)/死亡PT+50%', co: 100 },
   { id: 'cautious', tp: 's', nm: '慎重派', ds: '安全×3/クリアBONUS+100%', co: 100 },
   { id: 'quickjudge', tp: 's', nm: '瞬間判断型', ds: '予告UP/CD高速/加速', co: 200 },
   { id: 'reversal', tp: 's', nm: '一発逆転型', ds: '各ST1回シールド', co: 300 },
@@ -310,7 +310,7 @@ export const PERKS: readonly PerkDef[] = [
   {
     id: 'narrow',
     nm: '狭路',
-    ds: '1レーンが避難所化(安全/×0点) ×1.6',
+    ds: '1レーンが避難所(各ST2回まで防ぐ/0点) ×1.6',
     tp: 'risk',
     ic: '▌',
     fn: (g: GameState, rng: PerkRng) => {
@@ -328,9 +328,9 @@ export const PERKS: readonly PerkDef[] = [
 
 // ランクテーブル（クリア時の閾値は __tests__/rank-distribution.test.ts の自動プレイで決めた）
 export const RANK_TABLE: readonly RankEntry[] = [
-  { test: (s, c) => c && s >= 12000, g: 'S+', c: '伝説のビルド。世界が恐怖した。' },
-  { test: (s, c) => c && s >= 6000, g: 'S', c: '完璧なビルド。闘を支配する者。' },
-  { test: (s, c) => c && s >= 3500, g: 'A', c: '見事な戦略。恐怖と共に歩む者。' },
+  { test: (s, c) => c && s >= 15000, g: 'S+', c: '伝説のビルド。世界が恐怖した。' },
+  { test: (s, c) => c && s >= 7000, g: 'S', c: '完璧なビルド。闘を支配する者。' },
+  { test: (s, c) => c && s >= 5000, g: 'A', c: '見事な戦略。恐怖と共に歩む者。' },
   { test: (_s, c) => c, g: 'B', c: 'クリアおめでとう。ビルドを見直してみては？' },
   { test: (s, _c, t) => t >= 3 && s >= 800, g: 'B', c: '惜しい！ビルド次第で届く。' },
   { test: (s, _c, t) => t >= 2 && s >= 400, g: 'C', c: '悪くない。パークを活かせ。' },

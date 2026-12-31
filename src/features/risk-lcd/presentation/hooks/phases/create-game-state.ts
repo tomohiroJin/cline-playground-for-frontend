@@ -1,4 +1,6 @@
 import type { GameState, LaneIndex } from '../../../domain/types';
+import { LANES } from '../../../domain/game-config';
+import { SHELTER_USES_PER_STAGE } from '../../../domain/shelter';
 import { mergeStyles } from '../../../domain/style-merge';
 import { DAILY_LAST_STAGE, DAILY_LOADOUT } from '../../../domain/daily-rng';
 import { DEFAULT_PRACTICE, type PracticeSetup } from '../../../domain/practice';
@@ -92,6 +94,7 @@ export function createGameState(
     walkFrame: 0,
     artFrame: 0,
     shelterSaves: 0,
+    shelterLeft: LANES.map(() => SHELTER_USES_PER_STAGE),
     dailyMode: mode === 'daily',
     practiceMode: mode === 'practice',
     practiceMod: practice.mod,

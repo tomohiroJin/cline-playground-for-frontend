@@ -29,7 +29,8 @@ const THREAT_STATES: ReadonlySet<SegState | null> = new Set<SegState>(['warn', '
 
 export interface LaneInfo {
   mult: number;
-  shelter: boolean;
+  /** 避難所があと何回防げるか。普通のレーンと、使い切った避難所は 0 */
+  shelterLeft: number;
   /** 予告の段数 */
   forecast: number;
 }
@@ -74,18 +75,18 @@ const LaneGrid: React.FC<Props> = ({
     <GameField $shaking={shaking}>
       {LANES.map((lane) => {
         const info = getLaneInfo(lane);
-        const multText = info.shelter ? '避' : '×' + info.mult;
+        const multText = info.shelterLeft > 0 ? `避難×${info.shelterLeft}` : '×' + info.mult;
 
         return (
           <LaneCol
             key={lane}
-            $shelter={info.shelter}
+            $shelter={info.shelterLeft > 0}
             $alert={aids.danger && segments[lane]?.some(s => THREAT_STATES.has(s))}
           >
             <LaneHeader>
               <MultLabel
                 $here={lane === game.lane}
-                $shelter={info.shelter}
+                $shelter={info.shelterLeft > 0}
               >
                 {multText}
               </MultLabel>

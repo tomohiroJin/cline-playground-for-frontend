@@ -55,6 +55,7 @@ function createTestGameState(overrides: Partial<GameState> = {}): GameState {
     walkFrame: 0,
     artFrame: 0,
     shelterSaves: 0,
+    shelterLeft: [2, 2, 2],
     dailyMode: false,
     practiceMode: false,
     ghostLog: [],
@@ -258,7 +259,7 @@ describe('applyDodgeStateUpdate', () => {
     expect(g.score).toBe(100); // 変化なし
   });
 
-  it('シェルター吸収時に shelterSaves をインクリメントする', () => {
+  it('シェルター吸収時に、防いだ回数を増やし、そのレーンの残り回数を減らす', () => {
     // Arrange
     const g = createTestGameState({ lane: 0, shelterSaves: 1 });
     g.st.sf = [0];
@@ -282,6 +283,7 @@ describe('applyDodgeStateUpdate', () => {
 
     // Assert
     expect(g.shelterSaves).toBe(2);
+    expect(g.shelterLeft).toEqual([1, 2, 2]);
   });
 
   it('zeroed 時はスコアを加算しない', () => {

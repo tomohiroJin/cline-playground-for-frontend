@@ -199,6 +199,8 @@ export interface GameState {
   walkFrame: number;
   artFrame: number;
   shelterSaves: number;
+  /** レーンごとの、このステージで避難所があと何回防げるか（避難所でないレーンの値は使わない） */
+  shelterLeft: number[];
   curObs?: number[];
   /** デイリーモードか */
   dailyMode: boolean;

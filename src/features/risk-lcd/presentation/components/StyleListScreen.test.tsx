@@ -43,7 +43,7 @@ describe('StyleListScreen', () => {
 
     it('デバフ説明が表示される（ハイリスク信者の場合）', () => {
       render(<StyleListScreen {...defaultProps} ownedStyles={['standard', 'highrisk']} />);
-      expect(screen.getByText('-1レーン避難所化')).toBeInTheDocument();
+      expect(screen.getByText('-1レーン避難所化(各ST2回)')).toBeInTheDocument();
     });
   });
 

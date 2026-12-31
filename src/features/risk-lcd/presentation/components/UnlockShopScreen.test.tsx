@@ -41,7 +41,7 @@ describe('UnlockShopScreen', () => {
 
     it('アイテム説明が表示される', () => {
       render(<UnlockShopScreen {...defaultProps} />);
-      expect(screen.getByText('最大×8/1レーン避難所化/死亡PT+50%')).toBeInTheDocument();
+      expect(screen.getByText('最大×8/1レーン避難所化(各ST2回)/死亡PT+50%')).toBeInTheDocument();
       expect(screen.getByText('障害レーンのセグ列を強調')).toBeInTheDocument();
     });
   });

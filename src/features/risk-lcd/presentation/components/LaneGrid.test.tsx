@@ -21,7 +21,7 @@ describe('危険強調', () => {
         shaking={false}
         flash={false}
         popText={null}
-        getLaneInfo={() => ({ mult: 1, shelter: false, forecast: 8 })}
+        getLaneInfo={() => ({ mult: 1, shelterLeft: 0, forecast: 8 })}
       />,
     );
     const result = container.innerHTML;
@@ -53,7 +53,7 @@ describe('予告の長さの表示', () => {
         shaking={false}
         flash={false}
         popText={null}
-        getLaneInfo={lane => ({ mult: 1, shelter: false, forecast: forecasts[lane] })}
+        getLaneInfo={lane => ({ mult: 1, shelterLeft: 0, forecast: forecasts[lane] })}
       />,
     );
 
