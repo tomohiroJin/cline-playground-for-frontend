@@ -2,6 +2,7 @@
  * 調査の表示（終えた知らせ・一時停止中の読み返し）のスタイル
  */
 import styled from 'styled-components';
+import { DESK } from '../hud-theme';
 
 /** 操作ボタンのすぐ上に置くための、高さのない目印（親の gap 1rem の分を打ち消す） */
 export const SurveyNoticeAnchor = styled.div`
@@ -11,6 +12,10 @@ export const SurveyNoticeAnchor = styled.div`
   height: 0;
   margin-top: -1rem;
   pointer-events: none;
+
+  ${DESK} {
+    position: static;
+  }
 `;
 
 /** 自分の周りと操作ボタンを隠さないよう、その間に出す */
@@ -30,6 +35,18 @@ export const SurveyNoticeBox = styled.div`
   text-align: left;
   pointer-events: none;
   z-index: 14;
+
+  /* 広い画面では、戦場もボスの体力も隠さないよう、右の欄のキーの早見の下に出す */
+  ${DESK} {
+    top: 20.5rem;
+    right: 0.75rem;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    width: 13.75rem;
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
 `;
 
 export const SurveyNoticeTitle = styled.div`
