@@ -46,6 +46,11 @@ export const difficulty = {
     return { shifter: .3, dasher: .45, armored };
   },
 
+  /** 草原で空振りしたあと、次の攻撃まで待つ長さ（ティック）。半拍。1周目は覚える時間として、その半分 */
+  grassWhiffStagger(loop: number): number {
+    return Math.round(difficulty.beatLength(loop) / (loop === 1 ? 4 : 2));
+  },
+
   /** Cage max progress for a given loop */
   cageMax(loop: number): number { return 50 + loop * 15; },
 

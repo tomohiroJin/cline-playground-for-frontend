@@ -38,6 +38,16 @@ export interface TestEngineOptions {
   initialRecords?: GameRecords;
 }
 
+/** 画面に書かれた文字1つ分 */
+export interface DrawnText {
+  text: string;
+  style: unknown;
+  left: number;
+  top: number;
+  width: number;
+  size: number;
+}
+
 /**
  * テスト用エンジン
  *
@@ -152,11 +162,15 @@ export class TestEngine {
     return this.drawTextStyles().map(({ text }) => text);
   }
 
-  /** 今の画面を1回描き、書かれた文字と、そのときの色を順に返す */
-  drawTextStyles(): { text: string; style: unknown }[] {
-    const drawn: { text: string; style: unknown }[] = [];
-    jest.mocked(this.canvas.fillText).mockImplementation(text => {
-      drawn.push({ text, style: this.canvas.fillStyle });
+  /** 今の画面を1回描き、書かれた文字と、そのときの色・位置・大きさを順に返す */
+  drawTextStyles(): DrawnText[] {
+    const drawn: DrawnText[] = [];
+    jest.mocked(this.canvas.fillText).mockImplementation((text, x, y) => {
+      const { fillStyle, textAlign, font } = this.canvas;
+      const size = parseFloat(font);
+      // Press Start 2P は、どの文字も幅が文字の大きさと同じ
+      const width = text.length * size;
+      drawn.push({ text, style: fillStyle, left: textAlign === 'center' ? x - width / 2 : x, top: y, width, size });
     });
     const drawStage = (stage: Stage) => { stage.draw(); this.hud.drawHUD(); };
     if (this.game.transition.t > 0) this.hud.drawTrans();

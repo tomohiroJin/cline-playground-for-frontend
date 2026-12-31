@@ -69,6 +69,12 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     grsDeathParticles(e.lane, 4, 1);
   }
 
+  /** 空振り。コンボが切れ、よろけて少しの間攻撃できない */
+  function whiff(prairie: PrairieState, lane: number) {
+    prairie.miss.push({ lane, life: 5 }); prairie.combo = 0;
+    prairie.stagger = difficulty.grassWhiffStagger(game.loop);
+  }
+
   /** 敵ファクトリ — difficulty.ts から構成 */
   function spawnEnemy(prairie: PrairieState) {
     const ln = rngInt(0, 2);
@@ -93,7 +99,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     const g = difficulty.grassGoal(game.loop); game.earnedShields = 0;
     game.grs = {
       ens: [], kills: 0, goal: g, maxSpawn: Math.floor(g * 1.6) + 4, spawned: 0, guards: 3,
-      atkAnim: [-1, 0], atkCD: 0, guardAnim: 0, guardFlash: 0, hurtCD: 0,
+      atkAnim: [-1, 0], atkCD: 0, stagger: 0, guardAnim: 0, guardFlash: 0, hurtCD: 0,
       combo: 0, comboT: 0, maxCombo: 0, won: false, wonT: 0,
       shieldOrbs: [], nextShieldAt: SHIELD_KILL_INTERVAL,
       sweepReady: false, sweepFlash: 0,
@@ -110,6 +116,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     if (prairie.hurtCD > 0) prairie.hurtCD--;
     if (prairie.atkAnim[1] > 0) prairie.atkAnim[1]--;
     if (prairie.atkCD > 0) prairie.atkCD--;
+    if (prairie.stagger > 0) prairie.stagger--;
     if (prairie.guardAnim > 0) prairie.guardAnim--;
     if (prairie.guardFlash > 0) prairie.guardFlash--;
     if (prairie.sweepFlash > 0) prairie.sweepFlash--;
@@ -120,7 +127,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
     prairie.ens.forEach(e => { if (e.dashFlash > 0) e.dashFlash--; if (e.spawnT > 0) e.spawnT--; });
 
     // 攻撃 (↑→↓ = レーン 0,1,2)
-    if (prairie.atkCD <= 0) {
+    if (prairie.atkCD <= 0 && prairie.stagger <= 0) {
       const ak: [string, number][] = [['arrowup', 0], ['arrowright', 1], ['arrowdown', 2]];
       for (const [k, l] of ak) {
         if (justPressed(k)) {
@@ -158,9 +165,9 @@ export function createPrairieLogic(ctx: StageLogicContext) {
               }
             }
             prairie.slash.push({ lane: l, life: 6, hit });
-            if (!hit) { prairie.miss.push({ lane: l, life: 5 }); prairie.combo = 0; prairie.sweepReady = false; }
             if (hit) grsCheckShieldDrop(prairie, l);
           }
+          if (!hit) whiff(prairie, l);
           // コンボ4でスウィープ発動
           if (prairie.combo >= 4 && !prairie.sweepReady) { prairie.sweepReady = true; sfx.gem(); }
           break;
@@ -168,7 +175,7 @@ export function createPrairieLogic(ctx: StageLogicContext) {
       }
     }
 
-    // ガード (←) — 攻撃と同ティックで使用可能
+    // ガード (←) — 攻撃と同ティックで使用可能。空振りでよろけている間も使える
     if (justPressed('arrowleft') && prairie.guards > 0 && prairie.atkCD <= 0) {
       for (let i = 0; i < prairie.ens.length; i++) {
         const e = prairie.ens[i];

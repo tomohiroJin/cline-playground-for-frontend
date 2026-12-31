@@ -93,6 +93,8 @@ export interface PrairieState {
   guards: number;
   atkAnim: [number, number];
   atkCD: number;
+  /** 空振りでよろけている残り。0 になるまで攻撃できない（ガードはできる） */
+  stagger: number;
   guardAnim: number;
   guardFlash: number;
   hurtCD: number;
