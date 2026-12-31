@@ -101,8 +101,9 @@ export function useGameLoop(
       setPendingLevelPoints(tickResult.pendingLevelPoints);
 
       const map = mapRef.current;
-      const { x, y, width, height } = calculateViewport(tickResult.player, map[0]?.length ?? 0, map.length);
-      setMapState(prev => updateMapClues(prev, { x, y, width, height }, tickResult.items, tickResult.enemies));
+      const { player, items, enemies } = tickResult;
+      const { x, y, width, height } = calculateViewport(player, map[0]?.length ?? 0, map.length);
+      setMapState(prev => updateMapClues(prev, { x, y, width, height }, items, enemies, player.hasKey));
     }, 200);
 
     return () => clearInterval(interval);

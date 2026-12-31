@@ -2,7 +2,7 @@
 
 exports[`自動操作で通しで遊んだ結果の記録 戦士で遊ぶ 1`] = `
 {
-  "digest": "144f21cfc0152b8c",
+  "digest": "4a368fce233df27a",
   "effects": {
     "boss_kill": 4,
     "enemy_attack": 26,

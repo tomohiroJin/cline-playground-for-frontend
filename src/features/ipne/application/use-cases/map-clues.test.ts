@@ -71,6 +71,12 @@ describe('見たものの印', () => {
     expect(kinds(updateMapClues(hidden, view(33, 35), [], [{ ...boss, hp: 0 }]))).toEqual([]);
   });
 
+  it('鍵を持ったら、残っている別の鍵の印と方角は消える', () => {
+    const seen = updateMapClues(createState(), view(53, 36), [key, potion], [boss], true);
+    expect(kinds(seen)).toEqual([{ kind: 'potion', x: 62, y: 42 }]);
+    expect(seen.hints.map(({ kind }) => kind)).toEqual(['boss']);
+  });
+
   it('地図のほかの状態は変えない', () => {
     const state = { ...createState(), isMapVisible: false };
     expect(updateMapClues(state, view(53, 36), [key], [boss])).toMatchObject({ isMapVisible: false, exploration: [] });

@@ -55,12 +55,16 @@ const isInside = ({ x, y }: Position, area: VisibleArea): boolean =>
 const isSameLandmarks = (a: readonly Landmark[], b: readonly Landmark[]): boolean =>
   a.length === b.length && a.every(({ id, x, y }, i) => id === b[i].id && x === b[i].x && y === b[i].y);
 
-/** 画面に映ったものを地図に書き足し、なくなったものを消す（変わらなければ同じ状態を返す） */
+/**
+ * 画面に映ったものを地図に書き足し、なくなったものを消す（変わらなければ同じ状態を返す）
+ *
+ * 鍵は1つあれば足りるので、持った後は残りの鍵を示さない。
+ */
 export const updateMapClues = (
-  state: AutoMapState, area: VisibleArea, items: readonly Item[], enemies: readonly Enemy[]
+  state: AutoMapState, area: VisibleArea, items: readonly Item[], enemies: readonly Enemy[], hasKey = false
 ): AutoMapState => {
   const known = new Map(state.landmarks.map(landmark => [landmark.id, landmark]));
-  const targets = listTargets(items, enemies);
+  const targets = listTargets(items, enemies).filter(({ kind }) => !(hasKey && kind === 'key'));
   const landmarks = targets.flatMap(target => {
     const landmark = isInside(target, area) ? target : known.get(target.id);
     return landmark ? [landmark] : [];

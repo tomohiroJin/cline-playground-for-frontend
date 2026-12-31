@@ -97,6 +97,7 @@ describe('初回のチュートリアル', () => {
     expect(screen.getByText(/ボスを倒します/)).toBeInTheDocument();
     click('次へ');
     expect(screen.getByText(/赤いマスから出れば空振り/)).toBeInTheDocument();
+    expect(screen.getByText(/一撃入れてから/)).toBeInTheDocument();
     click('次へ');
     expect(screen.getByText(/おおよその方角/)).toBeInTheDocument();
     click('次へ');
