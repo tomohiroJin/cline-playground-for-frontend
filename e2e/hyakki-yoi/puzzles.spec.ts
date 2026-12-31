@@ -30,7 +30,7 @@ const cellAt = (page: Page, row: number, col: number): Locator =>
   page.locator(`button[data-row="${row}"][data-col="${col}"]`);
 
 const FIRST_FRAME = '一 控え「先を行くもの」を写す';
-const SECOND_FRAME = '二 控え「灰を残さぬもの」を写す';
+const SECOND_FRAME = '二 控え「火をまとうもの」を写す';
 
 /** ページを開き、絵巻の画面にする。注意書きと導入は、初めて開いたときだけ出るので、出ていれば閉じる */
 const openScroll = async (page: Page, path = '/hyakki-yoi') => {
@@ -89,9 +89,12 @@ const fillSolution = async (page: Page, index: number, ratio = 1) => {
   }
 };
 
+/** 見立ての札 */
+const cardOf = (page: Page, name: string): Locator =>
+  page.getByRole('group', { name: '見立て' }).getByRole('button', { name, exact: true });
+
 const guess = async (page: Page, name: string) => {
-  await page.getByRole('combobox', { name: '見立て' }).selectOption({ label: name });
-  await page.getByRole('button', { name: '見立てる' }).click();
+  await cardOf(page, name).click();
 };
 
 const centerOf = async (cell: Locator) => {
@@ -285,7 +288,7 @@ test.describe('百鬼うつし・宵 矛盾を見る', () => {
 });
 
 test.describe('百鬼うつし・宵 見立てと朱印', () => {
-  test('スマホの15×15でも、盤の上の知らせで見立てが開いたと分かり、盤は動かず、押すと見立ての欄へ移る', async ({ page }) => {
+  test('スマホの15×15でも、盤の上の知らせで見立てが開いたと分かり、盤は動かず、押すと見立ての札へ移る。外しても当てても、印が出るだけで盤は動かない', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // 鵺は列の数字がいちばん高く、盤の下端がいちばん下に来る
     const index = PUZZLES.findIndex(({ id }) => id === 'nue');
@@ -317,9 +320,41 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
     expect(await firstCell.boundingBox()).toEqual(before);
 
     await go.click();
-    await expect(page.getByRole('combobox', { name: '見立て' })).toBeFocused();
-    await expect(page.getByRole('button', { name: '見立てる' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('group', { name: '見立て' })).toBeFocused();
+    const cards = page.getByRole('group', { name: '見立て' }).getByRole('button');
+    for (const card of await cards.all()) await expect(card).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(/^いま当てれば/)).toBeInViewport({ ratio: 1 });
+
+    // 札は押した瞬間に決まるので、指で押し分けられる大きさと間隔がある。盤とも離れている
+    const boxes = await cards.evaluateAll((all) => all.map((card) => card.getBoundingClientRect().toJSON()));
+    expect(Math.min(...boxes.map(({ width }) => width))).toBeGreaterThanOrEqual(100);
+    expect(Math.min(...boxes.map(({ height }) => height))).toBeGreaterThanOrEqual(56);
+    expect(Math.min(boxes[1].left - boxes[0].right, boxes[2].left - boxes[1].right)).toBeGreaterThanOrEqual(12);
+    const lastBox = await lastCell.boundingBox();
+    expect(boxes[0].top - ((lastBox?.y ?? 0) + (lastBox?.height ?? 0))).toBeGreaterThanOrEqual(12);
+
+    // 外すと墨、当てると朱印が、盤の上と札に出る。知らせは消える。どちらでも盤と札は動かない
+    const readPlaces = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('button[data-row="1"][data-col="1"], [role="group"][aria-label="見立て"] button')].map((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return [x, y + window.scrollY, width, height];
+        }),
+      );
+    const places = await readPlaces();
+    await guess(page, '天狗');
+    await expect(page.getByTestId('board-mark')).toHaveAttribute('data-outcome', 'miss');
+    await expect(go).toHaveCount(0);
+    await expect(cardOf(page, '天狗')).toBeDisabled();
+    expect(await readPlaces()).toEqual(places);
+    await guess(page, '鵺');
+    await expect(page.getByTestId('board-mark')).toHaveAttribute('data-outcome', 'hit');
+    await expect(cardOf(page, '鵺')).toHaveAttribute('data-outcome', 'hit');
+    expect(await readPlaces()).toEqual(places);
+
+    // 印が重なっていても、下のマスに印を置ける
+    await cellAt(page, 8, 8).click();
+    await expect(cellAt(page, 8, 8)).toHaveAttribute('data-mark', 'filled');
   });
 
   test('見立ては25%塗ると開き、写し終えると朱印が出る。見立て時の塗り進み具合がログに残る', async ({ page }) => {
@@ -327,18 +362,18 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
     await expect(page.getByRole('note', { name: '控え「先を行くもの」' })).toBeVisible();
 
     // 塗る前は見立てられず、あと何マスで開くかが出る（鬼は塗るべきマスが57なので、15マス）
-    await expect(page.getByRole('combobox', { name: '見立て' })).toBeDisabled();
+    await expect(cardOf(page, '青鬼')).toBeDisabled();
     await expect(page.getByText('あと15マス塗ると、見立てられる')).toBeVisible();
 
-    // 六割ほど塗ったところで、まず外す（罰はなく、続けられる）
+    // 六割ほど塗ったところで、まず外す（続けられる）
     await fillSolution(page, 0, 0.6);
-    await guess(page, '鵺');
+    await guess(page, '鬼火');
     await expect(page.getByText('見立て違い。', { exact: false })).toBeVisible();
 
     // 次に当てる。もう見立てられなくなる
     await guess(page, '青鬼');
     await expect(page.getByText('見立てどおり')).toBeVisible();
-    await expect(page.getByRole('combobox', { name: '見立て' })).toBeDisabled();
+    await expect(cardOf(page, '一つ目小僧')).toBeDisabled();
 
     // 写し終えると、名前と朱印（一度外したので墨）が出る
     await fillSolution(page, 0);
@@ -346,7 +381,7 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
 
     // 2問目は外さずに、半分より前に当てる → 金朱
     await page.getByRole('button', { name: '次の問題へ' }).click();
-    await expect(page.getByRole('note', { name: '控え「灰を残さぬもの」' })).toBeVisible();
+    await expect(page.getByRole('note', { name: '控え「火をまとうもの」' })).toBeVisible();
     await fillSolution(page, 1, 0.4);
     await guess(page, '鬼火');
     await fillSolution(page, 1);
@@ -369,6 +404,45 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
     // 開発用の表示（?dev=1）で、正解時の塗り進み具合の中央値を見られる
     await openScroll(page, '/hyakki-yoi?dev=1');
     await expect(page.getByText('正解時の塗り進み具合の中央値: 51%（正解 2 回）')).toBeVisible();
+  });
+});
+
+test.describe('百鬼うつし・宵 もう一度写す', () => {
+  test.use({ viewport: PHONE_VIEWPORT });
+
+  test('途中で開き直しても、写した絵と朱印が残り、続きから写し直して、良いほうの朱印になる', async ({ page }) => {
+    await openWithProgress(page, buildSolvedProgress(SOLVE_ORDER.slice(1)));
+    await page.getByRole('button', { name: '一 青鬼（朱印：墨）' }).click();
+    await page.getByRole('button', { name: 'もう一度写す' }).click();
+    await expect(page.locator('button[data-row][data-mark="blank"]')).toHaveCount(100);
+    await expect(cellAt(page, 10, 10)).toBeInViewport({ ratio: 1 });
+    await fillSolution(page, 0, 0.3);
+
+    await page.reload();
+
+    await expect(page.getByRole('button', { name: '二 控え「火をまとうもの」を写す' })).toBeEnabled();
+    await page.getByRole('button', { name: '一 青鬼（朱印：墨）' }).click();
+    await expect(page.getByRole('status')).toHaveText('完成 ― 青鬼朱印：墨');
+    await page.getByRole('button', { name: '写し直しを続ける' }).click();
+    await guess(page, '青鬼');
+    await fillSolution(page, 0);
+    await expect(page.getByRole('status')).toHaveText('完成 ― 青鬼朱印：金朱');
+  });
+
+  test('12体を写して結末も見たあとの写し直しでは、途中で戻っても、開き直しても、結末は出ない', async ({ page }) => {
+    const saved = JSON.parse(buildSolvedProgress([]));
+    saved.progress.endingSeen = true;
+    await openWithProgress(page, JSON.stringify(saved));
+    await page.getByRole('button', { name: '一 青鬼（朱印：墨）' }).click();
+    await page.getByRole('button', { name: 'もう一度写す' }).click();
+    await cellAt(page, 1, 3).click();
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+
+    await page.reload();
+
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /（朱印：墨）$/ })).toHaveCount(12);
   });
 });
 
@@ -612,9 +686,9 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
     const board = solution.map((row, r) =>
       row.map((filled, c) => (!filled ? 'x' : r + 1 === lastRow && c + 1 === lastCol ? '.' : '#')).join(''),
     );
-    saved.progress.puzzles.tengu = { board, missCount: 0 };
+    saved.progress.puzzles.tengu = { board, missCount: 0, edition: 2 };
     await openWithProgress(page, JSON.stringify(saved));
-    await page.getByRole('button', { name: '十一 控え「空から来るもの」を写す' }).click();
+    await page.getByRole('button', { name: '十一 控え「夜空をわたるもの」を写す' }).click();
     return cellAt(page, lastRow, lastCol);
   };
 
@@ -648,7 +722,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
     await expect(page.getByText('完成 ― 天狗')).toBeVisible();
 
     await next.click();
-    await expect(page.getByRole('note', { name: '控え「闇の中の声」' })).toBeVisible();
+    await expect(page.getByRole('note', { name: '控え「姿より先に知れるもの」' })).toBeVisible();
   });
 
   test('動きを減らす設定では、絵をすぐに見せる', async ({ page }) => {
@@ -670,7 +744,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
   test('途中まで写した絵巻を開き直すと、続きの枠が見える位置から始まる', async ({ page }) => {
     await openWithProgress(page, buildSolvedProgress(['nue']));
 
-    await expect(page.getByRole('button', { name: '十二 控え「闇の中の声」を写す' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: '十二 控え「姿より先に知れるもの」を写す' })).toBeInViewport({ ratio: 1 });
   });
 
   test('青鬼の盤の数字の読み方は、1行に収まる', async ({ page }) => {
@@ -685,7 +759,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
 test.describe('百鬼うつし・宵 数字が 0 の列', () => {
   test('琵琶を1マス塗ると、0 の列に×が付く', async ({ page }) => {
     await openWithProgress(page, buildSolvedProgress(SOLVE_ORDER.slice(SOLVE_ORDER.indexOf('biwa'))));
-    await page.getByRole('button', { name: '四 控え「ひとりでに鳴るもの」を写す' }).click();
+    await page.getByRole('button', { name: '四 控え「人の手を離れた道具」を写す' }).click();
     const [row, col] = listSolutionCells(PUZZLES.findIndex((puzzle) => puzzle.id === 'biwa'))[0] ?? [1, 1];
     const zeroColumn = page.getByRole('columnheader', { name: '1列目の数字 0' });
     await expect(zeroColumn.locator('s')).toHaveText('0');
@@ -753,7 +827,7 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
     await expect(sun).toHaveCount(0);
 
     // 鵺を写し終えると「巻末へ」が出る（「次の問題へ」は出ない）
-    await page.getByRole('button', { name: '十二 控え「闇の中の声」を写す' }).click();
+    await page.getByRole('button', { name: '十二 控え「姿より先に知れるもの」を写す' }).click();
     await expect(page.getByRole('button', { name: '巻末へ' })).toHaveCount(0);
     await fillSolution(page, PUZZLES.findIndex((puzzle) => puzzle.id === 'nue'));
     await page.getByRole('button', { name: '巻末へ' }).click();
@@ -791,10 +865,10 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
   });
 
   test('前の順番で進めた保存から続けても、写した絵と途中の盤面に入れて、鬼から写せる', async ({ page }) => {
-    // 前の解く順番（ろくろ首が先頭）で、ろくろ首を写し終え、送り狼の2行目だけ塗った保存
+    // 前の解く順番（ろくろ首が先頭）で、ろくろ首を写し終え、片輪車の2行目だけ塗った保存
     const toBoard = (id: string) =>
       (PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? []).map((cells) => cells.map((filled) => (filled ? '#' : '.')).join(''));
-    const okuriokami = toBoard('okuriokami').map((row, index) => (index === 1 ? row : '.'.repeat(row.length)));
+    const katawaguruma = toBoard('katawaguruma').map((row, index) => (index === 1 ? row : '.'.repeat(row.length)));
     await openWithProgress(
       page,
       JSON.stringify({
@@ -803,14 +877,14 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
           autoCross: true,
           puzzles: {
             rokurokubi: { board: toBoard('rokurokubi'), missCount: 0 },
-            okuriokami: { board: okuriokami, missCount: 0 },
+            katawaguruma: { board: katawaguruma, missCount: 0 },
           },
         },
       }),
     );
 
-    // 写せる枠は、解く順番の先頭の鬼と、手を付けていた送り狼
-    await expect(openFrames(page)).toHaveCount(2);
+    // 写せる枠は、解く順番の先頭の鬼と、手を付けていた片輪車と、ろくろ首の次の送り狼
+    await expect(openFrames(page)).toHaveCount(3);
     await expect(page.getByRole('button', { name: FIRST_FRAME })).toBeVisible();
 
     // 写し終えたろくろ首の絵に入れる
@@ -818,9 +892,9 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
     await expect(page.getByRole('status')).toContainText('完成 ― ろくろ首');
     await page.getByRole('button', { name: '絵巻へ戻る' }).click();
 
-    // 途中の送り狼は、盤面が残っている
-    await page.getByRole('button', { name: '十 控え「つかず離れぬもの」を写す' }).click();
-    await expect(page.locator('button[data-mark="filled"]')).toHaveCount(okuriokami.join('').split('#').length - 1);
+    // 途中の片輪車は、盤面が残っている
+    await page.getByRole('button', { name: '五 控え「夜道に長く引くもの」を写す' }).click();
+    await expect(page.locator('button[data-mark="filled"]')).toHaveCount(katawaguruma.join('').split('#').length - 1);
   });
 
   test('12体がそろって結末を見ていなければ、開いたときに結末から始まる。読まずに飛ばせる', async ({ page }) => {
@@ -890,7 +964,7 @@ test.describe('百鬼うつし・宵 護符の紋（日替わり）', () => {
 
     // 10×10 の盤面。見立てと謎かけは出ない
     await expect(page.locator('button[data-row]')).toHaveCount(100);
-    await expect(page.getByRole('button', { name: '見立てる' })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: '見立て' })).toHaveCount(0);
 
     // 1マス塗って開き直すと、続きから始まる
     const first = createTalismanPuzzle('2026-12-25').solution.flatMap((cells, row) =>

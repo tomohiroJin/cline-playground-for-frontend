@@ -1,6 +1,6 @@
 /**
  * 数字の読み方。最初の盤にだけ、例つきで1行出す。
- * 例のマスは盤と同じ色で描く（■□の字は、暗い地の上では盤と白黒が逆に見えるため）。
+ * 例は、盤と同じ和紙の紙片に、盤と同じ色のマスで描く（暗い地に直に置くと、塗ったマスが地に溶けて、白黒が逆に見えるため）。
  */
 import React from 'react';
 import styled from 'styled-components';
@@ -11,29 +11,34 @@ import { COLORS } from './theme';
 const EXAMPLE: ReadonlyArray<boolean> = [true, true, false, true];
 const EXAMPLE_LABEL = '2マス塗り、1マスあけて、1マス塗る';
 
-// 書体が届いても盤面が動かないよう、折り返さない
+// 書体が届いても盤面が動かないよう、折り返さず、行の高さも決めておく（字の基準線に例をそろえると、行の高さが書体で変わる）
 const Guide = styled.p`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
   margin: 0;
   font-size: 0.875rem;
   white-space: nowrap;
 `;
 
 const Example = styled.span`
-  display: inline-flex;
+  display: flex;
+  flex: none;
   margin-left: 0.4em;
-  vertical-align: middle;
+  padding: 2px 5px;
+  background: ${COLORS.washi};
 `;
 
 const ExampleCell = styled.span`
   box-sizing: border-box;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border: 1px solid ${COLORS.sumi};
-  background: ${COLORS.kinari};
+  background: ${COLORS.washi};
 
   &[data-filled='true'] {
     background: ${COLORS.shikkoku};
-    box-shadow: inset 0 0 0 1px ${COLORS.kinari};
   }
 `;
 

@@ -8,28 +8,34 @@ import React, { useCallback, useEffect, useReducer, useRef, useState } from 'rea
 import styled from 'styled-components';
 import type { PlacedMark } from '../domain/board';
 import { PUZZLES } from '../domain/puzzles';
+import type { Puzzle } from '../domain/puzzles';
 import { SOLVE_ORDER } from '../domain/solve-order';
-import { ROSTER } from '../domain/roster';
+import { findYokai, ROSTER } from '../domain/roster';
 import { snapshotSession } from '../domain/saved-progress';
 import { buildScrollFrames } from '../domain/scroll';
 import { forecastSeal, SEAL_LABELS } from '../domain/seal';
+import type { Mitate } from '../domain/seal';
 import {
   canRedo,
   canUndo,
   countSolved,
   getCurrentBoard,
-  getMitate,
-  getMitateRemaining,
+  getCurrentMitate,
+  getCurrentMitateRemaining,
+  getMissedIds,
   getNextIndex,
   getResumeIndex,
   getSeal,
+  hasRecopy,
   isAllSolved,
+  isBoardRenewed,
+  isCurrentFinished,
   isPuzzleSolved,
   judgeGuess,
 } from '../domain/session';
 import { findInterlude, findOwnNote, listReadableInterludes } from '../domain/stories';
 import { createTalismanPuzzle, toDateKey } from '../domain/talisman';
-import { findCommentary, TALISMAN_DONE_TEXT, TALISMAN_GUIDE, TALISMAN_TITLE } from '../domain/texts';
+import { findCommentary, RENEWED_TEXT, TALISMAN_DONE_TEXT, TALISMAN_GUIDE, TALISMAN_TITLE } from '../domain/texts';
 import { appendMitateLog, readMitateLog } from '../infrastructure/play-log-storage';
 import type { MitateLogEntry } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
@@ -42,9 +48,10 @@ import EmakiScroll from './EmakiScroll';
 import EndingScreen from './EndingScreen';
 import FinishedPicture from './FinishedPicture';
 import { createGameState, getActiveSession, getVisibleBoard, reduceGame } from './game-reducer';
-import type { Check } from './game-reducer';
+import type { Check, GuessOutcome } from './game-reducer';
 import HistoryButtons from './HistoryButtons';
 import { findPainting } from './images';
+import { BoardMark } from './InkMarks';
 import InkPicture from './InkPicture';
 import IntroScreen from './IntroScreen';
 import MitateNotice, { NOTICE_HEIGHT_PX } from './MitateNotice';
@@ -56,7 +63,7 @@ import PlayLogPanel from './PlayLogPanel';
 import ReadingList from './ReadingList';
 import StoryScreen from './StoryScreen';
 import { fitWideText } from './text-width';
-import { COLORS, CONTROL_SIZE_PX, FONT_FAMILY, LINE_HEIGHT } from './theme';
+import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX, FONT_FAMILY, LINE_HEIGHT } from './theme';
 import Unfold from './Unfold';
 
 const Screen = styled.div`
@@ -112,6 +119,32 @@ const CheckButton = styled.button`
   touch-action: manipulation;
 `;
 
+// 盤を載せる和紙。知らせ・数字・盤を1枚の紙に収める。幅の狭い画面では、盤の幅を減らさないよう余白を付けない
+const Sheet = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  /* 知らせの文が出入りしても、紙の幅を変えない */
+  width: 100%;
+  background: ${COLORS.washi};
+  color: ${COLORS.shikkoku};
+
+  @media (min-width: ${COMPACT_MAX_WIDTH_PX + 1}px) {
+    width: auto;
+    min-width: 440px;
+    max-width: 100%;
+    padding: 0 20px 14px;
+  }
+`;
+
+// 見立ての印を、盤のまん中に重ねるための枠
+const BoardArea = styled.div`
+  position: relative;
+  max-width: 100%;
+`;
+
 // 盤のすぐ上の1行。左に見立ての知らせ、右に矛盾を調べた結果。高さを決めておき、中身が変わっても盤を動かさない
 const BoardNotes = styled.div`
   display: flex;
@@ -122,7 +155,7 @@ const BoardNotes = styled.div`
   max-width: 420px;
   min-height: ${NOTICE_HEIGHT_PX}px;
   /* 列の数字がいちばん高い鵺の盤も、スマホの1画面に収まるように、上下のすき間を詰める */
-  margin: -3px 0;
+  margin: 0 0 -6px;
 `;
 
 const CheckResult = styled.p`
@@ -168,7 +201,7 @@ const Copied = styled.div`
 const DotCopy = styled.div`
   flex: none;
   padding: 4px;
-  background: ${COLORS.kinari};
+  background: ${COLORS.washi};
 `;
 
 // 落款ふうの枠。朱印の種類は色ではなく文字で伝える
@@ -258,6 +291,12 @@ const describeCheck = ({ checked, contradictions }: Check): string => {
   return count === 0 ? '数字と矛盾する行・列はありません' : `数字と矛盾する行・列が ${count} 本あります`;
 };
 
+/** この盤での見立ての結果。外したあとに当てたら、当てたほうを見せる */
+const describeOutcome = ({ missCount, hitProgress }: Mitate): GuessOutcome | undefined => {
+  if (hitProgress !== undefined) return 'hit';
+  return missCount > 0 ? 'miss' : undefined;
+};
+
 /** 写し終えた直後に、絵（彩色は 0.7秒から）のあとへ続けて見せる順の、待ち時間（ミリ秒） */
 const UNFOLD_DELAY_MS = { name: 1100, note: 1400, commentary: 1700 } as const;
 
@@ -281,9 +320,11 @@ const HyakkiYoiPage: React.FC = () => {
   // 盤面まわりは、いま操作している進行（12問か、護符の紋か）を見る
   const active = getActiveSession(state);
   const puzzle = active.puzzles[active.currentIndex];
-  const solved = isPuzzleSolved(active, active.currentIndex);
+  const finished = isCurrentFinished(active);
   const talismanSolved = isPuzzleSolved(talisman, 0);
-  const mitate = getMitate(session, currentIndex);
+  const mitate = getCurrentMitate(session);
+  const outcome = describeOutcome(mitate);
+  const card = puzzle === undefined ? '' : (findYokai(puzzle.id)?.card ?? '');
   const seal = getSeal(session, currentIndex);
   const commentary = puzzle === undefined || isTalisman ? undefined : findCommentary(puzzle.id);
   const nextIndex = getNextIndex(session, currentIndex);
@@ -291,13 +332,16 @@ const HyakkiYoiPage: React.FC = () => {
 
   // 画面や問題を移ったら、上端から見せる（前の画面を下まで送っていても、盤や場面の絵が隠れないように）
   const topRef = useRef<HTMLDivElement>(null);
-  const shownRef = useRef({ screen, currentIndex });
+  const { recopying } = session;
+  const shownRef = useRef({ screen, currentIndex, recopying });
   useEffect(() => {
     const shown = shownRef.current;
-    if (shown.screen === screen && shown.currentIndex === currentIndex) return;
-    shownRef.current = { screen, currentIndex };
+    shownRef.current = { screen, currentIndex, recopying };
+    // 写し直しを写し終えたときは、絵のほうが見える位置へ送る（FinishedPicture）
+    const restarted = recopying && !shown.recopying;
+    if (shown.screen === screen && shown.currentIndex === currentIndex && !restarted) return;
     topRef.current?.scrollIntoView?.({ block: 'start' });
-  }, [screen, currentIndex]);
+  }, [screen, currentIndex, recopying]);
 
   // 進行が変わるたびに保存する（なぞっている途中の一筆は、離して確定してから保存される）
   useEffect(() => {
@@ -323,7 +367,8 @@ const HyakkiYoiPage: React.FC = () => {
   /** 見立ての欄へ移る。盤もなるべく見えたままになるよう、欄が収まるところまでだけ送る */
   const mitateRef = useRef<HTMLDivElement>(null);
   const goToMitate = useCallback(() => {
-    mitateRef.current?.querySelector('select')?.focus({ preventScroll: true });
+    // 札そのものには移さない（Enter を押し続けて、そのまま見立ててしまわないように）
+    mitateRef.current?.focus({ preventScroll: true });
     mitateRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, []);
 
@@ -362,6 +407,30 @@ const HyakkiYoiPage: React.FC = () => {
     </>
   );
 
+  /** 盤面。見立てた瞬間の印を重ねる */
+  const renderBoard = ({ clues }: Puzzle) => (
+    <BoardArea>
+      <NonogramBoard
+        clues={clues}
+        board={getVisibleBoard(state)}
+        contradictions={state.check.contradictions}
+        tool={mode}
+        cursor={state.cursor}
+        onCursorMove={moveCursor}
+        onStrokeStart={startStroke}
+        onStrokeMove={moveStroke}
+        onStrokeEnd={endStroke}
+        onPaint={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: mode })}
+        onCross={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: 'crossed' })}
+        zoomed={zoomed}
+        onZoomToggle={() => setZoomed((current) => !current)}
+      />
+      {state.lastGuess !== undefined && !isTalisman && (
+        <BoardMark key={`${state.lastGuess}-${mitate.missCount}`} outcome={state.lastGuess} card={card} />
+      )}
+    </BoardArea>
+  );
+
   /** 写している途中の、操作のボタンと盤面と見立て */
   const renderDrawing = () => (
     <>
@@ -378,44 +447,35 @@ const HyakkiYoiPage: React.FC = () => {
           矛盾を見る
         </CheckButton>
       </Controls>
-      <BoardNotes>
-        {puzzle !== undefined && !isTalisman && (
-          <MitateNotice
-            key={puzzle.id}
-            remaining={getMitateRemaining(session, currentIndex)}
-            closed={mitate.hitProgress !== undefined}
-            onGo={goToMitate}
-          />
-        )}
-        <CheckResult aria-live="polite">{describeCheck(state.check)}</CheckResult>
-      </BoardNotes>
-      {puzzle !== undefined && (
-        <NonogramBoard
-          clues={puzzle.clues}
-          board={getVisibleBoard(state)}
-          contradictions={state.check.contradictions}
-          tool={mode}
-          cursor={state.cursor}
-          onCursorMove={moveCursor}
-          onStrokeStart={startStroke}
-          onStrokeMove={moveStroke}
-          onStrokeEnd={endStroke}
-          onPaint={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: mode })}
-          onCross={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: 'crossed' })}
-          zoomed={zoomed}
-          onZoomToggle={() => setZoomed((current) => !current)}
-        />
-      )}
+      <Sheet>
+        <BoardNotes>
+          {puzzle !== undefined && !isTalisman && (
+            <MitateNotice
+              key={puzzle.id}
+              remaining={getCurrentMitateRemaining(session)}
+              outcome={outcome}
+              card={card}
+              onGo={goToMitate}
+            />
+          )}
+          <CheckResult aria-live="polite">
+            {isBoardRenewed(active) && !state.check.checked ? RENEWED_TEXT : describeCheck(state.check)}
+          </CheckResult>
+        </BoardNotes>
+        {puzzle !== undefined && renderBoard(puzzle)}
+      </Sheet>
       {puzzle !== undefined && !isTalisman && (
         <MitatePanel
           key={puzzle.id}
           panelRef={mitateRef}
-          roster={ROSTER}
-          closed={mitate.hitProgress !== undefined}
-          remaining={getMitateRemaining(session, currentIndex)}
+          candidates={(puzzle.candidates ?? []).flatMap((id) => findYokai(id) ?? [])}
+          hitId={mitate.hitProgress === undefined ? undefined : puzzle.id}
+          missedIds={getMissedIds(session)}
+          remaining={getCurrentMitateRemaining(session)}
           lastGuess={state.lastGuess}
           forecast={forecastSeal(getCurrentBoard(session), puzzle.solution, mitate)}
           missed={mitate.missCount > 0}
+          keptSeal={session.recopying ? getSeal(session, currentIndex) : undefined}
           onGuess={guess}
         />
       )}
@@ -427,14 +487,14 @@ const HyakkiYoiPage: React.FC = () => {
       <BackButton type="button" onClick={() => dispatch({ type: 'scrollOpened' })}>
         絵巻へ戻る
       </BackButton>
-      {puzzle !== undefined && !isTalisman && !solved && <EatenNote hint={puzzle.hint} />}
+      {puzzle !== undefined && !isTalisman && !finished && <EatenNote hint={puzzle.hint} />}
       {isTalisman && (
         <>
           <TalismanHeading>{TALISMAN_TITLE}</TalismanHeading>
           <ScrollGuide>{TALISMAN_GUIDE}</ScrollGuide>
         </>
       )}
-      {solved && puzzle !== undefined ? (
+      {finished && puzzle !== undefined ? (
         <FinishedPicture
           picture={puzzle.solution}
           label={isTalisman ? '写した紋' : `${puzzle.name}の絵`}
@@ -447,8 +507,8 @@ const HyakkiYoiPage: React.FC = () => {
       )}
       <Result>
         <Completion role="status">
-          {solved && isTalisman && <span>{TALISMAN_DONE_TEXT}</span>}
-          {solved && !isTalisman && puzzle !== undefined && (
+          {finished && isTalisman && <span>{TALISMAN_DONE_TEXT}</span>}
+          {finished && !isTalisman && puzzle !== undefined && (
             <Unfold finishing={finishing} delayMs={UNFOLD_DELAY_MS.name}>
               <NameAndSeal>
                 <span>完成 ― {puzzle.name}</span>
@@ -457,7 +517,7 @@ const HyakkiYoiPage: React.FC = () => {
             </Unfold>
           )}
         </Completion>
-        {solved && !isTalisman && puzzle !== undefined && commentary !== undefined && (
+        {finished && !isTalisman && puzzle !== undefined && commentary !== undefined && (
           <>
             <Unfold finishing={finishing} delayMs={UNFOLD_DELAY_MS.note}>
               <Copied>
@@ -472,7 +532,7 @@ const HyakkiYoiPage: React.FC = () => {
             </Unfold>
           </>
         )}
-        {solved && !isTalisman && (nextIndex !== undefined || complete) && (
+        {finished && !isTalisman && (
           <ResultActions>
             {nextIndex !== undefined && (
               <NextButton type="button" onClick={() => dispatch({ type: 'nextRequested' })}>
@@ -484,10 +544,13 @@ const HyakkiYoiPage: React.FC = () => {
                 巻末へ
               </NextButton>
             )}
+            <BackButton type="button" onClick={() => dispatch({ type: 'recopyStarted' })}>
+              {hasRecopy(session, currentIndex) ? '写し直しを続ける' : 'もう一度写す'}
+            </BackButton>
           </ResultActions>
         )}
       </Result>
-      {!solved && (
+      {!finished && (
         <Setting>
           <input type="checkbox" checked={autoCross} onChange={() => dispatch({ type: 'autoCrossToggled' })} />
           完成した行・列に×を付ける

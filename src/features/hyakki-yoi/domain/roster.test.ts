@@ -1,4 +1,5 @@
 import { findYokai, ROSTER } from './roster';
+import { SOLVE_ORDER } from './solve-order';
 
 /** 仕様の期待値（design.md 2章の名簿）。「札:名前」を並び順のとおりに並べたもの */
 const EXPECTED_ROSTER =
@@ -23,17 +24,17 @@ const EXPECTED_RIDDLES = [
 /** 仕様の期待値（story-brushup.md 2.1「写す前に読める控え」）。並び順のとおり */
 const EXPECTED_HINTS = [
   '先を行くもの',
-  '灰を残さぬもの',
+  '火をまとうもの',
   '足の足りぬもの',
-  'ひとりでに鳴るもの',
+  '人の手を離れた道具',
   '夜道に長く引くもの',
-  'こちらを見るもの',
+  '夜に出くわす顔',
   '高みからのぞく顔',
-  '化けて歩く獣',
+  '夜を歩く獣',
   '尾で人を驚かすもの',
-  'つかず離れぬもの',
-  '空から来るもの',
-  '闇の中の声',
+  '暗がりで光るもの',
+  '夜空をわたるもの',
+  '姿より先に知れるもの',
 ];
 
 describe('ROSTER（名簿）', () => {
@@ -70,6 +71,35 @@ describe('ROSTER（名簿）', () => {
     );
 
     expect(leaks).toEqual([]);
+  });
+});
+
+/** 仕様の期待値（story-brushup.md 2.1「見立ての札」）。控え: 候補の3体 */
+const EXPECTED_CANDIDATES: Readonly<Record<string, ReadonlyArray<string>>> = {
+  oni: ['oni', 'hitotsume', 'onibi'],
+  onibi: ['onibi', 'katawaguruma', 'kitsune'],
+  karakasa: ['karakasa', 'katawaguruma', 'onibi'],
+  biwa: ['biwa', 'karakasa', 'katawaguruma'],
+  katawaguruma: ['katawaguruma', 'okuriokami', 'rokurokubi'],
+  hitotsume: ['hitotsume', 'karakasa', 'rokurokubi'],
+  rokurokubi: ['rokurokubi', 'tengu', 'hitotsume'],
+  kitsune: ['kitsune', 'nekomata', 'okuriokami'],
+  nekomata: ['nekomata', 'kitsune', 'nue'],
+  okuriokami: ['okuriokami', 'onibi', 'kitsune'],
+  tengu: ['tengu', 'nue', 'onibi'],
+  nue: ['nue', 'okuriokami', 'tengu'],
+};
+
+describe('見立ての札', () => {
+  it.each(ROSTER.map((yokai) => [yokai.name, yokai] as const))('%s の札は、仕様の3体である', (_, { id, candidates }) => {
+    expect([...candidates].sort()).toEqual([...(EXPECTED_CANDIDATES[id] ?? [])].sort());
+  });
+
+  it('正解の位置は、左・中・右に4体ずつで、解く順番で同じ位置が3つ続かない', () => {
+    const positions = SOLVE_ORDER.map((id) => findYokai(id)?.candidates.indexOf(id) ?? -1);
+    const repeated = positions.some((position, index) => position === positions[index + 1] && position === positions[index + 2]);
+
+    expect([[0, 1, 2].map((place) => positions.filter((position) => position === place).length), repeated]).toEqual([[4, 4, 4], false]);
   });
 });
 

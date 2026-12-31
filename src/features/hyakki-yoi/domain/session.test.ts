@@ -16,10 +16,17 @@ import {
   guessCurrent,
   isPuzzleSolved,
   isPuzzleUnlocked,
+  getCurrentMitate,
+  getCurrentMitateRemaining,
+  getMissedIds,
+  hasRecopy,
+  isCurrentFinished,
   judgeGuess,
+  leaveRecopy,
   markCurrentCell,
   redo,
   selectPuzzle,
+  startRecopy,
   undo,
 } from './session';
 import type { Session } from './session';
@@ -407,5 +414,92 @@ describe('見立てが開く条件', () => {
 describe('countSolved（写し終えた数）', () => {
   it('解いた問題の数を数える', () => {
     expect([countSolved(start()), countSolved(paintHalf(start())), countSolved(solveFirst(start()))]).toEqual([0, 0, 1]);
+  });
+});
+
+describe('見立ての札（候補の中からだけ選べる）', () => {
+  const withCards = [{ ...definePuzzle('first', ['##', '..']), candidates: ['third', 'first', 'second'] }];
+  const opened = (): Session => paintHalf(createSession(withCards));
+
+  it('外した札は覚えておき、もう一度は受け付けない', () => {
+    const missed = guessCurrent(opened(), 'second');
+    const again = guessCurrent(missed, 'second');
+
+    expect([getMissedIds(missed), judgeGuess(missed, 'second'), getMitate(again, 0).missCount]).toEqual([['second'], undefined, 1]);
+  });
+
+  it('札に無い妖怪は受け付けない', () => {
+    expect(judgeGuess(opened(), 'fourth')).toBeUndefined();
+  });
+
+  it('外したあとも、残りの札で当てられる', () => {
+    expect(getMitate(guessCurrent(guessCurrent(opened(), 'second'), 'first'), 0)).toEqual({ missCount: 1, hitProgress: 0.5 });
+  });
+});
+
+describe('もう一度写す', () => {
+  /** 半分塗ってあるところから、残りを塗って写し終える */
+  const finish = (session: Session): Session => paint(session, 0, 1);
+  /** 1問目を、半分塗ったところで当てて写し終えた（朱） */
+  const finishedWithShu = (): Session => finish(guessCurrent(paintHalf(start()), 'first'));
+  /** 1問目を、外して写し終えた（墨） */
+  const finishedWithSumi = (): Session => finish(guessCurrent(paintHalf(start()), 'second'));
+
+  it('白紙の盤から始まり、見立てもはじめからになる', () => {
+    const session = startRecopy(finishedWithShu());
+
+    expect([
+      isCurrentFinished(session),
+      getCurrentBoard(session).flat().every((mark) => mark === 'blank'),
+      getCurrentMitate(session),
+      getCurrentMitateRemaining(session),
+    ]).toEqual([false, true, { missCount: 0, hitProgress: undefined }, 1]);
+  });
+
+  it('途中でも、元の完成と朱印は残り、次の問題は開いたままで、写した数も変わらない', () => {
+    const session = guessCurrent(paintHalf(startRecopy(finishedWithShu())), 'second');
+
+    expect([isPuzzleSolved(session, 0), getSeal(session, 0), isPuzzleUnlocked(session, 1), countSolved(session)]).toEqual([
+      true,
+      'shu',
+      true,
+      1,
+    ]);
+  });
+
+  it('写し終えると、良くなった朱印に替わる', () => {
+    const session = finish(guessCurrent(paintHalf(startRecopy(finishedWithSumi())), 'first'));
+
+    expect([isCurrentFinished(session), getSeal(session, 0), hasRecopy(session, 0)]).toEqual([true, 'shu', false]);
+  });
+
+  it('写し終えても、悪くなった朱印には替わらない', () => {
+    const session = finish(guessCurrent(paintHalf(startRecopy(finishedWithShu())), 'second'));
+
+    expect([isCurrentFinished(session), getSeal(session, 0)]).toEqual([true, 'shu']);
+  });
+
+  it('離れると元の絵に戻り、もう一度始めると続きから写せる', () => {
+    const left = leaveRecopy(paintHalf(startRecopy(finishedWithShu())));
+
+    expect([isCurrentFinished(left), hasRecopy(left, 0), getCurrentBoard(startRecopy(left))[0]?.[0]]).toEqual([true, true, 'filled']);
+  });
+
+  it('ほかの問題へ移ると、写し直しから離れる', () => {
+    const session = selectPuzzle(paintHalf(startRecopy(finishedWithShu())), 1);
+
+    expect([session.recopying, getCurrentBoard(session).flat().every((mark) => mark === 'blank')]).toEqual([false, true]);
+  });
+
+  it('元に戻す・やり直しは、写し直しの盤に働く', () => {
+    const undone = undo(paintHalf(startRecopy(finishedWithShu())));
+
+    expect([getCurrentBoard(undone)[0]?.[0], getCurrentBoard(redo(undone))[0]?.[0], canUndo(undone)]).toEqual(['blank', 'filled', false]);
+  });
+
+  it('まだ写し終えていない問題では、何も変わらない', () => {
+    const session = paintHalf(start());
+
+    expect(startRecopy(session)).toBe(session);
   });
 });

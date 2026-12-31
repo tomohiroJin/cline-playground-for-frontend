@@ -2,25 +2,35 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import MitateNotice from './MitateNotice';
 
+const renderNotice = (props: Partial<React.ComponentProps<typeof MitateNotice>> = {}) =>
+  render(<MitateNotice remaining={0} outcome={undefined} card="鬼" onGo={jest.fn()} {...props} />);
+
 describe('MitateNotice（盤のすぐ上の知らせ）', () => {
   it('開くまでは残りのマス数を出し、押せるものは出さない', () => {
-    render(<MitateNotice remaining={15} closed={false} onGo={jest.fn()} />);
+    renderNotice({ remaining: 15 });
 
     expect([screen.getByText(/見立てまで/).textContent, screen.queryByRole('button')]).toEqual(['見立てまであと15マス', null]);
   });
 
   it('開くと「見立てが開いた」を出し、押すと知らせる', () => {
     const onGo = jest.fn();
-    render(<MitateNotice remaining={0} closed={false} onGo={onGo} />);
+    renderNotice({ onGo });
 
     fireEvent.click(screen.getByRole('button', { name: '見立てが開いた' }));
 
     expect(onGo).toHaveBeenCalledTimes(1);
   });
 
-  it('当てたあとは、何も出さない', () => {
-    const { container } = render(<MitateNotice remaining={0} closed onGo={jest.fn()} />);
+  it.each([
+    ['hit', '鬼'],
+    ['miss', ''],
+  ] as const)('見立てたあと（%s）は、知らせに替えて結果の印を出す', (outcome, text) => {
+    const { container } = renderNotice({ outcome });
 
-    expect(container.textContent).toBe('');
+    expect([container.querySelector(`[data-mark-of="${outcome}"]`) !== null, container.textContent, screen.queryByRole('button')]).toEqual([
+      true,
+      text,
+      null,
+    ]);
   });
 });

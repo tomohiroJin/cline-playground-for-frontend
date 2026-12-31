@@ -1,6 +1,7 @@
 import { computeClues } from './clues';
 import { PUZZLES } from './puzzles';
 import { inspectQuality } from './puzzle-quality';
+import { solvePuzzle } from './solver';
 import { ROSTER } from './roster';
 
 describe('PUZZLES（収録する問題）', () => {
@@ -46,4 +47,29 @@ describe('PUZZLES（収録する問題）', () => {
       expect(inspectQuality(puzzle.solution)).toEqual([]);
     },
   );
+});
+
+describe('描き直した3体（送り狼・天狗・鵺）', () => {
+  const REDRAWN = ['okuriokami', 'tengu', 'nue'].map((id) => PUZZLES.find((puzzle) => puzzle.id === id));
+
+  it('塗るマスは110以下である（大きな塗りつぶしが続かない）', () => {
+    const counts = REDRAWN.map((puzzle) => puzzle?.solution.flat().filter(Boolean).length ?? Infinity);
+
+    expect(Math.max(...counts)).toBeLessThanOrEqual(110);
+  });
+
+  it('1周目で決まるマスは半分以下で、見直しの回数は 送り狼 < 天狗 < 鵺 と増える（鵺がいちばん手ごたえがある）', () => {
+    const results = REDRAWN.map((puzzle) => solvePuzzle(puzzle?.clues ?? { rows: [], cols: [] }));
+
+    expect([results.every(({ determinedInFirstSweep }) => determinedInFirstSweep <= 225 / 2), results.map(({ sweeps }) => sweeps)]).toEqual([
+      true,
+      [4, 5, 7],
+    ]);
+  });
+
+  it('描き直す前の数字を覚えていて、いまの数字とは違う', () => {
+    expect(REDRAWN.map((puzzle) => [puzzle?.edition, puzzle?.formerClues !== undefined && JSON.stringify(puzzle.formerClues) !== JSON.stringify(puzzle.clues)])).toEqual(
+      REDRAWN.map(() => [2, true]),
+    );
+  });
 });
