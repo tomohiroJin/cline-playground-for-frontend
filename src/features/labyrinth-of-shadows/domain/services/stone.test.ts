@@ -15,7 +15,7 @@ const createState = (over: Partial<GameState> = {}): GameState =>
     maze: TEST_MAZE,
     player: { x: 1.5, y: 1.5, angle: 0, stamina: 100 }, // +x を向く
     stones: 3,
-    stats: { spotted: 0, hits: 0, stonesUsed: 0 },
+    stats: { spotted: 0, hits: 0, stonesUsed: 0, evaded: 0 },
     stoneProjectiles: [],
     hiding: false,
     ...over,
@@ -38,9 +38,9 @@ describe('tryThrowStone', () => {
     expect(g.stoneProjectiles).toHaveLength(0);
   });
 
-  it('隠れ中は投げられない', () => {
+  it('隠れたままでも投げられる', () => {
     const g = createState({ hiding: true });
-    expect(tryThrowStone(g)).toBe(false);
+    expect(tryThrowStone(g)).toBe(true);
   });
 });
 

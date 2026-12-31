@@ -9,9 +9,9 @@ import type { NoiseSource } from './enemy-strategy';
 
 const { SPEED, THROW_RANGE, NOISE_RADIUS } = GAME_BALANCE.stone;
 
-/** 石を投げる。所持数がない・隠れ中は投げられない */
+/** 石を投げる。隠れたまま、格子の間からも投げられる */
 export const tryThrowStone = (g: GameState): boolean => {
-  if (g.stones <= 0 || g.hiding) return false;
+  if (g.stones <= 0) return false;
   g.stones--;
   g.stats.stonesUsed++;
   g.stoneProjectiles.push({

@@ -5,6 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import type { Entity, GameState } from '../../domain/types';
 import { distance } from '../../../../shared/utils/math-utils';
 import { HIDE_SPOT_COLOR } from '../hide-spot-color';
+import { findSuspectedSpot } from '../../domain/services/key-call';
+import { SUSPECTED_COLOR, suspectedPulse } from './light-sources';
 import { planHideView } from './camera-rig';
 import { Flames } from './Billboards';
 import { IronMaterial } from './Decor';
@@ -28,11 +30,15 @@ function HideSpot({ spot, gameRef }: { spot: Entity; gameRef: React.MutableRefOb
   const view = useMemo(() => planHideView(gameRef.current?.maze ?? [], { x, y }), [gameRef, x, y]);
   const [bar, lantern] = useMemo(() => [createBar(), createLanternFrame()], []);
   const gateRef = useRef<THREE.Group>(null);
+  const ringRef = useRef<THREE.MeshBasicMaterial>(null);
   useEffect(() => () => { bar.dispose(); lantern.dispose(); }, [bar, lantern]);
 
   useFrame((_, delta) => {
     const g = gameRef.current;
     if (!g || !gateRef.current) return;
+    const isSuspected = findSuspectedSpot(g) === spot;
+    ringRef.current?.color.set(isSuspected ? SUSPECTED_COLOR : HIDE_SPOT_COLOR)
+      .multiplyScalar(isSuspected ? 1.8 * suspectedPulse(g.gTime) : 1.4);
     const isInside = g.hiding && distance(g.player.x, g.player.y, x, y) < 0.7;
     gateRef.current.position.y = approach(gateRef.current.position.y, isInside ? 0 : SUNK, 9, Math.min(delta, 0.1) * 1000);
   });
@@ -64,7 +70,7 @@ function HideSpot({ spot, gameRef }: { spot: Entity; gameRef: React.MutableRefOb
       </group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
         <ringGeometry args={[0.4, 0.44, 48]} />
-        <meshBasicMaterial color={new THREE.Color(HIDE_SPOT_COLOR).multiplyScalar(1.4)} transparent opacity={0.8} depthWrite={false} />
+        <meshBasicMaterial ref={ringRef} transparent opacity={0.8} depthWrite={false} />
       </mesh>
     </group>
   );

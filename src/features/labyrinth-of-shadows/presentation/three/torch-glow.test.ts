@@ -40,4 +40,12 @@ describe('松明の明るさ', () => {
     run(glow, 10_000);
     expect([glow.level(0), glow.level(1)].every(l => l > 0.95)).toBe(true);
   });
+
+  test('道しるべを引くと、道に沿う松明だけが残る', () => {
+    const glow = createTorchGlow(TORCHES);
+    glow.guideAlong([{ x: 11, y: 1 }]);
+    run(glow, 1500);
+    expect(glow.level(0)).toBeLessThan(0.05);
+    expect(glow.level(1)).toBeGreaterThan(0.95);
+  });
 });

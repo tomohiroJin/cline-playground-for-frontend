@@ -1,5 +1,5 @@
 /** いま光っている物を、点光源の割り当て先として並べる */
-import type { GameState } from '../../domain/types';
+import type { Entity, GameState } from '../../domain/types';
 import { CONTENT } from '../../domain/content';
 import type { DecorPlan } from './decor-layout';
 import type { LightSource } from './light-pool';
@@ -7,6 +7,9 @@ import { ENEMY_LOOK } from './enemy-look';
 
 const TORCH = { color: '#ff8b3a', intensity: 5.5, distance: 6.5, priority: 1.1, y: 2.05 };
 const HIDE_LAMP = { color: '#4f93ff', intensity: 2.4, distance: 4, priority: 1, y: 1.9 };
+/** 影に疑われた隠れ場所の色と、またたきの強さ（0.45〜1.25） */
+export const SUSPECTED_COLOR = '#ff4a38';
+export const suspectedPulse = (timeMs: number): number => 0.85 + Math.sin(timeMs / 170) * 0.4;
 const HALL_MOON = { color: '#8fb4e8', intensity: 26, distance: 11, priority: 3, y: 6 };
 const ITEM = { intensity: 1.5, distance: 2.8, priority: 0.9, y: 0.95 };
 const EXIT_OPEN = { color: '#a9c8ff', intensity: 7, distance: 7, priority: 1.8, y: 1.5 };
@@ -21,6 +24,12 @@ export const createStaticSources = (g: Pick<GameState, 'hideSpots' | 'hall'>): L
   ...g.hideSpots.map((s, i) => ({ ...HIDE_LAMP, id: `hide${i}`, x: s.x, z: s.y })),
   ...(g.hall ? [{ ...HALL_MOON, id: 'hall', x: g.hall.x + g.hall.size / 2 + 1.2, z: g.hall.y + g.hall.size / 2 + 1.2 }] : []),
 ];
+
+/** 影に疑われた隠れ場所の灯りを、赤くまたたかせる */
+export const markSuspected = (sources: readonly LightSource[], spot: Entity | undefined, timeMs: number): LightSource[] =>
+  sources.map(s => (spot && s.id.startsWith('hide') && s.x === spot.x && s.z === spot.y
+    ? { ...s, color: SUSPECTED_COLOR, intensity: s.intensity * suspectedPulse(timeMs) }
+    : s));
 
 /** 動いたり消えたりする灯り */
 export const createLiveSources = (g: GameState): LightSource[] => [

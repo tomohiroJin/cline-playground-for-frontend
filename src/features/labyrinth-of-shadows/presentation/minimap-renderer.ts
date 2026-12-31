@@ -9,6 +9,8 @@ export interface MinimapData {
   hideSpots: readonly Entity[];
   items: Item[];
   notes?: readonly NoteSpot[];
+  /** 影に疑われた隠れ場所 */
+  suspectedSpot?: Entity;
   enemies: Enemy[];
   keys: number;
   reqKeys: number;
@@ -44,10 +46,11 @@ export const minimapRenderer = {
     ctx.globalAlpha = 1;
 
     // 隠れ場所描画（丸いアイテムと見分けられるよう四角にする）
-    ctx.fillStyle = HIDE_SPOT_COLOR;
-    for (const { x, y } of hideSpots) {
+    for (const spot of hideSpots) {
+      const { x, y } = spot;
+      ctx.fillStyle = spot === data.suspectedSpot ? '#ff4a38' : HIDE_SPOT_COLOR;
       const [cx, cy] = [Math.floor(x), Math.floor(y)];
-      if (explored[`${cx},${cy}`]) ctx.fillRect(cx * CELL, cy * CELL, CELL, CELL);
+      if (explored[`${cx},${cy}`] || spot === data.suspectedSpot) ctx.fillRect(cx * CELL, cy * CELL, CELL, CELL);
     }
 
     // アイテム描画
@@ -59,10 +62,10 @@ export const minimapRenderer = {
       ctx.fill();
     }
 
-    // 手記描画（紙に見えるよう、縦長の四角にする）
+    // 手記描画（紙に見えるよう、縦長の四角にする）。寄り道を選べるよう、最初から場所を見せる
     ctx.fillStyle = '#e8d6a8';
     for (const { x, y, got } of data.notes ?? []) {
-      if (!got && explored[`${x},${y}`]) ctx.fillRect(x * CELL + 1, y * CELL, CELL - 2, CELL);
+      if (!got) ctx.fillRect(x * CELL + 1, y * CELL, CELL - 2, CELL);
     }
 
     // 出口描画

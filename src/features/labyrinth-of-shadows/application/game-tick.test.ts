@@ -171,7 +171,7 @@ describe('初級の追跡とスコア', () => {
       .withEnemy('wanderer', { x: 1.7, y: 1.5 })
       .build();
     advanceGame(g, 16, { ...NO_INPUT, throwStone: true });
-    expect(g.stats).toEqual({ spotted: 0, hits: 1, stonesUsed: 1 });
+    expect(g.stats).toEqual({ spotted: 0, hits: 1, stonesUsed: 1, evaded: 0 });
 
     g.keys = g.reqKeys;
     Object.assign(g.player, { x: g.exit.x, y: g.exit.y });

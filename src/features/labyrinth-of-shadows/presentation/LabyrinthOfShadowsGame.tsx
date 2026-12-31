@@ -41,6 +41,7 @@ export default function LabyrinthOfShadowsGame() {
   const [hud, setHud] = useState<HUDData>({
     keys: 0,
     req: 3,
+    escaping: false,
     time: 150,
     lives: 3,
     maxL: 3,
@@ -131,6 +132,7 @@ export default function LabyrinthOfShadowsGame() {
         setResultData({
           score: g.score,
           stats: g.stats,
+          hitCause: g.hitCause,
           breakdown: g.scoreBreakdown,
           time: Math.floor((CONFIG.difficulties[diff].time * 1000 - g.time) / 1000),
         });

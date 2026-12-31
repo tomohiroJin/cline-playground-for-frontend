@@ -50,7 +50,7 @@ export const GAME_BALANCE = {
     /** テレポート型の巡回速度倍率 */
     TELEPORTER_PATROL_SPEED_MULTIPLIER: 0.4,
     /** テレポート先の最小距離 */
-    TELEPORT_MIN_DISTANCE: 3,
+    TELEPORT_MIN_DISTANCE: 4.5,
     /** テレポート先の最大距離 */
     TELEPORT_MAX_DISTANCE: 8,
     /** BFS パス到達判定距離 */
@@ -81,6 +81,10 @@ export const GAME_BALANCE = {
     STEALTH_BONUS: 500,
     /** 見つかるたびに STEALTH_BONUS から引く量（0 より下がらない） */
     STEALTH_LOSS_PER_SPOTTED: 100,
+    /** 鍵の音で来た影を、すべてやり過ごしたときの加点 */
+    EVADE_BONUS: 250,
+    /** 手記1枚の加点 */
+    NOTE_BONUS: 200,
     /** 勝利ボーナス */
     VICTORY_BONUS: 500,
     /** ライフ満タン時の回復薬ボーナス */
@@ -95,6 +99,8 @@ export const GAME_BALANCE = {
     SPEED_BOOST_DURATION: 10000,
     /** ロック中メッセージ表示間隔（ms） */
     LOCKED_MESSAGE_DURATION: 1500,
+    /** 最後の鍵を取ったときの案内の表示時間（ms） */
+    ESCAPE_MESSAGE_DURATION: 4500,
     /** ダメージメッセージ表示時間（ms） */
     DAMAGE_MESSAGE_DURATION: 1500,
   },
@@ -127,8 +133,24 @@ export const GAME_BALANCE = {
     APPEAR_GAP: 4,
     /** 鍵のあった場所を捜す時間（ms） */
     SEARCH_DURATION: 3000,
+    /** 鍵が鳴っている間に触れた影が、また追い始めるまでの時間（ms） */
+    AFTER_HIT_WAIT: 3000,
     /** 見つけられずに闇へ消えてから、また現れるまでの時間（ms） */
     VANISH_DURATION: 15000,
+    /** 隠れ場所を覗くときに立ち止まる距離（セル） */
+    INSPECT_DISTANCE: 1.3,
+    /** 覗き込む時間（ms）。中にいると、終わりに見つかる */
+    STARE_DURATION: 1500,
+  },
+  escape: {
+    /** 最後の鍵を取ってから、影が動き出すまでの時間（ms） */
+    HEAD_START: 800,
+    /** 影をやり過ごした1回につき、目覚めが遅れる時間（ms） */
+    HEAD_START_PER_EVADE: 2500,
+    /** 影が現れる、プレイヤーから歩く距離の目安（セル） */
+    APPEAR_STEPS: 9,
+    /** 一度触れた影や、小石に逸れた影が、また追い始めるまでの時間（ms） */
+    REJOIN_DELAY: 2500,
   },
   speedCharge: {
     /** 加速チャージの最大ストック数 */
