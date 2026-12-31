@@ -2,9 +2,11 @@
  * E2E テスト: Non-Brake Descent 基本フロー
  *
  * タイトル画面の表示、Space キーによるカウントダウン開始、
- * プレイ画面への遷移といった基本的なハッピーパスを検証する。
+ * プレイ画面への遷移といった基本的なハッピーパスと、
+ * 踏ん張り・コンボの表示を検証する。
  */
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 /** localStorage のキー（GamePageWrapper の注意事項ダイアログ用） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/non-brake-descent';
@@ -74,5 +76,49 @@ test.describe('Non-Brake Descent 基本フロー', () => {
     // NON-BRAKE DESCENT のタイトルは h1 に常時表示されるため、
     // タイトルオーバーレイの「PRESS SPACE」が消えることで遷移を確認
     await expect(page.getByText('PRESS SPACE')).toBeHidden({ timeout: 10_000 });
+  });
+
+  /** カウントダウンが終わり、遊べるようになるまで進める */
+  const startPlaying = async (page: Page) => {
+    await expect(page.getByText('PRESS SPACE')).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: 'ポーズ' })).toBeVisible({ timeout: 10_000 });
+  };
+
+  const readSpeed = async (page: Page): Promise<number> =>
+    Number((await page.getByText(/^(LOW|MID|HIGH) [\d.]+$/).textContent())?.split(' ')[1]);
+
+  test('坂を下る向きと逆の矢印で踏ん張ると、速度の表示が下がる', async ({ page }) => {
+    await startPlaying(page);
+    await page.keyboard.down('z');
+    await expect.poll(() => readSpeed(page), { intervals: [20] }).toBeGreaterThan(4.5);
+    await page.keyboard.up('z');
+    // 最初の坂は右へ下る。速度の下がり方は決まっているので、最低の 3.5 に着くまで待つ
+    await page.keyboard.down('ArrowLeft');
+    await expect.poll(() => readSpeed(page), { intervals: [20], timeout: 3_000 }).toBe(3.5);
+  });
+
+  test('コンボの文字と、坂を下りた加点の文字が重ならない', async ({ page }) => {
+    await startPlaying(page);
+    await page.keyboard.down('z');
+    await expect(page.getByText(/x COMBO!/)).toBeVisible({ timeout: 10_000 });
+    /** 2つが同時に出ている瞬間を、1描画ごとに調べる */
+    const { samples, overlaps } = await page.evaluate(async () => {
+      const result = { samples: 0, overlaps: 0 };
+      for (let i = 0; i < 40; i++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const combo = [...document.querySelectorAll('div')].find(node => /^\dx COMBO!$/.test(node.textContent ?? ''));
+        const popups = [...document.querySelectorAll('svg text')].filter(node => /^\+\d+ \(\dx\)$/.test(node.textContent ?? ''));
+        if (!combo) continue;
+        const { bottom } = combo.getBoundingClientRect();
+        for (const popup of popups) {
+          result.samples += 1;
+          if (popup.getBoundingClientRect().top < bottom) result.overlaps += 1;
+        }
+      }
+      return result;
+    });
+    expect(samples).toBeGreaterThan(0);
+    expect(overlaps).toBe(0);
   });
 });
