@@ -41,3 +41,14 @@ export const decideSeal = ({ missCount, hitProgress }: Mitate): Seal => {
   if (missCount > 0 || hitProgress === undefined || hitProgress >= SEAL_THRESHOLDS.sumi) return 'sumi';
   return hitProgress >= SEAL_THRESHOLDS.shu ? 'shu' : 'kinshu';
 };
+
+/**
+ * いま当てたときの朱印の目安。塗り進み具合ではなく、塗ったマスの数（正しいかどうかは問わない）で数える。
+ * 正しく塗れた割合で出すと、表示の変わり目から正誤が分かってしまうため。塗るべき総マス数は、数字の合計から分かる。
+ * まちがえて塗ったマスがあると、実際の朱印は目安より良くなることはあっても、悪くなることは無い。
+ */
+export const forecastSeal = (board: Board, solution: Grid, { missCount }: Mitate): Seal => {
+  const placed = board.flat().filter((mark) => mark === 'filled').length;
+  const total = solution.flat().filter((filled) => filled).length;
+  return decideSeal({ missCount, hitProgress: total === 0 ? 0 : placed / total });
+};
