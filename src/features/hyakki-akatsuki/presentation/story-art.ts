@@ -42,7 +42,7 @@ export type ShapeArt = Art & { readonly focusX: number };
 export const SCENE_ART: Readonly<Record<SceneId, Art>> = {
   'intro-byobu': { src: introByobu, alt: '灯のともった絵所。白いままの屏風の前で、絵師が童を見ている。' },
   'intro-eri': { src: introEri, alt: '小さな灯のそばで、ばあさまが童の襟に何かを縫い込み、耳打ちしている。' },
-  'hour-boar': { src: hourBoar, alt: '夜の大きな門。柱のかげに童がかくれ、遠くから、裸の火をかかげた影の列が近づいて来る。' },
+  'hour-boar': { src: hourBoar, alt: '夜の大きな門。柱のかげに童がかくれている。遠くから、宙に浮く火の下を、角のあるものや輪の形のものが並んで近づいて来る。' },
   'hour-rat': { src: hourRat, alt: '格子戸のならぶ細い通り。細くあいた戸から手だけがのぞき、童が朱の包みを胸に抱えている。' },
   'hour-ox': { src: hourOx, alt: '暗い川にかかる小さな橋。胸をおさえて渡る童のうしろに、低くうずくまる影がある。' },
   'hour-tiger': { src: hourTiger, alt: '黒い松の原を走る小さな童。すぐうしろに、形の分からない長い雲がせまる。' },
@@ -62,11 +62,11 @@ export const SHAPE_ART: Readonly<Record<YokaiId, ShapeArt>> = {
   kasa: { focusX: 28, src: shapeKasa, alt: '辻の角で半分ひらいた影。下のほうは暗くて見えない。' },
   biwa: { focusX: 65, src: shapeBiwa, alt: '四つの糸を張った丸い胴が、水の輪のような音の波にとけていく。' },
   wa: { focusX: 80, src: shapeWa, alt: '指のすきまから見えた、転がっていく輪。' },
-  me: { focusX: 65, src: shapeMe, alt: '頭巾の下にひとつだけ光る目。両手で帳面をかかえている。' },
+  me: { focusX: 45, src: shapeMe, alt: '柱のかげからのぞく、頭巾の小さな姿。目がひとつだけ光り、両手で帳面をかかえている。' },
   kubi: { focusX: 96, src: shapeKubi, alt: '長い塀の上を、細い線の先の白く丸いものが渡っていく。' },
   kitsune: { focusX: 50, src: shapeKitsune, alt: '装束をつけたうしろ姿と、四つのすみの小さな火。' },
   neko: { focusX: 30, src: shapeNeko, alt: '跳んだ影。尾がふたつに、ぶれて見える。' },
-  okami: { focusX: 65, src: shapeOkami, alt: 'うしろの道の、低い影とふたつの光。手前に足あとがある。' },
+  okami: { focusX: 47, src: shapeOkami, alt: '夜の道に立つ、大きな獣の影。顔は暗く、ふたつの目だけが光っている。手前に足あとがある。' },
   ten: { focusX: 52, src: shapeTen, alt: '松の上にうずくまる暗い影。小石が降っている。' },
   nue: { focusX: 5, src: shapeNue, alt: '黒い雲の中の、つながらない形。縞のある足と、尾の曲がり。' },
 };
