@@ -814,6 +814,50 @@ describe('useGameEngine 統合テスト', () => {
   });
 
   // ────────────────────────────────────────────────────────────────────────────
+  describe('踏ん張り', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    /** 加速してから指定のキーを押し続け、速度の変化と、足元に出た火花の数を返す */
+    const holdAfterAccel = async (code: string, reducedMotion = false) => {
+      mockMatchMedia(reducedMotion);
+      const { result } = await startCourse([buildRamp(), buildRamp({ dir: -1 }), buildRamp()]);
+      const key = (type: 'keydown' | 'keyup', name: string) =>
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent(type, { code: name }));
+        });
+      key('keydown', 'KeyZ');
+      tickUntil(() => result.current.speed > 5);
+      key('keyup', 'KeyZ');
+      const before = result.current.speed;
+      key('keydown', code);
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      return { drop: before - result.current.speed, sparks: result.current.particles.length };
+    };
+
+    it('逆向きの矢印で速度の値が大きく下がり、火花が出ること', async () => {
+      const { drop, sparks } = await holdAfterAccel('ArrowLeft');
+      expect(drop).toBeGreaterThan(CONFIG.speed.braceRate);
+      expect(sparks).toBeGreaterThan(0);
+    });
+
+    it('下る向きの矢印では、火花が出ないこと', async () => {
+      const { drop, sparks } = await holdAfterAccel('ArrowRight');
+      expect(drop).toBeLessThan(CONFIG.speed.braceRate * 2);
+      expect(sparks).toBe(0);
+    });
+
+    it('動きを減らす設定では、火花を出さずに速度だけ下がること', async () => {
+      const { drop, sparks } = await holdAfterAccel('ArrowLeft', true);
+      expect(drop).toBeGreaterThan(CONFIG.speed.braceRate);
+      expect(sparks).toBe(0);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
   describe('キーの既定の動作', () => {
     afterEach(() => {
       jest.restoreAllMocks();

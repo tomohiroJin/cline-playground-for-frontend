@@ -13,10 +13,10 @@ export const speedDomain = {
     ['#00ff88', '#ffcc00', '#ff3344'][speedDomain.getRank(speed)],
   /** 速度に応じたスコア倍率を取得する */
   getMultiplier: (speed: number): number => [1, 2, 3][speedDomain.getRank(speed)],
-  /** 加速・減速を適用する */
-  accelerate: (speed: number, accel: boolean): number =>
+  /** 加速・減速を適用する。踏ん張っている間は、加速を押していても減速する */
+  accelerate: (speed: number, accel: boolean, bracing = false): number =>
     mathUtils.clamp(
-      speed + (accel ? CONFIG.speed.accelRate : -CONFIG.speed.decelRate),
+      speed + (bracing ? -CONFIG.speed.braceRate : accel ? CONFIG.speed.accelRate : -CONFIG.speed.decelRate),
       CONFIG.speed.min,
       CONFIG.speed.max
     ),

@@ -10,6 +10,7 @@ import { CONFIG } from '../../domain/config';
 import { EFFECT_TYPE, GAME_STATE, SPEED_RANK } from '../../domain/constants';
 import { comboDomain } from '../../domain/services/combo-service';
 import { dangerDomain } from '../../domain/services/danger-service';
+import { physics } from '../../domain/services/physics-service';
 import { scoringDomain } from '../../domain/services/scoring-service';
 import { speedDomain } from '../../domain/services/speed-service';
 import { mathUtils } from '../../domain/math-utils';
@@ -166,6 +167,7 @@ export const useGameEngine = (
     addScorePopup,
     addNearMissEffect,
     addLandingDust,
+    addBraceSparks,
     flashTransition,
     setShake,
     decayShake,
@@ -444,9 +446,11 @@ export const useGameEngine = (
       setEffect(current =>
         current.timer <= 0 ? { type: undefined, timer: 0 } : { ...current, timer: current.timer - 1 }
       );
-      setSpeed(current => speedDomain.accelerate(current, input.accel));
-      setComboTimer(comboDomain.tick);
       const ramp = ramps[player.ramp];
+      const bracing = ramp !== undefined && physics.isBracing(input, ramp.dir);
+      setSpeed(current => speedDomain.accelerate(current, input.accel, bracing));
+      if (bracing) addBraceSparks(player, ramp, camY);
+      setComboTimer(comboDomain.tick);
       advanceEffects({ player, ramp, speed, camY });
 
       // 速度ランク変化の検出（BGM プロファイル切替）
@@ -466,7 +470,7 @@ export const useGameEngine = (
     }, 1000 / 60);
     return () => window.clearInterval(loop);
   }, [state, screenWidth, screenHeight, minSpeed, rampHeight, keys, touchKeys, takeJumpPress, updatePlayer,
-      advanceEffects, decayShake, flashTransition, addParticles, addScorePopup, addNearMissEffect, addLandingDust,
+      advanceEffects, decayShake, flashTransition, addParticles, addScorePopup, addNearMissEffect, addLandingDust, addBraceSparks,
       speed, player, ramps, camY, effect, combo, comboTimer,
       lastRamp, godMode, gainPoints, handleDeath, handleClear]);
 

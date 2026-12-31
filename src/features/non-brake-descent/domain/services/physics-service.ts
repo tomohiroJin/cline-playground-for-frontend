@@ -12,13 +12,17 @@ const assertFinite = (value: number, label: string): void => {
 
 /** 物理演算ドメインサービス */
 export const physics = {
-  /** プレイヤーの移動を適用する */
+  /** 坂を下る向きと逆の矢印だけを押して、踏ん張っているか */
+  isBracing: (input: InputState, dir: Ramp['dir']): boolean =>
+    dir === 1 ? input.left && !input.right : input.right && !input.left,
+  /** プレイヤーの移動を適用する。踏ん張っても、坂を下る速さは下限を割らない */
   applyMovement: (player: Player, input: InputState, speed: number, dir: Ramp['dir']): Player => {
     assertFinite(speed, 'speed');
     assertFinite(player.x, 'player.x');
     let vx =
       player.vx + (input.left ? -CONFIG.physics.moveAccel : 0) + (input.right ? CONFIG.physics.moveAccel : 0);
     vx *= CONFIG.physics.friction;
+    if (physics.isBracing(input, dir)) vx = dir * Math.max(vx * dir, CONFIG.physics.minBraceProgress - speed * 1.2);
     return {
       ...player,
       x: mathUtils.clamp(player.x + dir * speed * 1.2 + vx, CONFIG.player.moveMargin, CONFIG.screen.width - CONFIG.player.moveMargin),
