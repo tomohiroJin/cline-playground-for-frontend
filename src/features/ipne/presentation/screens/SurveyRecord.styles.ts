@@ -3,11 +3,21 @@
  */
 import styled from 'styled-components';
 
-/** 戦いの邪魔にならないよう、操作を受けずに画面の下寄りへ出す */
+/** 操作ボタンのすぐ上に置くための、高さのない目印（親の gap 1rem の分を打ち消す） */
+export const SurveyNoticeAnchor = styled.div`
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  height: 0;
+  margin-top: -1rem;
+  pointer-events: none;
+`;
+
+/** 自分の周りと操作ボタンを隠さないよう、その間に出す */
 export const SurveyNoticeBox = styled.div`
   box-sizing: border-box;
   position: absolute;
-  bottom: 0.5rem;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   width: min(30rem, calc(100% - 1rem));

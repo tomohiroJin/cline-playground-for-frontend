@@ -28,7 +28,7 @@ const SPAWN_CONFIG = {
   specimen: 4,
 } as const;
 
-const MAX_PER_ROOM = 3;
+const MAX_PER_ROOM = 4;
 
 const isPositionInRoom = (room: Room, position: Position): boolean => {
   const { x, y, width, height } = room.rect;
@@ -127,7 +127,8 @@ const createRoomEnemy = (
 
 const getRoomSpawnCount = (room: Room): number => {
   const area = room.rect.width * room.rect.height;
-  if (area >= 60) return 3;
+  if (area >= 80) return 4;
+  if (area >= 48) return 3;
   if (area >= 36) return 2;
   return 1;
 };

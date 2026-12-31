@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { findSurveyRecord } from '../../domain/config/survey-records';
-import { SurveyNoticeBox, SurveyNoticeTitle } from './SurveyRecord.styles';
+import { SurveyNoticeAnchor, SurveyNoticeBox, SurveyNoticeTitle } from './SurveyRecord.styles';
 
 /** 60字ほどを戦いの合間に読める長さ。読み逃しても、一時停止の画面で読み返せる */
 export const SURVEY_NOTICE_MS = 9000;
@@ -25,9 +25,11 @@ export const SurveyNoticeView: React.FC<{ notice?: SurveyNotice; now: number }> 
   if (!notice || now >= notice.until) return null;
   const record = notice.recordId === undefined ? undefined : findSurveyRecord(notice.recordId);
   return (
-    <SurveyNoticeBox role="status">
-      <SurveyNoticeTitle>調査記録{record && ` ${record.id}`}　{getRewardText(notice)}</SurveyNoticeTitle>
-      {record?.text}
-    </SurveyNoticeBox>
+    <SurveyNoticeAnchor>
+      <SurveyNoticeBox role="status">
+        <SurveyNoticeTitle>調査記録{record && ` ${record.id}`}　{getRewardText(notice)}</SurveyNoticeTitle>
+        {record?.text}
+      </SurveyNoticeBox>
+    </SurveyNoticeAnchor>
   );
 };
