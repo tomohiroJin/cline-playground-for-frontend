@@ -268,7 +268,8 @@ export const HPBarText = styled.span`
 export const DamageOverlay = styled.div<{ $visible: boolean }>`
   position: absolute;
   inset: 0;
-  background: rgba(239, 68, 68, 0.35);
+  /* 縁だけを赤くし、被弾した瞬間も敵の構えと自分の位置が見えるようにする */
+  box-shadow: inset 0 0 clamp(2rem, 8vmin, 5rem) clamp(0.375rem, 1.5vmin, 1rem) rgba(239, 68, 68, 0.75);
   opacity: ${props => (props.$visible ? 1 : 0)};
   pointer-events: none;
   transition: opacity 0.15s ease;

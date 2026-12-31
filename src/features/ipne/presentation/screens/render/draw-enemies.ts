@@ -37,7 +37,12 @@ import { ATTACK_SLASH_SPRITE_SHEET } from '../../sprites/effect-sprites';
 import { drawGroundShadow } from './ground-shadow';
 import type { EnhanceOptions } from '../../sprites/sprite-renderer';
 import type { FrameContext } from './render-context';
-import { ENEMY_ATTACK_ANIM_DURATION } from '../../../domain/policies/enemy-ai/attack-state';
+import {
+  ENEMY_ATTACK_ANIM_DURATION,
+  getAttackWindupMs,
+  isWindingUp,
+} from '../../../domain/policies/enemy-ai/attack-state';
+import type { Enemy } from '../../../domain/types/enemy';
 import { TRANSITION_MEMORY_MS } from './visual-position';
 
 /** 敵補正：輪郭線＋縁陰影 */
@@ -65,6 +70,21 @@ export function selectEnemyAttackFrame(enemyType: string, progress: number): Spr
     case EnemyType.MEGA_BOSS: return isWindup ? MEGA_BOSS_WINDUP_FRAME : MEGA_BOSS_ATTACK_FRAME;
   }
   return null;
+}
+
+/**
+ * 敵の攻撃モーションの進行度を返す（構えも攻撃もしていなければ undefined）
+ *
+ * 構えの間は 0〜ENEMY_WINDUP_RATIO を、構えの長さに合わせて進める。構えを経た攻撃は、
+ * 溜めの絵を繰り返さず ENEMY_WINDUP_RATIO から始まる。
+ */
+export function getEnemyAttackProgress(enemy: Enemy, now: number): number | undefined {
+  if (isWindingUp(enemy) && enemy.attackWindupUntil !== undefined) {
+    const rest = (enemy.attackWindupUntil - now) / getAttackWindupMs(enemy.type);
+    return ENEMY_WINDUP_RATIO * Math.max(0, Math.min(0.99, 1 - rest));
+  }
+  if (enemy.state !== EnemyState.ATTACK || enemy.attackAnimUntil === undefined) return undefined;
+  return (now - (enemy.attackAnimUntil - ENEMY_ATTACK_ANIM_DURATION)) / ENEMY_ATTACK_ANIM_DURATION;
 }
 
 /** 敵のノックバック状態に応じたフレームを返す（KNOCKBACK 専用） */
@@ -267,11 +287,8 @@ export function drawEnemies(frame: FrameContext): void {
 
     const enemySheet = getEnemySpriteSheet(enemy.type);
 
-    // 攻撃進行度（0〜1、クランプなし）。ATTACK 中以外は windup 判定に使わないため undefined
-    const attackProgress =
-      enemy.state === EnemyState.ATTACK && enemy.attackAnimUntil !== undefined
-        ? (now - (enemy.attackAnimUntil - ENEMY_ATTACK_ANIM_DURATION)) / ENEMY_ATTACK_ANIM_DURATION
-        : undefined;
+    // 攻撃進行度（0〜1、クランプなし）。構え・攻撃以外は undefined
+    const attackProgress = getEnemyAttackProgress(enemy, now);
     const isWindup = attackProgress !== undefined && attackProgress < ENEMY_WINDUP_RATIO;
 
     // 種別個性エフェクト（Phase 3-5）: 本体スプライトより先に描画し背後に配置する

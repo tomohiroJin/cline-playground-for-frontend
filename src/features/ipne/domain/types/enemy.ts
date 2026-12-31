@@ -46,6 +46,8 @@ export interface Enemy {
   chaseRange?: number;
   attackRange: number;
   attackCooldownUntil: number;
+  /** 構えを終えて攻撃を当てる時刻（ms）。構えていなければ undefined */
+  attackWindupUntil?: number;
   state: EnemyStateValue;
   patrolPath?: Position[];
   patrolIndex?: number;
