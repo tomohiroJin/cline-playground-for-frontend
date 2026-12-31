@@ -1,5 +1,7 @@
 /** 描画が遅い端末で、画質を段階的に下げるための判断 */
 
+import type { StoneDetail } from './stone-material';
+
 export type QualityLevel = 'high' | 'medium' | 'low';
 
 export interface QualitySettings {
@@ -9,14 +11,16 @@ export interface QualitySettings {
   readonly renderScale: number;
   /** 漂う塵の数 */
   readonly dustCount: number;
+  /** 石の細かさ */
+  readonly stone: StoneDetail;
   /** 粒状感や色ずれなど、仕上げの細かい効果を使うか */
   readonly fineEffects: boolean;
 }
 
 export const QUALITY_LEVELS: Record<QualityLevel, QualitySettings> = {
-  high: { shadows: true, renderScale: 1, dustCount: 500, fineEffects: true },
-  medium: { shadows: false, renderScale: 0.8, dustCount: 250, fineEffects: true },
-  low: { shadows: false, renderScale: 0.6, dustCount: 80, fineEffects: false },
+  high: { shadows: true, renderScale: 1, dustCount: 500, stone: 'relief', fineEffects: true },
+  medium: { shadows: false, renderScale: 0.8, dustCount: 250, stone: 'grain', fineEffects: true },
+  low: { shadows: false, renderScale: 0.6, dustCount: 80, stone: 'plain', fineEffects: false },
 };
 
 const NEXT_LOWER: Record<QualityLevel, QualityLevel> = { high: 'medium', medium: 'low', low: 'low' };

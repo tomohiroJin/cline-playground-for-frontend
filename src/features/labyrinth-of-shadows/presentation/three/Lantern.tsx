@@ -2,7 +2,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { createLanternFrame, createLanternGlass } from './models';
+import { createLanternFrame, createLanternGlass, createSleeve } from './models';
+import { getStoneMaps } from './textures/stone-maps';
 import type { SceneFx } from './scene-fx';
 import { approach } from './scene-fx';
 
@@ -31,9 +32,12 @@ export function Lantern({ fxRef, getStep }: { fxRef: React.RefObject<SceneFx>; g
     const iron = new THREE.MeshStandardMaterial({ color: '#6a5a48', metalness: 0.8, roughness: 0.42, fog: false });
     const glass = new THREE.MeshBasicMaterial({ color: '#ff9c45', transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
     const wick = new THREE.MeshBasicMaterial({ color: '#ffb057', fog: false });
-    const glove = new THREE.MeshStandardMaterial({ color: '#1d1511', roughness: 0.95, fog: false });
-    [iron, glass, wick, glove].forEach(drawInFront);
-    return { iron, glass, wick, glove, frame: createLanternFrame(), pane: createLanternGlass() };
+    // 革と布の細かな凹凸は、石の肌の模様を弱めて借りる
+    const { normalMap } = getStoneMaps('block');
+    const glove = new THREE.MeshStandardMaterial({ color: '#1d1511', roughness: 0.7, normalMap, normalScale: new THREE.Vector2(0.5, 0.5), fog: false });
+    const cloth = new THREE.MeshStandardMaterial({ color: '#232329', roughness: 1, normalMap, normalScale: new THREE.Vector2(0.9, 0.9), fog: false });
+    [iron, glass, wick, glove, cloth].forEach(drawInFront);
+    return { iron, glass, wick, glove, cloth, sleeve: createSleeve(ARM_LENGTH), frame: createLanternFrame(), pane: createLanternGlass() };
   }, []);
   useEffect(() => () => Object.values(parts).forEach(p => p.dispose()), [parts]);
 
@@ -64,7 +68,7 @@ export function Lantern({ fxRef, getStep }: { fxRef: React.RefObject<SceneFx>; g
 
   return (
     <group ref={rigRef}>
-      <mesh ref={armRef} material={parts.glove} renderOrder={5}><cylinderGeometry args={[0.075, 0.036, ARM_LENGTH, 16]} /></mesh>
+      <mesh ref={armRef} geometry={parts.sleeve} material={parts.cloth} renderOrder={5} />
       <group ref={swingRef}>
         {/* 揺れの中心が取っ手になるよう、本体を下へずらす */}
         <group position={[0, -0.3, 0]} scale={0.84}>
@@ -80,7 +84,7 @@ export function Lantern({ fxRef, getStep }: { fxRef: React.RefObject<SceneFx>; g
             </mesh>
           ))}
           <mesh position={[0.004, 0.006, 0.026]} scale={[1.05, 0.8, 0.9]} material={parts.glove} renderOrder={5}><sphereGeometry args={[0.044, 14, 10]} /></mesh>
-                  </group>
+        </group>
       </group>
     </group>
   );

@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useMemo } from 'react';
+import { canDraw3D, hasGpu } from '../graphics-support';
 import { readFixedQuality } from '../quality';
 
 export type BackdropScene = 'title' | 'titleCleared' | 'intro' | 'victory' | 'gameover' | 'timeout';
@@ -15,14 +16,8 @@ const BackdropCanvas = lazy(() => import('./BackdropCanvas'));
  * 背景の3Dを描けるか。題名や物語は文だけでも成り立つので、
  * GPU の無い環境では描かずに、軽さを優先する（?quality= で画質を決めてあれば描く）
  */
-const canDrawBackdrop = (): boolean => {
-  if (typeof WebGL2RenderingContext === 'undefined') return false;
-  const options = { failIfMajorPerformanceCaveat: readFixedQuality(window.location.search) === undefined };
-  const context = document.createElement('canvas').getContext('webgl2', options) as WebGL2RenderingContext | null;
-  // 確かめるために作った分は、すぐに返す（同時に持てる数に上限がある）
-  context?.getExtension('WEBGL_lose_context')?.loseContext();
-  return context !== null;
-};
+const canDrawBackdrop = (): boolean =>
+  readFixedQuality(window.location.search) === undefined ? hasGpu() : canDraw3D();
 
 /** 背景が描けなくても、題名や物語は出し続ける */
 class BackdropBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {

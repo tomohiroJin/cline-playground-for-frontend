@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { generateStoneTexture, type StoneKind } from './stone-texture';
+import { generateAgeTexture, generateStoneTexture, type StoneKind } from './stone-texture';
 
 /** Uint8Array(RGBA) から繰り返しラップの DataTexture を生成 */
 function toDataTexture(pixels: Uint8Array, size: number, srgb: boolean): THREE.DataTexture {
@@ -18,13 +18,24 @@ function toDataTexture(pixels: Uint8Array, size: number, srgb: boolean): THREE.D
   return tex;
 }
 
+const AGE_SIZE = 256;
+let ageMap: THREE.DataTexture | undefined;
+
+/** 広い範囲の古びのむら。どの石にも、場所から決めた座標で重ねる */
+export const getAgeMap = (): THREE.DataTexture => {
+  ageMap ??= toDataTexture(generateAgeTexture(AGE_SIZE, 77), AGE_SIZE, false);
+  ageMap.anisotropy = 1;
+  return ageMap;
+};
+
 export interface StoneMaps {
   readonly map: THREE.DataTexture;
   readonly roughnessMap: THREE.DataTexture;
   readonly normalMap: THREE.DataTexture;
 }
 
-const TEXTURE_SIZE = 512;
+/** 画素の数。目の前まで寄れる壁だけ細かくする */
+const TEXTURE_SIZE: Record<StoneKind, number> = { wall: 1024, floor: 512, ceiling: 512, block: 512 };
 const cache = new Map<StoneKind, StoneMaps>();
 
 /**
@@ -35,12 +46,25 @@ const cache = new Map<StoneKind, StoneMaps>();
 export function getStoneMaps(kind: StoneKind): StoneMaps {
   const cached = cache.get(kind);
   if (cached) return cached;
-  const t = generateStoneTexture({ size: TEXTURE_SIZE, seed: 1337, kind });
+  const size = TEXTURE_SIZE[kind];
+  const t = generateStoneTexture({ size, seed: 1337, kind });
   const maps = {
-    map: toDataTexture(t.color, TEXTURE_SIZE, true),
-    roughnessMap: toDataTexture(t.roughness, TEXTURE_SIZE, false),
-    normalMap: toDataTexture(t.normal, TEXTURE_SIZE, false),
+    map: toDataTexture(t.color, size, true),
+    roughnessMap: toDataTexture(t.roughness, size, false),
+    normalMap: toDataTexture(t.normal, size, false),
   };
   cache.set(kind, maps);
   return maps;
 }
+
+let grainMap: THREE.DataTexture | undefined;
+
+/** 寄ったときに重ねる石の肌。近くでしか使わないので、斜めの補正を省いて軽くする */
+export const getGrainMap = (): THREE.DataTexture => {
+  if (!grainMap) {
+    grainMap = getStoneMaps('block').normalMap.clone();
+    grainMap.anisotropy = 1;
+    grainMap.needsUpdate = true;
+  }
+  return grainMap;
+};

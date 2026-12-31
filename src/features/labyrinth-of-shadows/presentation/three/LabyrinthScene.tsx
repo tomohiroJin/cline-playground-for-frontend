@@ -22,6 +22,7 @@ import { useQuality } from './use-quality';
 import { createSceneFx, type SceneFx } from './scene-fx';
 import { HideSpotMeshes } from './HideSpotMeshes';
 import { EnemyMeshes } from './EnemyMeshes';
+import { StoneDetailContext } from './StoneMaterial';
 import { StoneMeshes } from './StoneMeshes';
 import { GameController } from './GameController';
 import { chooseRenderScale } from './render-scale';
@@ -129,9 +130,11 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
       >
         <fogExp2 attach="fog" args={[MOOD.fog, MOOD.fogDensity]} />
         <color attach="background" args={[MOOD.fog]} />
-        <ambientLight color={MOOD.ambient} intensity={MOOD.ambientIntensity} />
+        <hemisphereLight color={MOOD.ambient} groundColor={MOOD.ground} intensity={MOOD.ambientIntensity} />
         <FaintEnvironment />
-        <MazeContents gameRef={gameRef} dustCount={quality.dustCount} glowRef={glowRef} fxRef={fxRef} />
+        <StoneDetailContext.Provider value={quality.stone}>
+          <MazeContents gameRef={gameRef} dustCount={quality.dustCount} glowRef={glowRef} fxRef={fxRef} />
+        </StoneDetailContext.Provider>
         <GameController
           {...props}
           lookRef={lookRef}

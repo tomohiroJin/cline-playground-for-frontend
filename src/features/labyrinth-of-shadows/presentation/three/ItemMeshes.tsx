@@ -6,7 +6,8 @@ import type { GameState, Item } from '../../domain/types';
 import { CONTENT } from '../../domain/content';
 import { isInHall } from '../../domain/services/hall';
 import { CEILING_HEIGHT } from './maze-geometry';
-import { IronMaterial, StoneMaterial } from './Decor';
+import { IronMaterial } from './Decor';
+import { StoneMaterial } from './StoneMaterial';
 import {
   createBottle, createChain, createChestIron, createChestWood, createHourglassFrame, createHourglassSand, createKey,
   createLiquid, createPedestal, createRubble, createScroll,
@@ -117,7 +118,7 @@ function SingleItem({ item, ceiling }: { item: Item; ceiling: number }) {
 
   return (
     <group ref={groupRef}>
-      {onPedestal && <mesh geometry={pedestal} castShadow receiveShadow><StoneMaterial /></mesh>}
+      {onPedestal && <mesh geometry={pedestal} castShadow receiveShadow><StoneMaterial color="#b8b2aa" /></mesh>}
       <group ref={modelRef} position={[0, onPedestal ? PEDESTAL_TOP : 0, 0]}>
         {item.type === 'key' ? <KeyModel item={item} ceiling={ceiling} /> : Model && <Model />}
         {item.type !== 'stone' && (

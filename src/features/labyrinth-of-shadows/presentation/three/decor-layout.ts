@@ -27,6 +27,8 @@ export interface DecorPlan {
   readonly torches: readonly WallMount[];
   /** 壁に付く角柱 */
   readonly pilasters: readonly WallMount[];
+  /** 通路へ出っ張った壁の角。wx・wz は角から壁への向き */
+  readonly corners: readonly { readonly x: number; readonly z: number; readonly wx: number; readonly wz: number }[];
   /** 通路をまたぐ梁。along は梁の伸びる向き */
   readonly beams: readonly { readonly x: number; readonly z: number; readonly along: 'x' | 'z' }[];
   readonly rubble: readonly Placed[];
@@ -40,6 +42,16 @@ const BEAM_GAP = 2.9;
 
 const keepApart = <T extends { x: number; z: number }>(all: readonly T[], gap: number): T[] =>
   all.reduce<T[]>((kept, c) => (kept.every(k => Math.hypot(k.x - c.x, k.z - c.z) > gap) ? [...kept, c] : kept), []);
+
+const DIAGONALS = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+
+/** まわりの4セルのうち1つだけが壁の点を、出っ張った角とみなす */
+const findCorners = (maze: number[][]): DecorPlan['corners'] =>
+  maze.slice(1).flatMap((row, j) => row.slice(1).flatMap((_, i) => {
+    const [x, z] = [i + 1, j + 1];
+    const walls = DIAGONALS.filter(([dx, dz]) => maze[z + Math.min(dz, 0)][x + Math.min(dx, 0)] === 1);
+    return walls.length === 1 ? [{ x, z, wx: walls[0][0], wz: walls[0][1] }] : [];
+  }));
 
 export type DecorSource = Pick<GameState, 'maze' | 'hall' | 'items' | 'hideSpots' | 'exit' | 'notes'>;
 
@@ -91,6 +103,7 @@ export const planDecor = (g: DecorSource): DecorPlan => {
   return {
     torches: torches.map(strip),
     pilasters: pilasters.map(strip),
+    corners: findCorners(maze),
     beams,
     rubble: atWallFoot(0.7, [0.4, 1.1]),
     bones: atWallFoot(0.07, [0.8, 1.1]),

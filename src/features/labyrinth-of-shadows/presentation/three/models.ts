@@ -35,6 +35,27 @@ const merge = (parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry => 
 };
 
 const box = (w: number, h: number, d: number, p?: Place) => place(new THREE.BoxGeometry(w, h, d), p);
+/** 角を丸めた石。縁が光を拾い、積んだ石らしく見える */
+const block = (w: number, h: number, d: number, p?: Place, bevel = 0.022) => {
+  const geometry = new THREE.BoxGeometry(w, h, d, 3, 3, 3);
+  const { position, normal } = geometry.attributes;
+  const half = new THREE.Vector3(w / 2, h / 2, d / 2);
+  const inner = half.clone().subScalar(bevel);
+  const [point, core] = [new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i);
+    // 内側の分割線を、丸みの始まる位置まで寄せる
+    (['x', 'y', 'z'] as const).forEach(axis => {
+      if (Math.abs(point[axis]) < half[axis] - 1e-5) point[axis] = Math.sign(point[axis]) * inner[axis];
+    });
+    core.copy(point).clamp(inner.clone().negate(), inner);
+    point.sub(core).normalize();
+    normal.setXYZ(i, point.x, point.y, point.z);
+    point.multiplyScalar(bevel).add(core);
+    position.setXYZ(i, point.x, point.y, point.z);
+  }
+  return place(geometry, p);
+};
 const rod = (radius: number, length: number, p?: Place, sides = 8) =>
   place(new THREE.CylinderGeometry(radius, radius, length, sides), p);
 const ring = (radius: number, tube: number, p?: Place) => place(new THREE.TorusGeometry(radius, tube, 8, 24), p);
@@ -72,22 +93,50 @@ const stoneMerge = (parts: readonly THREE.BufferGeometry[], tile = 1.6): THREE.B
   return geometry;
 };
 
-/** 角柱。壁から少し張り出し、上下に台が付く */
-export const createPilaster = () => stoneMerge([
-  box(0.34, 3, 0.14, { at: [0, 1.5, 0.07] }),
-  box(0.46, 0.34, 0.22, { at: [0, 0.17, 0.11] }),
-  box(0.4, 0.1, 0.18, { at: [0, 0.39, 0.09] }),
-  box(0.44, 0.24, 0.22, { at: [0, 2.88, 0.11] }),
-  box(0.38, 0.1, 0.17, { at: [0, 2.7, 0.085] }),
-]);
+/** 見えない三角形を除く。壁の中に埋まる面を描かない */
+const dropHidden = (geometry: THREE.BufferGeometry, isHidden: (x: number, y: number, z: number) => boolean) => {
+  const { position } = geometry.attributes;
+  const kept = Array.from({ length: position.count / 3 }, (_, t) => t * 3)
+    .filter(t => ![t, t + 1, t + 2].every(i => isHidden(position.getX(i), position.getY(i), position.getZ(i))));
+  const trimmed = new THREE.BufferGeometry();
+  Object.entries(geometry.attributes).forEach(([name, { array, itemSize }]) => {
+    trimmed.setAttribute(name, new THREE.BufferAttribute(
+      Float32Array.from(kept.flatMap(t => Array.from(array.slice(t * itemSize, (t + 3) * itemSize)))), itemSize));
+  });
+  geometry.dispose();
+  return trimmed;
+};
+
+const QUOIN_COURSES = 9;
+/** 隅石の、壁からの張り出し */
+const QUOIN_OUT = 0.035;
+
+/** 壁の出っ張った角に積む隅石。原点が角で、x<0・z<0 の側が壁。長い石と短い石を互い違いに積む */
+export const createQuoin = () => {
+  const course = 3 / QUOIN_COURSES;
+  return dropHidden(stoneMerge(repeat(QUOIN_COURSES, i => {
+    const [a, b] = i % 2 === 0 ? [0.44, 0.25] : [0.25, 0.44];
+    const out = QUOIN_OUT + ((i * 7) % 3) * 0.006;
+    return block(a + out, course - 0.004, b + out, { at: [(out - a) / 2, (i + 0.5) * course, (out - b) / 2] }, 0.018);
+  })), (x, _y, z) => (x < 0 && z < 0) || x < -0.43 || z < -0.43);
+};
+
+/** 角柱。石を積み、壁から少し張り出す。上下に台が付く */
+export const createPilaster = () => dropHidden(stoneMerge([
+  ...repeat(6, i => block(i % 2 === 0 ? 0.34 : 0.31, 0.355, 0.2, { at: [0, 0.62 + i * 0.367, i % 2 === 0 ? 0.045 : 0.035] })),
+  block(0.46, 0.34, 0.3, { at: [0, 0.17, 0.07] }, 0.03),
+  block(0.4, 0.1, 0.26, { at: [0, 0.39, 0.05] }),
+  block(0.44, 0.24, 0.3, { at: [0, 2.88, 0.07] }, 0.03),
+  block(0.38, 0.1, 0.25, { at: [0, 2.72, 0.045] }),
+]), (_x, _y, z) => z < 0);
 
 /** 通路をまたぐ石の梁。両端に持ち送りが付く */
 export const createBeam = () => stoneMerge([
-  box(2, 0.24, 0.34, { at: [0, 2.88, 0] }),
+  ...repeat(4, i => block(0.495, 0.24, 0.34, { at: [(i - 1.5) * 0.5, 2.88, 0] })),
   ...[-1, 1].flatMap(s => [
-    box(0.24, 0.34, 0.3, { at: [s * 0.88, 2.6, 0] }),
-    box(0.14, 0.26, 0.26, { at: [s * 0.93, 2.34, 0] }),
-    box(0.34, 0.16, 0.3, { at: [s * 0.72, 2.7, 0], rotate: [0, 0, s * 0.5] }),
+    block(0.24, 0.34, 0.3, { at: [s * 0.88, 2.6, 0] }),
+    block(0.14, 0.26, 0.26, { at: [s * 0.93, 2.34, 0] }),
+    block(0.34, 0.16, 0.3, { at: [s * 0.72, 2.7, 0], rotate: [0, 0, s * 0.5] }),
   ]),
 ]);
 
@@ -194,18 +243,18 @@ export const createPedestal = () => stoneMerge([
 /** 扉まわりの石の枠。原点が壁の足元で、+Z が通路 */
 export const createDoorFrame = () => stoneMerge([
   ...[-1, 1].flatMap(s => [
-    box(0.2, 2.2, 0.26, { at: [s * 0.76, 1.1, 0.13] }),
-    box(0.28, 0.24, 0.32, { at: [s * 0.76, 0.12, 0.16] }),
-    box(0.28, 0.14, 0.32, { at: [s * 0.76, 2.0, 0.16] }),
+    ...repeat(5, i => block(0.2, 0.33, 0.26, { at: [s * 0.76, 0.41 + i * 0.34, 0.13] })),
+    block(0.28, 0.24, 0.32, { at: [s * 0.76, 0.12, 0.16] }),
+    block(0.28, 0.14, 0.32, { at: [s * 0.76, 2.0, 0.16] }),
   ]),
   // 半円に並べた迫石
   ...repeat(9, i => {
     const a = ((i + 0.5) / 9) * Math.PI;
-    return box(0.24, 0.255, i === 4 ? 0.36 : 0.28, {
+    return block(0.24, 0.25, i === 4 ? 0.36 : 0.28, {
       at: [Math.cos(a) * 0.76, 2.05 + Math.sin(a) * 0.76, i === 4 ? 0.18 : 0.14], rotate: [0, 0, a - Math.PI / 2],
     });
   }),
-  box(1.8, 0.07, 0.4, { at: [0, 0.035, 0.2] }),
+  block(1.8, 0.07, 0.4, { at: [0, 0.035, 0.2] }),
 ]);
 
 /** 上が半円の扉の片側。side=-1 が左、1 が右。原点は蝶番の足元 */
@@ -314,20 +363,58 @@ const createRobe = () => {
   return place(robe);
 };
 
+/** 模様の繰り返しの数を変える */
+const scaleUv = (geometry: THREE.BufferGeometry, u: number, v: number) => {
+  const { uv } = geometry.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
+  return geometry;
+};
+
+/** 布の筒。+Y が手首の側。wrinkle の深さでしわを寄せる */
+const createClothTube = (wrist: number, shoulder: number, length: number, wrinkle: number) => {
+  const tube = new THREE.CylinderGeometry(wrist, shoulder, length, 28, 26, true);
+  const { position } = tube.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    const angle = Math.atan2(z, x);
+    const t = y / length;
+    // 斜めに巻くしわを、太さと向きを変えて重ねる
+    const fold = Math.sin(t * 34 + angle * 2 + Math.sin(angle * 3) * 1.3) * 0.6 + Math.sin(t * 15 - angle + 1.7) * 0.4;
+    const scale = 1 + fold * wrinkle;
+    position.setXYZ(i, x * scale, y, z * scale);
+  }
+  tube.computeVertexNormals();
+  return tube;
+};
+
+/** ランタンを提げる腕の袖。+Y が手前の肩の側で、手首に折り返しが付く */
+export const createSleeve = (length = 0.6) => merge([
+  place(createClothTube(0.082, 0.043, length, 0.07)),
+  place(new THREE.CylinderGeometry(0.052, 0.05, 0.05, 24, 1), { at: [0, -length / 2 + 0.035, 0] }),
+  ring(0.05, 0.006, { at: [0, -length / 2 + 0.012, 0], rotate: [Math.PI / 2, 0, 0] }),
+  ring(0.052, 0.006, { at: [0, -length / 2 + 0.06, 0], rotate: [Math.PI / 2, 0, 0] }),
+]);
+
+const createStatueSleeve = (p: Place) => merge([
+  place(createClothTube(0.15, 0.15, 1.05, 0.09), p),
+  place(new THREE.CylinderGeometry(0.075, 0.1, 1.24, 14), p),
+]);
+
 /** 像の台座 */
 export const createPlinth = () => stoneMerge([
-  box(1.9, 0.3, 1.9, { at: [0, 0.15, 0] }),
-  box(1.55, 0.7, 1.55, { at: [0, 0.65, 0] }),
-  box(1.75, 0.16, 1.75, { at: [0, 1.08, 0] }),
-], 2.5);
+  block(1.9, 0.3, 1.9, { at: [0, 0.15, 0] }, 0.05),
+  block(1.55, 0.7, 1.55, { at: [0, 0.65, 0] }, 0.04),
+  block(1.75, 0.16, 1.75, { at: [0, 1.08, 0] }, 0.05),
+]);
 
 /** 広間の像。灯りを掲げた、顔のない人 */
 export const createStatue = () => merge([
-  createRobe(),
+  scaleUv(createRobe(), 3, 3),
   place(new THREE.SphereGeometry(0.25, 20, 16), { at: [0, 4.33, 0], scale: [0.85, 1.15, 0.95] }),
   place(new THREE.SphereGeometry(0.3, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), { at: [0, 4.38, -0.05], scale: [0.95, 1.2, 1] }),
   // 掲げた右腕と、下ろした左腕
-  place(new THREE.CylinderGeometry(0.085, 0.13, 1.1, 10), { at: [0.52, 4.2, 0.2], rotate: [0.45, 0, -0.35] }),
+  createStatueSleeve({ at: [0.52, 4.2, 0.2], rotate: [0.45, 0, -0.35] }),
   place(new THREE.SphereGeometry(0.1, 10, 8), { at: [0.71, 4.72, 0.45] }),
-  place(new THREE.CylinderGeometry(0.12, 0.09, 1.2, 10), { at: [-0.5, 3.2, 0.12], rotate: [-0.15, 0, -0.12] }),
+  createStatueSleeve({ at: [-0.5, 3.2, 0.12], rotate: [-0.15 + Math.PI, 0, 0.12] }),
+  place(new THREE.SphereGeometry(0.085, 12, 10), { at: [-0.57, 2.58, 0.21], scale: [0.8, 1.4, 0.9] }),
 ]);
