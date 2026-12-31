@@ -12,6 +12,8 @@ import { fitWideText } from './text-width';
 import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX } from './theme';
 
 type MitatePanelProps = {
+  /** 盤の上の知らせから、この欄へ移るときの行き先 */
+  readonly panelRef?: React.Ref<HTMLDivElement>;
   readonly roster: ReadonlyArray<Yokai>;
   /** 見立てに正解したか、写し終えたあとは true（もう見立てられない） */
   readonly closed: boolean;
@@ -44,6 +46,7 @@ const describeForecast = (forecast: Seal, missed: boolean): string =>
     : `いま当てれば${SEAL_LABELS[forecast]}（${FORECAST_RANGES[forecast]}）`;
 
 const Panel = styled.div`
+  scroll-margin: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -100,6 +103,7 @@ const Note = styled.p`
 `;
 
 const MitatePanel: React.FC<MitatePanelProps> = ({
+  panelRef,
   roster,
   closed,
   remaining,
@@ -117,7 +121,7 @@ const MitatePanel: React.FC<MitatePanelProps> = ({
   const note = waiting ? `あと${remaining}マス塗ると、見立てられる` : openNote;
 
   return (
-    <Panel>
+    <Panel ref={panelRef}>
       <ChoicesLabel htmlFor="hyakki-yoi-mitate">見立て</ChoicesLabel>
       <Choices
         id="hyakki-yoi-mitate"

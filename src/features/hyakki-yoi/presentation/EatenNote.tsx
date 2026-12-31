@@ -18,7 +18,7 @@ const Paper = styled.p`
   gap: 0.6em;
   max-width: 100%;
   margin: 0;
-  padding: 4px 14px;
+  padding: 2px 14px;
   background: ${COLORS.washi};
   color: ${COLORS.shikkoku};
   font-size: 1.125rem;

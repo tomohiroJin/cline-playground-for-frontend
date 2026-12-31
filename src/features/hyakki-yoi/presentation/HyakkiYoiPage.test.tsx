@@ -560,6 +560,23 @@ describe('HyakkiYoiPage の見立てが開く条件', () => {
     expect([opened, erased, isClosed()]).toEqual([false, false, false]);
   });
 
+  it('盤のすぐ上にも残りを出し、開いたら「見立てが開いた」から見立ての欄へ移れる。当てると消える', () => {
+    renderAtFirstPuzzle();
+    const waiting = screen.getByText(/^見立てまで/).textContent;
+    listSolutionCells(0).slice(0, needed).forEach(([row, col]) => pick(row, col));
+
+    fireEvent.click(screen.getByRole('button', { name: '見立てが開いた' }));
+    const focused = document.activeElement;
+    const choices = screen.getByRole('combobox', { name: '見立て' });
+    guess('青鬼');
+
+    expect([waiting, focused === choices, screen.queryByRole('button', { name: '見立てが開いた' })]).toEqual([
+      `見立てまであと${needed}マス`,
+      true,
+      null,
+    ]);
+  });
+
   it('写し終えると、控えの続きが読める', () => {
     renderAtFirstPuzzle();
     const before = screen.getByRole('note').textContent;

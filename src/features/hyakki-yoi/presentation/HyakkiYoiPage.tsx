@@ -47,6 +47,7 @@ import HistoryButtons from './HistoryButtons';
 import { findPainting } from './images';
 import InkPicture from './InkPicture';
 import IntroScreen from './IntroScreen';
+import MitateNotice, { NOTICE_HEIGHT_PX } from './MitateNotice';
 import MitatePanel from './MitatePanel';
 import ModeSwitch from './ModeSwitch';
 import NonogramBoard from './NonogramBoard';
@@ -63,9 +64,9 @@ const Screen = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 100vh;
-  padding: 56px 8px 24px;
+  padding: 50px 8px 24px;
   background: ${COLORS.shikkoku};
   color: ${COLORS.kinari};
   font-family: ${FONT_FAMILY};
@@ -111,10 +112,24 @@ const CheckButton = styled.button`
   touch-action: manipulation;
 `;
 
+// 盤のすぐ上の1行。左に見立ての知らせ、右に矛盾を調べた結果。高さを決めておき、中身が変わっても盤を動かさない
+const BoardNotes = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  min-height: ${NOTICE_HEIGHT_PX}px;
+  /* 列の数字がいちばん高い鵺の盤も、スマホの1画面に収まるように、上下のすき間を詰める */
+  margin: -3px 0;
+`;
+
 const CheckResult = styled.p`
-  min-height: 1.5em;
+  flex: 1;
   margin: 0;
   font-size: 0.875rem;
+  line-height: 1.4;
 `;
 
 const Result = styled.div`
@@ -305,6 +320,13 @@ const HyakkiYoiPage: React.FC = () => {
   const endStroke = useCallback(() => dispatch({ type: 'strokeEnded' }), []);
   const moveCursor = useCallback((row: number, col: number) => dispatch({ type: 'cursorMoved', row, col }), []);
 
+  /** 見立ての欄へ移る。盤もなるべく見えたままになるよう、欄が収まるところまでだけ送る */
+  const mitateRef = useRef<HTMLDivElement>(null);
+  const goToMitate = useCallback(() => {
+    mitateRef.current?.querySelector('select')?.focus({ preventScroll: true });
+    mitateRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+
   const settleFinish = useCallback(() => dispatch({ type: 'finishSettled' }), []);
 
   /** 見立てる。判定用のログ（見立てた時点の塗り進み具合）を残してから、進行に反映する */
@@ -356,7 +378,17 @@ const HyakkiYoiPage: React.FC = () => {
           矛盾を見る
         </CheckButton>
       </Controls>
-      <CheckResult aria-live="polite">{describeCheck(state.check)}</CheckResult>
+      <BoardNotes>
+        {puzzle !== undefined && !isTalisman && (
+          <MitateNotice
+            key={puzzle.id}
+            remaining={getMitateRemaining(session, currentIndex)}
+            closed={mitate.hitProgress !== undefined}
+            onGo={goToMitate}
+          />
+        )}
+        <CheckResult aria-live="polite">{describeCheck(state.check)}</CheckResult>
+      </BoardNotes>
       {puzzle !== undefined && (
         <NonogramBoard
           clues={puzzle.clues}
@@ -377,6 +409,7 @@ const HyakkiYoiPage: React.FC = () => {
       {puzzle !== undefined && !isTalisman && (
         <MitatePanel
           key={puzzle.id}
+          panelRef={mitateRef}
           roster={ROSTER}
           closed={mitate.hitProgress !== undefined}
           remaining={getMitateRemaining(session, currentIndex)}

@@ -285,6 +285,43 @@ test.describe('百鬼うつし・宵 矛盾を見る', () => {
 });
 
 test.describe('百鬼うつし・宵 見立てと朱印', () => {
+  test('スマホの15×15でも、盤の上の知らせで見立てが開いたと分かり、盤は動かず、押すと見立ての欄へ移る', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // 鵺は列の数字がいちばん高く、盤の下端がいちばん下に来る
+    const index = PUZZLES.findIndex(({ id }) => id === 'nue');
+    const solvedOthers = PUZZLES.filter(({ id }) => id !== 'nue').map(({ id, solution }) => [
+      id,
+      { board: solution.map((cells) => cells.map((filled) => (filled ? '#' : '.')).join('')), missCount: 0 },
+    ]);
+    await page.goto('/hyakki-yoi');
+    await page.evaluate(
+      (saved) => localStorage.setItem('hyakki-yoi:v1', saved),
+      JSON.stringify({ progress: { introSeen: true, puzzles: Object.fromEntries(solvedOthers) } }),
+    );
+    await openScroll(page);
+    await page.getByRole('button', { name: /^十二 / }).click();
+
+    const cells = listSolutionCells(index);
+    const needed = Math.ceil(cells.length * 0.25);
+    const firstCell = cellAt(page, 1, 1);
+    const lastCell = cellAt(page, 15, 15);
+    const go = page.getByRole('button', { name: '見立てが開いた' });
+    await expect(page.getByText(`見立てまであと${needed}マス`)).toBeInViewport({ ratio: 1 });
+    await expect(lastCell).toBeInViewport({ ratio: 1 });
+    const before = await firstCell.boundingBox();
+
+    for (const [row, col] of cells.slice(0, needed)) await cellAt(page, row, col).click();
+    await expect(go).toBeInViewport({ ratio: 1 });
+    // 矛盾を調べた結果が隣に出ても、盤は動かない
+    await page.getByRole('button', { name: '矛盾を見る' }).click();
+    expect(await firstCell.boundingBox()).toEqual(before);
+
+    await go.click();
+    await expect(page.getByRole('combobox', { name: '見立て' })).toBeFocused();
+    await expect(page.getByRole('button', { name: '見立てる' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(/^いま当てれば/)).toBeInViewport({ ratio: 1 });
+  });
+
   test('見立ては25%塗ると開き、写し終えると朱印が出る。見立て時の塗り進み具合がログに残る', async ({ page }) => {
     await openGame(page);
     await expect(page.getByRole('note', { name: '控え「先を行くもの」' })).toBeVisible();
