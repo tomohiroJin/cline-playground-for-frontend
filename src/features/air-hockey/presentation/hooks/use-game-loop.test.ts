@@ -11,6 +11,8 @@ import type { SoundSystem } from '../../domain/types';
 import { FIELDS, ITEMS } from '../../domain/config';
 import { CONSTANTS, getPlayerZone } from '../../domain/constants';
 import { entityFactory } from '../../domain/entities';
+import { createKeyboardState } from '../../domain/keyboard';
+import { createMultiTouchState } from '../../domain/multi-touch';
 import { FREE_BATTLE_CHARACTERS, PLAYER_CHARACTER } from '../../domain/characters';
 import type { ChallengeModifierName } from '../../domain/daily-challenge';
 import { createMatchRules } from '../../domain/match-rules';
@@ -47,6 +49,8 @@ jest.mock('../renderer/renderer', () => ({
     drawMallet: jest.fn(),
     drawPuck: jest.fn(),
     drawItem: jest.fn(),
+    drawItemCue: jest.fn(),
+    drawItemHint: jest.fn(),
     drawCountdown: jest.fn(),
     drawPauseOverlay: jest.fn(),
     drawEffectZones: jest.fn(),
@@ -259,8 +263,8 @@ describe('useGameLoop（プレゼンテーション層）', () => {
       return { game, refs, sound, callbacks, frame, unmount };
     };
 
-    /** 上（CPU 側）のゴールへ入る直前のパック */
-    const puckAtTopGoal = () => entityFactory.createPuck(W / 2, 8, 0, -5);
+    /** 上（CPU 側）のゴールへ入る直前のパック（守っている CPU のマレットには触れない位置） */
+    const puckAtTopGoal = () => entityFactory.createPuck(W / 2, 6, 0, -5);
     /** 下（プレイヤー側）のゴールへ入る直前のパック */
     const puckAtBottomGoal = () => entityFactory.createPuck(W / 2, H - 8, 0, 5);
 
@@ -451,8 +455,27 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(renderer.drawVignette).toHaveBeenCalledTimes(2);
       });
 
+      it('打った瞬間にゴールへ入っても、一瞬の停止を挟まずに入ったパックを見せる', () => {
+        const m = startMatch({
+          config: { gameMode: '2p-local' },
+          prepare: (g, refs) => {
+            // 上の人が、背後のパックを自分のゴールへ押し込む
+            Object.assign(g.cpu, { x: W / 2, y: 80 });
+            g.pucks = [entityFactory.createPuck(W / 2, 20, 0, 0)];
+            refs.player2KeysRef = { current: { ...createKeyboardState(), up: true } };
+          },
+        });
+        m.frame(16);
+        expect(m.refs.statsRef.current.cpuHits).toBe(1);
+        expect(m.refs.scoreRef.current).toEqual({ p: 1, c: 0 });
+        jest.clearAllMocks();
+        m.frame(16);
+        expect(renderer.drawVignette).toHaveBeenCalledTimes(1);
+      });
+
       it('終わると破片が飛び、ゴールの文字が出る', () => {
-        const m = startMatch({ prepare: g => { g.pucks = [puckAtTopGoal()]; } });
+        // 相手のマレットに触れると打撃の火花も飛ぶので、脇へよけておく
+        const m = startMatch({ prepare: g => { g.cpu.x = 100; g.pucks = [puckAtTopGoal()]; } });
         m.frame(16);
         m.frame(399);
         expect(m.game.particles).toHaveLength(0);
@@ -635,9 +658,10 @@ describe('useGameLoop（プレゼンテーション層）', () => {
 
       const strongHit = (reducedMotion: boolean) => startMatch({
         config: { reducedMotion },
-        prepare: g => {
-          g.player.vy = -10;
-          g.pucks = [entityFactory.createPuck(g.player.x, g.player.y - 65, 0, 5)];
+        prepare: (g, refs) => {
+          const { x, y } = g.player;
+          refs.playerTargetRef = { current: { x, y: y - 10 } };
+          g.pucks = [entityFactory.createPuck(x, y - 65, 0, 5)];
         },
       });
 
@@ -660,6 +684,148 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.refs.shakeRef.current).toBeNull();
         m.frame(16);
         expect(m.game.pucks[0].y).toBeLessThan(y);
+      });
+    });
+
+    describe('振って当てた打球', () => {
+      /** パックの下から、1フレームに speed ずつ上へ振る */
+      const swing = (speed: number, config: Partial<GameLoopConfig> = {}, prepare?: (game: GameState) => void) => {
+        const m = startMatch({
+          config,
+          prepare: (g, refs) => {
+            Object.assign(g.player, { x: W / 2, y: H - 200 });
+            g.pucks = [entityFactory.createPuck(W / 2, H - 200 - 70, 0, 0)];
+            refs.playerTargetRef = { current: null };
+            prepare?.(g);
+          },
+        });
+        const move = (dy = -speed) => {
+          m.refs.playerTargetRef!.current = { x: W / 2, y: Math.max(652, m.game.player.y + dy) };
+          m.frame(16);
+        };
+        return { ...m, move };
+      };
+
+      it.each([10, 30, 60])('1フレームに %dpx の速さで振り抜くと、打った数・音・火花が1回ずつになる', speed => {
+        const m = swing(speed);
+        let bursts = 0;
+        for (let i = 0; i < 12; i++) {
+          const before = m.game.particles.length;
+          m.move();
+          if (m.game.particles.length > before) bursts++;
+        }
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        expect(m.sound.hit).toHaveBeenCalledTimes(1);
+        expect(bursts).toBe(1);
+        expect(m.game.pucks[0].vy).toBeLessThan(0);
+      });
+
+      it('一瞬止まる間に手が先へ進んでも、打ったパックを追い越さない', () => {
+        const m = swing(30);
+        m.move();
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        // 止まっている間に、手は 210px 先へ進んでいる
+        for (let i = 0; i < 6; i++) m.frame(16);
+        m.move(-210);
+        expect(m.game.pucks[0].y).toBeLessThan(m.game.player.y);
+        expect(m.game.pucks[0].vy).toBeLessThan(0);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+      });
+
+      it('軽く触れてから強く振り抜くと、反応はもう一度出るが、打った数は1回のまま', () => {
+        const m = swing(0, { reducedMotion: true });
+        m.move(-8);
+        m.game.pucks[0].vy = -6;
+        m.game.pucks[0].lastHit!.speed = 6;
+        m.move(-30);
+        expect(m.sound.hit).toHaveBeenCalledTimes(2);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+      });
+
+      it('間を空けて打ち直すと、別の1回として数える', () => {
+        const m = swing(20, { reducedMotion: true });
+        m.move();
+        jest.advanceTimersByTime(500);
+        Object.assign(m.game.pucks[0], { x: W / 2, y: m.game.player.y - 70, vx: 0, vy: 0 });
+        m.move();
+        expect(m.refs.statsRef.current.playerHits).toBe(2);
+      });
+
+      it('Hide の効果は、振って当てた打球にも1回だけ付く', () => {
+        const m = swing(30, {}, g => { g.effects.player.invisible = 5; });
+        for (let i = 0; i < 9; i++) m.move();
+        expect(m.game.effects.player.invisible).toBe(4);
+        expect(m.game.pucks[0].visible).toBe(false);
+      });
+
+      it('どれだけ速く振っても、打球の速さは上限を超えない', () => {
+        const m = swing(120);
+        m.move(-60);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        expect(m.refs.statsRef.current.maxPuckSpeed).toBeLessThanOrEqual(CONSTANTS.PHYSICS.MAX_SHOT_SPEED);
+        expect(m.refs.statsRef.current.maxPuckSpeed).toBeGreaterThan(CONSTANTS.PHYSICS.MAX_POWER);
+      });
+    });
+
+    describe('止めたマレット', () => {
+      /** マレットを1フレームで distance だけ動かして止め、上から来たパックが跳ね返った速さ */
+      const bounceAfterMove = (distance: number, mode: 'mouse' | 'keyboard') => {
+        const m = startMatch({
+          config: { reducedMotion: true },
+          prepare: (g, refs) => {
+            Object.assign(g.player, { x: 300 - distance, y: H - 200 });
+            g.pucks = [entityFactory.createPuck(100, 700, 0, 0)];
+            refs.playerTargetRef = { current: null };
+            refs.keysRef = { current: createKeyboardState() };
+          },
+        });
+        if (mode === 'mouse') {
+          m.refs.playerTargetRef!.current = { x: 300, y: H - 200 };
+        } else {
+          m.refs.keysRef!.current = { ...createKeyboardState(), right: true };
+        }
+        m.frame(16);
+        m.refs.keysRef!.current = createKeyboardState();
+        m.game.pucks = [entityFactory.createPuck(m.game.player.x, H - 200 - 70, 0, 8)];
+        m.frame(16);
+        expect(m.refs.statsRef.current.playerHits).toBe(1);
+        const { vx, vy } = m.game.pucks[0];
+        return Math.hypot(vx, vy);
+      };
+
+      it('速く動かして止めた後の跳ね返りは、ゆっくり動かして止めたときと同じ速さになる', () => {
+        expect(bounceAfterMove(200, 'mouse')).toBeCloseTo(bounceAfterMove(2, 'mouse'));
+      });
+
+      it('キーを離したあとも、前の速さが残らない', () => {
+        expect(bounceAfterMove(8, 'keyboard')).toBeCloseTo(bounceAfterMove(2, 'mouse'));
+      });
+
+      it('2人対戦のタッチでも、1P の振った速さが消えない', () => {
+        const position = { x: 300, y: 900 };
+        const m = startMatch({
+          config: { gameMode: '2p-local' },
+          prepare: (g, refs) => {
+            Object.assign(g.player, { x: 300, y: 920 });
+            // 同じ指の動きが、マウスと同じ経路とマルチタッチの両方から届く
+            refs.playerTargetRef = { current: { ...position } };
+            refs.multiTouchRef = { current: { ...createMultiTouchState(), player1Position: position } };
+          },
+        });
+        m.frame(16);
+        expect(m.game.player).toMatchObject({ ...position, vx: 0, vy: -20 });
+      });
+
+      it('2人対戦の相手も、手を止めると前の速さが残らない', () => {
+        const m = startMatch({
+          config: { gameMode: '2p-local' },
+          prepare: (g, refs) => {
+            Object.assign(g.cpu, { vx: 80, vy: 40 });
+            refs.player2KeysRef = { current: createKeyboardState() };
+          },
+        });
+        m.frame(16);
+        expect(m.game.cpu).toMatchObject({ vx: 0, vy: 0 });
       });
     });
 
@@ -1178,6 +1344,66 @@ describe('useGameLoop（プレゼンテーション層）', () => {
         expect(m.game.obstacleStates[3].destroyed).toBe(true);
         m.frame(1);
         expect(m.game.obstacleStates[3]).toMatchObject({ hp: 3, destroyed: false });
+      });
+    });
+
+    describe('物を「通す／止める」の合図', () => {
+      const withItem = (y: number, vy: number, fever = false) => startMatch({
+        prepare: g => {
+          Object.assign(g.player, { x: 100 });
+          g.pucks = [entityFactory.createPuck(100, 600, 0, 0)];
+          g.items = [{ ...entityFactory.createItem(Math.random, ITEMS[0], true), x: W / 2, y, vx: 0, vy }];
+          g.fever.active = fever;
+        },
+      });
+      const cues = () => jest.mocked(renderer.drawItemCue).mock.calls.map(c => c[1]);
+      const strengths = () => jest.mocked(renderer.drawItemCue).mock.calls.map(c => c[4].strength);
+
+      beforeEach(() => localStorage.clear());
+
+      it('自陣へ入った物は自分のゴールを物の色で、相手へ向かう物は相手のゴールを警告の色で光らせる', () => {
+        withItem(H * 0.7, 2).frame(16);
+        withItem(H * 0.3, -2).frame(16);
+        expect(cues()).toMatchObject([
+          { side: 'player', kind: 'receive', color: ITEMS[0].color },
+          { side: 'cpu', kind: 'warn' },
+        ]);
+      });
+
+      it('FEVER 中は弱く光らせる', () => {
+        withItem(H * 0.7, 2).frame(16);
+        withItem(H * 0.7, 2, true).frame(16);
+        expect(strengths()[1]).toBeLessThan(strengths()[0]);
+      });
+
+      it('得点の演出中は光らせない', () => {
+        const m = withItem(H * 0.7, 2);
+        m.game.pucks = [puckAtBottomGoal()];
+        m.frame(16);
+        jest.clearAllMocks();
+        m.frame(16);
+        expect(renderer.drawItemCue).not.toHaveBeenCalled();
+      });
+
+      const hints = () => jest.mocked(renderer.drawItemHint).mock.calls.length;
+
+      it('受け取り方の一言は、初めて自陣へ物が来たときだけ約3秒出し、次の試合では出さない', () => {
+        const m = withItem(H * 0.6, 0.1);
+        for (let i = 0; i < 200; i++) m.frame();
+        expect(hints()).toBe(179);
+        withItem(H * 0.6, 0.1).frame();
+        expect(hints()).toBe(179);
+      });
+
+      it('すぐに打ち返されて読めなかったときは、次に来た物でもう一度出す', () => {
+        const m = withItem(H * 0.6, 0.1);
+        for (let i = 0; i < 20; i++) m.frame();
+        expect(hints()).toBe(20);
+        m.game.items[0].vy = -2;
+        m.frame();
+        expect(hints()).toBe(20);
+        withItem(H * 0.6, 0.1).frame();
+        expect(hints()).toBe(21);
       });
     });
 

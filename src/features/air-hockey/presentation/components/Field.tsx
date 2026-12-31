@@ -2,7 +2,7 @@ import React from 'react';
 import { GameCanvas } from '../styles';
 import { CONSTANTS } from '../../domain/constants';
 
-/** スコアボードと余白の高さ（px、styles.ts の GameCanvas と同じ値） */
+/** スコアボードと余白の高さ（px） */
 const BASE_RESERVED_HEIGHT = 100;
 
 type FieldProps = {
@@ -22,7 +22,7 @@ export const Field: React.FC<FieldProps> = ({ canvasRef, onInput, reservedHeight
       ref={canvasRef}
       width={W}
       height={H}
-      style={reservedHeight > 0 ? { maxHeight: `calc(100vh - ${BASE_RESERVED_HEIGHT + reservedHeight}px)` } : undefined}
+      $reservedHeight={BASE_RESERVED_HEIGHT + reservedHeight}
       onMouseMove={onInput}
       onMouseDown={onInput}
       onTouchMove={onInput}

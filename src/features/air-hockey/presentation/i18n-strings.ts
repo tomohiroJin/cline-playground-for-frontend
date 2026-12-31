@@ -52,6 +52,7 @@ export const AH_STRINGS = {
     lose: 'LOSE...',
     helpHint: "Hit the puck into the opponent's goal!",
     itemsHeader: '-- Items --',
+    itemHint: '通すと自分のもの',
     goalBonus: '🎉 +1 Pt!',
     goalPenalty: '😢 -1 Pt',
   },

@@ -6,7 +6,7 @@ import { getMalletScale } from '../../domain/comeback';
 import { entityFactory, resolveMalletPuckOverlap } from '../../domain/entities';
 import { getAllMallets } from '../../domain/pair-match-logic';
 import { addShieldParticles } from '../../domain/particles';
-import { physics, quickReject } from '../../domain/physics';
+import { limitSpeed, physics } from '../../domain/physics';
 import {
   advancePuck,
   consumeShield,
@@ -16,9 +16,11 @@ import {
   releaseFromWall,
   separateMergedPucks,
 } from '../../domain/puck-motion';
+import { hasOvertaken, isSameSwing } from '../../domain/swing';
 import type { GameState, Puck } from '../../domain/types';
 import { processCollisions } from './collisions';
 import type { GameLoopContext } from './context';
+import { registerHit } from './hit';
 
 /** この回数だけ低速のフレームが続いたら、止まったとみなす（約0.5秒） */
 const PUCK_STUCK_THRESHOLD = 30;
@@ -31,17 +33,24 @@ export type GoalResult = {
   pucks: Puck[];
 };
 
-/** マレットの移動で食い込んだパックを、衝突の処理の前に弾き出す */
-export const pushOutOverlaps = ({ consts, refs, shotStyles }: GameLoopContext, game: GameState, now: number): void => {
+/** マレットの移動で食い込んだパックを、衝突の処理の前に弾き出す（振って当てた打撃になる） */
+export const pushOutOverlaps = (loop: GameLoopContext, game: GameState, now: number): void => {
+  const { consts, refs, shotStyles } = loop;
   const puckRadius = consts.SIZES.PUCK;
-  for (const { mallet, side, isPlayer } of getAllMallets(game)) {
+  for (const entry of getAllMallets(game)) {
+    const { mallet, side, isPlayer } = entry;
     const effect = game.effects[side];
     if (!effect) continue;
     const radius = consts.SIZES.MALLET * getMalletScale(effect, isPlayer, refs.scoreRef.current, now, consts);
-    const maxDist = radius + puckRadius;
-    const nearPucks = game.pucks.filter(p => !quickReject(mallet, p, maxDist));
-    if (nearPucks.length > 0) {
-      resolveMalletPuckOverlap(mallet, nearPucks, radius, puckRadius, consts.PHYSICS.MAX_POWER, shotStyles[side]);
+    // 強打で一瞬止まる間も手は進むので、同じひと振りで打ったパックを追い越したら、前へ戻す
+    const isOvertaken = (puck: Puck) =>
+      isSameSwing(puck.lastHit, side, now) && hasOvertaken(mallet, puck, radius + puckRadius);
+    const struck = resolveMalletPuckOverlap(
+      mallet, game.pucks, radius, puckRadius, consts.PHYSICS.MAX_POWER, shotStyles[side], isOvertaken
+    );
+    for (const puck of struck) {
+      Object.assign(puck, limitSpeed(puck, consts.PHYSICS.MAX_SHOT_SPEED));
+      registerHit(loop, game, puck, entry, now);
     }
   }
   separateMergedPucks(game.pucks, consts);

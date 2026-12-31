@@ -6,6 +6,9 @@ import { magnitude } from '../../../shared/utils/math-utils';
  */
 export type ItemEffectResult = Partial<Pick<GameState, 'pucks' | 'effects' | 'flash'>>;
 
+/** Split で増えるパックの上限（これまでも、分裂の3つと FEVER の2つで、同時に5つまで出ていた） */
+const MAX_SPLIT_PUCKS = 5;
+
 /** 時間で切れる効果が、まだ続いているか */
 export const isEffectActive = <T extends { start: number; duration: number }>(
   effect: T | null,
@@ -23,16 +26,17 @@ function getEffectState(effects: GameEffects, target: EffectTarget): EffectState
  */
 export const itemEffects = {
   split: (game: GameState): ItemEffectResult => {
-    if (game.pucks.length !== 1) return {};
+    const room = MAX_SPLIT_PUCKS - game.pucks.length;
+    if (room <= 0) return {};
     const p = game.pucks[0];
     const speed = magnitude(p.vx, p.vy) || 3;
     const angle = Math.atan2(p.vy, p.vx);
+    // 軌跡の配列は動くたびに書き足すので、元のパックと共有しない
     const newPucks: Puck[] = [
-      { ...p },
-      { ...p, x: p.x - 20, vx: Math.cos(angle - 0.5) * speed, vy: Math.sin(angle - 0.5) * speed },
-      { ...p, x: p.x + 20, vx: Math.cos(angle + 0.5) * speed, vy: Math.sin(angle + 0.5) * speed },
+      { ...p, trail: undefined, x: p.x - 20, vx: Math.cos(angle - 0.5) * speed, vy: Math.sin(angle - 0.5) * speed },
+      { ...p, trail: undefined, x: p.x + 20, vx: Math.cos(angle + 0.5) * speed, vy: Math.sin(angle + 0.5) * speed },
     ];
-    return { pucks: newPucks };
+    return { pucks: [...game.pucks, ...newPucks.slice(0, room)] };
   },
   speed: (game: GameState, target: EffectTarget, now: number): ItemEffectResult => {
     const newEffects: GameEffects = {
@@ -96,6 +100,9 @@ export const applyItemEffect = (
   target: EffectTarget,
   now: number
 ): ItemEffectResult => {
+  // 分裂できないときは、「Split!」とだけ出て何も起きない見え方にしない
+  if (item.id === 'split' && game.pucks.length >= MAX_SPLIT_PUCKS) return {};
+
   const result: ItemEffectResult = {
     flash: { type: item.id, time: now },
   };

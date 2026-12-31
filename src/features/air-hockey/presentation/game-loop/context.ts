@@ -18,10 +18,14 @@ import {
 } from '../../domain/story-balance';
 import type { EffectTarget, HitStopState, SoundSystem } from '../../domain/types';
 import type { MatchItem } from '../../domain/unlock';
+import { isItemHintSeen } from '../../infrastructure/storage/item-hint-storage';
 import type { GameLoopCallbacks, GameLoopConfig, GameLoopRefs } from './types';
 
 /** ゴール直後のスローモーションの長さ（ゴール演出の時間の中で、最初に挟む） */
 const GOAL_SLOW_MOTION_MS = 400;
+
+/** 物の受け取り方の一言を出しておく長さ（60フレームで1秒） */
+export const ITEM_HINT_FRAMES = 180;
 
 /** CPU が動かすマレットの AI 設定（人が動かすマレットには無い） */
 type AiConfigs = Partial<Record<EffectTarget, AiBehaviorConfig>>;
@@ -53,6 +57,8 @@ export type GameLoopContext = {
   /** 止まったパックを見つけるための、パックごとの低速フレーム数（ループを作り直しても引き継ぐ） */
   readonly puckStuckCounters: number[];
   readonly hitStop: HitStopState;
+  /** 物の受け取り方の一言の残りフレーム数（初回だけ。自陣へ来た物がある間に減る） */
+  itemHintFrames: number;
   /** 最後に鳴らしたカウントダウンの数字 */
   lastCountdownSound: number;
   /** 決着してから結果画面へ進むまでのタイマー */
@@ -129,6 +135,7 @@ export const createGameLoopContext = (params: GameLoopContextParams): GameLoopCo
       shockwaveRadius: 0,
       shockwaveMaxRadius: 80,
     },
+    itemHintFrames: isItemHintSeen() ? 0 : ITEM_HINT_FRAMES,
     lastCountdownSound: -1,
     resultTimerId: null,
   };
