@@ -8,7 +8,7 @@ import {
   TitleContainer,
   TitleMain,
   TitleSub,
-  TitleJapanese,
+  TitleChapter,
   MenuContainer,
   DiffButton,
   ButtonContent,
@@ -21,32 +21,41 @@ import {
   DemoDot,
   HelpPanel,
   HelpButton,
-  HelpGrid,
-  KeyHelp,
+  HelpButtons,
 } from '../styles/game.styles';
+import { JOURNAL } from '../../domain/journal-text';
+import { EMPTY_PROGRESS, type Progress } from '../../infrastructure/progress-storage';
+import { Backdrop } from '../three/backdrop/Backdrop';
 import { HowToPlay } from './HowToPlay';
+import { Journal } from './Journal';
 
 interface TitleScreenProps {
   onStart: (d: Difficulty) => void;
   highScores: Record<string, number>;
+  progress?: Progress;
 }
 
-export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores }) => {
+/** 自動の説明を出すまでの時間（ms）。まず景色を見せる */
+const DEMO_DELAY = 12_000;
+
+export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores, progress = EMPTY_PROGRESS }) => {
   const [demoIdx, setDemoIdx] = useState(-1);
   const [demoActive, setDemoActive] = useState(false);
 
   const [helpOpen, setHelpOpen] = useState(false);
+  const [journalOpen, setJournalOpen] = useState(false);
+  const closeJournal = useCallback(() => setJournalOpen(false), []);
   const closeHelp = useCallback(() => setHelpOpen(false), []);
 
   // 遊び方を読んでいる間は、自動の説明を重ねない
   useEffect(() => {
-    if (helpOpen) return;
+    if (helpOpen || journalOpen) return;
     const t = setTimeout(() => {
       setDemoActive(true);
       setDemoIdx(0);
-    }, 4000);
+    }, DEMO_DELAY);
     return () => clearTimeout(t);
-  }, [helpOpen]);
+  }, [helpOpen, journalOpen]);
 
   useEffect(() => {
     if (!demoActive || demoIdx < 0) return;
@@ -71,21 +80,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
 
   return (
     <PageContainer>
-      <div style={{ position: 'absolute', inset: 0, opacity: 0.2, pointerEvents: 'none' }}>
-        <div
-          style={{
-            position: 'absolute',
-            top: '25%',
-            left: '25%',
-            width: '16rem',
-            height: '16rem',
-            background: 'red',
-            borderRadius: '50%',
-            filter: 'blur(60px)',
-            animation: 'pulse 2s infinite',
-          }}
-        />
-      </div>
+      <Backdrop scene={progress.chapterCleared ? 'titleCleared' : 'title'} />
 
       {currentSlide && (
         <Overlay>
@@ -128,9 +123,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
       )}
 
       <TitleContainer>
-        <TitleMain>LABYRINTH</TitleMain>
-        <TitleSub>OF SHADOWS</TitleSub>
-        <TitleJapanese>〜 影の迷宮 〜</TitleJapanese>
+        <TitleMain>迷宮の影</TitleMain>
+        <TitleSub>LABYRINTH OF SHADOWS</TitleSub>
+        <TitleChapter>
+          {`${CONTENT.chapter.number}　${CONTENT.chapter.title}`}
+          {progress.chapterCleared && '　了 ── つづく'}
+        </TitleChapter>
 
         <MenuContainer>
           {(
@@ -147,9 +145,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
                     {cfg.size * CONFIG.mazeScale}×{cfg.size * CONFIG.mazeScale}
                   </div>
                   <div>
-                    {cfg.time}秒 | ❤️×{cfg.lives}
+                    {cfg.time}秒・ライフ {cfg.lives}
                   </div>
-                  <div style={{ color: '#fbbf24', fontSize: '0.75rem' }}>
+                  <div style={{ color: '#e6b450', fontSize: '0.75rem' }}>
                     HI: {highScores[key] || 0}
                   </div>
                 </ButtonInfo>
@@ -159,24 +157,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, highScores })
         </MenuContainer>
 
         <HelpPanel>
-          <HelpGrid>
-            {[
-              ['W A S D', '移動'],
-              ['Space', '隠れる'],
-              ['Shift', 'ダッシュ'],
-              ['矢印キー', '移動'],
-            ].map(([key, desc]) => (
-              <KeyHelp key={key}>
-                <span style={{ color: '#d1d5db' }}>{key}</span>
-                <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>{desc}</div>
-              </KeyHelp>
-            ))}
-          </HelpGrid>
-          <HelpButton onClick={() => setHelpOpen(true)}>📖 遊び方と全操作</HelpButton>
+          <HelpButtons>
+            <HelpButton onClick={() => setHelpOpen(true)}>遊び方と全操作</HelpButton>
+            {progress.notes.length > 0 && (
+              <HelpButton onClick={() => setJournalOpen(true)}>{`手記 ${progress.notes.length} / ${JOURNAL.length}`}</HelpButton>
+            )}
+          </HelpButtons>
         </HelpPanel>
       </TitleContainer>
 
       {helpOpen && <HowToPlay onClose={closeHelp} />}
+      {journalOpen && <Journal notes={progress.notes} onClose={closeJournal} />}
     </PageContainer>
   );
 };

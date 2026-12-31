@@ -1,0 +1,28 @@
+/** いま光っている物を、点光源の割り当て先として並べる */
+import type { GameState } from '../../domain/types';
+import { CONTENT } from '../../domain/content';
+import type { DecorPlan } from './decor-layout';
+import type { LightSource } from './light-pool';
+import { ENEMY_LOOK } from './enemy-look';
+
+const TORCH = { color: '#ff8b3a', intensity: 5.5, distance: 6.5, priority: 1.1, y: 2.05 };
+const HIDE_LAMP = { color: '#4f93ff', intensity: 2.4, distance: 4, priority: 1, y: 1.9 };
+const HALL_MOON = { color: '#8fb4e8', intensity: 26, distance: 11, priority: 3, y: 6 };
+const ITEM = { intensity: 1.5, distance: 2.8, priority: 0.9, y: 0.95 };
+const EXIT_OPEN = { color: '#a9c8ff', intensity: 7, distance: 7, priority: 1.8, y: 1.5 };
+
+/** 動かない灯り */
+export const createStaticSources = (g: Pick<GameState, 'hideSpots' | 'hall'>, plan: DecorPlan): LightSource[] => [
+  ...plan.torches.map((t, i) => ({ ...TORCH, id: `torch${i}`, x: t.x + t.nx * 0.35, z: t.z + t.nz * 0.35 })),
+  ...g.hideSpots.map((s, i) => ({ ...HIDE_LAMP, id: `hide${i}`, x: s.x, z: s.y })),
+  ...(g.hall ? [{ ...HALL_MOON, id: 'hall', x: g.hall.x + g.hall.size / 2 + 1.2, z: g.hall.y + g.hall.size / 2 + 1.2 }] : []),
+];
+
+/** 動いたり消えたりする灯り */
+export const createLiveSources = (g: GameState): LightSource[] => [
+  ...g.items.flatMap((item, i) =>
+    item.got ? [] : [{ ...ITEM, id: `item${i}`, x: item.x + 0.5, z: item.y + 0.5, color: CONTENT.items[item.type].color }]),
+  ...g.enemies.flatMap((e, i) =>
+    e.active ? [{ id: `enemy${i}`, x: e.x, y: 1.7, z: e.y, color: ENEMY_LOOK[e.type].eye, intensity: 1.6, distance: 3.2, priority: 1.6 }] : []),
+  ...(g.keys >= g.reqKeys ? [{ ...EXIT_OPEN, id: 'exit', x: g.exit.x, z: g.exit.y }] : []),
+];

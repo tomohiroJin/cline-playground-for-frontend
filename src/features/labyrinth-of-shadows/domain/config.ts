@@ -1,12 +1,12 @@
 /** 難易度・操作・描画の設定表 */
 export const CONFIG = {
-  render: { maxDepth: 18, width: 900, height: 560 },
+  render: { maxDepth: 26, width: 900, height: 560 },
   player: { rotSpeed: 0.003, moveSpeed: 0.0024, radius: 0.2, sprintMult: 1.5 },
   hiding: { drainRate: 0.008, rechargeRate: 0.016, minEnergy: 5 },
   stamina: { drainRate: 0.022, rechargeRate: 0.014 },
   enemy: { minSpawnDist: 10 },  // 迷路2倍拡大に合わせてセル基準の距離も2倍
   /** 開始地点から歩いて何セル以上離すか */
-  placement: { minKeyDistance: 6, minExitDistance: 12 },
+  placement: { minKeyDistance: 9, minExitDistance: 16 },
   timing: { invinceDuration: 2500, msgDuration: 2000 },
   score: { damagePenalty: 50 },
   items: {
@@ -68,7 +68,7 @@ export const CONFIG = {
       hideSpots: 8,
       keyCalls: 3,
       keyCallMinArrival: 0,
-      keyNoiseDuration: 20000,
+      keyNoiseDuration: 25000,
       scoreMultiplier: 1.5,
     },
     HARD: {

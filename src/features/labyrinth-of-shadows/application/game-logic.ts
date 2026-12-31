@@ -192,6 +192,18 @@ export const createGameLogic = (audioService: AudioPort) => ({
     return trapNoise;
   },
 
+  /** 手記を拾う。拾ったらその番号を返す */
+  updateNotes(g: GameState): number | undefined {
+    const note = g.notes.find(
+      n => !n.got &&
+        isPlayerNearItem(g.player.x, g.player.y, n.x, n.y, GAME_BALANCE.collision.NOTE_PICKUP_DISTANCE)
+    );
+    if (!note) return undefined;
+    note.got = true;
+    audioService.play('note', 0.4);
+    return note.id;
+  },
+
   checkExit(g: GameState): keyof typeof CONTENT.stories | null {
     if (!isPlayerNearExit(g.player.x, g.player.y, g.exit.x, g.exit.y)) return null;
 

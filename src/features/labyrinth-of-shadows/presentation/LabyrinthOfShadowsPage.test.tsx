@@ -21,9 +21,8 @@ describe('LabyrinthOfShadowsPage', () => {
   test('タイトル画面が正しく表示されること', () => {
     // タイトル画面で開始するため、タイトルのテキストを探す
     render(<LabyrinthOfShadowsPage />);
-    expect(screen.getByText('LABYRINTH')).toBeInTheDocument();
-    expect(screen.getByText('OF SHADOWS')).toBeInTheDocument();
-    expect(screen.getByText('〜 影の迷宮 〜')).toBeInTheDocument();
+    expect(screen.getByText('LABYRINTH OF SHADOWS')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '迷宮の影' })).toBeInTheDocument();
   });
 
   test('難易度選択ボタンが表示されていること', () => {
@@ -40,7 +39,7 @@ describe('LabyrinthOfShadowsPage', () => {
 
     // ゲーム画面に遷移し、タイトル表示が消えるはず
     await waitFor(() => {
-      expect(screen.queryByText('LABYRINTH')).not.toBeInTheDocument();
+      expect(screen.queryByText('LABYRINTH OF SHADOWS')).not.toBeInTheDocument();
     });
   });
 

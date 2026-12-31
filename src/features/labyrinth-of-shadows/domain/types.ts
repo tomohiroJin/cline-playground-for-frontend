@@ -8,6 +8,21 @@ export type SoundName = keyof typeof CONTENT.sounds;
 export type EnemyType = 'wanderer' | 'chaser' | 'teleporter';
 export type EnemyAIState = 'patrol' | 'chase' | 'search';
 
+/** 大広間。拡大済みの迷路での左上のセルと一辺の長さ */
+export interface Hall {
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+}
+
+/** 迷宮に置いた手記。x・y はセルの座標 */
+export interface NoteSpot {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  got: boolean;
+}
+
 /** 投擲中の石 */
 export interface StoneProjectile {
   x: number;
@@ -94,7 +109,9 @@ export interface ScoreBreakdown {
 
 export interface GameState {
   maze: number[][];
+  hall?: Hall;
   items: Item[];
+  notes: NoteSpot[];
   enemies: Enemy[];
   difficulty: Difficulty;
   player: Player;
