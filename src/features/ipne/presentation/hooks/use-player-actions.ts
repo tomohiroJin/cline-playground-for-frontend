@@ -78,13 +78,15 @@ export const usePlayerActions = (
       if (!canAct) return;
 
       const currentTime = state.clock.now();
-      const nextPosition = getNextPosition(state.player, direction);
+      // 描画時点の状態から書き戻すと、その間に拾った鍵や受けたダメージが消えるため、最新の状態を使う
+      const player = state.playerRef.current;
+      const nextPosition = getNextPosition(player, direction);
 
       const enemyAtTarget = getEnemyAtPosition(state.enemiesRef.current, nextPosition.x, nextPosition.y);
 
       if (enemyAtTarget) {
         const damageResult = resolvePlayerDamage({
-          player: { ...state.player, direction },
+          player: { ...player, direction },
           damage: enemyAtTarget.damage,
           currentTime,
           invincibleDuration: COMBAT_CONFIG.invincibleDuration,
@@ -110,11 +112,11 @@ export const usePlayerActions = (
         state.setWalls(updatedWalls);
       }
 
-      const newPlayer = movePlayer(state.player, direction, state.map, state.wallsRef.current);
+      const newPlayer = movePlayer(player, direction, state.map, state.wallsRef.current);
       state.setPlayer(newPlayer);
 
       // 移動成功/失敗の効果音
-      if (newPlayer.x !== state.player.x || newPlayer.y !== state.player.y) {
+      if (newPlayer.x !== player.x || newPlayer.y !== player.y) {
         playMoveStepSound();
       } else {
         playWallBumpSound();
