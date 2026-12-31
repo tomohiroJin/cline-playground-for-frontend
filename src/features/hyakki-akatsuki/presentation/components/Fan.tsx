@@ -31,6 +31,6 @@ type FanProps = {
 /** 絵の代わりの文は、扇を選んだときの大きな絵に付ける。ここでは飾りとして扱う */
 export const Fan: React.FC<FanProps> = ({ yokai, isSeen }) => (
   <Face $seen={isSeen}>
-    {isSeen && <Shape src={SHAPE_ART[yokai].src} alt="" width={560} height={560} loading="lazy" decoding="async" />}
+    {isSeen && <Shape src={SHAPE_ART[yokai].src} style={{ objectPosition: `${SHAPE_ART[yokai].focusX}% 50%` }} alt="" width={560} height={560} loading="lazy" decoding="async" />}
   </Face>
 );

@@ -36,34 +36,37 @@ export type Art = {
   readonly alt: string;
 };
 
+/** 縦長の扇に入れるとき、正方形の絵のどこを見せるか（0 が左端、100 が右端。横だけを切る） */
+export type ShapeArt = Art & { readonly focusX: number };
+
 export const SCENE_ART: Readonly<Record<SceneId, Art>> = {
   'intro-byobu': { src: introByobu, alt: '灯のともった絵所。白いままの屏風の前で、絵師が童を見ている。' },
   'intro-eri': { src: introEri, alt: '小さな灯のそばで、ばあさまが童の襟に何かを縫い込み、耳打ちしている。' },
-  'hour-boar': { src: hourBoar, alt: '夜の大きな門。柱のかげに童がかくれ、遠くから火の列が近づいて来る。' },
-  'hour-rat': { src: hourRat, alt: '格子戸のならぶ細い通り。細くあいた戸から手だけがのぞき、童が朱の包みを抱えている。' },
-  'hour-ox': { src: hourOx, alt: '暗い川にかかる小さな橋。胸をおさえて渡る童のうしろに、低い影がある。' },
+  'hour-boar': { src: hourBoar, alt: '夜の大きな門。柱のかげに童がかくれ、遠くから、裸の火をかかげた影の列が近づいて来る。' },
+  'hour-rat': { src: hourRat, alt: '格子戸のならぶ細い通り。細くあいた戸から手だけがのぞき、童が朱の包みを胸に抱えている。' },
+  'hour-ox': { src: hourOx, alt: '暗い川にかかる小さな橋。胸をおさえて渡る童のうしろに、低くうずくまる影がある。' },
   'hour-tiger': { src: hourTiger, alt: '黒い松の原を走る小さな童。すぐうしろに、形の分からない長い雲がせまる。' },
   caught: { src: caught, alt: 'だれもいない夜の道に、朱の包みがひとつ落ちている。まわりから影が寄って来る。' },
   'edokoro-3': { src: edokoro3, alt: '紙にまるをひとつ描いた絵師の前で、童が目をとじ、両手で形をつくっている。' },
   'edokoro-6': { src: edokoro6, alt: '襟を縫いなおしたばあさまが糸をかみ切る。うしろに、半分白い屏風がある。' },
   'edokoro-9': { src: edokoro9, alt: '童が筆をにぎり、曲がった線を紙に書く。絵師はだまって見ている。' },
   'edokoro-12': { src: edokoro12, alt: '影の絵で埋まった屏風の前で、童が巻物を巻き、軸に小さな紙を入れている。' },
-  'ending-few': { src: endingFew, alt: '夜明けの絵所。筆をおいた絵師が、ほとんど白い屏風を見ている。童はうつむいている。' },
+  'ending-few': { src: endingFew, alt: '夜明けの絵所。筆をおいた絵師が、白いままの屏風を見ている。朱の包みをはさんで、童がうつむいている。' },
   'ending-some': { src: endingSome, alt: '夜明けの絵所。童が指さして話し、絵師が空きをのこしながら屏風に描いている。' },
   'ending-many': { src: endingMany, alt: '夜明けの絵所。童が話し、絵師が屏風のいちばん右に青い鬼を描いている。' },
 };
 
-export const SHAPE_ART: Readonly<Record<YokaiId, Art>> = {
-  oni: { src: shapeOni, alt: '見上げるほど大きな、角のあるうしろ姿。' },
-  hi: { src: shapeHi, alt: '辻に浮かぶ、小さな火。そばにはだれもいない。' },
-  kasa: { src: shapeKasa, alt: '辻の角で半分ひらいた影。下のほうは暗くて見えない。' },
-  biwa: { src: shapeBiwa, alt: '張った四つの糸と、音の波にとけていく丸い影。' },
-  wa: { src: shapeWa, alt: '指のすきまから見えた、転がっていく輪。' },
-  me: { src: shapeMe, alt: '帳面をかかえた小さな影と、ひとつの目の光。' },
-  kubi: { src: shapeKubi, alt: '長い塀の上を、細い線の先の白く丸いものが渡っていく。' },
-  kitsune: { src: shapeKitsune, alt: '装束をつけたうしろ姿と、四つのすみの小さな火。' },
-  neko: { src: shapeNeko, alt: '跳んだ影。尾がふたつに、ぶれて見える。' },
-  okami: { src: shapeOkami, alt: 'うしろの道の、低い影とふたつの光。手前に足あとがある。' },
-  ten: { src: shapeTen, alt: '松の上にうずくまる暗い影。小石が降っている。' },
-  nue: { src: shapeNue, alt: '黒い雲の中の、つながらない形。縞のある足と、尾の曲がり。' },
+export const SHAPE_ART: Readonly<Record<YokaiId, ShapeArt>> = {
+  oni: { focusX: 50, src: shapeOni, alt: '見上げるほど大きな、角のあるうしろ姿。' },
+  hi: { focusX: 48, src: shapeHi, alt: '辻に浮かぶ小さな火と、消えかけたもうひとつの火。そばにはだれもいない。' },
+  kasa: { focusX: 28, src: shapeKasa, alt: '辻の角で半分ひらいた影。下のほうは暗くて見えない。' },
+  biwa: { focusX: 65, src: shapeBiwa, alt: '四つの糸を張った丸い胴が、水の輪のような音の波にとけていく。' },
+  wa: { focusX: 80, src: shapeWa, alt: '指のすきまから見えた、転がっていく輪。' },
+  me: { focusX: 65, src: shapeMe, alt: '頭巾の下にひとつだけ光る目。両手で帳面をかかえている。' },
+  kubi: { focusX: 96, src: shapeKubi, alt: '長い塀の上を、細い線の先の白く丸いものが渡っていく。' },
+  kitsune: { focusX: 50, src: shapeKitsune, alt: '装束をつけたうしろ姿と、四つのすみの小さな火。' },
+  neko: { focusX: 30, src: shapeNeko, alt: '跳んだ影。尾がふたつに、ぶれて見える。' },
+  okami: { focusX: 65, src: shapeOkami, alt: 'うしろの道の、低い影とふたつの光。手前に足あとがある。' },
+  ten: { focusX: 52, src: shapeTen, alt: '松の上にうずくまる暗い影。小石が降っている。' },
+  nue: { focusX: 5, src: shapeNue, alt: '黒い雲の中の、つながらない形。縞のある足と、尾の曲がり。' },
 };

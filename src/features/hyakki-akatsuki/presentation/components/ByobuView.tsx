@@ -80,7 +80,7 @@ const inkIn = keyframes`
 const FOLD = 'skewY(3deg)';
 const FOLD_BACK = 'skewY(-3deg)';
 
-const FanButton = styled.button<{ $isBack: boolean; $isSelected: boolean; $isNew: boolean }>`
+const FanButton = styled.button<{ $isBack: boolean; $isSeen: boolean; $isSelected: boolean; $isNew: boolean }>`
   display: block;
   width: 100%;
   padding: 0;
@@ -92,15 +92,18 @@ const FanButton = styled.button<{ $isBack: boolean; $isSelected: boolean; $isNew
   line-height: 1.5;
   cursor: pointer;
 
-  /* 上下は金具の帯、左右は細い縁。奥へ折れる扇は、少し暗くする */
+  /* 上下は金具の帯、左右は細い縁。奥へ折れる白い扇は、少し暗くする（絵の扇は、もともと暗いので変えない） */
   > span:first-child {
     display: block;
     box-sizing: border-box;
     aspect-ratio: 5 / 11;
     border: solid ${COLORS.oudo};
     border-width: 4px 1px;
+    /* 選んだ扇の枠が、隣の扇に隠れないようにする */
+    position: relative;
+    z-index: ${({ $isSelected }) => ($isSelected ? 1 : 0)};
     transform: ${({ $isBack }) => ($isBack ? FOLD_BACK : FOLD)};
-    filter: brightness(${({ $isBack }) => ($isBack ? 0.86 : 1)});
+    filter: ${({ $isBack, $isSeen }) => ($isBack && !$isSeen ? 'brightness(0.86)' : 'none')};
     outline: ${({ $isSelected }) => ($isSelected ? `3px solid ${COLORS.shu}` : 'none')};
     outline-offset: 1px;
   }
@@ -285,6 +288,7 @@ export const ByobuView: React.FC<ByobuViewProps> = ({ record, added, onReadScene
                     aria-label={isSeen ? `${ordinal}、${YOKAI_FUDA[yokai]}` : `${ordinal}、白いまま`}
                     aria-pressed={isSelected}
                     $isBack={index % 2 === 1}
+                    $isSeen={isSeen}
                     $isSelected={isSelected}
                     $isNew={added.includes(yokai)}
                     onClick={() => setSelected(yokai)}
@@ -305,7 +309,7 @@ export const ByobuView: React.FC<ByobuViewProps> = ({ record, added, onReadScene
           <Note>扇は、どれも白いまま。形を覚えると、ひとつずつ絵が入る。</Note>
         ) : seen.includes(selected) ? (
           <>
-            <Portrait key={selected} {...SHAPE_ART[selected]} width={560} height={560} decoding="async" />
+            <Portrait key={selected} src={SHAPE_ART[selected].src} alt={SHAPE_ART[selected].alt} width={560} height={560} decoding="async" />
             <Note>{ZUKAN_NOTES[selected]}</Note>
           </>
         ) : (
