@@ -12,7 +12,7 @@ const SPEED_RULES = [
 ] as const;
 
 const OBSTACLE_RULES = [
-  { mark: '★', color: '#ffe066', text: '進む向きと逆の矢印で踏ん張ると、速度が下がる（止まれない）' },
+  { mark: '★', color: '#ffe066', text: '進む向きと逆の矢印で踏ん張って減速（止まれない）' },
   { mark: '●', color: '#ff6666', text: '大きい穴・岩・赤い敵は、ジャンプで越える' },
   { mark: '●', color: '#b08cff', text: '紫の飛ぶ敵は、跳ばずに下をくぐる' },
   {
@@ -23,7 +23,7 @@ const OBSTACLE_RULES = [
   {
     mark: '★',
     color: '#ffaa44',
-    text: `速度${CONFIG.combo.minSpeed}以上で坂を続けて下るとコンボ（MID は${CONFIG.combo.maxMid}x、HIGH は${CONFIG.combo.maxHigh}xまで）`,
+    text: `速度${CONFIG.combo.minSpeed}以上で続けて下るとコンボ（MID ${CONFIG.combo.maxMid}x、HIGH ${CONFIG.combo.maxHigh}xまで）`,
   },
 ] as const;
 
