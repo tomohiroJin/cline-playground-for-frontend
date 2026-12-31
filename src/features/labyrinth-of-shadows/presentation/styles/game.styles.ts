@@ -478,6 +478,9 @@ export const MessageOverlay = styled.div<{ $visible: boolean }>`
   opacity: ${props => (props.$visible ? 1 : 0)};
   transition: opacity 0.2s;
   pointer-events: none;
+  /* 鍵を取ったときは、点数と「何かが気づいた…」を2行で出す */
+  white-space: pre-line;
+  text-align: center;
 `;
 
 export const DemoDots = styled.div`

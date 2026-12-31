@@ -73,4 +73,38 @@ describe('LabyrinthOfShadowsGame', () => {
     fireEvent.click(screen.getByText(/▶️ 再開/));
     expect(sceneProps!.paused).toBe(false);
   });
+
+  test('終わった直後に「もう1回」を押すと、1回の操作で同じ難易度が始まる', async () => {
+    await startPlaying();
+    const first = sceneProps!.gameRef.current;
+    React.act(() => sceneProps!.onGameEnd('gameover'));
+
+    fireEvent.click(screen.getByRole('button', { name: /もう1回（初級）/ }));
+
+    expect(screen.getByTestId('scene')).toBeInTheDocument();
+    expect(sceneProps!.gameRef.current).not.toBe(first);
+    expect(sceneProps!.diff).toBe('EASY');
+  });
+
+  test('2回目からは、タイトルから始めても導入の物語を挟まない', async () => {
+    await startPlaying();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(screen.getByText(/タイトルへ/));
+
+    fireEvent.click(screen.getByText('中級'));
+
+    expect(screen.getByTestId('scene')).toBeInTheDocument();
+    expect(sceneProps!.diff).toBe('NORMAL');
+  });
+
+  test('キーを使う間はタッチのボタンを隠して迷宮を広げ、画面に触れたら戻す', async () => {
+    await startPlaying();
+    fireEvent.keyDown(window, { key: 'w' });
+    expect(screen.queryByTestId('controls')).not.toBeInTheDocument();
+    expect(sceneProps!.fullScreen).toBe(true);
+
+    React.act(() => { window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' })); });
+    expect(screen.getByTestId('controls')).toBeInTheDocument();
+    expect(sceneProps!.fullScreen).toBe(false);
+  });
 });

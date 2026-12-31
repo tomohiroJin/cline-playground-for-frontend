@@ -24,6 +24,10 @@ export interface ResultData {
 interface ResultScreenProps extends Partial<ResultData> {
   type: keyof typeof CONTENT.stories;
   onDone: () => void;
+  /** 同じ難易度でもう1回。物語の途中でも押せる */
+  onRetry?: () => void;
+  /** 遊んだ難易度の名前 */
+  difficultyLabel?: string;
   highScore?: number;
 }
 
@@ -51,6 +55,8 @@ const detailRows = (stats: PlayStats, breakdown?: ScoreBreakdown): [string, stri
 export const ResultScreen: React.FC<ResultScreenProps> = ({
   type,
   onDone,
+  onRetry,
+  difficultyLabel,
   score,
   time,
   stats,
@@ -68,6 +74,16 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     );
     return () => clearTimeout(t);
   }, [idx, lines.length]);
+
+  /** 導入ではゲームへ進み、終わりの物語では文だけを飛ばして結果を出す */
+  const skipStory = () => {
+    if (type === 'intro') {
+      onDone();
+      return;
+    }
+    setIdx(lines.length - 1);
+    setReady(true);
+  };
 
   return (
     <Overlay>
@@ -139,8 +155,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             )}
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <ShareButton
-                text={`Maze Horrorを${type === 'victory' ? 'クリア！' : 'プレイ！'} スコア: ${score}点`}
-                hashtags={['MazeHorror', 'GamePlatform']}
+                text={`Labyrinth of Shadowsを${type === 'victory' ? 'クリア！' : 'プレイ！'} スコア: ${score}点`}
+                hashtags={['LabyrinthOfShadows', 'GamePlatform']}
               />
             </div>
           </ResultPanel>
@@ -148,9 +164,19 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       </StoryMain>
 
       <StoryActions>
-        <ControlBtn onClick={onDone} style={{ width: 'auto', padding: '0.75rem 1.5rem' }}>
-          スキップ
-        </ControlBtn>
+        {(type === 'intro' || !ready) && (
+          <ControlBtn onClick={skipStory} style={{ width: 'auto', padding: '0.75rem 1.5rem' }}>
+            スキップ
+          </ControlBtn>
+        )}
+        {onRetry && (
+          <ControlBtn
+            onClick={onRetry}
+            style={{ width: 'auto', padding: '0.75rem 1.5rem', backgroundColor: '#15803d', borderColor: '#22c55e' }}
+          >
+            {`🔁 もう1回（${difficultyLabel}）`}
+          </ControlBtn>
+        )}
         {ready && (
           <ControlBtn
             onClick={onDone}

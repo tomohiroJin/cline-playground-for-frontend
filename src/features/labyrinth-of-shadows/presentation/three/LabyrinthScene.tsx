@@ -15,8 +15,10 @@ import { HideSpotMeshes } from './HideSpotMeshes';
 import { EnemyMeshes } from './EnemyMeshes';
 import { StoneMeshes } from './StoneMeshes';
 import { GameController } from './GameController';
+import { chooseRenderScale } from './render-scale';
 import { PostFx } from './PostFx';
 import { MOOD } from './lighting-config';
+import { useWindowSize } from '../hooks/use-window-size';
 import { usePointerLook } from '../hooks/use-pointer-look';
 import { EnemyIndicators, type AlertMarker } from '../components/EnemyIndicators';
 
@@ -32,13 +34,22 @@ export interface LabyrinthSceneProps {
   throwRef: React.MutableRefObject<boolean>;
   onAlert: (marker: AlertMarker) => void;
   alertMarkers: readonly AlertMarker[];
+  /** 画面いっぱいに広げるか（タッチのボタンを出していないとき） */
+  fullScreen: boolean;
 }
+
+const FRAME_STYLE: React.CSSProperties = {
+  width: CONFIG.render.width, height: CONFIG.render.height, maxWidth: '100%', position: 'relative',
+};
+const FULL_SCREEN_STYLE: React.CSSProperties = { position: 'absolute', inset: 0 };
 
 /** 3D迷宮シーンのルート。<Canvas> にフォグ・ライト・全要素を配置 */
 export function LabyrinthScene(props: LabyrinthSceneProps) {
-  const { gameRef } = props;
+  const { gameRef, fullScreen } = props;
   const maze = gameRef.current?.maze ?? [];
   const size = maze.length;
+  const viewport = useWindowSize();
+  const { width, height } = fullScreen ? viewport : CONFIG.render;
   // デスクトップのマウスルック（ポーズ中は無効）
   const { lookRef, bindTargetRef } = usePointerLook(!props.paused);
   // prefers-reduced-motion 時は Bloom 強度を抑制する（SSR/jsdom では window/matchMedia が無いためガード）
@@ -58,13 +69,13 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
   return (
     <div
       ref={bindTargetRef as React.RefObject<HTMLDivElement | null>}
-      style={{ width: CONFIG.render.width, height: CONFIG.render.height, maxWidth: '100%', position: 'relative' }}
+      style={fullScreen ? FULL_SCREEN_STYLE : FRAME_STYLE}
     >
       <Canvas
         shadows={{ type: THREE.PCFShadowMap }}
         // hiDPI 画面での過剰なフラグメント負荷（bloom/法線マップ/シャドウに倍率が乗る）を抑え、
-        // フレーム時間が予算を超えて起きる間欠的なガタつきを防ぐため描画解像度を上限 1.5x に制限
-        dpr={[1, 1.5]}
+        // フレーム時間が予算を超えて起きる間欠的なガタつきを防ぐため、塗る画素の数に上限を設ける
+        dpr={chooseRenderScale(width, height, window.devicePixelRatio)}
         camera={{
           fov: 75,
           near: 0.05,
