@@ -1,3 +1,4 @@
+import { FAN_HINTS } from './hints';
 import { HOUR_IDS } from './rules';
 import {
   CAUGHT_CLOSING,
@@ -8,10 +9,12 @@ import {
   HOUR_CALLS,
   HOUR_SCENES,
   INTRO_SCENES,
+  INTRO_WITH_FULL_BYOBU,
   ZUKAN_CREDO,
   ZUKAN_NOTES,
   endingKindOf,
   endingOf,
+  introScenesOf,
 } from './story';
 import { YOKAI_IDS } from './yokai';
 
@@ -48,6 +51,8 @@ const ERAS_AND_SOURCES = ['平安', '江戸', '室町', '時代', '今昔', '徒
 
 const ALL_TEXTS: ReadonlyArray<readonly [string, string]> = [
   ...INTRO_SCENES.map(({ id, text }) => [`導入（${id}）`, text] as const),
+  ['導入（屏風がそろっている人）', INTRO_WITH_FULL_BYOBU.text],
+  ...YOKAI_IDS.map((yokai) => [`白い扇の手がかり（${yokai}）`, FAN_HINTS[yokai].text] as const),
   ...HOUR_IDS.map((hour) => [`刻の場面（${hour}）`, HOUR_SCENES[hour].text] as const),
   ...EDOKORO_SCENES.map(({ id, text }) => [`絵所の場面（${id}）`, text] as const),
   ...HOUR_IDS.map((hour) => [`刻の告げ（${hour}）`, HOUR_CALLS[hour]] as const),
@@ -88,6 +93,21 @@ describe('story（暁の文章）', () => {
 
     it('使いの行き先は書かない', () => {
       expect(INTRO_SCENES[0].text).toContain('今夜のうちに行って来い');
+    });
+  });
+
+  describe('屏風が十二扇そろっている人の導入', () => {
+    it('11扇までは今までの導入、12扇で1場面めだけが替わる。2場面めと、使いの用事は同じ', () => {
+      expect(introScenesOf(0)).toEqual(INTRO_SCENES);
+      expect(introScenesOf(11)).toEqual(INTRO_SCENES);
+      expect(introScenesOf(12)).toEqual([INTRO_WITH_FULL_BYOBU, INTRO_SCENES[1]]);
+      expect(INTRO_WITH_FULL_BYOBU.text).toContain('今夜のうちに行って来い');
+      expect(INTRO_WITH_FULL_BYOBU.text).toContain('朱が足りぬ');
+    });
+
+    it('屏風が白いとは言わない。結末がまた描く話になるので、描き直すことを先に言う', () => {
+      expect(INTRO_WITH_FULL_BYOBU.text).not.toContain('白い');
+      expect(INTRO_WITH_FULL_BYOBU.text).toContain('描き直す');
     });
   });
 

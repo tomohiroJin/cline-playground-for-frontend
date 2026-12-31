@@ -7,7 +7,7 @@ import { initialToldOf, pendingScenesOf, toldAfter } from '../../application/edo
 import type { EdokoroRepository } from '../../application/edokoro';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
-import { mergeRecord } from '../../application/record';
+import { fillReach, mergeRecord } from '../../application/record';
 import type { AkatsukiRecord, RecordRepository } from '../../application/record';
 import { advanceSession, enterNextHour, retryHour, startSession, toPlayLog } from '../../application/session';
 import type { Session } from '../../application/session';
@@ -53,6 +53,8 @@ export type AkatsukiGame = {
   readonly isSongArmed: boolean;
   /** 屏風と記録（これまでに覚えた形と、最高点） */
   readonly record: AkatsukiRecord;
+  /** 終わった夜に届く数（最善の手順で見覚える数）を、自己最高の記録に足す */
+  readonly markReach: (reach: number) => void;
   /** 今夜増えた扇 */
   readonly addedFans: ReadonlyArray<YokaiId>;
   /** 屏風の数が届いていて、まだ読んでいない絵所の場面 */
@@ -155,6 +157,16 @@ export const useAkatsukiGame = (
     setRecord(merged);
   }, [session, record, records]);
 
+  const markReach = useCallback(
+    (reach: number): void => {
+      const filled = fillReach(record, session, reach);
+      if (filled === record) return;
+      records.save(filled);
+      setRecord(filled);
+    },
+    [record, session, records]
+  );
+
   // どの場面まで済んだか。印が無ければ（場面ができる前の保存データなら）、いまの屏風に届いている場面は済んだものとする
   const [told, setTold] = useState(() => edokoro.load() ?? initialToldOf(record.seen.length));
   useEffect(() => edokoro.save(told), [edokoro, told]);
@@ -164,6 +176,7 @@ export const useAkatsukiGame = (
     session,
     isSongArmed,
     record,
+    markReach,
     addedFans: record.seen.filter((yokai) => !seenBefore.includes(yokai)),
     pendingScenes: pendingScenesOf(told, record.seen.length),
     markSceneRead,

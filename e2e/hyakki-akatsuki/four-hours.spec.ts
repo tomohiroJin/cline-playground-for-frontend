@@ -125,7 +125,7 @@ test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', ()
     await page.getByRole('button', { name: '十番目の扇、狼' }).click();
     await expect(page.getByTestId('fan-detail')).toContainText('後ろにいた。');
     await page.getByRole('button', { name: '十二番目の扇、白いまま' }).click();
-    await expect(page.getByTestId('fan-detail')).toHaveText('まだ見ていない。');
+    await expect(page.getByTestId('fan-detail')).toHaveText(/^まだ見ていない。ばあさまに聞いた。「寅の刻には、かならず来る。.*歌わねば、寄れない」$/u);
 
     // 判定用のログ: 四刻ぶんの60手番が、1回ぶんとして残る
     const logs = await page.evaluate(() => JSON.parse(localStorage.getItem('hyakki-akatsuki:v1:play-log') ?? '[]'));

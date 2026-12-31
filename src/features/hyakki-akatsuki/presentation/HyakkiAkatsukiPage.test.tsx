@@ -2,7 +2,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import HyakkiAkatsukiPage from './HyakkiAkatsukiPage';
 import type { CalendarDate } from '../domain/calendar';
-import { HOUR_SCENES, INTRO_SCENES, ZUKAN_NOTES } from '../domain/story';
+import { HOUR_SCENES, INTRO_SCENES, INTRO_WITH_FULL_BYOBU, ZUKAN_NOTES } from '../domain/story';
 import { DAILY_KEY } from '../infrastructure/daily-storage';
 import { PLAY_LOG_KEY } from '../infrastructure/play-log-storage';
 import { RECORD_KEY } from '../infrastructure/record-storage';
@@ -61,6 +61,18 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
   describe('導入', () => {
     const scene = (): HTMLElement | null => screen.queryByTestId('scene');
     const sceneText = (): HTMLElement => screen.getByTestId('scene-text');
+
+    it('十二扇がそろった保存データで開くと、白い屏風の文も絵も出さず、そろった人の導入から始まる', () => {
+      const seen = ['oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue'];
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen, highScore: 1530 }));
+      openWith('?seed=20261225', { keepIntro: true });
+
+      expect(sceneText()).toHaveTextContent(INTRO_WITH_FULL_BYOBU.text);
+      expect(document.querySelector('[data-art="intro-soroi"]')).toBeInTheDocument();
+      expect(document.querySelector('[data-art="intro-byobu"]')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '次へ' }));
+      expect(sceneText()).toHaveTextContent(INTRO_SCENES[1].text);
+    });
 
     it('導入の2場面と亥の刻の場面を、1つずつ送って、亥の刻の盤面に入る', () => {
       openWith('?seed=20261225', { keepIntro: true });
