@@ -1,16 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { CONTENT } from '../../domain/content';
+import { JOURNAL } from '../../domain/journal-text';
 import type { PlayStats, ScoreBreakdown } from '../../domain/types';
 import { ShareButton } from '../../../../shared/components/ShareButton';
+import { Backdrop } from '../three/backdrop/Backdrop';
 import {
-  Overlay,
-  StoryText,
+  ChapterCard,
+  ChapterHeading,
+  Glare,
+  StoryLine,
   StoryMain,
   StoryActions,
+  StoryStage,
   ResultDetails,
   ResultPanel,
   ControlBtn,
 } from '../styles/game.styles';
+
+type StoryType = keyof typeof CONTENT.stories;
 
 /** 結果画面に出す1プレイの記録 */
 export interface ResultData {
@@ -22,14 +29,29 @@ export interface ResultData {
 }
 
 interface ResultScreenProps extends Partial<ResultData> {
-  type: keyof typeof CONTENT.stories;
+  type: StoryType;
   onDone: () => void;
   /** 同じ難易度でもう1回。物語の途中でも押せる */
   onRetry?: () => void;
   /** 遊んだ難易度の名前 */
   difficultyLabel?: string;
   highScore?: number;
+  /** これまでに見つけた手記の枚数。そろっていると、結末に一文が加わる */
+  notesFound?: number;
+  /** 章の題字が出るとき */
+  onChapterCard?: () => void;
 }
+
+/** 1行を見せる時間と、章の題字を見せる時間（ms） */
+const LINE_DURATION = 2800;
+const CARD_DURATION = 6000;
+/** 扉の先の光。行ごとのまぶしさ */
+const GLARE_BY_LINE = [0.25, 0.92];
+
+const storyLines = (type: StoryType, notesFound: number): readonly string[] =>
+  type === 'victory' && notesFound >= JOURNAL.length
+    ? [...CONTENT.stories.victory, CONTENT.allNotesLine]
+    : CONTENT.stories[type];
 
 /** 内訳の行。脱出できなかったときは加点が無いので、回数だけを出す */
 const detailRows = (stats: PlayStats, breakdown?: ScoreBreakdown): [string, string][] => {
@@ -52,28 +74,85 @@ const detailRows = (stats: PlayStats, breakdown?: ScoreBreakdown): [string, stri
   ];
 };
 
+const HEADINGS: Record<Exclude<StoryType, 'intro'>, string> = {
+  victory: `${CONTENT.chapter.number}　${CONTENT.chapter.title}　了 ── つづく`,
+  gameover: '影に、捕まった',
+  timeout: '迷宮に、埋もれた',
+};
+
+const Figure: React.FC<{ value: string; label: string }> = ({ value, label }) => (
+  <div style={{ textAlign: 'center' }}>
+    <div style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#f0d9a8' }}>{value}</div>
+    <div style={{ fontSize: '0.875rem', color: '#9ca3af' }}>{label}</div>
+  </div>
+);
+
+type ResultSummaryProps = Pick<ResultScreenProps, 'score' | 'time' | 'stats' | 'breakdown' | 'highScore' | 'notesFound'> & {
+  type: Exclude<StoryType, 'intro'>;
+};
+
+const ResultSummary: React.FC<ResultSummaryProps> = ({ type, score = 0, time = 0, stats, breakdown, highScore, notesFound = 0 }) => (
+  <>
+    <ChapterHeading>{HEADINGS[type]}</ChapterHeading>
+    <ResultPanel>
+      <div style={{ display: 'flex', gap: '2.5rem', justifyContent: 'center', marginBottom: '1rem' }}>
+        <Figure value={score.toLocaleString()} label="スコア" />
+        {type === 'victory' && <Figure value={`${time}秒`} label="クリアタイム" />}
+        <Figure value={`${notesFound} / ${JOURNAL.length}`} label="見つけた手記" />
+      </div>
+      {stats && (
+        <ResultDetails aria-label="スコアの内訳">
+          {detailRows(stats, breakdown).map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </ResultDetails>
+      )}
+      {highScore !== undefined && (
+        <div style={{ color: '#c9a878', fontSize: '0.9375rem', marginBottom: '0.75rem' }}>
+          HIGH SCORE: {highScore.toLocaleString()}
+        </div>
+      )}
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <ShareButton
+          text={`Labyrinth of Shadowsを${type === 'victory' ? 'クリア！' : 'プレイ！'} スコア: ${score}点`}
+          hashtags={['LabyrinthOfShadows', 'GamePlatform']}
+        />
+      </div>
+    </ResultPanel>
+  </>
+);
+
 export const ResultScreen: React.FC<ResultScreenProps> = ({
   type,
   onDone,
   onRetry,
   difficultyLabel,
-  score,
-  time,
-  stats,
-  breakdown,
-  highScore,
+  notesFound = 0,
+  onChapterCard,
+  ...result
 }) => {
+  const lines = storyLines(type, notesFound);
   const [idx, setIdx] = useState(0);
   const [ready, setReady] = useState(false);
-  const lines = CONTENT.stories[type] || CONTENT.stories.intro;
+  // 脱出したときは、文の後に章の題字を挟む
+  const showsCard = type === 'victory' && idx === lines.length && !ready;
+  const lastStep = type === 'victory' ? lines.length : lines.length - 1;
 
   useEffect(() => {
+    if (ready) return;
     const t = setTimeout(
-      () => (idx < lines.length - 1 ? setIdx(i => i + 1) : setReady(true)),
-      1800
+      () => (idx < lastStep ? setIdx(i => i + 1) : setReady(true)),
+      showsCard ? CARD_DURATION : LINE_DURATION
     );
     return () => clearTimeout(t);
-  }, [idx, lines.length]);
+  }, [idx, lastStep, ready, showsCard]);
+
+  useEffect(() => {
+    if (showsCard) onChapterCard?.();
+  }, [showsCard, onChapterCard]);
 
   /** 導入ではゲームへ進み、終わりの物語では文だけを飛ばして結果を出す */
   const skipStory = () => {
@@ -81,116 +160,49 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       onDone();
       return;
     }
-    setIdx(lines.length - 1);
+    setIdx(lastStep);
     setReady(true);
   };
 
+  const showsResult = type !== 'intro' && ready;
+
   return (
-    <Overlay>
-      <StoryMain>
-        <div style={{ maxWidth: '36rem', textAlign: 'center', padding: '0 2rem' }}>
-          {lines.slice(0, idx + 1).map((text, i) => (
-            <StoryText key={i} $active={i === idx}>
-              {text}
-            </StoryText>
-          ))}
-        </div>
+    <>
+      <Backdrop scene={type} step={idx} />
+      {type === 'victory' && <Glare $level={ready ? 0 : GLARE_BY_LINE[idx] ?? 0} />}
+      <StoryStage $showsResult={showsResult}>
+        <StoryMain aria-live="polite">
+          {showsCard && (
+            <ChapterCard>
+              <h2>{`${CONTENT.chapter.number}　${CONTENT.chapter.title}　了`}</h2>
+              <p>── つづく</p>
+            </ChapterCard>
+          )}
+          {!showsCard && !showsResult && <StoryLine key={idx}>{lines[idx]}</StoryLine>}
+          {type !== 'intro' && ready && <ResultSummary type={type} notesFound={notesFound} {...result} />}
+        </StoryMain>
 
-        {type !== 'intro' && ready && (
-          <ResultPanel>
-            <h3
-              style={{
-                color: type === 'victory' ? '#facc15' : '#ef4444',
-                fontSize: '1.25rem',
-                fontWeight: 'bold',
-                marginBottom: '1rem',
-              }}
+        <StoryActions>
+          {(type === 'intro' || !ready) && (
+            <ControlBtn onClick={skipStory} style={{ width: 'auto', padding: '0.75rem 1.5rem' }}>
+              スキップ
+            </ControlBtn>
+          )}
+          {onRetry && (
+            <ControlBtn
+              onClick={onRetry}
+              style={{ width: 'auto', padding: '0.75rem 1.5rem', backgroundColor: 'rgba(92, 60, 24, 0.95)', borderColor: '#c9a878' }}
             >
-              {type === 'victory' ? '🏆 クリア結果' : '💀 結果'}
-            </h3>
-            <div
-              style={{
-                display: 'flex',
-                gap: '2rem',
-                color: 'white',
-                justifyContent: 'center',
-                marginBottom: '1rem',
-              }}
-            >
-              <div style={{ textAlign: 'center' }}>
-                <div
-                  style={{
-                    fontSize: '1.875rem',
-                    fontWeight: 'bold',
-                    color: type === 'victory' ? '#facc15' : 'white',
-                  }}
-                >
-                  {(score || 0).toLocaleString()}
-                </div>
-                <div style={{ fontSize: '0.875rem', color: '#9ca3af' }}>スコア</div>
-              </div>
-              {type === 'victory' && (
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: '1.875rem', fontWeight: 'bold', color: '#22d3ee' }}>
-                    {time || 0}秒
-                  </div>
-                  <div style={{ fontSize: '0.875rem', color: '#9ca3af' }}>クリアタイム</div>
-                </div>
-              )}
-            </div>
-            {stats && (
-              <ResultDetails aria-label="スコアの内訳">
-                {detailRows(stats, breakdown).map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </ResultDetails>
-            )}
-            {highScore !== undefined && (
-              <div style={{ color: '#fbbf24', fontSize: '1rem', marginBottom: '1rem' }}>
-                HIGH SCORE: {highScore.toLocaleString()}
-              </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <ShareButton
-                text={`Labyrinth of Shadowsを${type === 'victory' ? 'クリア！' : 'プレイ！'} スコア: ${score}点`}
-                hashtags={['LabyrinthOfShadows', 'GamePlatform']}
-              />
-            </div>
-          </ResultPanel>
-        )}
-      </StoryMain>
-
-      <StoryActions>
-        {(type === 'intro' || !ready) && (
-          <ControlBtn onClick={skipStory} style={{ width: 'auto', padding: '0.75rem 1.5rem' }}>
-            スキップ
-          </ControlBtn>
-        )}
-        {onRetry && (
-          <ControlBtn
-            onClick={onRetry}
-            style={{ width: 'auto', padding: '0.75rem 1.5rem', backgroundColor: '#15803d', borderColor: '#22c55e' }}
-          >
-            {`🔁 もう1回（${difficultyLabel}）`}
-          </ControlBtn>
-        )}
-        {ready && (
-          <ControlBtn
-            onClick={onDone}
-            style={{
-              width: 'auto',
-              padding: '0.75rem 2rem',
-              backgroundColor: '#b91c1c',
-              borderColor: '#ef4444',
-            }}
-          >
-            {type === 'intro' ? '🎮 ゲーム開始' : '🏠 タイトルへ'}
-          </ControlBtn>
-        )}
-      </StoryActions>
-    </Overlay>
+              {`もう1回（${difficultyLabel}）`}
+            </ControlBtn>
+          )}
+          {ready && (
+            <ControlBtn onClick={onDone} style={{ width: 'auto', padding: '0.75rem 2rem' }}>
+              {type === 'intro' ? 'ゲーム開始' : 'タイトルへ'}
+            </ControlBtn>
+          )}
+        </StoryActions>
+      </StoryStage>
+    </>
   );
 };

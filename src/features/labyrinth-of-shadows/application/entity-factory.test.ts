@@ -4,6 +4,8 @@ import { walkingDistances } from '../domain/services/pathfinding';
 import { mazeService } from '../domain/services/maze-service';
 import { createSeededRandom } from '../../../tests/seeded-random';
 import { GAME_BALANCE } from '../domain/constants';
+import { isInHall } from '../domain/services/hall';
+import { wallSides } from '../domain/services/wall-side';
 
 describe('labyrinth-of-shadows/entity-factory', () => {
   describe('entityFactory', () => {
@@ -240,5 +242,37 @@ describe('開始時の向き', () => {
       );
       expect(ahead).toEqual([true, true]);
     }
+  });
+});
+
+describe('第一章の配置', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const createWith = (seed: number, difficulty: 'EASY' | 'NORMAL' | 'HARD', readNotes?: number[]) => {
+    jest.spyOn(Math, 'random').mockImplementation(createSeededRandom(seed));
+    return gameStateFactory.create(difficulty, readNotes);
+  };
+  const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+
+  test.each(['EASY', 'NORMAL', 'HARD'] as const)('%s は、広間の外から始まり、出口は壁に面している', difficulty => {
+    seeds.forEach(seed => {
+      const g = createWith(seed, difficulty);
+      expect(isInHall(g.hall!, g.player.x, g.player.y)).toBe(false);
+      expect(wallSides(g.maze, { x: Math.floor(g.exit.x), y: Math.floor(g.exit.y) })).not.toEqual([]);
+    });
+  });
+
+  test('読んでいない手記を2枚置き、ほかの物とも隠れ場所とも重ならない', () => {
+    seeds.forEach(seed => {
+      const g = createWith(seed, 'NORMAL', [0, 1]);
+      expect(g.notes.map(n => n.id)).toEqual([2, 3]);
+      const cell = (p: { x: number; y: number }) => `${Math.floor(p.x)},${Math.floor(p.y)}`;
+      const taken = [...g.items, ...g.hideSpots, g.exit, g.player].map(cell);
+      g.notes.forEach(n => expect(taken).not.toContain(cell(n)));
+    });
+  });
+
+  test('全部読んだ人の迷宮には、手記を置かない', () => {
+    expect(createWith(1, 'EASY', [0, 1, 2, 3, 4, 5]).notes).toEqual([]);
   });
 });

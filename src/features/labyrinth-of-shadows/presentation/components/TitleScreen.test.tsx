@@ -42,15 +42,29 @@ describe('TitleScreen', () => {
     try {
       render(<TitleScreen onStart={jest.fn()} highScores={{}} />);
       fireEvent.click(screen.getByRole('button', { name: /遊び方/ }));
-      act(() => jest.advanceTimersByTime(10_000));
+      act(() => jest.advanceTimersByTime(20_000));
       expect(screen.queryByText('クリックで閉じる')).not.toBeInTheDocument();
 
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      act(() => jest.advanceTimersByTime(4000));
+      act(() => jest.advanceTimersByTime(12_000));
       expect(screen.getByText('クリックで閉じる')).toBeInTheDocument();
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  test('手記を1枚も見つけていなければ、手記のボタンを出さない', () => {
+    render(<TitleScreen onStart={jest.fn()} highScores={{}} />);
+    expect(screen.queryByRole('button', { name: /手記/ })).not.toBeInTheDocument();
+  });
+
+  test('見つけた手記だけを読み返せる', () => {
+    render(<TitleScreen onStart={jest.fn()} highScores={{}} progress={{ chapterCleared: false, notes: [1] }} />);
+    fireEvent.click(screen.getByRole('button', { name: '手記 1 / 6' }));
+
+    const dialog = within(screen.getByRole('dialog', { name: '手記' }));
+    expect(dialog.getByText('鍵は鳴る。')).toBeInTheDocument();
+    expect(dialog.getAllByText('まだ見つけていない')).toHaveLength(5);
   });
 });

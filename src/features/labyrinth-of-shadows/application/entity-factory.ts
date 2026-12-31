@@ -1,10 +1,13 @@
 import { CONFIG } from '../domain/config';
 import type { Difficulty, EntityType, EnemyType, Player, Enemy, Item, Entity, GameState } from '../domain/types';
-import { blockHideSpots, chooseHideSpots } from '../domain/services/hide-spot';
+import { blockHideSpots, chooseHideSpots, findCellsNearCorner } from '../domain/services/hide-spot';
 import { findOpenAngle } from '../domain/services/facing';
 import { manhattan } from '../domain/services/geometry';
 import { walkingDistances } from '../domain/services/pathfinding';
 import { mazeService } from '../domain/services/maze-service';
+import { carveHall, isInHall } from '../domain/services/hall';
+import { chooseNoteCells, chooseNoteIds } from '../domain/services/journal';
+import { wallSides } from '../domain/services/wall-side';
 import { GAME_BALANCE } from '../domain/constants';
 
 // ==================== ENTITY FACTORY ====================
@@ -37,31 +40,43 @@ export const entityFactory = {
 
 // ==================== GAME STATE FACTORY ====================
 export const gameStateFactory = {
-  create(difficulty: Difficulty): GameState {
+  /** readNotes: これまでに読んだ手記の番号。まだ読んでいないものを置く */
+  create(difficulty: Difficulty, readNotes: readonly number[] = []): GameState {
     const cfg = CONFIG.difficulties[difficulty];
     // 通路を2セル幅にする（1セル幅では敵・罠の回避が構造的に不可能なため）。
     // 論理迷路を生成してから均一2倍拡大することで連結性と各種処理の互換を保つ
     const baseMaze = difficulty === 'HARD' && Math.random() < 0.5
       ? mazeService.createPrim(cfg.size, Math.random)
       : mazeService.create(cfg.size, Math.random);
-    const maze = mazeService.expand(baseMaze, CONFIG.mazeScale);
+    const { maze, hall } = carveHall(mazeService.expand(baseMaze, CONFIG.mazeScale), cfg.size, CONFIG.mazeScale);
     const cells = mazeService.getEmptyCells(maze, Math.random);
 
-    const playerCell = cells.shift()!;
+    // 広間は途中で出会う見せ場なので、広間の中からは始めない
+    const [playerCell] = cells.splice(cells.findIndex(c => !isInHall(hall, c.x, c.y)), 1);
     const distances = walkingDistances(maze, playerCell.x, playerCell.y);
     /** 開始地点から min セル以上歩く場所を count 個取り除いて返す。足りなければ遠い順に選ぶ */
-    const takeFarCells = (count: number, min: number) => {
+    const takeFarCells = (count: number, min: number, fits: (c: Entity) => boolean = () => true) => {
       const walk = (c: Entity) => distances[c.y][c.x];
-      const far = cells.filter(c => walk(c) >= min);
+      const far = cells.filter(c => walk(c) >= min && fits(c));
       const picked = (far.length >= count ? far : [...cells].sort((a, b) => walk(b) - walk(a))).slice(0, count);
       picked.forEach(c => cells.splice(cells.indexOf(c), 1));
       return picked;
     };
-    const [exitCell] = takeFarCells(1, CONFIG.placement.minExitDistance);
+    // 出口は壁に付いた扉なので、壁に面したセルに置く
+    const [exitCell] = takeFarCells(1, CONFIG.placement.minExitDistance, c => wallSides(maze, c).length > 0);
+
+    const hasCornerNearby = findCellsNearCorner(maze, cells, GAME_BALANCE.hiding.REACH_LIMIT);
+    const keyCells = takeFarCells(cfg.keys, CONFIG.placement.minKeyDistance, hasCornerNearby);
+    // 鍵の近くの隅を薬や罠に取られないよう、隠れ場所をほかの物より先に決める
+    const hideSpots = chooseHideSpots({
+      maze, candidates: cells, count: cfg.hideSpots, keys: keyCells, start: playerCell,
+    });
+    const isHideSpot = (c: Entity) => hideSpots.some(s => Math.floor(s.x) === c.x && Math.floor(s.y) === c.y);
+    cells.splice(0, cells.length, ...cells.filter(c => !isHideSpot(c)));
 
     // 先にアイテムを配置済みセルとして cells から取り除く
     const items: Item[] = [
-      ...takeFarCells(cfg.keys, CONFIG.placement.minKeyDistance).map(c => entityFactory.createItem(c.x, c.y, 'key')),
+      ...keyCells.map(c => entityFactory.createItem(c.x, c.y, 'key')),
       ...cells.splice(0, cfg.traps).map(c => entityFactory.createItem(c.x, c.y, 'trap')),
       ...cells.splice(0, cfg.heals).map(c => entityFactory.createItem(c.x, c.y, 'heal')),
       ...cells.splice(0, cfg.speeds).map(c => entityFactory.createItem(c.x, c.y, 'speed')),
@@ -91,13 +106,15 @@ export const gameStateFactory = {
       return c ? entityFactory.createEnemy(c.x, c.y, i, type) : null;
     }).filter((e): e is Enemy => e !== null);
 
-    // アイテム・出口・開始地点を除いた残りから選ぶ
-    const hideSpots = chooseHideSpots({
-      maze, candidates: cells, count: cfg.hideSpots, keys: items.filter(i => i.type === 'key'), start: playerCell,
+    const noteIds = chooseNoteIds(readNotes);
+    const noteCells = chooseNoteCells({
+      maze, candidates: [...farCells, ...nearCells], start: playerCell, count: noteIds.length,
     });
 
     return {
       maze,
+      hall,
+      notes: noteCells.map((c, i) => ({ id: noteIds[i], x: c.x, y: c.y, got: false })),
       searchMaze: blockHideSpots(maze, hideSpots),
       items,
       enemies,
