@@ -48,7 +48,7 @@ export const SCENE_ART: Readonly<Record<SceneId, Art>> = {
   'hour-tiger': { src: hourTiger, alt: '黒い松の原を走る小さな童。すぐうしろに、形の分からない長い雲がせまる。' },
   caught: { src: caught, alt: 'だれもいない夜の道に、口をひねった朱の紙包みがひとつ落ちている。まわりから影が寄って来る。' },
   'edokoro-3': { src: edokoro3, alt: '紙にまるをひとつ描いた絵師の前で、童が目をとじ、両手で形をつくっている。' },
-  'edokoro-6': { src: edokoro6, alt: '襟を縫いなおしたばあさまが糸をかみ切る。うしろに、半分白い屏風がある。' },
+  'edokoro-6': { src: edokoro6, alt: '童の襟を縫いなおしたばあさまが、糸をかみ切る。うしろの屏風は、左の三つに影の形があり、右の三つは白いまま。' },
   'edokoro-9': { src: edokoro9, alt: '童が筆をにぎり、曲がった線を紙に書く。絵師はだまって見ている。' },
   'edokoro-12': { src: edokoro12, alt: '影の絵で埋まった屏風の前で、童が巻物を巻き、軸に小さな紙を入れている。' },
   'ending-few': { src: endingFew, alt: '夜明けの絵所。筆をおいた絵師が、白いままの屏風を見ている。朱の包みをはさんで、童がうつむいている。' },
