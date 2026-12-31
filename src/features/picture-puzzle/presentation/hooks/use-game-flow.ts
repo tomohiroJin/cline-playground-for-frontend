@@ -4,7 +4,7 @@
  * ゲームのフェーズ管理（開始・完成・リセット・終了）を担当する。
  * スコア計算・保存はユースケース経由で行う。
  */
-import { useAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 import {
   gamePhaseAtom,
@@ -17,7 +17,14 @@ import {
   puzzleStartTimeAtom,
   puzzleSeedAtom,
 } from '../store/game-atoms';
-import { emptyPanelClicksAtom, hintUsedAtom, hintModeEnabledAtom } from '../store/ui-atoms';
+import {
+  completionOverlayVisibleAtom,
+  emptyPanelClicksAtom,
+  hintModeEnabledAtom,
+  hintUsedAtom,
+  videoPlaybackEnabledAtom,
+  videoUrlAtom,
+} from '../store/ui-atoms';
 import { usePuzzleGame } from './use-puzzle-game';
 import { completePuzzleUseCase } from '../../application/use-cases/complete-puzzle';
 import { PuzzleRecordStorage, TotalClearsStorage } from '../../application/ports/storage-port';
@@ -53,6 +60,10 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
   const [emptyPanelClicks, setEmptyPanelClicks] = useAtom(emptyPanelClicksAtom);
   const [hintUsed, setHintUsed] = useAtom(hintUsedAtom);
   const [hintModeEnabled, setHintModeEnabled] = useAtom(hintModeEnabledAtom);
+
+  const setOverlayVisible = useSetAtom(completionOverlayVisibleAtom);
+  const setVideoPlaybackEnabled = useSetAtom(videoPlaybackEnabledAtom);
+  const setVideoUrl = useSetAtom(videoUrlAtom);
 
   const { boardState, initialize, move, reset, completeForDebug } = usePuzzleGame();
 
@@ -128,15 +139,24 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
     [setDivision]
   );
 
+  /** 前の回の成績と表示の状態を、次の回へ持ち越さないよう戻す */
+  const resetRound = useCallback(() => {
+    setScore(null);
+    setIsBestScore(false);
+    setEmptyPanelClicks(0);
+    setHintModeEnabled(false);
+    setOverlayVisible(true);
+    setVideoPlaybackEnabled(false);
+    setVideoUrl(null);
+    setElapsedTime(0);
+    setStartTime(Date.now());
+  }, [setScore, setIsBestScore, setEmptyPanelClicks, setHintModeEnabled, setOverlayVisible, setVideoPlaybackEnabled, setVideoUrl, setElapsedTime, setStartTime]);
+
   /** ゲームを開始する（options で難易度・シードを明示注入可能） */
   const handleStartGame = useCallback(
     (options?: { division?: number; seed?: number }) => {
       const startDivision = options?.division ?? division;
-      setScore(null);
-      setIsBestScore(false);
-      setEmptyPanelClicks(0);
-      setElapsedTime(0);
-      setStartTime(Date.now());
+      resetRound();
       if (options?.division !== undefined) {
         setDivision(options.division);
       }
@@ -144,7 +164,7 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
       initialize(startDivision, options?.seed);
       setGamePhase('playing');
     },
-    [initialize, division, setDivision, setSeed, setGamePhase, setScore, setIsBestScore, setEmptyPanelClicks, setElapsedTime, setStartTime]
+    [initialize, resetRound, division, setDivision, setSeed, setGamePhase]
   );
 
   /** ピースを移動する */
@@ -157,15 +177,10 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
 
   /** ゲームをリセットする（シード付きで始めたときは同じ配置、それ以外は新しい配置） */
   const handleResetGame = useCallback(() => {
-    setScore(null);
-    setIsBestScore(false);
-    setEmptyPanelClicks(0);
-    setHintModeEnabled(false);
-    setElapsedTime(0);
-    setStartTime(Date.now());
+    resetRound();
     prevCompletedRef.current = false;
     reset(division, seed ?? undefined);
-  }, [reset, division, seed, setScore, setIsBestScore, setEmptyPanelClicks, setHintModeEnabled, setElapsedTime, setStartTime]);
+  }, [reset, resetRound, division, seed]);
 
   /** ゲームを終了する */
   const handleEndGame = useCallback(() => {
