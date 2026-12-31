@@ -41,6 +41,17 @@ const moveToBest = (player: Player, boss: Enemy, map: GameMap, score: (at: Playe
 const openness = (at: Player, map: GameMap): number =>
   DIRECTIONS.filter(direction => { const next = step(at, direction, map); return canMove(map, next.x, next.y) && manhattanDistance(next, at) > 0; }).length;
 
+/**
+ * 実際の操作での一撃
+ *
+ * 攻撃は今の向きに出る。向きだけを変えられるのは攻撃ボタンを押している間なので、
+ * 向きが違うときは先に1回空振りし、次の攻撃から当たる。
+ */
+const strike = (player: Player, enemies: Enemy[], map: GameMap, facing: DirectionValue, now: number) => {
+  const result = playerAttack(player, enemies, map, now);
+  return { player: updatePlayerDirection(result.player, facing), enemies: result.enemies };
+};
+
 const fightBoss = (playerClass: PlayerClassValue, dodges: boolean, seed: number, hp?: number) => {
   const map = createTestMap(12, 12);
   const random = new SeededRandomProvider(seed);
@@ -65,7 +76,7 @@ const fightBoss = (playerClass: PlayerClassValue, dodges: boolean, seed: number,
     const facing = DIRECTIONS.find(direction => getAttackTarget(updatePlayerDirection(player, direction), enemies, map));
 
     if (!flees && facing) {
-      ({ player, enemies } = playerAttack(updatePlayerDirection(player, facing), enemies, map, now));
+      ({ player, enemies } = strike(player, enemies, map, facing, now));
     } else if (!waits && now >= nextMoveAt) {
       const sign = flees ? 1 : -1;
       player = moveToBest(player, boss, map, at =>
