@@ -11,19 +11,23 @@ import { COLORS } from './theme';
 const EXAMPLE: ReadonlyArray<boolean> = [true, true, false, true];
 const EXAMPLE_LABEL = '2マス塗り、1マスあけて、1マス塗る';
 
-// 書体が届いても盤面が動かないよう、折り返さない
+// 書体が届いても盤面が動かないよう、折り返さず、行の高さも決めておく（字の基準線に例をそろえると、行の高さが書体で変わる）
 const Guide = styled.p`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
   margin: 0;
   font-size: 0.875rem;
   white-space: nowrap;
 `;
 
 const Example = styled.span`
-  display: inline-flex;
+  display: flex;
+  flex: none;
   margin-left: 0.4em;
   padding: 2px 5px;
   background: ${COLORS.washi};
-  vertical-align: middle;
 `;
 
 const ExampleCell = styled.span`
