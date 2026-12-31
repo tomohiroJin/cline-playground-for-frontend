@@ -24,9 +24,21 @@ test.describe('ゲームオーバーフロー', () => {
     await surrenderFromBattle(game, page);
 
     // Assert
-    await expect(page.getByText(/ラン統計/)).toBeVisible();
+    await page.getByRole('button', { name: /ラン統計/ }).click();
     await expect(page.getByText(/撃破数/)).toBeVisible();
     await expect(page.getByText('タイトルへ')).toBeVisible();
+  });
+
+  test('戦っていた相手が出て、1回の操作で次のランが始まる', async ({ page }) => {
+    // Arrange
+    await surrenderFromBattle(game, page);
+    await expect(page.getByText(/と戦っていた/)).toBeVisible();
+
+    // Act
+    await page.getByRole('button', { name: /同じ設定でもう一度/ }).click();
+
+    // Assert
+    await expect(page.getByText('進化を選べ')).toBeVisible();
   });
 
   test('リザルト画面からタイトルに戻れる', async ({ page }) => {

@@ -45,7 +45,7 @@ describe('タイムアタックの時間切れ', () => {
 
     advance(3 * SECOND);
     expect(screen.queryByText('進化を選べ')).not.toBeInTheDocument();
-    expect(screen.getByText(/被ダメージ/)).toBeInTheDocument();
+    expect(screen.getByText('制限時間が切れた')).toBeInTheDocument();
   });
 
   it('戦闘以外の画面でも残り時間が見える', () => {

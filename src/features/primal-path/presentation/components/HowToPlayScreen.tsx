@@ -6,7 +6,7 @@ import { DIFFS } from '../../domain/constants/difficulty';
 import { TOTEMS } from '../../domain/constants/totem';
 import { KEYSTONES, DRAFT_KEYSTONE_RATE } from '../../domain/constants/keystone';
 import { CHALLENGES } from '../../domain/constants/achievement';
-import { ELITE_MUL, SPEED_OPTS, TRAITS } from '../../domain/constants/battle';
+import { BOSS_ARMOR_RATIO, BOSS_HIT_CAP, ELITE_MUL, SPEED_OPTS, TRAITS } from '../../domain/constants/battle';
 import { LOOP_SCALE_FACTOR } from '../../domain/constants/scaling';
 import type { PowerCurve } from '../../domain/types/totem';
 import { Screen, SubTitle, Divider, GameButton, GamePanel, TabBtn } from '../styles';
@@ -76,6 +76,9 @@ const RulesTab: React.FC = () => (
     <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🐾 敵の個性</p>
     <p>敵の並びは毎回変わり、2戦目から4戦目に精鋭⭐（体力×{ELITE_MUL.hp}・攻撃×{ELITE_MUL.atk}・骨×{ELITE_MUL.bone}）が1体混ざります。次の敵は進化の選択画面に出ます。</p>
     {Object.values(TRAITS).map(t => <p key={t.nm}>{t.ic}{t.nm}: {t.desc}</p>)}
+    <br />
+    <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>👑 ボスの装甲</p>
+    <p>ボスは最大HPの{BOSS_ARMOR_RATIO * 100}%の装甲をまとい、割るまでHPは減りません。1ターンに通るダメージは最大HPの{BOSS_HIT_CAP * 100}%まで。長く戦える守りや回復も備えましょう。</p>
     <br />
     <p style={{ color: '#f0c040', fontSize: 12, marginBottom: 2 }}>🌑 予兆（{OMEN_DIFFS.map(d => d.n).join('・')}）</p>
     <p>ランの始めに、最終ボスが恐れるシナジータグが1つ告げられます。</p>

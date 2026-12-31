@@ -173,8 +173,8 @@ function GameInner() {
           />
         )}
 
-        {phase === 'keystone' && state.keystonePicks && state.keystonePicks.length > 0 && (
-          <KeystoneScreen picks={state.keystonePicks} dispatch={dispatch} playSfx={playSfx} />
+        {phase === 'keystone' && run && state.keystonePicks && state.keystonePicks.length > 0 && (
+          <KeystoneScreen run={run} picks={state.keystonePicks} dispatch={dispatch} playSfx={playSfx} />
         )}
 
         {phase === 'how' && (

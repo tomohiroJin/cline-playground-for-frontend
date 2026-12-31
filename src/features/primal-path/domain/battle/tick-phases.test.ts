@@ -214,6 +214,27 @@ describe('domain/battle/tick-phases', () => {
         expect(result.nextRun.en?.armor).toBe(0);        // 装甲ブレイク
         expect(result.nextRun.en?.hp).toBe(900);         // 本体 1000 - 余剰100
         expect(result.nextRun.log.some(l => l.x.includes('ブレイク'))).toBe(true);
+        expect(result.events).toContainEqual({ type: 'armor_break' });
+      });
+
+      it('反射で装甲を割ったときも armor_break を知らせる', () => {
+        const run = makeRun({
+          en: { n: '装甲ボス', hp: 1000, mhp: 1000, atk: 100, def: 0, bone: 5, boss: true, armor: 10 },
+          hp: 500, mhp: 500, atk: 1, def: 0, keystones: ['thorn_guard'],
+        });
+        const result = tick(run, false, () => 0.99);
+        expect(result.nextRun.en?.armor).toBe(0);
+        expect(result.events.filter(e => e.type === 'armor_break')).toHaveLength(1);
+      });
+
+      it('上限を超えたターンだけ、通った量を hit_capped で知らせ、ログにも残す', () => {
+        const en = { n: 'ボス', hp: 1000, mhp: 1000, atk: 1, def: 0, bone: 5, boss: true, armor: 1000 };
+        const over = tick(makeRun({ en, atk: 100000 }), false, () => 0.99);
+        expect(over.events).toContainEqual({ type: 'hit_capped', v: 400 });
+        expect(over.nextRun.log.some(l => l.x.includes('上限') && l.x.includes('400'))).toBe(true);
+
+        const under = tick(makeRun({ en, atk: 50 }), false, () => 0.99);
+        expect(under.events.some(e => e.type === 'hit_capped')).toBe(false);
       });
     });
   });
