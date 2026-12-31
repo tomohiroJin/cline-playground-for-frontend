@@ -13,6 +13,8 @@ import { COLORS } from './theme';
 
 type EmakiScrollProps = {
   readonly frames: ReadonlyArray<ScrollFrame>;
+  /** 続きになる問題の番号。この枠が見える位置から始める。12体がそろっていれば無い */
+  readonly resumeIndex?: number | undefined;
   /** 枠から問題を開く */
   readonly onOpen: (puzzleIndex: number) => void;
   /** 巻末の赤い円から結末を開く。12体がそろうまでは渡さない（円を出さない） */
@@ -216,14 +218,14 @@ const renderSolvedFrame = (frame: ScrollFrame) => (
   </>
 );
 
-const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, onOpen, onOpenEnding }) => {
-  const endingRef = useRef<HTMLLIElement>(null);
+const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, resumeIndex, onOpen, onOpenEnding }) => {
+  const startRef = useRef<HTMLLIElement>(null);
   const complete = onOpenEnding !== undefined;
 
   // 12体がそろっていたら、巻末（左端）が見える位置から始める（jsdom には scrollIntoView が無い）
   useEffect(() => {
-    if (complete) endingRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
-  }, [complete]);
+    startRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [complete, resumeIndex]);
 
   return (
     <Scroll aria-label="絵巻">
@@ -232,7 +234,10 @@ const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, onOpen, onOpenEnding 
         const canOpen =
           puzzleIndex !== undefined && (frame.state === 'solved' || frame.state === 'open');
         return (
-          <FrameSlot key={frame.yokai.id}>
+          <FrameSlot
+            key={frame.yokai.id}
+            ref={!complete && puzzleIndex !== undefined && puzzleIndex === resumeIndex ? startRef : undefined}
+          >
             <FrameButton
               type="button"
               data-state={frame.state}
@@ -252,7 +257,7 @@ const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, onOpen, onOpenEnding 
         );
       })}
       {complete && (
-        <FrameSlot ref={endingRef}>
+        <FrameSlot ref={startRef}>
           <EndingButton
             type="button"
             aria-label="巻末の赤い円（結末を読む）"

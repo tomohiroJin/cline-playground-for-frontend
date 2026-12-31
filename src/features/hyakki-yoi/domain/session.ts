@@ -107,6 +107,10 @@ export const getNextIndex = (session: Session, index: number): number | undefine
   return session.order.slice(position + 1).find(isUnsolved) ?? session.order.slice(0, position).find(isUnsolved);
 };
 
+/** 絵巻で続きになる問題の番号。選んでいる問題がまだなら、それ。解き終えていれば、次に解く問題 */
+export const getResumeIndex = (session: Session): number | undefined =>
+  isPuzzleSolved(session, session.currentIndex) ? getNextIndex(session, session.currentIndex) : session.currentIndex;
+
 export const getCurrentBoard = (session: Session): Board => session.entries[session.currentIndex]?.board ?? [];
 
 export const getMitate = (session: Session, index: number): Mitate => session.entries[index]?.mitate ?? NO_MITATE;

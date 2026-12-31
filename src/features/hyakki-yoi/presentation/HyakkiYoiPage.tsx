@@ -18,6 +18,7 @@ import {
   canUndo,
   getMitate,
   getNextIndex,
+  getResumeIndex,
   getSeal,
   isAllSolved,
   isPuzzleSolved,
@@ -267,6 +268,7 @@ const HyakkiYoiPage: React.FC = () => {
       <ScrollGuide>右から左へ。枠を選んで写す。</ScrollGuide>
       <EmakiScroll
         frames={buildScrollFrames(session, ROSTER)}
+        resumeIndex={getResumeIndex(session)}
         onOpen={(index) => dispatch({ type: 'puzzleSelected', index })}
         onOpenEnding={complete ? () => dispatch({ type: 'endingOpened' }) : undefined}
       />
