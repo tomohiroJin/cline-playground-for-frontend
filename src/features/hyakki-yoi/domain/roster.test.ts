@@ -24,17 +24,17 @@ const EXPECTED_RIDDLES = [
 /** 仕様の期待値（story-brushup.md 2.1「写す前に読める控え」）。並び順のとおり */
 const EXPECTED_HINTS = [
   '先を行くもの',
-  '灰を残さぬもの',
+  '火をまとうもの',
   '足の足りぬもの',
   '人の手を離れた道具',
   '夜道に長く引くもの',
-  'こちらを見るもの',
+  '夜に出くわす顔',
   '高みからのぞく顔',
   '化けて歩く獣',
   '尾で人を驚かすもの',
-  'つかず離れぬもの',
+  'ひとりの夜に会うもの',
   '空から来るもの',
-  '闇の中の声',
+  '姿より先に知れるもの',
 ];
 
 describe('ROSTER（名簿）', () => {
@@ -76,7 +76,7 @@ describe('ROSTER（名簿）', () => {
 
 /** 仕様の期待値（story-brushup.md 2.1「見立ての札」）。控え: 候補の3体 */
 const EXPECTED_CANDIDATES: Readonly<Record<string, ReadonlyArray<string>>> = {
-  oni: ['oni', 'hitotsume', 'kitsune'],
+  oni: ['oni', 'hitotsume', 'onibi'],
   onibi: ['onibi', 'katawaguruma', 'kitsune'],
   karakasa: ['karakasa', 'katawaguruma', 'onibi'],
   biwa: ['biwa', 'karakasa', 'katawaguruma'],

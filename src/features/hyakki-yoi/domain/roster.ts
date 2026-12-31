@@ -19,11 +19,11 @@ export const ROSTER: ReadonlyArray<Yokai> = [
   {
     id: 'oni', card: '鬼', name: '青鬼',
     hint: '先を行くもの', riddle: '先に立つ青',
-    candidates: ['kitsune', 'oni', 'hitotsume'],
+    candidates: ['onibi', 'oni', 'hitotsume'],
   },
   {
     id: 'onibi', card: '火', name: '鬼火',
-    hint: '灰を残さぬもの', riddle: '誰も持たない灯',
+    hint: '火をまとうもの', riddle: '誰も持たない灯',
     candidates: ['onibi', 'katawaguruma', 'kitsune'],
   },
   {
@@ -43,7 +43,7 @@ export const ROSTER: ReadonlyArray<Yokai> = [
   },
   {
     id: 'hitotsume', card: '目', name: '一つ目小僧',
-    hint: 'こちらを見るもの', riddle: '帳面をつける子',
+    hint: '夜に出くわす顔', riddle: '帳面をつける子',
     candidates: ['hitotsume', 'rokurokubi', 'karakasa'],
   },
   {
@@ -63,7 +63,7 @@ export const ROSTER: ReadonlyArray<Yokai> = [
   },
   {
     id: 'okuriokami', card: '狼', name: '送り狼',
-    hint: 'つかず離れぬもの', riddle: '後ろの足音',
+    hint: 'ひとりの夜に会うもの', riddle: '後ろの足音',
     candidates: ['onibi', 'kitsune', 'okuriokami'],
   },
   {
@@ -73,7 +73,7 @@ export const ROSTER: ReadonlyArray<Yokai> = [
   },
   {
     id: 'nue', card: '鵺', name: '鵺',
-    hint: '闇の中の声', riddle: '名の無い鳴き声',
+    hint: '姿より先に知れるもの', riddle: '名の無い鳴き声',
     candidates: ['nue', 'okuriokami', 'tengu'],
   },
 ];

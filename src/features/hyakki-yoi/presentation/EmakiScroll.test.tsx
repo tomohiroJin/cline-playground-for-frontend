@@ -16,7 +16,7 @@ const FRAMES: ReadonlyArray<ScrollFrame> = [
     seal: 'shu',
   },
   {
-    yokai: { id: 'onibi', card: '火', name: '鬼火', hint: '灰を残さぬもの', riddle: '誰も持たない灯', candidates: [] },
+    yokai: { id: 'onibi', card: '火', name: '鬼火', hint: '火をまとうもの', riddle: '誰も持たない灯', candidates: [] },
     state: 'open',
     puzzleIndex: 1,
     picture: undefined,
@@ -47,7 +47,7 @@ describe('EmakiScroll（絵巻）', () => {
 
     expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
       '一 青鬼（朱印：朱）',
-      '二 控え「灰を残さぬもの」を写す',
+      '二 控え「火をまとうもの」を写す',
       '三 控え「足の足りぬもの」（まだ開いていない）',
       '四 控え「人の手を離れた道具」（まだ写せない）',
     ]);
@@ -70,20 +70,20 @@ describe('EmakiScroll（絵巻）', () => {
   it('解いていない枠には、控えの前半だけを見せる（続きと名前は見せない）', () => {
     renderScroll();
 
-    expect(screen.getByRole('button', { name: '二 控え「灰を残さぬもの」を写す' })).toHaveTextContent(/^灰を残さぬもの$/);
+    expect(screen.getByRole('button', { name: '二 控え「火をまとうもの」を写す' })).toHaveTextContent(/^火をまとうもの$/);
   });
 
   it('控えは縦書きにする', () => {
     renderScroll();
 
-    expect(screen.getByText('灰を残さぬもの')).toHaveStyle({ 'writing-mode': 'vertical-rl' });
+    expect(screen.getByText('火をまとうもの')).toHaveStyle({ 'writing-mode': 'vertical-rl' });
   });
 
   it('写せる枠を選ぶと、その問題の番号を知らせる', async () => {
     const onOpen = jest.fn();
     renderScroll(onOpen);
 
-    await userEvent.click(screen.getByRole('button', { name: '二 控え「灰を残さぬもの」を写す' }));
+    await userEvent.click(screen.getByRole('button', { name: '二 控え「火をまとうもの」を写す' }));
 
     expect(onOpen).toHaveBeenCalledWith(1);
   });
@@ -126,7 +126,7 @@ describe('EmakiScroll の始まりの位置', () => {
   it('続きの枠が見える位置から始める', () => {
     render(<EmakiScroll frames={FRAMES} resumeIndex={1} onOpen={() => undefined} />);
 
-    expect(scrolled).toEqual(['二 控え「灰を残さぬもの」を写す']);
+    expect(scrolled).toEqual(['二 控え「火をまとうもの」を写す']);
   });
 
   it('12体がそろっていたら、赤い円が見える位置から始める', () => {

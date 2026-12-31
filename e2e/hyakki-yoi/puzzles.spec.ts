@@ -30,7 +30,7 @@ const cellAt = (page: Page, row: number, col: number): Locator =>
   page.locator(`button[data-row="${row}"][data-col="${col}"]`);
 
 const FIRST_FRAME = '一 控え「先を行くもの」を写す';
-const SECOND_FRAME = '二 控え「灰を残さぬもの」を写す';
+const SECOND_FRAME = '二 控え「火をまとうもの」を写す';
 
 /** ページを開き、絵巻の画面にする。注意書きと導入は、初めて開いたときだけ出るので、出ていれば閉じる */
 const openScroll = async (page: Page, path = '/hyakki-yoi') => {
@@ -367,7 +367,7 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
 
     // 六割ほど塗ったところで、まず外す（続けられる）
     await fillSolution(page, 0, 0.6);
-    await guess(page, '狐');
+    await guess(page, '鬼火');
     await expect(page.getByText('見立て違い。', { exact: false })).toBeVisible();
 
     // 次に当てる。もう見立てられなくなる
@@ -381,7 +381,7 @@ test.describe('百鬼うつし・宵 見立てと朱印', () => {
 
     // 2問目は外さずに、半分より前に当てる → 金朱
     await page.getByRole('button', { name: '次の問題へ' }).click();
-    await expect(page.getByRole('note', { name: '控え「灰を残さぬもの」' })).toBeVisible();
+    await expect(page.getByRole('note', { name: '控え「火をまとうもの」' })).toBeVisible();
     await fillSolution(page, 1, 0.4);
     await guess(page, '鬼火');
     await fillSolution(page, 1);
@@ -420,7 +420,7 @@ test.describe('百鬼うつし・宵 もう一度写す', () => {
 
     await page.reload();
 
-    await expect(page.getByRole('button', { name: '二 控え「灰を残さぬもの」を写す' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '二 控え「火をまとうもの」を写す' })).toBeEnabled();
     await page.getByRole('button', { name: '一 青鬼（朱印：墨）' }).click();
     await expect(page.getByRole('status')).toHaveText('完成 ― 青鬼朱印：墨');
     await page.getByRole('button', { name: '写し直しを続ける' }).click();
@@ -722,7 +722,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
     await expect(page.getByText('完成 ― 天狗')).toBeVisible();
 
     await next.click();
-    await expect(page.getByRole('note', { name: '控え「闇の中の声」' })).toBeVisible();
+    await expect(page.getByRole('note', { name: '控え「姿より先に知れるもの」' })).toBeVisible();
   });
 
   test('動きを減らす設定では、絵をすぐに見せる', async ({ page }) => {
@@ -744,7 +744,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
   test('途中まで写した絵巻を開き直すと、続きの枠が見える位置から始まる', async ({ page }) => {
     await openWithProgress(page, buildSolvedProgress(['nue']));
 
-    await expect(page.getByRole('button', { name: '十二 控え「闇の中の声」を写す' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: '十二 控え「姿より先に知れるもの」を写す' })).toBeInViewport({ ratio: 1 });
   });
 
   test('青鬼の盤の数字の読み方は、1行に収まる', async ({ page }) => {
@@ -827,7 +827,7 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
     await expect(sun).toHaveCount(0);
 
     // 鵺を写し終えると「巻末へ」が出る（「次の問題へ」は出ない）
-    await page.getByRole('button', { name: '十二 控え「闇の中の声」を写す' }).click();
+    await page.getByRole('button', { name: '十二 控え「姿より先に知れるもの」を写す' }).click();
     await expect(page.getByRole('button', { name: '巻末へ' })).toHaveCount(0);
     await fillSolution(page, PUZZLES.findIndex((puzzle) => puzzle.id === 'nue'));
     await page.getByRole('button', { name: '巻末へ' }).click();
