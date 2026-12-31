@@ -102,7 +102,6 @@ const SelectedRow = styled.div`
   gap: 0.5em;
   min-height: ${CONTROL_SIZE_PX}px;
   padding: 0 4px;
-  color: ${COLORS.kinari};
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
   line-height: ${CONTROL_SIZE_PX}px;
@@ -138,7 +137,6 @@ const Scroller = styled.div`
 
 const Table = styled.table`
   border-collapse: collapse;
-  color: ${COLORS.kinari};
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 
@@ -167,7 +165,7 @@ const ColumnClue = styled.th`
   }
 
   &[data-selected='true'] {
-    color: ${COLORS.shu};
+    color: ${COLORS.shuInk};
     font-weight: bold;
   }
 `;
@@ -211,7 +209,7 @@ const RowClue = styled.th`
   line-height: 1;
 
   &[data-selected='true'] {
-    color: ${COLORS.shu};
+    color: ${COLORS.shuInk};
     font-weight: bold;
   }
 
@@ -227,9 +225,14 @@ const RowClue = styled.th`
 const ContradictionSign = styled.strong`
   display: inline-block;
   min-width: 1em;
-  color: ${COLORS.shu};
   font-weight: bold;
   text-align: center;
+
+  /* 朱墨の地に抜いて、数字の色と見まちがえないようにする */
+  &[data-shown='true'] {
+    background: ${COLORS.shuInk};
+    color: ${COLORS.kinari};
+  }
 
   /* 列の数字の上では、1行ぶんの高さを空けておく */
   ${ColumnClue} & {
@@ -278,8 +281,8 @@ const Cell = styled.button<CellStyleProps>`
   border-right-width: ${({ $thickRight }) => ($thickRight ? THICK_LINE_PX : 1)}px;
   border-bottom-width: ${({ $thickBottom }) => ($thickBottom ? THICK_LINE_PX : 1)}px;
   border-radius: 0;
-  background: ${COLORS.kinari};
-  color: ${COLORS.sumi};
+  background: ${COLORS.washi};
+  color: ${COLORS.usuzumi};
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -289,21 +292,21 @@ const Cell = styled.button<CellStyleProps>`
 
   /* 選択中の行・列 */
   &[data-lit='true'] {
-    background: ${COLORS.kinariShade};
+    background: ${COLORS.washiLit};
   }
 
   &[data-mark='filled'] {
     background: ${COLORS.shikkoku};
-    box-shadow: inset 0 0 0 2px ${COLORS.kinari};
+    box-shadow: inset 0 0 0 2px ${COLORS.washi};
   }
 
   /* 選択中のマス。タッチでも分かるよう、フォーカスの輪とは別に枠を付ける */
   &[data-cursor='true'] {
-    box-shadow: inset 0 0 0 2px ${COLORS.shu};
+    box-shadow: inset 0 0 0 2px ${COLORS.shuInk}, inset 0 0 0 3px ${COLORS.washiLit};
   }
 
   &:focus-visible {
-    outline: 3px solid ${COLORS.shu};
+    outline: 3px solid ${COLORS.shuInk};
     outline-offset: -3px;
   }
 `;

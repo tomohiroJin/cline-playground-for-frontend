@@ -71,7 +71,7 @@ const FrameButton = styled.button`
   padding: 8px;
   border: 1px solid ${COLORS.sumi};
   border-radius: 0;
-  color: ${COLORS.kinari};
+  color: ${COLORS.shikkoku};
   font: inherit;
   cursor: pointer;
 
@@ -83,20 +83,21 @@ const FrameButton = styled.button`
     border: 0;
     box-shadow: inset 1px 0 0 rgba(89, 88, 87, 0.35);
     background: ${COLORS.washi};
-    color: ${COLORS.shikkoku};
   }
 
-  /* 未解決の枠は、黒の地にゆっくり流れる霧 */
+  /* 未解決の枠は、同じ和紙の上をゆっくり流れる霧。字は墨 */
   &:not([data-state='solved']) {
     background:
-      radial-gradient(closest-side, rgba(251, 250, 245, 0.2), transparent) 0 0 / 160px 160px,
-      radial-gradient(closest-side, rgba(251, 250, 245, 0.16), transparent) 40px 60px / 200px 200px,
-      ${COLORS.kuro};
+      radial-gradient(closest-side, rgba(251, 250, 245, 0.34), transparent) 0 0 / 160px 160px,
+      radial-gradient(closest-side, rgba(251, 250, 245, 0.28), transparent) 40px 60px / 200px 200px,
+      ${COLORS.washiDim};
     animation: ${drift} 24s linear infinite alternate;
   }
 
+  /* 写せる枠は、霧が晴れた明るい紙に、朱の太い枠 */
   &[data-state='open'] {
-    border: 2px solid ${COLORS.kinari};
+    border: 4px solid ${COLORS.shu};
+    background-color: ${COLORS.washi};
   }
 
   &:disabled {
@@ -123,8 +124,8 @@ const Hint = styled.span`
   font-size: 1.125rem;
   letter-spacing: 0.15em;
   text-shadow:
-    0 0 2px ${COLORS.kinari},
-    0 0 6px rgba(251, 250, 245, 0.4);
+    0 0 1px ${COLORS.shikkoku},
+    0 0 6px rgba(13, 0, 21, 0.3);
 `;
 
 // 名札と朱印の帯。絵に文字を重ねないよう、絵の下に置く
@@ -148,7 +149,7 @@ const NamePlate = styled.span`
 // 落款ふうに、朱の枠を少し傾ける
 const SealMark = styled.span`
   padding: 0 4px;
-  border: 2px solid ${COLORS.shu};
+  border: 2px solid ${COLORS.shuInk};
   color: ${COLORS.shikkoku};
   font-size: 0.875rem;
   transform: rotate(-6deg);
@@ -159,7 +160,7 @@ const rise = keyframes`
   to { opacity: 1; transform: translateY(0); }
 `;
 
-// 巻末の余白。生成りの地に、赤い円をひとつ置く
+// 巻末の余白。絵と同じ和紙の地に、赤い円をひとつ置く
 const EndingButton = styled.button`
   display: flex;
   align-items: center;
@@ -199,7 +200,7 @@ const OwnNote = styled.p`
   width: 56px;
   height: var(--frame-height);
   margin: 0;
-  background: ${COLORS.kinari};
+  background: ${COLORS.washi};
   color: ${COLORS.shikkoku};
   font-size: 1rem;
   letter-spacing: 0.12em;

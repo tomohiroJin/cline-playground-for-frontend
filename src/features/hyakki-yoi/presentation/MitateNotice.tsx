@@ -1,19 +1,23 @@
 /**
- * 盤のすぐ上の知らせ。見立てが開くまでの残りと、開いたことを出す。
- * 見立ての欄は盤の下にあり、スマホの大きな盤では画面の外になる。押すと、その欄へ移れる。
+ * 盤のすぐ上の知らせ。見立てが開くまでの残り、開いたこと、見立ての結果（朱印か墨のしずく）を出す。
+ * 見立ての札は盤の下にあり、スマホの大きな盤では画面の外になる。開いた知らせを押すと、札へ移れる。
  * 場所は先に取ってあるので、中身が変わっても盤は動かない。
  */
 import React from 'react';
 import styled, { keyframes } from 'styled-components';
+import type { GuessOutcome } from './game-reducer';
+import { InkMark } from './InkMarks';
 import { fitWideText } from './text-width';
 import { COLORS } from './theme';
 
 type MitateNoticeProps = {
   /** 見立てが開くまでに、あと塗るマスの数。0 なら開いている */
   readonly remaining: number;
-  /** 見立てに正解したあとは true（知らせることが無い） */
-  readonly closed: boolean;
-  /** 見立ての欄へ移る */
+  /** この盤での見立ての結果。まだ見立てていなければ無い。外したあとに当てたら hit */
+  readonly outcome: GuessOutcome | undefined;
+  /** 朱印に彫る漢字一文字 */
+  readonly card: string;
+  /** 見立ての札へ移る */
   readonly onGo: () => void;
 };
 
@@ -36,15 +40,15 @@ const Waiting = styled.p`
 `;
 
 const appear = keyframes`
-  0%, 60% { box-shadow: 0 0 0 5px ${COLORS.shu}; }
-  30%, 100% { box-shadow: 0 0 0 0 ${COLORS.shu}; }
+  0%, 60% { box-shadow: 0 0 0 5px ${COLORS.shuInk}; }
+  30%, 100% { box-shadow: 0 0 0 0 ${COLORS.shuInk}; }
 `;
 
 const GoButton = styled.button`
   width: 100%;
   height: 100%;
   padding: 0;
-  border: 2px solid ${COLORS.shu};
+  border: 2px solid ${COLORS.shuInk};
   border-radius: 4px;
   background: ${COLORS.kinari};
   color: ${COLORS.shikkoku};
@@ -56,7 +60,7 @@ const GoButton = styled.button`
   animation: ${appear} 1.2s ease-out;
 
   &:focus-visible {
-    outline: 3px solid ${COLORS.shu};
+    outline: 3px solid ${COLORS.shuInk};
     outline-offset: 2px;
   }
 
@@ -65,24 +69,25 @@ const GoButton = styled.button`
   }
 `;
 
-const MitateNotice: React.FC<MitateNoticeProps> = ({ remaining, closed, onGo }) => {
-  const waiting = remaining > 0;
-  return (
-    <Slot>
-      {!closed && waiting && (
-        <Waiting>
-          見立てまで
-          <br />
-          あと{remaining}マス
-        </Waiting>
-      )}
-      {!closed && !waiting && (
+const MitateNotice: React.FC<MitateNoticeProps> = ({ remaining, outcome, card, onGo }) => {
+  const renderContent = () => {
+    if (outcome !== undefined) return <InkMark outcome={outcome} card={card} size={36} />;
+    if (remaining === 0) {
+      return (
         <GoButton type="button" onClick={onGo}>
           見立てが開いた
         </GoButton>
-      )}
-    </Slot>
-  );
+      );
+    }
+    return (
+      <Waiting>
+        見立てまで
+        <br />
+        あと{remaining}マス
+      </Waiting>
+    );
+  };
+  return <Slot>{renderContent()}</Slot>;
 };
 
 export default MitateNotice;

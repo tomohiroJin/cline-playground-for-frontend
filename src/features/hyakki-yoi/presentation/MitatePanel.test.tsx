@@ -1,61 +1,60 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ROSTER } from '../domain/roster';
-import { MISS_TEXT } from '../domain/texts';
+import { MISS_TEXT, RECOPY_MISS_TEXT } from '../domain/texts';
 import MitatePanel from './MitatePanel';
-import type { Seal } from '../domain/seal';
-import type { GuessOutcome } from './game-reducer';
 
-type Options = {
-  readonly closed?: boolean;
-  readonly lastGuess?: GuessOutcome;
-  readonly onGuess?: (yokaiId: string) => void;
-  readonly forecast?: Seal;
-  readonly missed?: boolean;
-  readonly remaining?: number;
-};
+const CANDIDATES = ['katawaguruma', 'onibi', 'karakasa'].flatMap((id) => ROSTER.filter((yokai) => yokai.id === id));
 
-const renderPanel = ({ closed = false, lastGuess, onGuess = () => undefined, forecast = 'kinshu', missed = false, remaining = 0 }: Options = {}) =>
+const renderPanel = (props: Partial<React.ComponentProps<typeof MitatePanel>> = {}) =>
   render(
     <MitatePanel
-      roster={ROSTER}
-      closed={closed}
-      remaining={remaining}
-      lastGuess={lastGuess}
-      forecast={forecast}
-      missed={missed}
-      onGuess={onGuess}
+      candidates={CANDIDATES}
+      hitId={undefined}
+      missedIds={[]}
+      remaining={0}
+      lastGuess={undefined}
+      forecast="kinshu"
+      missed={false}
+      onGuess={() => undefined}
+      {...props}
     />,
   );
 
+/** 札を「結果:押せるか」で並べたもの */
+const readCards = () =>
+  screen.getAllByRole('button').map((card) => `${card.getAttribute('data-outcome') ?? '-'}:${card.hasAttribute('disabled') ? '×' : '○'}`);
+
 describe('MitatePanel（見立て）', () => {
-  it('名簿の12体の名前を、並び順のとおりに選択肢として並べる', () => {
+  it('候補の3体の札を、渡した順に並べる', () => {
     renderPanel();
 
-    const names = screen.getAllByRole('option').map((option) => option.textContent);
-
-    expect(names).toEqual(['（選ぶ）', ...ROSTER.map((yokai) => yokai.name)]);
+    expect(screen.getAllByRole('button').map((card) => card.textContent)).toEqual(['片輪車', '鬼火', '唐傘']);
   });
 
-  it('名前を選ぶまでは、見立てられない', () => {
-    renderPanel();
-
-    expect(screen.getByRole('button', { name: '見立てる' })).toBeDisabled();
-  });
-
-  it('名前を選んで「見立てる」を押すと、選んだ妖怪を知らせる', async () => {
+  it('札を押すと、その場で見立てる', () => {
     const onGuess = jest.fn();
     renderPanel({ onGuess });
 
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: '見立て' }), '唐傘');
-    await userEvent.click(screen.getByRole('button', { name: '見立てる' }));
+    fireEvent.click(screen.getByRole('button', { name: '唐傘' }));
 
-    expect(onGuess).toHaveBeenCalledWith('karakasa');
+    expect(onGuess.mock.calls).toEqual([['karakasa']]);
+  });
+
+  it('外した札は選べなくなり、墨が付く。残りの札は選べる', () => {
+    const { container } = renderPanel({ missedIds: ['onibi'], missed: true, lastGuess: 'miss' });
+
+    expect([readCards(), container.querySelectorAll('[data-mark-of="miss"]').length]).toEqual([['-:○', 'miss:×', '-:○'], 1]);
+  });
+
+  it('当てた札には朱印が付き、どの札も選べなくなる', () => {
+    const { container } = renderPanel({ hitId: 'karakasa', lastGuess: 'hit' });
+
+    expect([readCards(), container.querySelectorAll('[data-mark-of="hit"]').length]).toEqual([['-:×', '-:×', 'hit:×'], 1]);
   });
 
   it('当たったときは「見立てどおり」と伝える', () => {
-    renderPanel({ lastGuess: 'hit' });
+    renderPanel({ hitId: 'karakasa', lastGuess: 'hit' });
 
     expect(screen.getByText('見立てどおり')).toBeInTheDocument();
   });
@@ -64,6 +63,14 @@ describe('MitatePanel（見立て）', () => {
     renderPanel({ lastGuess: 'miss' });
 
     expect(screen.getByText(MISS_TEXT)).toBeInTheDocument();
+  });
+
+  it('写し直しで外したときは、前の朱印が残ることを伝える', () => {
+    renderPanel({ lastGuess: 'miss', missed: true, keptSeal: 'shu' });
+    const missedText = screen.getByText(RECOPY_MISS_TEXT).tagName;
+    renderPanel({ missed: true, keptSeal: 'shu' });
+
+    expect([missedText, screen.getByText('一度外したので、朱印は前の朱のまま').tagName]).toEqual(['P', 'P']);
   });
 
   it.each([
@@ -89,28 +96,19 @@ describe('MitatePanel（見立て）', () => {
   });
 
   it('当てたあとは、朱印の目安を出さない', () => {
-    renderPanel({ closed: true, lastGuess: 'hit' });
+    renderPanel({ hitId: 'karakasa', lastGuess: 'hit' });
 
     expect(screen.queryByText(/いま当てれば/)).not.toBeInTheDocument();
   });
 
-  it('見立てを締め切ったあとは、選ぶことも見立てることもできない', () => {
-    renderPanel({ closed: true });
-
-    expect([screen.getByRole('combobox', { name: '見立て' }), screen.getByRole('button', { name: '見立てる' })].every(
-      (control) => control.hasAttribute('disabled'),
-    )).toBe(true);
-  });
-
-  it('開くまでは、あと何マスで開くかを出し、選ぶことも見立てることもできない', () => {
+  it('開くまでは、札の名前を見せたまま選べなくし、あと何マスで開くかを出す', () => {
     renderPanel({ remaining: 5 });
 
-    expect([
-      screen.getByText('あと5マス塗ると、見立てられる').tagName,
-      screen.getByRole('combobox', { name: '見立て' }).hasAttribute('disabled'),
-      screen.getByRole('button', { name: '見立てる' }).hasAttribute('disabled'),
-      screen.queryByText(/いま当てれば/),
-    ]).toEqual(['P', true, true, null]);
+    expect([screen.getByText('あと5マス塗ると、見立てられる').tagName, readCards(), screen.queryByText(/いま当てれば/)]).toEqual([
+      'P',
+      ['-:×', '-:×', '-:×'],
+      null,
+    ]);
   });
 
   it('残りの数は読み上げさせず、開いたら読み上げさせる', () => {

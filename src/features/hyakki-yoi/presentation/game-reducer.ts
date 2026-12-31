@@ -21,10 +21,12 @@ import {
   getNextIndex,
   guessCurrent,
   isAllSolved,
-  isPuzzleSolved,
+  isCurrentFinished,
   judgeGuess,
+  leaveRecopy,
   redo,
   selectPuzzle,
+  startRecopy,
   undo,
 } from '../domain/session';
 import type { Session } from '../domain/session';
@@ -108,6 +110,7 @@ export type GameAction =
   | { readonly type: 'introClosed' }
   | { readonly type: 'introOpened' }
   | { readonly type: 'nextRequested' }
+  | { readonly type: 'recopyStarted' }
   | { readonly type: 'interludeOpened'; readonly id: InterludeId }
   | { readonly type: 'interludeClosed' }
   | { readonly type: 'ownNoteChosen'; readonly id: OwnNoteId }
@@ -208,7 +211,7 @@ const changeBoard = (state: GameState, change: (session: Session) => Session): G
 const markCell = (state: GameState, row: number, col: number, mark: PlacedMark): GameState =>
   moveCursorTo(
     changeBoard(state, (session) =>
-      isPuzzleSolved(session, session.currentIndex)
+      isCurrentFinished(session)
         ? session
         : commitBoard(state, session, placeMark(getCurrentBoard(session), row, col, mark)),
     ),
@@ -219,7 +222,7 @@ const markCell = (state: GameState, row: number, col: number, mark: PlacedMark):
 const startStroke = (state: GameState, row: number, col: number, tool: PlacedMark): GameState => {
   const committed = commitStroke(state);
   const active = getActiveSession(committed);
-  return isPuzzleSolved(active, active.currentIndex)
+  return isCurrentFinished(active)
     ? committed
     : moveCursorTo(
         { ...committed, check: NOT_CHECKED, stroke: beginStroke(getCurrentBoard(active), row, col, tool) },
@@ -248,7 +251,7 @@ const showInterlude = (state: GameState, interlude: OpenInterlude): GameState =>
 /** 「次の問題へ」。写した数が幕間の数にちょうど届いていて、まだ見ていなければ、先に幕間を出す */
 const goNext = (state: GameState): GameState => {
   const nextIndex = getNextIndex(state.session, state.session.currentIndex);
-  if (state.screen !== 'puzzle' || nextIndex === undefined || !isPuzzleSolved(state.session, state.session.currentIndex)) return state;
+  if (state.screen !== 'puzzle' || nextIndex === undefined || !isCurrentFinished(state.session)) return state;
   const due = findDueInterlude(countSolved(state.session), state.seenInterludes);
   return due === undefined ? openPuzzle(state, nextIndex) : showInterlude(state, { id: due.id, nextIndex });
 };
@@ -264,6 +267,18 @@ const closeInterlude = (state: GameState): GameState => {
   const nextIndex = state.interlude?.nextIndex;
   const closed: GameState = { ...state, interlude: undefined, screen: 'scroll' };
   return nextIndex === undefined ? closed : openPuzzle(closed, nextIndex);
+};
+
+/** もう一度写す。写し終えた絵を見せているときだけ。元の絵と朱印はそのまま残る */
+const recopy = (state: GameState): GameState =>
+  state.screen !== 'puzzle' || !isCurrentFinished(state.session)
+    ? state
+    : { ...state, session: startRecopy(state.session), check: NOT_CHECKED, lastGuess: undefined, cursor: TOP_LEFT, finishing: false };
+
+/** 盤を離れる。途中の一筆を確定し、写し直しの途中なら、元の写し終えた状態に戻す（途中の盤は残る） */
+const leaveBoard = (state: GameState): GameState => {
+  const committed = commitStroke(state);
+  return { ...committed, session: leaveRecopy(committed.session) };
 };
 
 /** 護符の紋の画面へ移る。紋を渡さずに始めたときは何も変えない */
@@ -310,6 +325,8 @@ const applyAction = (state: GameState, action: GameAction): GameState => {
       return { ...state, screen: 'intro' };
     case 'nextRequested':
       return goNext(state);
+    case 'recopyStarted':
+      return recopy(state);
     case 'interludeOpened':
       return reopenInterlude(state, action.id);
     case 'interludeClosed':
@@ -317,9 +334,9 @@ const applyAction = (state: GameState, action: GameAction): GameState => {
     case 'ownNoteChosen':
       return isAllSolved(state.session) ? { ...state, ownNote: action.id } : state;
     case 'scrollOpened':
-      return goHome(commitStroke(state));
+      return goHome(leaveBoard(state));
     case 'endingOpened':
-      return isAllSolved(state.session) ? { ...commitStroke(state), screen: 'ending' } : state;
+      return isAllSolved(state.session) ? { ...leaveBoard(state), screen: 'ending' } : state;
     case 'endingClosed':
       return { ...state, screen: 'scroll', endingSeen: true };
     case 'puzzleSelected':
@@ -339,10 +356,7 @@ const applyAction = (state: GameState, action: GameAction): GameState => {
   }
 };
 
-const isActiveSolved = (state: GameState): boolean => {
-  const active = getActiveSession(state);
-  return isPuzzleSolved(active, active.currentIndex);
-};
+const isActiveSolved = (state: GameState): boolean => isCurrentFinished(getActiveSession(state));
 
 /** 同じ画面・同じ問題のまま、写し終えたか。画面や問題を移ったら、写し終えた直後ではなくなる */
 const decideFinishing = (before: GameState, after: GameState): boolean => {

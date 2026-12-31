@@ -7,11 +7,18 @@ export const COLORS = {
   kuro: '#2b2b2b',
   sumi: '#595857',
   kinari: '#fbfaf5',
-  /** 生成りを少し沈めた色。選択中の行・列のマスの地に使う（資料の色見本には無い、生成りの濃淡） */
-  kinariShade: '#e9dfc3',
-  shu: '#eb6101',
+  /** 朱。彩色の絵の朱に寄せた色。漆黒の地に使う（資料の色見本の #eb6101 は、絵と並べると橙に見えた） */
+  shu: '#d9552b',
+  /** 朱墨。和紙の地の上の、朱の文字と枠に使う（朱のままでは明暗比が足りない） */
+  shuInk: '#8f2410',
   /** 古びた和紙。彩色の絵の紙の色に合わせた地（資料の色見本には無い） */
-  washi: '#dcb98a',
+  washi: '#e1b688',
+  /** 灯の当たった和紙。盤の、選択中の行・列のマスの地 */
+  washiLit: '#f8e8c8',
+  /** 霧のかかった和紙。絵巻の、まだ開いていない枠の地 */
+  washiDim: '#b39673',
+  /** 和紙の上の薄い墨。盤の×に使う */
+  usuzumi: '#4a4038',
 } as const;
 
 /**
@@ -54,4 +61,4 @@ export const FONT_FAMILY = "'Shippori Mincho', 'Noto Serif JP', serif";
 export const PAPER_BACKGROUND = `
   radial-gradient(circle at 20% 30%, rgba(89, 88, 87, 0.12), transparent 60%),
   radial-gradient(circle at 80% 70%, rgba(195, 145, 67, 0.14), transparent 55%),
-  ${COLORS.kinari}`;
+  ${COLORS.washi}`;

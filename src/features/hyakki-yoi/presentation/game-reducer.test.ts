@@ -1,6 +1,6 @@
 import { computeClues } from '../domain/clues';
 import type { Puzzle } from '../domain/puzzles';
-import { getMitate, isPuzzleSolved } from '../domain/session';
+import { getMitate, hasRecopy, isPuzzleSolved } from '../domain/session';
 import { createGameState, getVisibleBoard, reduceGame } from './game-reducer';
 import type { GameAction, GameState } from './game-reducer';
 
@@ -567,4 +567,50 @@ describe('reduceGame の物語', () => {
 
   const startSaved = (solved: number) =>
     Object.fromEntries(TWELVE.slice(0, solved).map(({ id }) => [id, { board: ['#.', '..'], missCount: 0 }]));
+});
+
+describe('もう一度写す', () => {
+  const FINISHED = { board: ['###', '...'], missCount: 0, hitProgress: 0.3 };
+  const SECOND = { board: ['#..', '...'], missCount: 0 };
+  /** 2問とも写し終え、結末も見た状態で、1問目を写し直し始める */
+  const startRecopying = (endingSeen = true): GameState =>
+    play(
+      [{ type: 'puzzleSelected', index: 0 }, { type: 'recopyStarted' }],
+      createGameState(PUZZLES, { introSeen: true, puzzles: { first: FINISHED, second: SECOND }, autoCross: false, endingSeen }),
+    );
+  const PAINT_ONE: GameAction = { type: 'cellMarked', row: 0, col: 0, mark: 'filled' };
+
+  it('白紙の盤になり、印を置ける', () => {
+    expect([toText(startRecopying()), toText(play([PAINT_ONE], startRecopying()))]).toEqual([
+      ['...', '...'],
+      ['#..', '...'],
+    ]);
+  });
+
+  it('途中で絵巻へ戻ると、元の絵のままで、結末は出ない。途中の盤は残る', () => {
+    const state = play([PAINT_ONE, { type: 'scrollOpened' }], startRecopying());
+
+    expect([state.screen, isPuzzleSolved(state.session, 0), state.session.recopying, hasRecopy(state.session, 0)]).toEqual([
+      'scroll',
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  it('途中では「次の問題へ」は効かない', () => {
+    expect(play([{ type: 'nextRequested' }], startRecopying()).session.currentIndex).toBe(0);
+  });
+
+  it('結末を見たあとに写し直しを終えて絵巻へ戻っても、結末はもう一度出ない', () => {
+    const state = play([...STROKE_ACROSS, { type: 'strokeEnded' }, { type: 'scrollOpened' }], startRecopying());
+
+    expect([state.session.recopying, hasRecopy(state.session, 0), state.screen]).toEqual([false, false, 'scroll']);
+  });
+
+  it('写し終えていない問題では、何も起きない', () => {
+    const state = play([{ type: 'introClosed' }, { type: 'puzzleSelected', index: 0 }]);
+
+    expect(play([{ type: 'recopyStarted' }], state)).toBe(state);
+  });
 });
