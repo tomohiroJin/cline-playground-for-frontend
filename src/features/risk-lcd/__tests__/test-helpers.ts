@@ -3,7 +3,7 @@
  *
  * 統合テスト・コンポーネントテストで共通利用するモック群
  */
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useGameEngine } from '../presentation/hooks/use-game-engine';
 
 // useGameEngine のパラメータ型を取得
@@ -160,4 +160,12 @@ export function renderGameEngine(storeOverrides?: Partial<MockStore>) {
   return renderHook(() =>
     useGameEngine(store as unknown as StoreParam, audio as unknown as AudioParam),
   );
+}
+
+/** 障害の来るレーンにいたら、空いているレーンへ1つ動く。進行を通して確かめるテストで、倒れないために使う */
+export function dodge(hook: { current: Pick<ReturnType<typeof useGameEngine>, 'state' | 'dispatch'> }): void {
+  const g = hook.current.state.game;
+  if (g?.phase !== 'warn' || !g.curObs?.includes(g.lane)) return;
+  const target = [g.lane - 1, g.lane + 1, 0, 2].find(l => l >= 0 && l <= 2 && !g.curObs?.includes(l)) ?? g.lane;
+  act(() => hook.current.dispatch(target < g.lane ? 'left' : 'right'));
 }

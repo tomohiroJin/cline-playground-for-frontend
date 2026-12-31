@@ -140,7 +140,21 @@ describe('練習・中断・音量', () => {
     press('ArrowLeft');
     expect(screen.getByText('回避成功！ ● で次へ')).toBeInTheDocument();
     press('Enter');
-    expect(screen.getByText('── 倍率とスコア ──')).toBeInTheDocument();
+    expect(screen.getByText('── どちらで待つ？ ──')).toBeInTheDocument();
+  });
+
+  it('チュートリアルの「どちらで待つ？」は、選ぶまで進めず、選んだ方の説明が出る', () => {
+    start({ plays: 0 });
+    ['Enter', 'Enter', 'ArrowLeft', 'Enter'].forEach(press);
+    press('Enter');
+    expect(screen.getByText('── どちらで待つ？ ──')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('×4'));
+    expect(screen.getByText(/判定まで2段しかない/)).toBeInTheDocument();
+    press('ArrowLeft');
+    expect(screen.getByText(/逃げる時間がある/)).toBeInTheDocument();
+    press('Enter');
+    expect(screen.getByText('── ビルドを構築 ──')).toBeInTheDocument();
   });
 
   it('開いたまま装備を変えても、次のランに反映される', () => {

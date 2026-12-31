@@ -2,6 +2,7 @@ import type { GameState, RuntimeStageConfig, ArtKey } from '../../domain/types';
 import type { CycleJudgment } from '../../domain/judgment';
 import type { HitOutcome } from '../../domain/resolve-helpers';
 import type { RenderState } from './use-game-engine';
+import { shelterUsesLeft } from '../../domain/shelter';
 import { COMBO_THRESHOLD } from '../../domain/game-config';
 import {
   HIT_SHAKE_MS,
@@ -113,7 +114,8 @@ export function renderDodgeEffect(params: DodgeEffectParams): void {
   // シェルター吸収の表示
   const isShelterAbsorbed = judgment.sheltered && obs.includes(g.lane);
   if (isShelterAbsorbed) {
-    showPop(g.lane, '◇SHELTER◇');
+    const left = shelterUsesLeft(g, g.lane);
+    showPop(g.lane, left > 0 ? `避難 残り${left}` : '避難所 終了');
     audio.sh();
     setArtTemp('safe', SHELTER_ART_MS);
   } else {

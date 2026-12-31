@@ -15,6 +15,8 @@ export const LCD = {
 export const FONT = {
   lcd: "'Silkscreen', monospace",
   ui: "'Orbitron', sans-serif",
+  /** 小さくても 8 と 0 を見分けられる、数字入りの日本語の文 */
+  text: 'sans-serif',
   emo: "'Courier New', Courier, monospace",
 } as const;
 
@@ -22,11 +24,6 @@ export const FONT = {
 export const blink = keyframes`
   0%, 100% { opacity: 1; }
   50% { opacity: 0.12; }
-`;
-
-export const shieldPulse = keyframes`
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
 `;
 
 export const popUp = keyframes`
@@ -507,17 +504,24 @@ export const EmoArt = styled.pre`
   margin: 0;
 `;
 
-// ── ポップアップテキスト ──
+// ── ポップアップテキスト（キャラの頭上） ──
+export const ArtSlot = styled.div`
+  flex: 0 0 auto;
+  position: relative;
+`;
+
 export const PopText = styled.div`
   position: absolute;
   font-family: ${FONT.ui};
   font-weight: 900;
-  font-size: 18px;
+  font-size: 16px;
+  line-height: 1.2;
+  white-space: nowrap;
   color: ${LCD.on};
   pointer-events: none;
   z-index: 50;
   left: 50%;
-  top: 2px;
+  bottom: 100%;
   animation: ${popUp} 0.6s ease-out forwards;
 `;
 
@@ -603,20 +607,19 @@ export const MultLabel = styled.span<{
   font-family: ${FONT.ui};
   font-weight: 900;
   font-size: 14px;
-  color: ${LCD.dim};
-  transition: color 0.08s;
+  line-height: 1.1;
+  color: ${LCD.on};
 
   ${({ $here }) =>
     $here &&
     css`
-      color: ${LCD.on};
+      box-shadow: 0 2px 0 ${LCD.on};
     `}
   ${({ $shelter }) =>
     $shelter &&
     css`
-      color: ${LCD.warn};
+      font-family: ${FONT.text};
       font-size: 11px;
-      animation: ${shieldPulse} 2s ease-in-out infinite;
     `}
 
   @media (max-height: 640px) {
@@ -625,9 +628,11 @@ export const MultLabel = styled.span<{
 `;
 
 export const LaneLabel = styled.span`
-  font-size: 6px;
-  color: ${LCD.dim};
-  font-family: ${FONT.ui};
+  font-size: 11px;
+  font-weight: 700;
+  color: ${LCD.on};
+  font-family: ${FONT.text};
+  white-space: nowrap;
 `;
 
 export const SegsCol = styled.div`
@@ -639,8 +644,10 @@ export const SegsCol = styled.div`
 
 export const Segment = styled.div<{
   $state?: 'ghost' | 'warn' | 'danger' | 'impact' | 'safe' | 'near' | 'fake' | 'fakeTrail' | 'fakeSafe' | 'shield' | 'shieldWarn' | 'ghostPlayer';
+  $start?: boolean;
 }>`
   flex: 1;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -649,6 +656,21 @@ export const Segment = styled.div<{
   font-size: 26px;
   color: ${LCD.ghost};
   transition: color 0.06s, font-size 0.06s;
+
+  /* 予告が始まる行の目印。╳ が一番目立つよう、細く薄くする */
+  ${({ $start }) =>
+    $start &&
+    css`
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 32%;
+        right: 32%;
+        height: 2px;
+        background: rgba(24, 28, 18, 0.55);
+      }
+    `}
 
   ${({ $state }) => {
     switch ($state) {
@@ -889,7 +911,7 @@ export const AnnSub = styled.div`
 `;
 
 export const AnnDetail = styled.div`
-  font-size: 8px;
+  font-size: 10px;
   color: ${LCD.on};
   margin-top: 8px;
   text-align: center;
@@ -899,8 +921,8 @@ export const AnnDetail = styled.div`
 `;
 
 export const AnnMod = styled.div`
-  font-size: 7px;
-  color: ${LCD.dim};
+  font-size: 10px;
+  color: ${LCD.on};
   margin-top: 4px;
   letter-spacing: 1px;
 `;
@@ -965,15 +987,15 @@ export const PerkName = styled.div`
   margin-bottom: 2px;
 `;
 
-export const PerkDesc = styled.div<{ $strong?: boolean }>`
-  font-size: ${({ $strong }) => ($strong ? 10 : 8)}px;
-  color: ${({ $strong }) => ($strong ? LCD.on : LCD.warn)};
+export const PerkDesc = styled.div`
+  font-size: 11px;
+  color: ${LCD.on};
   line-height: 1.4;
 `;
 
 export const PerkType = styled.div`
-  font-size: 7px;
-  color: ${LCD.dim};
+  font-size: 10px;
+  color: ${LCD.on};
   margin-top: 2px;
 `;
 
@@ -1175,6 +1197,53 @@ export const ResultComment = styled.div`
   max-width: 220px;
 `;
 
+export const DefeatText = styled.div`
+  font-family: ${FONT.text};
+  font-weight: 700;
+  font-size: 12px;
+  color: ${LCD.on};
+`;
+
+export const DefeatMap = styled.div`
+  display: flex;
+  border: 2px solid ${LCD.on};
+`;
+
+/** 倒れたレーンは、白黒を反転して示す */
+export const DefeatLane = styled.div<{ $here: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 60px;
+  padding: 3px 0;
+  font-family: ${FONT.text};
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1.3;
+  color: ${({ $here }) => ($here ? LCD.bg : LCD.on)};
+  background: ${({ $here }) => ($here ? LCD.on : 'none')};
+`;
+
+export const DefeatMult = styled.span`
+  font-family: ${FONT.ui};
+  font-weight: 900;
+  font-size: 13px;
+`;
+
+export const DefeatMark = styled.span`
+  font-family: ${FONT.ui};
+  font-weight: 900;
+  font-size: 20px;
+  line-height: 1.1;
+`;
+
+export const ResultNext = styled.div`
+  font-family: ${FONT.text};
+  font-weight: 700;
+  font-size: 11px;
+  color: ${LCD.on};
+`;
+
 export const ResultBest = styled.div`
   font-family: ${FONT.lcd};
   font-size: 10px;
@@ -1184,11 +1253,11 @@ export const ResultBest = styled.div`
 `;
 
 export const ResultStats = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 14px;
   width: 100%;
-  max-width: 200px;
+  max-width: 260px;
   padding: 6px 0;
   border-top: 2px solid ${LCD.ghost};
   border-bottom: 2px solid ${LCD.ghost};
@@ -1311,8 +1380,8 @@ export const TutorialTitle = styled.div`
 `;
 
 export const TutorialBody = styled.div`
-  font-family: ${FONT.lcd};
-  font-size: 10px;
+  font-family: ${FONT.text};
+  font-size: 11px;
   color: ${LCD.on};
   text-align: center;
   line-height: 1.6;
@@ -1353,6 +1422,25 @@ export const TryCell = styled.div<{ $on: boolean }>`
   font-weight: 900;
   font-size: 18px;
   color: ${({ $on }) => ($on ? LCD.on : LCD.ghost)};
+`;
+
+export const BetRow = styled.div`
+  display: flex;
+  gap: 10px;
+`;
+
+export const BetCard = styled(TutorialAction)`
+  font-family: ${FONT.text};
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 84px;
+  margin-top: 0;
+`;
+
+export const BetMult = styled.div`
+  font-family: ${FONT.ui};
+  font-weight: 900;
+  font-size: 20px;
 `;
 
 // ── シェアボタン ──

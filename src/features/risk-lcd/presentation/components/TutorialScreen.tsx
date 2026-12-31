@@ -7,9 +7,12 @@ import {
   TutorialAction,
   TryBoard,
   TryCell,
+  BetRow,
+  BetCard,
+  BetMult,
 } from './styles';
 import { LANES } from '../../domain/game-config';
-import { TUTORIAL_DANGER_LANE, TUTORIAL_TRY_STEP } from '../ui-config';
+import { TUTORIAL_BETS, TUTORIAL_BET_STEP, TUTORIAL_DANGER_LANE, TUTORIAL_TRY_STEP } from '../ui-config';
 
 /** 試す盤面の行数（最後の行が自分の位置） */
 const TRY_ROWS = 3;
@@ -19,6 +22,9 @@ interface Props {
   step: number;
   /** 「回避せよ」で試している位置 */
   lane: number;
+  /** 待つレーンの問いで選んだ番号。選ぶ前は undefined */
+  bet?: number;
+  onBet?: (index: number) => void;
   onNext?: () => void;
   onBack?: () => void;
 }
@@ -27,15 +33,15 @@ interface Props {
 const STEPS = [
   {
     title: '予告を読め',
-    body: '上から警告が降りてくる。\n長いほど早く気づける。\nレーン上部の予告段数を確認しよう。',
+    body: '╳ が上から降りてくる。\n「予告8」は判定の8段前から、\n「予告2」は2段前から光る。\n列の短い線が、光り始める所。',
   },
   {
     title: '回避せよ',
     body: '◀▶ でレーン移動。\n╳ が落ちてくるレーンから逃げろ。',
   },
   {
-    title: '倍率とスコア',
-    body: '高倍率レーンで回避 = 高得点。\nリスクとリターンのバランスが鍵。\n×1 / ×2 / ×4 を見極めろ。',
+    title: 'どちらで待つ？',
+    body: '×4 は予告2段、×1 は予告8段。\n◀▶ で選ぼう。',
   },
   {
     title: 'ビルドを構築',
@@ -44,10 +50,12 @@ const STEPS = [
 ];
 
 // チュートリアル画面（4ステップ）
-const TutorialScreen: React.FC<Props> = ({ active, step, lane, onNext, onBack }) => {
+const TutorialScreen: React.FC<Props> = ({ active, step, lane, bet, onBet, onNext, onBack }) => {
   const s = STEPS[step] ?? STEPS[0];
   const trying = step === TUTORIAL_TRY_STEP;
   const inDanger = lane === TUTORIAL_DANGER_LANE;
+  const betting = step === TUTORIAL_BET_STEP;
+  const blocked = betting ? bet === undefined : trying && inDanger;
   const isLast = step >= STEPS.length - 1;
 
   return (
@@ -80,7 +88,25 @@ const TutorialScreen: React.FC<Props> = ({ active, step, lane, onNext, onBack })
           </TutorialBody>
         </>
       )}
-      <TutorialAction $selected={!(trying && inDanger)} onClick={onNext}>
+      {betting && (
+        <>
+          <BetRow>
+            {TUTORIAL_BETS.map(({ mult, forecast }, i) => (
+              <BetCard key={mult} $selected={i === bet} onClick={() => onBet?.(i)}>
+                <BetMult>×{mult}</BetMult>
+                予告{forecast}
+              </BetCard>
+            ))}
+          </BetRow>
+          {bet !== undefined && (
+            <TutorialBody style={{ whiteSpace: 'pre-line' }}>
+              {TUTORIAL_BETS[bet].note}
+              {'\n'}先に安全な方で待ち、落ちないと{'\n'}読んだら ×4 へ飛び込む手もある。
+            </TutorialBody>
+          )}
+        </>
+      )}
+      <TutorialAction $selected={!blocked} onClick={onNext}>
         ● {isLast ? 'START' : 'NEXT'}
       </TutorialAction>
       <TutorialAction onClick={onBack}>

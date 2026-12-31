@@ -148,6 +148,21 @@ export interface SaveData {
   styleBest?: Record<string, number>;
 }
 
+/** 倒れた瞬間の盤面 */
+export interface DefeatRecord {
+  /** 倒れたレーン */
+  lane: LaneIndex;
+  /** 左から順の、各レーンの様子 */
+  lanes: {
+    mult: number;
+    /** 予告の段数 */
+    forecast: number;
+    shelterLeft: number;
+    /** 障害が落ちたか */
+    fell: boolean;
+  }[];
+}
+
 // ゲーム状態
 export interface GameState {
   /** このランで使っているスタイル */
@@ -198,8 +213,11 @@ export interface GameState {
   maxStg: number;
   walkFrame: number;
   artFrame: number;
-  shelterSaves: number;
+  /** レーンごとの、このステージで避難所があと何回防げるか（避難所でないレーンの値は使わない） */
+  shelterLeft: number[];
   curObs?: number[];
+  /** 倒れた瞬間の盤面。倒れるまでは無い */
+  defeat?: DefeatRecord;
   /** デイリーモードか */
   dailyMode: boolean;
   /** デイリーモードの日次ID（条件の抽選に使う） */

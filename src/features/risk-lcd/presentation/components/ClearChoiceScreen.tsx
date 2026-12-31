@@ -26,7 +26,7 @@ const ClearChoiceScreen: React.FC<Props> = ({ score, selectedIndex, onItemClick 
       {CHOICES.map(({ index, nm, ds }) => (
         <PerkCard key={index} $selected={index === selectedIndex} onClick={() => onItemClick?.(index)}>
           <PerkName>{nm}</PerkName>
-          <PerkDesc $strong>{ds}</PerkDesc>
+          <PerkDesc>{ds}</PerkDesc>
         </PerkCard>
       ))}
     </PerkChoices>

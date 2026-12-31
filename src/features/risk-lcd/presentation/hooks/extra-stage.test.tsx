@@ -2,7 +2,7 @@
  * 全ステージクリア後の選択・EXTRA・結果の記録の統合テスト
  */
 import { act, renderHook } from '@testing-library/react';
-import { createMockAudio, setupMockAudioContext } from '../../__tests__/test-helpers';
+import { createMockAudio, dodge, setupMockAudioContext } from '../../__tests__/test-helpers';
 import { GhostPlayer } from '../../infrastructure/ghost';
 import { useGameEngine } from './use-game-engine';
 import { useStore } from './use-store';
@@ -22,23 +22,25 @@ const setup = (save: object = {}) => {
     return g;
   };
   const press = (action: 'act' | 'down' | 'back') => act(() => result.current.engine.dispatch(action));
-  const advanceUntil = (label: string, reached: () => boolean) => {
+  /** 条件を満たすまで進める。dodging なら、障害を避けながら進める */
+  const advanceUntil = (label: string, reached: () => boolean, dodging = false) => {
     for (let i = 0; i < 4000; i++) {
       if (reached()) return;
+      if (dodging) dodge({ current: result.current.engine });
       act(() => { jest.advanceTimersByTime(100); });
     }
     throw new Error(`到達しませんでした: ${label}`);
   };
-  /** 全レーンを避難所にして、本編の最後まで進める */
+  /** 避難所を1つ持ち、障害を避けながら本編の最後まで進める */
   const clearMainStages = (menu: number) => {
     act(() => result.current.engine.selectAndAct(menu));
     if (menu === 1) press('act');
-    game().st.sf.push(0, 1, 2);
+    game().st.sf.push(0);
     while (game().stage < game().maxStg) {
-      advanceUntil('パーク選択', () => game().phase === 'perks');
+      advanceUntil('パーク選択', () => game().phase === 'perks', true);
       press('act');
     }
-    advanceUntil('クリア後の選択', () => game().phase === 'cleared');
+    advanceUntil('クリア後の選択', () => game().phase === 'cleared', true);
   };
   return { result, game, press, advanceUntil, clearMainStages };
 };
