@@ -66,7 +66,7 @@ export function ShadowFigure({ type, getRage }: ShadowFigureProps) {
     armRefs.current.forEach((arm, i) => {
       if (!arm) return;
       const side = i === 0 ? -1 : 1;
-      arm.position.set(side * 0.27, 1.36 - r * 0.02, 0.02 + r * 0.24);
+      arm.position.set(side * 0.21, 1.34 - r * 0.02, r * 0.17);
       // 普段は垂らし、追うと前へ伸ばす
       arm.rotation.set(1.25 - r * 1.2 + Math.sin(t * 2.1 + i * 2) * 0.07, side * (0.12 - r * 0.2), 0);
     });
@@ -83,7 +83,8 @@ export function ShadowFigure({ type, getRage }: ShadowFigureProps) {
       {[0, 1].map(i => (
         <group key={i} ref={g => { armRefs.current[i] = g; }}>
           <mesh geometry={shapes.arm} castShadow>
-            <meshStandardMaterial color="#050405" roughness={0.7} transparent={look.opacity < 0.9} opacity={look.opacity} />
+            {/* 光を返さない、影そのものの腕 */}
+            <meshBasicMaterial color="#040203" transparent={look.opacity < 0.9} opacity={look.opacity} />
           </mesh>
           {/* 片手に、火の消えた灯りを提げている（手記の五枚目） */}
           {i === 0 && type === 'chaser' && (

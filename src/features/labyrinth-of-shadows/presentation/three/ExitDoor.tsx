@@ -10,7 +10,7 @@ import { approach } from './scene-fx';
 
 const LEAVES = [-1, 1] as const;
 /** 鍵がそろったときに扉が開く角度 */
-const AJAR = 0.6;
+const AJAR = 1.3;
 
 export interface DoorProps {
   /** 錠前の数 */
@@ -48,7 +48,7 @@ export function Door({ locks, getOpened, ajar = AJAR }: DoorProps) {
       lock.position.y = approach(lock.position.y, target, 5, dt);
       lock.visible = lock.position.y > -1.1;
     });
-    lightRef.current?.color.set('#a9c8ff').multiplyScalar(0.02 + (swing.current / AJAR) * 0.85);
+    lightRef.current?.color.set('#a9c8ff').multiplyScalar(0.02 + (swing.current / AJAR) * 1.1);
   });
 
   return (

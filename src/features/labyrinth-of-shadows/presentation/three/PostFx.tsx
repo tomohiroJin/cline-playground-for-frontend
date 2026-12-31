@@ -2,7 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Bloom, ChromaticAberration, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { BlendFunction, ToneMappingMode, type ChromaticAberrationEffect, type VignetteEffect } from 'postprocessing';
+import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import { BLOOM_CONFIG, VIGNETTE_CONFIG, bloomIntensity } from './lighting-config';
 import type { SceneFx } from './scene-fx';
 
@@ -18,8 +18,8 @@ export interface PostFxProps {
  * 影が近いほど縁が狭まり、色がずれる
  */
 export function PostFx({ reducedMotion, fine, fxRef }: PostFxProps) {
-  const vignetteRef = useRef<VignetteEffect>(null);
-  const aberrationRef = useRef<ChromaticAberrationEffect>(null);
+  const vignetteRef = useRef<React.ComponentRef<typeof Vignette>>(null);
+  const aberrationRef = useRef<React.ComponentRef<typeof ChromaticAberration>>(null);
   const noShift = useMemo(() => new THREE.Vector2(0, 0), []);
 
   useFrame(({ clock }) => {

@@ -284,8 +284,10 @@ export const createCloak = () => {
 
 /** 細長い腕と指。原点が肩で、+Z へ伸びる */
 export const createArm = () => merge([
-  place(new THREE.CylinderGeometry(0.05, 0.085, 0.5, 8), { at: [0, -0.06, 0.22], rotate: [Math.PI / 2 + 0.25, 0, 0] }),
-  place(new THREE.CylinderGeometry(0.02, 0.045, 0.34, 7), { at: [0, -0.1, 0.6], rotate: [Math.PI / 2 - 0.05, 0, 0] }),
+  place(new THREE.SphereGeometry(0.075, 10, 8)),
+  place(new THREE.CylinderGeometry(0.038, 0.075, 0.5, 10), { at: [0, -0.06, 0.24], rotate: [Math.PI / 2 + 0.25, 0, 0] }),
+  place(new THREE.SphereGeometry(0.038, 8, 6), { at: [0, -0.12, 0.48] }),
+  place(new THREE.CylinderGeometry(0.017, 0.036, 0.36, 8), { at: [0, -0.11, 0.63], rotate: [Math.PI / 2 - 0.05, 0, 0] }),
   ...repeat(4, i => {
     const spread = (i - 1.5) * 0.16;
     return merge([
