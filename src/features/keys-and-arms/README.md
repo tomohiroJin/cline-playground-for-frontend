@@ -60,6 +60,7 @@ src/features/keys-and-arms/
 - localStorage キー `kaG` でハイスコア保存（元実装と同一）
 - localStorage キー `kaG-records` で遊んだ記録を保存（最高到達周・真エンド到達・ノーダメージでクリアした周の数・最大コンボ）。
   良くなった時点で書き込む。GOD MODE での記録も、ハイスコアと同じく残る
+- 左右の矢印（←→）は、`canvas/rendering.ts` が図形で描く。配信される `Press Start 2P` に ↑↓ はあるが ←→ が無いため
 - フォント `Press Start 2P` は `manifest.ts` の `font` で指定し、ゲームのページを開いたときに読み込む
 
 ## 操作方法

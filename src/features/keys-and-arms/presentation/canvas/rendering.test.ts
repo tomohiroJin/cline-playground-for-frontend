@@ -46,6 +46,45 @@ describe('rendering ヘルパー', () => {
     });
   });
 
+  describe('左右の矢印', () => {
+    // 配信される Press Start 2P には ↑↓ はあるが ←→ が無く、端末の別の書体で小さく潰れる
+    const drawnTexts = () => jest.mocked(ctx.fillText).mock.calls.map(([text, x]) => [text, x]);
+
+    const columns = () => jest.mocked(ctx.fillRect).mock.calls;
+
+    it('書体に頼らず図形で描き、前後の文字は1文字分ずつ空けて並べる', () => {
+      draw.txt('A→B', 10, 20, 8);
+      expect(drawnTexts()).toEqual([['A', 10], ['B', 26]]);
+      expect(columns().length).toBeGreaterThan(0);
+      columns().forEach(([x, y, w, h]) => {
+        expect(x).toBeGreaterThanOrEqual(18);
+        expect(x + w).toBeLessThanOrEqual(26);
+        expect(y).toBeGreaterThanOrEqual(20);
+        expect(y + h).toBeLessThanOrEqual(28);
+      });
+    });
+
+    it('中央揃えでも、全体の幅の真ん中に置く', () => {
+      draw.txtC('A→B', 100, 20, 8);
+      expect(drawnTexts()).toEqual([['A', 88], ['B', 104]]);
+    });
+
+    it('左と右で、とがる向きが逆になる', () => {
+      const columnHeights = (arrow: string) => {
+        jest.mocked(ctx.fillRect).mockClear();
+        draw.txt(arrow, 0, 0, 5);
+        return columns().toSorted((a, b) => a[0] - b[0]).map(([, , , h]) => h);
+      };
+      expect(columnHeights('←')).toEqual([1, 3, 5, 1]);
+      expect(columnHeights('→')).toEqual([1, 5, 3, 1]);
+    });
+
+    it('上下の矢印は書体のまま描く', () => {
+      draw.txt('↑↓', 10, 20, 8);
+      expect(ctx.fillText).toHaveBeenCalledWith('↑↓', 10, 20);
+    });
+  });
+
   describe('txtC', () => {
     it('中央揃えテキストを描画する', () => {
       draw.txtC('Center', 100, 50, 12);
