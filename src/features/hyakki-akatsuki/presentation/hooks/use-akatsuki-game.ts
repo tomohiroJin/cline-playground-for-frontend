@@ -9,6 +9,7 @@ import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
 import { fillReach, mergeRecord } from '../../application/record';
 import type { AkatsukiRecord, RecordRepository } from '../../application/record';
+import type { RestoredNight } from '../../application/night-save';
 import { advanceSession, enterNextHour, retryHour, startSession, toPlayLog } from '../../application/session';
 import type { Session } from '../../application/session';
 import type { HourBoard } from '../../domain/hour-board';
@@ -48,6 +49,14 @@ type Screen = {
   readonly seenBefore: ReadonlyArray<YokaiId>;
 };
 
+/** 途中の夜の置き場所（どの日の、どの盤面かは、親が決める） */
+export type NightKeeper = {
+  /** 1手ごとに呼ぶ。終わった夜なら、残してあった分を消す */
+  readonly keep: (night: RestoredNight) => void;
+  /** 「もう一度」で、いまの夜を捨てる */
+  readonly discard: () => void;
+};
+
 export type AkatsukiGame = {
   readonly session: Session;
   readonly isSongArmed: boolean;
@@ -55,6 +64,8 @@ export type AkatsukiGame = {
   readonly record: AkatsukiRecord;
   /** 終わった夜に届く数（最善の手順で見覚える数）を、自己最高の記録に足す */
   readonly markReach: (reach: number) => void;
+  /** 今夜を始めたとき、屏風がまだ真っ白だったか */
+  readonly isFirstNight: boolean;
   /** 今夜増えた扇 */
   readonly addedFans: ReadonlyArray<YokaiId>;
   /** 屏風の数が届いていて、まだ読んでいない絵所の場面 */
@@ -82,7 +93,10 @@ export const useAkatsukiGame = (
   records: RecordRepository,
   edokoro: EdokoroRepository,
   /** 盤面の代わりに場面や屏風を出しているあいだは true。キーを1手として受け取らない */
-  isPaused: boolean
+  isPaused: boolean,
+  /** 続きから始める夜。無ければ、亥の刻から始める */
+  restored?: RestoredNight,
+  keeper?: NightKeeper
 ): AkatsukiGame => {
   // 回ごとの id。開いた時刻と通し番号から作る（ログの中で回を見分けるためだけに使う）
   const openedAt = useRef(Date.now().toString(36));
@@ -114,17 +128,17 @@ export const useAkatsukiGame = (
       }
     },
     undefined,
-    (): Screen => ({ session: startSession(boards, createPlayId(), seed), isSongArmed: false, seenBefore: record.seen })
+    (): Screen => ({ session: startSession(boards, createPlayId(), seed), seenBefore: record.seen, ...restored, isSongArmed: false })
   );
 
   const act = useCallback((action: PlayerAction): void => dispatch({ type: 'act', action }), []);
   const toggleSong = useCallback((): void => dispatch({ type: 'toggle-song' }), []);
   const goToNextHour = useCallback((): void => dispatch({ type: 'next-hour' }), []);
   const retry = useCallback((): void => dispatch({ type: 'retry-hour', playId: createPlayId() }), [createPlayId]);
-  const restart = useCallback(
-    (): void => dispatch({ type: 'restart', playId: createPlayId(), seen: record.seen }),
-    [createPlayId, record.seen]
-  );
+  const restart = useCallback((): void => {
+    keeper?.discard();
+    dispatch({ type: 'restart', playId: createPlayId(), seen: record.seen });
+  }, [createPlayId, record.seen, keeper]);
 
   useEffect(() => {
     if (isPaused) return undefined;
@@ -157,6 +171,11 @@ export const useAkatsukiGame = (
     setRecord(merged);
   }, [session, record, records]);
 
+  // 途中の夜も1手ごとに残す（読み込み直しても、打った手は取り消せない）。まだ打っていない夜では、ほかの夜の続きを消さない
+  useEffect(() => {
+    if (session.inputs !== '') keeper?.keep({ session, seenBefore });
+  }, [session, seenBefore, keeper]);
+
   const markReach = useCallback(
     (reach: number): void => {
       const filled = fillReach(record, session, reach);
@@ -177,6 +196,7 @@ export const useAkatsukiGame = (
     isSongArmed,
     record,
     markReach,
+    isFirstNight: seenBefore.length === 0,
     addedFans: record.seen.filter((yokai) => !seenBefore.includes(yokai)),
     pendingScenes: pendingScenesOf(told, record.seen.length),
     markSceneRead,

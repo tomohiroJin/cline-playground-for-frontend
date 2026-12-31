@@ -4,6 +4,7 @@ import HyakkiAkatsukiPage from './HyakkiAkatsukiPage';
 import type { CalendarDate } from '../domain/calendar';
 import { HOUR_SCENES, INTRO_SCENES, INTRO_WITH_FULL_BYOBU, ZUKAN_NOTES } from '../domain/story';
 import { DAILY_KEY } from '../infrastructure/daily-storage';
+import { NIGHT_KEY } from '../infrastructure/night-storage';
 import { PLAY_LOG_KEY } from '../infrastructure/play-log-storage';
 import { RECORD_KEY } from '../infrastructure/record-storage';
 
@@ -42,6 +43,18 @@ const openWith = (search: string, options: { readonly keepIntro?: boolean; reado
 const CHRISTMAS: CalendarDate = { year: 2026, month: 12, day: 25 };
 const NEW_YEAR: CalendarDate = { year: 2027, month: 1, day: 1 };
 const tonightLabel = (): HTMLElement => screen.getByTestId('tonight');
+
+/** 途中の夜を残せるようになる前の main のビルドで、2026-12-25 の夜を遊んで（子の刻で見つかり、「もう一度」で2手）、実際に書かれた値。ログは手番を間引いた */
+const SAVED_BY_MAIN: Readonly<Record<string, string>> = {
+  'hyakki-akatsuki:v1:edokoro':
+    '{"told":3}',
+  'hyakki-akatsuki:v1':
+    '{"seen":["kasa","me","kitsune"],"highScore":410,"bestNight":{"memorized":3,"reach":11}}',
+  'hyakki-akatsuki:v1:play-log':
+    '[{"id":"myc3jmuq-1","seed":20261225,"status":"caught","score":410,"turns":[{"hour":"boar","step":1,"action":"down","safeMoves":4,"memorizeMoves":0,"sighted":[]},{"hour":"boar","step":4,"action":"up","safeMoves":5,"memorizeMoves":1,"sighted":["kasa"]},{"hour":"rat","step":4,"action":"wait","safeMoves":2,"memorizeMoves":0,"sighted":[]}]},{"id":"myc3jmuq-2","seed":20261225,"status":"playing","score":0,"turns":[{"hour":"boar","step":1,"action":"down","safeMoves":4,"memorizeMoves":0,"sighted":[]},{"hour":"boar","step":2,"action":"down","safeMoves":2,"memorizeMoves":0,"sighted":[]}]}]',
+  'hyakki-akatsuki:v1:daily':
+    '{"2026-12-25":{"score":410,"result":"caught"}}',
+};
 
 describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () => {
   beforeEach(() => {
@@ -398,6 +411,260 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
       expect(screen.queryByTestId('tonight-score')).not.toBeInTheDocument();
       expect(localStorage.getItem(DAILY_KEY)).toBeNull();
     });
+  });
+
+  describe('途中の夜の保存', () => {
+    const CLEAR_BOAR = '↓↓→↑・・→→↑↑・↑';
+    const stored = (key: string): unknown => JSON.parse(localStorage.getItem(key) ?? 'null');
+    const reopen = (search: string, today?: CalendarDate): void => {
+      cleanup();
+      openWith(search, { today, keepIntro: true });
+    };
+    const resume = (): boolean => fireEvent.click(screen.getByRole('button', { name: '続きから' }));
+    const boardLooks = (): ReadonlyArray<string | null> => [...document.querySelectorAll('[data-x]')].map((cell) => cell.getAttribute('aria-label'));
+    const sing = (): boolean => fireEvent.click(screen.getByRole('button', { name: /酔ったふりの歌/u }));
+    /** 盤面と、得点・御札・残りの手・今夜増えた扇 */
+    const snapshot = (): unknown => [
+      boardLooks(),
+      ...['score', 'collar', 'song', 'hour'].map((id) => screen.getByTestId(id).textContent),
+      screen.getByRole('status').textContent,
+    ];
+
+    it('刻の途中で開き直すと、導入の代わりにその刻の場面を出し、「続きから」で同じ盤面に戻る', () => {
+      openWith('');
+      playSequence(CLEAR_BOAR);
+      goToRatHour();
+      playSequence('↑');
+      sing();
+      playSequence('↓→');
+      const before = snapshot();
+
+      reopen('');
+
+      expect(screen.getByTestId('scene')).toHaveAttribute('data-scene', 'hour-rat');
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('子の刻。東洞院。残り 11 手');
+      expect(screen.queryByRole('button', { name: '辻へ出る' })).not.toBeInTheDocument();
+      resume();
+      expect(snapshot()).toEqual(before);
+      // 大きな墨絵や墨の輪を、もう1度は出さない
+      expect(document.querySelector('[data-ink-bloom], [data-song-ring]')).not.toBeInTheDocument();
+    });
+
+    it('1手ごとに残すので、開き直しても手を取り消せない。使った襟の守りも戻らない', () => {
+      openWith('');
+      playSequence('・・');
+      expect(screen.getByTestId('collar')).toHaveTextContent('0');
+
+      reopen('');
+      resume();
+
+      expect(screen.getByTestId('collar')).toHaveTextContent('0');
+      expect(screen.getByRole('status')).toHaveTextContent('残り 10 手');
+      playSequence('・');
+      expect(document.querySelector('[data-status]')).toHaveAttribute('data-status', 'caught');
+      expect(localStorage.getItem(NIGHT_KEY)).toBeNull();
+      expect(stored(DAILY_KEY)).toEqual({ '2026-12-25': { score: 0, result: 'caught' } });
+      // 終わった夜は続かない。導入から始まる
+      reopen('');
+      expect(screen.getByTestId('scene')).toHaveAttribute('data-scene', 'intro-byobu');
+    });
+
+    it('刻の変わり目で開き直しても、次の刻へ進める', () => {
+      openWith('');
+      playSequence(CLEAR_BOAR);
+
+      reopen('');
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^亥の刻。美福門の前。$/u);
+      resume();
+      goToRatHour();
+
+      expect(screen.getByTestId('score')).toHaveTextContent('410');
+      expect(screen.getByRole('status')).toHaveTextContent('残り 14 手');
+    });
+
+    it('何度も開き直しながら遊んでも、通して遊んだときと、記録・暦・自己最高・ログが同じになる', () => {
+      const HOURS = [CLEAR_BOAR, '・'];
+      const finish = (): void => {
+        for (let turn = 0; turn < 14; turn += 1) {
+          const wait = screen.getByRole('button', { name: 'どっこいしょ' });
+          if (!wait.hasAttribute('disabled')) fireEvent.click(wait);
+        }
+        expect(document.querySelector('[data-status]')).toHaveAttribute('data-status', 'caught');
+      };
+      const results = (): unknown => [
+        stored(RECORD_KEY),
+        stored(DAILY_KEY),
+        (stored(PLAY_LOG_KEY) as ReadonlyArray<object>).map((log) => ({ ...log, id: '' })),
+      ];
+      openWith('');
+      playSequence(HOURS[0]);
+      goToRatHour();
+      playSequence(HOURS[1]);
+      finish();
+      const whole = results();
+      cleanup();
+      localStorage.clear();
+
+      openWith('');
+      [...HOURS[0]].forEach((symbol) => {
+        playSequence(symbol);
+        reopen('');
+        resume();
+      });
+      goToRatHour();
+      reopen('');
+      resume();
+      playSequence(HOURS[1]);
+      reopen('');
+      resume();
+      finish();
+
+      expect(results()).toEqual(whole);
+    });
+
+    it('見つかった刻からやり直した夜は、開き直しても、暦と最高点に残らないまま', () => {
+      openWith('');
+      playSequence('・・・');
+      fireEvent.click(screen.getByRole('button', { name: 'この刻からもう一度' }));
+      playSequence('↓↓→↑');
+
+      reopen('');
+      resume();
+
+      expect(screen.getByTestId('retry-note')).toBeInTheDocument();
+      expect(screen.getByTestId('score')).toHaveTextContent('100');
+      playSequence('・・→→↑↑・↑');
+      goToRatHour();
+      for (let turn = 0; turn < 14; turn += 1) playSequence('・');
+      expect(stored(DAILY_KEY)).toEqual({ '2026-12-25': { score: 0, result: 'caught' } });
+      expect(stored(RECORD_KEY)).toMatchObject({ highScore: 0 });
+    });
+
+    it('日付が変わったら続けず、その日の今夜の盤面を導入から始める', () => {
+      openWith('');
+      playSequence('↓↓');
+
+      reopen('', { year: 2026, month: 12, day: 26 });
+
+      expect(screen.getByTestId('scene')).toHaveAttribute('data-scene', 'intro-byobu');
+      expect(tonightLabel()).toHaveAttribute('data-date', '2026-12-26');
+      leaveIntro();
+      expect(screen.getByRole('status')).toHaveTextContent('残り 12 手');
+      expect(stored(DAILY_KEY)).toBeNull();
+    });
+
+    it('「別の盤面」で移った稽古の盤面も続きから遊べて、日替わりの記録に残らない。「今夜へ」で今夜に戻れる', () => {
+      openWith('');
+      fireEvent.click(screen.getByRole('button', { name: '別の盤面' }));
+      const seed = seedLabel().textContent;
+      playSequence('↓');
+
+      reopen('');
+      resume();
+
+      expect(seedLabel().textContent).toBe(seed);
+      expect(tonightLabel()).toHaveAttribute('data-mode', 'practice');
+      expect(screen.getByRole('status')).toHaveTextContent('残り 11 手');
+      fireEvent.click(screen.getByRole('button', { name: '今夜へ' }));
+      expect(tonightLabel()).toHaveAttribute('data-mode', 'tonight');
+      expect(localStorage.getItem(NIGHT_KEY)).toBeNull();
+    });
+
+    it('番号を指定してほかの盤面を開いただけでは、今夜の続きを消さない', () => {
+      openWith('');
+      playSequence('↓↓');
+
+      reopen('?seed=7');
+      expect(screen.getByTestId('scene')).toHaveAttribute('data-scene', 'intro-byobu');
+      leaveIntro();
+      fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+      reopen('');
+      resume();
+
+      expect(screen.getByRole('status')).toHaveTextContent('残り 10 手');
+    });
+
+    it('「もう一度」で捨てた夜は、続かない', () => {
+      openWith('');
+      playSequence('↓↓');
+      fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+
+      reopen('');
+
+      expect(screen.getByTestId('scene')).toHaveAttribute('data-scene', 'intro-byobu');
+    });
+
+    it.each([
+      ['読めない値', '{"date":'],
+      ['打てない手の列', JSON.stringify({ date: '2026-12-25', mode: 'tonight', seed: 20261225, playId: 'a-1', seenBefore: [], inputs: 'uuuu', score: 0 })],
+    ])('壊れた保存（%s）では、何も言わずに新しい夜を始め、ほかの記録は残す', (_name, raw) => {
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen: ['kasa'], highScore: 410 }));
+      localStorage.setItem(NIGHT_KEY, raw);
+
+      openWith('');
+
+      expect(screen.getByRole('status')).toHaveTextContent('残り 12 手');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(stored(RECORD_KEY)).toEqual({ seen: ['kasa'], highScore: 410 });
+    });
+
+    it('main のビルドが書いた保存を開いても、形・最高点・自己最高・暦・ログを失わず、遊んだ分だけが足される', () => {
+      Object.entries(SAVED_BY_MAIN).forEach(([key, value]) => localStorage.setItem(key, value));
+      const others = Object.keys(SAVED_BY_MAIN).filter((key) => key !== PLAY_LOG_KEY);
+
+      openWith('');
+      playSequence('↓↓');
+      reopen('');
+      resume();
+
+      others.forEach((key) => expect(stored(key)).toEqual(JSON.parse(SAVED_BY_MAIN[key])));
+      expect((stored(PLAY_LOG_KEY) as ReadonlyArray<unknown>).slice(0, 2)).toEqual(JSON.parse(SAVED_BY_MAIN[PLAY_LOG_KEY]));
+      expect(stored(PLAY_LOG_KEY)).toHaveLength(3);
+      expect(screen.getByTestId('tonight-score')).toHaveTextContent('410');
+    });
+  });
+
+  describe('毎晩の開幕', () => {
+    const openingByobu = (): HTMLElement | null => screen.queryByTestId('opening-byobu');
+
+    it('まだ1扇も無い人の導入は、今までどおり', () => {
+      openWith('', { keepIntro: true });
+
+      expect(screen.getByTestId('scene-text')).toHaveTextContent(INTRO_SCENES[0].text);
+      expect(openingByobu()).not.toBeInTheDocument();
+    });
+
+    it('扇がある人には、最初の場面に、これまでの屏風と今夜の当てを添える。次の場面には出さない', () => {
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen: ['kasa', 'me', 'kitsune'], highScore: 410 }));
+      openWith('', { keepIntro: true });
+
+      expect(openingByobu()).toHaveAccessibleName('これまでの屏風 3／12');
+      expect(openingByobu()?.querySelectorAll('img')).toHaveLength(3);
+      expect(screen.getByTestId('opening-aim')).toHaveTextContent('今夜の当て ― 五番目の扇。子の刻、歌はなくても寄れる');
+      expect(screen.getByTestId('scene-text')).toHaveTextContent('正月の屏風に、まだ白いところがあった。');
+
+      fireEvent.click(screen.getByRole('button', { name: '次へ' }));
+      expect(openingByobu()).not.toBeInTheDocument();
+    });
+  });
+
+  it('鬼を見覚えずに10体で終えた夜は、青い鬼の文も絵も出さない（#495 で見つかった夜）', () => {
+    openWith('?seed=20270118');
+    const routes = ['↑←↓・→・↑・↓←↑→', '↑↓←←↑・→↑↑・←→↓↑', '→→→・←↓←←↓←↑→→→↑↑', '↑・←↓↑♪↓↑↓↑↓↑♪↓↑↓↑♪↓↑↑'];
+    routes.forEach((route, hour) => {
+      (route.match(/♪?[↑↓←→・]/gu) ?? []).forEach((token) => {
+        if (token.startsWith('♪')) fireEvent.click(screen.getByRole('button', { name: /酔ったふりの歌/u }));
+        playSequence(token.slice(-1));
+      });
+      if (hour === routes.length - 1) return;
+      fireEvent.click(screen.getByRole('button', { name: /の刻へ$/u }));
+      leaveIntro();
+    });
+
+    expect(screen.getByRole('list', { name: '見覚えた妖怪' }).querySelectorAll('[data-memorized]')).toHaveLength(10);
+    expect(screen.getByTestId('ending')).not.toHaveTextContent(/青/u);
+    expect(document.querySelector('[data-art="ending-some"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-art="ending-many"]')).not.toBeInTheDocument();
   });
 
   describe('暦', () => {

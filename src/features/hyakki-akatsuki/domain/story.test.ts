@@ -6,10 +6,12 @@ import {
   EDOKORO_SCENES,
   ENDINGS,
   ENDING_FEW_WITH_FULL_BYOBU,
+  ENDING_MANY_WITHOUT_ONI,
   HOUR_CALLS,
   HOUR_SCENES,
   INTRO_SCENES,
   INTRO_WITH_FULL_BYOBU,
+  INTRO_WITH_SOME_FANS,
   ZUKAN_CREDO,
   ZUKAN_NOTES,
   endingKindOf,
@@ -64,6 +66,8 @@ const ALL_TEXTS: ReadonlyArray<readonly [string, string]> = [
   ['結末（0〜3、屏風がそろっている人）', ENDING_FEW_WITH_FULL_BYOBU],
   ['結末（4〜8）', ENDINGS.some],
   ['結末（9〜12）', ENDINGS.many],
+  ['結末（9〜11、鬼を見覚えていない夜）', ENDING_MANY_WITHOUT_ONI],
+  ['導入（扇が1〜11の人）', INTRO_WITH_SOME_FANS.text],
 ];
 
 describe('story（暁の文章）', () => {
@@ -97,12 +101,20 @@ describe('story（暁の文章）', () => {
   });
 
   describe('屏風が十二扇そろっている人の導入', () => {
-    it('11扇までは今までの導入、12扇で1場面めだけが替わる。2場面めと、使いの用事は同じ', () => {
+    it('扇が1つも無ければ今までの導入。1扇からと12扇で、1場面めだけが替わる。2場面めと、使いの用事は同じ', () => {
       expect(introScenesOf(0)).toEqual(INTRO_SCENES);
-      expect(introScenesOf(11)).toEqual(INTRO_SCENES);
+      expect(introScenesOf(1)).toEqual([INTRO_WITH_SOME_FANS, INTRO_SCENES[1]]);
+      expect(introScenesOf(11)).toEqual([INTRO_WITH_SOME_FANS, INTRO_SCENES[1]]);
       expect(introScenesOf(12)).toEqual([INTRO_WITH_FULL_BYOBU, INTRO_SCENES[1]]);
       expect(INTRO_WITH_FULL_BYOBU.text).toContain('今夜のうちに行って来い');
       expect(INTRO_WITH_FULL_BYOBU.text).toContain('朱が足りぬ');
+    });
+
+    it('1〜11扇の人には、替えるのは最初の1文だけ（集めた扇を並べて見せるので、白いままとは言わない）', () => {
+      const rest = (text: string): string => text.slice(text.indexOf('。'));
+
+      expect(INTRO_WITH_SOME_FANS.text).not.toContain('白いまま');
+      expect(rest(INTRO_WITH_SOME_FANS.text)).toBe(rest(INTRO_SCENES[0].text));
     });
 
     it('屏風が白いとは言わない。結末がまた描く話になるので、描き直すことを先に言う', () => {
@@ -209,15 +221,48 @@ describe('story（暁の文章）', () => {
       });
     });
 
-    it('屏風が十二扇そろっている人の few だけ、最後の1文を替え、白い屏風の絵を出さない', () => {
-      const few = endingOf(3, 12);
+    const HAS_ONI = YOKAI_IDS;
+    const NO_ONI = YOKAI_IDS.filter((yokai) => yokai !== 'oni');
 
-      expect(few).toMatchObject({ kind: 'few', hasPicture: false });
+    it('屏風が十二扇そろっている人の few だけ、最後の1文を替え、白い屏風の絵を出さない', () => {
+      const few = endingOf(HAS_ONI.slice(0, 3), 12);
+
+      expect(few).toMatchObject({ kind: 'few', picture: undefined });
       expect(few.text.endsWith('おれは口をあけて、とじた。地べたばかり見ていた。絵師は筆をおいて、おれの顔を長いこと見ていた。')).toBe(true);
       expect(few.text).not.toContain('屏風');
-      expect(endingOf(3, 11)).toEqual({ kind: 'few', text: ENDINGS.few, hasPicture: true });
-      expect(endingOf(4, 12)).toEqual({ kind: 'some', text: ENDINGS.some, hasPicture: true });
-      expect(endingOf(12, 12)).toEqual({ kind: 'many', text: ENDINGS.many, hasPicture: true });
+      expect(endingOf(HAS_ONI.slice(0, 3), 11)).toEqual({ kind: 'few', text: ENDINGS.few, picture: 'few' });
+      expect(endingOf(HAS_ONI.slice(0, 4), 12)).toEqual({ kind: 'some', text: ENDINGS.some, picture: 'some' });
+      expect(endingOf(HAS_ONI, 12)).toEqual({ kind: 'many', text: ENDINGS.many, picture: 'many' });
+    });
+
+    it.each([0, 3, 4, 8, 9, 10, 11])('鬼を見覚えていない夜は、%d体を見覚えていても、青い鬼を書かず、鬼の絵も出さない', (count) => {
+      [count, 12].forEach((seenCount) => {
+        const { text, picture } = endingOf(NO_ONI.slice(0, count), seenCount);
+
+        expect(text).not.toMatch(/青|鬼/u);
+        expect(picture).not.toBe('many');
+      });
+    });
+
+    it('鬼を見覚えていない9体以上の夜は、いちばん右が空いたままの結末', () => {
+      const ending = endingOf(NO_ONI.slice(0, 9), 9);
+
+      expect(ending).toEqual({ kind: 'many', text: ENDING_MANY_WITHOUT_ONI, picture: 'some' });
+      expect(ending.text.endsWith('絵師は黙って、いちばん右に空きをのこして描いた。')).toBe(true);
+    });
+
+    it('鬼を見覚えた9体の夜は、今までどおり', () => {
+      expect(endingOf(HAS_ONI.slice(0, 9), 9)).toEqual({ kind: 'many', text: ENDINGS.many, picture: 'many' });
+    });
+
+    it.each([
+      ['hi', '火を持たない灯。'],
+      ['kasa', '開いて閉じる影。'],
+    ] as const)('%s を見覚えていない9体以上の夜は、「%s」と言わず、ほかの文はそのまま', (missing, phrase) => {
+      const memorized = YOKAI_IDS.filter((yokai) => yokai !== missing);
+
+      expect(ENDINGS.many).toContain(phrase);
+      expect(endingOf(memorized, 11)).toEqual({ kind: 'many', text: ENDINGS.many.replace(phrase, ''), picture: 'many' });
     });
 
     it('9体以上の結末は、絵師がいちばん右に青い鬼を描いて終わる', () => {

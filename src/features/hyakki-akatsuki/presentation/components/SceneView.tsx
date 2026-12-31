@@ -11,12 +11,15 @@ import { MINCHO } from '../yokai-fuda';
 import { ScenePicture } from './ScenePicture';
 
 // 絵・文・ボタンが1画面に収まるよう、背の低い画面では、絵の幅を高さに合わせて縮める（390px は、文が4行のときの、絵のほかの高さ）
-const Section = styled.section`
+// 文の下に足すもの（extra）があれば、そのぶんも絵を縮めて、ボタンを画面の外へ押し出さない
+const EXTRA_HEIGHT_PX = 130;
+
+const Section = styled.section<{ $hasExtra: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  width: clamp(260px, calc((100svh - 390px) * 1.5), min(92vw, 600px));
+  width: clamp(${({ $hasExtra }) => ($hasExtra ? 160 : 260)}px, calc((100svh - ${({ $hasExtra }) => 390 + ($hasExtra ? EXTRA_HEIGHT_PX : 0)}px) * 1.5), min(92vw, 600px));
   cursor: pointer;
 `;
 
@@ -64,12 +67,14 @@ type SceneViewProps = {
   readonly scene: StoryScene;
   readonly heading?: string;
   readonly nextLabel: string;
+  /** 文とボタンのあいだに添えるもの（高さは EXTRA_HEIGHT_PX まで） */
+  readonly extra?: React.ReactNode;
   readonly onNext: () => void;
   /** 残りの場面をまとめて飛ばすボタン。残りが無ければ渡さない */
   readonly skip?: { readonly label: string; readonly onSkip: () => void };
 };
 
-export const SceneView: React.FC<SceneViewProps> = ({ scene, heading, nextLabel, onNext, skip }) => {
+export const SceneView: React.FC<SceneViewProps> = ({ scene, heading, nextLabel, onNext, skip, extra }) => {
   const textId = useId();
 
   // 前の画面で下のほうを見ていても、絵から見せる
@@ -103,6 +108,7 @@ export const SceneView: React.FC<SceneViewProps> = ({ scene, heading, nextLabel,
       aria-label={heading ?? '物語'}
       data-testid="scene"
       data-scene={scene.id}
+      $hasExtra={extra !== undefined}
       onClick={(event) => {
         if (!isInteractive(event.target)) onNext();
       }}
@@ -112,6 +118,7 @@ export const SceneView: React.FC<SceneViewProps> = ({ scene, heading, nextLabel,
       <Text id={textId} data-testid="scene-text">
         {scene.text}
       </Text>
+      {extra}
       <Buttons>
         {/* 場面が替わるたびにボタンを選び直し、Enter だけで進めるようにする。文は、ボタンの説明として読み上げる */}
         <SceneButton key={scene.id} type="button" autoFocus aria-describedby={textId} onClick={onNext}>

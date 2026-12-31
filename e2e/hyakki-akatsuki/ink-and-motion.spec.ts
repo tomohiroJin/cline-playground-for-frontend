@@ -36,7 +36,8 @@ for (const viewport of [
       await expect(ink).toBeInViewport({ ratio: 1 });
       await expect.poll(() => ink.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
       await expect(page.locator('[data-memorized="kasa"] img')).toBeInViewport({ ratio: 0.9 });
-      await expect(guide).toHaveCount(0);
+      // 1体覚えたら、近づき方の案内は、3手先の見方に替わる
+      await expect(guide).toHaveAttribute('data-guide', 'look-ahead');
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     });
 

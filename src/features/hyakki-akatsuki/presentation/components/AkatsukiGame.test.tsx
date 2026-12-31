@@ -1,12 +1,12 @@
 import React from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { AkatsukiGame, BEST_SCORE_DELAY_MS, BEST_SCORE_SLICE_MS, runBestScoreSlice } from './AkatsukiGame';
 import type { BestScoreJob } from './AkatsukiGame';
 import { PLAY_LOG_KEY, playLogStorage } from '../../infrastructure/play-log-storage';
 import { EDOKORO_KEY, edokoroStorage } from '../../infrastructure/edokoro-storage';
 import { RECORD_KEY, recordStorage } from '../../infrastructure/record-storage';
 import type { HourBoard } from '../../domain/hour-board';
-import { FAN_HINTS, FIRST_NIGHT_GUIDE } from '../../domain/hints';
+import { FAN_HINTS } from '../../domain/hints';
 import type { BestNight, HourScore } from '../../domain/hour-scores';
 import { CAUGHT_LINES, EDOKORO_SCENES, ENDINGS, HOUR_SCENES, ZUKAN_NOTES } from '../../domain/story';
 import { BOARD_BASE, FIXED_BOAR_HOUR } from '../../test-helpers';
@@ -612,6 +612,80 @@ describe('AkatsukiGame（亥の刻・行列4体）', () => {
         expect(songCount()).toHaveTextContent('1');
       });
 
+      describe('構えと、歌の手の見せ方', () => {
+        const board = (): HTMLElement => screen.getByRole('group', { name: '辻の盤面' });
+        const ring = (): Element | null => document.querySelector('[data-song-ring]');
+        const passage = (): HTMLElement | null => screen.queryByTestId('song-passage');
+
+        it('構えているあいだは、危険の印を薄くし、効かないのは次の1手だけと知らせる。危険なマスは変わらず、やめるとすぐ戻る', () => {
+          renderGame();
+          earnSong();
+          const danger = nextDangerKeys();
+          expect(danger.length).toBeGreaterThan(0);
+          expect(board()).not.toHaveAttribute('data-calmed');
+
+          fireEvent.click(songButton());
+
+          expect(board()).toHaveAttribute('data-calmed', 'true');
+          expect(nextDangerKeys()).toEqual(danger);
+          expect(screen.getByTestId('song-chant')).toHaveTextContent('次の1手だけ');
+          expect(document.querySelector('[data-danger="next"]')?.getAttribute('aria-label')).toContain('次の手で危険（歌の1手だけ効かない）');
+
+          fireEvent.click(songButton());
+
+          expect(board()).not.toHaveAttribute('data-calmed');
+          expect(nextDangerKeys()).toEqual(danger);
+        });
+
+        it('歌いながら危険の中へ打つと、墨の輪が出て、抜けたことを1行残す。危険の印はすぐ元に戻り、次の手で輪も文も消える', () => {
+          renderGame();
+          earnSong();
+          fireEvent.click(songButton());
+          expect(nextDangerKeys()).toContain('6,3');
+
+          playSequence('・');
+
+          expect(ring()).toBeInTheDocument();
+          expect(ring()).toHaveAttribute('aria-hidden', 'true');
+          expect(passage()).toHaveTextContent('酔ったふりで、危険の中を抜けた。');
+          expect(board()).not.toHaveAttribute('data-calmed');
+
+          playSequence('・');
+          expect(ring()).not.toBeInTheDocument();
+          expect(passage()).not.toBeInTheDocument();
+        });
+
+        it('危険のないところへ歌っても、危険の中を抜けたとは言わない', () => {
+          renderGame();
+          earnSong();
+          fireEvent.click(songButton());
+          expect(nextDangerKeys()).not.toContain('6,4');
+
+          playSequence('↓');
+
+          expect(passage()).toHaveTextContent('酔ったふりで、通りすぎた。');
+        });
+
+        it('歌わずに打った手では、輪も文も出さない', () => {
+          renderGame();
+          earnSong();
+
+          playSequence('↑');
+
+          expect(ring()).not.toBeInTheDocument();
+          expect(passage()).not.toBeInTheDocument();
+        });
+
+        it('動きを減らす設定では、輪を広げない', () => {
+          renderGame();
+          earnSong();
+          fireEvent.click(songButton());
+          playSequence('↑');
+
+          expect(styleText()).toMatch(/prefers-reduced-motion:\s?reduce\)\{[^}]*animation:none;transform:scale/u);
+        });
+      });
+
       it('もう一度押すと、構えをやめる', () => {
         renderGame();
         earnSong();
@@ -1036,6 +1110,35 @@ describe('見た目だけの目印（大路・小路・格子戸）', () => {
     const dangerOnRoad = [...document.querySelectorAll<HTMLElement>('[data-danger="next"]')];
     expect(dangerOnRoad.length).toBeGreaterThan(0);
     dangerOnRoad.forEach((cell) => expect(cell).toHaveTextContent('×'));
+  });
+});
+
+describe('盤の地の絵', () => {
+  const board = (): HTMLElement => screen.getByRole('group', { name: '辻の盤面' });
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('絵を読み込めていない刻は、いままでの盤面のまま', () => {
+    renderGame({ floors: new Set(['rat']) });
+
+    expect(board()).not.toHaveAttribute('data-floor');
+  });
+
+  it('絵を敷いても、地形・危険・「×」・手の打ち方は変わらない', () => {
+    renderGame();
+    const looks = (): ReadonlyArray<string | null> => [...document.querySelectorAll('[data-x]')].map((cell) => `${cell.getAttribute('aria-label')}${cell.textContent}`);
+    playSequence('↓→');
+    const plain = looks();
+    cleanup();
+    localStorage.clear();
+
+    renderGame({ floors: new Set(['boar']) });
+    playSequence('↓→');
+
+    expect(board()).toHaveAttribute('data-floor', 'boar');
+    expect(looks()).toEqual(plain);
   });
 });
 
@@ -2162,13 +2265,24 @@ describe('AkatsukiGame（覚えた瞬間の墨絵・駒の動き・手がかり�
     expect(player()).not.toHaveAttribute('data-close-call');
   });
 
-  it('初めての夜だけ、盤面の上に近づく案内を出し、1体覚えたら消す', () => {
+  it('初めての夜の案内は、鬼だけなら待つ、寄れるものが出たらその隣へ、1体覚えたら数手だけ3手先の見方、と替わる', () => {
     renderGame();
-    expect(screen.getByTestId('first-night-guide')).toHaveTextContent(FIRST_NIGHT_GUIDE);
+    const guide = (): HTMLElement | null => screen.queryByTestId('first-night-guide');
+    expect(guide()).toHaveTextContent('鬼は、歌がないと寄れない。やり過ごして、うしろを待つ');
 
-    playSequence('↓→・↑');
+    playSequence('↓→');
+    expect(guide()).toHaveTextContent('「傘」の隣で手を終えると、形を覚える');
 
-    expect(screen.queryByTestId('first-night-guide')).not.toBeInTheDocument();
+    playSequence('・↑');
+    expect(guide()).toHaveAttribute('data-guide', 'look-ahead');
+    // マウスとタッチの文は、CSS がどちらか一方だけを出す
+    expect(guide()?.textContent).toBe('札にマウスを乗せると、3手先まで見える札を長押しすると、3手先まで見える');
+    expect(styleText()).toMatch(/@media \(hover:\s?hover\) and \(pointer:\s?fine\)/u);
+
+    playSequence('→→');
+    expect(guide()).toHaveAttribute('data-guide', 'look-ahead');
+    playSequence('↓');
+    expect(guide()).not.toBeInTheDocument();
   });
 
   it('1体でも覚えた人には、案内を出さない', () => {
