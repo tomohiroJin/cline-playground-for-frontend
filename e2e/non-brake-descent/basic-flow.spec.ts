@@ -101,11 +101,10 @@ test.describe('Non-Brake Descent 基本フロー', () => {
   test('コンボの文字と、坂を下りた加点の文字が重ならない', async ({ page }) => {
     await startPlaying(page);
     await page.keyboard.down('z');
-    await expect(page.getByText(/x COMBO!/)).toBeVisible({ timeout: 10_000 });
-    /** 2つが同時に出ている瞬間を、1描画ごとに調べる */
+    // 出ている時間が1秒ほどしかないので、画面の中で1描画ごとに調べ、転んで結果画面になるまで続ける
     const { samples, overlaps } = await page.evaluate(async () => {
       const result = { samples: 0, overlaps: 0 };
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 600 && !document.body.textContent?.includes('GAME OVER'); i++) {
         await new Promise(resolve => requestAnimationFrame(resolve));
         const combo = [...document.querySelectorAll('div')].find(node => /^\dx COMBO!$/.test(node.textContent ?? ''));
         const popups = [...document.querySelectorAll('svg text')].filter(node => /^\+\d+ \(\dx\)$/.test(node.textContent ?? ''));
