@@ -9,25 +9,34 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
+import { isNightOf, restoreNight, savedNightOf } from '../application/night-save';
+import type { NightPlace } from '../application/night-save';
 import { firstPracticeSeedOf, mergeDaily, tonightOf } from '../application/daily';
 import type { Tonight } from '../application/daily';
+import { nightStatusOf } from '../application/session';
 import type { Session } from '../application/session';
 import { parseDateKey } from '../domain/calendar';
 import type { CalendarDate } from '../domain/calendar';
 import { adoptNight } from '../domain/evaluate';
 import { replayHourScores } from '../domain/hour-scores';
 import type { BestNight } from '../domain/hour-scores';
+import { HOUR_IDS, HOUR_RULES } from '../domain/rules';
+import type { HourId } from '../domain/rules';
 import { solveNightSteps } from '../domain/solver';
 import { HOUR_CALLS, HOUR_SCENES, introScenesOf } from '../domain/story';
 import { dailyStorage } from '../infrastructure/daily-storage';
 import { edokoroStorage } from '../infrastructure/edokoro-storage';
+import { nightStorage } from '../infrastructure/night-storage';
 import { playLogStorage } from '../infrastructure/play-log-storage';
 import { recordStorage } from '../infrastructure/record-storage';
 import { manifest } from '../manifest';
 import { COLORS } from './colors';
 import { AkatsukiGame } from './components/AkatsukiGame';
 import { KoyomiPanel } from './components/KoyomiPanel';
+import { OpeningByobu } from './components/OpeningByobu';
 import { SceneView } from './components/SceneView';
+import type { NightKeeper } from './hooks/use-akatsuki-game';
+import { useFloorArt } from './hooks/use-floor-art';
 import { readDeviceToday } from './today';
 import { MINCHO } from './yokai-fuda';
 
@@ -129,6 +138,21 @@ type PracticeSeed = number | undefined;
 
 const describeDate = ({ year, month, day }: CalendarDate): string => `${year}年${month}月${day}日`;
 
+// 「別の盤面」で移った稽古の盤面は URL に番号が残らないので、同じ日の途中の夜から番号を取り戻す
+const unfinishedPracticeSeedOf = (tonight: Tonight): PracticeSeed => {
+  const saved = nightStorage.load();
+  return saved?.mode === 'practice' && saved.date === tonight.dateKey ? saved.seed : undefined;
+};
+
+const hourOf = ({ hourIndex }: Session): HourId => HOUR_IDS[hourIndex];
+
+// 例: 「子の刻。東洞院。残り 9 手」
+const describeResumed = (session: Session): string => {
+  const hour = hourOf(session);
+  const left = HOUR_RULES[hour].turnLimit - session.game.step;
+  return `${HOUR_CALLS[hour]}${nightStatusOf(session) === 'hour-cleared' ? '' : `残り ${left} 手`}`;
+};
+
 type HyakkiAkatsukiPageProps = {
   /** 今日の日付の読み方（テストで差し替える）。指定しなければ、端末の現地日付 */
   readonly readToday?: () => CalendarDate;
@@ -137,11 +161,34 @@ type HyakkiAkatsukiPageProps = {
 const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = readDeviceToday }) => {
   // 今夜は、開いたときに1度だけ決める（遊んでいる途中で日付が変わっても、盤面は替えない）
   const [tonight] = useState((): Tonight => tonightOf(parseDateKey(readSearchParam('date') ?? '') ?? readToday()));
-  const [practiceSeed, setPracticeSeed] = useState((): PracticeSeed => parseSeed(readSearchParam('seed')));
+  const [practiceSeed, setPracticeSeed] = useState((): PracticeSeed => parseSeed(readSearchParam('seed')) ?? unfinishedPracticeSeedOf(tonight));
   const isTonight = practiceSeed === undefined;
   const seed = practiceSeed ?? tonight.seed;
   const scale = isTonight ? tonight.scale : 'usual';
   const boards = useMemo(() => adoptNight(seed, scale)?.map(({ board }) => board), [seed, scale]);
+  // 途中の夜: 同じ日の同じ盤面なら、続きから始める。壊れた保存なら、黙って亥の刻から
+  const place = useMemo((): NightPlace => ({ date: tonight.dateKey, mode: isTonight ? 'tonight' : 'practice' }), [tonight.dateKey, isTonight]);
+  const restored = useMemo(() => {
+    const saved = nightStorage.load();
+    return boards && saved && isNightOf(saved, place, seed) ? restoreNight(boards, saved) : undefined;
+  }, [boards, place, seed]);
+  const discardNight = useCallback((): void => {
+    const saved = nightStorage.load();
+    // ほかの盤面の続きは消さない
+    if (saved && isNightOf(saved, place, seed)) nightStorage.clear();
+  }, [place, seed]);
+  const keeper = useMemo(
+    (): NightKeeper => ({
+      keep: ({ session, seenBefore }) => {
+        const saved = savedNightOf(session, place, seenBefore);
+        if (saved) nightStorage.save(saved);
+        else discardNight();
+      },
+      discard: discardNight,
+    }),
+    [place, discardNight]
+  );
+  const floors = useFloorArt();
   // 今夜の最善点は数えるのに時間がかかるので、夜が終わってから、小分けに数える（1度数えたら、覚えておく）
   const countBestScore = useMemo(() => {
     const cache: { night?: BestNight } = {};
@@ -152,9 +199,20 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
       return cache.night;
     };
   }, [boards]);
-  const goToNextBoard = (): void => setPracticeSeed((current) => (current === undefined ? firstPracticeSeedOf(tonight) : nextSeedOf(current)));
-  // 遊び始める前に続けて出す場面。開いたときの屏風で決める
-  const [openingScenes] = useState(() => [...introScenesOf(recordStorage.load().seen.length), HOUR_SCENES.boar]);
+  const goToNextBoard = (): void => {
+    discardNight();
+    setPracticeSeed((current) => (current === undefined ? firstPracticeSeedOf(tonight) : nextSeedOf(current)));
+  };
+  const goToTonight = (): void => {
+    discardNight();
+    setPracticeSeed(undefined);
+  };
+  // 遊び始める前に続けて出す場面。開いたときの屏風で決める。続きからなら、その刻の場面だけ
+  const [openingRecord] = useState(recordStorage.load);
+  const [resumed] = useState(() => restored?.session);
+  const [openingScenes] = useState(() =>
+    resumed ? [HOUR_SCENES[hourOf(resumed)]] : [...introScenesOf(openingRecord.seen.length), HOUR_SCENES.boar]
+  );
   // 遊び始める前の場面の、何番目か。出しきったら、盤面に替える
   const [openingIndex, setOpeningIndex] = useState(0);
   const isLastOpening = openingIndex === openingScenes.length - 1;
@@ -190,7 +248,7 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
         </TonightLabel>
         <BarButtons>
           {!isTonight && (
-            <BarButton type="button" onClick={() => setPracticeSeed(undefined)}>
+            <BarButton type="button" onClick={goToTonight}>
               今夜へ
             </BarButton>
           )}
@@ -203,8 +261,9 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
       {openingIndex < openingScenes.length ? (
         <SceneView
           scene={openingScenes[openingIndex]}
-          heading={isLastOpening ? HOUR_CALLS.boar : undefined}
-          nextLabel={isLastOpening ? '辻へ出る' : '次へ'}
+          heading={resumed ? describeResumed(resumed) : isLastOpening ? HOUR_CALLS.boar : undefined}
+          nextLabel={resumed ? '続きから' : isLastOpening ? '辻へ出る' : '次へ'}
+          extra={!resumed && openingIndex === 0 && openingRecord.seen.length > 0 ? <OpeningByobu record={openingRecord} /> : undefined}
           onNext={() => setOpeningIndex((index) => index + 1)}
           skip={isLastOpening ? undefined : { label: '辻へ出る', onSkip: leaveOpening }}
         />
@@ -221,6 +280,9 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
           showDevLog={readSearchParam('dev') === '1'}
           onNextBoard={goToNextBoard}
           onNightOver={isTonight ? recordTonight : undefined}
+          restored={restored}
+          keeper={keeper}
+          floors={floors}
         />
       ) : (
         <>

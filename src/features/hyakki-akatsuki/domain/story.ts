@@ -51,9 +51,17 @@ export const INTRO_WITH_FULL_BYOBU: StoryScene = {
     '正月の屏風に、十二の扇がそろった。それでも、朱が足りぬ、と絵師が言った。はじめから描き直すのだという。今夜のうちに行って来い、と。それから、おれの顔を見た。「十二の形を、ひと晩で覚えて帰れ」。覚えて帰れば、ひと続きの列に描いてやる、と。',
 };
 
+/** 扇が1つ以上ある人の、導入の1場面め。集めた扇をすぐ下に並べるので、「白いままだった」の1文だけを替える */
+export const INTRO_WITH_SOME_FANS: StoryScene = {
+  id: 'intro-byobu',
+  text: INTRO_SCENES[0].text.replace('正月の屏風が、白いままだった。', '正月の屏風に、まだ白いところがあった。'),
+};
+
 /** 導入の場面。seenCount は、屏風に入っている扇の数 */
-export const introScenesOf = (seenCount: number): ReadonlyArray<StoryScene> =>
-  seenCount >= YOKAI_IDS.length ? [INTRO_WITH_FULL_BYOBU, ...INTRO_SCENES.slice(1)] : INTRO_SCENES;
+export const introScenesOf = (seenCount: number): ReadonlyArray<StoryScene> => {
+  if (seenCount === 0) return INTRO_SCENES;
+  return [seenCount >= YOKAI_IDS.length ? INTRO_WITH_FULL_BYOBU : INTRO_WITH_SOME_FANS, ...INTRO_SCENES.slice(1)];
+};
 
 /** 刻の場面（刻の変わり目に出す） */
 export const HOUR_SCENES: Readonly<Record<HourId, StoryScene>> = {
@@ -198,17 +206,29 @@ export const ENDING_FEW_WITH_FULL_BYOBU = ENDINGS.few.replace(
   '絵師は筆をおいて、おれの顔を長いこと見ていた。'
 );
 
+/**
+ * 9体以上を見覚えて、鬼を見覚えていない夜の結末。鬼の扇は白いままなので、青い鬼を描いたとは言わない。
+ * 火と傘も、見覚えたとは限らないので、名指ししない
+ */
+export const ENDING_MANY_WITHOUT_ONI = ENDINGS.many
+  .replace(
+    '先に立っていたのは青いもの。火を持たない灯。開いて閉じる影。おれは覚えた順に話した。',
+    '先に立っていたものの形は、言えなかった。おれは、ほかを覚えた順に話した。'
+  )
+  .replace('いちばん右に、青い鬼を描いた。', 'いちばん右に空きをのこして描いた。');
+
 export type Ending = {
   readonly kind: EndingKind;
   readonly text: string;
-  /** 結末の絵を出すか（白い屏風の絵は、屏風がそろっている人には出さない） */
-  readonly hasPicture: boolean;
+  /** 結末の絵。白い屏風の絵は、屏風がそろっている人には出さない（undefined）。青い鬼の絵は、鬼を見覚えた夜にだけ出す */
+  readonly picture: EndingKind | undefined;
 };
 
-/** memorizedCount は今夜見覚えた数、seenCount は屏風に入っている扇の数（今夜のぶんを含む） */
-export const endingOf = (memorizedCount: number, seenCount: number): Ending => {
-  const kind = endingKindOf(memorizedCount);
-  return kind === 'few' && seenCount >= YOKAI_IDS.length
-    ? { kind, text: ENDING_FEW_WITH_FULL_BYOBU, hasPicture: false }
-    : { kind, text: ENDINGS[kind], hasPicture: true };
+/** memorized は今夜見覚えた妖怪、seenCount は屏風に入っている扇の数（今夜のぶんを含む） */
+export const endingOf = (memorized: ReadonlyArray<YokaiId>, seenCount: number): Ending => {
+  const kind = endingKindOf(memorized.length);
+  if (kind === 'few' && seenCount >= YOKAI_IDS.length) return { kind, text: ENDING_FEW_WITH_FULL_BYOBU, picture: undefined };
+  // 空きをのこした屏風の絵（some）は、右の扇が白い
+  if (kind === 'many' && !memorized.includes('oni')) return { kind, text: ENDING_MANY_WITHOUT_ONI, picture: 'some' };
+  return { kind, text: ENDINGS[kind], picture: kind };
 };

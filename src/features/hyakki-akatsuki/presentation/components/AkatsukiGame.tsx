@@ -10,20 +10,24 @@ import type { EdokoroRepository } from '../../application/edokoro';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
 import type { RecordRepository } from '../../application/record';
-import { hourScoresOf, isRetried, nightStatusOf, toPlayLog } from '../../application/session';
+import type { RestoredNight } from '../../application/night-save';
+import { hourScoresOf, isRetried, nightStatusOf, songPassageOf, toPlayLog } from '../../application/session';
 import type { Session } from '../../application/session';
-import type { NightStatus } from '../../application/session';
+import type { NightStatus, SongPassage } from '../../application/session';
 import type { HourBoard } from '../../domain/hour-board';
 import { countChoices } from '../../domain/choices';
-import { FIRST_NIGHT_GUIDE } from '../../domain/hints';
+import { approachOf, isLookAheadTime } from '../../domain/first-night';
 import { countMemorized } from '../../domain/hour-scores';
 import type { BestNight } from '../../domain/hour-scores';
 import type { EdokoroScene } from '../../domain/story';
 import { HOUR_RULES } from '../../domain/rules';
+import type { HourId } from '../../domain/rules';
 import { CAUGHT_CLOSING, CAUGHT_LINES, HOUR_CALLS, HOUR_SCENES, ZUKAN_NOTES, endingOf } from '../../domain/story';
 import { COLORS } from '../colors';
 import { describeStreak } from '../gain-text';
+import { LOOK_AHEAD_GUIDES, describeApproach } from '../guide-text';
 import { useAkatsukiGame } from '../hooks/use-akatsuki-game';
+import type { NightKeeper } from '../hooks/use-akatsuki-game';
 import { usePreloadShapes } from '../hooks/use-preload-shapes';
 import { useYokaiFocus } from '../hooks/use-yokai-focus';
 import { SHAPE_ART } from '../story-art';
@@ -148,6 +152,23 @@ const Guide = styled.span`
   white-space: nowrap;
 `;
 
+// 3手先の見方。主に使っている指し方（マウスかタッチか）に合う文だけを出す
+const HAS_MOUSE = '(hover: hover) and (pointer: fine)';
+
+const MouseOnly = styled.span`
+  display: none;
+
+  @media ${HAS_MOUSE} {
+    display: inline;
+  }
+`;
+
+const TouchOnly = styled.span`
+  @media ${HAS_MOUSE} {
+    display: none;
+  }
+`;
+
 const Legend = styled.dl`
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -268,6 +289,12 @@ const CloseButton = styled.button`
   cursor: pointer;
 `;
 
+/** 歌いながら打った手のあとの知らせ。次の手で消える */
+const SONG_PASSAGES: Readonly<Record<SongPassage, string>> = {
+  danger: '酔ったふりで、危険の中を抜けた。',
+  calm: '酔ったふりで、通りすぎた。',
+};
+
 const describeStatus = (status: NightStatus, board: HourBoard, step: number): string => {
   switch (status) {
     case 'playing':
@@ -303,7 +330,15 @@ type AkatsukiGameProps = {
   readonly onNextBoard?: () => void;
   /** 夜が終わったとき（夜明けまで生き延びたか、見つかったとき）に、その回を知らせる */
   readonly onNightOver?: (session: Session) => void;
+  /** 続きから始める夜 */
+  readonly restored?: RestoredNight;
+  /** 途中の夜の置き場所。渡さなければ残さない */
+  readonly keeper?: NightKeeper;
+  /** 盤の地の絵を読み込めた刻。読み込めていない刻は、絵の無い盤面で出す */
+  readonly floors?: ReadonlySet<HourId>;
 };
+
+const NO_FLOORS: ReadonlySet<HourId> = new Set();
 
 /**
  * 最善点を数え始めるまでの待ち時間（ミリ秒）。
@@ -376,7 +411,7 @@ const LEGEND = [
   ['札', '角丸は行列、四角は辻の妖怪。マウスを乗せるか長押しすると、その妖怪のぶんを破線で囲み、次の3手分の位置に数字を出す。'],
   ['動く', '隣のマスを押すか、盤面をなぞるか、矢印キー。「どっこいしょ」は、その場で休む。'],
   ['襟の守り', '見つかったとき、1度だけ身代わりになる。'],
-  ['歌', '新しい妖怪を3体見覚えるごとに、1回分もらえる。押してから打った手は、危険が効かない。'],
+  ['歌', '新しい妖怪を3体見覚えるごとに、1回分もらえる。押してから打った1手だけ、危険が効かない。'],
 ] as const;
 
 export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
@@ -389,6 +424,9 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   showDevLog,
   onNextBoard,
   onNightOver,
+  restored,
+  keeper,
+  floors = NO_FLOORS,
 }) => {
   const [view, setView] = useState<View>(BOARD_VIEW);
   const {
@@ -396,6 +434,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
     isSongArmed,
     record,
     markReach,
+    isFirstNight,
     addedFans,
     pendingScenes,
     markSceneRead,
@@ -404,7 +443,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
     goToNextHour,
     retry,
     restart,
-  } = useAkatsukiGame(boards, seed, repository, records, edokoro, view.kind !== 'board');
+  } = useAkatsukiGame(boards, seed, repository, records, edokoro, view.kind !== 'board', restored, keeper);
   usePreloadShapes();
   const focus = useYokaiFocus();
   const { game, hourIndex } = session;
@@ -428,11 +467,15 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   const [closedAt, setClosedAt] = useState<string | undefined>(undefined);
   const turnKey = `${session.playId}:${session.turns.length}`;
   const notes = closedAt === turnKey ? [] : session.newlyMemorized;
-  // 見覚えた手の大きな墨絵は、1度だけ出す（屏風から戻ったときに、もう1度出さない）
-  const [bloomedAt, setBloomedAt] = useState<string | undefined>(undefined);
+  // 見覚えた手の大きな墨絵と、歌の手の墨の輪は、1度だけ出す（屏風から戻ったときと、続きから始めたときに、もう1度出さない）
+  const [bloomedAt, setBloomedAt] = useState<string | undefined>(restored && turnKey);
   const fansRef = useRef<HTMLDivElement>(null);
-  // 屏風がまだ真っ白な人の、1体覚えるまでの案内
-  const isFirstNight = isPlaying && record.seen.length === 0 && game.memorized.length === 0;
+  const songPassage = songPassageOf(boards, session);
+  // 屏風がまだ真っ白な人の案内。1体覚えるまでは近づき方、覚えたら数手だけ、3手先の見方
+  const approach = isPlaying && record.seen.length === 0 ? approachOf(board, game) : undefined;
+  const isLookAheadGuided = isPlaying && isFirstNight && isLookAheadTime(session.turns);
+  // 知らせの行は1行だけなので、守りと歌の知らせを先に出す
+  const isGuideFree = !game.guarded && !isSongArmed && songPassage === undefined;
   const nextHour = status === 'hour-cleared' ? HOUR_RULES[boards[hourIndex + 1].hour] : undefined;
 
   // 盤面へ戻ったら、場面からなら刻の告げへ、屏風からなら元の位置と押したボタンへ戻す
@@ -500,7 +543,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
     );
   }
 
-  const ending = endingOf(game.memorized.length, record.seen.length);
+  const ending = endingOf(game.memorized, record.seen.length);
   // 夜明けなら結末のすぐ下に、見つかったなら盤面とボタンの下に置く
   const nightByobu = (
     <>
@@ -549,9 +592,9 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
       )}
       {status === 'survived' && (
         <>
-          {ending.hasPicture && (
+          {ending.picture && (
             <EndingPicture>
-              <ScenePicture scene={`ending-${ending.kind}`} />
+              <ScenePicture scene={`ending-${ending.picture}`} />
             </EndingPicture>
           )}
           <Story data-testid="ending" data-ending={ending.kind}>
@@ -592,8 +635,19 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
       {(!isOver || game.guarded) && (
         <Notice role="note">
           {game.guarded && <span data-testid="guarded">襟の守りが身代わりになった。</span>}
-          {isFirstNight && !game.guarded && !isSongArmed && <Guide data-testid="first-night-guide">{FIRST_NIGHT_GUIDE}</Guide>}
-          {isSongArmed && <span data-testid="song-chant">カタシハヤ ― 次の手は、どの危険も効かない。</span>}
+          {isSongArmed && <span data-testid="song-chant">カタシハヤ ― 次の1手だけ、どの危険も効かない。</span>}
+          {songPassage && !isSongArmed && <span data-testid="song-passage">{SONG_PASSAGES[songPassage]}</span>}
+          {isGuideFree && approach && (
+            <Guide data-testid="first-night-guide" data-guide={approach.kind}>
+              {describeApproach(approach)}
+            </Guide>
+          )}
+          {isGuideFree && isLookAheadGuided && (
+            <Guide data-testid="first-night-guide" data-guide="look-ahead">
+              <MouseOnly>{LOOK_AHEAD_GUIDES.mouse}</MouseOnly>
+              <TouchOnly>{LOOK_AHEAD_GUIDES.touch}</TouchOnly>
+            </Guide>
+          )}
         </Notice>
       )}
       <Board
@@ -605,6 +659,9 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
         onBloomEnd={() => setBloomedAt(turnKey)}
         fansRef={fansRef}
         focus={focus}
+        isSongArmed={isSongArmed}
+        hasSung={songPassage !== undefined}
+        hasFloor={floors.has(board.hour)}
         gains={session.gains}
         foundCells={session.caughtCells}
         onMove={(direction) => act({ kind: 'move', direction })}

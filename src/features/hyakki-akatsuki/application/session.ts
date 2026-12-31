@@ -6,10 +6,11 @@
 import type { HourBoard } from '../domain/hour-board';
 import { hourScoreOf } from '../domain/hour-scores';
 import type { HourScore } from '../domain/hour-scores';
+import { isSamePosition } from '../domain/position';
 import type { Position } from '../domain/position';
 import type { HourId } from '../domain/rules';
 import type { ScoreGain } from '../domain/score';
-import { createInitialState, finderOf, foundCellsOf, gainsOf, resolveTurn } from '../domain/turn';
+import { createInitialState, finderOf, foundCellsOf, gainsOf, nextDangerCellsOf, resolveTurn } from '../domain/turn';
 import type { GameState, PlayerAction } from '../domain/turn';
 import type { YokaiId } from '../domain/yokai';
 import { recordTurn } from './play-log';
@@ -29,6 +30,11 @@ export type Session = {
   /** この夜を、途中の刻からやり直していれば、（いちばん新しく）やり直した刻。亥の刻から通していれば undefined */
   readonly retriedFrom: HourId | undefined;
   readonly turns: ReadonlyArray<TurnLog>;
+  /**
+   * この夜に打った手の列（途中の夜を残すため。night-save.ts）。1字が1手で、u・d・l・r は上下左右、w は待機、大文字は歌いながら。
+   * 次の刻へ進んだところに「>」、見つかった刻からやり直したところに「!」が入る。turns と違い、やり直しても消えない
+   */
+  readonly inputs: string;
   /** 直前の手を打つ前の状態（駒を滑らせる元の位置と、危険のすぐ隣だったかを見るため）。刻の始めでは undefined */
   readonly before: GameState | undefined;
   /** 直前の手で、今夜はじめて見覚えた妖怪（図鑑文を出す） */
@@ -49,6 +55,15 @@ export type Session = {
  */
 export type NightStatus = 'playing' | 'hour-cleared' | 'survived' | 'caught';
 
+/** 手の列（inputs）の中の、次の刻へ進んだ印と、見つかった刻からやり直した印 */
+export const NEXT_HOUR_INPUT = '>';
+export const RETRY_INPUT = '!';
+
+const inputOf = (action: PlayerAction): string => {
+  const key = action.kind === 'move' ? action.direction[0] : 'w';
+  return action.song === true ? key.toUpperCase() : key;
+};
+
 /** 新しい刻の、最初の状態。戻る先（hourStart）も同じ状態にそろえる */
 const beginHour = (game: GameState): Pick<Session, 'game' | 'hourStart' | 'before' | 'newlyMemorized' | 'caughtBy' | 'caughtCells' | 'gains'> => ({
   game,
@@ -68,6 +83,7 @@ export const startSession = (boards: ReadonlyArray<HourBoard>, playId: string, s
   ...beginHour(createInitialState(boards[0])),
   retriedFrom: undefined,
   turns: [],
+  inputs: '',
   pastHours: [],
 });
 
@@ -91,12 +107,22 @@ export const advanceSession = (boards: ReadonlyArray<HourBoard>, session: Sessio
         game: result.value,
         before: session.game,
         turns: [...session.turns, recordTurn(board, session.game, action, result.value)],
+        inputs: `${session.inputs}${inputOf(action)}`,
         newlyMemorized: result.value.memorized.slice(session.game.memorized.length),
         caughtBy: finderOf(board, session.game, result.value),
         caughtCells: foundCellsOf(board, session.game, result.value),
         gains: gainsOf(board, session.game, result.value),
       }
     : session;
+};
+
+/** 直前の手を歌いながら打ったとき、歌がなければ危険だったところを抜けたか（danger）、危険のないところだったか（calm） */
+export type SongPassage = 'danger' | 'calm';
+
+/** 直前の手が歌いながらの手でなければ undefined（刻の始めも） */
+export const songPassageOf = (boards: ReadonlyArray<HourBoard>, { before, game, hourIndex, turns }: Session): SongPassage | undefined => {
+  if (before === undefined || turns[turns.length - 1]?.song !== true) return undefined;
+  return nextDangerCellsOf(boards[hourIndex], before).some((cell) => isSamePosition(cell, game.player)) ? 'danger' : 'calm';
 };
 
 /** 始めた刻ごとの成績（いまの刻まで）。得点の合計は、いまの得点に等しい */
@@ -114,6 +140,7 @@ export const enterNextHour = (boards: ReadonlyArray<HourBoard>, session: Session
     ...session,
     hourIndex,
     ...beginHour(createInitialState(boards[hourIndex], charms, { score, memorized })),
+    inputs: `${session.inputs}${NEXT_HOUR_INPUT}`,
     pastHours: hourScoresOf(boards, session),
   };
 };
@@ -125,7 +152,14 @@ export const enterNextHour = (boards: ReadonlyArray<HourBoard>, session: Session
  */
 export const retryHour = (boards: ReadonlyArray<HourBoard>, session: Session, playId: string): Session =>
   nightStatusOf(session) === 'caught'
-    ? { ...session, ...beginHour(session.hourStart), playId, turns: [], retriedFrom: boards[session.hourIndex].hour }
+    ? {
+        ...session,
+        ...beginHour(session.hourStart),
+        playId,
+        turns: [],
+        inputs: `${session.inputs}${RETRY_INPUT}`,
+        retriedFrom: boards[session.hourIndex].hour,
+      }
     : session;
 
 export const toPlayLog = (session: Session): PlayLog => {
