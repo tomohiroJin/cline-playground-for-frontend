@@ -6,12 +6,14 @@
  * 見つかって終わったら、見つけた妖怪の危険範囲だけを、同じ朱の斜線と「×」に破線の枠を重ねて残す（data-danger="found"）。
  * 見覚えた手では、増えた得点の理由を、童のそばの札に出す（次の手で消える。GainLabel）。
  * 襟の守りが身代わりになった手では、盤面の明かりが1度だけ、ふっと消えて戻る。
+ * 手を打つと、駒が前のマスから短く滑る。今夜見覚えた妖怪の札は墨絵になる（どちらも Pieces.tsx）。
  * 行列の妖怪は角丸の枠、辻の妖怪は四角い枠（data-kind）。
  * 通行に関わる目印（川・橋・松）と、朝日の差す列（data-sunlit）も示す。
  * 見た目だけの目印: 大路と小路は地の濃淡（data-road）、子の刻の格子戸は盤面の外枠の飾り（data-lattice）。
  */
 import React from 'react';
 import styled, { css, keyframes } from 'styled-components';
+import { isCloseCall } from '../../domain/close-call';
 import { isSunlitAt, placementsAt, yokaiDangerCellsAt } from '../../domain/danger';
 import type { HourBoard, Terrain } from '../../domain/hour-board';
 import { BOARD_SIZE, isSamePosition, movePosition, toPositionKey } from '../../domain/position';
@@ -19,14 +21,14 @@ import type { Direction, Position } from '../../domain/position';
 import type { ScoreGain } from '../../domain/score';
 import { nextDangerCellsOf, okamiPositionOf } from '../../domain/turn';
 import type { GameState } from '../../domain/turn';
-import { yokaiKindOf } from '../../domain/yokai';
-import type { YokaiId, YokaiKind } from '../../domain/yokai';
+import type { YokaiId } from '../../domain/yokai';
 import { COLORS } from '../colors';
 import { useSwipe } from '../hooks/use-swipe';
 import { ROAD_NAMES, hasLattice, hasRoads, roadKindAt } from '../landmarks';
 import type { RoadKind } from '../landmarks';
 import type { YokaiFocus } from '../hooks/use-yokai-focus';
 import { GainLabel } from './GainLabel';
+import { PlayerPiece, YokaiPiece } from './Pieces';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 
 const TERRAIN_NAMES: Readonly<Record<Terrain, string>> = {
@@ -213,62 +215,13 @@ const TerrainMark = styled.span`
   font-size: 1rem;
 `;
 
-const pieceBase = css`
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 80%;
-  height: 80%;
-  background: ${COLORS.shikkoku};
-  color: ${COLORS.kinari};
-  font-family: ${MINCHO};
-  font-size: 28px;
-  line-height: 1;
-  z-index: 1;
-`;
-
-// プレイヤーと同じマスにいる妖怪（足もとについた送り狼）は、右下に小さく出す
-const underfoot = css`
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 46%;
-  height: 46%;
-  font-size: 16px;
-  z-index: 2;
-`;
-
-// 行列の妖怪は角丸の枠、辻の妖怪は四角い枠にして、形で見分ける
-const YokaiPiece = styled.span<{ $kind: YokaiKind; $underfoot: boolean }>`
-  ${pieceBase}
-  border: 2px solid ${COLORS.kinari};
-  border-radius: ${({ $kind }) => ($kind === 'tsuji' ? '0' : '8px')};
-  ${({ $underfoot }) => $underfoot && underfoot}
-`;
-
-// 気づかれた印。札の左上に重ねる
-const AlertMark = styled.span`
-  ${cornerMark}
-  top: -6px;
-  left: -6px;
-  border: 1px solid ${COLORS.oudo};
-  border-radius: 50%;
-  color: ${COLORS.oudo};
-  font-family: sans-serif;
-`;
-
-// プレイヤーは丸い枠を二重にして、妖怪の札と形で見分ける
-const PlayerPiece = styled.span`
-  ${pieceBase}
-  border: 4px double ${COLORS.kinari};
-  border-radius: 50%;
-  font-size: 22px;
-`;
-
 type BoardProps = {
   readonly board: HourBoard;
   readonly state: GameState;
+  /** 直前の手を打つ前の状態。刻の始めでは undefined */
+  readonly before: GameState | undefined;
+  /** 直前の手で、今夜はじめて見覚えた妖怪 */
+  readonly newlyMemorized: ReadonlyArray<YokaiId>;
   readonly focus: YokaiFocus;
   /** 直前の手で増えた得点の理由。空なら、何も出さない */
   readonly gains: ReadonlyArray<ScoreGain>;
@@ -300,17 +253,23 @@ type CellView = {
 const toKeySet = (cells: ReadonlyArray<Position>): ReadonlySet<string> => new Set(cells.map(toPositionKey));
 
 // いまの配置。送り狼は、プレイヤーの動きから位置が決まる
-const yokaiByCell = (board: HourBoard, state: GameState): ReadonlyMap<string, ReadonlyArray<YokaiId>> => {
+const placedYokai = (board: HourBoard, state: GameState): ReadonlyArray<{ readonly yokai: YokaiId; readonly position: Position }> => {
   const okami = okamiPositionOf(board, state);
-  const placed = [
+  return [
     ...placementsAt(board, state.step).map(({ yokai, position }) => ({ yokai, position })),
     ...(okami ? [{ yokai: 'okami' as const, position: okami }] : []),
   ];
-  return placed.reduce((cells, { yokai, position }) => {
+};
+
+const yokaiByCell = (board: HourBoard, state: GameState): ReadonlyMap<string, ReadonlyArray<YokaiId>> =>
+  placedYokai(board, state).reduce((cells, { yokai, position }) => {
     const key = toPositionKey(position);
     return new Map([...cells, [key, [...(cells.get(key) ?? []), yokai]]]);
   }, new Map<string, ReadonlyArray<YokaiId>>());
-};
+
+// 滑ってくる元のマス。いなかったものと、動いていないものは undefined
+const slideFromOf = (from: Position | undefined, to: Position): Position | undefined =>
+  from !== undefined && !isSamePosition(from, to) ? from : undefined;
 
 const focusedRangeKeys = (board: HourBoard, state: GameState, focused: YokaiId | undefined): ReadonlySet<string> =>
   toKeySet(focused ? yokaiDangerCellsAt(board, focused, state.step + 1, state.alerted.includes(focused)) : []);
@@ -385,9 +344,10 @@ const describeCell = (view: CellView): string =>
     .filter((part) => part !== '')
     .join('、');
 
-export const Board: React.FC<BoardProps> = ({ board, state, focus, gains, foundCells, onMove }) => {
+export const Board: React.FC<BoardProps> = ({ board, state, before, newlyMemorized, focus, gains, foundCells, onMove }) => {
   const swipe = useSwipe(onMove);
   const views = toCellViews(board, state, focus.focused, foundCells);
+  const previousYokai = before ? placedYokai(board, before) : [];
   const cellsWhere = (matches: (view: CellView) => boolean): ReadonlyArray<Position> =>
     views.filter(matches).map(({ position }) => position);
   return (
@@ -426,29 +386,26 @@ export const Board: React.FC<BoardProps> = ({ board, state, focus, gains, foundC
             onClick={moveDirection ? () => onMove(moveDirection) : undefined}
           >
             {TERRAIN_MARKS[view.terrain] && <TerrainMark aria-hidden="true">{TERRAIN_MARKS[view.terrain]}</TerrainMark>}
-            {view.yokai.map((yokai) => {
-              const isAlerted = view.alerted.includes(yokai);
-              return (
-                <YokaiPiece
-                  key={yokai}
-                  data-piece="yokai"
-                  data-yokai={yokai}
-                  data-kind={yokaiKindOf(yokai)}
-                  data-alerted={isAlerted ? 'true' : undefined}
-                  aria-hidden="true"
-                  $kind={yokaiKindOf(yokai)}
-                  $underfoot={view.hasPlayer}
-                  {...focus.handlersFor(yokai)}
-                >
-                  {YOKAI_FUDA[yokai]}
-                  {isAlerted && <AlertMark>!</AlertMark>}
-                </YokaiPiece>
-              );
-            })}
+            {view.yokai.map((yokai) => (
+              <YokaiPiece
+                key={yokai}
+                yokai={yokai}
+                position={position}
+                slideFrom={slideFromOf(previousYokai.find((one) => one.yokai === yokai)?.position, position)}
+                isAlerted={view.alerted.includes(yokai)}
+                isMemorized={state.memorized.includes(yokai)}
+                isNew={newlyMemorized.includes(yokai)}
+                isUnderfoot={view.hasPlayer}
+                handlers={focus.handlersFor(yokai)}
+              />
+            ))}
             {view.hasPlayer && (
-              <PlayerPiece data-piece="player" aria-hidden="true">
-                童
-              </PlayerPiece>
+              <PlayerPiece
+                position={position}
+                slideFrom={slideFromOf(before?.player, position)}
+                isCloseCall={before !== undefined && isCloseCall(board, before, state)}
+                step={state.step}
+              />
             )}
             {view.danger && <DangerMark aria-hidden="true">×</DangerMark>}
             {view.trail.length > 0 && <TrailMark aria-hidden="true">{view.trail.join('')}</TrailMark>}

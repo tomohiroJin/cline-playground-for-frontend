@@ -15,6 +15,8 @@ import type { Session } from '../../application/session';
 import type { NightStatus } from '../../application/session';
 import type { HourBoard } from '../../domain/hour-board';
 import { countChoices } from '../../domain/choices';
+import { FIRST_NIGHT_GUIDE } from '../../domain/hints';
+import { countMemorized } from '../../domain/hour-scores';
 import type { BestNight } from '../../domain/hour-scores';
 import type { EdokoroScene } from '../../domain/story';
 import { HOUR_RULES } from '../../domain/rules';
@@ -22,15 +24,19 @@ import { CAUGHT_CLOSING, CAUGHT_LINES, HOUR_CALLS, HOUR_SCENES, ZUKAN_NOTES, end
 import { COLORS } from '../colors';
 import { describeStreak } from '../gain-text';
 import { useAkatsukiGame } from '../hooks/use-akatsuki-game';
+import { usePreloadShapes } from '../hooks/use-preload-shapes';
 import { useYokaiFocus } from '../hooks/use-yokai-focus';
-import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
+import { SHAPE_ART } from '../story-art';
+import { MINCHO } from '../yokai-fuda';
 import { Board } from './Board';
 import { ByobuView } from './ByobuView';
 import { DevLogPanel } from './DevLogPanel';
 import { HourScoreTable } from './HourScoreTable';
+import { NextAim } from './NextAim';
 import { NightByobu } from './NightByobu';
 import { ScenePicture } from './ScenePicture';
 import { SceneView } from './SceneView';
+import { TonightFans } from './TonightFans';
 
 // 並べ方は親（ページ）に任せる。E2E 用の data-status を付けるための入れ物
 const Game = styled.div`
@@ -49,25 +55,20 @@ const BestScore = styled.p`
   font-size: 1rem;
 `;
 
-// 見覚えた札の1枚の大きさ。6枚を1段に並べて、得点の横に収まる幅にする
-const FUDA_SIZE = 'clamp(21px, calc((100vw - 210px) / 6), 30px)';
-const FUDA_GAP_PX = 4;
-const FUDA_PER_ROW = 6;
+// 扇の高さ。盤面の位置が動かないよう、覚えた数によらず同じ高さにする（夜が終わったら、結果を画面に収めるために詰める）
+const FANS_HEIGHT = 'calc(clamp(21px, calc((100vw - 210px) / 6), 30px) * 2 + 4px)';
 
-// 札が12体まで増えても、連続の回数が出ても、盤面の位置が動かないよう、最初から2段ぶんの高さを取る
-// （夜が終わったあとは、結果を画面に収めるために詰める）
 const Tally = styled.div<{ $isOver: boolean }>`
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 4px;
+  align-items: center;
+  gap: 12px;
   width: min(100%, 392px);
-  height: ${({ $isOver }) => ($isOver ? 'auto' : `calc(${FUDA_SIZE} * 2 + ${FUDA_GAP_PX}px)`)};
-  line-height: 30px;
+  height: ${({ $isOver }) => ($isOver ? '30px' : FANS_HEIGHT)};
   white-space: nowrap;
 `;
 
 const ScoreArea = styled.div`
+  line-height: 1.35;
   text-align: left;
 `;
 
@@ -76,55 +77,28 @@ const StreakCount = styled.span`
   color: ${COLORS.oudo};
   font-size: 0.875rem;
   font-weight: 700;
-  line-height: 1.5;
-`;
-
-const MemorizedArea = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-`;
-
-const MemorizedList = styled.ul`
-  display: grid;
-  grid-template-columns: repeat(${FUDA_PER_ROW}, ${FUDA_SIZE});
-  gap: ${FUDA_GAP_PX}px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-`;
-
-const MemorizedFuda = styled.li`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  height: ${FUDA_SIZE};
-  border: 2px solid ${COLORS.kinari};
-  border-radius: 6px;
-  font-family: ${MINCHO};
-  font-size: calc(${FUDA_SIZE} * 0.66);
-  line-height: 1;
 `;
 
 const Charms = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   width: min(100%, 392px);
-  font-size: 0.9375rem;
+  height: 44px;
+  font-size: clamp(12.5px, 3.9vw, 15px);
+  white-space: nowrap;
 `;
 
 // 構えているあいだは、枠を二重にして地を反転する（色だけにしない）
 const SongButton = styled.button<{ $armed: boolean }>`
   min-height: 44px;
-  padding: 6px 12px;
+  padding: 6px clamp(6px, 2.4vw, 12px);
   border: ${({ $armed }) => ($armed ? `4px double ${COLORS.shikkoku}` : `2px solid ${COLORS.kinari}`)};
   border-radius: 8px;
   background: ${({ $armed }) => ($armed ? COLORS.kinari : COLORS.kuro)};
   color: ${({ $armed }) => ($armed ? COLORS.shikkoku : COLORS.kinari)};
-  font-size: 0.9375rem;
+  font-size: inherit;
   cursor: pointer;
 
   &:disabled {
@@ -165,11 +139,33 @@ const ActionButton = styled.button`
   }
 `;
 
-const Legend = styled.p`
-  max-width: 392px;
+// 初めての夜の案内。知らせの行に1行で収め、盤面を下へ押し出さない
+const Guide = styled.span`
+  display: block;
+  font-size: clamp(10px, 3.2vw, 15px);
+  /* 知らせの行の、空のときの高さと同じ（案内が消えても、盤面を動かさない） */
+  line-height: 1.40625rem;
+  white-space: nowrap;
+`;
+
+const Legend = styled.dl`
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  width: min(100%, 392px);
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.6;
+  text-align: left;
+
+  > dt {
+    color: ${COLORS.oudo};
+    font-weight: 700;
+  }
+
+  > dd {
+    margin: 0;
+  }
 `;
 
 const SeedLabel = styled.p`
@@ -222,10 +218,11 @@ const RetryButton = styled(ActionButton)`
   white-space: nowrap;
 `;
 
+// 3行になっても、ボタンの高さに収める
 const RetryNote = styled.p`
   margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.5;
+  font-size: 0.75rem;
+  line-height: 1rem;
   text-align: left;
 `;
 
@@ -243,17 +240,12 @@ const NoteCard = styled.div`
   text-align: left;
 `;
 
-const NoteFuda = styled.span`
-  display: flex;
+const NotePicture = styled.img`
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid ${COLORS.kinari};
+  width: 72px;
+  height: 72px;
   border-radius: 6px;
-  font-family: ${MINCHO};
-  font-size: 1.25rem;
+  object-fit: cover;
 `;
 
 const NoteText = styled.p`
@@ -375,7 +367,17 @@ type View =
 
 const BOARD_VIEW: View = { kind: 'board' };
 
-export const RETRY_NOTE = 'やり直した夜は、暦と最高点に残らない。';
+export const RETRY_NOTE = 'やり直した夜は、暦と最高の記録に残らない。覚えた形は、屏風に残る。';
+
+/** 盤面の下の説明。短く分けて、知りたい所だけ読めるようにする */
+const LEGEND = [
+  ['覚える', '妖怪の上下左右の隣で手を終えると、形を見覚えて100点。札が墨絵に変わる。続けて見覚えると、2手目から点が足される。'],
+  ['よける', '朱の斜線と「×」は、次の手で危険になるマス。「!」の付いた妖怪は、次の手だけ上下左右の隣も危険になる。'],
+  ['札', '角丸は行列、四角は辻の妖怪。マウスを乗せるか長押しすると、その妖怪のぶんを破線で囲み、次の3手分の位置に数字を出す。'],
+  ['動く', '隣のマスを押すか、盤面をなぞるか、矢印キー。「どっこいしょ」は、その場で休む。'],
+  ['襟の守り', '見つかったとき、1度だけ身代わりになる。'],
+  ['歌', '新しい妖怪を3体見覚えるごとに、1回分もらえる。押してから打った手は、危険が効かない。'],
+] as const;
 
 export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   boards,
@@ -393,6 +395,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
     session,
     isSongArmed,
     record,
+    markReach,
     addedFans,
     pendingScenes,
     markSceneRead,
@@ -402,6 +405,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
     retry,
     restart,
   } = useAkatsukiGame(boards, seed, repository, records, edokoro, view.kind !== 'board');
+  usePreloadShapes();
   const focus = useYokaiFocus();
   const { game, hourIndex } = session;
   const board = boards[hourIndex];
@@ -412,6 +416,10 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   useEffect(() => {
     if (isOver) onNightOver?.(session);
   }, [isOver, session, onNightOver]);
+  // その夜に届く数は、最善点といっしょに数え終わる
+  useEffect(() => {
+    if (isOver && best && best.hours.length > 0) markReach(countMemorized(best.hours));
+  }, [isOver, best, markReach]);
   // 夜が終わったら、結果（結末、見つかったときの一言、「この刻からもう一度」）のある画面の上から見せる
   useLayoutEffect(() => {
     if (isOver && window.scrollY > 0) window.scrollTo(0, 0);
@@ -420,6 +428,8 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   const [closedAt, setClosedAt] = useState<string | undefined>(undefined);
   const turnKey = `${session.playId}:${session.turns.length}`;
   const notes = closedAt === turnKey ? [] : session.newlyMemorized;
+  // 屏風がまだ真っ白な人の、1体覚えるまでの案内
+  const isFirstNight = isPlaying && record.seen.length === 0 && game.memorized.length === 0;
   const nextHour = status === 'hour-cleared' ? HOUR_RULES[boards[hourIndex + 1].hour] : undefined;
 
   // 盤面へ戻ったら、場面からなら刻の告げへ、屏風からなら元の位置と押したボタンへ戻す
@@ -494,7 +504,15 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
           絵所へ
         </ActionButton>
       )}
+      <NextAim record={record} />
     </>
+  );
+
+  const score = (
+    <ScoreArea>
+      得点 <strong data-testid="score">{game.score}</strong>
+      {isPlaying && game.streak >= 2 && <StreakCount data-testid="streak">{describeStreak(game.streak)}</StreakCount>}
+    </ScoreArea>
   );
 
   return (
@@ -537,21 +555,8 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
         </>
       )}
       <Tally $isOver={isOver}>
-        <ScoreArea>
-          得点 <strong data-testid="score">{game.score}</strong>
-          {isPlaying && game.streak >= 2 && <StreakCount data-testid="streak">{describeStreak(game.streak)}</StreakCount>}
-        </ScoreArea>
-        <MemorizedArea>
-          <span aria-hidden="true">見覚え</span>
-          {game.memorized.length === 0 && <span aria-hidden="true">―</span>}
-          <MemorizedList aria-label="見覚えた妖怪">
-            {game.memorized.map((yokai) => (
-              <MemorizedFuda key={yokai} data-memorized={yokai}>
-                {YOKAI_FUDA[yokai]}
-              </MemorizedFuda>
-            ))}
-          </MemorizedList>
-        </MemorizedArea>
+        {isOver && score}
+        <TonightFans memorized={game.memorized} added={session.newlyMemorized} />
       </Tally>
       {status === 'caught' ? (
         <RetryRow>
@@ -562,6 +567,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
         </RetryRow>
       ) : (
         <Charms>
+          {!isOver && score}
           <span>
             襟の守り ×<span data-testid="collar">{game.charms.collar}</span>
           </span>
@@ -580,12 +586,15 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
       {(!isOver || game.guarded) && (
         <Notice role="note">
           {game.guarded && <span data-testid="guarded">襟の守りが身代わりになった。</span>}
+          {isFirstNight && !game.guarded && !isSongArmed && <Guide data-testid="first-night-guide">{FIRST_NIGHT_GUIDE}</Guide>}
           {isSongArmed && <span data-testid="song-chant">カタシハヤ ― 次の手は、どの危険も効かない。</span>}
         </Notice>
       )}
       <Board
         board={board}
         state={game}
+        before={session.before}
+        newlyMemorized={session.newlyMemorized}
         focus={focus}
         gains={session.gains}
         foundCells={session.caughtCells}
@@ -614,7 +623,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
       {isOver && best && <HourScoreTable mine={hourScoresOf(boards, session)} best={best.hours} />}
       {notes.map((yokai) => (
         <NoteCard key={yokai} data-testid="zukan-note" data-yokai={yokai}>
-          <NoteFuda aria-hidden="true">{YOKAI_FUDA[yokai]}</NoteFuda>
+          <NotePicture src={SHAPE_ART[yokai].src} alt={SHAPE_ART[yokai].alt} width={560} height={560} decoding="async" />
           <NoteText>{ZUKAN_NOTES[yokai]}</NoteText>
           <CloseButton type="button" aria-label="図鑑文を閉じる" onClick={() => setClosedAt(turnKey)}>
             閉じる
@@ -630,7 +639,12 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
         屏風
       </ActionButton>
       <Legend>
-        妖怪の上下左右の隣で手を終えると、形を見覚えて100点。続けて見覚えると、2手目から点が足される。朱の斜線と「×」は、次の手で危険になるマス。角丸の札は行列、四角い札は辻の妖怪。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲み、次の3手分の位置に数字を出す。盤面をなぞっても動ける。襟の守りは、見つかったとき1度だけ身代わりになる。酔ったふりの歌は、新しい妖怪を3体見覚えるごとに1回分もらえ、押してから打った手は危険が効かない。
+        {LEGEND.map(([title, text]) => (
+          <React.Fragment key={title}>
+            <dt>{title}</dt>
+            <dd>{text}</dd>
+          </React.Fragment>
+        ))}
       </Legend>
       {showDevLog && (
         <DevLogPanel

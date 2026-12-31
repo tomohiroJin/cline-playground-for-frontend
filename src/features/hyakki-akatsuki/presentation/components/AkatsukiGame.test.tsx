@@ -6,6 +6,7 @@ import { PLAY_LOG_KEY, playLogStorage } from '../../infrastructure/play-log-stor
 import { EDOKORO_KEY, edokoroStorage } from '../../infrastructure/edokoro-storage';
 import { RECORD_KEY, recordStorage } from '../../infrastructure/record-storage';
 import type { HourBoard } from '../../domain/hour-board';
+import { FAN_HINTS, FIRST_NIGHT_GUIDE } from '../../domain/hints';
 import type { BestNight, HourScore } from '../../domain/hour-scores';
 import { CAUGHT_LINES, EDOKORO_SCENES, ENDINGS, HOUR_SCENES, ZUKAN_NOTES } from '../../domain/story';
 import { BOARD_BASE, FIXED_BOAR_HOUR } from '../../test-helpers';
@@ -1171,8 +1172,8 @@ describe('AkatsukiGame（四刻の通し）', () => {
       expect(pieceOf('kasa')).toHaveAttribute('data-kind', 'procession');
       expect(pieceOf('ten')).toHaveAttribute('data-kind', 'tsuji');
       expect(pieceOf('ten')).toHaveTextContent('天');
-      expect(getComputedStyle(pieceOf('kasa')).borderRadius).toBe('8px');
-      expect(getComputedStyle(pieceOf('ten')).borderRadius).toBe('0');
+      expect(getComputedStyle(pieceOf('kasa').firstElementChild ?? pieceOf('kasa')).borderRadius).toBe('8px');
+      expect(getComputedStyle(pieceOf('ten').firstElementChild ?? pieceOf('ten')).borderRadius).toBe('0');
     });
 
     it('天狗の危険マスは、上下左右にちょうど3マス離れたマス', () => {
@@ -1484,7 +1485,7 @@ describe('AkatsukiGame（文章・屏風・記録）', () => {
       expect(fansOf('左隻')).toEqual(['kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue']);
     });
 
-    it('まだの扇は白いままで、名前も絵も伏せる。選んでも「まだ見ていない。」だけを出す', () => {
+    it('まだの扇は白いままで、名前も絵も伏せる。選ぶと、ばあさまの手がかりだけを出す', () => {
       renderGame();
 
       openByobu();
@@ -1492,7 +1493,8 @@ describe('AkatsukiGame（文章・屏風・記録）', () => {
       expect(document.querySelectorAll('[data-fan][data-seen="false"]')).toHaveLength(12);
       expect(document.querySelectorAll('[data-fan] img')).toHaveLength(0);
       fireEvent.click(screen.getByRole('button', { name: '一番目の扇、白いまま' }));
-      expect(screen.getByTestId('fan-detail')).toHaveTextContent(/^まだ見ていない。$/u);
+      expect(screen.getByTestId('fan-detail')).toHaveTextContent(`まだ見ていない。ばあさまに聞いた。${FAN_HINTS.oni.text}`);
+      expect(within(screen.getByTestId('fan-detail')).queryByRole('img')).not.toBeInTheDocument();
       expect(screen.getByTestId('byobu')).not.toHaveTextContent('鬼');
     });
 
@@ -1568,7 +1570,7 @@ describe('AkatsukiGame（文章・屏風・記録）', () => {
       playSequence('↓→・↑←←←');
 
       expect(status()).toHaveTextContent('見つかった。');
-      expect(storedRecord()).toEqual({ seen: ['kasa'], highScore: Number(score().textContent) });
+      expect(storedRecord()).toEqual({ seen: ['kasa'], highScore: Number(score().textContent), bestNight: { memorized: 1 } });
     });
 
     it('夜明けまで生き延びると、得点が最高点になる', () => {
@@ -1576,7 +1578,7 @@ describe('AkatsukiGame（文章・屏風・記録）', () => {
 
       playSequence('↓→・↑→→↓↑↑←←↓');
 
-      expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 410 });
+      expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 410, bestNight: { memorized: 3 } });
     });
 
     it('最高点より低い夜では、最高点を下げない', () => {
@@ -1585,7 +1587,20 @@ describe('AkatsukiGame（文章・屏風・記録）', () => {
 
       playSequence('↓→・↑→→↓↑↑←←↓');
 
-      expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 9999 });
+      expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 9999, bestNight: { memorized: 3 } });
+    });
+
+    it('一夜の自己最高には、最善点を数え終わったあと、その夜に届く数を足す。やり直した夜は足さない', () => {
+      const hours: ReadonlyArray<HourScore> = [{ hour: 'boar', score: 410, memorized: 4 }];
+      renderGame({ bestScore: bestOf(410, hours) });
+
+      playSequence('↓→・↑←←←');
+      expect(storedRecord()).toMatchObject({ bestNight: { memorized: 1, reach: 4 } });
+
+      fireEvent.click(screen.getByRole('button', { name: 'この刻からもう一度' }));
+      playSequence('↓→・↑→→↓↑↑←←↓');
+      expect(status()).toHaveTextContent('夜明けまで生き延びた。');
+      expect(storedRecord()).toEqual({ seen: ['kasa', 'me', 'kitsune'], highScore: 100, bestNight: { memorized: 1, reach: 4 } });
     });
 
     it('刻の変わり目では、まだ最高点を更新しない', () => {
@@ -1873,7 +1888,7 @@ describe('AkatsukiGame（刻の場面・絵所の場面・この刻からもう�
 
     it('見つかると出て、記録に残らないことを添える。1回押すだけで、その刻の始めに戻る', () => {
       caughtInRat();
-      expect(screen.getByTestId('retry-note')).toHaveTextContent('やり直した夜は、暦と最高点に残らない');
+      expect(screen.getByTestId('retry-note')).toHaveTextContent('やり直した夜は、暦と最高の記録に残らない。覚えた形は、屏風に残る。');
 
       clickButton('この刻からもう一度');
 
@@ -2046,5 +2061,162 @@ describe('AkatsukiGame（刻の場面・絵所の場面・この刻からもう�
 
       expect(screen.getByRole('button', { name: '絵所へ' })).toBeInTheDocument();
     });
+  });
+});
+
+describe('AkatsukiGame（覚えた瞬間の墨絵・駒の動き・手がかり）', () => {
+  const CLEAR_FIXED = '↓→・↑→→↓↑↑←←↓';
+  const ALL_FANS = ['oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue'];
+  const inkOf = (yokai: string): HTMLElement | null => pieceOf(yokai).querySelector('img');
+  const player = (): HTMLElement => {
+    const piece = document.querySelector<HTMLElement>('[data-piece="player"]');
+    if (!piece) throw new Error('童が見つからない');
+    return piece;
+  };
+  const save = (record: object): void => localStorage.setItem(RECORD_KEY, JSON.stringify(record));
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('新しい形を見覚えた手で札が墨絵に変わり、漢字も残る。次の手からも、今夜のあいだ墨絵のまま', () => {
+    renderGame();
+
+    playSequence('↓→・');
+    expect(inkOf('kasa')).not.toBeInTheDocument();
+    playSequence('↑');
+    expect(inkOf('kasa')).toBeInTheDocument();
+    expect(pieceOf('kasa')).toHaveTextContent('傘');
+    expect(inkOf('oni')).not.toBeInTheDocument();
+    playSequence('→');
+    expect(inkOf('kasa')).toBeInTheDocument();
+  });
+
+  it('前の夜に覚えた形でも、今夜まだ見覚えていなければ、札は漢字のまま', () => {
+    save({ seen: ['oni', 'kasa'], highScore: 0 });
+    renderGame();
+
+    expect(inkOf('oni')).not.toBeInTheDocument();
+  });
+
+  it('盤面の上に十二の白い扇が並び、見覚えた手で、その扇にだけ絵が入る', () => {
+    renderGame();
+    const fans = (): ReadonlyArray<string | undefined> => [...document.querySelectorAll<HTMLElement>('[data-tonight-fan]')].map(({ dataset }) => dataset.tonightFan);
+    expect(fans()).toEqual(Array(12).fill('white'));
+
+    playSequence('↓→・↑');
+
+    expect(fans().map((fan, index) => (fan === 'ink' ? ALL_FANS[index] : undefined)).filter(Boolean)).toEqual(['kasa']);
+  });
+
+  it('動いた駒には滑ってくる元のマスが付き、その場で休んだ童には付かない', () => {
+    renderGame();
+    expect(player()).not.toHaveAttribute('data-slide-from');
+
+    playSequence('↓');
+    expect(player()).toHaveAttribute('data-slide-from', '3,3');
+    expect(pieceOf('oni')).toHaveAttribute('data-slide-from', '6,2');
+
+    playSequence('・');
+    expect(player()).not.toHaveAttribute('data-slide-from');
+  });
+
+  it('滑っているあいだも、続けて打ったキーがすべて1手になる', () => {
+    renderGame();
+
+    // 1回の描画も待たずに、まとめて打つ
+    act(() => {
+      ['ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowRight'].forEach((key) => window.dispatchEvent(new KeyboardEvent('keydown', { key })));
+    });
+
+    expect(playerPosition()).toBe('6,5');
+    expect(status()).toHaveTextContent('残り 7 手');
+  });
+
+  it('続けてスワイプしても、すべて1手になる', () => {
+    renderGame();
+    const swipe = (dx: number, dy: number): void => {
+      const grid = screen.getByRole('group', { name: '辻の盤面' });
+      fireEvent.touchStart(grid, { touches: [{ clientX: 100, clientY: 100 }] });
+      fireEvent.touchEnd(grid, { touches: [], changedTouches: [{ clientX: 100 + dx, clientY: 100 + dy }] });
+    };
+
+    swipe(0, 40);
+    swipe(40, 0);
+    swipe(40, 0);
+    swipe(0, 40);
+
+    expect(playerPosition()).toBe('5,5');
+    expect(status()).toHaveTextContent('残り 8 手');
+  });
+
+  it('危険のすぐ隣で無事に終えた手でだけ、童の縁を光らせる', () => {
+    renderGame();
+    expect(player()).not.toHaveAttribute('data-close-call');
+
+    playSequence('↓→・↑');
+    expect(player()).toHaveAttribute('data-close-call', 'true');
+
+    playSequence('←');
+    expect(screen.getByTestId('guarded')).toBeInTheDocument();
+    expect(player()).not.toHaveAttribute('data-close-call');
+  });
+
+  it('初めての夜だけ、盤面の上に近づく案内を出し、1体覚えたら消す', () => {
+    renderGame();
+    expect(screen.getByTestId('first-night-guide')).toHaveTextContent(FIRST_NIGHT_GUIDE);
+
+    playSequence('↓→・↑');
+
+    expect(screen.queryByTestId('first-night-guide')).not.toBeInTheDocument();
+  });
+
+  it('1体でも覚えた人には、案内を出さない', () => {
+    save({ seen: ['kasa'], highScore: 0 });
+    renderGame();
+
+    expect(screen.queryByTestId('first-night-guide')).not.toBeInTheDocument();
+  });
+
+  it('夜の終わりに、白い扇から1つだけ、次の夜の当てを手がかりと一緒に出す', () => {
+    renderGame();
+    expect(screen.queryByTestId('next-aim')).not.toBeInTheDocument();
+
+    playSequence(CLEAR_FIXED);
+
+    const aim = screen.getByTestId('next-aim');
+    expect(aim).toHaveAttribute('data-aim', 'wa');
+    expect(aim).toHaveTextContent(`次の夜の当て ― 五番目の扇（白いまま）${FAN_HINTS.wa.text}`);
+  });
+
+  it('屏風がそろっている人には、一夜で十二扇の目標と、自己最高を出す', () => {
+    save({ seen: ALL_FANS, highScore: 1530, bestNight: { memorized: 9, reach: 11 } });
+    renderGame();
+
+    fireEvent.click(screen.getByRole('button', { name: '屏風' }));
+    expect(screen.getByTestId('best-night')).toHaveTextContent('次は、一夜で十二扇。一夜の自己最高 9／11（／の右は、その夜に届く数）');
+    fireEvent.click(screen.getByRole('button', { name: 'もどる' }));
+    playSequence('・・・');
+    expect(screen.getByTestId('next-aim')).toHaveTextContent('次の夜の当て次は、一夜で十二扇。一夜の自己最高 9／11');
+  });
+
+  it('自己最高の無い前の版の保存で、十二扇がそろっていれば、目標だけを出す', () => {
+    save({ seen: ALL_FANS, highScore: 1530 });
+    renderGame();
+
+    fireEvent.click(screen.getByRole('button', { name: '屏風' }));
+
+    expect(screen.getByTestId('seen-count')).toHaveTextContent('12');
+    expect(screen.getByTestId('high-score')).toHaveTextContent('1530');
+    expect(screen.getByTestId('best-night')).toHaveTextContent(/^次は、一夜で十二扇。$/u);
+  });
+
+  it('一夜で十二扇をそろえたら、目標の代わりに、そろえたことを出す', () => {
+    save({ seen: ALL_FANS, highScore: 2600, bestNight: { memorized: 12, reach: 12 } });
+    renderGame();
+
+    fireEvent.click(screen.getByRole('button', { name: '屏風' }));
+
+    expect(screen.getByTestId('best-night')).toHaveTextContent('一夜で十二扇を、そろえた。一夜の自己最高 12／12');
   });
 });
