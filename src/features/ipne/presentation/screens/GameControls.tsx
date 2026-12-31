@@ -41,6 +41,8 @@ export interface GameControlsProps {
   isAttackReady: boolean;
   /** 移動状態への参照（Canvas描画useEffectと共有） */
   movementStateRef: React.MutableRefObject<MovementState>;
+  /** 操作ボタンの並びの ref（小地図の置き場所を決めるのに使う） */
+  containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
 /**
@@ -62,6 +64,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
   isDying,
   isAttackReady,
   movementStateRef,
+  containerRef,
 }) => {
   const animationFrameRef = useRef<number | null>(null);
   const attackHoldRef = useRef(false);
@@ -261,7 +264,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
   }, [movementStateRef]);
 
   return (
-    <ControlsContainer>
+    <ControlsContainer ref={containerRef}>
       <DPadContainer>
         <DPadButton
           $direction="up"

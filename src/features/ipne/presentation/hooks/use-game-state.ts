@@ -153,7 +153,7 @@ export function useGameState(): GameState {
   const [items, setItems, itemsRef] = useSyncedState<Item[]>([]);
   const [goalPos, setGoalPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [mapState, setMapState] = useState<AutoMapState>({
-    exploration: [], isMapVisible: true, isFullScreen: false,
+    exploration: [], landmarks: [], hints: [], isMapVisible: true, isFullScreen: false,
   });
   const [debugState, setDebugState] = useState<DebugState>(() => initDebugState());
   const [isGameOver, setIsGameOver] = useState(false);

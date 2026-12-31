@@ -81,7 +81,8 @@ interface TickGameStateDependencies {
     player: Player,
     map: GameMap,
     currentTime: number,
-    random: RandomProvider
+    random: RandomProvider,
+    walls: Wall[]
   ) => EnemyUpdateResult;
   resolvePlayerDamage: typeof resolvePlayerDamage;
   resolveItemPickupEffects: typeof resolveItemPickupEffects;
@@ -112,7 +113,7 @@ export function tickGameState(
   }
 
   // 2. 敵AI更新・接触判定
-  const updateResult = d.updateEnemiesWithContact(enemies, nextPlayer, map, currentTime, random);
+  const updateResult = d.updateEnemiesWithContact(enemies, nextPlayer, map, currentTime, random, walls);
 
   // 3. 死亡アニメーション完了した敵を除去
   const updatedEnemies = resolveEnemyUpdates(updateResult.enemies, currentTime);

@@ -1,0 +1,105 @@
+/**
+ * ボス戦を、構えを見て離れる動きと、離れずに殴り続ける動きで比べるシナリオテスト
+ *
+ * 構えの長さ・射程・移動の速さのどれかを変えて、避ける意味がなくなったときに気づくためのもの。
+ * 人にとっての難しさを示すものではない。
+ */
+import { tickGameState } from '../../application/engine/tick-game-state';
+import { createBoss } from '../../domain/entities/enemy';
+import { createPlayer, movePlayer, updatePlayerDirection } from '../../domain/entities/player';
+import { canReach } from '../../domain/policies/enemy-ai/attack-reach';
+import { isWindingUp } from '../../domain/policies/enemy-ai/attack-state';
+import { getAttackTarget, playerAttack } from '../../domain/services/combat-service';
+import { canMove } from '../../domain/services/collision-service';
+import { manhattanDistance } from '../../domain/services/geometry-service';
+import { DEFAULT_MOVEMENT_CONFIG, getEffectiveMoveInterval } from '../../domain/services/movement-service';
+import { Enemy } from '../../domain/types/enemy';
+import { Player, PlayerClass, PlayerClassValue } from '../../domain/types/player';
+import { Direction, DirectionValue, GameMap } from '../../domain/types/world';
+import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
+import { SeededRandomProvider } from '../helpers/scenario-helpers';
+import { createTestMap } from '../test-utils';
+
+const DIRECTIONS = Object.values(Direction);
+const FRAME_MS = 20;
+const TICK_MS = 200;
+/** 構えを見てから動き出すまでの時間 */
+const REACTION_MS = 250;
+const START = 10_000;
+const TIME_LIMIT_MS = 120_000;
+
+const step = (player: Player, direction: DirectionValue, map: GameMap) => movePlayer(player, direction, map);
+
+/** 点数がいちばん高いマスへ1歩動く（敵のいるマスには入らない） */
+const moveToBest = (player: Player, boss: Enemy, map: GameMap, score: (at: Player) => number): Player => {
+  const options = DIRECTIONS.map(direction => step(player, direction, map))
+    .filter(at => manhattanDistance(at, player) > 0 && manhattanDistance(at, boss) > 0);
+  return options.reduce((best, at) => (score(at) > score(best) ? at : best), player);
+};
+
+/** いちばん開けた向きへ離れる（壁ぎわに追い込まれないように、先の空きも見る） */
+const openness = (at: Player, map: GameMap): number =>
+  DIRECTIONS.filter(direction => { const next = step(at, direction, map); return canMove(map, next.x, next.y) && manhattanDistance(next, at) > 0; }).length;
+
+/**
+ * 実際の操作での一撃
+ *
+ * 攻撃は今の向きに出る。向きだけを変えられるのは攻撃ボタンを押している間なので、
+ * 向きが違うときは先に1回空振りし、次の攻撃から当たる。
+ */
+const strike = (player: Player, enemies: Enemy[], map: GameMap, facing: DirectionValue, now: number) => {
+  const result = playerAttack(player, enemies, map, now);
+  return { player: updatePlayerDirection(result.player, facing), enemies: result.enemies };
+};
+
+const fightBoss = (playerClass: PlayerClassValue, dodges: boolean, seed: number, hp?: number) => {
+  const map = createTestMap(12, 12);
+  const random = new SeededRandomProvider(seed);
+  const created = { ...createPlayer(6, 9, playerClass), lastRegenAt: START };
+  let player = hp === undefined ? created : { ...created, hp, maxHp: hp };
+  let enemies = [createBoss(5, 2, new SequentialIdGenerator())];
+  let nextMoveAt = START;
+  let windupSeenAt: number | undefined;
+  let now = START;
+
+  while (player.hp > 0 && enemies[0].hp > 0 && now < START + TIME_LIMIT_MS) {
+    now += FRAME_MS;
+    if (now % TICK_MS === 0) {
+      ({ player, enemies } = tickGameState({
+        map, player, enemies, items: [], traps: [], walls: [], pendingLevelPoints: 0, currentTime: now, maxLevel: 10, random,
+      }));
+    }
+    const boss = enemies[0];
+    windupSeenAt = isWindingUp(boss) ? windupSeenAt ?? now : undefined;
+    const flees = dodges && windupSeenAt !== undefined && now - windupSeenAt >= REACTION_MS && canReach(boss, player, map);
+    const waits = dodges && windupSeenAt !== undefined && now - windupSeenAt >= REACTION_MS && !flees;
+    const facing = DIRECTIONS.find(direction => getAttackTarget(updatePlayerDirection(player, direction), enemies, map));
+
+    if (!flees && facing) {
+      ({ player, enemies } = strike(player, enemies, map, facing, now));
+    } else if (!waits && now >= nextMoveAt) {
+      const sign = flees ? 1 : -1;
+      player = moveToBest(player, boss, map, at =>
+        sign * manhattanDistance(at, boss) * 10 + (flees ? openness(at, map) : 0));
+      nextMoveAt = now + getEffectiveMoveInterval(player, DEFAULT_MOVEMENT_CONFIG.moveInterval, now);
+    }
+  }
+  return { damage: player.damageTaken, isWon: enemies[0].hp <= 0 && player.hp > 0 };
+};
+
+const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
+const totalDamage = (playerClass: PlayerClassValue, dodges: boolean) =>
+  SEEDS.reduce((sum, seed) => sum + fightBoss(playerClass, dodges, seed, 9999).damage, 0);
+
+describe('ボスの構えを見て避ける意味', () => {
+  it.each([PlayerClass.WARRIOR, PlayerClass.THIEF])('%s: 離れる動きは、倒すまでの被ダメージが半分以下になる', playerClass => {
+    expect(totalDamage(playerClass, true)).toBeLessThanOrEqual(totalDamage(playerClass, false) / 2);
+  });
+
+  it('盗賊は、強化なしでも、避けながらならステージ1のボスを倒せる', () => {
+    const wins = SEEDS.filter(seed => fightBoss(PlayerClass.THIEF, true, seed).isWon).length;
+    const winsWithoutDodge = SEEDS.filter(seed => fightBoss(PlayerClass.THIEF, false, seed).isWon).length;
+    expect(winsWithoutDodge).toBe(0);
+    expect(wins).toBeGreaterThanOrEqual(SEEDS.length / 2);
+  });
+});
