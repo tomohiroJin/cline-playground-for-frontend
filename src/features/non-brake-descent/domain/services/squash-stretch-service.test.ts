@@ -10,6 +10,7 @@ const makePlayer = (overrides: Partial<Player> = {}): Player => ({
   vy: 0,
   jumping: false,
   jumpCD: 0,
+  jumpBuffer: 0,
   onGround: true,
   ...overrides,
 });

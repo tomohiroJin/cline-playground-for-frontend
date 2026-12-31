@@ -9,7 +9,7 @@ describe('TitleScreen', () => {
     render(<TitleScreen hiScore={0} isMobile={isMobile} />);
     const guide = within(screen.getByRole('region', { name: '遊び方' }));
     expect(guide.getByText(control)).toBeInTheDocument();
-    for (const rule of [/小さい穴に落ちる/, /敵を倒せる/, /敵に触れるとミス/, /速度8以上で坂を続けて下ると、コンボ/, /左右が逆/, /下をくぐる/]) {
+    for (const rule of [/小さい穴に落ちる/, /敵を倒せる/, /敵に触れるとミス/, /速度8以上で続けて下るとコンボ（MID 3x、HIGH 5xまで）/, /逆の矢印で踏ん張って減速/, /左右が逆/, /下をくぐる/]) {
       expect(guide.getByText(rule)).toBeInTheDocument();
     }
   });

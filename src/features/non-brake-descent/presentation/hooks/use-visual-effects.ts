@@ -24,6 +24,10 @@ const MAX_TRAIL_SAMPLES = 10;
 /** 着地時の土煙パーティクル数（通常着地） */
 const DUST_PARTICLE_COUNT = 6;
 
+/** 踏ん張りの火花の色と、1フレームに出す数 */
+const BRACE_SPARK_COLOR = '#ffe066';
+const BRACE_SPARKS_PER_FRAME = 2;
+
 /** 演出の位置と量を決める、直前に描いた画面の状況 */
 interface EffectScene {
   readonly player: Player;
@@ -71,8 +75,8 @@ export const useVisualEffects = (
     setParticles(prev => [...prev, ...createParticles(Math.random, x, y, color, count)]);
   }, []);
 
-  const addScorePopup = useCallback((x: number, y: number, text: string, color: string) => {
-    setScorePopups(prev => [...prev, createScorePopup(x, y, text, color)]);
+  const addScorePopup = useCallback((x: number, y: number, text: string, color: string, vy?: number) => {
+    setScorePopups(prev => [...prev, createScorePopup(x, y, text, color, vy)]);
   }, []);
 
   const addNearMissEffect = useCallback((x: number, y: number) => {
@@ -86,6 +90,13 @@ export const useVisualEffects = (
     const y = getSlopeScreenY(player, ramp, camY);
     setParticles(prev => [...prev, ...createDust(Math.random, player.x, y, DUST_PARTICLE_COUNT)]);
   }, [motionScaleRef]);
+
+  /** 踏ん張っている足元から、進む向きの前へ火花を散らす（動きを減らす設定では出さない） */
+  const addBraceSparks = useCallback((player: Player, ramp: Ramp, camY: number) => {
+    if (motionScaleRef.current <= 0 || player.jumping) return;
+    const x = player.x + ramp.dir * (CONFIG.player.width / 2);
+    addParticles(x, getSlopeScreenY(player, ramp, camY), BRACE_SPARK_COLOR, BRACE_SPARKS_PER_FRAME);
+  }, [motionScaleRef, addParticles]);
 
   const flashTransition = useCallback(() => setTransitionEffect(1), []);
 
@@ -142,6 +153,7 @@ export const useVisualEffects = (
     addScorePopup,
     addNearMissEffect,
     addLandingDust,
+    addBraceSparks,
     flashTransition,
     setShake,
     decayShake,

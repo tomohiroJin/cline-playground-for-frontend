@@ -48,14 +48,15 @@ export const createScorePopup = (
   x: number,
   y: number,
   text: string,
-  color = '#fff'
+  color = '#fff',
+  vy = -2
 ): ScorePopup => ({
   x,
   y,
   text,
   color,
   life: 60,
-  vy: -2,
+  vy,
 });
 
 /** ニアミスエフェクトを生成する */

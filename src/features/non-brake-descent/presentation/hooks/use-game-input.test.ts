@@ -1,3 +1,4 @@
+import type React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { GAME_STATE } from '../../domain/constants';
 import { readInput } from '../../application/game-loop/read-input';
@@ -45,6 +46,51 @@ describe('useGameInput', () => {
     // ここでボタンが画面から消え、離した知らせが届かなくなる
     rerender({ state: GAME_STATE.DYING });
     expect(result.current.touchKeys.current.accel).toBe(false);
+  });
+
+  describe('新しく押したジャンプ', () => {
+    const setup = () =>
+      renderHook(
+        ({ state }: { state: GameStateValue }) =>
+          useGameInput({ state, clearPhase: 0, startCountdown: jest.fn(), retrySameCourse: jest.fn(), togglePause: jest.fn(), goToTitle: jest.fn(), onCheat: jest.fn() }),
+        { initialProps: { state: GAME_STATE.PLAY as GameStateValue } }
+      );
+    const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit = {}) =>
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent(type, { code: 'KeyX', ...init }));
+      });
+
+    it('1フレームより短く押して離しても覚えていて、1回だけ取り出せること', () => {
+      const { result } = setup();
+      key('keydown');
+      key('keyup');
+      expect(result.current.takeJumpPress()).toBe(true);
+      expect(result.current.takeJumpPress()).toBe(false);
+    });
+
+    it('押しっぱなしの繰り返しは、新しく押したと数えないこと', () => {
+      const { result } = setup();
+      key('keydown');
+      result.current.takeJumpPress();
+      key('keydown', { repeat: true });
+      expect(result.current.takeJumpPress()).toBe(false);
+    });
+
+    it('画面のボタンでも覚えること', () => {
+      const { result } = setup();
+      const event = { preventDefault: jest.fn() } as unknown as React.TouchEvent<HTMLButtonElement>;
+      result.current.handleTouch('jump', true)(event);
+      result.current.handleTouch('jump', false)(event);
+      expect(result.current.takeJumpPress()).toBe(true);
+    });
+
+    it('ポーズ中に押した分は、再開しても跳ばないこと', () => {
+      const { result, rerender } = setup();
+      rerender({ state: GAME_STATE.PAUSED });
+      key('keydown');
+      rerender({ state: GAME_STATE.PLAY });
+      expect(result.current.takeJumpPress()).toBe(false);
+    });
   });
 
   describe('ポーズのキー', () => {

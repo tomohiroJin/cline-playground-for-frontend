@@ -33,7 +33,7 @@ describe('敵の描画位置', () => {
         collidePlayer(
           buildPlayer({ x, y: playerY, jumping: playerY < 0 }),
           ramp,
-          { rank: 0, godMode: false, frame, screenWidth: WIDTH, passedObstacles: new Set() },
+          { rank: 0, godMode: false, frame, screenWidth: WIDTH, passedObstacles: new Set(), nearObstacles: new Set() },
           { onDie: jest.fn(), onScore: jest.fn(), onEffect: jest.fn(), onEnemyKill: jest.fn(), onNearMiss: jest.fn(), onBounce }
         );
         if (onBounce.mock.calls.length > 0) touched.push(x);

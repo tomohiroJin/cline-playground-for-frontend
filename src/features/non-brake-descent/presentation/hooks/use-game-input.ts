@@ -28,6 +28,8 @@ interface GameInputOptions {
 export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCourse, togglePause, goToTitle, onCheat }: GameInputOptions) => {
   const keys = useRef<Record<string, boolean>>({});
   const touchKeys = useRef<TouchKeys>({ ...NO_TOUCH });
+  /** 新しくジャンプを押したか。1フレームより短い押し方や、演出で止まっている間の押し方も取りこぼさないように覚える */
+  const jumpPressed = useRef(false);
   const handleCheat = useCheatCode('jinjinjin', onCheat);
   /** 結果の画面で、次の操作を受け付けられるか */
   const isResult = state === GAME_STATE.OVER || (state === GAME_STATE.CLEAR && clearPhase === 2);
@@ -36,14 +38,27 @@ export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCours
     (key: keyof TouchKeys, value: boolean) =>
       (event: React.TouchEvent<HTMLButtonElement> | React.MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
+        if (key === 'jump' && value) jumpPressed.current = true;
         touchKeys.current[key] = value;
       },
     []
   );
 
+  /** 前に呼んでから新しくジャンプを押したかを取り出し、忘れる */
+  const takeJumpPress = useCallback((): boolean => {
+    const pressed = jumpPressed.current;
+    jumpPressed.current = false;
+    return pressed;
+  }, []);
+
   const handleTap = useCallback(() => {
     if (state === GAME_STATE.TITLE || isResult) startCountdown();
   }, [state, isResult, startCountdown]);
+
+  // カウントダウン中やポーズ中に押したジャンプで、始まった途端に跳ばないようにする
+  useEffect(() => {
+    jumpPressed.current = false;
+  }, [state]);
 
   // 転ぶなどして画面のボタンが消えると、離した知らせが届かない。次のゲームへ持ち越さないように離す
   useEffect(() => {
@@ -56,6 +71,7 @@ export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCours
     const down = (event: KeyboardEvent) => {
       // ボタンなどにフォーカスがあるときの Space は、その要素に任せる（二重の開始も防ぐ）
       if (event.code === 'Space' && usesKeyItself(event.target)) return;
+      if (event.code === 'KeyX' && !event.repeat && !keys.current.KeyX) jumpPressed.current = true;
       keys.current[event.code] = true;
       const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
       if (isResult) {
@@ -92,5 +108,5 @@ export const useGameInput = ({ state, clearPhase, startCountdown, retrySameCours
     };
   }, [state, isResult, startCountdown, retrySameCourse, togglePause, goToTitle, handleCheat]);
 
-  return { keys, touchKeys, handleTouch, handleTap };
+  return { keys, touchKeys, takeJumpPress, handleTouch, handleTap };
 };

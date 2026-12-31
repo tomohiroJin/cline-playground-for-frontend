@@ -82,7 +82,7 @@ describe('scoringDomain', () => {
   describe('getRankData', () => {
     it('高スコアで S ランクを返す', () => {
       // Act
-      const rank = scoringDomain.getRankData(50000);
+      const rank = scoringDomain.getRankData(65000);
 
       // Assert
       expect(rank.rank).toBe('S');
@@ -98,7 +98,7 @@ describe('scoringDomain', () => {
 
     it('中間スコアで B ランクを返す', () => {
       // Act
-      const rank = scoringDomain.getRankData(15000);
+      const rank = scoringDomain.getRankData(20000);
 
       // Assert
       expect(rank.rank).toBe('B');
@@ -133,16 +133,16 @@ describe('scoringDomain', () => {
 
   describe('getNextRank', () => {
     it.each([
-      [0, 'C', 5000],
-      [4999, 'C', 1],
-      [5000, 'B', 10000],
-      [49999, 'S', 1],
+      [0, 'C', 6500],
+      [6499, 'C', 1],
+      [6500, 'B', 13500],
+      [64999, 'S', 1],
     ])('%s 点なら、次は %s で、あと %s 点なこと', (score, rank, remaining) => {
       expect(scoringDomain.getNextRank(score)).toMatchObject({ rank: { rank }, remaining });
     });
 
     it('最高ランクなら、次は無いこと', () => {
-      expect(scoringDomain.getNextRank(50000)).toBeUndefined();
+      expect(scoringDomain.getNextRank(65000)).toBeUndefined();
     });
   });
 });
