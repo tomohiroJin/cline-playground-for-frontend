@@ -35,6 +35,8 @@ export type PlayLog = {
   readonly status: GameStatus;
   readonly score: number;
   readonly turns: ReadonlyArray<TurnLog>;
+  /** 途中の刻からやり直した回なら、その刻（そうでなければ項目ごと無い）。turns は、やり直したあとの手番だけ */
+  readonly retriedFrom?: HourId;
 };
 
 /** ログの置き場所（保存先は infrastructure が決める） */

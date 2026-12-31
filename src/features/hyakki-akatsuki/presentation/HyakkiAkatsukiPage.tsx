@@ -5,7 +5,7 @@
  * ふだんは「今夜の盤面」（日付から番号が決まる。百鬼夜行日は大行列）を出す。
  * 「別の盤面」や URL の ?seed= では、日付と関わりのない稽古の盤面になる。
  * 日付は、端末の現地日付。URL の ?date=2027-01-01 か、部品の readToday で差し替えられる。
- * 開いたときに、導入を1画面だけ出す（ボタンひとつで飛ばせる）。
+ * 開いたときに、導入の2場面と亥の刻の場面を続けて出す（「辻へ出る」で、まとめて飛ばせる）。
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
@@ -18,16 +18,21 @@ import { adoptNight } from '../domain/evaluate';
 import { replayHourScores } from '../domain/hour-scores';
 import type { BestNight } from '../domain/hour-scores';
 import { solveNightSteps } from '../domain/solver';
-import { INTRO } from '../domain/story';
+import { HOUR_CALLS, HOUR_SCENES, INTRO_SCENES } from '../domain/story';
 import { dailyStorage } from '../infrastructure/daily-storage';
+import { edokoroStorage } from '../infrastructure/edokoro-storage';
 import { playLogStorage } from '../infrastructure/play-log-storage';
 import { recordStorage } from '../infrastructure/record-storage';
 import { manifest } from '../manifest';
 import { COLORS } from './colors';
 import { AkatsukiGame } from './components/AkatsukiGame';
 import { KoyomiPanel } from './components/KoyomiPanel';
+import { SceneView } from './components/SceneView';
 import { readDeviceToday } from './today';
 import { MINCHO } from './yokai-fuda';
+
+/** 遊び始める前に続けて出す場面 */
+const OPENING_SCENES = [...INTRO_SCENES, HOUR_SCENES.boar];
 
 const Screen = styled.div`
   display: flex;
@@ -57,15 +62,6 @@ const RetryButton = styled.button`
   color: ${COLORS.kinari};
   font-size: 1rem;
   cursor: pointer;
-`;
-
-const Intro = styled.p`
-  width: min(92vw, 420px);
-  margin: 16px 0 8px;
-  font-family: ${MINCHO};
-  font-size: 1.0625rem;
-  line-height: 2;
-  text-align: left;
 `;
 
 const TonightBar = styled.div`
@@ -160,7 +156,10 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
     };
   }, [boards]);
   const goToNextBoard = (): void => setPracticeSeed((current) => (current === undefined ? firstPracticeSeedOf(tonight) : nextSeedOf(current)));
-  const [isIntroOpen, setIsIntroOpen] = useState(true);
+  // 遊び始める前の場面の、何番目か。出しきったら、盤面に替える
+  const [openingIndex, setOpeningIndex] = useState(0);
+  const isLastOpening = openingIndex === OPENING_SCENES.length - 1;
+  const leaveOpening = (): void => setOpeningIndex(OPENING_SCENES.length);
   const [isKoyomiOpen, setIsKoyomiOpen] = useState(false);
 
   // 今夜の盤面で夜が終わったら、その日の記録に残す（稽古の盤面は残さない）
@@ -202,13 +201,14 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
         </BarButtons>
       </TonightBar>
       {isKoyomiOpen && <KoyomiPanel tonight={tonight} daily={daily} />}
-      {isIntroOpen ? (
-        <>
-          <Intro data-testid="intro">{INTRO}</Intro>
-          <RetryButton type="button" autoFocus onClick={() => setIsIntroOpen(false)}>
-            辻へ出る
-          </RetryButton>
-        </>
+      {openingIndex < OPENING_SCENES.length ? (
+        <SceneView
+          scene={OPENING_SCENES[openingIndex]}
+          heading={isLastOpening ? HOUR_CALLS.boar : undefined}
+          nextLabel={isLastOpening ? '辻へ出る' : '次へ'}
+          onNext={() => setOpeningIndex((index) => index + 1)}
+          skip={isLastOpening ? undefined : { label: '辻へ出る', onSkip: leaveOpening }}
+        />
       ) : boards ? (
         <AkatsukiGame
           // 盤面が替わったら、状態を最初から作り直す
@@ -218,6 +218,7 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
           seed={seed}
           repository={playLogStorage}
           records={recordStorage}
+          edokoro={edokoroStorage}
           showDevLog={readSearchParam('dev') === '1'}
           onNextBoard={goToNextBoard}
           onNightOver={isTonight ? recordTonight : undefined}

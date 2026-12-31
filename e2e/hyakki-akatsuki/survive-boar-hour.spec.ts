@@ -131,7 +131,7 @@ test.describe('百鬼うつし・暁 - 亥の刻（シード固定）', () => {
     // 今夜の最善点（四刻の通し）は、終わってから数えるので、少し待つ
     await expect(page.getByTestId('best-score')).toHaveText('今夜の最善点 2310 点。あなたは 0 点（0%）', { timeout: 30_000 });
 
-    await page.getByRole('button', { name: 'もう一度' }).click();
+    await page.getByRole('button', { name: 'もう一度', exact: true }).click();
 
     await expect(status).toHaveText('残り 12 手');
     await expect(page.getByTestId('seed')).toHaveText(String(SEED));

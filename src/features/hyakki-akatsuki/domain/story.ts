@@ -1,5 +1,5 @@
 /**
- * 物語「写し継ぎ」の暁の文章（.docs/hyakki-20261225-01/design.md 5章）。
+ * 物語「写し継ぎ」の暁の文章（.docs/hyakki-20261225-01/ の design.md 5章と、story-brushup.md 3章）。
  * 文章はここにだけ置く（物語は仮の案なので、差し替えがこのファイルで済むように）。
  *
  * 文体の決まり:
@@ -8,11 +8,101 @@
  *  - 禁じ手: 「空亡」、経文の本文、「封印」「契約」「名を返す」「友人」、実在人物の名と台詞、怪異を倒す描写
  */
 import type { HourId } from './rules';
+import { YOKAI_IDS } from './yokai';
 import type { YokaiId } from './yokai';
 
-/** 導入（1画面） */
-export const INTRO =
-  '朱が足りぬ、と絵師が言った。今夜のうちに行って来い、と。今夜は出てはならぬ夜だと、ばあさまは言った。それでも襟に何かを縫い込んで、耳打ちした。休むときは声に出せ。囲まれたら酔ったふりで歌え。絵師はひとことだけ。「見たものは、形を覚えて帰れ」。亥の刻。美福門の前。';
+/** 場面の番号。絵（assets/images/<id>.webp）と対にする */
+export type SceneId =
+  | 'intro-byobu'
+  | 'intro-eri'
+  | `hour-${HourId}`
+  | 'caught'
+  | 'edokoro-3'
+  | 'edokoro-6'
+  | 'edokoro-9'
+  | 'edokoro-12'
+  | `ending-${EndingKind}`;
+
+/** 絵1枚と、2〜6文の本文 */
+export type StoryScene = {
+  readonly id: SceneId;
+  readonly text: string;
+};
+
+/** 導入（2場面）。このあとに、亥の刻の場面を続けて出す */
+export const INTRO_SCENES: ReadonlyArray<StoryScene> = [
+  {
+    id: 'intro-byobu',
+    text:
+      '正月の屏風が、白いままだった。朱が足りぬ、と絵師が言った。今夜のうちに行って来い、と。それから、おれの顔を見た。「見たものは、形を覚えて帰れ」。覚えて帰れば、描いてやる、と。',
+  },
+  {
+    id: 'intro-eri',
+    text:
+      '今夜は出てはならぬ夜だと、ばあさまは言った。それでも襟に何かを縫い込んで、耳打ちした。休むときは声に出せ。囲まれたら酔ったふりで歌え。亥の刻。美福門の前。',
+  },
+];
+
+/** 刻の場面（刻の変わり目に出す） */
+export const HOUR_SCENES: Readonly<Record<HourId, StoryScene>> = {
+  boar: {
+    id: 'hour-boar',
+    text:
+      '門の下に、火がならんで来る。人の火ではなかった。おれは柱のかげで、息をほそくした。',
+  },
+  rat: {
+    id: 'hour-rat',
+    text:
+      '戸が細くあいて、手だけが出た。朱の包みをよこすと、手はすぐに引っこんだ。使いはすんだ。あとは、帰るだけだ。',
+  },
+  ox: {
+    id: 'hour-ox',
+    text:
+      '橋は、ひとつしかない。朱の包みは、ふところでつめたかった。うしろで、足音がひとつ多い。',
+  },
+  tiger: {
+    id: 'hour-tiger',
+    text:
+      '松の原をぬければ、絵所はすぐだ。東はまだ黒い。いちばんうしろの声が、いちばん近くで聞こえた。',
+  },
+};
+
+/** 絵所の場面。屏風が from 扇に届いた夜の終わりに出す */
+export type EdokoroScene = StoryScene & {
+  readonly from: number;
+  readonly title: string;
+};
+
+export const EDOKORO_SCENES: ReadonlyArray<EdokoroScene> = [
+  {
+    id: 'edokoro-3',
+    from: 3,
+    title: 'ちがう',
+    text:
+      '絵師は、おれの話を聞いて、まるをひとつ描いた。ちがう、とおれは言った。絵師は怒らなかった。もう一度言え、とだけ言った。おれは目をとじて、もう一度、辻に立った。',
+  },
+  {
+    id: 'edokoro-6',
+    from: 6,
+    title: 'ほころび',
+    text:
+      'ばあさまが、襟のほころびを縫いなおした。どうしてまた行く、と聞く。まだ白いところがある、とおれは言った。ばあさまは糸をかんで切った。「白いままのほうが、いいものもある」',
+  },
+  {
+    id: 'edokoro-9',
+    from: 9,
+    title: '筆',
+    text:
+      '絵師が、筆をよこした。字も習え、と言う。見た者がいなくなれば、形も消える。だから控えておけ、と。おれはかなで書いた。行は右へ左へ曲がった。絵師は、直さなかった。',
+  },
+  {
+    id: 'edokoro-12',
+    from: 12,
+    title: '控え',
+    text:
+      '屏風から、白いところがなくなった。手もとには、下絵と、曲がった字の控えが残った。つないで巻いて、軸の芯に、紙をひとつ入れた。いつか、だれかがひらく。そいつも、だれが見たのかと聞くだろう。',
+  },
+];
 
 /** 刻の告げ（体言止めで2語） */
 export const HOUR_CALLS: Readonly<Record<HourId, string>> = {
@@ -22,7 +112,7 @@ export const HOUR_CALLS: Readonly<Record<HourId, string>> = {
   tiger: '寅の刻。宴の松原。',
 };
 
-/** 図鑑文（見覚えの直後と、図鑑の画面に出す） */
+/** 図鑑文（見覚えの直後と、屏風の扇を選んだときに出す） */
 export const ZUKAN_NOTES: Readonly<Record<YokaiId, string>> = {
   oni:
     'いちばん前を歩いていた。青かった。まわりは、どちらへ一歩よっても息がかかるほど近かった。ふり返ったとき、おれは地べたを見ていた。顔は見ていない。',
@@ -50,7 +140,7 @@ export const ZUKAN_NOTES: Readonly<Record<YokaiId, string>> = {
     'いちばん後ろから来た。ひょう、ひょう、と鳴いた。前からも横からも、同じ声がした。暗くて、形はひとつにつながらなかった。声だけを聞いた。名は、絵師にも分からないだろう。',
 };
 
-/** 図鑑の決まり文句 */
+/** 屏風の決まり文句 */
 export const ZUKAN_CREDO = '形は覚えた。名は、知らない。';
 
 /** 見つかったときの、妖怪ごとの一言 */
@@ -89,3 +179,24 @@ export const ENDINGS: Readonly<Record<EndingKind, string>> = {
 
 export const endingKindOf = (memorizedCount: number): EndingKind =>
   memorizedCount >= ENDING_FROM.many ? 'many' : memorizedCount >= ENDING_FROM.some ? 'some' : 'few';
+
+/** 屏風が十二扇そろっている人の few の結末。「白いままの屏風」と食い違わないよう、最後の1文だけを替える */
+export const ENDING_FEW_WITH_FULL_BYOBU = ENDINGS.few.replace(
+  '絵師は筆をおいて、白いままの屏風を長いこと見ていた。',
+  '絵師は筆をおいて、おれの顔を長いこと見ていた。'
+);
+
+export type Ending = {
+  readonly kind: EndingKind;
+  readonly text: string;
+  /** 結末の絵を出すか（白い屏風の絵は、屏風がそろっている人には出さない） */
+  readonly hasPicture: boolean;
+};
+
+/** memorizedCount は今夜見覚えた数、seenCount は屏風に入っている扇の数（今夜のぶんを含む） */
+export const endingOf = (memorizedCount: number, seenCount: number): Ending => {
+  const kind = endingKindOf(memorizedCount);
+  return kind === 'few' && seenCount >= YOKAI_IDS.length
+    ? { kind, text: ENDING_FEW_WITH_FULL_BYOBU, hasPicture: false }
+    : { kind, text: ENDINGS[kind], hasPicture: true };
+};

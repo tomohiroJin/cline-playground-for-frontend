@@ -3,10 +3,11 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { AkatsukiGame, BEST_SCORE_DELAY_MS, BEST_SCORE_SLICE_MS, runBestScoreSlice } from './AkatsukiGame';
 import type { BestScoreJob } from './AkatsukiGame';
 import { PLAY_LOG_KEY, playLogStorage } from '../../infrastructure/play-log-storage';
+import { EDOKORO_KEY, edokoroStorage } from '../../infrastructure/edokoro-storage';
 import { RECORD_KEY, recordStorage } from '../../infrastructure/record-storage';
 import type { HourBoard } from '../../domain/hour-board';
 import type { BestNight, HourScore } from '../../domain/hour-scores';
-import { CAUGHT_LINES, ENDINGS, ZUKAN_NOTES } from '../../domain/story';
+import { CAUGHT_LINES, EDOKORO_SCENES, ENDINGS, HOUR_SCENES, ZUKAN_NOTES } from '../../domain/story';
 import { BOARD_BASE, FIXED_BOAR_HOUR } from '../../test-helpers';
 
 /** 最善点と、その刻ごとの成績 */
@@ -14,7 +15,7 @@ const bestOf = (score: number, hours: ReadonlyArray<HourScore> = []): BestNight 
 
 // 固定の盤面（最善は 410 点）で遊ぶ
 const renderGame = (props: Partial<React.ComponentProps<typeof AkatsukiGame>> = {}): void => {
-  render(<AkatsukiGame boards={[FIXED_BOAR_HOUR]} bestScore={bestOf(410)} seed={1} repository={playLogStorage} records={recordStorage} showDevLog={false} {...props} />);
+  render(<AkatsukiGame boards={[FIXED_BOAR_HOUR]} bestScore={bestOf(410)} seed={1} repository={playLogStorage} records={recordStorage} edokoro={edokoroStorage} showDevLog={false} {...props} />);
 };
 
 const cellAt = (x: number, y: number): HTMLElement => {
@@ -56,6 +57,15 @@ const waitOnce = (): boolean => fireEvent.click(screen.getByRole('button', { nam
 const playSequence = (sequence: string): void =>
   [...sequence].forEach((symbol) => (symbol === '・' ? waitOnce() : pressKey(SYMBOL_KEYS[symbol])));
 
+/** 次の刻へ進み、刻の場面を飛ばして、盤面に入る */
+const goToNextHour = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name: `${name}の刻へ` }));
+  fireEvent.click(screen.getByRole('button', { name: '辻へ出る' }));
+};
+
+/** いま出している場面の番号と本文。場面でなければ undefined */
+const sceneId = (): string | undefined => screen.queryByTestId('scene')?.dataset.scene;
+const sceneText = (): string | null | undefined => screen.queryByTestId('scene-text')?.textContent;
 const status = (): HTMLElement => screen.getByRole('status');
 const score = (): HTMLElement => screen.getByTestId('score');
 const memorizedList = (): HTMLElement => screen.getByRole('list', { name: '見覚えた妖怪' });
@@ -929,6 +939,8 @@ describe('今夜の最善点を、小分けに数えるとき', () => {
       const stepsBefore = onStep.mock.calls.length;
 
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+      // 三扇に届いた夜なので、絵所の場面をはさむ
+      pressKey('Escape');
       Array.from({ length: 10 }).forEach(() => tick(1));
 
       expect(status()).toHaveTextContent('残り 12 手');
@@ -1070,7 +1082,7 @@ describe('AkatsukiGame（四刻の通し）', () => {
       renderGame({ boards: TWO_HOURS });
       playSequence(CLEAR_FIXED);
 
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToNextHour('子');
 
       expect(hourLabel()).toHaveTextContent('子の刻。東洞院。（2/2）');
       expect(gameStatus()).toBe('playing');
@@ -1086,7 +1098,7 @@ describe('AkatsukiGame（四刻の通し）', () => {
     it('次の刻では、前の刻で見覚えた妖怪は 10 点にしかならない', () => {
       renderGame({ boards: TWO_HOURS });
       playSequence(CLEAR_FIXED);
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToNextHour('子');
 
       // 4手目に傘をもう一度
       playSequence('↓→・↑');
@@ -1097,7 +1109,7 @@ describe('AkatsukiGame（四刻の通し）', () => {
     it('最後の刻を生き延びると、夜明けになり、今夜の最善点を出す', () => {
       renderGame({ boards: TWO_HOURS, bestScore: bestOf(1000) });
       playSequence(CLEAR_FIXED);
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToNextHour('子');
 
       playSequence('↓↓↓・・・・・・・・・');
 
@@ -1109,12 +1121,14 @@ describe('AkatsukiGame（四刻の通し）', () => {
     it('2つ目の刻で見つかっても、最善点を出す。「もう一度」で亥の刻からやり直す', () => {
       renderGame({ boards: TWO_HOURS, bestScore: bestOf(1000) });
       playSequence(CLEAR_FIXED);
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToNextHour('子');
       playSequence('・・・');
       expect(status()).toHaveTextContent('見つかった。');
       expect(screen.getByTestId('best-score')).toHaveTextContent('あなたは 410 点（41%）');
 
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+      // 三扇に届いた夜なので、絵所の場面をはさむ
+      pressKey('Escape');
 
       expect(hourLabel()).toHaveTextContent('亥の刻');
       expect(score()).toHaveTextContent('0');
@@ -1124,7 +1138,7 @@ describe('AkatsukiGame（四刻の通し）', () => {
     it('判定用のログは、刻をまたいで1回ぶんにまとめ、手番ごとに刻を残す', () => {
       renderGame({ boards: TWO_HOURS });
       playSequence(CLEAR_FIXED);
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToNextHour('子');
 
       playSequence('↓');
 
@@ -1283,14 +1297,14 @@ describe('AkatsukiGame（四刻の通し）', () => {
   });
 });
 
-describe('AkatsukiGame（文章・図鑑・記録）', () => {
+describe('AkatsukiGame（文章・屏風・記録）', () => {
   const notes = (): ReadonlyArray<HTMLElement> => screen.queryAllByTestId('zukan-note');
   const storedRecord = (): unknown => JSON.parse(localStorage.getItem(RECORD_KEY) ?? 'null');
-  const openZukan = (): boolean => fireEvent.click(screen.getByRole('button', { name: '図鑑' }));
-  const zukanEntry = (yokai: string): HTMLElement => {
-    const entry = document.querySelector<HTMLElement>(`[data-zukan="${yokai}"]`);
-    if (!entry) throw new Error(`図鑑に ${yokai} の欄がない`);
-    return entry;
+  const openByobu = (): boolean => fireEvent.click(screen.getByRole('button', { name: '屏風' }));
+  const fanOf = (yokai: string): HTMLElement => {
+    const fan = document.querySelector<HTMLElement>(`[data-fan="${yokai}"]`);
+    if (!fan) throw new Error(`屏風に ${yokai} の扇がない`);
+    return fan;
   };
 
   beforeEach(() => {
@@ -1351,7 +1365,7 @@ describe('AkatsukiGame（文章・図鑑・記録）', () => {
     it('見覚え済みの種にもう一度会っても、出さない', () => {
       renderGame({ boards: [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }] });
       playSequence('↓→・↑→→↓↑↑←←↓');
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToNextHour('子');
 
       playSequence('↓→・↑');
 
@@ -1398,6 +1412,18 @@ describe('AkatsukiGame（文章・図鑑・記録）', () => {
 
       expect(screen.getByTestId('ending')).toHaveAttribute('data-ending', 'few');
       expect(screen.getByTestId('ending')).toHaveTextContent(ENDINGS.few);
+      expect(document.querySelector('[data-art="ending-few"]')).toBeInTheDocument();
+    });
+
+    it('屏風が十二扇そろっている人には、白い屏風の文と絵を出さない', () => {
+      const seen = ['oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue'];
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen, highScore: 0 }));
+      renderGame();
+
+      playSequence('↓→・↑→→↓↑↑←←↓');
+
+      expect(screen.getByTestId('ending')).toHaveTextContent(/おれの顔を長いこと見ていた。$/u);
+      expect(document.querySelector('[data-art]')).not.toBeInTheDocument();
     });
 
     it('見覚えが4〜8体なら、ところどころ空きの残る結末', () => {
@@ -1405,7 +1431,7 @@ describe('AkatsukiGame（文章・図鑑・記録）', () => {
       const second: HourBoard = { ...FIXED_BOAR_HOUR, hour: 'ox', tsuji: { kind: 'okami' } };
       renderGame({ boards: [FIXED_BOAR_HOUR, second] });
       playSequence('↓→・↑→→↓↑↑←←↓');
-      fireEvent.click(screen.getByRole('button', { name: '丑の刻へ' }));
+      goToNextHour('丑');
 
       playSequence('↓→・↑→→↓↑↑←←↓');
 
@@ -1423,57 +1449,102 @@ describe('AkatsukiGame（文章・図鑑・記録）', () => {
     });
   });
 
-  describe('図鑑の画面', () => {
-    it('「図鑑」を押すまでは出さず、押すと開き、もう一度押すと閉じる', () => {
+  describe('屏風', () => {
+    it('「屏風」を押すと、盤面の代わりに開き、「もどる」か Esc で、続きの盤面に戻る', () => {
       renderGame();
-      expect(screen.queryByTestId('zukan')).not.toBeInTheDocument();
+      playSequence('↓');
+      expect(screen.queryByTestId('byobu')).not.toBeInTheDocument();
 
-      openZukan();
-      expect(screen.getByRole('region', { name: '図鑑' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: '図鑑' })).toHaveAttribute('aria-expanded', 'true');
+      openByobu();
+      expect(screen.getByRole('region', { name: '屏風' })).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: '辻の盤面' })).not.toBeInTheDocument();
+      // 屏風を見ているあいだのキーは、1手にならない
+      pressKey('ArrowDown');
 
-      openZukan();
-      expect(screen.queryByTestId('zukan')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'もどる' }));
+      expect(playerPosition()).toBe('3,4');
+      expect(status()).toHaveTextContent('残り 11 手');
+      expect(screen.getByRole('button', { name: '屏風' })).toHaveFocus();
+
+      openByobu();
+      pressKey('Escape');
+      expect(screen.queryByTestId('byobu')).not.toBeInTheDocument();
     });
 
-    it('名簿の順に12体を並べ、まだ見ていない妖怪は札も文も伏せる', () => {
+    it('六曲一双: 名簿の順に、右隻に6扇、左隻に6扇を並べる', () => {
       renderGame();
 
-      openZukan();
+      openByobu();
 
-      const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-zukan]'));
-      expect(entries.map((entry) => entry.dataset.zukan)).toEqual([
-        'oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue',
-      ]);
-      expect(entries.every((entry) => entry.dataset.seen === 'false')).toBe(true);
-      expect(zukanEntry('oni')).toHaveTextContent('？まだ見ていない。');
-      expect(zukanEntry('oni')).not.toHaveTextContent('鬼');
+      const fansOf = (name: string): ReadonlyArray<string | undefined> =>
+        within(screen.getByRole('list', { name }))
+          .getAllByRole('listitem')
+          .map((fan) => fan.dataset.fan);
+      expect(fansOf('右隻')).toEqual(['oni', 'hi', 'kasa', 'biwa', 'wa', 'me']);
+      expect(fansOf('左隻')).toEqual(['kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue']);
     });
 
-    it('見覚えた妖怪は、札と図鑑文を読める', () => {
+    it('まだの扇は白いままで、名前も絵も伏せる。選んでも「まだ見ていない。」だけを出す', () => {
+      renderGame();
+
+      openByobu();
+
+      expect(document.querySelectorAll('[data-fan][data-seen="false"]')).toHaveLength(12);
+      expect(document.querySelectorAll('[data-fan] img')).toHaveLength(0);
+      fireEvent.click(screen.getByRole('button', { name: '一番目の扇、白いまま' }));
+      expect(screen.getByTestId('fan-detail')).toHaveTextContent(/^まだ見ていない。$/u);
+      expect(screen.getByTestId('byobu')).not.toHaveTextContent('鬼');
+    });
+
+    it('覚えた形の扇には絵が入り、選ぶと、大きな絵と図鑑文を読める', () => {
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen: ['oni', 'nue'], highScore: 1230 }));
+      renderGame();
+      openByobu();
+
+      expect(fanOf('nue')).toHaveAttribute('data-seen', 'true');
+      expect(fanOf('nue').querySelector('img')).toHaveAttribute('loading', 'lazy');
+      fireEvent.click(screen.getByRole('button', { name: '一番目の扇、鬼' }));
+
+      expect(screen.getByRole('button', { name: '一番目の扇、鬼' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('fan-detail')).toHaveTextContent(ZUKAN_NOTES.oni);
+      expect(within(screen.getByTestId('fan-detail')).getByRole('img')).toHaveAccessibleName(/角のあるうしろ姿/u);
+      expect(screen.getByTestId('seen-count')).toHaveTextContent('2');
+      expect(screen.getByTestId('high-score')).toHaveTextContent('1230');
+      expect(screen.getByTestId('byobu')).toHaveTextContent('形は覚えた。名は、知らない。');
+    });
+
+    it('今夜見覚えた形は、すぐ扇に入り、開いたときに選ばれている', () => {
       renderGame();
       playSequence('↓→・↑');
 
-      openZukan();
+      openByobu();
 
-      expect(zukanEntry('kasa')).toHaveAttribute('data-seen', 'true');
-      expect(zukanEntry('kasa')).toHaveTextContent(`傘${ZUKAN_NOTES.kasa}`);
-      expect(screen.getByTestId('seen-count')).toHaveTextContent('1');
+      expect(fanOf('kasa')).toHaveAttribute('data-added', 'true');
+      expect(screen.getByTestId('fan-detail')).toHaveAttribute('data-yokai', 'kasa');
     });
 
-    it('前の夜までに覚えた形も読める', () => {
-      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen: ['nue'], highScore: 1230 }));
+    it('絵所の場面は、数の届いたぶんだけ読める。まだの場面は、あと何扇かを出す', () => {
+      localStorage.setItem(RECORD_KEY, JSON.stringify({ seen: ['oni', 'hi', 'kasa', 'biwa'], highScore: 0 }));
       renderGame();
+      openByobu();
 
-      openZukan();
+      expect([...document.querySelectorAll('[data-edokoro]')].map((button) => button.textContent)).toEqual([
+        '三扇 ちがう',
+        '六扇 あと2扇',
+        '九扇 あと5扇',
+        '十二扇 あと8扇',
+      ]);
+      expect(screen.getByRole('button', { name: '六扇 あと2扇' })).toBeDisabled();
 
-      expect(zukanEntry('nue')).toHaveTextContent(ZUKAN_NOTES.nue);
-      expect(screen.getByTestId('high-score')).toHaveTextContent('1230');
-      expect(screen.getByRole('region', { name: '図鑑' })).toHaveTextContent('形は覚えた。名は、知らない。');
+      fireEvent.click(screen.getByRole('button', { name: '三扇 ちがう' }));
+      expect(sceneText()).toBe(EDOKORO_SCENES[0].text);
+
+      fireEvent.click(screen.getByRole('button', { name: '屏風へもどる' }));
+      expect(screen.getByTestId('byobu')).toBeInTheDocument();
     });
   });
 
-  describe('図鑑と記録の保存', () => {
+  describe('屏風と記録の保存', () => {
     it('何も見覚えていないうちは、保存しない', () => {
       renderGame();
 
@@ -1581,7 +1652,7 @@ describe('AkatsukiGame（得点の理由・見つかった理由・刻ごとの�
       renderGame({ boards: TWO_HOURS });
       playSequence(CLEAR_FIXED);
 
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToNextHour('子');
 
       expect(gainLabel()).not.toBeInTheDocument();
     });
@@ -1680,7 +1751,7 @@ describe('AkatsukiGame（得点の理由・見つかった理由・刻ごとの�
     it('夜が終わると、刻ごとの得点と見覚えの数を並べ、差がいちばん大きい刻に印を付ける', () => {
       renderGame({ boards: TWO_HOURS, bestScore: BEST });
       playSequence(CLEAR_FIXED);
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToNextHour('子');
 
       playSequence('↓↓↓・・・・・・・・・');
 
@@ -1707,6 +1778,273 @@ describe('AkatsukiGame（得点の理由・見つかった理由・刻ごとの�
       playSequence(CLEAR_FIXED);
 
       expect(widestRows()).toEqual([]);
+    });
+  });
+});
+
+describe('AkatsukiGame（刻の場面・絵所の場面・この刻からもう一度）', () => {
+  // 固定の盤面を 410 点で生き延びる入力列。4手目に傘、5手目に目、6手目に狐を続けて見覚える
+  const CLEAR_FIXED = '↓→・↑→→↓↑↑←←↓';
+  const TWO_HOURS: ReadonlyArray<HourBoard> = [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }];
+  const clickButton = (name: string): boolean => fireEvent.click(screen.getByRole('button', { name }));
+  const saveSeen = (...seen: ReadonlyArray<string>): void => localStorage.setItem(RECORD_KEY, JSON.stringify({ seen, highScore: 0 }));
+  const gameStatus = (): string | null | undefined => document.querySelector('[data-status]')?.getAttribute('data-status');
+
+  beforeEach(() => localStorage.clear());
+
+  describe('刻の場面', () => {
+    const openRatScene = (): void => {
+      renderGame({ boards: TWO_HOURS });
+      playSequence(CLEAR_FIXED);
+      clickButton('子の刻へ');
+    };
+
+    it('次の刻へ進むと、盤面の前に、絵と2〜3文を出す', () => {
+      openRatScene();
+
+      expect(sceneId()).toBe('hour-rat');
+      expect(sceneText()).toBe(HOUR_SCENES.rat.text);
+      expect(screen.getByRole('img')).toHaveAccessibleName(/格子戸/u);
+      expect(screen.queryByRole('group', { name: '辻の盤面' })).not.toBeInTheDocument();
+    });
+
+    it('絵を押しても、すぐ盤面に入る', () => {
+      openRatScene();
+
+      fireEvent.click(screen.getByRole('img'));
+
+      expect(sceneId()).toBeUndefined();
+      expect(status()).toHaveTextContent('残り 12 手');
+    });
+
+    it.each(['ArrowDown', 's', 'Enter', ' ', 'Escape'])('「%s」キーで飛ばせて、そのキーは盤面の1手にならない', (key) => {
+      openRatScene();
+
+      pressKey(key);
+
+      expect(sceneId()).toBeUndefined();
+      expect(playerPosition()).toBe('3,3');
+      expect(status()).toHaveTextContent('残り 12 手');
+    });
+
+    it('飛ばしたキーを押しっぱなしにしても、1手にならない。押し直せば動く', () => {
+      openRatScene();
+      pressKey('ArrowDown');
+
+      fireEvent.keyDown(window, { key: 'ArrowDown', repeat: true });
+      expect(playerPosition()).toBe('3,3');
+
+      pressKey('ArrowDown');
+      expect(playerPosition()).toBe('3,4');
+      fireEvent.keyDown(window, { key: 'ArrowDown', repeat: true });
+      expect(playerPosition()).toBe('3,5');
+    });
+
+    it('押しっぱなしのキーや、関わりのないキーでは、場面が消えない', () => {
+      openRatScene();
+
+      fireEvent.keyDown(window, { key: 'ArrowDown', repeat: true });
+      pressKey('x');
+      fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+
+      expect(sceneId()).toBe('hour-rat');
+    });
+  });
+
+  describe('この刻からもう一度', () => {
+    const retryButton = (): HTMLElement | null => screen.queryByRole('button', { name: 'この刻からもう一度' });
+    const caughtInRat = (): void => {
+      renderGame({ boards: TWO_HOURS });
+      playSequence(CLEAR_FIXED);
+      goToNextHour('子');
+      playSequence('↓→・↑←←←');
+      expect(status()).toHaveTextContent('見つかった。');
+    };
+
+    it('遊んでいる途中と、夜明けのあとには出さない', () => {
+      renderGame();
+      expect(retryButton()).not.toBeInTheDocument();
+
+      playSequence(CLEAR_FIXED);
+
+      expect(gameStatus()).toBe('survived');
+      expect(retryButton()).not.toBeInTheDocument();
+    });
+
+    it('見つかると出て、記録に残らないことを添える。1回押すだけで、その刻の始めに戻る', () => {
+      caughtInRat();
+      expect(screen.getByTestId('retry-note')).toHaveTextContent('やり直した夜は、暦と最高点に残らない');
+
+      clickButton('この刻からもう一度');
+
+      expect(gameStatus()).toBe('playing');
+      expect(screen.getByTestId('hour')).toHaveTextContent('子の刻');
+      expect(status()).toHaveTextContent('残り 12 手');
+      expect(score()).toHaveTextContent('410');
+      expect(screen.getByTestId('collar')).toHaveTextContent('1');
+      expect(screen.getByTestId('song')).toHaveTextContent('1');
+      expect(playerPosition()).toBe('3,3');
+      expect(document.querySelectorAll('[data-danger="found"]')).toHaveLength(0);
+      // やり直しているあいだも、記録に残らないことが分かる
+      expect(screen.getByTestId('retry-note')).toBeInTheDocument();
+    });
+
+    it('やり直した夜は、何度やり直して夜明けまで行っても、最高点が変わらない。「もう一度」からの夜は残る', () => {
+      caughtInRat();
+      const highScore = (): number => JSON.parse(localStorage.getItem(RECORD_KEY) ?? '{}').highScore;
+      const firstScore = highScore();
+      clickButton('この刻からもう一度');
+      playSequence('・・・');
+      clickButton('この刻からもう一度');
+
+      playSequence(CLEAR_FIXED);
+
+      expect(gameStatus()).toBe('survived');
+      expect(Number(score().textContent)).toBeGreaterThan(firstScore);
+      expect(highScore()).toBe(firstScore);
+
+      clickButton('もう一度');
+      pressKey('Escape');
+      expect(screen.queryByTestId('retry-note')).not.toBeInTheDocument();
+      playSequence(CLEAR_FIXED);
+      goToNextHour('子');
+      playSequence(CLEAR_FIXED);
+      expect(highScore()).toBe(Number(score().textContent));
+    });
+
+    it('判定用のログでは、別の回として、やり直した刻が残る', () => {
+      caughtInRat();
+      clickButton('この刻からもう一度');
+      playSequence('↓');
+
+      expect(storedLogs()).toHaveLength(2);
+      expect(storedLogs()[0]).not.toHaveProperty('retriedFrom');
+      expect(storedLogs()[1]).toMatchObject({ retriedFrom: 'rat', status: 'playing', turns: [{ hour: 'rat', step: 1 }] });
+    });
+  });
+
+  describe('夜が終わった画面の屏風', () => {
+    it('屏風の数と、今夜増えた扇を出し、押すと屏風が開く', () => {
+      saveSeen('oni', 'kasa');
+      renderGame();
+      expect(screen.queryByTestId('night-byobu')).not.toBeInTheDocument();
+
+      playSequence(CLEAR_FIXED);
+
+      expect(screen.getByTestId('night-byobu')).toHaveTextContent('屏風 4／12');
+      expect(screen.getByTestId('added-fans')).toHaveTextContent('今夜増えた扇 目 狐');
+      expect(document.querySelectorAll('[data-testid="night-byobu"] [data-added]')).toHaveLength(2);
+
+      fireEvent.click(screen.getByTestId('night-byobu'));
+      expect(screen.getByTestId('byobu')).toBeInTheDocument();
+    });
+
+    it('この刻からやり直しても、今夜増えた扇は、亥の刻から数える。「もう一度」で数え直す', () => {
+      renderGame({ boards: TWO_HOURS });
+      playSequence(CLEAR_FIXED);
+      goToNextHour('子');
+      playSequence('・・・');
+      clickButton('この刻からもう一度');
+      playSequence('・・・');
+      expect(screen.getByTestId('added-fans')).toHaveTextContent('傘 目 狐');
+
+      clickButton('もう一度');
+      pressKey('Escape');
+      playSequence('・・・');
+      expect(screen.queryByTestId('added-fans')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('絵所の場面', () => {
+    it('屏風が三扇に届いた夜は、結果を見たあと「もう一度」を押したときに出て、読むと次の夜が始まる', () => {
+      renderGame();
+      playSequence(CLEAR_FIXED);
+      // 結果（結末と盤面）は、場面に隠されない
+      expect(screen.getByTestId('ending')).toBeInTheDocument();
+      expect(sceneId()).toBeUndefined();
+
+      clickButton('もう一度');
+      expect(sceneId()).toBe('edokoro-3');
+      expect(sceneText()).toBe(EDOKORO_SCENES[0].text);
+
+      pressKey('ArrowDown');
+      expect(sceneId()).toBeUndefined();
+      expect(status()).toHaveTextContent('残り 12 手');
+      expect(playerPosition()).toBe('3,3');
+      expect(localStorage.getItem(EDOKORO_KEY)).toBe('{"told":3}');
+
+      // 1度読んだら、次の夜には出さない
+      playSequence('・・・');
+      clickButton('もう一度');
+      expect(sceneId()).toBeUndefined();
+    });
+
+    it('「絵所へ」で、結果の画面のまま先に読める', () => {
+      renderGame();
+      playSequence(CLEAR_FIXED);
+
+      clickButton('絵所へ');
+      clickButton('次へ');
+
+      expect(gameStatus()).toBe('survived');
+      expect(screen.getByTestId('ending')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '絵所へ' })).not.toBeInTheDocument();
+    });
+
+    it('「別の盤面」の前にも出す。「この刻からもう一度」では、夜がまだ続くので出さない', () => {
+      const onNextBoard = jest.fn();
+      renderGame({ onNextBoard });
+      playSequence('↓→・↑→→↑←←');
+      expect(status()).toHaveTextContent('見つかった。');
+
+      clickButton('この刻からもう一度');
+      expect(sceneId()).toBeUndefined();
+      playSequence('・・・');
+      clickButton('別の盤面');
+      expect(sceneId()).toBe('edokoro-3');
+      expect(onNextBoard).not.toHaveBeenCalled();
+
+      clickButton('次へ');
+      expect(onNextBoard).toHaveBeenCalledTimes(1);
+    });
+
+    it('一夜で2つの数に届いたら、順に出す。「飛ばす」なら、まとめて済ませる', () => {
+      localStorage.setItem(EDOKORO_KEY, '{"told":0}');
+      saveSeen('oni', 'hi', 'biwa', 'wa');
+      renderGame();
+      playSequence(CLEAR_FIXED);
+
+      clickButton('もう一度');
+      expect(sceneId()).toBe('edokoro-3');
+      clickButton('飛ばす');
+
+      expect(sceneId()).toBeUndefined();
+      expect(localStorage.getItem(EDOKORO_KEY)).toBe('{"told":6}');
+    });
+
+    it('印の無い今までの保存データで、もう数を超えている人には、まとめて出さない。屏風から読める', () => {
+      saveSeen('oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kitsune');
+      renderGame();
+      playSequence('・・・');
+
+      expect(screen.queryByRole('button', { name: '絵所へ' })).not.toBeInTheDocument();
+      clickButton('もう一度');
+      expect(sceneId()).toBeUndefined();
+
+      clickButton('屏風');
+      clickButton('六扇 ほころび');
+      expect(sceneText()).toBe(EDOKORO_SCENES[1].text);
+    });
+
+    it('夜の途中で閉じても、届いていた場面は、次に開いた夜の終わりに出る', () => {
+      const view = render(<AkatsukiGame boards={[FIXED_BOAR_HOUR]} bestScore={bestOf(410)} seed={1} repository={playLogStorage} records={recordStorage} edokoro={edokoroStorage} showDevLog={false} />);
+      playSequence('↓→・↑→→');
+      view.unmount();
+
+      renderGame();
+      playSequence('・・・');
+
+      expect(screen.getByRole('button', { name: '絵所へ' })).toBeInTheDocument();
     });
   });
 });

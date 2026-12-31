@@ -2,29 +2,35 @@
  * 一夜（四刻の通し）を遊ぶ画面。刻ごとの盤面は親（ページ）がシードから作って渡す。
  * 刻を生き延びるたびに、次の刻の盤面へ進む。
  * 文章（刻の告げ、見覚えの直後の図鑑文、見つかったときの一言、結末）は、どれも手を止めずに読み飛ばせる形で出す。
+ * 刻の場面・絵所の場面・屏風は、盤面の代わりに出す（そのあいだ、キーは1手にならない）。
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
+import type { EdokoroRepository } from '../../application/edokoro';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
 import type { RecordRepository } from '../../application/record';
-import { hourScoresOf, nightStatusOf, toPlayLog } from '../../application/session';
+import { hourScoresOf, isRetried, nightStatusOf, toPlayLog } from '../../application/session';
 import type { Session } from '../../application/session';
 import type { NightStatus } from '../../application/session';
 import type { HourBoard } from '../../domain/hour-board';
 import { countChoices } from '../../domain/choices';
 import type { BestNight } from '../../domain/hour-scores';
+import type { EdokoroScene } from '../../domain/story';
 import { HOUR_RULES } from '../../domain/rules';
-import { CAUGHT_CLOSING, CAUGHT_LINES, ENDINGS, HOUR_CALLS, ZUKAN_NOTES, endingKindOf } from '../../domain/story';
+import { CAUGHT_CLOSING, CAUGHT_LINES, HOUR_CALLS, HOUR_SCENES, ZUKAN_NOTES, endingOf } from '../../domain/story';
 import { COLORS } from '../colors';
 import { describeStreak } from '../gain-text';
 import { useAkatsukiGame } from '../hooks/use-akatsuki-game';
 import { useYokaiFocus } from '../hooks/use-yokai-focus';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 import { Board } from './Board';
+import { ByobuView } from './ByobuView';
 import { DevLogPanel } from './DevLogPanel';
 import { HourScoreTable } from './HourScoreTable';
-import { ZukanPanel } from './ZukanPanel';
+import { NightByobu } from './NightByobu';
+import { ScenePicture } from './ScenePicture';
+import { SceneView } from './SceneView';
 
 // 並べ方は親（ページ）に任せる。E2E 用の data-status を付けるための入れ物
 const Game = styled.div`
@@ -49,13 +55,14 @@ const FUDA_GAP_PX = 4;
 const FUDA_PER_ROW = 6;
 
 // 札が12体まで増えても、連続の回数が出ても、盤面の位置が動かないよう、最初から2段ぶんの高さを取る
-const Tally = styled.div`
+// （夜が終わったあとは、結果を画面に収めるために詰める）
+const Tally = styled.div<{ $isOver: boolean }>`
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 4px;
   width: min(100%, 392px);
-  height: calc(${FUDA_SIZE} * 2 + ${FUDA_GAP_PX}px);
+  height: ${({ $isOver }) => ($isOver ? 'auto' : `calc(${FUDA_SIZE} * 2 + ${FUDA_GAP_PX}px)`)};
   line-height: 30px;
   white-space: nowrap;
 `;
@@ -173,18 +180,52 @@ const SeedLabel = styled.p`
 // 行の高さは、明朝体が読み込まれる前と後で盤面の位置が動かないよう、字体に任せずに決める
 const HourLabel = styled.p`
   margin: 0;
+  outline: none;
   font-family: ${MINCHO};
   font-size: 1.125rem;
   line-height: 1.5;
 `;
 
 // 物語の文章（見つかったときの一言、結末）
-const Story = styled.p`
-  width: min(92vw, 420px);
+const Story = styled.p<{ $isBeside?: boolean }>`
+  width: ${({ $isBeside }) => ($isBeside ? 'auto' : 'min(92vw, 420px)')};
   margin: 0;
   font-family: ${MINCHO};
   font-size: 1rem;
   line-height: 1.8;
+  text-align: left;
+`;
+
+// 見つかったときは、盤面（見つけた妖怪の危険範囲）も同じ画面に収めたいので、絵を文の横に置く
+const CaughtScene = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 132px;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 392px);
+`;
+
+const EndingPicture = styled.div`
+  width: min(92vw, 420px);
+`;
+
+// 襟の守りと歌の行と同じ高さ。見つかったあとは、その行と入れ替える
+const RetryRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 392px);
+`;
+
+const RetryButton = styled(ActionButton)`
+  flex: none;
+  white-space: nowrap;
+`;
+
+const RetryNote = styled.p`
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
   text-align: left;
 `;
 
@@ -262,8 +303,10 @@ type AkatsukiGameProps = {
   /** 盤面の番号（シード） */
   readonly seed: number;
   readonly repository: PlayLogRepository;
-  /** 図鑑と記録の保存先 */
+  /** 屏風と記録の保存先 */
   readonly records: RecordRepository;
+  /** 絵所の場面を、どこまで読んだかの保存先 */
+  readonly edokoro: EdokoroRepository;
   readonly showDevLog: boolean;
   readonly onNextBoard?: () => void;
   /** 夜が終わったとき（夜明けまで生き延びたか、見つかったとき）に、その回を知らせる */
@@ -319,22 +362,46 @@ const useBestScore = (bestScore: BestNight | (() => BestNight | BestScoreJob), i
   return typeof bestScore !== 'function' ? bestScore : counted;
 };
 
+/** 絵所の場面を出しきったあとにすること（result: 夜の終わりの画面へ戻る） */
+type AfterEdokoro = 'result' | 'restart' | 'next-board';
+
+/** いま出しているもの。board のほかは、盤面の代わりに出す */
+type View =
+  | { readonly kind: 'board' }
+  | { readonly kind: 'hour-scene' }
+  | { readonly kind: 'edokoro'; readonly then: AfterEdokoro }
+  /** scrollY: もどったときに戻す、画面の位置 */
+  | { readonly kind: 'byobu'; readonly scrollY: number };
+
+const BOARD_VIEW: View = { kind: 'board' };
+
+export const RETRY_NOTE = 'やり直した夜は、暦と最高点に残らない。';
+
 export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   boards,
   bestScore,
   seed,
   repository,
   records,
+  edokoro,
   showDevLog,
   onNextBoard,
   onNightOver,
 }) => {
-  const { session, isSongArmed, record, act, toggleSong, goToNextHour, restart } = useAkatsukiGame(
-    boards,
-    seed,
-    repository,
-    records
-  );
+  const [view, setView] = useState<View>(BOARD_VIEW);
+  const {
+    session,
+    isSongArmed,
+    record,
+    addedFans,
+    pendingScenes,
+    markSceneRead,
+    act,
+    toggleSong,
+    goToNextHour,
+    retry,
+    restart,
+  } = useAkatsukiGame(boards, seed, repository, records, edokoro, view.kind !== 'board');
   const focus = useYokaiFocus();
   const { game, hourIndex } = session;
   const board = boards[hourIndex];
@@ -345,42 +412,131 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   useEffect(() => {
     if (isOver) onNightOver?.(session);
   }, [isOver, session, onNightOver]);
+  // 夜が終わったら、結果（結末、見つかったときの一言、「この刻からもう一度」）のある画面の上から見せる
+  useLayoutEffect(() => {
+    if (isOver && window.scrollY > 0) window.scrollTo(0, 0);
+  }, [isOver]);
   // 図鑑文は、閉じた手番のあいだだけ隠す（次に新しく見覚えたら、また出す）
-  const [closedAtTurn, setClosedAtTurn] = useState<number | undefined>(undefined);
-  const [isZukanOpen, setIsZukanOpen] = useState(false);
-  const notes = closedAtTurn === session.turns.length ? [] : session.newlyMemorized;
+  const [closedAt, setClosedAt] = useState<string | undefined>(undefined);
+  const turnKey = `${session.playId}:${session.turns.length}`;
+  const notes = closedAt === turnKey ? [] : session.newlyMemorized;
   const nextHour = status === 'hour-cleared' ? HOUR_RULES[boards[hourIndex + 1].hour] : undefined;
+
+  // 盤面へ戻ったら、場面からなら刻の告げへ、屏風からなら元の位置と押したボタンへ戻す
+  const hourLabelRef = useRef<HTMLParagraphElement>(null);
+  const nightByobuRef = useRef<HTMLButtonElement>(null);
+  const byobuButtonRef = useRef<HTMLButtonElement>(null);
+  const previousView = useRef<View>(BOARD_VIEW);
+  useLayoutEffect(() => {
+    const from = previousView.current;
+    previousView.current = view;
+    if (view.kind !== 'board' || from.kind === 'board') return;
+    if (from.kind === 'byobu') {
+      if (from.scrollY > 0) window.scrollTo(0, from.scrollY);
+      (nightByobuRef.current ?? byobuButtonRef.current)?.focus({ preventScroll: true });
+    } else {
+      hourLabelRef.current?.focus();
+    }
+  }, [view]);
+
+  const showBoard = (): void => setView(BOARD_VIEW);
+  const openByobu = (): void => setView({ kind: 'byobu', scrollY: window.scrollY });
+  const finishEdokoro = (then: AfterEdokoro): void => {
+    showBoard();
+    if (then === 'restart') restart();
+    if (then === 'next-board') onNextBoard?.();
+  };
+  // 夜の終わりの画面を離れるとき、まだ読んでいない絵所の場面があれば、先に出す
+  const leaveNight = (then: AfterEdokoro): void =>
+    isOver && pendingScenes.length > 0 ? setView({ kind: 'edokoro', then }) : finishEdokoro(then);
+
+  if (view.kind === 'hour-scene') {
+    return (
+      <Game data-status={status} data-hour={board.hour}>
+        <SceneView scene={HOUR_SCENES[board.hour]} heading={HOUR_CALLS[board.hour]} nextLabel="辻へ出る" onNext={showBoard} />
+      </Game>
+    );
+  }
+  if (view.kind === 'edokoro' && pendingScenes.length > 0) {
+    const [scene, ...rest] = pendingScenes;
+    const { then } = view;
+    const readUpTo = (last: EdokoroScene): void => {
+      markSceneRead(last);
+      if (last === pendingScenes[pendingScenes.length - 1]) finishEdokoro(then);
+    };
+    return (
+      <Game data-status={status} data-hour={board.hour}>
+        <SceneView
+          scene={scene}
+          heading={scene.title}
+          nextLabel="次へ"
+          onNext={() => readUpTo(scene)}
+          skip={rest.length > 0 ? { label: '飛ばす', onSkip: () => readUpTo(rest[rest.length - 1]) } : undefined}
+        />
+      </Game>
+    );
+  }
+  if (view.kind === 'byobu') {
+    return (
+      <Game data-status={status} data-hour={board.hour}>
+        <ByobuView record={record} added={addedFans} onReadScene={markSceneRead} onClose={showBoard} />
+      </Game>
+    );
+  }
+
+  const ending = endingOf(game.memorized.length, record.seen.length);
+  // 夜明けなら結末のすぐ下に、見つかったなら盤面とボタンの下に置く
+  const nightByobu = (
+    <>
+      <NightByobu seen={record.seen} added={addedFans} onOpen={openByobu} buttonRef={nightByobuRef} />
+      {pendingScenes.length > 0 && (
+        <ActionButton type="button" onClick={() => leaveNight('result')}>
+          絵所へ
+        </ActionButton>
+      )}
+    </>
+  );
 
   return (
     <Game data-status={status} data-hour={board.hour}>
-      <HourLabel data-testid="hour">
+      <HourLabel ref={hourLabelRef} tabIndex={-1} data-testid="hour">
         {HOUR_CALLS[board.hour]}（{hourIndex + 1}/{boards.length}）
       </HourLabel>
       <Status role="status">{describeStatus(status, board, game.step)}</Status>
       {nextHour && (
-        <ActionButton type="button" onClick={goToNextHour}>
+        <ActionButton
+          type="button"
+          onClick={() => {
+            goToNextHour();
+            setView({ kind: 'hour-scene' });
+          }}
+        >
           {nextHour.name}の刻へ
         </ActionButton>
       )}
       {status === 'caught' && (
-        <Story data-testid="caught-line" data-caught-by={session.caughtBy}>
-          {session.caughtBy && CAUGHT_LINES[session.caughtBy]}
-          {CAUGHT_CLOSING}
-        </Story>
+        <CaughtScene>
+          <Story $isBeside data-testid="caught-line" data-caught-by={session.caughtBy}>
+            {session.caughtBy && CAUGHT_LINES[session.caughtBy]}
+            {CAUGHT_CLOSING}
+          </Story>
+          <ScenePicture scene="caught" />
+        </CaughtScene>
       )}
       {status === 'survived' && (
-        <Story data-testid="ending" data-ending={endingKindOf(game.memorized.length)}>
-          {ENDINGS[endingKindOf(game.memorized.length)]}
-        </Story>
+        <>
+          {ending.hasPicture && (
+            <EndingPicture>
+              <ScenePicture scene={`ending-${ending.kind}`} />
+            </EndingPicture>
+          )}
+          <Story data-testid="ending" data-ending={ending.kind}>
+            {ending.text}
+          </Story>
+          {nightByobu}
+        </>
       )}
-      {isOver && (
-        <BestScore data-testid="best-score">
-          {best === undefined
-            ? '今夜の最善点を数えている…'
-            : `今夜の最善点 ${best.score} 点。あなたは ${game.score} 点（${toPercent(game.score, best.score)}%）`}
-        </BestScore>
-      )}
-      <Tally>
+      <Tally $isOver={isOver}>
         <ScoreArea>
           得点 <strong data-testid="score">{game.score}</strong>
           {isPlaying && game.streak >= 2 && <StreakCount data-testid="streak">{describeStreak(game.streak)}</StreakCount>}
@@ -397,20 +553,29 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
           </MemorizedList>
         </MemorizedArea>
       </Tally>
-      <Charms>
-        <span>
-          襟の守り ×<span data-testid="collar">{game.charms.collar}</span>
-        </span>
-        <SongButton
-          type="button"
-          aria-pressed={isSongArmed}
-          $armed={isSongArmed}
-          disabled={!isPlaying || game.charms.song === 0}
-          onClick={toggleSong}
-        >
-          酔ったふりの歌 ×<span data-testid="song">{game.charms.song}</span>
-        </SongButton>
-      </Charms>
+      {status === 'caught' ? (
+        <RetryRow>
+          <RetryButton type="button" onClick={retry}>
+            この刻からもう一度
+          </RetryButton>
+          <RetryNote data-testid="retry-note">{RETRY_NOTE}</RetryNote>
+        </RetryRow>
+      ) : (
+        <Charms>
+          <span>
+            襟の守り ×<span data-testid="collar">{game.charms.collar}</span>
+          </span>
+          <SongButton
+            type="button"
+            aria-pressed={isSongArmed}
+            $armed={isSongArmed}
+            disabled={!isPlaying || game.charms.song === 0}
+            onClick={toggleSong}
+          >
+            酔ったふりの歌 ×<span data-testid="song">{game.charms.song}</span>
+          </SongButton>
+        </Charms>
+      )}
       {/* 夜が終わったら、知らせのないときの空きを詰めて、盤面と「もう一度」を画面に収めやすくする */}
       {(!isOver || game.guarded) && (
         <Notice role="note">
@@ -430,19 +595,28 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
         <ActionButton type="button" disabled={!isPlaying} onClick={() => act({ kind: 'wait' })}>
           どっこいしょ
         </ActionButton>
-        <ActionButton type="button" onClick={restart}>
+        <ActionButton type="button" onClick={() => leaveNight('restart')}>
           もう一度
         </ActionButton>
-        <ActionButton type="button" onClick={onNextBoard}>
+        <ActionButton type="button" onClick={() => leaveNight('next-board')}>
           別の盤面
         </ActionButton>
       </Buttons>
+      {status !== 'caught' && isRetried(session) && <RetryNote data-testid="retry-note">{RETRY_NOTE}</RetryNote>}
+      {status === 'caught' && nightByobu}
+      {isOver && (
+        <BestScore data-testid="best-score">
+          {best === undefined
+            ? '今夜の最善点を数えている…'
+            : `今夜の最善点 ${best.score} 点。あなたは ${game.score} 点（${toPercent(game.score, best.score)}%）`}
+        </BestScore>
+      )}
       {isOver && best && <HourScoreTable mine={hourScoresOf(boards, session)} best={best.hours} />}
       {notes.map((yokai) => (
         <NoteCard key={yokai} data-testid="zukan-note" data-yokai={yokai}>
           <NoteFuda aria-hidden="true">{YOKAI_FUDA[yokai]}</NoteFuda>
           <NoteText>{ZUKAN_NOTES[yokai]}</NoteText>
-          <CloseButton type="button" aria-label="図鑑文を閉じる" onClick={() => setClosedAtTurn(session.turns.length)}>
+          <CloseButton type="button" aria-label="図鑑文を閉じる" onClick={() => setClosedAt(turnKey)}>
             閉じる
           </CloseButton>
         </NoteCard>
@@ -451,11 +625,10 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
       <SeedLabel>
         盤面の番号 <span data-testid="seed">{seed}</span>
       </SeedLabel>
-      {/* 図鑑のボタンは、盤面の下のボタン3つを1段に保つため、ここに置く */}
-      <ActionButton type="button" aria-expanded={isZukanOpen} onClick={() => setIsZukanOpen((isOpen) => !isOpen)}>
-        図鑑
+      {/* 屏風のボタンは、盤面の下のボタン3つを1段に保つため、ここに置く */}
+      <ActionButton ref={byobuButtonRef} type="button" onClick={openByobu}>
+        屏風
       </ActionButton>
-      {isZukanOpen && <ZukanPanel record={record} />}
       <Legend>
         妖怪の上下左右の隣で手を終えると、形を見覚えて100点。続けて見覚えると、2手目から点が足される。朱の斜線と「×」は、次の手で危険になるマス。角丸の札は行列、四角い札は辻の妖怪。見覚えた妖怪は「!」が付き、次の手だけ上下左右の隣も危険になる。札にマウスを乗せるか長押しすると、その妖怪のぶんを破線で囲み、次の3手分の位置に数字を出す。盤面をなぞっても動ける。襟の守りは、見つかったとき1度だけ身代わりになる。酔ったふりの歌は、新しい妖怪を3体見覚えるごとに1回分もらえ、押してから打った手は危険が効かない。
       </Legend>

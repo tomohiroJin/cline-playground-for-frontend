@@ -2,7 +2,7 @@
  * 百鬼うつし・暁 E2E: 遊んでいるあいだ、盤面の位置が動かないこと
  *
  * 番号 20261225 の最善の入力列（four-hours.spec.ts と同じ）では、11体を見覚える。
- * 見覚えた札の列が増えても、連続の回数が出ても、盤面の上端は1px も動かない。
+ * 見覚えた札の列が増えても、連続の回数が出ても、刻の場面をはさんでも、盤面の上端は1px も動かない。
  */
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
@@ -51,7 +51,14 @@ test.describe('百鬼うつし・暁 - 盤面の位置', () => {
           const isCleared = next !== undefined && index === tokens.length - 1;
           if (!isCleared) tops.push(await boardTop(page));
         }
-        if (next) await page.getByRole('button', { name: next }).click();
+        if (next) {
+          await page.getByRole('button', { name: next }).click();
+          // 刻の場面を、動く向きのキーで飛ばす（盤面の1手にはならない）
+          await expect(page.getByTestId('scene')).toBeVisible();
+          await page.keyboard.press('ArrowDown');
+          await expect(page.getByRole('status')).toHaveText(/^残り 1[468] 手$/u);
+          tops.push(await boardTop(page));
+        }
       }
 
       await expect(page.getByRole('list', { name: '見覚えた妖怪' }).getByRole('listitem')).toHaveCount(11);

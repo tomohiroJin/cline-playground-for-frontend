@@ -2,12 +2,16 @@ import { HOUR_IDS } from './rules';
 import {
   CAUGHT_CLOSING,
   CAUGHT_LINES,
+  EDOKORO_SCENES,
   ENDINGS,
+  ENDING_FEW_WITH_FULL_BYOBU,
   HOUR_CALLS,
-  INTRO,
+  HOUR_SCENES,
+  INTRO_SCENES,
   ZUKAN_CREDO,
   ZUKAN_NOTES,
   endingKindOf,
+  endingOf,
 } from './story';
 import { YOKAI_IDS } from './yokai';
 
@@ -43,13 +47,16 @@ const NAMES = ['青鬼', '鬼火', '唐傘', 'からかさ', '琵琶', '片輪�
 const ERAS_AND_SOURCES = ['平安', '江戸', '室町', '時代', '今昔', '徒然', '平家', '物語', '絵巻', '伝'];
 
 const ALL_TEXTS: ReadonlyArray<readonly [string, string]> = [
-  ['導入', INTRO],
+  ...INTRO_SCENES.map(({ id, text }) => [`導入（${id}）`, text] as const),
+  ...HOUR_IDS.map((hour) => [`刻の場面（${hour}）`, HOUR_SCENES[hour].text] as const),
+  ...EDOKORO_SCENES.map(({ id, text }) => [`絵所の場面（${id}）`, text] as const),
   ...HOUR_IDS.map((hour) => [`刻の告げ（${hour}）`, HOUR_CALLS[hour]] as const),
   ...YOKAI_IDS.map((yokai) => [`図鑑文（${yokai}）`, ZUKAN_NOTES[yokai]] as const),
   ...YOKAI_IDS.map((yokai) => [`見つかったときの一言（${yokai}）`, CAUGHT_LINES[yokai]] as const),
   ['見つかったときの結び', CAUGHT_CLOSING],
   ['図鑑の決まり文句', ZUKAN_CREDO],
   ['結末（0〜3）', ENDINGS.few],
+  ['結末（0〜3、屏風がそろっている人）', ENDING_FEW_WITH_FULL_BYOBU],
   ['結末（4〜8）', ENDINGS.some],
   ['結末（9〜12）', ENDINGS.many],
 ];
@@ -60,8 +67,8 @@ describe('story（暁の文章）', () => {
       expect(FORBIDDEN.filter((word) => text.includes(word))).toEqual([]);
     });
 
-    it.each(ALL_TEXTS)('%s は、句点で終わる', (_name, text) => {
-      expect(text.endsWith('。')).toBe(true);
+    it.each(ALL_TEXTS)('%s は、句点か、せりふの閉じ括弧で終わる', (_name, text) => {
+      expect(text).toMatch(/[。」]$/u);
     });
 
     it.each(ALL_TEXTS)('%s の一人称は「おれ」だけ', (_name, text) => {
@@ -70,14 +77,33 @@ describe('story（暁の文章）', () => {
   });
 
   describe('導入', () => {
-    it('約150字（120〜180字）で、最初の刻の告げで終わる', () => {
-      expect(lengthOf(INTRO)).toBeGreaterThanOrEqual(120);
-      expect(lengthOf(INTRO)).toBeLessThanOrEqual(180);
-      expect(INTRO.endsWith(HOUR_CALLS.boar)).toBe(true);
+    it('2場面で、合わせて150〜220字。最後は、最初の刻の告げで終わる', () => {
+      const whole = INTRO_SCENES.map(({ text }) => text).join('');
+
+      expect(INTRO_SCENES.map(({ id }) => id)).toEqual(['intro-byobu', 'intro-eri']);
+      expect(lengthOf(whole)).toBeGreaterThanOrEqual(150);
+      expect(lengthOf(whole)).toBeLessThanOrEqual(220);
+      expect(whole.endsWith(HOUR_CALLS.boar)).toBe(true);
     });
 
     it('使いの行き先は書かない', () => {
-      expect(INTRO).toContain('今夜のうちに行って来い');
+      expect(INTRO_SCENES[0].text).toContain('今夜のうちに行って来い');
+    });
+  });
+
+  describe('刻の場面と、絵所の場面', () => {
+    it.each(HOUR_IDS.map((hour) => [hour, HOUR_SCENES[hour].text] as const))('%s の刻の場面は、4文までで 70字以内（すぐ始められる長さ）', (_hour, text) => {
+      expect(countOf(text, /。/gu)).toBeLessThanOrEqual(4);
+      expect(lengthOf(text)).toBeLessThanOrEqual(70);
+    });
+
+    it.each(EDOKORO_SCENES.map(({ id, text }) => [id, text] as const))('%s は 60〜120字', (_id, text) => {
+      expect(lengthOf(text)).toBeGreaterThanOrEqual(60);
+      expect(lengthOf(text)).toBeLessThanOrEqual(120);
+    });
+
+    it('絵所の場面は、三・六・九・十二扇のぶんがあり、題がある', () => {
+      expect(EDOKORO_SCENES.map(({ from, title }) => [from, title])).toEqual([[3, 'ちがう'], [6, 'ほころび'], [9, '筆'], [12, '控え']]);
     });
   });
 
@@ -161,6 +187,17 @@ describe('story（暁の文章）', () => {
         expect(text.startsWith('東が赤くなった。')).toBe(true);
         expect(text).toContain('絵師は名を聞かなかった。形を言え、とだけ言った。');
       });
+    });
+
+    it('屏風が十二扇そろっている人の few だけ、最後の1文を替え、白い屏風の絵を出さない', () => {
+      const few = endingOf(3, 12);
+
+      expect(few).toMatchObject({ kind: 'few', hasPicture: false });
+      expect(few.text.endsWith('おれは口をあけて、とじた。地べたばかり見ていた。絵師は筆をおいて、おれの顔を長いこと見ていた。')).toBe(true);
+      expect(few.text).not.toContain('屏風');
+      expect(endingOf(3, 11)).toEqual({ kind: 'few', text: ENDINGS.few, hasPicture: true });
+      expect(endingOf(4, 12)).toEqual({ kind: 'some', text: ENDINGS.some, hasPicture: true });
+      expect(endingOf(12, 12)).toEqual({ kind: 'many', text: ENDINGS.many, hasPicture: true });
     });
 
     it('9体以上の結末は、絵師がいちばん右に青い鬼を描いて終わる', () => {

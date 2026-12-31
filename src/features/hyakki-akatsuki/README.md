@@ -46,7 +46,7 @@
   - 札は次の手で入れ替わり、理由のない手では消える。童のマスと、次に動ける上下左右のマスには重ねず、妖怪と「×」もなるべく避ける（`presentation/gain-label-spot.ts`）。札は指やマウスを素通しする。妖怪の危険範囲を見ているあいだは引っこめる。
   - 続けて見覚えているあいだは、2手目から得点の下に「3手つづけて」と回数を出し、途切れたら消す。
 - 見つかって終わると、見つけた妖怪の危険範囲だけを、朱の斜線と「×」に破線の枠を重ねて盤面に残す。送り狼は危険マスを持たないので、襲われたマスだけを示す。
-- 操作: 隣のマスをタップ、矢印キー、WASD、盤面の上のスワイプ（指を 30px 以上動かして離すと、動きの大きいほうの軸の向きに1手。盤面の上では、指の動きで画面は動かない）。待機は「どっこいしょ」、同じ番号の夜のやり直しは「もう一度」（亥の刻から）、次の番号の盤面へは「別の盤面」。
+- 操作: 隣のマスをタップ、矢印キー、WASD、盤面の上のスワイプ（指を 30px 以上動かして離すと、動きの大きいほうの軸の向きに1手。盤面の上では、指の動きで画面は動かない）。待機は「どっこいしょ」、同じ番号の夜のやり直しは「もう一度」（亥の刻から）、見つかった刻の始めからのやり直しは「この刻からもう一度」（下の「やり直しと記録」）、次の番号の盤面へは「別の盤面」。
 - 御札は2種、合わせて最大2枚。
   - 襟の守り: 開始時に1枚。見つかったとき、自動で1回だけ身代わりになって続行する（その手は見覚えできず、連続も切れる）。画面には名前だけを出し、経文は出さない。
   - 酔ったふりの歌: 新しい種を3体見覚えるごとに1回分。ボタンで構えてから手を打つと、その手の間はすべての危険が効かず、鬼の隣でも見覚えできる。出す文字は冒頭の「カタシハヤ」だけ。
@@ -103,18 +103,28 @@
 - 確かめ方: `domain/daily-boards.test.ts` が、2026-12-25 から100日ぶん（百鬼夜行日8日を含む）について、採用条件を通ること・行列の数・判定の重さを確かめる。節入り日の表がある 2030 年の末まで（1468日、百鬼夜行日123日）は `HYAKKI_DAYS=1468 npx jest src/features/hyakki-akatsuki/domain/daily-boards`（約1分）で確かめ直せる。
 - 重さ: 大行列の盤面の判定は、調べた状態の最大が 亥 3360・子 7111・丑 25999・寅 33974（上限 42000 以内）。今夜の最善点の計算は、大行列の夜で約54万状態・0.44秒（ふだんの夜は平均22万）。
 
-## 文章・図鑑・保存
+## やり直しと記録
+
+- 見つかって終わると「この刻からもう一度」が出る（亥の刻でも）。押すと、その刻の始めの得点・御札・見覚え・過ぎた刻の成績に戻る（`application/session.ts` の `retryHour`。戻る先は `hourStart` に持つ）。
+- やり直した夜（`retriedFrom` がある回）は、夜明けまで行っても、最高点と暦に残さない。何度やり直しても、次の刻へ進んでも変わらず、「もう一度」で亥の刻から始めると、また残る。覚えた形（屏風）は残す。
+
+## 物語・屏風・保存
 
 文章は `domain/story.ts` にまとめてある（物語は仮の案なので、差し替えはこの1ファイルで済む）。どれも読み飛ばせる。
 
 | 文章 | 出る場所 | 飛ばし方 |
 |---|---|---|
-| 導入（131字） | ページを開いたとき、1画面 | 「辻へ出る」のボタンひとつ |
+| 導入（2場面）と、亥の刻の場面 | ページを開いたとき | 「次へ」で1つずつ、「辻へ出る」か Esc でまとめて |
+| 刻の場面（子・丑・寅） | 「○の刻へ」を押したあと、盤面の前 | どこを押しても、矢印キー・WASD・Enter・スペース・Esc でも |
+| 絵所の場面（三・六・九・十二扇） | 屏風の数がその数に届いた夜の終わり。結果の画面で「絵所へ」か、「もう一度」「別の盤面」を押したとき | 同じ。2つ以上あれば「飛ばす」でまとめて |
 | 刻の告げ（例「亥の刻。美福門の前。」） | 盤面の上に出したまま | 手を止めない |
-| 図鑑文（12体、60〜100字） | 今夜はじめて見覚えた手の直後に、ボタンの下。図鑑の画面でも読める | そのまま次の手を打てる。「閉じる」でも消せる |
+| 図鑑文（12体、60〜100字） | 今夜はじめて見覚えた手の直後に、ボタンの下。屏風の扇を選んでも読める | そのまま次の手を打てる。「閉じる」でも消せる |
 | 見つかったときの一言（妖怪ごと）＋「その夜の話は、ここで途切れる。」 | 見つかって終わったとき | 手を止めない |
-| 結末（見覚え 0〜3／4〜8／9〜12 の3通り） | 夜明けまで生き延びたとき | 手を止めない |
+| 結末（見覚え 0〜3／4〜8／9〜12 の3通り。0〜3で屏風がそろっている人は、最後の1文を替え、絵を出さない） | 夜明けまで生き延びたとき | 手を止めない |
 
+- 場面の本文と絵の一覧は `story-brushup.md` の3章。絵は `assets/images/`（場面は 3:2、妖怪の影 `shape-<妖怪>.webp` は正方形）で、代わりの文は `presentation/story-art.ts` にある。文字は絵に重ねない。
+- 場面や屏風を出しているあいだ、キーは盤面の1手にならない。場面を飛ばしたキーを押しっぱなしにしても、押し直すまで1手にしない。
+- 絵所の場面をどこまで読んだかは、`hyakki-akatsuki:v1:edokoro` に残す（`{ "told": 3 }`）。印の無い保存データ（場面ができる前から遊んでいる人）では、いまの屏風に届いている場面は済んだものとし、まとめて出さない。どれも屏風から読める。
 - 図鑑文は、童の一人称「おれ」、過去形、ひらがな多め。名前・時代・出典は書かず、見た動き・音・距離だけを書く。危険マスの形の手がかりにもなるようにしてある。
 - 図鑑文の最後の1文は、宵の解説文の「暁の帖では：…」と一字一句同じにする決まり。2本はコードを共有しないので、期待値の文字列を `domain/story.test.ts` に置いている。
 
@@ -130,10 +140,10 @@
 - 字数の範囲、禁じ手の言葉、名前・時代・出典を書かないこと、一人称、ひらがなの多さ、過去形は `domain/story.test.ts` が確かめる。
 - 傘の図鑑文は、`design.md` の見本（55字）に「前ばかり向いていた。」を足して、60字以上にしている。
 - 見つけた妖怪は、危険マスが重なっていたら行列の前にいる妖怪（辻の妖怪は最後）。待機を続けて襲われたときは送り狼。
-- 図鑑と記録は localStorage の `hyakki-akatsuki:v1` に残す（`{ seen: 覚えた形, highScore: 最高点 }`）。
+- 屏風と記録は localStorage の `hyakki-akatsuki:v1` に残す（`{ seen: 覚えた形, highScore: 最高点 }`）。
   - 覚えた形は、見覚えたその手で残す（そのあと見つかっても消えない）。最高点は、夜が終わった（見つかった・夜明け）ときの得点で更新する。
   - 壊れた値（JSON として読めない、形が違う、名簿にない妖怪、得点が0以上の整数でない）は捨てて、初期状態に戻す。
-  - 盤面の下の「図鑑」で、名簿の順に12体の図鑑文と最高点を読める。まだ見ていない妖怪は、札も文も伏せる。
+  - 盤面の下の「屏風」と、夜が終わった画面の小さな屏風から、六曲一双・十二扇の屏風を開ける。名簿の順に、右端が一番目（鬼）。覚えた形の扇には影の絵が入り、まだの扇は白いまま。扇を選ぶと図鑑文を読める。幅 760px 未満では、右隻を上、左隻を下の2段にする。
   - 夜の途中の状態は保存しない（開き直すと、亥の刻から）。
 
 ### 仕様に細部がなく、実装で決めたこと
@@ -253,7 +263,7 @@
 
 面白さの判定（`design.md` 6章）のために、手番ごとの記録を localStorage の `hyakki-akatsuki:v1:play-log` に残す（直近30回ぶん）。
 
-- 1回ぶんの記録: `id`、`seed`（盤面の番号）、`status`、`score`、`turns`
+- 1回ぶんの記録: `id`、`seed`（盤面の番号）、`status`、`score`、`turns`。途中の刻からやり直した回は、別の `id` になり、`retriedFrom`（やり直した刻）が付く（`turns` は、やり直したあとの手番だけ）
 - 1手番の記録: `hour`（どの刻か）、`step`（その刻の何手目）、`action`（打った手）、`safeMoves`（打つ前に選べた、見つからない手の数）、`memorizeMoves`（そのうち見覚えできる手の数）、`sighted`（その手で見覚えた妖怪）
 - `/hyakki-akatsuki?dev=1` で開くと、盤面の下に集計が出る。「分かれていた手番」は、見覚えできる手と、見覚えにならない安全な手の両方があった手番（`memorizeMoves > 0` かつ `safeMoves > memorizeMoves`）。
 - 消すときは、ブラウザの開発者ツールでこのキーを削除する。
@@ -275,22 +285,25 @@
 | `domain/calendar.ts` | 暦（日の干支、節気で区切る月、百鬼夜行日、日替わりの番号） |
 | `domain/score.ts` | 得点の値と、見覚えの得点、得点の理由 |
 | `domain/hour-scores.ts` | 刻ごとの成績（最善の手順の打ち直しと、差がいちばん大きい刻） |
-| `domain/story.ts` | 文章のデータ（導入、刻の告げ、図鑑文、見つかったときの一言、結末） |
+| `domain/story.ts` | 文章のデータ（導入・刻・絵所の場面、刻の告げ、図鑑文、見つかったときの一言、結末） |
 | `domain/turn.ts` | 1手の解決（純粋関数 `resolveTurn`）。送り狼の決まりと、刻をまたぐ持ち越しもここ |
 | `domain/choices.ts` | 手番ごとの、安全な手と見覚えできる手の数 |
-| `application/session.ts` | 1回のプレイ（四刻の通し。状態と手番の記録を進め、次の刻へ移る） |
+| `application/session.ts` | 1回のプレイ（四刻の通し。状態と手番の記録を進め、次の刻へ移る。見つかった刻の始めへ戻る） |
 | `application/play-log.ts` | プレイログの形、追記、集計 |
-| `application/record.ts` | 図鑑と記録（覚えた形と最高点）の形、更新、保存値の検証 |
+| `application/edokoro.ts` | 絵所の場面をいつ出すか |
+| `application/record.ts` | 屏風と記録（覚えた形と最高点）の形、更新、保存値の検証 |
 | `application/daily.ts` | 今夜の盤面の決まり（番号、大行列かどうか）と、日替わりの記録の形、更新、保存値の検証 |
 | `infrastructure/play-log-storage.ts` | プレイログの localStorage への読み書き |
-| `infrastructure/record-storage.ts` | 図鑑と記録の localStorage への読み書き |
+| `infrastructure/record-storage.ts` | 屏風と記録の localStorage への読み書き |
+| `infrastructure/edokoro-storage.ts` | 絵所の場面の印の localStorage への読み書き |
 | `infrastructure/daily-storage.ts` | 日替わりの記録の localStorage への読み書き |
 | `presentation/hooks/` | 状態の保持・キーボード入力・ログの保存、危険範囲を見る妖怪の選択、スワイプ |
-| `presentation/components/` | 一夜を遊ぶ画面、盤面、得点の理由の札、刻ごとの得点の表、図鑑の画面、暦の画面、開発用のログ表示 |
+| `presentation/components/` | 一夜を遊ぶ画面、盤面、得点の理由の札、刻ごとの得点の表、物語の場面、屏風、暦の画面、開発用のログ表示 |
+| `presentation/story-art.ts` | 物語の絵と、代わりの文 |
 | `presentation/today.ts` | 端末の現地日付の読み取り |
 | `presentation/gain-text.ts`・`gain-label-spot.ts` | 得点の理由の文と、盤面での札の置き場所 |
 | `presentation/landmarks.ts` | 見た目だけの目印（大路・小路・格子戸）の位置 |
-| `presentation/HyakkiAkatsukiPage.tsx` | ページ（導入を出し、今夜の盤面か稽古の盤面かを決めて四刻の盤面を作る。日替わりの記録を残す） |
+| `presentation/HyakkiAkatsukiPage.tsx` | ページ（導入と亥の刻の場面を出し、今夜の盤面か稽古の盤面かを決めて四刻の盤面を作る。日替わりの記録を残す） |
 | `test-helpers.ts` | テスト用の道具（固定の盤面、入力列の変換、状態のハッシュ） |
 
 ## E2E で使う属性
@@ -301,8 +314,9 @@
 - 妖怪: `data-piece="yokai"`、`data-yokai="oni|hi|kasa|biwa|wa|me|kubi|kitsune|neko|okami|ten|nue"`、`data-kind="procession|tsuji"`。気づかれていれば `data-alerted="true"`
 - 得点: `data-testid="score"`。得点の理由: `data-testid="score-gain"` の中に、理由ごとの `data-gain="new|known|streak|survived"` と `data-points`。連続の回数: `data-testid="streak"`。刻ごとの得点の表: `data-testid="hour-scores"`、行は `data-hour-score="<刻>"`、差がいちばん大きい刻なら `data-widest="true"`、欄は `data-owner="mine|best"`。見覚えた札: `data-memorized="<妖怪>"`。終了後の最善点: `data-testid="best-score"`。盤面の番号: `data-testid="seed"`。刻の告げ: `data-testid="hour"`
 - 遊ぶ画面の入れ物: `data-status`（`playing`／`hour-cleared`＝刻を生き延びて次へ進める／`survived`＝夜明け／`caught`）と `data-hour`（`boar`／`rat`／`ox`／`tiger`）
-- 文章: 導入 `data-testid="intro"`、見覚えの直後の図鑑文 `data-testid="zukan-note"` と `data-yokai`、見つかったときの一言 `data-testid="caught-line"` と `data-caught-by`、結末 `data-testid="ending"` と `data-ending="few|some|many"`
-- 図鑑の画面: `data-testid="zukan"`、欄は `data-zukan="<妖怪>"` と `data-seen="true|false"`、覚えた数 `data-testid="seen-count"`、最高点 `data-testid="high-score"`
+- 物語の場面: `data-testid="scene"` と `data-scene="<絵の名前>"`、本文 `data-testid="scene-text"`。絵は `data-art`
+- 文章: 見覚えの直後の図鑑文 `data-testid="zukan-note"` と `data-yokai`、見つかったときの一言 `data-testid="caught-line"` と `data-caught-by`、結末 `data-testid="ending"` と `data-ending="few|some|many"`
+- 屏風: `data-testid="byobu"`、扇は `data-fan="<妖怪>"` と `data-seen="true|false"`（今夜増えた扇は `data-added="true"`）、選んだ扇の文 `data-testid="fan-detail"`、絵所の場面のボタン `data-edokoro`、夜が終わった画面の小さな屏風 `data-testid="night-byobu"`、記録に残らないことの断り `data-testid="retry-note"`、覚えた数 `data-testid="seen-count"`、最高点 `data-testid="high-score"`
 
 - 今夜の行: `data-testid="tonight"` に `data-date`（`2027-01-01` の形）、`data-scale`（`usual`／`grand`＝大行列）、`data-mode`（`tonight`／`practice`＝稽古の盤面）。今夜の記録: `data-testid="tonight-score"`
 - 暦の画面: `data-testid="koyomi"`、日のマスは `data-day`、百鬼夜行日なら `data-yagyo="true"`、今夜なら `data-today="true"`、その夜の得点 `data-testid="koyomi-score"`、次の百鬼夜行日 `data-testid="koyomi-next"`
