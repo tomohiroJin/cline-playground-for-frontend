@@ -4,7 +4,7 @@
 
 import React from 'react';
 import {
-  STAGE_CONFIG, CONFIG, BOSS_NAMES, BIOLUMINESCENCE_COLOR, STAGE_HINT_DURATION_MS,
+  STAGE_CONFIG, CONFIG, BOSS_NAMES, BIOLUMINESCENCE_COLOR, STAGE_HINT_DURATION_MS, CHARGE_READY_LEVEL,
 } from '../domain/constants';
 import { getStageStartTime } from '../domain/stage-progression';
 import type { Particle } from '../domain/types';
@@ -31,7 +31,9 @@ import BossWarning from './components/BossWarning';
 import Stage from './components/Stage';
 import StageHint from './components/StageHint';
 import StageClearMessage from './components/StageClearMessage';
+import ChargeImpactFlash from './components/ChargeImpactFlash';
 import ShockwaveRing from './components/ShockwaveRing';
+import { describeChargeLesson } from './charge-lesson-text';
 import { neonGlow } from './visuals';
 
 /** 舞台をこの倍率より小さく出す画面では、情報の文字とボタンを拡大する */
@@ -229,6 +231,7 @@ export default function DeepSeaInterceptorGame() {
         {gd.enemyBullets.map(b => (
           <EnemyBulletSprite key={b.id} bullet={b} />
         ))}
+          isChargeReady={gd.charging && gd.chargeLevel >= CHARGE_READY_LEVEL}
         {gd.items.map(i => (
           <ItemSprite key={i.id} item={i} />
         ))}
@@ -254,7 +257,7 @@ export default function DeepSeaInterceptorGame() {
               style={{
                 width: `${gd.chargeLevel * 100}%`,
                 height: '100%',
-                background: gd.chargeLevel >= 0.8 ? '#6cf' : '#48a',
+                background: gd.chargeLevel >= CHARGE_READY_LEVEL ? '#6cf' : '#48a',
               }}
             />
           </div>
@@ -278,6 +281,9 @@ export default function DeepSeaInterceptorGame() {
               transform: 'translate(-50%,-50%)',
               color: '#6f8',
               fontSize: 28,
+        {/* 溜めた一撃が直撃した閃光 */}
+        {gd.chargeImpact && <ChargeImpactFlash impact={gd.chargeImpact} now={now} />}
+
               fontWeight: 'bold',
               textShadow: '0 0 22px #0f0',
             }}

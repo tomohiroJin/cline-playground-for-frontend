@@ -5,7 +5,7 @@
 import { useState, useEffect, useRef, useCallback, useReducer } from 'react';
 import { getHighScore, saveScore } from '../../../../shared/storage/score-storage';
 import { createAudioSystem } from '../../infrastructure/audio';
-import { CONFIG, DIFFICULTY_CONFIG, WEAPON_COOLDOWN } from '../../domain/constants';
+import { CHARGE_READY_LEVEL, CONFIG, DIFFICULTY_CONFIG, WEAPON_COOLDOWN } from '../../domain/constants';
 import { createFramePacer, UPDATE_INTERVAL_MS } from '../../domain/frame-pacer';
 import { createInitialGameState, createInitialUiState } from '../../domain/initial-state';
 import { updateFrame } from '../../domain/game-logic';
@@ -146,7 +146,7 @@ function handleGameEnd(
 // ショット・チャージの入力処理関数
 // ----------------------------------------------------------------------------
 
-/** 通常ショットの発射処理 */
+/** 通常ショットの発射処理。溜めている間は撃たない */
 function fireShot(
   gameData: GameState,
   now: number,
@@ -156,7 +156,7 @@ function fireShot(
   audioRef: ReturnType<typeof createAudioSystem>
 ) {
   const cooldown = WEAPON_COOLDOWN[weaponType];
-  if (now - gameData.lastShotTime >= cooldown) {
+  if (!gameData.charging && now - gameData.lastShotTime >= cooldown) {
     const hasSpread = spreadTime > now;
     const newBullets = createBulletsForWeapon(
       Math.random,
@@ -177,10 +177,11 @@ function releaseCharge(
   gameData: GameState,
   weaponType: WeaponType,
   audioRef: ReturnType<typeof createAudioSystem>
+  power: number,
 ) {
   if (gameData.charging) {
-    if (gameData.chargeLevel >= 0.8) {
-      gameData.bullets.push(...createChargedShot(Math.random, gameData.player.x, gameData.player.y, weaponType));
+    if (gameData.chargeLevel >= CHARGE_READY_LEVEL) {
+      gameData.bullets.push(...createChargedShot(Math.random, gameData.player.x, gameData.player.y, weaponType, power));
       audioRef.play('charged');
     }
     gameData.charging = false;
@@ -239,10 +240,10 @@ export function useDeepSeaGame() {
       ...p,
       score: 0,
       lives: isTestMode ? 99 : diffConfig.initialLives,
-      power: isTestMode ? CONFIG.player.maxPower : 1,
-      stage: 1,
+      power: isTestMode ? CONFIG.player.maxPower : entry.power,
+      stage,
       shieldEndTime: isTestMode ? Infinity : 0,
-      speedLevel: isTestMode ? CONFIG.player.maxSpeedLevel : 0,
+      speedLevel: isTestMode ? CONFIG.player.maxSpeedLevel : entry.speedLevel,
       spreadTime: isTestMode ? Infinity : 0,
       combo: 0,
       multiplier: 1.0,
@@ -260,8 +261,8 @@ export function useDeepSeaGame() {
 
   // チャージ処理
   const handleCharge = useCallback(() => {
-    releaseCharge(gameData.current, selectedWeapon, audio.current);
-  }, [selectedWeapon]);
+    releaseCharge(gameData.current, selectedWeapon, uiState.power, audio.current);
+  }, [selectedWeapon, uiState.power]);
 
   // CHARGE ボタンを押した・離した
   const handleTouchCharge = useCallback(

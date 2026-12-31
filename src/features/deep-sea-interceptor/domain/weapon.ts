@@ -53,6 +53,31 @@ const BIO_MISSILE_COUNT_TABLE: readonly { minPower: number; value: number }[] = 
   { minPower: 0, value: 1 },
 ];
 
+/**
+ * 溜めた一撃の、弾1発あたりの威力（パワーレベル別）
+ *
+ * 溜めている間は連射できないので、連射の約1秒分にそろえる。ソナーとミサイルは複数の弾の1発分。
+ */
+const CHARGED_DAMAGE_TABLE: Record<WeaponType, readonly { minPower: number; value: number }[]> = {
+  torpedo: [
+    { minPower: 5, value: 36 },
+    { minPower: 4, value: 24 },
+    { minPower: 3, value: 12 },
+    { minPower: 2, value: 10 },
+    { minPower: 0, value: 8 },
+  ],
+  sonarWave: [
+    { minPower: 5, value: 60 },
+    { minPower: 3, value: 45 },
+    { minPower: 0, value: 25 },
+  ],
+  bioMissile: [
+    { minPower: 5, value: 3 },
+    { minPower: 3, value: 2 },
+    { minPower: 0, value: 1.2 },
+  ],
+};
+
 // ---------------------------------------------------------------------------
 // 武器生成関数
 // ---------------------------------------------------------------------------
@@ -145,9 +170,11 @@ export function createChargedShot(
   random: RandomFn,
   x: number,
   y: number,
-  weaponType: WeaponType
+  weaponType: WeaponType,
+  power = 1
 ): Bullet[] {
   const bullets: Bullet[] = [];
+  const damage = lookupByPower(CHARGED_DAMAGE_TABLE[weaponType], power);
 
   switch (weaponType) {
     case 'torpedo':
@@ -156,7 +183,7 @@ export function createChargedShot(
           charged: true,
           weaponType: 'torpedo',
           piercing: true,
-          damage: 5,
+          damage,
         })
       );
       break;
@@ -170,8 +197,8 @@ export function createChargedShot(
             weaponType: 'sonarWave',
             angle,
             speed: 10,
-            damage: 4,
-            lifespan: 50,
+            damage,
+            lifespan: 40,
             piercing: true,
           })
         );
@@ -187,7 +214,7 @@ export function createChargedShot(
             weaponType: 'bioMissile',
             angle: -Math.PI / 2 + offset,
             speed: 10,
-            damage: 2,
+            damage,
             homing: true,
           })
         );

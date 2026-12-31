@@ -48,6 +48,8 @@ export interface Bullet extends BaseEntity {
   homing: boolean;
   homingTarget?: number;
   lifespan?: number;
+  /** 貫通弾が、もう当たった敵。同じ敵には1回だけ当たる */
+  hitEnemyIds?: readonly number[];
 }
 
 /** 敵キャラクター */
@@ -64,6 +66,8 @@ export interface Enemy extends BaseEntity {
   lastShotAt: number;
   /** 最後に被弾した時刻（被弾フラッシュ演出用）。0 は未被弾 */
   lastHitAt?: number;
+  /** 溜めた一撃でひるんだ時刻（ボスと中ボスだけ） */
+  staggeredAt?: number;
   angle: number;
   bossPhase: number;
   /** Boss5 外殻の状態（true=開いている=ダメージ有効） */

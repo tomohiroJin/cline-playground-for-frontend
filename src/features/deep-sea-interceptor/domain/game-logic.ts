@@ -136,6 +136,7 @@ export function updateFrame(
   if (collisionResult.screenFlash > gd.screenFlash) gd.screenFlash = collisionResult.screenFlash;
   currentUi = {
     ...currentUi,
+  if (collisionResult.chargeImpact) gd.chargeImpact = collisionResult.chargeImpact;
     score: currentUi.score + collisionResult.scoreDelta,
     combo: gd.combo,
     multiplier: Math.min(MAX_COMBO_MULTIPLIER, 1.0 + gd.combo * COMBO_MULTIPLIER_INCREMENT),

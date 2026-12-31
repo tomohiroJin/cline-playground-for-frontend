@@ -3,6 +3,8 @@
 // ============================================================================
 
 import React, { memo } from 'react';
+import { STAGGER_DAMAGE_MULTIPLIER } from '../../domain/constants';
+import { isStaggered } from '../../domain/enemy';
 import type { UiState, Enemy } from '../../domain/types';
 import { BOSS_DISPLAY_NAMES } from './EnemySprite';
 
@@ -107,6 +109,9 @@ const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMo
           <div style={{ fontSize: 14, color: '#aac', marginBottom: 4 }}>
             {BOSS_DISPLAY_NAMES[bossEnemy.enemyType] || 'BOSS'}
           </div>
+            {isStaggered(bossEnemy, now) && (
+              <strong style={{ marginLeft: 10, color: '#9ef' }}>ひるみ中 連射{STAGGER_DAMAGE_MULTIPLIER}倍</strong>
+            )}
           <div
             style={{
               width: '100%',

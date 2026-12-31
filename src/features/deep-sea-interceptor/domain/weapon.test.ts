@@ -106,13 +106,13 @@ describe('createChargedShot', () => {
     expect(bullets).toHaveLength(1);
     expect(bullets[0].charged).toBe(true);
     expect(bullets[0].piercing).toBe(true);
-    expect(bullets[0].damage).toBe(5);
+    expect(bullets[0].damage).toBe(8);
   });
 
   test('sonarWave チャージショットは8発の全方位弾であること', () => {
     const bullets = createChargedShot(Math.random, 200, 300, 'sonarWave');
     expect(bullets).toHaveLength(8);
-    expect(bullets[0].damage).toBe(4.0);
+    expect(bullets[0].damage).toBe(25);
     bullets.forEach(b => {
       expect(b.charged).toBe(true);
       expect(b.weaponType).toBe('sonarWave');
