@@ -44,3 +44,13 @@ export const nextWavePreview = (
   if (!nextWave) return 'これが最後の波';
   return groupEntriesByLane(nextWave.entries, laneNames).join(' / ');
 };
+
+/** 最初の波を道ごとに分けた短い文言（「北 俊足4」）。最初の波が来ない道は名前だけ */
+export const firstWaveByLane = (
+  waves: CombatState['waves'],
+  laneNames: readonly string[]
+): string[] =>
+  laneNames.map((name, laneIndex) => {
+    const entries = waves[0]?.entries.filter((entry) => entry.laneIndex === laneIndex) ?? [];
+    return [name, ...entries.map((entry) => `${getEnemySpec(entry.enemyId).name}${entry.count}`)].join(' ');
+  });

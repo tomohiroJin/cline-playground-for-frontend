@@ -51,10 +51,9 @@ const readExportedLog = (): PlayLogExport => {
 };
 
 /**
- * 構築画面でプリセットを読み込み、説明画面を抜けて盤面（running）まで進める
+ * 構築画面でプリセットを読み込み、「開始」を押して時間が動く盤面（running）まで進める
  *
- * 初回は必ずブリーフィング（StartOverlay）が挟まる（既読フラグは各テストの
- * beforeEach で localStorage.clear() しているため）。
+ * 層の前には毎回、地図と初手を見る時間が入る（Issue #460）。
  */
 const startRunning = (presetLabel: RegExp = /速攻型 を読み込む/): void => {
   fireEvent.click(screen.getByRole('button', { name: presetLabel }));
@@ -218,7 +217,7 @@ describe('AshenRampartGame', () => {
     fireEvent.click(screen.getByRole('button', { name: /どっかり型 を読み込む/ }));
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
 
-    expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
     expect(readExportedLog().events.filter((e) => e.kind === 'expedition_started')).toHaveLength(2);
   });
 
@@ -236,7 +235,7 @@ describe('AshenRampartGame', () => {
     const previewed = screen.queryAllByTestId('route-preview-row').map((row) => row.textContent);
 
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
     const started = readExportedLog().events.filter((e) => e.kind === 'expedition_started');
     expect(started).toHaveLength(2);
     const secondSeed = (started[1] as { seed: number }).seed;
@@ -330,10 +329,14 @@ describe('AshenRampartGame', () => {
       expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeInTheDocument();
     });
 
-    it('構築 → 説明 → 盤面 の順に進み、開始直後はカウントダウンが盤面に表示され、シードは画面に出ない', () => {
+    it('構築 → 地図と初手を見る時間 → 盤面 の順に進み、開始直後はカウントダウンが盤面に表示され、シードは画面に出ない', () => {
       renderGame('123');
       fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
       fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
+      // 説明の画面をはさまず、地図と手札が最初から見える。初めての人には要点を出す
+      expect(screen.queryByTestId('ashen-rampart-start-overlay')).not.toBeInTheDocument();
+      expect(screen.getByRole('group', { name: '手札' })).toBeInTheDocument();
+      expect(screen.getByTestId('prepare-guide')).toHaveTextContent('0 で敗北');
       expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: '開始' }));
       expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
@@ -348,7 +351,7 @@ describe('AshenRampartGame', () => {
       expect(screen.queryByLabelText('シード')).not.toBeInTheDocument();
     });
 
-    it('2回目以降はブリーフィング（説明画面）をスキップする', () => {
+    it('2回目の遠征からは、始める前の案内に初めての人向けの要点を出さない', () => {
       render(<AshenRampartGame />);
       startRunning();
       advanceUntilExpeditionEnds();
@@ -356,8 +359,7 @@ describe('AshenRampartGame', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
       fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-      // 説明画面（「開始」ボタン・砦を守る見出し）を経由せず、直接盤面が表示される
-      expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
+      expect(screen.getByTestId('prepare-guide')).not.toHaveTextContent('敗北');
     });
 
     it('?seed=abc のような不正な値でも画面は壊れず、自動のシードで始められる', () => {

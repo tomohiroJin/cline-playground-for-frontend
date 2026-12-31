@@ -23,6 +23,16 @@ const initial = startStage(expedition, createSeededRandom);
 /** シード 42 で引いた層1 のステージのマップ（段階3 まではどのステージも PLAINS_MAP だった） */
 const expeditionMap = currentStage(expedition)!.map;
 
+/**
+ * 「地図と初手を見る時間」を終えて、時間を動かす（Issue #460）
+ *
+ * 決着済みの状態で開いたときは、開始の操作そのものが無い。
+ */
+const beginStage = (): void => {
+  const start = screen.queryByRole('button', { name: '開始' });
+  if (start) fireEvent.click(start);
+};
+
 /** 盤面の既定は遠征が引いたステージのマップ。台本を別のステージから取るテストは、そのステージのマップを渡す（段階3） */
 const renderStage = (initialState: CombatState, isFinalStage: boolean, map: StageMap = expeditionMap) => {
   const onSettled = jest.fn();
@@ -39,6 +49,7 @@ const renderStage = (initialState: CombatState, isFinalStage: boolean, map: Stag
       onSettled={onSettled}
     />
   );
+  beginStage();
   return onSettled;
 };
 
@@ -464,6 +475,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
           onQuit={onQuit}
         />
       );
+      beginStage();
       return onQuit;
     };
     const QUIT_DIALOG = { name: '遠征をやめる確認' };
