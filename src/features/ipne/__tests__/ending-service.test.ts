@@ -3,6 +3,7 @@
  */
 import {
   calculateRating,
+  getRatedTime,
   getGameOverText,
   getRatingColor,
   RATING_THRESHOLDS,
@@ -197,5 +198,13 @@ describe('ending', () => {
       expect(typeof path).toBe('string');
       expect(path.length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('評価に使う時間', () => {
+  test('調査1件につき20秒を引き、0より小さくしないこと', () => {
+    expect(getRatedTime(700_000, 0)).toBe(700_000);
+    expect(getRatedTime(700_000, 5)).toBe(600_000);
+    expect(getRatedTime(10_000, 5)).toBe(0);
   });
 });

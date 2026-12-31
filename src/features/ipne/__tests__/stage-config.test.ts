@@ -26,10 +26,10 @@ describe('stageConfig', () => {
       }
     });
 
-    test('ステージ1: 迷路80x80、敵25体、bossType=boss、maxLevel=10', () => {
+    test('ステージ1: 迷路60x60、敵25体、bossType=boss、maxLevel=10', () => {
       const config = STAGE_CONFIGS[1];
-      expect(config.maze.width).toBe(80);
-      expect(config.maze.height).toBe(80);
+      expect(config.maze.width).toBe(60);
+      expect(config.maze.height).toBe(60);
       // 敵の合計数を検証（10+6+5+4+0=25）
       const totalEnemies =
         config.enemies.patrol +
@@ -42,10 +42,10 @@ describe('stageConfig', () => {
       expect(config.maxLevel).toBe(10);
     });
 
-    test('ステージ2: 迷路85x85、敵31体、bossType=boss、maxLevel=13', () => {
+    test('ステージ2: 迷路64x64、敵31体、bossType=boss、maxLevel=13', () => {
       const config = STAGE_CONFIGS[2];
-      expect(config.maze.width).toBe(85);
-      expect(config.maze.height).toBe(85);
+      expect(config.maze.width).toBe(64);
+      expect(config.maze.height).toBe(64);
       // 敵の合計数を検証（12+8+6+5+0=31）
       const totalEnemies =
         config.enemies.patrol +
@@ -58,10 +58,10 @@ describe('stageConfig', () => {
       expect(config.maxLevel).toBe(13);
     });
 
-    test('ステージ3: 迷路90x90、敵40体、bossType=boss、maxLevel=16', () => {
+    test('ステージ3: 迷路68x68、敵40体、bossType=boss、maxLevel=16', () => {
       const config = STAGE_CONFIGS[3];
-      expect(config.maze.width).toBe(90);
-      expect(config.maze.height).toBe(90);
+      expect(config.maze.width).toBe(68);
+      expect(config.maze.height).toBe(68);
       // 敵の合計数を検証（14+10+8+6+2=40）
       const totalEnemies =
         config.enemies.patrol +
@@ -74,10 +74,10 @@ describe('stageConfig', () => {
       expect(config.maxLevel).toBe(16);
     });
 
-    test('ステージ4: 迷路95x95、敵47体、bossType=boss、maxLevel=19', () => {
+    test('ステージ4: 迷路72x72、敵47体、bossType=boss、maxLevel=19', () => {
       const config = STAGE_CONFIGS[4];
-      expect(config.maze.width).toBe(95);
-      expect(config.maze.height).toBe(95);
+      expect(config.maze.width).toBe(72);
+      expect(config.maze.height).toBe(72);
       // 敵の合計数を検証（16+12+10+7+2=47）
       const totalEnemies =
         config.enemies.patrol +
@@ -90,10 +90,10 @@ describe('stageConfig', () => {
       expect(config.maxLevel).toBe(19);
     });
 
-    test('ステージ5: 迷路100x100、敵55体、bossType=mega_boss、maxLevel=22', () => {
+    test('ステージ5: 迷路76x76、敵55体、bossType=mega_boss、maxLevel=22', () => {
       const config = STAGE_CONFIGS[5];
-      expect(config.maze.width).toBe(100);
-      expect(config.maze.height).toBe(100);
+      expect(config.maze.width).toBe(76);
+      expect(config.maze.height).toBe(76);
       // 敵の合計数を検証（18+14+12+8+3=55）
       const totalEnemies =
         config.enemies.patrol +

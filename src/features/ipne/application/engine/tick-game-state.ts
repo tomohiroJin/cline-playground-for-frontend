@@ -12,11 +12,15 @@ import { Item } from '../../domain/types/items';
 import { Player } from '../../domain/types/player';
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { Enemy } from '../../domain/types/enemy';
+import { StageConfig } from '../../domain/types/stage';
+import { SurveyPoint } from '../../domain/types/survey';
+import { IdGenerator } from '../../domain/ports/id-generator';
 import { RandomProvider } from '../../domain/ports/random-provider';
 import { resolveItemPickupEffects } from '../use-cases/resolve-item-pickup-effects';
 import { resolvePlayerDamage } from '../use-cases/resolve-player-damage';
 import { resolveEnemyUpdates } from '../use-cases/resolve-enemy-updates';
 import { resolveRegen } from '../use-cases/resolve-regen';
+import { resolveSurvey, SurveyEvent } from '../use-cases/resolve-survey';
 import { resolveTraps } from '../use-cases/resolve-traps';
 
 export const TickSoundEffect = {
@@ -49,7 +53,8 @@ export type TickSaveEffectValue = (typeof TickSaveEffect)[keyof typeof TickSaveE
 export type GameTickEffect =
   | { kind: 'sound'; type: TickSoundEffectValue; damage?: number; enemyType?: string; itemType?: string }
   | { kind: 'display'; type: TickDisplayEffectValue }
-  | { kind: 'save'; type: TickSaveEffectValue };
+  | { kind: 'save'; type: TickSaveEffectValue }
+  | { kind: 'survey'; event: SurveyEvent };
 
 export interface TickGameStateInput {
   map: GameMap;
@@ -63,6 +68,8 @@ export interface TickGameStateInput {
   invincibleDuration?: number;
   maxLevel: number;
   random: RandomProvider;
+  /** 調査地点と、警報で敵を出すのに要るもの（調査のない場面では省く） */
+  survey?: { points: SurveyPoint[]; stageConfig: StageConfig; idGenerator: IdGenerator };
 }
 
 export interface TickGameStateResult {
@@ -70,6 +77,7 @@ export interface TickGameStateResult {
   enemies: Enemy[];
   items: Item[];
   traps: Trap[];
+  surveyPoints: SurveyPoint[];
   pendingLevelPoints: number;
   isGameOver: boolean;
   effects: GameTickEffect[];
@@ -206,7 +214,18 @@ export function tickGameState(
     effects.push({ kind: 'display', type: TickDisplayEffect.MAP_REVEALED });
   }
 
-  // 10. ゲームオーバー判定
+  // 10. 調査（倒れたときは進めない）
+  const surveyResult = input.survey && nextPlayer.hp > 0
+    ? resolveSurvey({
+      ...input.survey, player: nextPlayer, enemies: updatedEnemies, map, walls,
+      pendingLevelPoints: nextPendingLevelPoints, currentTime, random,
+    })
+    : { player: nextPlayer, points: input.survey?.points ?? [], enemies: updatedEnemies, pendingLevelPoints: nextPendingLevelPoints, events: [] };
+  nextPlayer = surveyResult.player;
+  nextPendingLevelPoints = surveyResult.pendingLevelPoints;
+  effects.push(...surveyResult.events.map((event): GameTickEffect => ({ kind: 'survey', event })));
+
+  // 11. ゲームオーバー判定
   const isGameOver = nextPlayer.hp <= 0;
   if (isGameOver) {
     effects.push({ kind: 'sound', type: TickSoundEffect.DYING });
@@ -215,9 +234,10 @@ export function tickGameState(
 
   return {
     player: nextPlayer,
-    enemies: updatedEnemies,
+    enemies: surveyResult.enemies,
     items: pickupResult.remainingItems,
     traps: trapResult.traps,
+    surveyPoints: surveyResult.points,
     pendingLevelPoints: nextPendingLevelPoints,
     isGameOver,
     effects,

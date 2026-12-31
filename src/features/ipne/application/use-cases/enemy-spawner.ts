@@ -1,8 +1,12 @@
 /**
  * 敵配置ロジック
  */
-import { Enemy, EnemyType, EnemyTypeValue } from '../../domain/types/enemy';
-import { Position, Room } from '../../domain/types/world';
+import { GAME_BALANCE } from '../../domain/config/game-balance';
+import { canMove } from '../../domain/services/collision-service';
+import { manhattanDistance } from '../../domain/services/geometry-service';
+import { Enemy, EnemyState, EnemyType, EnemyTypeValue } from '../../domain/types/enemy';
+import { Wall } from '../../domain/types/gimmicks';
+import { GameMap, Position, Room, TileType } from '../../domain/types/world';
 import { StageConfig } from '../../domain/types/stage';
 import {
   createBoss,
@@ -292,6 +296,58 @@ export const spawnEnemiesForStage = (
   }
 
   return enemies;
+};
+
+/** 警報で敵を出すのに要る状態 */
+interface ReinforcementInput {
+  player: Position;
+  enemies: readonly Enemy[];
+  map: GameMap;
+  walls: Wall[];
+  stageConfig: StageConfig;
+  currentTime: number;
+  random: RandomProvider;
+  idGenerator: IdGenerator;
+}
+
+/** プレイヤーの所まで歩いて来られる床を、歩く距離が近い順に集める */
+const collectWalkableTiles = (origin: Position, maxDistance: number, map: GameMap, walls: Wall[]): Position[] => {
+  const seen = new Set([`${origin.x},${origin.y}`]);
+  const found: Position[] = [];
+  let front: Position[] = [{ x: origin.x, y: origin.y }];
+  for (let distance = 1; distance <= maxDistance; distance++) {
+    front = front.flatMap(from => PATROL_DIRECTIONS.map(step => ({ x: from.x + step.x, y: from.y + step.y }))).filter(({ x, y }) => {
+      const key = `${x},${y}`;
+      if (seen.has(key) || !canMove(map, x, y, walls)) return false;
+      seen.add(key);
+      return true;
+    });
+    found.push(...front);
+  }
+  return found.filter(({ x, y }) => map[y][x] === TileType.FLOOR);
+};
+
+/**
+ * 調査の警報で現れる敵を作る
+ *
+ * プレイヤーから離れた床に出し、しばらくは動きも攻撃もさせない（現れた瞬間に当てられるのを防ぐ）。
+ */
+export const spawnReinforcements = ({
+  player, enemies, map, walls, stageConfig, currentTime, random, idGenerator,
+}: ReinforcementInput): Enemy[] => {
+  const { reinforcementMinDistance, reinforcementMaxDistance, reinforcementDelayMs } = GAME_BALANCE.survey;
+  const { min, max, types } = stageConfig.survey.reinforcements;
+  const tiles = collectWalkableTiles(player, reinforcementMaxDistance, map, walls).filter(tile =>
+    manhattanDistance(tile, player) >= reinforcementMinDistance && !enemies.some(({ x, y }) => x === tile.x && y === tile.y)
+  );
+  const readyAt = currentTime + reinforcementDelayMs;
+  return random.shuffle(tiles).slice(0, random.randomInt(min, max + 1)).map(({ x, y }) => {
+    const enemy = applyScaling(createEnemyByType(random.pick(types), x, y, idGenerator), stageConfig.scaling);
+    return {
+      ...enemy, state: EnemyState.CHASE, lastKnownPlayerPos: { x: player.x, y: player.y }, lastSeenAt: readyAt,
+      appearedAt: currentTime, attackCooldownUntil: readyAt, lastMoveAt: readyAt,
+    };
+  });
 };
 
 export { SPAWN_CONFIG };
