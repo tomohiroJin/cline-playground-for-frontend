@@ -20,6 +20,8 @@ const NOISE_LAYERS: Partial<Record<SoundName, NoiseLayer>> = {
   stoneThrow: { freq: 1500, q: 1, duration: 0.14, gain: 1.2 },
   stoneLand: { freq: 1100, q: 1.4, duration: 0.16, gain: 2 },
   gate: { freq: 2100, q: 3, duration: 0.45, gain: 1.8 },
+  snuff: { freq: 480, q: 0.5, duration: 1.1, gain: 3 },
+  grasp: { freq: 320, q: 0.8, duration: 0.9, gain: 2.6 },
   chapter: { freq: 120, q: 0.6, duration: 4, gain: 1.6 },
 };
 

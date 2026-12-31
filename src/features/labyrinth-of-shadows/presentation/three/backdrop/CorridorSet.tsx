@@ -7,7 +7,7 @@ import { Dust, Mist } from '../Atmosphere';
 import { planDecor } from '../decor-layout';
 import { Flames } from '../Billboards';
 import { LightPool } from '../LightPool';
-import { createStaticSources } from '../light-sources';
+import { createTorchSources } from '../light-sources';
 import { MazeSurfaces } from '../MazeSurfaces';
 import { createBar, createLanternFrame, createRubble } from '../models';
 import { approach } from '../scene-fx';
@@ -137,7 +137,7 @@ function ViewerLight({ scene, step }: { scene: BackdropScene; step: number }) {
 /** 石牢の廊下。題名・導入・捕まったときに使う */
 export function CorridorSet({ scene, step, dustCount }: { scene: BackdropScene; step: number; dustCount: number }) {
   const plan = useMemo(() => planDecor(SET), []);
-  const sources = useMemo(() => createStaticSources(SET, plan), [plan]);
+  const sources = useMemo(() => createTorchSources(plan), [plan]);
   return (
     <>
       <MazeSurfaces maze={MAZE} />

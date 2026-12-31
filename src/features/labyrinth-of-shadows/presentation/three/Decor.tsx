@@ -53,7 +53,7 @@ export function IronMaterial({ color = '#3a3633' }: { color?: string }) {
 const RUBBLE_KINDS = 3;
 
 /** 柱・梁・松明・瓦礫・骨・鎖 */
-export function Decor({ plan }: { plan: DecorPlan }) {
+export function Decor({ plan, getTorchLevel }: { plan: DecorPlan; getTorchLevel?: (i: number) => number }) {
   const geometries = useMemo(() => ({
     pilaster: createPilaster(), beam: createBeam(), sconce: createSconce(), bones: createBones(),
     sockets: createSkullSockets(), chain: createChain(),
@@ -89,7 +89,7 @@ export function Decor({ plan }: { plan: DecorPlan }) {
       </Instances>
       <Instances geometry={geometries.sockets} matrices={matrices.bones}><meshBasicMaterial color="#080605" /></Instances>
       <Instances geometry={geometries.chain} matrices={matrices.chains}><IronMaterial /></Instances>
-      <Flames flames={flames} />
+      <Flames flames={flames} getLevel={getTorchLevel} />
     </>
   );
 }
