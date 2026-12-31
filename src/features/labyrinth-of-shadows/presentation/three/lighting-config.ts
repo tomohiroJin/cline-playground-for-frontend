@@ -36,11 +36,21 @@ const TORCH_FLICKER_AMP = 3;
 /**
  * トーチ強度。reducedMotion 時は揺らぎを止めて一定値にする
  * （design-ui-ux-principles のマイクロアニメーション規約）。
+ * 見上げると、掲げたトーチの真横の壁が見えてしまうので、上を向くほど弱める
  */
-export const torchIntensity = (flicker: number, reducedMotion: boolean): number =>
-  reducedMotion
-    ? TORCH_BASE_INTENSITY + TORCH_FLICKER_AMP * 0.5
-    : TORCH_BASE_INTENSITY + flicker * TORCH_FLICKER_AMP;
+export const torchIntensity = (flicker: number, reducedMotion: boolean, pitch = 0): number =>
+  (TORCH_BASE_INTENSITY + (reducedMotion ? 0.5 : flicker) * TORCH_FLICKER_AMP) * (1 - Math.max(0, pitch));
+
+/** トーチ点光源の減衰の強さと、届く距離（セル） */
+export const TORCH_DECAY = 1.6;
+export const TORCH_DISTANCE = 8;
+
+/**
+ * トーチを目線より上に掲げる高さ（セル）。
+ * 目と同じ高さだと、壁に寄ったときに目の前の壁が光源から 0.2 セルになり、
+ * 明るさが白飛びの域まで上がる。見上げたときは、見える範囲も上がるのでさらに高く掲げる
+ */
+export const torchLift = (pitch: number): number => 1 + Math.max(0, pitch) * 0.66;
 
 /** Bloom（発光体のにじみ）設定。壁・床は閾値を超えないため にじまない */
 export const BLOOM_CONFIG = {
