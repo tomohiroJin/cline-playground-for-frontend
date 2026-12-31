@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import type { DecorPlan, Placed, WallMount } from './decor-layout';
 import { Flames } from './Billboards';
 import {
-  createBeam, createBones, createChain, createPilaster, createRubble, createSconce, createSkullSockets,
+  createBeam, createBones, createChain, createPilaster, createQuoin, createRubble, createSconce, createSkullSockets,
 } from './models';
-import { getStoneMaps } from './textures/stone-maps';
+import { StoneMaterial } from './StoneMaterial';
 
 /** 松明の炎の高さと、壁からの離れ */
 export const TORCH_FLAME = { height: 1.98, gap: 0.25, color: '#ff8a35' } as const;
@@ -41,11 +41,6 @@ export function Instances({ geometry, matrices, children, castShadow = false }: 
   );
 }
 
-/** 石の飾りの材質。壁と同じ模様を使い、少し明るくして形を見せる */
-export function StoneMaterial({ color = '#b8b2aa' }: { color?: string }) {
-  return <meshStandardMaterial {...getStoneMaps('wall')} color={color} roughness={1} envMapIntensity={0.15} />;
-}
-
 export function IronMaterial({ color = '#3a3633' }: { color?: string }) {
   return <meshStandardMaterial color={color} metalness={0.75} roughness={0.55} />;
 }
@@ -55,12 +50,14 @@ const RUBBLE_KINDS = 3;
 /** 柱・梁・松明・瓦礫・骨・鎖 */
 export function Decor({ plan, getTorchLevel }: { plan: DecorPlan; getTorchLevel?: (i: number) => number }) {
   const geometries = useMemo(() => ({
-    pilaster: createPilaster(), beam: createBeam(), sconce: createSconce(), bones: createBones(),
+    pilaster: createPilaster(), quoin: createQuoin(), beam: createBeam(), sconce: createSconce(), bones: createBones(),
     sockets: createSkullSockets(), chain: createChain(),
     rubble: Array.from({ length: RUBBLE_KINDS }, (_, i) => createRubble(i * 97 + 5)),
   }), []);
   const matrices = useMemo(() => ({
     pilasters: plan.pilasters.map(m => mountMatrix(m)),
+    quoins: plan.corners.map(c =>
+      new THREE.Matrix4().makeRotationY(Math.atan2(-c.wx, -c.wz) - Math.PI / 4).setPosition(c.x, 0, c.z)),
     sconces: plan.torches.map(m => mountMatrix(m, 1.7)),
     beams: plan.beams.map(b =>
       new THREE.Matrix4().makeRotationY(b.along === 'x' ? 0 : Math.PI / 2).setPosition(b.x, 0, b.z)),
@@ -76,7 +73,8 @@ export function Decor({ plan, getTorchLevel }: { plan: DecorPlan; getTorchLevel?
 
   return (
     <>
-      <Instances geometry={geometries.pilaster} matrices={matrices.pilasters} castShadow><StoneMaterial /></Instances>
+      <Instances geometry={geometries.pilaster} matrices={matrices.pilasters} castShadow><StoneMaterial color="#b8b2aa" /></Instances>
+      <Instances geometry={geometries.quoin} matrices={matrices.quoins}><StoneMaterial color="#aeaaa4" /></Instances>
       <Instances geometry={geometries.beam} matrices={matrices.beams}><StoneMaterial color="#8f8a84" /></Instances>
       <Instances geometry={geometries.sconce} matrices={matrices.sconces}><IronMaterial /></Instances>
       {geometries.rubble.map((geometry, i) => (

@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import type { Hall } from '../../domain/types';
 import { CEILING_HEIGHT } from './maze-geometry';
 import { createLanternFrame, createPlinth, createStatue } from './models';
-import { IronMaterial, StoneMaterial } from './Decor';
+import { IronMaterial } from './Decor';
+import { StoneMaterial } from './StoneMaterial';
 import { SHAFT_SHADER } from './shaders';
 import { useShaderMaterial } from './use-shader';
 
@@ -33,7 +34,7 @@ export function HallSet({ hall }: { hall: Hall }) {
   return (
     <group position={[hall.x + center, 0, hall.y + center]}>
       <mesh geometry={plinth} castShadow receiveShadow><StoneMaterial color="#c9c6c0" /></mesh>
-      <mesh geometry={statue} castShadow receiveShadow><meshStandardMaterial color="#5d6066" roughness={0.8} /></mesh>
+      <mesh geometry={statue} castShadow receiveShadow><StoneMaterial color="#9fa4ac" /></mesh>
       {/* 像が掲げる、火の消えた灯り */}
       <mesh geometry={lantern} position={[0.74, 4.02, 0.5]} scale={1.9}><IronMaterial /></mesh>
       <mesh position={[0, CEILING_HEIGHT.hall - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>

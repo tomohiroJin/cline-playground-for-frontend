@@ -10,6 +10,7 @@ import { EXPOSURE, MOOD } from '../lighting-config';
 import { PostFx } from '../PostFx';
 import { chooseRenderScale } from '../render-scale';
 import { approach } from '../scene-fx';
+import { StoneDetailContext } from '../StoneMaterial';
 import { useQuality } from '../use-quality';
 import { AbyssSet } from './AbyssSet';
 import type { BackdropProps, BackdropScene } from './Backdrop';
@@ -73,11 +74,13 @@ export default function BackdropCanvas({ scene, step = 0 }: BackdropProps) {
     >
       <fogExp2 attach="fog" args={[fog.color, fog.density]} />
       <color attach="background" args={[fog.color]} />
-      <ambientLight color={MOOD.ambient} intensity={MOOD.ambientIntensity} />
+      <hemisphereLight color={MOOD.ambient} groundColor={MOOD.ground} intensity={MOOD.ambientIntensity} />
       <FaintEnvironment />
-      {isAbyss
-        ? <AbyssSet step={step} dustCount={quality.dustCount} watched={scene === 'victory'} />
-        : <CorridorSet scene={scene} step={step} dustCount={quality.dustCount} />}
+      <StoneDetailContext.Provider value={quality.stone}>
+        {isAbyss
+          ? <AbyssSet step={step} dustCount={quality.dustCount} watched={scene === 'victory'} />
+          : <CorridorSet scene={scene} step={step} dustCount={quality.dustCount} />}
+      </StoneDetailContext.Provider>
       <CameraDirector scene={scene} step={step} reducedMotion={reducedMotion} onFrame={reportFrame} />
       <PostFx reducedMotion={reducedMotion} fine={quality.fineEffects} />
     </Canvas>

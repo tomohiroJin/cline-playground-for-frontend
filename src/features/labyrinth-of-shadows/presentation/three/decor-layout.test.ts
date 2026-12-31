@@ -28,6 +28,14 @@ describe('飾りの配置', () => {
     });
   });
 
+  test('隅石は、通路へ出っ張った角にだけ付き、壁の側を向く', () => {
+    const maze = ['11111', '10001', '10101', '10001', '11111'].map(row => [...row].map(Number));
+    const { corners } = planDecor({ ...createGame(1), maze, hall: undefined, items: [], hideSpots: [], notes: [] });
+    expect(corners).toHaveLength(4);
+    expect(corners).toContainEqual({ x: 2, z: 2, wx: 1, wz: 1 });
+    expect(corners).toContainEqual({ x: 3, z: 3, wx: -1, wz: -1 });
+  });
+
   test('床に置く物は、通り道の真ん中をふさがず、鍵などの場所とも重ならない', () => {
     seeds.forEach(seed => {
       const g = createGame(seed);

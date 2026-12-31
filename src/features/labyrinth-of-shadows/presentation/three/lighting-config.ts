@@ -12,8 +12,10 @@ export const MOOD = {
   fogDensity: 0.1,
   /** 環境光色（石壁の寒色に寄せる） */
   ambient: '#5a6a92',
+  /** 床からの照り返し。上下で差を付け、形を見せる */
+  ground: '#2b2430',
   /** 環境光強度 */
-  ambientIntensity: 0.75,
+  ambientIntensity: 1,
   /** トーチ火の橙 */
   torch: '#ffb060',
 } as const;

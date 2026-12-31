@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Dust } from '../Atmosphere';
 import { Flames } from '../Billboards';
-import { Instances, IronMaterial, StoneMaterial } from '../Decor';
+import { Instances, IronMaterial } from '../Decor';
+import { StoneMaterial } from '../StoneMaterial';
 import { LightShaft } from '../HallSet';
 import { createChain, createDoorFrame, createSconce } from '../models';
 import { approach } from '../scene-fx';
 import { ShadowFigure } from '../ShadowFigure';
-import { getStoneMaps } from '../textures/stone-maps';
 import { ABYSS_RADIUS as R } from './camera-path';
 
 const [TOP, DEPTH] = [16, 110];
@@ -42,7 +42,7 @@ function Shaft() {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} position={[0, (TOP - DEPTH) / 2, 0]}>
-      <meshStandardMaterial {...getStoneMaps('wall')} color="#c4c8d2" side={THREE.BackSide} roughness={1} envMapIntensity={0.2} />
+      <StoneMaterial kind="wall" color="#c4c8d2" side={THREE.BackSide} envMapIntensity={0.2} />
     </mesh>
   );
 }
@@ -128,7 +128,7 @@ function Threshold() {
     <>
       <mesh position={[0, -0.17, R - 0.75]}><boxGeometry args={[3.4, 0.34, 1.7]} /><StoneMaterial color="#d6d2ca" /></mesh>
       <mesh geometry={frame} position={[0, 0, R - 0.03]} rotation={[0, Math.PI, 0]}><StoneMaterial color="#d6d2ca" /></mesh>
-      <mesh geometry={wall} position={[0, 0, R + 0.4]}><StoneMaterial /></mesh>
+      <mesh geometry={wall} position={[0, 0, R + 0.4]}><StoneMaterial kind="wall" color="#b8b2aa" /></mesh>
       <mesh geometry={frame} position={[0, 0, R + 0.38]}><StoneMaterial color="#d6d2ca" /></mesh>
       <pointLight position={[0, 2.3, R + 3]} color="#ffb060" intensity={7} distance={9} decay={1.6} />
     </>

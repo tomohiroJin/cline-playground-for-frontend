@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { GameState } from '../../domain/types';
 import { wallSides } from '../../domain/services/wall-side';
-import { IronMaterial, StoneMaterial } from './Decor';
+import { IronMaterial } from './Decor';
+import { StoneMaterial } from './StoneMaterial';
 import { createDoorFrame, createDoorIron, createDoorWood, createPadlock } from './models';
 import { approach } from './scene-fx';
 

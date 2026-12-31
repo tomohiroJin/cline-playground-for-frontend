@@ -5,7 +5,7 @@ import type { Hall } from '../../domain/types';
 import {
   buildCeilingGeometry, buildFloorGeometry, buildWallGeometry, type SurfaceGeometry,
 } from './maze-geometry';
-import { getStoneMaps } from './textures/stone-maps';
+import { StoneMaterial } from './StoneMaterial';
 import type { StoneKind } from './textures/stone-texture';
 
 const toBufferGeometry = (s: SurfaceGeometry): THREE.BufferGeometry => {
@@ -19,11 +19,10 @@ const toBufferGeometry = (s: SurfaceGeometry): THREE.BufferGeometry => {
 };
 
 function Surface({ geometry, kind }: { geometry: THREE.BufferGeometry; kind: StoneKind }) {
-  const maps = getStoneMaps(kind);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} castShadow={kind === 'wall'} receiveShadow>
-      <meshStandardMaterial {...maps} vertexColors roughness={1} metalness={0} envMapIntensity={kind === 'floor' ? 0.5 : 0.15} />
+      <StoneMaterial kind={kind} vertexColors envMapIntensity={kind === 'floor' ? 0.5 : 0.15} />
     </mesh>
   );
 }
