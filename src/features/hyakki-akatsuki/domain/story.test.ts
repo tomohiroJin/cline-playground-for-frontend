@@ -255,6 +255,16 @@ describe('story（暁の文章）', () => {
       expect(endingOf(HAS_ONI.slice(0, 9), 9)).toEqual({ kind: 'many', text: ENDINGS.many, picture: 'many' });
     });
 
+    it.each([
+      ['hi', '火を持たない灯。'],
+      ['kasa', '開いて閉じる影。'],
+    ] as const)('%s を見覚えていない9体以上の夜は、「%s」と言わず、ほかの文はそのまま', (missing, phrase) => {
+      const memorized = YOKAI_IDS.filter((yokai) => yokai !== missing);
+
+      expect(ENDINGS.many).toContain(phrase);
+      expect(endingOf(memorized, 11)).toEqual({ kind: 'many', text: ENDINGS.many.replace(phrase, ''), picture: 'many' });
+    });
+
     it('9体以上の結末は、絵師がいちばん右に青い鬼を描いて終わる', () => {
       expect(ENDINGS.many.endsWith('絵師は黙って、いちばん右に、青い鬼を描いた。')).toBe(true);
     });

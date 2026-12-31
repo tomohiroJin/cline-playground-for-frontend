@@ -217,6 +217,15 @@ export const ENDING_MANY_WITHOUT_ONI = ENDINGS.many
   )
   .replace('いちばん右に、青い鬼を描いた。', 'いちばん右に空きをのこして描いた。');
 
+/** 9体以上の結末のうち、特定の妖怪の形を言うところ。見覚えていない夜は、言わない（鬼は ENDING_MANY_WITHOUT_ONI） */
+const SPOKEN_SHAPES: ReadonlyArray<readonly [YokaiId, string]> = [
+  ['hi', '火を持たない灯。'],
+  ['kasa', '開いて閉じる影。'],
+];
+
+const manyTextOf = (memorized: ReadonlyArray<YokaiId>): string =>
+  SPOKEN_SHAPES.reduce((text, [yokai, phrase]) => (memorized.includes(yokai) ? text : text.replace(phrase, '')), ENDINGS.many);
+
 export type Ending = {
   readonly kind: EndingKind;
   readonly text: string;
@@ -230,5 +239,5 @@ export const endingOf = (memorized: ReadonlyArray<YokaiId>, seenCount: number): 
   if (kind === 'few' && seenCount >= YOKAI_IDS.length) return { kind, text: ENDING_FEW_WITH_FULL_BYOBU, picture: undefined };
   // 空きをのこした屏風の絵（some）は、右の扇が白い
   if (kind === 'many' && !memorized.includes('oni')) return { kind, text: ENDING_MANY_WITHOUT_ONI, picture: 'some' };
-  return { kind, text: ENDINGS[kind], picture: kind };
+  return { kind, text: kind === 'many' ? manyTextOf(memorized) : ENDINGS[kind], picture: kind };
 };
