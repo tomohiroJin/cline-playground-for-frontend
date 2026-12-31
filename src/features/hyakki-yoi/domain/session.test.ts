@@ -10,6 +10,7 @@ import {
   getMitate,
   getMitateRemaining,
   getNextIndex,
+  getReadCount,
   getResumeIndex,
   isAllSolved,
   getSeal,
@@ -33,7 +34,7 @@ import type { Session } from './session';
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, hint: '', riddle: '', solution, clues: computeClues(solution) };
+  return { id, name: id, hint: '', riddle: '', riddleOrder: '', solution, clues: computeClues(solution) };
 };
 
 /** 1問目は上の行の2マス、2問目は左上の1マスを塗ると完成する */
@@ -501,5 +502,42 @@ describe('もう一度写す', () => {
     const session = paintHalf(start());
 
     expect(startRecopy(session)).toBe(session);
+  });
+});
+
+describe('控えの続きが、写している途中で読めるようになる', () => {
+  /** 塗るべきマスは16。続きは5字で、途中で読めるのは4字 */
+  const RIDDLE: Puzzle = { ...definePuzzle('riddle', ['####', '####', '####', '####']), riddle: 'あいうえお', riddleOrder: 'えあいう' };
+  const begin = (): Session => createSession([RIDDLE]);
+  const fillRow = (session: Session, row: number): Session => [0, 1, 2, 3].reduce((current, col) => paint(current, row, col), session);
+  const half = (): Session => fillRow(fillRow(begin(), 0), 1);
+
+  it('塗りがちょうど50%までは、行がそろっても現れない', () => {
+    expect(getReadCount(half())).toBe(0);
+  });
+
+  it('50%を超えてから、行か列がそろうと1字現れる。塗っただけでは現れない', () => {
+    const threeCells = [0, 1, 2].reduce((session, col) => paint(session, 2, col), half());
+
+    expect([getReadCount(threeCells), getReadCount(paint(threeCells, 2, 3))]).toEqual([0, 1]);
+  });
+
+  it('消してそろわなくなっても、減らない。同じ行をそろえ直しても、増えない', () => {
+    const read = fillRow(half(), 2);
+    const erased = paint(read, 2, 3);
+
+    expect([getReadCount(erased), getReadCount(paint(erased, 2, 3)), getReadCount(undo(read))]).toEqual([1, 1, 1]);
+  });
+
+  it('列がそろっても現れ、どれだけそろっても、最後の1字は写し終えるまで残る', () => {
+    const almost = [0, 1, 2].reduce((session, col) => paint(session, 3, col), fillRow(half(), 2));
+
+    expect([getReadCount(almost), isCurrentFinished(almost)]).toEqual([4, false]);
+  });
+
+  it('写し直しの盤では、はじめから数え直す', () => {
+    const finished = fillRow(fillRow(half(), 2), 3);
+
+    expect(getReadCount(startRecopy(finished))).toBe(0);
   });
 });

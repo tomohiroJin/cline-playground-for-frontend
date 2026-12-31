@@ -45,6 +45,12 @@ const countPlaced = (board: Board): number => board.flat().filter((mark) => mark
 /** 塗るべき総マス数。数字の合計と同じなので、画面に出しても答えは漏れない */
 const countTargets = (solution: Grid): number => solution.flat().filter(Boolean).length;
 
+/** 塗ったマスの数の割合（塗ったマスの数 ÷ 塗るべき総マス数）。正しいかどうかは問わないので、変わり目から正誤は分からない */
+export const computePlacedRatio = (board: Board, solution: Grid): number => {
+  const total = countTargets(solution);
+  return total === 0 ? 0 : countPlaced(board) / total;
+};
+
 /**
  * 見立てが開くまで、あと何マス塗ればよいか。0 なら開く。
  * 置いた数だけで数える（正しく塗れた数で数えると、減り方から正誤が分かってしまうため）。
@@ -70,7 +76,5 @@ export const pickBetterMitate = (first: Mitate, second: Mitate): Mitate =>
  * 正しく塗れた割合で出すと、表示の変わり目から正誤が分かってしまうため。塗るべき総マス数は、数字の合計から分かる。
  * まちがえて塗ったマスがあると、実際の朱印は目安より良くなることはあっても、悪くなることは無い。
  */
-export const forecastSeal = (board: Board, solution: Grid, { missCount }: Mitate): Seal => {
-  const total = countTargets(solution);
-  return decideSeal({ missCount, hitProgress: total === 0 ? 0 : countPlaced(board) / total });
-};
+export const forecastSeal = (board: Board, solution: Grid, { missCount }: Mitate): Seal =>
+  decideSeal({ missCount, hitProgress: computePlacedRatio(board, solution) });

@@ -1,7 +1,8 @@
 /**
  * お絵かきロジックの盤面。列の数字を上、行の数字を左に置き、マスをボタンとして並べる。
  * 十字カーソル（選択中のマス）の行・列を強調し、済んだ数字を消し込む。
- * 幅の広い盤面（15×15）は、幅の狭い画面では行の数字を左に並べず、上の帯に選択中の行の数字だけを出す。
+ * 幅の広い盤面（15×15）は、幅の狭い画面ではマスと数字を詰めて、行の数字と盤を画面の幅に収める。
+ * 拡大したときや、もっと幅の狭い画面では、行の数字を左に残したまま、盤だけを横に送る。
  */
 import React, { useEffect, useRef } from 'react';
 import styled from 'styled-components';
@@ -11,14 +12,17 @@ import type { Contradictions } from '../domain/contradictions';
 import { moveCursor } from '../domain/cursor';
 import type { Cursor, Direction } from '../domain/cursor';
 import { findDoneRuns, getColumn, isLineComplete } from '../domain/line-progress';
-import { CLUE_GAP_EM, fitWideText, getRowClueWidthEm } from './text-width';
+import InkStrokes from './InkStrokes';
+import type { Ink } from './game-reducer';
+import { CLUE_GAP_EM, COMPACT_CLUE_GAP_EM, CROWDED_CLUE_COUNT, CROWDED_CLUE_GAP_EM, getCompactRowClueWidthEm, getRowClueWidthEm } from './text-width';
 import {
   BLOCK_SIZE,
   CELL_SIZE_PX,
   COLORS,
   COMPACT_CELL_SIZE_PX,
   COMPACT_MAX_WIDTH_PX,
-  CONTROL_SIZE_PX,
+  NARROW_CELL_SIZE_PX,
+  NARROW_MAX_WIDTH_PX,
   WIDE_BOARD_MIN_COLS,
   ZOOMED_CELL_SIZE_PX,
 } from './theme';
@@ -46,7 +50,8 @@ type NonogramBoardProps = {
   readonly onCross: (row: number, col: number) => void;
   /** 幅の狭い画面で、幅の広い盤面を拡大しているか */
   readonly zoomed: boolean;
-  readonly onZoomToggle: () => void;
+  /** 直前の一手でそろった行・列。墨を走らせる */
+  readonly ink?: Ink;
 };
 
 const MOUSE_MIDDLE_BUTTON = 1;
@@ -71,65 +76,25 @@ const Frame = styled.div`
   max-width: 100%;
 
   ${COMPACT} {
-    /* 列の数字の上には「！」のための1行が空いているので、上の帯との間は空けない（鵺の盤まで1画面に収める） */
     &[data-wide='true'] {
       --cell: ${COMPACT_CELL_SIZE_PX}px;
-      gap: 0;
     }
+  }
 
+  @media (max-width: ${NARROW_MAX_WIDTH_PX}px) {
+    &[data-wide='true'] {
+      --cell: ${NARROW_CELL_SIZE_PX}px;
+    }
+  }
+
+  ${COMPACT} {
     &[data-wide='true'][data-zoomed='true'] {
       --cell: ${ZOOMED_CELL_SIZE_PX}px;
     }
   }
 `;
 
-// 選択中の行の数字と拡大ボタン。幅の広い盤面を、幅の狭い画面で出すときだけ見せる
-const WideBar = styled.div`
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-
-  ${COMPACT} {
-    display: flex;
-  }
-`;
-
-const SelectedRow = styled.div`
-  display: flex;
-  align-items: baseline;
-  gap: 0.5em;
-  min-height: ${CONTROL_SIZE_PX}px;
-  padding: 0 4px;
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-  line-height: ${CONTROL_SIZE_PX}px;
-`;
-
-const SelectedRowName = styled.span`
-  font-size: 0.875rem;
-`;
-
-const ZoomButton = styled.button`
-  min-width: ${fitWideText(2, 12)};
-  min-height: ${CONTROL_SIZE_PX}px;
-  padding: 0 12px;
-  border: 2px solid ${COLORS.kinari};
-  border-radius: 4px;
-  background: ${COLORS.shikkoku};
-  color: ${COLORS.kinari};
-  font-size: 1rem;
-  cursor: pointer;
-  touch-action: manipulation;
-
-  &[aria-pressed='true'] {
-    background: ${COLORS.kinari};
-    color: ${COLORS.shikkoku};
-  }
-`;
-
-// 盤面が画面の幅に収まらないときは、この中を横に送る（マスの上はなぞり入力に使うので、数字のところを引いて送る）
+// 盤面が画面の幅に収まらないときは、この中を横に送る（マスの上はなぞり入力に使うので、数字のところを引いて送る）。行の数字は左に残す
 const Scroller = styled.div`
   max-width: 100%;
   overflow-x: auto;
@@ -181,22 +146,17 @@ const RowNumbers = styled.span`
 
   ${COMPACT} {
     ${Frame}[data-wide='true'] & {
-      display: none;
+      min-width: var(--compact-row-clue-width);
     }
-  }
-`;
 
-// 行が完成したかの点。幅の広い盤面を、幅の狭い画面で出すときだけ見せる。色ではなく ● と ○ で分ける
-const RowDot = styled.span`
-  display: none;
-  width: 10px;
-  font-size: 8px;
-  line-height: 1;
-  text-align: center;
+    ${Frame}[data-wide='true'] & * + * {
+      margin-left: ${COMPACT_CLUE_GAP_EM}em;
+    }
 
-  ${COMPACT} {
-    ${Frame}[data-wide='true'] & {
-      display: inline-block;
+    /* 5個以上の行と、「！」が付いた行は詰める（「！」が、左端の数字に重ならないように） */
+    ${Frame}[data-wide='true'] &[data-crowded='true'] * + *,
+    ${Frame}[data-wide='true'] [data-shown='true'] + & * + * {
+      margin-left: ${CROWDED_CLUE_GAP_EM}em;
     }
   }
 `;
@@ -214,8 +174,25 @@ const RowClue = styled.th`
   }
 
   ${COMPACT} {
+    /* 盤を横に送っても、行の数字は左に残す。下を通るマスが透けないように、紙の地を敷く */
     ${Frame}[data-wide='true'] & {
-      padding: 0 1px 0 0;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      padding: 0 2px 0 0;
+      background: ${COLORS.washi};
+    }
+  }
+`;
+
+// 左上の角。盤を横に送ったとき、列の数字が行の数字の上にはみ出さないように隠す
+const Corner = styled.td`
+  ${COMPACT} {
+    ${Frame}[data-wide='true'] & {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: ${COLORS.washi};
     }
   }
 `;
@@ -240,25 +217,22 @@ const ContradictionSign = styled.strong`
     height: 1.25em;
   }
 
-  /* 幅の広い盤面を幅の狭い画面で出すときは、横に余りが無いので、完成の点と同じ場所に出す */
+  /* 幅の広い盤面を幅の狭い画面で出すときは、横に余りが無いので、数字の枠の左端（先に取った幅の余り）に重ねる */
   ${COMPACT} {
     ${Frame}[data-wide='true'] ${RowClue} & {
-      display: none;
-      min-width: 10px;
-      font-size: 10px;
-    }
-
-    ${Frame}[data-wide='true'] ${RowClue} &[data-shown='true'] {
-      display: inline-block;
-    }
-
-    ${Frame}[data-wide='true'] ${RowClue} &[data-shown='true'] ~ ${RowDot} {
-      display: none;
+      position: absolute;
+      top: 50%;
+      left: 0;
+      min-width: 9px;
+      font-size: 9px;
+      line-height: 14px;
+      transform: translateY(-50%);
     }
   }
 `;
 
 const CellSlot = styled.td`
+  position: relative;
   padding: 0;
 `;
 
@@ -309,6 +283,12 @@ const Cell = styled.button<CellStyleProps>`
     outline: 3px solid ${COLORS.shuInk};
     outline-offset: -3px;
   }
+
+  ${COMPACT} {
+    ${Frame}[data-wide='true'] & {
+      font-size: 16px;
+    }
+  }
 `;
 
 /** 塗るマスが無い行・列は 0 と示す */
@@ -349,6 +329,31 @@ const findCellAt = (event: React.PointerEvent): { readonly row: number; readonly
   return Number.isInteger(row) && Number.isInteger(col) && row > 0 && col > 0 ? { row: row - 1, col: col - 1 } : undefined;
 };
 
+/** 一筆を始めたマスと、押した位置 */
+type StrokeStart = { readonly row: number; readonly col: number; readonly x: number; readonly y: number };
+
+/**
+ * 一筆の向きが決まる前の、行き先のマス。指が大きく動いた向き（縦か横）に合わせる。まだ隣へ出ていなければ undefined。
+ * マスの端から始めた横の一筆は、少し下へぶれただけで先に下のマスへ入る。それを縦の一筆と取り違えないようにする。
+ */
+const followDirection = (
+  start: StrokeStart,
+  cell: { readonly row: number; readonly col: number },
+  { clientX, clientY }: React.PointerEvent,
+): { readonly row: number; readonly col: number } | undefined => {
+  const [dx, dy] = [Math.abs(clientX - start.x), Math.abs(clientY - start.y)];
+  const target =
+    dx === dy ? cell : dx > dy ? { row: start.row, col: cell.col } : { row: cell.row, col: start.col };
+  return target.row === start.row && target.col === start.col ? undefined : target;
+};
+
+/**
+ * 押した位置が、マスより左（行の数字の上）か。ブラウザは、指の近くにあるボタンへタッチを寄せるので、
+ * 行の数字を指で押さえただけで1列目が塗られることがある。
+ */
+const isLeftOfCell = ({ clientX, currentTarget }: React.PointerEvent): boolean =>
+  clientX < currentTarget.getBoundingClientRect().left;
+
 const NonogramBoard: React.FC<NonogramBoardProps> = ({
   clues,
   board,
@@ -362,10 +367,12 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
   onPaint,
   onCross,
   zoomed,
-  onZoomToggle,
+  ink,
 }) => {
   // 押している間だけ true。なぞり入力の「動いた」「離した」を、押し始めた一筆にだけ結び付ける
   const strokingRef = useRef(false);
+  const startRef = useRef<StrokeStart>({ row: 0, col: 0, x: 0, y: 0 });
+  const directedRef = useRef(false);
   const tableRef = useRef<HTMLTableElement>(null);
   const wide = clues.cols.length >= WIDE_BOARD_MIN_COLS;
 
@@ -386,13 +393,21 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
 
   const startStroke = (event: React.PointerEvent, row: number, col: number) => {
     if (event.button === MOUSE_MIDDLE_BUTTON) return;
+    if (wide && isLeftOfCell(event)) return;
     strokingRef.current = true;
+    startRef.current = { row, col, x: event.clientX, y: event.clientY };
+    directedRef.current = false;
     onStrokeStart(row, col, event.button === MOUSE_RIGHT_BUTTON ? 'crossed' : tool);
   };
 
   const moveStroke = (event: React.PointerEvent) => {
     const cell = strokingRef.current ? findCellAt(event) : undefined;
-    if (cell !== undefined) onStrokeMove(cell.row, cell.col);
+    if (cell === undefined) return;
+    // 小さいマスでは、向きが決まるまで、指の動いた向きで行き先を選び直す（決まったあとは一筆の側が行・列に固定する）
+    const target = wide && !directedRef.current ? followDirection(startRef.current, cell, event) : cell;
+    if (target === undefined) return;
+    directedRef.current = target.row !== startRef.current.row || target.col !== startRef.current.col;
+    onStrokeMove(target.row, target.col);
   };
 
   /** 矢印キーで隣のマスへフォーカスを移す。選択中のマスは、フォーカスを受けた側で変わる */
@@ -412,6 +427,9 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
     const isCursor = row === cursor.row && col === cursor.col;
     return (
       <CellSlot key={col}>
+        {ink !== undefined && (row === 0 || col === 0) && (
+          <InkStrokes ink={ink} row={row} col={col} rows={clues.rows.length} cols={clues.cols.length} />
+        )}
         <Cell
           type="button"
           aria-label={describeCell(row, col, mark)}
@@ -444,30 +462,22 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
     );
   };
 
-  const selectedRowClue = clues.rows[cursor.row] ?? [];
-
   return (
     <Frame data-wide={wide} data-zoomed={zoomed}>
-      {wide && (
-        <WideBar>
-          <SelectedRow role="group" aria-label="選択中の行の数字">
-            <SelectedRowName>{cursor.row + 1}行目</SelectedRowName>
-            {renderClueNumbers(selectedRowClue, findDoneNumbers(selectedRowClue, board[cursor.row] ?? []))}
-          </SelectedRow>
-          <ZoomButton type="button" aria-pressed={zoomed} onClick={onZoomToggle}>
-            拡大
-          </ZoomButton>
-        </WideBar>
-      )}
       <Scroller>
         <Table
           ref={tableRef}
-          style={{ '--row-clue-width': `${getRowClueWidthEm(clues.rows)}em` } as React.CSSProperties}
+          style={
+            {
+              '--row-clue-width': `${getRowClueWidthEm(clues.rows)}em`,
+              '--compact-row-clue-width': `${getCompactRowClueWidthEm(clues.rows)}em`,
+            } as React.CSSProperties
+          }
           onPointerMove={moveStroke}
         >
           <thead>
             <tr>
-              <td />
+              <Corner />
               {clues.cols.map((clue, col) => (
                 <ColumnClue
                   key={col}
@@ -484,7 +494,6 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
           <tbody>
             {clues.rows.map((clue, row) => {
               const line = board[row] ?? [];
-              const complete = isLineComplete(clue, line);
               return (
                 <tr key={row}>
                   <RowClue
@@ -493,10 +502,9 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
                     aria-label={describeClue(`${row + 1}行目`, clue, contradictions.rows.includes(row))}
                   >
                     {renderContradictionSign(contradictions.rows.includes(row))}
-                    <RowNumbers>{renderClueNumbers(clue, findDoneNumbers(clue, line))}</RowNumbers>
-                    <RowDot aria-hidden="true" data-complete={complete}>
-                      {complete ? '●' : '○'}
-                    </RowDot>
+                    <RowNumbers data-crowded={clue.length >= CROWDED_CLUE_COUNT}>
+                      {renderClueNumbers(clue, findDoneNumbers(clue, line))}
+                    </RowNumbers>
                   </RowClue>
                   {clues.cols.map((_, col) => renderCell(row, col))}
                 </tr>

@@ -6,7 +6,7 @@ import type { GameAction, GameState } from './game-reducer';
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, hint: '', riddle: '', solution, clues: computeClues(solution) };
+  return { id, name: id, hint: '', riddle: '', riddleOrder: '', solution, clues: computeClues(solution) };
 };
 
 /** 1問目は上の行の3マス、2問目は左上の1マスを塗ると完成する */
@@ -479,8 +479,8 @@ describe('reduceGame の写し終えた直後（finishing）', () => {
 });
 
 describe('reduceGame の物語', () => {
-  /** どれも左上の1マスで完成する12問 */
-  const TWELVE = Array.from({ length: 12 }, (_, index) => definePuzzle(`p${index}`, ['#.', '..']));
+  /** どれも左上の1マスで完成する12問。十問めは、幕間「曲がった行」が話している送り狼 */
+  const TWELVE = Array.from({ length: 12 }, (_, index) => definePuzzle(index === 9 ? 'okuriokami' : `p${index}`, ['#.', '..']));
   const PAINT: GameAction = { type: 'cellMarked', row: 0, col: 0, mark: 'filled' };
   const NEXT: GameAction = { type: 'nextRequested' };
 
@@ -612,5 +612,44 @@ describe('もう一度写す', () => {
     const state = play([{ type: 'introClosed' }, { type: 'puzzleSelected', index: 0 }]);
 
     expect(play([{ type: 'recopyStarted' }], state)).toBe(state);
+  });
+});
+
+describe('そろった行・列に走る墨', () => {
+  /** 左上のかぎ形の3マスで完成する。右端の列の「0」は、はじめからそろっている */
+  const THREE = [definePuzzle('ink', ['##.', '#..'])];
+  const begin = (): GameState => play([{ type: 'puzzleSelected', index: 0 }], createGameState(THREE, { introSeen: true, puzzles: {}, autoCross: false }));
+  const paint = (row: number, col: number): GameAction => ({ type: 'cellMarked', row, col, mark: 'filled' });
+
+  it('その一手で新しくそろった行・列だけを覚え、一手ごとに番号が変わる', () => {
+    const first = play([paint(0, 1)], begin());
+    const second = play([paint(0, 0)], first);
+
+    expect([first.ink, second.ink]).toEqual([
+      { id: 1, lines: [{ axis: 'col', index: 1 }] },
+      { id: 2, lines: [{ axis: 'row', index: 0 }] },
+    ]);
+  });
+
+  it('そろわない一手では、番号が変わらない（前の動きをやり直さない）', () => {
+    const first = play([paint(0, 1)], begin());
+
+    expect(play([paint(0, 1)], first).ink.id).toBe(1);
+  });
+
+  it('画面を移ると、消える', () => {
+    expect(play([paint(0, 1), { type: 'scrollOpened' }], begin()).ink.lines).toEqual([]);
+  });
+});
+
+describe('写した護符の紋', () => {
+  const DATE = '2026-12-25';
+  const crest = (id: string): Puzzle => definePuzzle(id, ['#.', '..']);
+  const PAINT: GameAction = { type: 'cellMarked', row: 0, col: 0, mark: 'filled' };
+
+  it('写し終えると日付を覚える。途中では覚えない', () => {
+    const opened = play([{ type: 'talismanOpened' }], createGameState(PUZZLES, { introSeen: true, puzzles: {}, crestDates: ['2026-12-24'] }, undefined, crest(`talisman-${DATE}`)));
+
+    expect([opened.crestDates, play([PAINT], opened).crestDates]).toEqual([['2026-12-24'], [DATE, '2026-12-24']]);
   });
 });

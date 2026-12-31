@@ -6,8 +6,11 @@
  */
 import { createEmptyBoard, isSolved, placeMark } from './board';
 import type { Board, PlacedMark } from './board';
+import { findNewLines, listCompleteLines } from './line-progress';
+import type { BoardLine } from './line-progress';
 import type { MitateRecord } from './play-log';
 import type { Puzzle } from './puzzles';
+import { limitReadable } from './riddle';
 import { computePaintProgress, countUntilMitate, decideSeal, pickBetterMitate } from './seal';
 import type { Mitate, Seal } from './seal';
 
@@ -23,6 +26,10 @@ type Attempt = {
   readonly mitateOpened: boolean;
   /** 見立てで外した妖怪の id。その札は、もう選べない */
   readonly missedIds: ReadonlyArray<string>;
+  /** 控えの続きの、もう読めた字の数。塗りを消しても減らない */
+  readonly readCount: number;
+  /** 一度でもそろった行・列。同じ行を消してそろえ直しても、字が増えないように覚える（保存はしない） */
+  readonly inkedLines: ReadonlyArray<BoardLine>;
 };
 
 /** 1問ぶんの経過 */
@@ -31,6 +38,8 @@ type Entry = Attempt & {
   readonly recopy: Attempt | undefined;
   /** 絵を描き直したので、写しかけの盤を白紙に戻したか */
   readonly renewed: boolean;
+  /** 解く順番を変える前に開いていた枠か。前の問題がまだでも、開いたままにする */
+  readonly keptOpen: boolean;
 };
 
 export type Session = {
@@ -61,11 +70,13 @@ const createAttempt = (puzzle: Puzzle): Attempt => ({
   mitate: NO_MITATE,
   mitateOpened: false,
   missedIds: [],
+  readCount: 0,
+  inkedLines: listCompleteLines(puzzle.clues, createEmptyBoard(puzzle.clues)),
 });
 
 const createEntries = (puzzles: ReadonlyArray<Puzzle>): Pick<Session, 'puzzles' | 'entries'> => ({
   puzzles,
-  entries: puzzles.map((puzzle) => ({ ...createAttempt(puzzle), recopy: undefined, renewed: false })),
+  entries: puzzles.map((puzzle) => ({ ...createAttempt(puzzle), recopy: undefined, renewed: false, keptOpen: false })),
 });
 
 export const createSession = (
@@ -112,32 +123,30 @@ const isPuzzleStarted = (session: Session, index: number): boolean => {
 };
 
 /**
- * 解く順番の先頭は最初から開いている。それ以降は、解く順番で前の問題を解くと開く。
- * 解いた問題と、手を付けた問題は、順番にかかわらず開いている
+ * 解く順番の先頭は最初から開いている。それ以降は、解く順番で前にある問題をすべて解くと開く
+ * （すぐ前だけを見ると、前の順番の保存で片輪車を先に写した人に、最後の鵺が先に開いてしまう）。
+ * 解いた問題と、手を付けた問題と、解く順番を変える前に開いていた問題は、順番にかかわらず開いている
  * （解く順番を変える前の保存から続けても、写した絵や途中の盤面に入れなくならないように）。
  */
 export const isPuzzleUnlocked = (session: Session, index: number): boolean => {
   const position = session.order.indexOf(index);
-  const previous = session.order[position - 1];
   return (
     position >= 0 &&
-    (previous === undefined ||
-      isPuzzleSolved(session, previous) ||
+    (session.order.slice(0, position).every((previous) => isPuzzleSolved(session, previous)) ||
       isPuzzleSolved(session, index) ||
-      isPuzzleStarted(session, index))
+      isPuzzleStarted(session, index) ||
+      session.entries[index]?.keptOpen === true)
   );
 };
 
 /**
- * 「次の問題へ」で進む問題の番号。解く順番で、いまの問題より後ろにある最初のまだ解いていない問題。
- * 後ろに無ければ、前に残っているまだ解いていない問題のうち、解く順番でいちばん先のもの。
+ * 「次の問題へ」で進む問題の番号。いまの問題のほかで、まだ解いていない問題のうち、解く順番でいちばん先のもの。
  * すべて解いていれば、無い。
+ * いまの問題より後ろから探すと、前の順番の保存で片輪車を先に写した人が、ほかを飛ばして最後の鵺へ進んでしまう。
  */
 export const getNextIndex = (session: Session, index: number): number | undefined => {
-  const position = session.order.indexOf(index);
-  if (position < 0) return undefined;
-  const isUnsolved = (candidate: number): boolean => !isPuzzleSolved(session, candidate);
-  return session.order.slice(position + 1).find(isUnsolved) ?? session.order.slice(0, position).find(isUnsolved);
+  if (!session.order.includes(index)) return undefined;
+  return session.order.find((candidate) => candidate !== index && !isPuzzleSolved(session, candidate));
 };
 
 /** 絵巻で続きになる問題の番号。選んでいる問題がまだなら、それ。解き終えていれば、次に解く問題 */
@@ -241,16 +250,33 @@ const openMitateIfReached = (session: Session): Session =>
     ? session
     : updateActiveAttempt(session, (entry) => (entry.mitateOpened ? entry : { ...entry, mitateOpened: true }));
 
+/** 盤を置き替えたあとの、そろった行・列と、控えの続きの読めた字の数。新しくそろった行・列1本につき1字、いまの塗りの上限まで */
+const readRiddle = (puzzle: Puzzle, attempt: Attempt, board: Board): Pick<Attempt, 'readCount' | 'inkedLines'> => {
+  const newLines = findNewLines(attempt.inkedLines, listCompleteLines(puzzle.clues, board));
+  const limit = limitReadable(board, puzzle.solution, puzzle.riddleOrder);
+  return {
+    readCount: Math.max(attempt.readCount, Math.min(limit, attempt.readCount + newLines.length)),
+    inkedLines: [...attempt.inkedLines, ...newLines],
+  };
+};
+
+/** 控えの続きの、読めた字の数（いま操作している盤） */
+export const getReadCount = (session: Session): number => getActiveAttempt(session)?.readCount ?? 0;
+
 /**
  * 盤面を置き替え、元に戻す履歴に前の盤面を積む（なぞり入力の一筆が、ここで1手になる）。
  * 盤面が変わっていなければ何もしない。
  */
-export const commitCurrentBoard = (session: Session, board: Board): Session =>
-  openMitateIfReached(
+export const commitCurrentBoard = (session: Session, board: Board): Session => {
+  const puzzle = session.puzzles[session.currentIndex];
+  return openMitateIfReached(
     updateActiveAttempt(session, (entry) =>
-      isSameBoard(entry.board, board) ? entry : { ...entry, board, past: [...entry.past, entry.board], future: [] },
+      puzzle === undefined || isSameBoard(entry.board, board)
+        ? entry
+        : { ...entry, ...readRiddle(puzzle, entry, board), board, past: [...entry.past, entry.board], future: [] },
     ),
   );
+};
 
 /** 選んでいる問題の盤面に印を置く */
 export const markCurrentCell = (session: Session, row: number, col: number, mark: PlacedMark): Session =>

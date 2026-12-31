@@ -29,6 +29,8 @@ export type Interlude = {
   readonly title: string;
   /** 写した数がこの数になったときに出す */
   readonly solvedCount: number;
+  /** 本文がその絵の話をしている妖怪の id。写し終えるまで、幕間を出さない */
+  readonly subjectId?: string;
   readonly scene: Scene;
 };
 
@@ -83,6 +85,7 @@ export const INTERLUDES: ReadonlyArray<Interlude> = [
     id: 'kodomo',
     title: '曲がった行',
     solvedCount: 10,
+    subjectId: 'okuriokami',
     scene: {
       image: 'scene-kodomo',
       alt: '狼の絵の紙を指でそっとはがすと、下から、曲がった墨の跡のある古い紙が出てくる。',
@@ -127,10 +130,34 @@ export const isInterludeId = (value: unknown): value is InterludeId => INTERLUDE
 
 export const isOwnNoteId = (value: unknown): value is OwnNoteId => OWN_NOTES.some(({ id }) => id === value);
 
-/** 読み返せる幕間。写した数が、その幕間の数に届いているもの */
-export const listReadableInterludes = (solvedCount: number): ReadonlyArray<Interlude> =>
-  INTERLUDES.filter((interlude) => solvedCount >= interlude.solvedCount);
+/** 幕間を出すかどうかを決める、写しの進み具合 */
+export type StoryProgress = {
+  /** 写し終えた数 */
+  readonly solvedCount: number;
+  /** いま写し終えて、絵を見せている問題の id */
+  readonly currentId: string | undefined;
+  readonly isSolved: (yokaiId: string) => boolean;
+};
 
-/** 「次へ」の前に出す幕間。写した数がちょうど届いていて、まだ見ていないもの。数を超えていれば出さない */
-export const findDueInterlude = (solvedCount: number, seen: ReadonlyArray<InterludeId>): Interlude | undefined =>
-  INTERLUDES.find((interlude) => interlude.solvedCount === solvedCount && !seen.includes(interlude.id));
+const isReached = ({ solvedCount, subjectId }: Interlude, progress: StoryProgress): boolean =>
+  progress.solvedCount >= solvedCount && (subjectId === undefined || progress.isSolved(subjectId));
+
+/** 読み返せる幕間。写した数が、その幕間の数に届いているものと、もう読んだもの */
+export const listReadableInterludes = (
+  progress: StoryProgress,
+  seen: ReadonlyArray<InterludeId>,
+): ReadonlyArray<Interlude> => INTERLUDES.filter((interlude) => isReached(interlude, progress) || seen.includes(interlude.id));
+
+/**
+ * 「次へ」の前に出す幕間。写した数がちょうど届いていて、まだ見ていないもの。数を超えていれば出さない。
+ * 本文がその絵の話をしている幕間は、数に届いてもその絵がまだなら待ち、その絵を写し終えたところで出す
+ * （前の順番の保存では、狼が十一体め以降になることがある）。
+ */
+export const findDueInterlude = (progress: StoryProgress, seen: ReadonlyArray<InterludeId>): Interlude | undefined =>
+  INTERLUDES.find(
+    (interlude) =>
+      isReached(interlude, progress) &&
+      !seen.includes(interlude.id) &&
+      (progress.solvedCount === interlude.solvedCount ||
+        (interlude.subjectId !== undefined && progress.currentId === interlude.subjectId)),
+  );

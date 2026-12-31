@@ -5,6 +5,7 @@ import type { Board, PlacedMark } from '../domain/board';
 import type { Clues } from '../domain/clues';
 import type { Contradictions } from '../domain/contradictions';
 import type { Cursor } from '../domain/cursor';
+import type { Ink } from './game-reducer';
 
 const CLUES: Clues = { rows: [[1, 1], [], [3]], cols: [[1, 1], [1], [1, 1]] };
 const BOARD: Board = [
@@ -20,6 +21,7 @@ type Options = {
   readonly cursor?: Cursor;
   readonly clues?: Clues;
   readonly board?: Board;
+  readonly ink?: Ink;
 };
 
 const renderBoard = ({
@@ -29,6 +31,7 @@ const renderBoard = ({
   cursor = { row: 0, col: 0 },
   clues = CLUES,
   board = BOARD,
+  ink,
 }: Options = {}) => {
   const handlers = {
     onCursorMove: jest.fn(),
@@ -37,7 +40,6 @@ const renderBoard = ({
     onStrokeEnd: jest.fn(),
     onPaint: jest.fn(),
     onCross: jest.fn(),
-    onZoomToggle: jest.fn(),
   };
   const { unmount } = render(
     <NonogramBoard
@@ -47,6 +49,7 @@ const renderBoard = ({
       zoomed={zoomed}
       tool={tool}
       cursor={cursor}
+      {...(ink === undefined ? {} : { ink })}
       {...handlers}
     />,
   );
@@ -365,16 +368,6 @@ describe('NonogramBoard の数字の消し込み', () => {
 
     expect([before, doneNumbers(screen.getByRole('rowheader', { name: '2行目の数字 0' }))]).toEqual([['0'], []]);
   });
-
-  it('行の塗りが数字と一致したかを、行の見出しの点で示す', () => {
-    renderBoard({ board: [['filled', 'blank', 'filled'], BOARD[1] ?? [], BOARD[2] ?? []] });
-
-    expect(screen.getAllByRole('rowheader').map((header) => header.querySelector('[data-complete]')?.getAttribute('data-complete'))).toEqual([
-      'true',
-      'true',
-      'false',
-    ]);
-  });
 });
 
 describe('NonogramBoard の 15×15（幅の広い盤面）', () => {
@@ -386,58 +379,78 @@ describe('NonogramBoard の 15×15（幅の広い盤面）', () => {
   const WIDE_BOARD: Board = Array.from({ length: 15 }, (_, row) =>
     Array.from({ length: 15 }, (_, col) => (row === 0 && col < 3 ? 'filled' : 'blank')),
   );
-  const renderWide = (cursor: Cursor = { row: 0, col: 0 }, zoomed = false) =>
-    renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD, cursor, zoomed });
-  // 帯と拡大ボタンは、幅の狭い画面でだけ見せる（CSS のメディアクエリ）。jsdom では隠れた扱いになるので hidden も探す
-  const getBand = () => screen.getByRole('group', { name: '選択中の行の数字', hidden: true });
-  const getZoomButton = () => screen.getByRole('button', { name: '拡大', hidden: true });
+  /** 指の位置を付けて、押す・動かす。jsdom には PointerEvent が無いので MouseEvent で代える */
+  const touch = (type: 'pointerdown' | 'pointermove', name: string, clientX: number, clientY: number) =>
+    fireEvent(getCell(name), new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY }));
 
-  it('選択中の行の数字を、盤面の上の帯に出す', () => {
-    renderWide({ row: 4, col: 7 });
+  it('どの行の数字も、はじめから行の見出しに並べる', () => {
+    renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD });
 
-    expect(getBand().textContent).toBe('5行目2');
-  });
-
-  it('帯の数字も消し込む', () => {
-    renderWide();
-
-    const band = getBand();
-
-    expect([...band.querySelectorAll('s')].map((done) => done.textContent)).toEqual(['3']);
-  });
-
-  it('拡大ボタンを押すと、切り替えを知らせる', () => {
-    const { onZoomToggle } = renderWide();
-
-    fireEvent.click(getZoomButton());
-
-    expect(onZoomToggle).toHaveBeenCalledTimes(1);
-  });
-
-  it('拡大しているときは、盤面を広げ、ボタンを押した状態で示す', () => {
-    renderWide({ row: 0, col: 0 }, true);
-
-    expect([getZoomButton().getAttribute('aria-pressed'), document.querySelector('[data-zoomed]')?.getAttribute('data-zoomed')]).toEqual([
-      'true',
-      'true',
+    expect(screen.getAllByRole('rowheader').map((header) => header.textContent)).toEqual([
+      '31',
+      '0',
+      '0',
+      '0',
+      '2',
+      ...Array(10).fill('0'),
     ]);
   });
 
-  it('はじめは拡大していない', () => {
-    renderWide();
+  it('拡大しているかを、盤面に伝える', () => {
+    renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD, zoomed: true });
 
-    expect(getZoomButton().getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('[data-zoomed]')?.getAttribute('data-zoomed')).toBe('true');
   });
 
-  it('10×10 までの盤面には、帯も拡大ボタンも出さない', () => {
-    renderBoard();
+  it('行の数字の上を押したタッチが、ブラウザの補正で1列目に届いても、塗らない', () => {
+    const { onStrokeStart } = renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD });
+    jest.spyOn(getCell('8行1列'), 'getBoundingClientRect').mockReturnValue(new DOMRect(60, 100, 22, 22));
 
-    expect([
-      screen.queryByRole('group', { name: '選択中の行の数字', hidden: true }),
-      screen.queryByRole('button', { name: '拡大', hidden: true }),
-    ]).toEqual([
-      null,
-      null,
+    touch('pointerdown', '8行1列', 54, 110);
+    const onClue = onStrokeStart.mock.calls.length;
+    touch('pointerdown', '8行1列', 61, 110);
+
+    expect([onClue, onStrokeStart.mock.calls.length]).toEqual([0, 1]);
+  });
+
+  it('横へ動かしている指が、先に下のマスへ入っても、縦の一筆にしない', () => {
+    const { onStrokeMove } = renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD });
+    touch('pointerdown', '8行3列', 50, 100);
+
+    touch('pointermove', '9行3列', 58, 103);
+    const early = onStrokeMove.mock.calls.length;
+    touch('pointermove', '9行4列', 66, 103);
+    touch('pointermove', '9行5列', 88, 104);
+
+    expect([early, onStrokeMove.mock.calls]).toEqual([0, [[7, 3], [8, 4]]]);
+  });
+
+  it('縦へ動かしている指が、先に隣の列へ入っても、横の一筆にしない', () => {
+    const { onStrokeMove } = renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD });
+    touch('pointerdown', '8行3列', 50, 100);
+
+    touch('pointermove', '8行4列', 53, 108);
+    touch('pointermove', '9行4列', 53, 116);
+
+    expect(onStrokeMove.mock.calls).toEqual([[8, 2]]);
+  });
+});
+
+describe('NonogramBoard のそろった行・列の墨', () => {
+  const getInk = () => [...document.querySelectorAll('[data-ink-line]')].map((line) => line.getAttribute('data-ink-line'));
+
+  it('そろった行と列にだけ、墨を1本ずつ走らせる。読み上げには出さない', () => {
+    renderBoard({ ink: { id: 1, lines: [{ axis: 'row', index: 0 }, { axis: 'col', index: 2 }] } });
+
+    expect([getInk().sort(), screen.getByRole('table').querySelectorAll('[data-ink-line][aria-hidden="true"]').length]).toEqual([
+      ['col', 'row'],
+      2,
     ]);
+  });
+
+  it('そろっていなければ、何も走らせない', () => {
+    renderBoard({ ink: { id: 0, lines: [] } });
+
+    expect(getInk()).toEqual([]);
   });
 });

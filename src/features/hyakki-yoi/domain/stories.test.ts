@@ -39,6 +39,11 @@ describe('物語の場面', () => {
   });
 });
 
+/** 送り狼を含めて count 体を写したところ */
+const withWolf = (solvedCount: number, currentId = 'nue') => ({ solvedCount, currentId, isSolved: () => true });
+/** 送り狼だけを残して count 体を写したところ */
+const withoutWolf = (solvedCount: number) => ({ solvedCount, currentId: 'tengu', isSolved: (id: string) => id !== 'okuriokami' });
+
 describe('findDueInterlude（「次へ」の前に出す幕間）', () => {
   it.each([
     [2, undefined],
@@ -50,11 +55,19 @@ describe('findDueInterlude（「次へ」の前に出す幕間）', () => {
     [11, undefined],
     [12, undefined],
   ])('%i体を写したとき', (count, expected) => {
-    expect(findDueInterlude(count, [])?.id).toBe(expected);
+    expect(findDueInterlude(withWolf(count), [])?.id).toBe(expected);
   });
 
   it('一度見た幕間は出さない', () => {
-    expect(findDueInterlude(3, ['yohaku'])).toBeUndefined();
+    expect(findDueInterlude(withWolf(3), ['yohaku'])).toBeUndefined();
+  });
+
+  it('「曲がった行」は狼の絵の裏の話なので、十体に届いても狼がまだなら待ち、狼を写したところで出す', () => {
+    expect([
+      findDueInterlude(withoutWolf(10), []),
+      findDueInterlude(withWolf(11, 'okuriokami'), [])?.id,
+      findDueInterlude(withWolf(11, 'okuriokami'), ['kodomo']),
+    ]).toEqual([undefined, 'kodomo', undefined]);
   });
 });
 
@@ -65,7 +78,14 @@ describe('listReadableInterludes（読み返せる幕間）', () => {
     [9, ['yohaku', 'shi']],
     [12, ['yohaku', 'shi', 'kodomo']],
   ])('%i体を写していれば、届いた数のぶんを読み返せる', (count, expected) => {
-    expect(listReadableInterludes(count).map(({ id }) => id)).toEqual(expected);
+    expect(listReadableInterludes(withWolf(count), []).map(({ id }) => id)).toEqual(expected);
+  });
+
+  it('狼がまだなら「曲がった行」は並べない。ただし、もう読んだ幕間は並べる', () => {
+    expect([[], ['kodomo'] as const].map((seen) => listReadableInterludes(withoutWolf(10), seen).map(({ id }) => id))).toEqual([
+      ['yohaku', 'shi'],
+      ['yohaku', 'shi', 'kodomo'],
+    ]);
   });
 });
 

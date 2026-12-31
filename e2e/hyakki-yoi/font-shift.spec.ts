@@ -138,6 +138,8 @@ const CASES = [
   { name: 'パソコン幅・15×15', viewport: PC_VIEWPORT, puzzleId: 'nue', cells: 225 },
   { name: 'スマホ幅・10×10', viewport: PHONE_VIEWPORT, puzzleId: 'oni', cells: 100 },
   { name: 'スマホ幅・15×15', viewport: PHONE_VIEWPORT, puzzleId: 'nue', cells: 225 },
+  // 行の数字が5個ある盤。枠に余りがいちばん無い
+  { name: 'スマホ幅・15×15（数字5個の行）', viewport: PHONE_VIEWPORT, puzzleId: 'tengu', cells: 225 },
 ];
 
 for (const { name, viewport, puzzleId, cells } of CASES) {

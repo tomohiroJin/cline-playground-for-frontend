@@ -5,14 +5,14 @@ import { buildScrollFrames } from './scroll';
 import { createSession, guessCurrent, markCurrentCell } from './session';
 
 const ROSTER: ReadonlyArray<Yokai> = [
-  { id: 'first', card: '一', name: 'いち', hint: '一つめの前半', riddle: '一つめ', candidates: [] },
-  { id: 'second', card: '二', name: 'に', hint: '二つめの前半', riddle: '二つめ', candidates: [] },
-  { id: 'third', card: '三', name: 'さん', hint: '三つめの前半', riddle: '三つめ', candidates: [] },
+  { id: 'first', card: '一', name: 'いち', hint: '一つめの前半', riddle: '一つめ', riddleOrder: '', candidates: [] },
+  { id: 'second', card: '二', name: 'に', hint: '二つめの前半', riddle: '二つめ', riddleOrder: '', candidates: [] },
+  { id: 'third', card: '三', name: 'さん', hint: '三つめの前半', riddle: '三つめ', riddleOrder: '', candidates: [] },
 ];
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, hint: '', riddle: '', solution, clues: computeClues(solution) };
+  return { id, name: id, hint: '', riddle: '', riddleOrder: '', solution, clues: computeClues(solution) };
 };
 
 /** 名簿3体のうち、問題があるのは先頭の2体だけ */

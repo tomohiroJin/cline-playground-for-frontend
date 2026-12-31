@@ -1,4 +1,4 @@
-import { fitWideText, getRowClueWidthEm } from './text-width';
+import { fitWideText, getCompactRowClueWidthEm, getRowClueWidthEm } from './text-width';
 
 describe('fitWideText（全角の文字が入るボタンの最小の幅）', () => {
   it('字の数ぶんの幅（1字 1.15em）に、左右の余白と枠線を足す', () => {
@@ -33,5 +33,17 @@ describe('getRowClueWidthEm（行の数字を並べる枠の幅）', () => {
 
   it('行が無ければ 0', () => {
     expect(getRowClueWidthEm([])).toBe(0);
+  });
+});
+
+describe('getCompactRowClueWidthEm（詰めた盤の、行の数字の枠の幅）', () => {
+  it('「！」を重ねる余りを足す', () => {
+    expect(getCompactRowClueWidthEm([[1, 2]])).toBeCloseTo(0.7 * 2 + 0.6 + 0.8);
+  });
+
+  it('いちばん長い5個の行では余りを足さず、12px の字と 22px のマス15個で、幅 390px に収まる', () => {
+    const width = getCompactRowClueWidthEm([[2, 2, 1, 1, 1]]);
+
+    expect([Number(width.toFixed(2)), width * 12 + 2 + 22 * 15 <= 390]).toEqual([4.7, true]);
   });
 });

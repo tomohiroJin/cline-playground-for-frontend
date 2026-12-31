@@ -16,8 +16,10 @@ export type Puzzle = {
   readonly name: string;
   /** 控えの前半。盤面のそばに出す */
   readonly hint: string;
-  /** 控えの続き（謎かけ）。写し終えたら出す */
+  /** 控えの続き（謎かけ）。写している途中で1字ずつ現れ、写し終えたらすべて読める */
   readonly riddle: string;
+  /** 続きの字が現れる順（riddle.ts） */
+  readonly riddleOrder: string;
   /** 答えの絵。数字の算出と検証にだけ使い、完成判定には使わない */
   readonly solution: Grid;
   readonly clues: Clues;
@@ -42,6 +44,7 @@ const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
     name: yokai.name,
     hint: yokai.hint,
     riddle: yokai.riddle,
+    riddleOrder: yokai.riddleOrder,
     solution,
     clues: computeClues(solution),
     candidates: yokai.candidates,
