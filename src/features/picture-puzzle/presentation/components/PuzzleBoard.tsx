@@ -19,6 +19,7 @@ import { useCompletionOverlay } from '../hooks/use-completion-overlay';
 import { useVideoPlayback } from '../hooks/use-video-playback';
 import { addClearHistory } from '../../infrastructure/storage/clear-history-store';
 import { extractImageName } from '../utils/extract-image-name';
+import { getArtworkTitle } from '../../domain/theme/find-artwork';
 import ResultScreen from './ResultScreen';
 import { useSwipe } from '../hooks/use-swipe';
 import { useKeyboard } from '../hooks/use-keyboard';
@@ -199,7 +200,7 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
         <ConfettiOverlay completed={completed} />
         {completed && overlayVisible && score && (
           <ResultScreen
-            imageAlt={extractImageName(imageUrl)}
+            imageAlt={getArtworkTitle(extractImageName(imageUrl))}
             division={division}
             score={score}
             isBestScore={isBestScore}

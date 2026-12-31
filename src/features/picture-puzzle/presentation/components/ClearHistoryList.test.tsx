@@ -112,7 +112,7 @@ describe('ClearHistoryList', () => {
       // ベストスコアタブがデフォルトで選択されている
       expect(screen.getByText('ベストスコア')).toBeInTheDocument();
       // レコード情報が表示されている
-      expect(screen.getByText('snowy_mountain_ukiyoe')).toBeInTheDocument();
+      expect(screen.getByText('雪山の浮世絵風イラスト')).toBeInTheDocument();
       expect(screen.getByText('4x4')).toBeInTheDocument();
       expect(screen.getByText('★★★')).toBeInTheDocument();
       expect(screen.getByText('8,500pts')).toBeInTheDocument();
@@ -139,14 +139,14 @@ describe('ClearHistoryList', () => {
       fireEvent.click(screen.getByText('ベストスコア'));
 
       // レコード情報が再び表示される
-      expect(screen.getByText('snowy_mountain_ukiyoe')).toBeInTheDocument();
+      expect(screen.getByText('雪山の浮世絵風イラスト')).toBeInTheDocument();
     });
 
     it('複数のレコードが表示されること', () => {
       render(<ClearHistoryList history={mockHistory} records={mockRecords} />);
 
-      expect(screen.getByText('snowy_mountain_ukiyoe')).toBeInTheDocument();
-      expect(screen.getByText('coral_reef_fish')).toBeInTheDocument();
+      expect(screen.getByText('雪山の浮世絵風イラスト')).toBeInTheDocument();
+      expect(screen.getByText('サンゴ礁の熱帯魚')).toBeInTheDocument();
       expect(screen.getByText('6x6')).toBeInTheDocument();
       expect(screen.getByText('★★☆')).toBeInTheDocument();
     });
