@@ -112,4 +112,30 @@ describe('進行の保存', () => {
 
     expect(readProgress().talisman).toEqual({});
   });
+
+  it('見た幕間と、選んだ自分の控えを保存し、読み出せる', () => {
+    const progress: SavedProgress = { ...PROGRESS, seenInterludes: ['yohaku', 'shi'], ownNote: 'added' };
+    writeProgress(progress);
+
+    expect(readProgress()).toEqual(progress);
+  });
+
+  it('見た幕間と自分の控えは、知らない値を捨てる', () => {
+    saveRaw({ ...PROGRESS, seenInterludes: ['yohaku', 'x', 3], ownNote: 'x' });
+
+    expect(readProgress()).toEqual({ ...PROGRESS, seenInterludes: ['yohaku'] });
+  });
+
+  it('見立てが開いたことを保存し、読み出せる', () => {
+    const puzzles = { oni: { board: ['..', '..'], missCount: 0, mitateOpened: true } };
+    writeProgress({ ...PROGRESS, puzzles });
+
+    expect(readProgress().puzzles).toEqual(puzzles);
+  });
+
+  it('見立てが開いたかどうかだけがおかしくても、盤面は残す', () => {
+    saveRaw({ ...PROGRESS, puzzles: { oni: { board: ['#.', '..'], missCount: 0, mitateOpened: 'x' } } });
+
+    expect(readProgress().puzzles).toEqual({ oni: { board: ['#.', '..'], missCount: 0 } });
+  });
 });

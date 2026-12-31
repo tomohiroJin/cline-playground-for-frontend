@@ -6,7 +6,7 @@ import EmakiScroll from './EmakiScroll';
 
 const FRAMES: ReadonlyArray<ScrollFrame> = [
   {
-    yokai: { id: 'oni', card: '鬼', name: '青鬼', riddle: '先に立つ青' },
+    yokai: { id: 'oni', card: '鬼', name: '青鬼', hint: '先を行くもの', riddle: '先に立つ青' },
     state: 'solved',
     puzzleIndex: 0,
     picture: [
@@ -16,21 +16,21 @@ const FRAMES: ReadonlyArray<ScrollFrame> = [
     seal: 'shu',
   },
   {
-    yokai: { id: 'onibi', card: '火', name: '鬼火', riddle: '誰も持たない灯' },
+    yokai: { id: 'onibi', card: '火', name: '鬼火', hint: '灰を残さぬもの', riddle: '誰も持たない灯' },
     state: 'open',
     puzzleIndex: 1,
     picture: undefined,
     seal: undefined,
   },
   {
-    yokai: { id: 'karakasa', card: '傘', name: '唐傘', riddle: '開けば人、閉じれば棒' },
+    yokai: { id: 'karakasa', card: '傘', name: '唐傘', hint: '足の足りぬもの', riddle: '開けば人、閉じれば棒' },
     state: 'locked',
     puzzleIndex: 2,
     picture: undefined,
     seal: undefined,
   },
   {
-    yokai: { id: 'biwa', card: '琵', name: '琵琶', riddle: '弾き手のいない四つの糸' },
+    yokai: { id: 'biwa', card: '琵', name: '琵琶', hint: 'ひとりでに鳴るもの', riddle: '弾き手のいない四つの糸' },
     state: 'unavailable',
     puzzleIndex: undefined,
     picture: undefined,
@@ -47,9 +47,9 @@ describe('EmakiScroll（絵巻）', () => {
 
     expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
       '一 青鬼（朱印：朱）',
-      '二 謎かけ「誰も持たない灯」を写す',
-      '三 謎かけ「開けば人、閉じれば棒」（まだ開いていない）',
-      '四 謎かけ「弾き手のいない四つの糸」（まだ写せない）',
+      '二 控え「灰を残さぬもの」を写す',
+      '三 控え「足の足りぬもの」（まだ開いていない）',
+      '四 控え「ひとりでに鳴るもの」（まだ写せない）',
     ]);
   });
 
@@ -67,23 +67,23 @@ describe('EmakiScroll（絵巻）', () => {
     expect([frame.textContent, frame.querySelectorAll('[data-ink="true"]').length]).toEqual(['青鬼朱', 2]);
   });
 
-  it('解いていない枠には、謎かけだけを見せる（名前は見せない）', () => {
+  it('解いていない枠には、控えの前半だけを見せる（続きと名前は見せない）', () => {
     renderScroll();
 
-    expect(screen.getByRole('button', { name: '二 謎かけ「誰も持たない灯」を写す' })).toHaveTextContent(/^誰も持たない灯$/);
+    expect(screen.getByRole('button', { name: '二 控え「灰を残さぬもの」を写す' })).toHaveTextContent(/^灰を残さぬもの$/);
   });
 
-  it('謎かけは縦書きにする', () => {
+  it('控えは縦書きにする', () => {
     renderScroll();
 
-    expect(screen.getByText('誰も持たない灯')).toHaveStyle({ 'writing-mode': 'vertical-rl' });
+    expect(screen.getByText('灰を残さぬもの')).toHaveStyle({ 'writing-mode': 'vertical-rl' });
   });
 
   it('写せる枠を選ぶと、その問題の番号を知らせる', async () => {
     const onOpen = jest.fn();
     renderScroll(onOpen);
 
-    await userEvent.click(screen.getByRole('button', { name: '二 謎かけ「誰も持たない灯」を写す' }));
+    await userEvent.click(screen.getByRole('button', { name: '二 控え「灰を残さぬもの」を写す' }));
 
     expect(onOpen).toHaveBeenCalledWith(1);
   });
@@ -126,7 +126,7 @@ describe('EmakiScroll の始まりの位置', () => {
   it('続きの枠が見える位置から始める', () => {
     render(<EmakiScroll frames={FRAMES} resumeIndex={1} onOpen={() => undefined} />);
 
-    expect(scrolled).toEqual(['二 謎かけ「誰も持たない灯」を写す']);
+    expect(scrolled).toEqual(['二 控え「灰を残さぬもの」を写す']);
   });
 
   it('12体がそろっていたら、赤い円が見える位置から始める', () => {

@@ -166,7 +166,7 @@ test.describe('百鬼うつし・宵 書体が遅れて届いたとき（スマ�
 
   test('届く前に狙ったマスの角を、届いたあとにタップしても、そのマスに入る', async ({ page }) => {
     const deliverFont = await openWithDelayedFont(page, buildProgress(listBefore('oni')));
-    await page.getByRole('button', { name: '一 謎かけ「先に立つ青」を写す' }).click();
+    await page.getByRole('button', { name: '一 控え「先を行くもの」を写す' }).click();
     const target = page.locator('button[data-row="10"][data-col="10"]');
     const box = await target.boundingBox();
 

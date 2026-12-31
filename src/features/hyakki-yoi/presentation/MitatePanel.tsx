@@ -1,5 +1,5 @@
 /**
- * 見立て。解いている途中でいつでも、名簿の12体から1つ選べる。外しても罰はない。
+ * 見立て。少し塗って見立てが開いたら、名簿の12体から1つ選べる。外してもそのまま続けられる。
  */
 import React, { useState } from 'react';
 import styled from 'styled-components';
@@ -12,9 +12,13 @@ import { fitWideText } from './text-width';
 import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX } from './theme';
 
 type MitatePanelProps = {
+  /** 盤の上の知らせから、この欄へ移るときの行き先 */
+  readonly panelRef?: React.Ref<HTMLDivElement>;
   readonly roster: ReadonlyArray<Yokai>;
   /** 見立てに正解したか、写し終えたあとは true（もう見立てられない） */
   readonly closed: boolean;
+  /** 見立てが開くまでに、あと塗るマスの数。0 なら開いている */
+  readonly remaining: number;
   readonly lastGuess: GuessOutcome | undefined;
   /** いま当てたときの朱印の目安 */
   readonly forecast: Seal;
@@ -42,6 +46,7 @@ const describeForecast = (forecast: Seal, missed: boolean): string =>
     : `いま当てれば${SEAL_LABELS[forecast]}（${FORECAST_RANGES[forecast]}）`;
 
 const Panel = styled.div`
+  scroll-margin: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -98,25 +103,30 @@ const Note = styled.p`
 `;
 
 const MitatePanel: React.FC<MitatePanelProps> = ({
+  panelRef,
   roster,
   closed,
+  remaining,
   lastGuess,
   forecast,
   missed,
   onGuess,
 }) => {
   const [selectedId, setSelectedId] = useState('');
-  // 見立てた直後は結果を、まだ見立てられるあいだは朱印の目安を出す
+  const waiting = remaining > 0;
+  const disabled = closed || waiting;
+  // 開くまでは残りのマスの数を、見立てた直後は結果を、まだ見立てられるあいだは朱印の目安を出す
   const forecastNote = closed ? '' : describeForecast(forecast, missed);
-  const note = lastGuess === undefined ? forecastNote : OUTCOME_TEXT[lastGuess];
+  const openNote = lastGuess === undefined ? forecastNote : OUTCOME_TEXT[lastGuess];
+  const note = waiting ? `あと${remaining}マス塗ると、見立てられる` : openNote;
 
   return (
-    <Panel>
+    <Panel ref={panelRef}>
       <ChoicesLabel htmlFor="hyakki-yoi-mitate">見立て</ChoicesLabel>
       <Choices
         id="hyakki-yoi-mitate"
         value={selectedId}
-        disabled={closed}
+        disabled={disabled}
         onChange={(event) => setSelectedId(event.target.value)}
       >
         <option value="">（選ぶ）</option>
@@ -126,10 +136,11 @@ const MitatePanel: React.FC<MitatePanelProps> = ({
           </option>
         ))}
       </Choices>
-      <GuessButton type="button" disabled={closed || selectedId === ''} onClick={() => onGuess(selectedId)}>
+      <GuessButton type="button" disabled={disabled || selectedId === ''} onClick={() => onGuess(selectedId)}>
         見立てる
       </GuessButton>
-      <Note aria-live="polite">{note}</Note>
+      {/* 残りの数は1マスごとに変わるので読み上げず、開いたところから読み上げる */}
+      <Note aria-live={waiting ? 'off' : 'polite'}>{note}</Note>
     </Panel>
   );
 };

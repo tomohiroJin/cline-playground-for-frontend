@@ -7,7 +7,7 @@ import { createEmptyBoard, isSolved, placeMark } from './board';
 import type { Board, PlacedMark } from './board';
 import type { MitateRecord } from './play-log';
 import type { Puzzle } from './puzzles';
-import { computePaintProgress, decideSeal } from './seal';
+import { computePaintProgress, countUntilMitate, decideSeal } from './seal';
 import type { Mitate, Seal } from './seal';
 
 /** 1問ぶんの経過 */
@@ -18,6 +18,8 @@ type Entry = {
   /** やり直す先。次にやり直すものが末尾 */
   readonly future: ReadonlyArray<Board>;
   readonly mitate: Mitate;
+  /** 見立てが開いたか。一度開いたら、塗りを消しても閉じない */
+  readonly mitateOpened: boolean;
 };
 
 export type Session = {
@@ -46,6 +48,7 @@ const createEntries = (puzzles: ReadonlyArray<Puzzle>): Pick<Session, 'puzzles' 
     past: [],
     future: [],
     mitate: NO_MITATE,
+    mitateOpened: false,
   })),
 });
 
@@ -66,6 +69,10 @@ export const isPuzzleSolved = (session: Session, index: number): boolean => {
 /** 収録している問題を、すべて解いたか（絵巻の12体がそろったか） */
 export const isAllSolved = (session: Session): boolean =>
   session.puzzles.length > 0 && session.puzzles.every((_, index) => isPuzzleSolved(session, index));
+
+/** 写し終えた問題の数 */
+export const countSolved = (session: Session): number =>
+  session.puzzles.filter((_, index) => isPuzzleSolved(session, index)).length;
 
 /** 印（塗りか×）を1つでも置いた問題か。見立てをした問題も、手を付けたものとして扱う */
 const isPuzzleStarted = (session: Session, index: number): boolean => {
@@ -132,13 +139,28 @@ const updateCurrentEntry = (session: Session, update: (entry: Entry) => Entry): 
 const isSameBoard = (a: Board, b: Board): boolean =>
   a.length === b.length && a.every((cells, row) => cells.every((mark, col) => mark === b[row]?.[col]));
 
+/** 見立てが開くまでに、あと塗るマスの数。0 なら開いている */
+export const getMitateRemaining = (session: Session, index: number): number => {
+  const puzzle = session.puzzles[index];
+  const entry = session.entries[index];
+  return puzzle === undefined || entry === undefined || entry.mitateOpened ? 0 : countUntilMitate(entry.board, puzzle.solution);
+};
+
+/** 選んでいる問題の見立てが開く数に届いていれば、開いたことを覚える */
+const openMitateIfReached = (session: Session): Session =>
+  getMitateRemaining(session, session.currentIndex) > 0
+    ? session
+    : updateCurrentEntry(session, (entry) => (entry.mitateOpened ? entry : { ...entry, mitateOpened: true }));
+
 /**
  * 盤面を置き替え、元に戻す履歴に前の盤面を積む（なぞり入力の一筆が、ここで1手になる）。
  * 盤面が変わっていなければ何もしない。
  */
 export const commitCurrentBoard = (session: Session, board: Board): Session =>
-  updateCurrentEntry(session, (entry) =>
-    isSameBoard(entry.board, board) ? entry : { ...entry, board, past: [...entry.past, entry.board], future: [] },
+  openMitateIfReached(
+    updateCurrentEntry(session, (entry) =>
+      isSameBoard(entry.board, board) ? entry : { ...entry, board, past: [...entry.past, entry.board], future: [] },
+    ),
   );
 
 /** 選んでいる問題の盤面に印を置く */
@@ -173,12 +195,14 @@ export const redo = (session: Session): Session =>
 
 /**
  * 見立ての判定。選んでいる問題の答えと比べ、その時点の塗り進み具合を添えて返す。
- * すでに正解した問題と、写し終えた問題では undefined（受け付けない）。
+ * まだ見立てが開いていない問題、すでに正解した問題、写し終えた問題では undefined（受け付けない）。
  */
 export const judgeGuess = (session: Session, guessedId: string): MitateRecord | undefined => {
   const puzzle = session.puzzles[session.currentIndex];
   const isClosed =
-    isPuzzleSolved(session, session.currentIndex) || getMitate(session, session.currentIndex).hitProgress !== undefined;
+    isPuzzleSolved(session, session.currentIndex) ||
+    getMitateRemaining(session, session.currentIndex) > 0 ||
+    getMitate(session, session.currentIndex).hitProgress !== undefined;
   return puzzle === undefined || isClosed
     ? undefined
     : {

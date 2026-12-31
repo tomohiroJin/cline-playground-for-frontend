@@ -15,8 +15,10 @@ import { restoreSession } from '../domain/saved-progress';
 import type { SavedPuzzles } from '../domain/saved-progress';
 import {
   commitCurrentBoard,
+  countSolved,
   createSession,
   getCurrentBoard,
+  getNextIndex,
   guessCurrent,
   isAllSolved,
   isPuzzleSolved,
@@ -26,6 +28,8 @@ import {
   undo,
 } from '../domain/session';
 import type { Session } from '../domain/session';
+import { findDueInterlude, listReadableInterludes } from '../domain/stories';
+import type { InterludeId, OwnNoteId } from '../domain/stories';
 import { beginStroke, extendStroke } from '../domain/stroke';
 import type { Stroke } from '../domain/stroke';
 
@@ -37,8 +41,15 @@ export type Check = {
 
 export type GuessOutcome = 'hit' | 'miss';
 
-/** 画面。intro: 導入／scroll: 絵巻／puzzle: 問題を解く／ending: 結末／talisman: 護符の紋を解く */
-export type Screen = 'intro' | 'scroll' | 'puzzle' | 'ending' | 'talisman';
+/** 画面。intro: 導入／scroll: 絵巻／puzzle: 問題を解く／interlude: 幕間／ending: 結末／talisman: 護符の紋を解く */
+export type Screen = 'intro' | 'scroll' | 'puzzle' | 'interlude' | 'ending' | 'talisman';
+
+/** 開いている幕間 */
+export type OpenInterlude = {
+  readonly id: InterludeId;
+  /** 閉じたあとに進む問題の番号。絵巻から読み返しているときは無い（絵巻へ戻る） */
+  readonly nextIndex: number | undefined;
+};
 
 /** 始めるときに渡す、保存してあった進行 */
 export type SavedGame = {
@@ -50,6 +61,10 @@ export type SavedGame = {
   readonly endingSeen?: boolean | undefined;
   /** 護符の紋の盤面。保存が無ければ、最初から */
   readonly talisman?: SavedPuzzles | undefined;
+  /** 見た幕間。保存が無ければ、まだ何も見ていない */
+  readonly seenInterludes?: ReadonlyArray<InterludeId> | undefined;
+  /** 結末で選んだ自分の控え */
+  readonly ownNote?: OwnNoteId | undefined;
 };
 
 const NO_SAVED_GAME: SavedGame = { introSeen: false, puzzles: {} };
@@ -71,6 +86,12 @@ export type GameState = {
   readonly autoCross: boolean;
   /** 結末を見終えたか。12体がそろって、まだ見ていなければ、絵巻へ戻るときに結末を出す */
   readonly endingSeen: boolean;
+  /** 見た幕間 */
+  readonly seenInterludes: ReadonlyArray<InterludeId>;
+  /** 画面が interlude のときに開いている幕間 */
+  readonly interlude: OpenInterlude | undefined;
+  /** 結末で選んだ自分の控え。選ぶまでは無い */
+  readonly ownNote: OwnNoteId | undefined;
   /** 護符の紋（日替わり）の進行。問題は、その日の1問だけ。紋を渡さずに始めたときは、問題が無い */
   readonly talisman: Session;
   /** 写し終えた直後か。絵を見せる位置へ送り、続けてのタップを受け止めるあいだだけ true */
@@ -85,6 +106,11 @@ export type GameAction =
   | { readonly type: 'undone' }
   | { readonly type: 'redone' }
   | { readonly type: 'introClosed' }
+  | { readonly type: 'introOpened' }
+  | { readonly type: 'nextRequested' }
+  | { readonly type: 'interludeOpened'; readonly id: InterludeId }
+  | { readonly type: 'interludeClosed' }
+  | { readonly type: 'ownNoteChosen'; readonly id: OwnNoteId }
   | { readonly type: 'scrollOpened' }
   | { readonly type: 'puzzleSelected'; readonly index: number }
   | { readonly type: 'contradictionsChecked' }
@@ -126,6 +152,9 @@ export const createGameState = (
     cursor: TOP_LEFT,
     autoCross: saved.autoCross ?? true,
     endingSeen: saved.endingSeen ?? false,
+    seenInterludes: saved.seenInterludes ?? [],
+    interlude: undefined,
+    ownNote: saved.ownNote,
     talisman: talisman === undefined ? createSession([]) : restoreSession([talisman], saved.talisman ?? {}),
     finishing: false,
   };
@@ -208,6 +237,35 @@ const openPuzzle = (state: GameState, index: number): GameState => {
     : state;
 };
 
+/** 幕間の画面へ移り、見たことを覚える */
+const showInterlude = (state: GameState, interlude: OpenInterlude): GameState => ({
+  ...state,
+  screen: 'interlude',
+  interlude,
+  seenInterludes: state.seenInterludes.includes(interlude.id) ? state.seenInterludes : [...state.seenInterludes, interlude.id],
+});
+
+/** 「次の問題へ」。写した数が幕間の数にちょうど届いていて、まだ見ていなければ、先に幕間を出す */
+const goNext = (state: GameState): GameState => {
+  const nextIndex = getNextIndex(state.session, state.session.currentIndex);
+  if (state.screen !== 'puzzle' || nextIndex === undefined || !isPuzzleSolved(state.session, state.session.currentIndex)) return state;
+  const due = findDueInterlude(countSolved(state.session), state.seenInterludes);
+  return due === undefined ? openPuzzle(state, nextIndex) : showInterlude(state, { id: due.id, nextIndex });
+};
+
+/** 絵巻から幕間を読み返す。写した数が届いていない幕間は開かない */
+const reopenInterlude = (state: GameState, id: InterludeId): GameState =>
+  listReadableInterludes(countSolved(state.session)).some((interlude) => interlude.id === id)
+    ? showInterlude(state, { id, nextIndex: undefined })
+    : state;
+
+/** 幕間を閉じる。「次の問題へ」の途中なら次の問題へ、読み返しなら絵巻へ */
+const closeInterlude = (state: GameState): GameState => {
+  const nextIndex = state.interlude?.nextIndex;
+  const closed: GameState = { ...state, interlude: undefined, screen: 'scroll' };
+  return nextIndex === undefined ? closed : openPuzzle(closed, nextIndex);
+};
+
 /** 護符の紋の画面へ移る。紋を渡さずに始めたときは何も変えない */
 const openTalisman = (state: GameState): GameState =>
   state.talisman.puzzles.length === 0
@@ -248,6 +306,16 @@ const applyAction = (state: GameState, action: GameAction): GameState => {
       return changeBoard(state, redo);
     case 'introClosed':
       return goHome({ ...state, introSeen: true });
+    case 'introOpened':
+      return { ...state, screen: 'intro' };
+    case 'nextRequested':
+      return goNext(state);
+    case 'interludeOpened':
+      return reopenInterlude(state, action.id);
+    case 'interludeClosed':
+      return closeInterlude(state);
+    case 'ownNoteChosen':
+      return isAllSolved(state.session) ? { ...state, ownNote: action.id } : state;
     case 'scrollOpened':
       return goHome(commitStroke(state));
     case 'endingOpened':

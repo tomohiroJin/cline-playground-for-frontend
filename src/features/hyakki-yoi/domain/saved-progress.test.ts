@@ -6,6 +6,7 @@ import {
   createSession,
   getCurrentBoard,
   getMitate,
+  getMitateRemaining,
   getSeal,
   guessCurrent,
   isPuzzleSolved,
@@ -16,7 +17,7 @@ import {
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, riddle: '', solution, clues: computeClues(solution) };
+  return { id, name: id, hint: '', riddle: '', solution, clues: computeClues(solution) };
 };
 
 /** 1問目は上の行の2マス、2問目は左上の1マスを塗ると完成する */
@@ -32,7 +33,7 @@ describe('snapshotSession（保存する形にする）', () => {
   it('見立ての経過（外した回数と、正解した時点の塗り進み具合）を書き出す', () => {
     const session = guessCurrent(guessCurrent(markCurrentCell(createSession(PUZZLES), 0, 0, 'filled'), 'second'), 'first');
 
-    expect(snapshotSession(session).first).toEqual({ board: ['#.', '..'], missCount: 1, hitProgress: 0.5 });
+    expect(snapshotSession(session).first).toEqual({ board: ['#.', '..'], missCount: 1, hitProgress: 0.5, mitateOpened: true });
   });
 
   it('まだ正解していない問題には、塗り進み具合の項目を付けない', () => {
@@ -95,7 +96,7 @@ describe('restoreSession（保存から続きにする）', () => {
   it('1問の保存が壊れていても、ほかの問題は戻す', () => {
     const session = restoreSession(PUZZLES, { first: { board: ['?'], missCount: 0 }, second: SAVED.second });
 
-    expect(snapshotSession(session).second).toEqual(SAVED.second);
+    expect(snapshotSession(session).second).toEqual({ ...SAVED.second, mitateOpened: true });
   });
 
   it('収録していない問題の保存は無視する', () => {
@@ -108,5 +109,32 @@ describe('restoreSession（解く順番）', () => {
     const session = restoreSession(PUZZLES, {}, ['second', 'first']);
 
     expect([session.currentIndex, isPuzzleUnlocked(session, 0)]).toEqual([1, false]);
+  });
+});
+
+describe('見立てが開いたかどうかの保存', () => {
+  /** 塗るべきマスは8つ。2マスで開く */
+  const EIGHT = [definePuzzle('eight', ['####', '####', '....'])];
+  const restore = (saved: SavedPuzzles[string]) => restoreSession(EIGHT, { eight: saved });
+  const EMPTY_BOARD = ['....', '....', '....'];
+
+  it('開いたあとに塗りを消した盤面でも、続きで開いている', () => {
+    const opened = [0, 1, 0, 1].reduce((session, col) => markCurrentCell(session, 0, col, 'filled'), createSession(EIGHT));
+    const saved = snapshotSession(opened);
+
+    expect([saved.eight?.board, getMitateRemaining(restoreSession(EIGHT, saved), 0)]).toEqual([EMPTY_BOARD, 0]);
+  });
+
+  it.each([
+    ['1マスだけ塗った途中の盤', { board: ['#...', '....', '....'], missCount: 0 }, 1],
+    ['境目まで塗った途中の盤', { board: ['##..', '....', '....'], missCount: 0 }, 0],
+    ['何も塗らずに当ててある', { board: EMPTY_BOARD, missCount: 0, hitProgress: 0 }, 0],
+    ['何も塗らずに外したことがある', { board: EMPTY_BOARD, missCount: 1 }, 0],
+  ])('項目の無い前の保存（%s）も読める', (_, saved, remaining) => {
+    expect(getMitateRemaining(restore(saved), 0)).toBe(remaining);
+  });
+
+  it('何も塗らずに当ててあった前の保存は、写し終えると金朱のまま', () => {
+    expect(getSeal(restore({ board: ['####', '####', '....'], missCount: 0, hitProgress: 0 }), 0)).toBe('kinshu');
   });
 });

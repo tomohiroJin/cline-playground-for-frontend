@@ -20,6 +20,22 @@ const EXPECTED_RIDDLES = [
   '名の無い鳴き声',
 ];
 
+/** 仕様の期待値（story-brushup.md 2.1「写す前に読める控え」）。並び順のとおり */
+const EXPECTED_HINTS = [
+  '先を行くもの',
+  '灰を残さぬもの',
+  '足の足りぬもの',
+  'ひとりでに鳴るもの',
+  '夜道に長く引くもの',
+  'こちらを見るもの',
+  '高みからのぞく顔',
+  '化けて歩く獣',
+  '尾で人を驚かすもの',
+  'つかず離れぬもの',
+  '空から来るもの',
+  '闇の中の声',
+];
+
 describe('ROSTER（名簿）', () => {
   it('12体の札と名前と並び順が、仕様の期待値と一致する（品質ゲート9）', () => {
     expect(ROSTER.map((yokai) => `${yokai.card}:${yokai.name}`).join(',')).toBe(EXPECTED_ROSTER);
@@ -27,6 +43,14 @@ describe('ROSTER（名簿）', () => {
 
   it('謎かけと並び順が、仕様の期待値と一致する（品質ゲート9）', () => {
     expect(ROSTER.map((yokai) => yokai.riddle)).toEqual(EXPECTED_RIDDLES);
+  });
+
+  it('写す前に読める控えが、仕様の期待値と一致する', () => {
+    expect(ROSTER.map((yokai) => yokai.hint)).toEqual(EXPECTED_HINTS);
+  });
+
+  it('写す前に読める控えは、名簿のどの名前も含まない（品質ゲート7）', () => {
+    expect(ROSTER.filter(({ hint }) => ROSTER.some(({ name }) => hint.includes(name)))).toEqual([]);
   });
 
   it('id は重複しない', () => {

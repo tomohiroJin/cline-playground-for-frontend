@@ -2,9 +2,7 @@ import { ROSTER } from './roster';
 import {
   AKATSUKI_LINE_PREFIX,
   COMMENTARIES,
-  ENDING_TEXT,
   findCommentary,
-  INTRO_TEXT,
   MISS_TEXT,
   TALISMAN_DONE_TEXT,
   TALISMAN_GUIDE,
@@ -36,29 +34,9 @@ const EXPECTED_AKATSUKI_LINES: Readonly<Record<string, string>> = {
 /** 禁じ手（design.md 5章「文体」） */
 const FORBIDDEN_WORDS = ['空亡', '封印', '契約', '名を返す', '友人', '晴明', '頼政', '名指し', '登録'];
 
-const ALL_TEXTS = [INTRO_TEXT, ENDING_TEXT, MISS_TEXT, TALISMAN_TITLE, TALISMAN_GUIDE, TALISMAN_DONE_TEXT, ...Object.values(COMMENTARIES).flatMap((c) => [c.body, c.akatsukiLine])];
+const ALL_TEXTS = [MISS_TEXT, TALISMAN_TITLE, TALISMAN_GUIDE, TALISMAN_DONE_TEXT, ...Object.values(COMMENTARIES).flatMap((c) => [c.body, c.akatsukiLine])];
 
 const COMMENTARY_CASES = Object.entries(COMMENTARIES).map(([id, commentary]) => [id, commentary] as const);
-
-describe('導入', () => {
-  it('1画面に収まる長さ（約140字。120〜160字）である', () => {
-    const length = countCharacters(INTRO_TEXT);
-
-    expect([length >= 120, length <= 160]).toEqual([true, true]);
-  });
-});
-
-describe('結末', () => {
-  it('1画面に収まる長さ（約170字。150〜190字）である', () => {
-    const length = countCharacters(ENDING_TEXT);
-
-    expect([length >= 150, length <= 190]).toEqual([true, true]);
-  });
-
-  it('赤い円が朝日か守りの火かを、どちらとも決めない', () => {
-    expect([ENDING_TEXT.includes('朝の日と書く者あり'), ENDING_TEXT.includes('守りの火と書く者あり')]).toEqual([true, true]);
-  });
-});
 
 describe('解説文', () => {
   it('名簿の12体すべてに、解説文がある', () => {

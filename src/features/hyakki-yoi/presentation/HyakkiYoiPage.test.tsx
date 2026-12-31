@@ -3,8 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import HyakkiYoiPage from './HyakkiYoiPage';
 import { PUZZLES } from '../domain/puzzles';
 import { SOLVE_ORDER } from '../domain/solve-order';
+import { ENDING_SCENES, INTERLUDES, INTRO_SCENES } from '../domain/stories';
 import { createTalismanPuzzle, toDateKey } from '../domain/talisman';
-import { ENDING_TEXT, INTRO_TEXT, MISS_TEXT, TALISMAN_DONE_TEXT } from '../domain/texts';
+import { MISS_TEXT, TALISMAN_DONE_TEXT } from '../domain/texts';
 import { readMitateLog } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
 
@@ -52,18 +53,21 @@ const guess = (name: string) => {
 const getMarks = (cells: ReadonlyArray<readonly [number, number]>) =>
   cells.map(([row, col]) => getCell(row, col).getAttribute('data-mark'));
 
-const FIRST_FRAME = '一 謎かけ「先に立つ青」を写す';
+const INTRO_TEXT = INTRO_SCENES[0]?.text ?? '';
+const ENDING_TEXT = ENDING_SCENES[0]?.text ?? '';
+
+const FIRST_FRAME = '一 控え「先を行くもの」を写す';
 
 /** 導入を閉じて、絵巻の画面にする */
 const renderAtScroll = () => {
   const view = render(<HyakkiYoiPage />);
-  fireEvent.click(screen.getByRole('button', { name: '絵巻をひらく' }));
+  fireEvent.click(screen.getByRole('button', { name: 'とばす' }));
   return view;
 };
 
 /** 絵巻で、いま写せる（まだ解いていない、開いている）枠 */
 const getOpenFrames = () =>
-  screen.getAllByRole('button', { name: /謎かけ/ }).filter((button) => !button.hasAttribute('disabled'));
+  screen.getAllByRole('button', { name: /控え「/ }).filter((button) => !button.hasAttribute('disabled'));
 
 /**
  * 解く順番で、その問題より前にある問題を、解いた状態で保存しておく。
@@ -122,15 +126,15 @@ describe('HyakkiYoiPage の絵巻', () => {
   it('12枠を並べる', () => {
     renderAtScroll();
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(12);
+    expect(screen.getByRole('list', { name: '絵巻' }).children).toHaveLength(12);
   });
 
   it('はじめに選べるのは、解く順番の先頭の問題の枠だけ', () => {
     renderAtScroll();
-    const firstRiddle = PUZZLES.find((puzzle) => puzzle.id === SOLVE_ORDER[0])?.riddle;
+    const firstHint = PUZZLES.find((puzzle) => puzzle.id === SOLVE_ORDER[0])?.hint;
 
     expect(getOpenFrames().map((button) => button.getAttribute('aria-label')?.replace(/^\S+ /, ''))).toEqual([
-      `謎かけ「${firstRiddle}」を写す`,
+      `控え「${firstHint}」を写す`,
     ]);
   });
 
@@ -144,17 +148,17 @@ describe('HyakkiYoiPage の絵巻', () => {
     seedSolvedBefore('rokurokubi');
     renderAtScroll();
 
-    fireEvent.click(screen.getByRole('button', { name: '七 謎かけ「夜だけ遠出する顔」を写す' }));
+    fireEvent.click(screen.getByRole('button', { name: '七 控え「高みからのぞく顔」を写す' }));
 
     expect(document.querySelectorAll('button[data-row]')).toHaveLength(225);
   });
 
-  it('枠を選ぶと、その問題の盤面と謎かけを表示する', () => {
+  it('枠を選ぶと、その問題の盤面と控えの前半を表示する', () => {
     renderAtFirstPuzzle();
 
-    expect([document.querySelectorAll('button[data-row]').length, screen.getByText('謎かけ「先に立つ青」').textContent]).toEqual([
+    expect([document.querySelectorAll('button[data-row]').length, screen.getByRole('note').textContent]).toEqual([
       100,
-      '謎かけ「先に立つ青」',
+      '先を行くもの',
     ]);
   });
 
@@ -166,7 +170,7 @@ describe('HyakkiYoiPage の絵巻', () => {
 
     expect([
       screen.getByRole('button', { name: '一 青鬼（朱印：墨）' }).tagName,
-      screen.getByRole('button', { name: '二 謎かけ「誰も持たない灯」を写す' }).hasAttribute('disabled'),
+      screen.getByRole('button', { name: '二 控え「灰を残さぬもの」を写す' }).hasAttribute('disabled'),
     ]).toEqual(['BUTTON', false]);
   });
 
@@ -205,6 +209,7 @@ describe('HyakkiYoiPage の進行の保存', () => {
 
   it('開き直しても、解いた問題と朱印は残り、次の枠が開いている', () => {
     const first = renderAtFirstPuzzle();
+    fillSolution(0, 0.3);
     guess('青鬼');
     fillSolution(0);
     first.unmount();
@@ -213,7 +218,7 @@ describe('HyakkiYoiPage の進行の保存', () => {
 
     expect([
       screen.getByRole('button', { name: '一 青鬼（朱印：金朱）' }).tagName,
-      screen.getByRole('button', { name: '二 謎かけ「誰も持たない灯」を写す' }).hasAttribute('disabled'),
+      screen.getByRole('button', { name: '二 控え「灰を残さぬもの」を写す' }).hasAttribute('disabled'),
     ]).toEqual(['BUTTON', false]);
   });
 
@@ -261,7 +266,7 @@ describe('HyakkiYoiPage の解説文', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
 
-    expect(screen.getByText('謎かけ「誰も持たない灯」')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(/^灰を残さぬもの$/);
   });
 });
 
@@ -424,7 +429,7 @@ describe('HyakkiYoiPage の「矛盾を見る」', () => {
 describe('HyakkiYoiPage の見立てと朱印', () => {
   it('外すと墨の一言で伝え、盤面はそのまま続けられる', () => {
     renderAtFirstPuzzle();
-    pick(1, 3);
+    fillSolution(0, 0.3);
 
     guess('鵺');
 
@@ -437,6 +442,7 @@ describe('HyakkiYoiPage の見立てと朱印', () => {
   it('当てると「見立てどおり」と伝え、もう見立てられなくなる', () => {
     renderAtFirstPuzzle();
 
+    fillSolution(0, 0.3);
     guess('青鬼');
 
     expect([screen.getByText('見立てどおり').textContent, screen.getByRole('combobox', { name: '見立て' }).hasAttribute('disabled')]).toEqual([
@@ -447,6 +453,7 @@ describe('HyakkiYoiPage の見立てと朱印', () => {
 
   it('見立てに正解しただけでは、朱印を出さない', () => {
     renderAtFirstPuzzle();
+    fillSolution(0, 0.3);
 
     guess('青鬼');
 
@@ -485,6 +492,7 @@ describe('HyakkiYoiPage の見立てと朱印', () => {
 
   it('一度外すと、早く当てても墨の朱印を表示する', () => {
     renderAtFirstPuzzle();
+    fillSolution(0, 0.3);
     guess('鵺');
     guess('青鬼');
 
@@ -503,6 +511,7 @@ describe('HyakkiYoiPage の見立てと朱印', () => {
 
   it('次の問題へ移ると、見立ての選択と結果を空に戻す', () => {
     renderAtFirstPuzzle();
+    fillSolution(0, 0.3);
     guess('青鬼');
     fillSolution(0);
 
@@ -512,6 +521,69 @@ describe('HyakkiYoiPage の見立てと朱印', () => {
       expect.objectContaining({ value: '' }),
       null,
     ]);
+  });
+});
+
+describe('HyakkiYoiPage の見立てが開く条件', () => {
+  const total = listSolutionCells(0).length;
+  const needed = Math.ceil(total * 0.25);
+  const isClosed = () => screen.getByRole('combobox', { name: '見立て' }).hasAttribute('disabled');
+
+  it('何も塗っていない盤では見立てられず、あと何マスで開くかを出す', () => {
+    renderAtFirstPuzzle();
+
+    expect([isClosed(), screen.getByText(`あと${needed}マス塗ると、見立てられる`).tagName]).toEqual([true, 'P']);
+  });
+
+  it('答えと違うマスでも、塗った数だけ残りが減る（正誤を漏らさない）', () => {
+    renderAtFirstPuzzle();
+
+    pick(10, 1);
+
+    expect([listSolutionCells(0).some(([row, col]) => row === 10 && col === 1), screen.getByText(/^あと\d+マス/).textContent]).toEqual([
+      false,
+      `あと${needed - 1}マス塗ると、見立てられる`,
+    ]);
+  });
+
+  it('塗った数が 25% に届くと開き、消しても、開き直しても閉じない', () => {
+    const first = renderAtFirstPuzzle();
+    listSolutionCells(0).slice(0, needed).forEach(([row, col]) => pick(row, col));
+    const opened = isClosed();
+    listSolutionCells(0).slice(0, needed).forEach(([row, col]) => pick(row, col));
+    const erased = isClosed();
+    first.unmount();
+
+    render(<HyakkiYoiPage />);
+    fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
+
+    expect([opened, erased, isClosed()]).toEqual([false, false, false]);
+  });
+
+  it('盤のすぐ上にも残りを出し、開いたら「見立てが開いた」から見立ての欄へ移れる。当てると消える', () => {
+    renderAtFirstPuzzle();
+    const waiting = screen.getByText(/^見立てまで/).textContent;
+    listSolutionCells(0).slice(0, needed).forEach(([row, col]) => pick(row, col));
+
+    fireEvent.click(screen.getByRole('button', { name: '見立てが開いた' }));
+    const focused = document.activeElement;
+    const choices = screen.getByRole('combobox', { name: '見立て' });
+    guess('青鬼');
+
+    expect([waiting, focused === choices, screen.queryByRole('button', { name: '見立てが開いた' })]).toEqual([
+      `見立てまであと${needed}マス`,
+      true,
+      null,
+    ]);
+  });
+
+  it('写し終えると、控えの続きが読める', () => {
+    renderAtFirstPuzzle();
+    const before = screen.getByRole('note').textContent;
+
+    fillSolution(0);
+
+    expect([before, screen.getByRole('note').textContent]).toEqual(['先を行くもの', '先を行くもの先に立つ青']);
   });
 });
 
@@ -530,6 +602,7 @@ describe('HyakkiYoiPage の数字と朱印の決まり', () => {
   it('塗った割合が境目を越えると、朱印の目安が変わる', () => {
     renderAtFirstPuzzle();
     const read = () => screen.getByText(/^いま当てれば/).textContent?.replace(/（.*/, '');
+    fillSolution(0, 0.3);
     const start = read();
     fillSolution(0, 0.6);
     const half = read();
@@ -611,7 +684,7 @@ describe('HyakkiYoiPage の進行', () => {
 
     fillSolution(0);
 
-    const picture = screen.getByRole('img', { name: '青鬼の絵' });
+    const picture = screen.getByRole('group', { name: '青鬼の絵' });
     expect([
       document.querySelectorAll('button[data-row]').length,
       screen.queryAllByText('×').length,
@@ -638,7 +711,7 @@ describe('HyakkiYoiPage の進行', () => {
 
     fillSolution(0);
 
-    expect(screen.getByRole('img', { name: '青鬼の絵' })).toHaveFocus();
+    expect(screen.getByRole('group', { name: '青鬼の絵' })).toHaveFocus();
   });
 
   it('写し終えた絵を絵巻から見返すときは、画面を覆わない', () => {
@@ -648,7 +721,7 @@ describe('HyakkiYoiPage の進行', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '一 青鬼（朱印：墨）' }));
 
-    expect([screen.getByRole('img', { name: '青鬼の絵' }).tagName, screen.queryByTestId('finish-shield')]).toEqual(['DIV', null]);
+    expect([screen.getByRole('group', { name: '青鬼の絵' }).tagName, screen.queryByTestId('finish-shield')]).toEqual(['DIV', null]);
   });
 
   it('「次の問題へ」で次の問題の、何も置いていない盤面へ移る', () => {
@@ -666,6 +739,8 @@ describe('HyakkiYoiPage の進行', () => {
 
     SOLVE_ORDER.forEach((id, position) => {
       if (position > 0) fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
+      // 三体・七体・十体めのあとは、幕間を閉じてから次の問題へ
+      if ([3, 7, 10].includes(position)) fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
       fillSolution(PUZZLES.findIndex((puzzle) => puzzle.id === id));
     });
     const lastName = PUZZLES.find((puzzle) => puzzle.id === SOLVE_ORDER.at(-1))?.name;
@@ -787,7 +862,7 @@ describe('HyakkiYoiPage の結末', () => {
     fillSolution(0);
     fireEvent.click(screen.getByRole('button', { name: '巻末へ' }));
 
-    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+    fireEvent.click(screen.getByRole('button', { name: 'とばす' }));
 
     expect([screen.queryByText(ENDING_TEXT), getSun()?.tagName, readProgress().endingSeen]).toEqual([null, 'BUTTON', true]);
   });
@@ -796,7 +871,7 @@ describe('HyakkiYoiPage の結末', () => {
     const first = renderBeforeLastPuzzle();
     fillSolution(0);
     fireEvent.click(screen.getByRole('button', { name: '巻末へ' }));
-    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+    fireEvent.click(screen.getByRole('button', { name: 'とばす' }));
     first.unmount();
 
     render(<HyakkiYoiPage />);
@@ -814,6 +889,140 @@ describe('HyakkiYoiPage の結末', () => {
     render(<HyakkiYoiPage />);
 
     expect(screen.getByText(ENDING_TEXT)).toBeInTheDocument();
+  });
+
+  it('結末で選んだ控えが、絵巻の左端に残る。開き直しても残り、読み返せば選び直せる', () => {
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const chooseNote = (name: string) => ['つづき', 'つづき', name, '絵巻へ戻る'].forEach(press);
+    const getLeftmost = () => screen.getByRole('list', { name: '絵巻' }).lastElementChild?.textContent;
+    const first = renderBeforeLastPuzzle();
+    fillSolution(0);
+    press('巻末へ');
+    chooseNote('ひとつだけ、描き足した');
+    const chosen = getLeftmost();
+    first.unmount();
+
+    render(<HyakkiYoiPage />);
+    const kept = getLeftmost();
+    fireEvent.click(getSun() ?? document.body);
+    chooseNote('まだ、見られている');
+
+    expect([chosen, kept, getLeftmost(), readProgress().ownNote]).toEqual([
+      'ひとつだけ、描き足した',
+      'ひとつだけ、描き足した',
+      'まだ、見られている',
+      'watched',
+    ]);
+  });
+});
+
+describe('HyakkiYoiPage の幕間', () => {
+  const [YOHAKU] = INTERLUDES;
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  /** 唐傘（三体め）を写し終えたところ */
+  const renderAtThird = () => {
+    seedSolvedBefore('karakasa');
+    const view = renderAtScroll();
+    press('三 控え「足の足りぬもの」を写す');
+    fillSolution(PUZZLES.findIndex(({ id }) => id === 'karakasa'));
+    return view;
+  };
+
+  it('三体めを写して「次の問題へ」を押すと、幕間を1度はさんでから次の問題へ移る', () => {
+    renderAtThird();
+    press('次の問題へ');
+    const shown = [
+      screen.getByRole('heading', { level: 2 }).textContent,
+      screen.getByText(YOHAKU?.scene.text ?? '').tagName,
+      readProgress().seenInterludes,
+    ];
+
+    press('次の問題へ');
+
+    expect([shown, screen.getByRole('note').textContent]).toEqual([['余白の手', 'P', ['yohaku']], 'ひとりでに鳴るもの']);
+  });
+
+  it('見た幕間は絵巻から読み返せて、閉じると絵巻へ戻る', () => {
+    renderAtThird();
+    press('次の問題へ');
+    press('次の問題へ');
+    press('絵巻へ戻る');
+
+    press('余白の手');
+    const reread = screen.queryByText(YOHAKU?.scene.text ?? '') !== null;
+    press('絵巻へ戻る');
+
+    expect([reread, screen.getByRole('list', { name: '絵巻' }).tagName]).toEqual([true, 'OL']);
+  });
+
+  it('導入も、絵巻から読み返せる', () => {
+    seedSolvedBefore('oni');
+    renderAtScroll();
+
+    press('はじまり');
+
+    expect(screen.getByText(INTRO_TEXT)).toBeInTheDocument();
+  });
+
+  it('護符の紋を写しても、幕間は増えず、彩色の絵も控えも出ない', () => {
+    seedSolvedBefore('biwa');
+    renderAtScroll();
+    press('今日の護符の紋');
+    createTalismanPuzzle(toDateKey(new Date())).solution.forEach((cells, row) =>
+      cells.forEach((filled, col) => {
+        if (filled) pick(row + 1, col + 1);
+      }),
+    );
+
+    expect([
+      screen.getByRole('img', { name: '写した紋' }).tagName,
+      screen.queryByRole('note'),
+      document.querySelector('img'),
+      screen.queryByRole('button', { name: '次の問題へ' }),
+    ]).toEqual(['DIV', null, null, null]);
+  });
+});
+
+describe('HyakkiYoiPage の、前の保存データからの続き', () => {
+  const toBoard = (id: string): ReadonlyArray<string> =>
+    (PUZZLES.find((puzzle) => puzzle.id === id)?.solution ?? []).map((cells) => cells.map((filled) => (filled ? '#' : '.')).join(''));
+  /** この版より前の形（見立てが開いたか・幕間・控えの項目が無い）で保存しておく */
+  const seedOld = (progress: object) =>
+    localStorage.setItem('hyakki-yoi:v1', JSON.stringify({ progress: { introSeen: true, autoCross: true, endingSeen: false, talisman: {}, ...progress } }));
+
+  it('0マスで当ててあった途中の盤は、当てたまま続きから写せて、金朱になる', () => {
+    seedOld({ puzzles: { oni: { board: Array(10).fill('..........'), missCount: 0, hitProgress: 0 } } });
+    render(<HyakkiYoiPage />);
+    fireEvent.click(screen.getByRole('button', { name: FIRST_FRAME }));
+
+    fillSolution(0);
+
+    expect(screen.getByRole('status')).toHaveTextContent('完成 ― 青鬼朱印：金朱');
+  });
+
+  it('5体まで写してある保存では、朱印がそのまま残り、余白の手を自動では出さず、絵巻から読める', () => {
+    const solved = SOLVE_ORDER.slice(0, 5).map((id) => [id, { board: toBoard(id), missCount: 0, hitProgress: 0.1 }]);
+    seedOld({ puzzles: Object.fromEntries(solved) });
+    render(<HyakkiYoiPage />);
+    const seals = screen.getAllByRole('button', { name: /（朱印：金朱）/ }).length;
+    fireEvent.click(screen.getByRole('button', { name: '一 青鬼（朱印：金朱）' }));
+
+    fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
+
+    const wentToPuzzle = document.querySelectorAll('button[data-row]').length;
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+    expect([seals, wentToPuzzle, screen.getByRole('button', { name: '余白の手（未読）' }).tagName]).toEqual([5, 100, 'BUTTON']);
+  });
+
+  it('12体を写して結末も見た保存では、絵巻から始まり、幕間3つと結末を読める', () => {
+    seedOld({ endingSeen: true, puzzles: Object.fromEntries(PUZZLES.map(({ id }) => [id, { board: toBoard(id), missCount: 1 }])) });
+    render(<HyakkiYoiPage />);
+
+    expect([
+      screen.getAllByRole('button', { name: /（朱印：墨）/ }).length,
+      screen.getAllByRole('button', { name: /（未読）/ }).length,
+      screen.getByRole('button', { name: '巻末の赤い円（結末を読む）' }).tagName,
+    ]).toEqual([12, 3, 'BUTTON']);
   });
 });
 
@@ -852,13 +1061,13 @@ describe('HyakkiYoiPage の護符の紋（日替わり）', () => {
     expect(getTalismanButton()).toHaveTextContent('今日の護符の紋');
   });
 
-  it('開くと、その日の紋の 10×10 の盤面が出る。見立てと謎かけは出ない', () => {
+  it('開くと、その日の紋の 10×10 の盤面が出る。見立てと控えは出ない', () => {
     renderTalisman();
 
     expect([
       document.querySelectorAll('button[data-row]').length,
       screen.getByRole('heading', { level: 2, name: '今日の護符の紋' }).tagName,
-      screen.queryByText(/^謎かけ/),
+      screen.queryByRole('note'),
       screen.queryByRole('button', { name: '見立てる' }),
     ]).toEqual([100, 'H2', null, null]);
   });
@@ -939,13 +1148,13 @@ describe('HyakkiYoiPage の解く順番', () => {
     seedSolvedBefore('katawaguruma');
     renderAtScroll();
 
-    expect(getOpenFrames().map((frame) => frame.getAttribute('aria-label'))).toEqual(['五 謎かけ「片方だけの轍」を写す']);
+    expect(getOpenFrames().map((frame) => frame.getAttribute('aria-label'))).toEqual(['五 控え「夜道に長く引くもの」を写す']);
   });
 
   it('最後の鵺を写し終えると「巻末へ」が出て、「次の問題へ」は出ない', () => {
     seedSolvedBefore('nue');
     renderAtScroll();
-    fireEvent.click(screen.getByRole('button', { name: '十二 謎かけ「名の無い鳴き声」を写す' }));
+    fireEvent.click(screen.getByRole('button', { name: '十二 控え「闇の中の声」を写す' }));
 
     fillSolution(PUZZLES.findIndex((puzzle) => puzzle.id === 'nue'));
 
@@ -976,11 +1185,11 @@ describe('HyakkiYoiPage の解く順番', () => {
     fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
 
     // 途中の送り狼は、盤面が残っている
-    fireEvent.click(screen.getByRole('button', { name: '十 謎かけ「後ろの足音」を写す' }));
+    fireEvent.click(screen.getByRole('button', { name: '十 控え「つかず離れぬもの」を写す' }));
     const keptCells = document.querySelectorAll('button[data-row][data-mark="filled"]').length;
 
     expect([open, solvedCells > 0, keptCells]).toEqual([
-      [FIRST_FRAME, '十 謎かけ「後ろの足音」を写す'],
+      [FIRST_FRAME, '十 控え「つかず離れぬもの」を写す'],
       true,
       okuriokami.join('').split('#').length - 1,
     ]);

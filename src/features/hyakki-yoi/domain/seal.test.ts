@@ -1,6 +1,6 @@
 import type { Board, Mark } from './board';
 import type { Grid } from './grid';
-import { computePaintProgress, decideSeal, forecastSeal, SEAL_LABELS, SEAL_THRESHOLDS } from './seal';
+import { computePaintProgress, countUntilMitate, decideSeal, forecastSeal, MITATE_OPEN_RATIO, SEAL_LABELS, SEAL_THRESHOLDS } from './seal';
 
 const SYMBOLS: Readonly<Record<string, Mark>> = { '#': 'filled', x: 'crossed', '.': 'blank' };
 
@@ -88,5 +88,38 @@ describe('forecastSeal（いま当てたときの朱印の目安）', () => {
 
   it('一度でも外していれば、墨になる', () => {
     expect(forecastSeal(toBoard(['...', '...', '...']), SOLUTION, { ...NO_MISS, missCount: 1 })).toBe('sumi');
+  });
+});
+
+describe('countUntilMitate（見立てが開くまでの残り）', () => {
+  /** 塗るべきマスは9つ。25% は 2.25 なので、3マスで開く */
+  const NINE = toGrid(['###', '###', '###', '...']);
+
+  it('境目は、塗るべき総マス数の 25%', () => {
+    expect(MITATE_OPEN_RATIO).toBe(0.25);
+  });
+
+  it.each([
+    ['何も塗っていない', ['...', '...', '...', '...'], 3],
+    ['2マス塗った（22%）', ['##.', '...', '...', '...'], 1],
+    ['3マス塗った（33%）', ['###', '...', '...', '...'], 0],
+    ['境目を越えた', ['###', '##.', '...', '...'], 0],
+  ] as const)('%sとき', (_, board, expected) => {
+    expect(countUntilMitate(toBoard(board), NINE)).toBe(expected);
+  });
+
+  it('ちょうど 25% で開く', () => {
+    expect(countUntilMitate(toBoard(['#..', '...', '...']), SOLUTION)).toBe(0);
+  });
+
+  it('正しいマスでもまちがいのマスでも、同じだけ減る（正誤を漏らさない）', () => {
+    const right = countUntilMitate(toBoard(['##.', '...', '...', '...']), NINE);
+    const wrong = countUntilMitate(toBoard(['...', '...', '...', '##.']), NINE);
+
+    expect([right, wrong]).toEqual([1, 1]);
+  });
+
+  it('×は数えない', () => {
+    expect(countUntilMitate(toBoard(['xxx', 'xxx', '...', '...']), NINE)).toBe(3);
   });
 });

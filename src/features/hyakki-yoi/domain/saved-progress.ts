@@ -5,6 +5,7 @@
  */
 import type { Board, Mark } from './board';
 import type { Puzzle } from './puzzles';
+import { countUntilMitate } from './seal';
 import { createSession } from './session';
 import type { Session } from './session';
 
@@ -15,6 +16,8 @@ export type SavedPuzzle = {
   readonly missCount: number;
   /** 正解した時点の塗り進み具合。まだ正解していなければ項目ごと無い */
   readonly hitProgress?: number;
+  /** 見立てが開いたか。開いていなければ項目ごと無い（この項目が無かったころの保存も読める） */
+  readonly mitateOpened?: boolean;
 };
 
 /** 問題の id → 保存 */
@@ -33,6 +36,7 @@ export const snapshotSession = (session: Session): SavedPuzzles =>
         board,
         missCount: entry?.mitate.missCount ?? 0,
         ...(hitProgress === undefined ? {} : { hitProgress }),
+        ...(entry?.mitateOpened === true ? { mitateOpened: true } : {}),
       };
       return [puzzle.id, saved];
     }),
@@ -54,6 +58,13 @@ const isValidMitate = ({ missCount, hitProgress }: SavedPuzzle): boolean =>
   (hitProgress === undefined || (hitProgress >= 0 && hitProgress <= 1));
 
 /**
+ * 見立てが開いていたか。項目の無い前の保存では、一度でも見立てていれば開いていたものとし、
+ * そうでなければ、保存した盤面の塗りの数で決める。
+ */
+const wasMitateOpened = (puzzle: Puzzle, board: Board, { mitateOpened, missCount, hitProgress }: SavedPuzzle): boolean =>
+  mitateOpened === true || missCount > 0 || hitProgress !== undefined || countUntilMitate(board, puzzle.solution) === 0;
+
+/**
  * 保存から進行を作る。保存の無い問題、壊れた保存の問題は、最初の状態にする。
  * 選んでいる問題は、解く順番の先頭に戻す。
  */
@@ -69,9 +80,14 @@ export const restoreSession = (
       const puzzle = puzzles[index];
       const savedPuzzle = puzzle === undefined ? undefined : saved[puzzle.id];
       const board = puzzle === undefined || savedPuzzle === undefined ? undefined : parseBoard(puzzle, savedPuzzle.board);
-      return savedPuzzle === undefined || board === undefined || !isValidMitate(savedPuzzle)
+      return puzzle === undefined || savedPuzzle === undefined || board === undefined || !isValidMitate(savedPuzzle)
         ? entry
-        : { ...entry, board, mitate: { missCount: savedPuzzle.missCount, hitProgress: savedPuzzle.hitProgress } };
+        : {
+            ...entry,
+            board,
+            mitate: { missCount: savedPuzzle.missCount, hitProgress: savedPuzzle.hitProgress },
+            mitateOpened: wasMitateOpened(puzzle, board, savedPuzzle),
+          };
     }),
   };
 };

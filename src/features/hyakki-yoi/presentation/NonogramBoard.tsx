@@ -71,8 +71,10 @@ const Frame = styled.div`
   max-width: 100%;
 
   ${COMPACT} {
+    /* 列の数字の上には「！」のための1行が空いているので、上の帯との間は空けない（鵺の盤まで1画面に収める） */
     &[data-wide='true'] {
       --cell: ${COMPACT_CELL_SIZE_PX}px;
+      gap: 0;
     }
 
     &[data-wide='true'][data-zoomed='true'] {

@@ -13,13 +13,15 @@ type Options = {
   readonly onGuess?: (yokaiId: string) => void;
   readonly forecast?: Seal;
   readonly missed?: boolean;
+  readonly remaining?: number;
 };
 
-const renderPanel = ({ closed = false, lastGuess, onGuess = () => undefined, forecast = 'kinshu', missed = false }: Options = {}) =>
+const renderPanel = ({ closed = false, lastGuess, onGuess = () => undefined, forecast = 'kinshu', missed = false, remaining = 0 }: Options = {}) =>
   render(
     <MitatePanel
       roster={ROSTER}
       closed={closed}
+      remaining={remaining}
       lastGuess={lastGuess}
       forecast={forecast}
       missed={missed}
@@ -98,5 +100,25 @@ describe('MitatePanel（見立て）', () => {
     expect([screen.getByRole('combobox', { name: '見立て' }), screen.getByRole('button', { name: '見立てる' })].every(
       (control) => control.hasAttribute('disabled'),
     )).toBe(true);
+  });
+
+  it('開くまでは、あと何マスで開くかを出し、選ぶことも見立てることもできない', () => {
+    renderPanel({ remaining: 5 });
+
+    expect([
+      screen.getByText('あと5マス塗ると、見立てられる').tagName,
+      screen.getByRole('combobox', { name: '見立て' }).hasAttribute('disabled'),
+      screen.getByRole('button', { name: '見立てる' }).hasAttribute('disabled'),
+      screen.queryByText(/いま当てれば/),
+    ]).toEqual(['P', true, true, null]);
+  });
+
+  it('残りの数は読み上げさせず、開いたら読み上げさせる', () => {
+    const { container, unmount } = renderPanel({ remaining: 1 });
+    const before = container.querySelector('p')?.getAttribute('aria-live');
+    unmount();
+    const opened = renderPanel({ remaining: 0 }).container.querySelector('p')?.getAttribute('aria-live');
+
+    expect([before, opened]).toEqual(['off', 'polite']);
   });
 });

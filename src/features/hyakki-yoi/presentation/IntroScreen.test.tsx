@@ -1,21 +1,29 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { INTRO_TEXT } from '../domain/texts';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { INTRO_SCENES } from '../domain/stories';
 import IntroScreen from './IntroScreen';
 
-describe('IntroScreen（導入）', () => {
-  it('導入の文章を表示する', () => {
-    render(<IntroScreen onClose={() => undefined} />);
+const goToLast = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'つづき' }));
+  fireEvent.click(screen.getByRole('button', { name: 'つづき' }));
+};
 
-    expect(screen.getByText(INTRO_TEXT)).toBeInTheDocument();
+describe('IntroScreen（導入）', () => {
+  it('導入の最初の場面から始まる', () => {
+    render(<IntroScreen rereading={false} onClose={() => undefined} />);
+
+    expect(screen.getByText(INTRO_SCENES[0]?.text ?? '')).toBeInTheDocument();
   });
 
-  it('「絵巻をひらく」を押すと、導入を閉じることを知らせる（読まずに飛ばせる）', async () => {
+  it.each([
+    ['はじめて読むとき', false, '絵巻をひらく'],
+    ['読み返すとき', true, '絵巻へ戻る'],
+  ])('%sは、最後の場面のボタンで閉じる', (_, rereading, name) => {
     const onClose = jest.fn();
-    render(<IntroScreen onClose={onClose} />);
+    render(<IntroScreen rereading={rereading} onClose={onClose} />);
+    goToLast();
 
-    await userEvent.click(screen.getByRole('button', { name: '絵巻をひらく' }));
+    fireEvent.click(screen.getByRole('button', { name }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

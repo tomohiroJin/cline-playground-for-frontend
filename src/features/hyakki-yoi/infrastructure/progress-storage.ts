@@ -2,8 +2,11 @@
  * 進行と設定の保存（localStorage）。保存キー hyakki-yoi:v1 の配下の progress に置く。
  * ここでは JSON としての形だけを確かめる。盤面の大きさなど問題との整合は、domain の restoreSession が確かめる。
  */
+import { isInterludeId, isOwnNoteId } from '../domain/stories';
+import type { InterludeId, OwnNoteId } from '../domain/stories';
 import type { SavedPuzzle, SavedPuzzles } from '../domain/saved-progress';
 import { isObject, readRoot, writeRootEntry } from './storage-root';
+import type { Json } from './storage-root';
 
 export type SavedProgress = {
   /** 導入を見終えたか。見終えていれば、次からは絵巻の画面で始める */
@@ -15,6 +18,10 @@ export type SavedProgress = {
   readonly endingSeen: boolean;
   /** 護符の紋（日替わり）の盤面。id に日付が入るので、日が変わると前の日のぶんは使われず、次の保存で消える */
   readonly talisman: SavedPuzzles;
+  /** 自動で出し終えた幕間。まだ無ければ項目ごと無い */
+  readonly seenInterludes?: ReadonlyArray<InterludeId>;
+  /** 結末で選んだ自分の控え。選んでいなければ項目ごと無い */
+  readonly ownNote?: OwnNoteId;
 };
 
 const isSavedPuzzle = (value: unknown): value is SavedPuzzle =>
@@ -24,10 +31,22 @@ const isSavedPuzzle = (value: unknown): value is SavedPuzzle =>
   typeof value.missCount === 'number' &&
   (value.hitProgress === undefined || typeof value.hitProgress === 'number');
 
+/** 見立てが開いたかどうかだけがおかしいときは、その項目を無視する（盤面は残す） */
+const dropBrokenFlag = ({ mitateOpened, ...rest }: SavedPuzzle): SavedPuzzle =>
+  mitateOpened === true ? { ...rest, mitateOpened } : rest;
+
 const readSavedPuzzles = (value: unknown): SavedPuzzles =>
   isObject(value)
-    ? Object.fromEntries(Object.entries(value).filter((entry): entry is [string, SavedPuzzle] => isSavedPuzzle(entry[1])))
+    ? Object.fromEntries(
+        Object.entries(value).flatMap(([id, saved]) => (isSavedPuzzle(saved) ? [[id, dropBrokenFlag(saved)] as const] : [])),
+      )
     : {};
+
+/** 物語の進み具合。知らない値は捨て、無ければ項目ごと付けない */
+const readStoryProgress = ({ seenInterludes, ownNote }: Json): Pick<SavedProgress, 'seenInterludes' | 'ownNote'> => {
+  const seen = Array.isArray(seenInterludes) ? seenInterludes.filter(isInterludeId) : [];
+  return { ...(seen.length > 0 ? { seenInterludes: seen } : {}), ...(isOwnNoteId(ownNote) ? { ownNote } : {}) };
+};
 
 /** 進行を読む。無い・壊れている項目は、最初の状態として扱う */
 export const readProgress = (storage: Storage = window.localStorage): SavedProgress => {
@@ -39,6 +58,7 @@ export const readProgress = (storage: Storage = window.localStorage): SavedProgr
         autoCross: progress.autoCross !== false,
         endingSeen: progress.endingSeen === true,
         talisman: readSavedPuzzles(progress.talisman),
+        ...readStoryProgress(progress),
       }
     : { introSeen: false, puzzles: {}, autoCross: true, endingSeen: false, talisman: {} };
 };
