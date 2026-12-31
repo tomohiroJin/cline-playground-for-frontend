@@ -6,8 +6,12 @@ import React from 'react';
 import type { SfxType } from '../../domain/types/common';
 import type { KeystoneDef, KeystoneId } from '../../domain/types/keystone';
 import type { PowerCurve } from '../../domain/types/totem';
+import type { RunState } from '../../domain/types/game-state';
 import type { GameAction } from '../hooks/actions';
-import { Screen, SubTitle, Divider, GameButton } from '../styles';
+import { applyKeystone } from '../../domain/keystone/keystone-service';
+import { StatChanges } from './shared/StatChanges';
+import { StatLine } from './shared/StatLine';
+import { Screen, SubTitle, Divider, GameButton, StatText } from '../styles';
 
 /** カーブの表示ラベル */
 const CURVE_LABEL: Readonly<Record<PowerCurve, string>> = {
@@ -18,12 +22,13 @@ const CURVE_LABEL: Readonly<Record<PowerCurve, string>> = {
 };
 
 interface Props {
+  run: RunState;
   picks: KeystoneDef[];
   dispatch: React.Dispatch<GameAction>;
   playSfx: (t: SfxType) => void;
 }
 
-export const KeystoneScreen: React.FC<Props> = ({ picks, dispatch, playSfx }) => {
+export const KeystoneScreen: React.FC<Props> = ({ run, picks, dispatch, playSfx }) => {
   const handlePick = (id: KeystoneId): void => {
     playSfx('click');
     dispatch({ type: 'SELECT_KEYSTONE', id });
@@ -36,6 +41,7 @@ export const KeystoneScreen: React.FC<Props> = ({ picks, dispatch, playSfx }) =>
       <div style={{ color: '#908070', fontSize: 11, margin: '2px 0' }}>
         ルールを変える一手を1つ獲得する
       </div>
+      <StatText>今の状態: <StatLine run={run} /></StatText>
       <Divider />
       {picks.map(k => (
         <GameButton
@@ -48,6 +54,7 @@ export const KeystoneScreen: React.FC<Props> = ({ picks, dispatch, playSfx }) =>
             <span style={{ fontSize: 11, color: '#988070' }}>{CURVE_LABEL[k.curve]}</span>
           </div>
           <div style={{ color: '#988070', fontSize: 12, marginTop: 2 }}>{k.desc}</div>
+          <StatChanges before={run} after={applyKeystone(run, k.id)} />
         </GameButton>
       ))}
     </Screen>

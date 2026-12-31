@@ -122,6 +122,17 @@ describe('useCampaignSession', () => {
       expect(port.load().records[3].branchRecords).toEqual({ b: { bestTimeSec: 50, rank: 'GOLD' } });
     });
 
+    it('ルートごとに、持ち時間とメダルの基準が変わる', () => {
+      const { result } = renderHook(() => useCampaignSession(createInMemoryPort()));
+      const goldOf = (side: 'a' | 'b') => {
+        act(() => result.current.selectStage(getStage(5)));
+        act(() => result.current.confirmBranch(side));
+        return result.current.currentStage?.goldRankTimeSec;
+      };
+      expect(goldOf('b')).toBe(getStage(5).branch?.b.timing?.goldRankTimeSec);
+      expect(goldOf('a')).toBe(getStage(5).goldRankTimeSec); // b の値を持ち越さない
+    });
+
     it('時間切れから再挑戦しても、同じルートを走る', () => {
       const { result } = renderHook(() => useCampaignSession(createInMemoryPort()));
       act(() => result.current.selectStage(getStage(3)));
@@ -158,13 +169,13 @@ describe('useCampaignSession', () => {
       expect(result.current.difficulty).toBe('NORMAL');
     });
 
-    it('全クリアの後に選べ、持ち時間が 0.8 倍になり、記録は NORMAL と別に残る', () => {
+    it('全クリアの後に選べ、持ち時間が 0.9 倍になり、記録は NORMAL と別に残る', () => {
       const { result } = renderHook(() => useCampaignSession(createInMemoryPort()));
       ALL.forEach(id => clear(result, id));
       act(() => result.current.returnToStageSelect());
       act(() => result.current.selectDifficulty('HARD'));
       act(() => result.current.selectStage(getStage(1)));
-      expect(result.current.currentStage?.initialTimeSec).toBeCloseTo(getStage(1).initialTimeSec * 0.8);
+      expect(result.current.currentStage?.initialTimeSec).toBeCloseTo(getStage(1).initialTimeSec * 0.9);
 
       act(() => result.current.handleClear(30, 'GOLD'));
       expect(result.current.progress.hardRecords[1].bestTimeSec).toBe(30);

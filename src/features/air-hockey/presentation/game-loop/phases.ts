@@ -5,7 +5,7 @@ import { addGoalParticles } from '../../domain/particles';
 import type { GameState, GoalEffect } from '../../domain/types';
 import { renderer } from '../renderer/renderer';
 import type { GameLoopContext } from './context';
-import { drawBackground, drawItemsAndPucks, drawMallets, drawScaledMallets } from './draw';
+import { drawBackground, drawItemGuide, drawItemsAndPucks, drawMallets, drawScaledMallets } from './draw';
 import { triggerShake } from './shake';
 
 type Ctx = CanvasRenderingContext2D;
@@ -55,6 +55,7 @@ export const runCountdown = (ctx: Ctx, loop: GameLoopContext, game: GameState, n
 export const runPaused = (ctx: Ctx, loop: GameLoopContext, game: GameState, now: number): void => {
   drawBackground(ctx, loop, game, now);
   renderer.drawEffectZones(ctx, game.effects, now, loop.consts);
+  drawItemGuide(ctx, loop, game, now);
   drawItemsAndPucks(ctx, loop, game, game.pucks, now);
   drawMallets(ctx, loop, game);
   renderer.drawPauseOverlay(ctx, loop.consts);
@@ -69,6 +70,7 @@ export const runHitStop = (ctx: Ctx, loop: GameLoopContext, game: GameState, now
 
   drawBackground(ctx, loop, game, now);
   renderer.drawEffectZones(ctx, game.effects, now, loop.consts);
+  drawItemGuide(ctx, loop, game, now);
   drawItemsAndPucks(ctx, loop, game, game.pucks, now);
   drawScaledMallets(ctx, loop, game, now);
   renderer.drawParticles(ctx, game.particles);

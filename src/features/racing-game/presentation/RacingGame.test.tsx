@@ -69,12 +69,14 @@ const startRace = (modeLabel?: string) => {
 
 describe('RacingGame', () => {
   let getContext: jest.SpyInstance;
+  let fillText: jest.Mock;
 
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     jest.mocked(movePlayer).mockImplementation(actualMovePlayer);
-    const context = { save: jest.fn(), restore: jest.fn(), translate: jest.fn(), fillText: jest.fn(), clearRect: jest.fn() };
+    fillText = jest.fn();
+    const context = { save: jest.fn(), restore: jest.fn(), translate: jest.fn(), fillText, clearRect: jest.fn() };
     getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue(context as unknown as ReturnType<HTMLCanvasElement['getContext']>);
   });
@@ -120,7 +122,7 @@ describe('RacingGame', () => {
   });
 
   it('2人対戦では、1周した人だけがカードを選ぶ', () => {
-    startRace();
+    startRace('👫2人');
     advance(RACE_TIMING.COUNTDOWN + 200);
     completeLap('P2');
     expect(draftView().playerName).toBe('P2');
@@ -137,6 +139,71 @@ describe('RacingGame', () => {
     jest.mocked(drawDraftUI).mockClear();
     advance(1000);
     expect(drawDraftUI).not.toHaveBeenCalled();
+  });
+
+  it('開いて1回押すと CPU 戦が始まる', () => {
+    startRace();
+    advance(RACE_TIMING.COUNTDOWN + 200);
+    expect(jest.mocked(drawHUD).mock.lastCall![1].map(p => p.name)).toEqual(['P1', 'CPU']);
+  });
+
+  it('2人対戦は、「2人」を選んでスタートを押すだけで始まる', () => {
+    startRace('👫2人');
+    advance(RACE_TIMING.COUNTDOWN + 200);
+    expect(jest.mocked(drawHUD).mock.lastCall![1].map(p => [p.name, p.isCpu])).toEqual([['P1', false], ['P2', false]]);
+  });
+
+  it('「LAP 2」は、カードを選んでいる間は出さず、選び終えてから出す', () => {
+    const texts = () => fillText.mock.calls.map(([text]) => text);
+    startRace();
+    advance(RACE_TIMING.COUNTDOWN + 2000);
+    completeLap('P1');
+    advance(1000);
+    expect(drawDraftUI).toHaveBeenCalled();
+    expect(texts()).not.toContain('LAP 2');
+
+    fireEvent.keyDown(window, { key: 'Enter' });
+    advance(1000);
+    fireEvent.keyUp(window, { key: 'Enter' });
+    expect(texts()).toContain('LAP 2');
+  });
+
+  it('「もういちど」は同じ設定ですぐカウントダウンを始め、「設定へ戻る」はメニューを開く', () => {
+    render(<RacingGame />);
+    fireEvent.click(screen.getByText('🏃ソロ'));
+    fireEvent.click(screen.getByText('1周'));
+    fireEvent.click(screen.getByText('🏁 スタート!'));
+    advance(RACE_TIMING.COUNTDOWN + 200);
+    completeLap('P1');
+    expect(screen.getByText(/FINISH!/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('🔄 もういちど'));
+    advance(100);
+    expect(screen.queryByText(/FINISH!/)).not.toBeInTheDocument();
+    expect(screen.queryByText('🏁 スタート!')).not.toBeInTheDocument();
+    expect(countdownElapsed()).toBeLessThan(200);
+    advance(RACE_TIMING.COUNTDOWN);
+    expect(jest.mocked(drawHUD).mock.lastCall!.slice(3, 4)).toEqual([1]);
+    completeLap('P1');
+    fireEvent.click(screen.getByText('⚙️ 設定へ戻る'));
+    expect(screen.getByText('🏁 スタート!')).toBeInTheDocument();
+  });
+
+  it('キャンペーンの SPEED は、車の速さに合わせて変わる', () => {
+    render(<RacingGame />);
+    fireEvent.click(screen.getByText(/CAMPAIGN/));
+    fireEvent.click(screen.getByLabelText(/STAGE 1 FOREST/));
+    pressKey('x');
+    advanceInSteps(RACE_TIMING.COUNTDOWN + 500);
+    const speed = () => Number(screen.getByLabelText('Stage HUD').textContent!.match(/SPEED (\d+)/)![1]);
+    expect(speed()).toBe(192);
+    // 壁に当たって速さが半分になったことにする
+    jest.mocked(movePlayer).mockImplementation((p, ...rest) => {
+      const result = actualMovePlayer(p, ...rest);
+      return { ...result, player: { ...result.player, speed: 0.5 } };
+    });
+    advanceInSteps(1500);
+    expect(speed()).toBe(96);
   });
 
   it('キャンペーンの音量スライダーはエンジン音にも効き、戻ると自由対戦の音量に戻る', () => {
@@ -470,7 +537,7 @@ describe('RacingGame', () => {
   });
 
   it('カードを選んでいる時間は、相手のラップタイムに入らない', () => {
-    startRace();
+    startRace('👫2人');
     advance(RACE_TIMING.COUNTDOWN + 200);
     completeLap('P2');
     advance(10000); // P2 が10秒迷う

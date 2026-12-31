@@ -18,6 +18,10 @@ export type TickEvent =
   | { type: 'final_boss_killed' }
   | { type: 'sfx'; sfx: SfxType }
   | { type: 'shake_enemy' }
+  /** ボスの装甲を割った */
+  | { type: 'armor_break' }
+  /** ボスへのダメージが1ターンの上限で止まった（v は通った量） */
+  | { type: 'hit_capped'; v: number }
   | { type: 'flash_player_dmg' }
   | { type: 'flash_player_heal' }
   | { type: 'popup'; v: number; crit: boolean; heal: boolean; tgt: 'en' | 'pl' }

@@ -46,8 +46,11 @@ export function useBattlePopups(): UseBattlePopupsResult {
     const id = ++popupIdRef.current;
     // プレイヤー被ダメは赤に上書き
     const cl = tgt === 'pl' && !heal ? '#ff5050' : base.cl;
+    // 敵側は右に寄せ、装甲と HP の数字に重ねない
+    const left = tgt === 'en' ? 65 : 30;
+    const range = tgt === 'en' ? 28 : 40;
     const entry: PopupEntry = {
-      id, v: base.v, x: 30 + Math.random() * 40, cl, fs: base.fs, heal,
+      id, v: base.v, x: left + Math.random() * range, cl, fs: base.fs, heal,
     };
     const setter = tgt === 'en' ? setEnPopups : setPlPopups;
     setter(prev => [...prev, entry].slice(-MAX_POPUP_DISPLAY));

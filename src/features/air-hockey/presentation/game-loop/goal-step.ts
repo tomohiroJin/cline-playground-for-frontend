@@ -39,6 +39,9 @@ export const applyGoal = (loop: GameLoopContext, game: GameState, { scored, puck
     sound.lose();
   }
 
+  // 打った瞬間に入ったときは、一瞬の停止を挟まずにゴールの演出へ進む（入ったパックが消えて見えるため）
+  loop.hitStop.active = false;
+
   const isMatchOver = Math.max(scores.p, scores.c) >= winScore;
   game.goalEffect = {
     scorer: scored,

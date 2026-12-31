@@ -3,9 +3,9 @@
  *
  * 文明ツリーのボーナス計算、サマリー表示、難易度ラベルを担当する。
  */
-import type { TreeBonus, TreeEffect } from '../types/common';
+import type { TreeBonus, TreeEffect, TreeNode } from '../types/common';
 import type { SaveData } from '../types/save';
-import { TREE, TB_DEFAULTS } from '../constants/tree';
+import { TREE, TB_DEFAULTS, TIER_UNLOCK } from '../constants/tree';
 import { DIFFS } from '../constants/difficulty';
 
 /** ツリー購入状況からボーナスを集計する */
@@ -22,6 +22,17 @@ export function getTB(tree: Record<string, number>): TreeBonus {
     }
   }
   return b;
+}
+
+/** いま買えるノードか（段が開いていて、前提を持ち、骨が足りる） */
+export function canBuyNode(save: SaveData, nd: TreeNode): boolean {
+  if (save.tree[nd.id] || save.clears < (TIER_UNLOCK[nd.t] ?? 0)) return false;
+  return (!nd.r || !!save.tree[nd.r]) && save.bones >= nd.c;
+}
+
+/** いま買えるノードの数 */
+export function countBuyableNodes(save: SaveData): number {
+  return TREE.filter(nd => canBuyNode(save, nd)).length;
 }
 
 /** クリア済み難易度をアイコン+名前で返す */

@@ -5,11 +5,13 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 import type { EventChoice } from '../../../domain/types/event';
-import { getEffectHintColor, getEffectHintIcon } from '../../../domain/event/event-service';
+import type { RunState } from '../../../domain/types/game-state';
+import { getEffectHintColor, getEffectHintIcon, previewEventChoice } from '../../../domain/event/event-service';
+import { StatChanges } from '../shared/StatChanges';
 
 export interface EventChoicesProps {
   choices: readonly EventChoice[];
-  currentBones: number;
+  run: RunState;
   onChoose: (choice: EventChoice) => void;
 }
 
@@ -93,10 +95,10 @@ const costLabel = (choice: EventChoice): string => {
   return '';
 };
 
-export const EventChoices: React.FC<EventChoicesProps> = ({ choices, currentBones, onChoose }) => (
+export const EventChoices: React.FC<EventChoicesProps> = ({ choices, run, onChoose }) => (
   <>
     {choices.map((choice) => {
-      const affordable = canAfford(choice, currentBones);
+      const affordable = canAfford(choice, run.bE);
       return (
         <ChoiceBtn
           key={choice.label}
@@ -118,6 +120,9 @@ export const EventChoices: React.FC<EventChoicesProps> = ({ choices, currentBone
             )}
           </ChoiceLabel>
           <ChoiceHint>→ {choice.description}</ChoiceHint>
+          {affordable && (
+            <StatChanges before={run} after={previewEventChoice(run, choice)} showHp={choice.effect.type === 'heal'} />
+          )}
         </ChoiceBtn>
       );
     })}

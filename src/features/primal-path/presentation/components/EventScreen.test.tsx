@@ -55,6 +55,13 @@ describe('EventScreen', () => {
       expect(screen.getByText('取引に応じるか？')).toBeInTheDocument();
     });
 
+    it('今の HP・ATK・DEF が読める', () => {
+      render(
+        <EventScreen event={MOCK_EVENT} run={makeRun({ hp: 33, mhp: 80 })} onChoose={mockOnChoose} playSfx={mockPlaySfx} />,
+      );
+      expect(screen.getByText('33/80')).toBeInTheDocument();
+    });
+
     it('選択肢ボタンが全て表示される', () => {
       // Arrange
       const run = makeRun();

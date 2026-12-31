@@ -10,6 +10,8 @@ export const HIGHLIGHT = Object.freeze({
   NEAR_MISS_MIN_DURATION: 1.5,
   NEAR_MISS_SCORE_PER_SEC: 200,
   OVERTAKE_SCORE: 300,
+  /** 前へ出たとみなす差（コースの区間の数）。並んで走っている間の小さな前後は数えない */
+  OVERTAKE_MARGIN: 0.2,
   FASTEST_LAP_SCORE: 200,
   PHOTO_FINISH_THRESHOLD: 500,
   PHOTO_FINISH_SCORE: 500,

@@ -22,6 +22,12 @@ export const rankGlyph = (rank: StageRank): string => {
   }
 };
 
+const RANK_ORDER: readonly StageRank[] = ['NONE', 'BRONZE', 'SILVER', 'GOLD'];
+
+/** 2つのランクの良い方 */
+export const pickBetterRank = (a: StageRank, b: StageRank): StageRank =>
+  RANK_ORDER.indexOf(a) >= RANK_ORDER.indexOf(b) ? a : b;
+
 /**
  * ゴールタイムからランクを判定。
  * - goalTimeSec ≤ goldRankTimeSec → GOLD

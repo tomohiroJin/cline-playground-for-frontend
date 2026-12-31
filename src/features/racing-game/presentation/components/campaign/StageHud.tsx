@@ -23,7 +23,9 @@ const TimeDisplay = styled.div<{ $warning: boolean }>`
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 48px;
+  /* 狭い画面で2行に折れたり、LIVES と重なったりしない大きさにする */
+  font-size: clamp(22px, 5.3vw, 48px);
+  white-space: nowrap;
   font-family: ${TOKENS.fontMonoNumeric};
   color: ${(p) => (p.$warning ? TOKENS.accentDanger : TOKENS.textPrimary)};
   ${(p) => p.$warning && blinkStyle}

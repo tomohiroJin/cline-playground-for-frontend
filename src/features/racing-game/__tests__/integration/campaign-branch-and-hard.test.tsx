@@ -144,15 +144,15 @@ describe('HARD', () => {
     expect(screen.getByRole('button', { name: 'NORMAL' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('全ステージをクリアすると選べ、持ち時間が 0.8 倍で始まる', () => {
+  it('全ステージをクリアすると選べ、持ち時間が 0.9 倍で始まる', () => {
     saveClearedUpTo(8);
     openCampaign();
     fireEvent.click(screen.getByRole('button', { name: 'HARD' }));
     fireEvent.click(screen.getByLabelText(/STAGE 1 FOREST/));
     skipIntro();
     playUntilRacing();
-    // 80 秒 × 0.8 = 64 秒から始まり、スタート地点のチェックポイントで 10 秒延びる
-    expect(screen.getByLabelText('残り時間')).toHaveTextContent('1:14');
+    // 16 秒 × 0.9 = 14.4 秒から始まり、スタート地点のチェックポイントで 2 秒延びる
+    expect(screen.getByLabelText('残り時間')).toHaveTextContent('0:16');
     expect(screen.getByLabelText('Stage HUD')).toHaveTextContent('STAGE 1/8 HARD');
   });
 });

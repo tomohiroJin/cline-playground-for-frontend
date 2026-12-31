@@ -19,6 +19,9 @@ export function moveMalletTo(mallet: Mallet, targetX: number, targetY: number): 
  * 幾何学的法線（マレット→パック）ではなくマレットの移動方向を使う理由:
  * マレットがパックを飛び越えて深くめり込んだ場合、幾何学的法線は
  * マレットの移動方向と逆向きになり、力が相殺されてパックが動かなくなるため。
+ *
+ * isOvertaken が true を返すパックは、重なっていなくてもマレットの前へ押し出す。
+ * 押し出したパックを返す。
  */
 export function resolveMalletPuckOverlap(
   mallet: Mallet,
@@ -26,14 +29,15 @@ export function resolveMalletPuckOverlap(
   malletRadius: number,
   puckRadius: number,
   maxPower: number,
-  shotStyle?: ShotStyle
-): void {
-  for (const puck of pucks) {
+  shotStyle?: ShotStyle,
+  isOvertaken: (puck: Puck) => boolean = () => false
+): Puck[] {
+  return pucks.filter(puck => {
     const dx = puck.x - mallet.x;
     const dy = puck.y - mallet.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
     const minDist = malletRadius + puckRadius;
-    if (dist >= minDist) continue;
+    if (dist >= minDist && !isOvertaken(puck)) return false;
 
     const malletSpeed = Math.sqrt(mallet.vx * mallet.vx + mallet.vy * mallet.vy);
 
@@ -65,7 +69,8 @@ export function resolveMalletPuckOverlap(
     const power = Math.min(maxPower, 5 + malletSpeed * 1.2);
     puck.vx = biasedNx * power + mallet.vx * 0.4;
     puck.vy = biasedNy * power + mallet.vy * 0.4;
-  }
+    return true;
+  });
 }
 
 /**

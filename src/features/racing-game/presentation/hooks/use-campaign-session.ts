@@ -7,12 +7,12 @@
 // - クリア時の進捗更新
 
 import { useCallback, useMemo, useState } from 'react';
-import type { BranchSide, Stage } from '../../domain/race/stage';
+import { applyBranchTiming, type BranchSide, type Stage } from '../../domain/race/stage';
 import type { CampaignProgress } from '../../domain/race/campaign-progress';
 import type { StageRank } from '../../domain/race/rank';
 import { chooseBranch, isCampaignCompleted, resetProgress } from '../../domain/race/campaign-progress';
 import { applyDifficulty, type CampaignDifficulty } from '../../domain/race/difficulty';
-import { getNextStage } from '../../domain/race/stage-catalog';
+import { getNextStage, getStage } from '../../domain/race/stage-catalog';
 import { INITIAL_LIVES, decrementLives } from '../../domain/race/lives';
 import type { CampaignProgressPort } from '../../application/ports/campaign-progress-port';
 import { handleStageClear } from '../../application/use-cases/handle-stage-clear';
@@ -108,6 +108,8 @@ export const useCampaignSession = (
   const confirmBranch = useCallback((branch: BranchSide) => {
     if (!currentStage) return;
     persist(chooseBranch(progress, currentStage.id, branch, difficulty));
+    // ルートごとに時間が違うので、選んだルートの値で組み直す
+    setCurrentStage(applyDifficulty(applyBranchTiming(getStage(currentStage.id), branch), difficulty));
     setCurrentBranch(branch);
     setPhase('racing');
   }, [currentStage, progress, difficulty, persist]);

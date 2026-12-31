@@ -2,6 +2,7 @@
  * 1フレーム分の描画（重ねる順番）
  */
 import { getMalletScale } from '../../domain/comeback';
+import { getItemCues } from '../../domain/item-guide';
 import { isEffectActive } from '../../domain/items';
 import { getAllMallets } from '../../domain/pair-match-logic';
 import type { EffectState, GameState, Puck } from '../../domain/types';
@@ -38,6 +39,21 @@ export const drawItemsAndPucks = (
   for (const puck of pucks) renderer.drawPuck(ctx, puck, consts);
 };
 
+/** FEVER 中は、画面全体の演出と紛れないよう、合図の光を弱める */
+const FEVER_CUE_STRENGTH = 0.55;
+
+/** 物を「通す／止める」の合図（得点の演出と紛れるので、ゴールの演出中は描かない） */
+export const drawItemGuide = (
+  ctx: Ctx, { config, consts, is2PMode, itemHintFrames }: GameLoopContext, game: GameState, now: number
+): void => {
+  const style = { strength: game.fever.active ? FEVER_CUE_STRENGTH : 1, isSteady: config.reducedMotion ?? false };
+  for (const cue of getItemCues(game.items, consts, is2PMode)) {
+    // 物の判定は、点差で狭くならない元の幅で行う
+    renderer.drawItemCue(ctx, cue, config.field.goalSize, now, style, consts);
+    if (cue.side === 'player' && itemHintFrames > 0) renderer.drawItemHint(ctx, cue.item, consts);
+  }
+};
+
 /** 効果と点差に応じた大きさで、マレットを描く */
 export const drawScaledMallets = (ctx: Ctx, loop: GameLoopContext, game: GameState, now: number): void => {
   const scores = loop.refs.scoreRef.current;
@@ -54,6 +70,7 @@ export const drawPlaying = (
   const { effects } = game;
   drawBackground(ctx, loop, game, now);
   renderer.drawEffectZones(ctx, effects, now, consts);
+  drawItemGuide(ctx, loop, game, now);
   drawItemsAndPucks(ctx, loop, game, pucks, now);
   drawScaledMallets(ctx, loop, game, now);
   renderer.drawParticles(ctx, game.particles);

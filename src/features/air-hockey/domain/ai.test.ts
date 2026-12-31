@@ -710,3 +710,51 @@ describe('難易度・ステージごとの AI', () => {
     expect(target.x).toBeLessThanOrEqual(CONSTANTS.CANVAS.WIDTH - 20);
   });
 });
+
+describe('背後に入り込んだパック', () => {
+  const { WIDTH: W, HEIGHT: H } = CONSTANTS.CANVAS;
+  const REACH = CONSTANTS.SIZES.MALLET + CONSTANTS.SIZES.PUCK;
+  const hard = AI_BEHAVIOR_PRESETS.hard;
+  const stateWith = (cpu: { x: number; y: number }, puck: { x: number; y: number; vx: number; vy: number }) => {
+    const game = entityFactory.createGameState(() => 0.5, 0);
+    Object.assign(game.cpu, cpu);
+    game.pucks = [entityFactory.createPuck(puck.x, puck.y, puck.vx, puck.vy)];
+    return game;
+  };
+
+  it('前へ押さず、パックの横からゴール側へ戻る位置を目標にする', () => {
+    const game = stateWith({ x: 320, y: 300 }, { x: 300, y: 200, vx: 0, vy: -2 });
+    const target = cpuAi.calculateTargetWithBehavior(() => 0.5, game, hard, 0);
+    expect(target.y).toBeLessThan(200 - REACH);
+    expect(target.x - 300).toBeGreaterThan(REACH);
+  });
+
+  it('壁との間に入れないときは、反対側から回り込む', () => {
+    const game = stateWith({ x: W - 60, y: 300 }, { x: W - 80, y: 200, vx: 0, vy: -2 });
+    expect(cpuAi.calculateTargetWithBehavior(() => 0.5, game, hard, 0).x).toBeLessThan(W - 80 - REACH);
+  });
+
+  it.each([-8, -4, 0, 4, 8].map(offset => [offset]))('横のずれが %ipx でも、背後のパックを自分のゴールへ押さない', offset => {
+    let game = stateWith({ x: W / 2 + offset, y: 300 }, { x: W / 2, y: 300 - REACH - 2, vx: 0, vy: 0 });
+    for (let frame = 1; frame <= 120 && game.cpu.y >= game.pucks[0].y; frame++) {
+      game = { ...game, ...cpuAi.updateWithBehavior(() => 0.5, game, hard, frame * 16) };
+      const [puck] = game.pucks;
+      const isTouching = Math.hypot(game.cpu.x - puck.x, game.cpu.y - puck.y) < REACH;
+      expect(isTouching && game.cpu.vy < 0 && puck.y < game.cpu.y).toBe(false);
+    }
+    // 回り込んで、パックよりゴール側に立っている
+    expect(game.cpu.y).toBeLessThan(game.pucks[0].y);
+  });
+
+  it('奥の隅にあるパックは、追い詰めずに間を空けて待つ', () => {
+    const game = stateWith({ x: 130, y: 90 }, { x: 60, y: 45, vx: 3, vy: -1 });
+    const target = cpuAi.calculateTargetWithBehavior(() => 0.5, game, hard, 0);
+    expect(target.x - 60).toBeGreaterThan(REACH + 50);
+    expect(target.y).toBeGreaterThan(45);
+  });
+
+  it('前にいるパックには、これまで通り正面で構える', () => {
+    const game = stateWith({ x: W / 2, y: 150 }, { x: 200, y: H / 2 - 50, vx: 0, vy: -5 });
+    expect(cpuAi.calculateTargetWithBehavior(() => 0.5, game, { ...hard, playStyle: undefined }, 0).x).toBeCloseTo(200);
+  });
+});

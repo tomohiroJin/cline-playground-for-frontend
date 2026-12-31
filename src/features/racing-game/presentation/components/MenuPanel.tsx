@@ -10,6 +10,8 @@ import {
   ActionButton,
   Btn,
   ColorBtn,
+  DrivingHint,
+  SettingsDetails,
 } from '../RacingGamePage.styles';
 import { COLORS } from '../../infrastructure/renderer/constants';
 import { OPTIONS } from '../constants';
@@ -33,7 +35,7 @@ export interface MenuPanelProps {
   cardsEnabled: boolean;
   setCardsEnabled: (e: boolean) => void;
   onStart: () => void;
-  /** キャンペーンモード突入。spec §6.1 に従いメニューの先頭に配置 */
+  /** キャンペーンモード突入 */
   onStartCampaign?: () => void;
 }
 
@@ -43,25 +45,9 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
   cardsEnabled, setCardsEnabled, onStart, onStartCampaign,
 }) => (
   <Overlay>
-    <ResultTitle style={{ marginBottom: '0.5rem', color: '#fbbf24', fontSize: '1.5rem' }}>
+    <ResultTitle style={{ margin: 0, color: '#fbbf24', fontSize: '1.25rem' }}>
       🏎️ レースゲーム
     </ResultTitle>
-
-    {onStartCampaign && (
-      <ActionButton
-        onClick={onStartCampaign}
-        style={{
-          marginBottom: '0.75rem',
-          padding: '0.5rem 2rem',
-          background: 'linear-gradient(to right, #FFD166, #E63946)',
-          color: '#000',
-          fontSize: '1rem',
-          letterSpacing: '2px',
-        }}
-      >
-        ▶ CAMPAIGN
-      </ActionButton>
-    )}
 
     <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
       <Label style={{ fontSize: '0.8rem' }}>Mode</Label>
@@ -87,115 +73,137 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
       </ControlGroup>
     )}
 
-    <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
-      <Label style={{ fontSize: '0.8rem' }}>P1 Color</Label>
-      <div style={{ display: 'flex', gap: '4px' }}>
-        {COLORS.car.map((c, i) => (
-          <ColorBtn
-            key={i}
-            $color={c}
-            $sel={c1 === i}
-            onClick={() => setC1(i)}
-            label={`P1 Color ${i + 1}`}
-          />
-        ))}
-      </div>
-    </ControlGroup>
-
-    {mode !== 'solo' && (
-      <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
-        <Label style={{ fontSize: '0.8rem' }}>{mode === 'cpu' ? 'CPU' : 'P2'} Color</Label>
-        <div style={{ display: 'flex', gap: '4px' }}>
-          {COLORS.car.map((c, i) => (
-            <ColorBtn
-              key={i}
-              $color={c}
-              $sel={c2 === i}
-              onClick={() => setC2(i)}
-              label={`P2 Color ${i + 1}`}
-            />
-          ))}
-        </div>
-      </ControlGroup>
-    )}
-
-    <ControlGroup
-      style={{
-        padding: '0.25rem 0.5rem',
-        maxWidth: '800px',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-      }}
-    >
-      <Label style={{ fontSize: '0.8rem' }}>Course</Label>
-      {COURSES.map((c, i) => (
-        <Button
-          key={i}
-          $active={course === i}
-          onClick={() => setCourse(i)}
-          $color="#eab308"
-          style={{
-            color: '#000',
-            marginRight: '2px',
-            padding: '0.25rem 0.5rem',
-            fontSize: '0.75rem',
-          }}
-        >
-          {c.name}
-        </Button>
-      ))}
-    </ControlGroup>
-
-    <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
-      <Label style={{ fontSize: '0.8rem' }}>Speed</Label>
-      {OPTIONS.speed.map((s, i) => (
-        <Btn key={i} $sel={speed === i} onClick={() => setSpeed(i)} $color="#3b82f6">
-          {s.label.split(' ')[0]}
-        </Btn>
-      ))}
-    </ControlGroup>
-
-    <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
-      <Label style={{ fontSize: '0.8rem' }}>Laps</Label>
-      {OPTIONS.laps.map(l => (
-        <Btn key={l} $sel={laps === l} onClick={() => setLaps(l)} $color="#ec4899">
-          {l}周
-        </Btn>
-      ))}
-    </ControlGroup>
-
-    {mode !== 'solo' && (
-      <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
-        <Label style={{ fontSize: '0.8rem' }}>Cards</Label>
-        <Btn
-          $sel={cardsEnabled}
-          onClick={() => setCardsEnabled(true)}
-          $color="#10b981"
-        >
-          ON
-        </Btn>
-        <Btn
-          $sel={!cardsEnabled}
-          onClick={() => setCardsEnabled(false)}
-          $color="#ef4444"
-        >
-          OFF
-        </Btn>
-      </ControlGroup>
-    )}
+    <DrivingHint>車は自動で進む。曲がるだけ。内側ほど速い</DrivingHint>
 
     <ActionButton
       onClick={onStart}
       style={{
-        marginTop: '1rem',
-        padding: '0.5rem 2rem',
+        marginTop: '0.25rem',
+        padding: '0.65rem 2.5rem',
         background: 'linear-gradient(to right, #4ade80, #facc15)',
         color: '#000',
-        fontSize: '1rem',
+        fontSize: '1.15rem',
       }}
     >
       🏁 スタート!
     </ActionButton>
+
+    {onStartCampaign && (
+      <ActionButton
+        onClick={onStartCampaign}
+        style={{
+          padding: '0.4rem 1.75rem',
+          background: 'linear-gradient(to right, #FFD166, #E63946)',
+          color: '#000',
+          fontSize: '0.9rem',
+          letterSpacing: '2px',
+        }}
+      >
+        ▶ CAMPAIGN
+      </ActionButton>
+    )}
+
+    <SettingsDetails>
+      <summary>⚙️ 設定（コース・速さ・周回・色・カード）</summary>
+      <div>
+        <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
+          <Label style={{ fontSize: '0.8rem' }}>P1 Color</Label>
+          <div style={{ display: 'flex', gap: '4px' }}>
+            {COLORS.car.map((c, i) => (
+              <ColorBtn
+                key={i}
+                $color={c}
+                $sel={c1 === i}
+                onClick={() => setC1(i)}
+                label={`P1 Color ${i + 1}`}
+              />
+            ))}
+          </div>
+        </ControlGroup>
+
+        {mode !== 'solo' && (
+          <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
+            <Label style={{ fontSize: '0.8rem' }}>{mode === 'cpu' ? 'CPU' : 'P2'} Color</Label>
+            <div style={{ display: 'flex', gap: '4px' }}>
+              {COLORS.car.map((c, i) => (
+                <ColorBtn
+                  key={i}
+                  $color={c}
+                  $sel={c2 === i}
+                  onClick={() => setC2(i)}
+                  label={`P2 Color ${i + 1}`}
+                />
+              ))}
+            </div>
+          </ControlGroup>
+        )}
+
+        <ControlGroup
+          style={{
+            padding: '0.25rem 0.5rem',
+            maxWidth: '800px',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+          }}
+        >
+          <Label style={{ fontSize: '0.8rem' }}>Course</Label>
+          {COURSES.map((c, i) => (
+            <Button
+              key={i}
+              $active={course === i}
+              onClick={() => setCourse(i)}
+              $color="#eab308"
+              style={{
+                color: course === i ? '#000' : undefined,
+                marginRight: '2px',
+                padding: '0.25rem 0.5rem',
+                fontSize: '0.75rem',
+              }}
+            >
+              {c.name}
+            </Button>
+          ))}
+        </ControlGroup>
+
+        <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
+          <Label style={{ fontSize: '0.8rem' }}>Speed</Label>
+          {OPTIONS.speed.map((s, i) => (
+            <Btn key={i} $sel={speed === i} onClick={() => setSpeed(i)} $color="#3b82f6">
+              {s.label.split(' ')[0]}
+            </Btn>
+          ))}
+        </ControlGroup>
+
+        <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
+          <Label style={{ fontSize: '0.8rem' }}>Laps</Label>
+          {OPTIONS.laps.map(l => (
+            <Btn key={l} $sel={laps === l} onClick={() => setLaps(l)} $color="#ec4899">
+              {l}周
+            </Btn>
+          ))}
+        </ControlGroup>
+
+        {mode !== 'solo' && (
+          <ControlGroup style={{ padding: '0.25rem 0.5rem' }}>
+            <Label style={{ fontSize: '0.8rem' }}>Cards</Label>
+            <Btn
+              $sel={cardsEnabled}
+              onClick={() => setCardsEnabled(true)}
+              $color="#10b981"
+            >
+              ON
+            </Btn>
+            <Btn
+              $sel={!cardsEnabled}
+              onClick={() => setCardsEnabled(false)}
+              $color="#ef4444"
+            >
+              OFF
+            </Btn>
+          </ControlGroup>
+        )}
+      </div>
+    </SettingsDetails>
 
     <details style={{ marginTop: '0.75rem', textAlign: 'left', maxWidth: '400px', width: '100%' }}>
       <summary style={{ color: '#fbbf24', fontSize: '0.85rem', cursor: 'pointer', textAlign: 'center' }}>

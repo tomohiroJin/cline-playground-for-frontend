@@ -14,6 +14,7 @@ import type { Player } from '../../domain/player/types';
 import { allCheckpointsPassed, updateCheckpoints } from '../../domain/race/checkpoint';
 import { handleCollision } from '../../domain/race/collision';
 import { GAME, RACE_TIMING } from '../../domain/race/constants';
+import { getRaceProgress, measureGap } from '../../domain/race/race-progress';
 import { distance, min } from '../../domain/shared/math-utils';
 import { getCourseEffect, getSegmentFriction, getSegmentSpeedModifier } from '../../domain/track/course-effect';
 import { getTrackInfo } from '../../domain/track/track';
@@ -22,7 +23,7 @@ import { soundEngine } from '../../infrastructure/audio/sound-engine';
 import { CANVAS, RENDER } from '../../infrastructure/renderer/constants';
 import { createDriftSmoke, createParticle, createSpark } from '../../infrastructure/renderer/effect-factory';
 import { hasDrafted, startDrafts, updateDraft } from './race-draft';
-import { applyHighlight, type DraftTrigger, type RaceControls, type RaceSession } from './race-session';
+import { applyHighlight, type DraftTrigger, type RaceControls, type RaceResults, type RaceSession } from './race-session';
 
 /** ハイライト通知を出しておく時間（ms） */
 const NOTIFICATION_MS = 1200;
@@ -103,7 +104,7 @@ const completeLap = (
   const { demo, maxLaps, mode } = session;
   if (!demo && !before.isCpu) {
     soundEngine.lap();
-    session.lapAnnouncement = { text: 'LAP ' + (before.lap + 1), startTime: session.gameNow() };
+    session.lapAnnouncement = { text: 'LAP ' + (before.lap + 1), startTime: session.raceNow() };
   }
   const lapTime = before.lapStart > 0 ? session.raceNow() - before.lapStart : 0;
   p.lapTimes.push(lapTime);
@@ -170,6 +171,17 @@ const collideCars = (session: RaceSession): void => {
   addCollisionParticles(session, col.contactPoint.x, col.contactPoint.y);
 };
 
+/** 2台の進み具合を記録し、その値を返す */
+const recordProgress = ({ players, course, maxLaps, progressSamples }: RaceSession, timeMs: number): number[] =>
+  players.map((p, i) => {
+    const pts = course.points;
+    const progress = p.lap > maxLaps
+      ? maxLaps * pts.length
+      : getRaceProgress(p, getTrackInfo(p.x, p.y, pts, GAME.TRACK_WIDTH), pts);
+    progressSamples[i].push({ progress, timeMs });
+    return progress;
+  });
+
 /** 全車を1フレーム走らせる */
 const runCars = (session: RaceSession, controls: RaceControls, frame: RaceFrame): void => {
   const { demo } = session;
@@ -186,7 +198,7 @@ const runCars = (session: RaceSession, controls: RaceControls, frame: RaceFrame)
   if (session.players.length < 2) return;
 
   if (!demo) {
-    const positions = session.players.map(p => p.progress);
+    const positions = recordProgress(session, frame.raceTime);
     for (let i = 0; i < 2; i++) {
       applyHighlight(session, detectOvertake(session.highlights, positions, i, session.players[i].lap, frame.raceTime));
     }
@@ -207,28 +219,53 @@ const updateEffects = (session: RaceSession): void => {
   }
 };
 
+const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
+
+/** 勝った車がゴールした時の、負けた車との差（ms） */
+const measureFinishGap = (session: RaceSession, winnerIndex: number, raceTime: number): number => {
+  const loser = session.progressSamples[1 - winnerIndex].at(-1);
+  return measureGap(session.progressSamples[winnerIndex], loser?.progress ?? 0, raceTime);
+};
+
+/** 車ごとのタイムと差をまとめる */
+const createResults = (session: RaceSession, raceTime: number): RaceResults => {
+  const { players, maxLaps } = session;
+  const winnerIndex = Math.max(0, players.findIndex(p => p.lap > maxLaps));
+  const winnerTime = sum(players[winnerIndex].lapTimes);
+  const loser = players[1 - winnerIndex];
+  // 同時にゴールした時だけ、負けた車にも本当のタイムがある
+  const loserTime = loser && (loser.lap > maxLaps
+    ? sum(loser.lapTimes)
+    : winnerTime + measureFinishGap(session, winnerIndex, raceTime));
+
+  return {
+    winnerIndex,
+    gapMs: loserTime === undefined ? null : Math.abs(loserTime - winnerTime),
+    racers: players.map((p, i) => ({
+      name: p.name,
+      color: p.color,
+      isCpu: p.isCpu,
+      isFinished: p.lap > maxLaps,
+      timeMs: i === winnerIndex ? winnerTime : loserTime!,
+      lapTimes: [...p.lapTimes],
+      fastestLapMs: p.lapTimes.length > 0 ? min(p.lapTimes) : null,
+    })),
+  };
+};
+
 /** 結果をまとめて画面へ渡す */
 const finishRace = (session: RaceSession, controls: RaceControls, raceTime: number): void => {
-  const { players, maxLaps } = session;
   controls.setPhase('result');
-  const winner = players.find(p => p.lap > maxLaps);
-  const [p1Time, p2Time = 0] = players.map(p => p.lapTimes.reduce((a, b) => a + b, 0));
-
-  if (players.length >= 2 && players[0].lapTimes.length > 0 && players[1].lapTimes.length > 0) {
-    applyHighlight(session, detectPhotoFinish(session.highlights, [p1Time, p2Time], maxLaps, raceTime));
+  const results = createResults(session, raceTime);
+  if (results.racers.length >= 2) {
+    const times = results.racers.map(r => r.timeMs);
+    applyHighlight(session, detectPhotoFinish(session.highlights, times, session.maxLaps, raceTime));
   }
 
-  controls.onFinish(
-    {
-      winnerName: winner?.name || 'Unknown',
-      winnerColor: winner?.color || '#fff',
-      times: { p1: p1Time, p2: p2Time },
-      fastest: min(players.flatMap(p => p.lapTimes)),
-      lapTimes: [...(winner ?? players[0]).lapTimes],
-    },
-    getSummary(session.highlights),
-    players[0].lap === maxLaps + 1 ? p1Time : null,
-  );
+  const highlights = session.players.flatMap((p, i) =>
+    p.isCpu ? [] : [{ name: p.name, summary: getSummary(session.highlights, i) }]);
+  const [p1] = results.racers;
+  controls.onFinish(results, highlights, p1.isFinished ? p1.timeMs : null);
   session.isRunning = false;
 };
 
