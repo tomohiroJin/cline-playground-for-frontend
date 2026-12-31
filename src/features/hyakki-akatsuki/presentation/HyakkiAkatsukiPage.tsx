@@ -18,7 +18,7 @@ import { adoptNight } from '../domain/evaluate';
 import { replayHourScores } from '../domain/hour-scores';
 import type { BestNight } from '../domain/hour-scores';
 import { solveNightSteps } from '../domain/solver';
-import { HOUR_CALLS, HOUR_SCENES, INTRO_SCENES } from '../domain/story';
+import { HOUR_CALLS, HOUR_SCENES, introScenesOf } from '../domain/story';
 import { dailyStorage } from '../infrastructure/daily-storage';
 import { edokoroStorage } from '../infrastructure/edokoro-storage';
 import { playLogStorage } from '../infrastructure/play-log-storage';
@@ -30,9 +30,6 @@ import { KoyomiPanel } from './components/KoyomiPanel';
 import { SceneView } from './components/SceneView';
 import { readDeviceToday } from './today';
 import { MINCHO } from './yokai-fuda';
-
-/** 遊び始める前に続けて出す場面 */
-const OPENING_SCENES = [...INTRO_SCENES, HOUR_SCENES.boar];
 
 const Screen = styled.div`
   display: flex;
@@ -156,10 +153,12 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
     };
   }, [boards]);
   const goToNextBoard = (): void => setPracticeSeed((current) => (current === undefined ? firstPracticeSeedOf(tonight) : nextSeedOf(current)));
+  // 遊び始める前に続けて出す場面。開いたときの屏風で決める
+  const [openingScenes] = useState(() => [...introScenesOf(recordStorage.load().seen.length), HOUR_SCENES.boar]);
   // 遊び始める前の場面の、何番目か。出しきったら、盤面に替える
   const [openingIndex, setOpeningIndex] = useState(0);
-  const isLastOpening = openingIndex === OPENING_SCENES.length - 1;
-  const leaveOpening = (): void => setOpeningIndex(OPENING_SCENES.length);
+  const isLastOpening = openingIndex === openingScenes.length - 1;
+  const leaveOpening = (): void => setOpeningIndex(openingScenes.length);
   const [isKoyomiOpen, setIsKoyomiOpen] = useState(false);
 
   // 今夜の盤面で夜が終わったら、その日の記録に残す（稽古の盤面は残さない）
@@ -201,9 +200,9 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
         </BarButtons>
       </TonightBar>
       {isKoyomiOpen && <KoyomiPanel tonight={tonight} daily={daily} />}
-      {openingIndex < OPENING_SCENES.length ? (
+      {openingIndex < openingScenes.length ? (
         <SceneView
-          scene={OPENING_SCENES[openingIndex]}
+          scene={openingScenes[openingIndex]}
           heading={isLastOpening ? HOUR_CALLS.boar : undefined}
           nextLabel={isLastOpening ? '辻へ出る' : '次へ'}
           onNext={() => setOpeningIndex((index) => index + 1)}

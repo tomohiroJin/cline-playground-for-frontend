@@ -5,8 +5,9 @@ import { countChoices } from './domain/choices';
 import { createBoarHour } from './domain/hour-board';
 import { SCORE } from './domain/rules';
 import type { HourBoard } from './domain/hour-board';
-import { STARTING_CHARMS, createInitialState, resolveTurn } from './domain/turn';
+import { NO_CHARMS, STARTING_CHARMS, createInitialState, resolveTurn } from './domain/turn';
 import type { Charms, GameState, PlayerAction } from './domain/turn';
+import type { YokaiId } from './domain/yokai';
 
 /** 手書きの小さな盤面に足す、刻の決まりの既定値（亥の刻と同じ。辻の妖怪も朝日もない） */
 export const BOARD_BASE = {
@@ -142,3 +143,41 @@ export const addTallies = (tallies: ReadonlyArray<SplitTally>): SplitTally =>
  * 根拠は domain/evaluate.test.ts の「判定の重さ」と README にある。
  */
 export const MAX_EXPLORED_STATES = 42000;
+
+// ---- 手がかりの確かめ用: 御札を1枚も使わずに、見覚えられる妖怪 ----
+
+const ANY_ACTIONS: ReadonlyArray<PlayerAction> = Object.values(SYMBOL_ACTIONS);
+
+// 次の手の結果に関わる項目だけで、同じ状態をまとめる
+const reachKeyOf = ({ player, alerted, waitStreak, trail }: GameState, hasOkami: boolean): string =>
+  JSON.stringify([player, alerted, ...(hasOkami ? [waitStreak, trail] : [])]);
+
+/** 見つからずに届く状態を、1手ずつすべてたどって集める */
+export const memorizableWithoutCharms = (board: HourBoard): ReadonlyArray<YokaiId> => {
+  const hasOkami = board.tsuji?.kind === 'okami';
+  const start: ReadonlyArray<GameState> = [createInitialState(board, NO_CHARMS)];
+  const { found } = Array.from({ length: board.turnLimit }).reduce<{
+    readonly states: ReadonlyArray<GameState>;
+    readonly found: ReadonlySet<YokaiId>;
+  }>(
+    ({ states, found: before }) => {
+      const reached = states.flatMap((state) =>
+        ANY_ACTIONS.flatMap((action) => {
+          const result = resolveTurn(board, state, action);
+          return result.ok && result.value.status !== 'caught' ? [result.value] : [];
+        })
+      );
+      return {
+        // 覚えた数で歌をもらわないよう、毎手、見覚えと御札を空に戻す
+        states: [
+          ...new Map(
+            reached.map((state) => [reachKeyOf(state, hasOkami), { ...state, memorized: [], charms: NO_CHARMS }])
+          ).values(),
+        ],
+        found: new Set([...before, ...reached.flatMap(({ alerted }) => alerted)]),
+      };
+    },
+    { states: start, found: new Set() }
+  );
+  return [...found];
+};

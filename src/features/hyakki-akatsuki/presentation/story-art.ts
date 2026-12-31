@@ -42,6 +42,7 @@ export type ShapeArt = Art & { readonly focusX: number };
 export const SCENE_ART: Readonly<Record<SceneId, Art>> = {
   'intro-byobu': { src: introByobu, alt: '灯のともった絵所。白いままの屏風の前で、絵師が童を見ている。' },
   'intro-eri': { src: introEri, alt: '小さな灯のそばで、ばあさまが童の襟に何かを縫い込み、耳打ちしている。' },
+  'intro-soroi': { src: edokoro12, alt: '灯のともった絵所。影の絵で埋まった屏風の前で、童がひとり、巻物を手もとに寄せている。' },
   'hour-boar': { src: hourBoar, alt: '夜の大きな門。柱のかげに童がかくれている。遠くから、宙に浮く火の下を、角のあるものや輪の形のものが並んで近づいて来る。' },
   'hour-rat': { src: hourRat, alt: '格子戸のならぶ細い通り。細くあいた戸から手だけがのぞき、童が、口をひねった朱の紙包みを胸に抱えている。' },
   'hour-ox': { src: hourOx, alt: '暗い川にかかる小さな橋。胸をおさえて渡る童のうしろに、低くうずくまる影がある。' },
