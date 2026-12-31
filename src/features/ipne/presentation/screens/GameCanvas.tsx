@@ -1,6 +1,5 @@
 /**
  * ゲームCanvasラッパーコンポーネント
- * Canvas要素とそのラッパーを React.memo でメモ化
  */
 import React from 'react';
 import {
@@ -12,25 +11,21 @@ import {
 export interface GameCanvasProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   canvasWrapperRef: React.RefObject<HTMLDivElement | null>;
+  /** 戦場に重ねる表示 */
+  children?: React.ReactNode;
 }
 
 /**
- * Canvas要素のメモ化ラッパーコンポーネント
- * Canvas描画useEffectはGameScreenに残すが、DOM要素のみを分離
+ * 戦場の canvas と、その上に重ねる表示（描画は useGameRender が行う）
  */
-export const GameCanvas = React.memo<GameCanvasProps>(
-  ({ canvasRef, canvasWrapperRef }) => (
-    <CanvasWrapper ref={canvasWrapperRef}>
-      <Canvas
-        ref={canvasRef}
-        role="img"
-        aria-label="迷路ゲーム画面"
-        tabIndex={0}
-      />
-    </CanvasWrapper>
-  ),
-  // Canvas要素自体はref経由で操作されるため、propsの比較は不要（常に同じrefオブジェクト）
-  () => true
+export const GameCanvas: React.FC<GameCanvasProps> = ({ canvasRef, canvasWrapperRef, children }) => (
+  <CanvasWrapper ref={canvasWrapperRef}>
+    <Canvas
+      ref={canvasRef}
+      role="img"
+      aria-label="迷路ゲーム画面"
+      tabIndex={0}
+    />
+    {children}
+  </CanvasWrapper>
 );
-
-GameCanvas.displayName = 'GameCanvas';

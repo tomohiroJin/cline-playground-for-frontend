@@ -116,11 +116,11 @@ export function drawAutoMap(
   const tileSize = mapSize / Math.max(mapWidth, mapHeight);
 
   // 半透明背景
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+  ctx.fillStyle = 'rgba(9, 13, 19, 0.85)';
   ctx.fillRect(mapX, mapY, mapSize, mapSize);
 
   // 枠線
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.strokeStyle = 'rgba(124, 232, 214, 0.35)';
   ctx.lineWidth = 2;
   ctx.strokeRect(mapX, mapY, mapSize, mapSize);
 
@@ -139,7 +139,7 @@ export function drawAutoMap(
         // 床タイルを描画（壁以外）
         if (tileType !== TileType.WALL) {
           const alpha = state === ExplorationState.EXPLORED ? 0.5 : 0.25;
-          ctx.fillStyle = `rgba(80, 120, 200, ${alpha})`;
+          ctx.fillStyle = `rgba(96, 190, 178, ${alpha})`;
           ctx.fillRect(px, py, tileSize, tileSize);
         }
       }
@@ -147,7 +147,7 @@ export function drawAutoMap(
       if (state === ExplorationState.EXPLORED) {
         // 通過済み: 十字線（濃い青）- 床の上に描画
         if (tileType !== TileType.WALL) {
-          ctx.strokeStyle = 'rgba(150, 200, 255, 0.7)';
+          ctx.strokeStyle = 'rgba(170, 240, 226, 0.7)';
           ctx.lineWidth = 1;
           const crossSize = tileSize * 0.3;
 
@@ -161,7 +161,7 @@ export function drawAutoMap(
       } else if (state === ExplorationState.VISIBLE) {
         // 可視: 小さな点（淡い青）- 床の上に描画
         if (tileType !== TileType.WALL) {
-          ctx.fillStyle = 'rgba(150, 200, 255, 0.4)';
+          ctx.fillStyle = 'rgba(170, 240, 226, 0.4)';
           ctx.beginPath();
           ctx.arc(centerX, centerY, tileSize * 0.15, 0, Math.PI * 2);
           ctx.fill();
@@ -188,7 +188,7 @@ export function drawAutoMap(
   // プレイヤーマーカーを視認可能なサイズに（最小4px）
   const playerRadius = Math.max(tileSize * 0.4, 4);
 
-  ctx.fillStyle = '#667eea';
+  ctx.fillStyle = '#ffb562';
   ctx.beginPath();
   ctx.arc(playerX, playerY, playerRadius, 0, Math.PI * 2);
   ctx.fill();

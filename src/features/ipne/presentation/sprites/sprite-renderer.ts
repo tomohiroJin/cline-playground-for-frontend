@@ -7,19 +7,19 @@
 
 import { SpriteDefinition, createSprite } from './sprite-data';
 import { SpriteSheetDefinition, getAnimationFrameIndex } from './sprite-sheet';
-import { applyOutline, applyEdgeShading } from './dot-enhance';
+import { applyOutline } from './dot-enhance';
 
 /** 自動補正オプション（呼び出し側＝描画層が指定） */
 export interface EnhanceOptions {
   /** 輪郭線を付与する */
   outline?: boolean;
-  /** 縁陰影を付与する */
-  shade?: boolean;
+  /** 輪郭線の外側に付ける縁光の色（暗い床に沈まないように） */
+  rim?: string;
 }
 
 /** 補正フラグをキャッシュキー用の文字列に変換する */
 function enhanceKey(enhance?: EnhanceOptions): string {
-  return `${enhance?.outline ? 1 : 0}${enhance?.shade ? 1 : 0}`;
+  return `${enhance?.outline ? 1 : 0}${enhance?.rim ?? ''}`;
 }
 
 /** キャッシュ用キャンバスを生成する */
@@ -79,12 +79,10 @@ export class SpriteRenderer {
     let canvas = this.cache.get(key);
     if (canvas) return canvas;
 
-    // 輪郭線（index 空間）→ ImageData 生成 → 縁陰影（RGB 空間）の順で補正
+    // 輪郭線の外側に縁光が来る順で補正する
     const outlined = enhance?.outline ? applyOutline(sprite) : sprite;
-    let imageData = createSprite(outlined.pixels, outlined.palette);
-    if (enhance?.shade) {
-      imageData = applyEdgeShading(imageData);
-    }
+    const enhanced = enhance?.rim ? applyOutline(outlined, enhance.rim) : outlined;
+    const imageData = createSprite(enhanced.pixels, enhanced.palette);
 
     // 元サイズのキャンバスに ImageData を配置
     const srcCanvas = createCacheCanvas(sprite.width, sprite.height);

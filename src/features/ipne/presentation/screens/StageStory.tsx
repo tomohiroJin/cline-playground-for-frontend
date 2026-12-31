@@ -67,14 +67,14 @@ const NextButtonContainer = styled.div`
 const NextButton = styled.button`
   padding: 0.8rem 2rem;
   font-size: 1rem;
-  background: #3b82f6;
+  background: #c9793a;
   color: white;
   border: none;
   border-radius: 8px;
   cursor: pointer;
 
   &:hover {
-    background: #2563eb;
+    background: #b0642a;
   }
 `;
 
