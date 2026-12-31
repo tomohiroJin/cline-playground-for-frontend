@@ -1,4 +1,4 @@
-import { FORMER_ALL, FORMER_AT_7, FORMER_AT_9 } from '../domain/former-order-saves.fixture';
+import { FORMER_ALL, FORMER_AT_7, FORMER_AT_9 } from '../domain/test-helpers/former-order-saves';
 import { PUZZLES } from '../domain/puzzles';
 import { SOLVE_ORDER } from '../domain/solve-order';
 import { createGameState, reduceGame } from './game-reducer';

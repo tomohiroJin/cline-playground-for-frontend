@@ -3,12 +3,13 @@
  *
  * 導入と絵巻、10×10 の7問を順に解く進行と解説文、進行の保存、×印の3つの置き方、「矛盾を見る」、
  * 見立てと朱印とプレイログ、なぞり入力（マウスとタッチ）と元に戻す／やり直し、キーボードの十字カーソル、
- * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面、物語の場面（導入・幕間・結末）、彩色の絵、赤い円、護符の紋（日替わり）、開発用の描画ページ、書体の指定を確かめる。
+ * 数字の消し込み、完成した行・列への自動×、スマホ幅での大きさ、15×15 の盤面、控えの続き、そろった行・列の墨、物語の場面（導入・幕間・結末）、彩色の絵、赤い円、護符の紋（日替わり）、開発用の描画ページ、書体の指定を確かめる。
  * 答えの絵は domain の問題データ（画像を含まない純粋な TypeScript）から読む。
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { PUZZLES } from '../../src/features/hyakki-yoi/domain/puzzles';
-import { SOLVE_ORDER } from '../../src/features/hyakki-yoi/domain/solve-order';
+import { FORMER_AT_7 } from '../../src/features/hyakki-yoi/domain/test-helpers/former-order-saves';
+import { SOLVE_ORDER, SOLVE_ORDER_EDITION } from '../../src/features/hyakki-yoi/domain/solve-order';
 import { ENDING_SCENES, INTERLUDES, INTRO_SCENES } from '../../src/features/hyakki-yoi/domain/stories';
 import { createTalismanPuzzle } from '../../src/features/hyakki-yoi/domain/talisman';
 
@@ -21,6 +22,8 @@ test.beforeEach(async ({ page }) => {
 
 /** 当たり判定の下限（CSS px）。decisions.md による */
 const MIN_HIT_SIZE_PX = 24;
+/** 幅 390px に行の数字と一緒に収める 15×15 だけの、マスの一辺（CSS px）。decisions.md による */
+const PHONE_WIDE_CELL_PX = 22;
 /** 地の色（漆黒 #0d0015） */
 const SHIKKOKU_RGB = 'rgb(13, 0, 21)';
 /** スマホの幅（design.md「幅390px前後」） */
@@ -611,40 +614,82 @@ const openWide = async (page: Page) => {
 test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true });
 
-  test('行の数字は左に並べず、上の帯に選択中の行だけを出す。左端には完成の点。画面の幅に収まる', async ({ page }) => {
-    await openWide(page);
+  /** 行の数字がすべて、隠れずに画面に出ているか（数字の1つずつを、その場所で一番上にあるかまで見る） */
+  const listHiddenRowNumbers = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#main-content th[scope="row"]')].flatMap((header, index) =>
+        [...header.querySelectorAll('span > *')].flatMap((number) => {
+          const { left, right, top, bottom } = number.getBoundingClientRect();
+          const scroller = document.querySelector('#main-content table')?.parentElement?.getBoundingClientRect();
+          const inside = left >= (scroller?.left ?? 0) && right <= window.innerWidth;
+          const onTop = header.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2));
+          const readable = Number.parseFloat(getComputedStyle(number).fontSize) >= 12;
+          return inside && onTop && readable ? [] : [`${index + 1}行目の ${number.textContent}`];
+        }),
+      ),
+    );
 
-    // マスは 24px 以上で、盤面も画面も横にはみ出さない。当たり判定はマス全体（罫線を含む）なので、外寸で測る
-    const sizes = await page
-      .locator('button[data-row]')
-      .evaluateAll((cells) => cells.map((cell) => Math.min(cell.offsetWidth, cell.offsetHeight)));
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(MIN_HIT_SIZE_PX);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    const table = page.getByRole('table');
-    expect(await table.evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+  const measureOverflow = (page: Page) =>
+    page.evaluate(() => {
+      const scroller = document.querySelector('#main-content table')?.parentElement;
+      return {
+        page: document.documentElement.scrollWidth - window.innerWidth,
+        board: (scroller?.scrollWidth ?? 0) - (scroller?.clientWidth ?? 0),
+      };
+    });
 
-    // 行の数字は左に出さない（ろくろ首の3行目は「2 3」）
-    const thirdRow = page.getByRole('rowheader', { name: '3行目の数字 2 3', exact: true });
-    await expect(thirdRow.getByText('2', { exact: true })).toBeHidden();
+  /** 15×15 の1問を、ほかの問題をすべて写し終えた状態で開く */
+  const openWideOf = async (page: Page, id: string) => {
+    await openWithProgress(page, buildSolvedProgress([id]));
+    const yokai = PUZZLES.findIndex((puzzle) => puzzle.id === id);
+    await page.locator('ol[aria-label="絵巻"] > li').nth(yokai).getByRole('button').click();
+    await expect(page.locator('button[data-row]')).toHaveCount(225);
+  };
 
-    // マスをタップすると、その行の数字が上の帯に出る
-    const band = page.getByRole('group', { name: '選択中の行の数字' });
-    await cellAt(page, 3, 9).tap();
-    await expect(band).toBeVisible();
-    await expect(band).toHaveText('3行目23');
-    await expect(cellAt(page, 3, 9)).toHaveAttribute('data-mark', 'filled');
+  for (const id of ['rokurokubi', 'tengu', 'okuriokami', 'katawaguruma', 'nue']) {
+    test(`何も押さずに、15行の数字と15列のマスが1画面で見える（${id}）。拡大して横に送っても、行の数字は左に残る`, async ({ page }) => {
+      await openWideOf(page, id);
+      const headers = page.getByRole('rowheader');
+      await expect(headers).toHaveCount(15);
+      await expect(headers.last()).toBeInViewport({ ratio: 1 });
+      await expect(cellAt(page, 15, 15)).toBeInViewport({ ratio: 1 });
+      expect(await listHiddenRowNumbers(page)).toEqual([]);
+      expect(await measureOverflow(page)).toEqual({ page: 0, board: 0 });
+      expect(await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth)).toBe(PHONE_WIDE_CELL_PX);
 
-    // 左端の点は、行が完成すると ● になる（6行目は、首の1マスだけ）
-    const sixthRowDot = page.getByRole('rowheader', { name: '6行目の数字 1', exact: true }).locator('[data-complete]');
-    await expect(sixthRowDot).toBeVisible();
-    await expect(sixthRowDot).toHaveText('○');
-    await cellAt(page, 6, 11).tap();
-    await expect(sixthRowDot).toHaveText('●');
+      await page.getByRole('button', { name: '拡大' }).tap();
+      await page.getByRole('table').locator('..').evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
 
-    // 帯の数字も消し込む
-    await expect(band).toHaveText('6行目1');
-    await expect(band.locator('s')).toHaveCount(1);
-  });
+      // 送り切った端には、1px に満たない端数が残る
+      await expect(cellAt(page, 1, 15)).toBeInViewport({ ratio: 0.95 });
+      await page.getByRole('rowheader').last().scrollIntoViewIfNeeded();
+      expect(await listHiddenRowNumbers(page)).toEqual([]);
+    });
+  }
+
+  for (const { width, height, board } of [
+    { width: 375, height: 667, board: 0 },
+    { width: 360, height: 740, board: 14 },
+  ]) {
+    test(`幅 ${width}px でも、行の数字はすべて読め、ページは横にはみ出さず、知らせの文が出ても盤は動かない`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openWideOf(page, 'tengu');
+      await page.getByRole('table').scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      expect(await listHiddenRowNumbers(page)).toEqual([]);
+      const overflow = await measureOverflow(page);
+      expect(overflow.page).toBe(0);
+      expect(overflow.board).toBeLessThanOrEqual(board);
+
+      // 25% 塗って、いちばん混み合う並び（開いた知らせ・調べた結果・拡大）にする
+      await fillSolution(page, PUZZLES.findIndex((puzzle) => puzzle.id === 'tengu'), 0.3);
+      const readTop = () => cellAt(page, 1, 1).evaluate((cell) => cell.getBoundingClientRect().top + window.scrollY);
+      const before = await readTop();
+      await page.getByRole('button', { name: '矛盾を見る' }).click();
+      await expect(page.getByText('矛盾はまだ見えません。正しいとは限りません。')).toBeVisible();
+      expect(await readTop()).toBe(before);
+    });
+  }
 
   test('拡大ボタンで盤面を 28〜32px に広げ、盤面の中を横に送れる', async ({ page }) => {
     await openWide(page);
@@ -658,9 +703,9 @@ test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => 
     expect(size).toBeLessThanOrEqual(32);
 
     // 画面ははみ出さず、盤面の入れ物の中だけが横に送れる
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    const scroller = page.getByRole('table').locator('..');
-    expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    const overflow = await measureOverflow(page);
+    expect(overflow.page).toBe(0);
+    expect(overflow.board).toBeGreaterThan(0);
 
     // 右端のマスも、送れば塗れる
     await cellAt(page, 2, 14).scrollIntoViewIfNeeded();
@@ -670,7 +715,147 @@ test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => 
     // もう一度押すと戻る
     await zoom.scrollIntoViewIfNeeded();
     await zoom.tap();
-    expect(await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth)).toBe(MIN_HIT_SIZE_PX);
+    expect(await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth)).toBe(PHONE_WIDE_CELL_PX);
+  });
+
+  /** 本物のタッチ操作（CDP）で、点を順にたどってなぞる */
+  const swipe = async (page: Page, points: ReadonlyArray<{ readonly x: number; readonly y: number }>) => {
+    const client = await page.context().newCDPSession(page);
+    const [first, ...rest] = points;
+    if (first === undefined) return;
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [first] });
+    for (const point of rest) await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.detach();
+  };
+
+  const listFilled = (page: Page) =>
+    page.locator('button[data-mark="filled"]').evaluateAll((cells) => cells.map((cell) => `${cell.getAttribute('data-row')}-${cell.getAttribute('data-col')}`));
+
+  // 指は、まっすぐには動かない。マスの端から始め、横に7マス動くあいだに、縦へ1マス近くまでぶれる
+  for (const { name, startY, drift } of [
+    { name: 'まんなかから、まっすぐ', startY: 11, drift: 0 },
+    { name: '上の端から、上へぶれる', startY: 2, drift: -14 },
+    { name: '下の端から、下へぶれる', startY: 20, drift: 14 },
+  ]) {
+    test(`指で横・縦になぞると、その行・列だけに塗れる（${name}）`, async ({ page }) => {
+      await openWideOf(page, 'nue');
+      const box = await cellAt(page, 8, 4).boundingBox();
+      if (box === null) throw new Error('マスが画面に無い');
+      const steps = Array.from({ length: 23 }, (_, step) => step / 22);
+      const along = 7 * PHONE_WIDE_CELL_PX;
+
+      await swipe(page, steps.map((rate) => ({ x: box.x + 11 + along * rate, y: box.y + startY + drift * rate })));
+      expect(await listFilled(page)).toEqual([4, 5, 6, 7, 8, 9, 10, 11].map((col) => `8-${col}`));
+
+      await page.getByRole('button', { name: '元に戻す' }).click();
+      expect(await listFilled(page)).toEqual([]);
+      await swipe(page, steps.map((rate) => ({ x: box.x + startY + drift * rate, y: box.y + 11 + along * rate })));
+      expect(await listFilled(page)).toEqual([8, 9, 10, 11, 12, 13, 14, 15].map((row) => `${row}-4`));
+    });
+  }
+
+  for (const id of ['tengu', 'nue']) {
+    test(`「！」が付いても、行の数字に重ならない（${id}）`, async ({ page }) => {
+      await openWideOf(page, id);
+      // どの行にも矛盾を作る。1行ずつ、数字の合計と合わない塗り方にする
+      for (let row = 1; row <= 15; row += 1) {
+        const { y } = await centerOf(cellAt(page, row, 1));
+        const { x } = await centerOf(cellAt(page, row, 1));
+        await swipe(page, [{ x, y }, { x: x + 100, y }, { x: x + 14 * PHONE_WIDE_CELL_PX, y }]);
+      }
+      await page.getByRole('button', { name: '矛盾を見る' }).click();
+      const signs = page.locator('#main-content th[scope="row"] strong[data-shown="true"]');
+      await expect(signs).toHaveCount(15);
+
+      const overlaps = await signs.evaluateAll((all) =>
+        all.filter((sign) => {
+          const first = sign.nextElementSibling?.firstElementChild;
+          return first !== null && first !== undefined && first.getBoundingClientRect().left < sign.getBoundingClientRect().right;
+        }).length,
+      );
+      expect(overlaps).toBe(0);
+    });
+  }
+
+  test('行の数字の上をタップしても、隣の1列目は塗られない', async ({ page }) => {
+    await openWideOf(page, 'tengu');
+    const box = await cellAt(page, 8, 1).boundingBox();
+    if (box === null) throw new Error('マスが画面に無い');
+
+    for (const offset of [12, 6, 3]) await swipe(page, [{ x: box.x - offset, y: box.y + 11 }]);
+    expect(await listFilled(page)).toEqual([]);
+
+    await swipe(page, [{ x: box.x + 2, y: box.y + 11 }]);
+    expect(await listFilled(page)).toEqual(['8-1']);
+  });
+
+  test('どのマスも、まんなかをタップすると、そのマスだけに入る', async ({ page }) => {
+    await openWideOf(page, 'nue');
+    const targets = [1, 5, 8, 11, 15].flatMap((row) => [1, 5, 8, 11, 15].map((col) => [row, col] as const));
+
+    for (const [row, col] of targets) {
+      const { x, y } = await centerOf(cellAt(page, row, col));
+      await page.touchscreen.tap(x, y);
+    }
+
+    expect(await listFilled(page)).toEqual(targets.map(([row, col]) => `${row}-${col}`));
+  });
+});
+
+test.describe('百鬼うつし・宵 控えの続きと、そろった行・列の墨', () => {
+  const READ_NOTE = '控え「先を行くもの」';
+
+  test('半分を超えてからそろうたびに1字ずつ現れ、盤は動かず、開き直しても残る。最後の1字は写し終えて読める', async ({ page }) => {
+    await openGame(page);
+    const note = page.getByRole('note');
+    const before = await cellAt(page, 1, 1).boundingBox();
+    await fillSolution(page, 0, 0.5);
+    await expect(note).toHaveAccessibleName(`${READ_NOTE}（続きは虫に喰われている）`);
+
+    await fillSolution(page, 0, 0.62);
+    await expect(page.getByText('控えの続きが、読めはじめた。')).toBeVisible();
+    await expect(note).toHaveAccessibleName(`${READ_NOTE}「○に○○○」（○は虫に喰われている）`);
+    expect(await cellAt(page, 1, 1).boundingBox()).toEqual(before);
+
+    await page.reload();
+    await page.getByRole('button', { name: FIRST_FRAME }).click();
+    await expect(note).toHaveAccessibleName(`${READ_NOTE}「○に○○○」（○は虫に喰われている）`);
+
+    const cells = listSolutionCells(0);
+    await fillSolution(page, 0, (cells.length - 1) / cells.length);
+    await expect(note).toHaveAccessibleName(`${READ_NOTE}「先に立つ○」（○は虫に喰われている）`);
+    await fillSolution(page, 0);
+    await expect(note).toHaveAccessibleName(`${READ_NOTE}「先に立つ青」`);
+  });
+
+  /** 青鬼の1行目（1マスだけ）をそろえる */
+  const completeFirstRow = async (page: Page) => {
+    const [row, col] = listSolutionCells(0)[0] ?? [1, 1];
+    await cellAt(page, row, col).click();
+  };
+
+  test('行がそろうと、その行に墨が1本走って消え、盤の入れ物に余計な送りを作らない', async ({ page }) => {
+    await openGame(page);
+    await completeFirstRow(page);
+
+    const ink = page.locator('[data-ink-line="row"]');
+    await expect(ink).toHaveCount(1);
+    await expect.poll(() => ink.evaluate((line) => getComputedStyle(line).opacity)).toBe('0');
+    expect(await ink.evaluate((line) => getComputedStyle(line).pointerEvents)).toBe('none');
+    const scroller = page.getByRole('table').locator('..');
+    expect(await scroller.evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth])).toEqual([0, 0]);
+  });
+
+  test('動きを減らす設定では、墨を出さず、控えの字も動かさない', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openGame(page);
+    await completeFirstRow(page);
+    await expect(page.locator('[data-ink-line="row"]')).toBeHidden();
+
+    await fillSolution(page, 0, 0.62);
+    const animation = await page.locator('[data-fresh="true"]').evaluate((slot) => getComputedStyle(slot).animationName);
+    expect(animation).toBe('none');
   });
 });
 
@@ -771,12 +956,11 @@ test.describe('百鬼うつし・宵 数字が 0 の列', () => {
 });
 
 test.describe('百鬼うつし・宵 15×15 の盤面（パソコン幅）', () => {
-  test('行の数字を左に並べ、帯と拡大ボタンは出さない', async ({ page }) => {
+  test('行の数字を左に並べ、拡大ボタンは出さない', async ({ page }) => {
     await openWide(page);
 
     const thirdRow = page.getByRole('rowheader', { name: '3行目の数字 2 3', exact: true });
     await expect(thirdRow.getByText('2', { exact: true })).toBeVisible();
-    await expect(page.getByRole('group', { name: '選択中の行の数字' })).toBeHidden();
     await expect(page.getByRole('button', { name: '拡大' })).toBeHidden();
     expect(await cellAt(page, 1, 1).evaluate((cell) => cell.offsetWidth)).toBe(28);
   });
@@ -795,6 +979,7 @@ const buildSolvedProgress = (except: ReadonlyArray<string>): string =>
     progress: {
       introSeen: true,
       autoCross: true,
+      solveOrder: SOLVE_ORDER_EDITION,
       puzzles: Object.fromEntries(
         PUZZLES.filter((puzzle) => !except.includes(puzzle.id)).map((puzzle) => [
           puzzle.id,
@@ -895,6 +1080,16 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
     // 途中の片輪車は、盤面が残っている
     await page.getByRole('button', { name: '五 控え「夜道に長く引くもの」を写す' }).click();
     await expect(page.locator('button[data-mark="filled"]')).toHaveCount(katawaguruma.join('').split('#').length - 1);
+  });
+
+  test('順番を変える前に7体まで進めた保存では、開いていた片輪車も、新しい次のろくろ首も写せる', async ({ page }) => {
+    await openWithProgress(page, JSON.stringify({ progress: JSON.parse(FORMER_AT_7) }));
+
+    await expect(openFrames(page)).toHaveCount(2);
+    await expect(page.getByRole('button', { name: '五 控え「夜道に長く引くもの」を写す' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '七 控え「高みからのぞく顔」を写す' })).toBeVisible();
+    // 続きの場所は、新しい順番で次の、ろくろ首
+    await expect(page.getByRole('button', { name: '七 控え「高みからのぞく顔」を写す' })).toBeInViewport({ ratio: 1 });
   });
 
   test('12体がそろって結末を見ていなければ、開いたときに結末から始まる。読まずに飛ばせる', async ({ page }) => {
@@ -1000,6 +1195,13 @@ test.describe('百鬼うつし・宵 護符の紋（日替わり）', () => {
     // 翌日の紋の答えで完成する（＝数字が翌日の紋のものになっている）
     await fillTalisman(page, '2026-12-26');
     await expect(page.getByRole('status')).toHaveText(/今日の紋を写した/);
+
+    // 写した紋は、小さな印になって、新しい順に残る
+    await page.getByRole('button', { name: '絵巻へ戻る' }).click();
+    const crests = page.getByRole('region', { name: '写した護符の紋' }).getByRole('img');
+    await expect(crests).toHaveCount(2);
+    await expect(crests.first()).toHaveAccessibleName('2026年12月26日の紋');
+    await expect(crests.last()).toHaveAccessibleName('2026年12月25日の紋');
   });
 });
 

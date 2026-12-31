@@ -38,7 +38,7 @@ describe('getRowClueWidthEm（行の数字を並べる枠の幅）', () => {
 
 describe('getCompactRowClueWidthEm（詰めた盤の、行の数字の枠の幅）', () => {
   it('「！」を重ねる余りを足す', () => {
-    expect(getCompactRowClueWidthEm([[1, 2]])).toBeCloseTo(0.7 * 2 + 0.3 + 0.8);
+    expect(getCompactRowClueWidthEm([[1, 2]])).toBeCloseTo(0.7 * 2 + 0.6 + 0.8);
   });
 
   it('いちばん長い5個の行では余りを足さず、12px の字と 22px のマス15個で、幅 390px に収まる', () => {

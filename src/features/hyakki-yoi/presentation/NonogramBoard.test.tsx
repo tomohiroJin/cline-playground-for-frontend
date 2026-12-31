@@ -402,6 +402,17 @@ describe('NonogramBoard の 15×15（幅の広い盤面）', () => {
     expect(document.querySelector('[data-zoomed]')?.getAttribute('data-zoomed')).toBe('true');
   });
 
+  it('行の数字の上を押したタッチが、ブラウザの補正で1列目に届いても、塗らない', () => {
+    const { onStrokeStart } = renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD });
+    jest.spyOn(getCell('8行1列'), 'getBoundingClientRect').mockReturnValue(new DOMRect(60, 100, 22, 22));
+
+    touch('pointerdown', '8行1列', 54, 110);
+    const onClue = onStrokeStart.mock.calls.length;
+    touch('pointerdown', '8行1列', 61, 110);
+
+    expect([onClue, onStrokeStart.mock.calls.length]).toEqual([0, 1]);
+  });
+
   it('横へ動かしている指が、先に下のマスへ入っても、縦の一筆にしない', () => {
     const { onStrokeMove } = renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD });
     touch('pointerdown', '8行3列', 50, 100);

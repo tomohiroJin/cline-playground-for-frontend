@@ -73,7 +73,7 @@ import PlayLogPanel from './PlayLogPanel';
 import ReadingList from './ReadingList';
 import StoryScreen from './StoryScreen';
 import { fitWideText } from './text-width';
-import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX, FONT_FAMILY, LINE_HEIGHT, WIDE_BOARD_MIN_COLS } from './theme';
+import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX, FONT_FAMILY, LINE_HEIGHT, NARROW_MAX_WIDTH_PX, WIDE_BOARD_MIN_COLS } from './theme';
 import Unfold from './Unfold';
 import ZoomButton from './ZoomButton';
 
@@ -178,6 +178,14 @@ const BoardNotes = styled.div`
   min-height: ${NOTICE_HEIGHT_PX}px;
   /* 列の数字がいちばん高い鵺の盤も、スマホの1画面に収まるように、上下のすき間を詰める */
   margin: 0 0 -6px;
+
+  /* 画面の端まで使う盤でも、知らせとボタンは端から離す */
+  @media (max-width: ${COMPACT_MAX_WIDTH_PX}px) {
+    ${Sheet}[data-wide='true'] & {
+      box-sizing: border-box;
+      padding: 0 6px;
+    }
+  }
 `;
 
 const CheckResult = styled.p`
@@ -185,6 +193,13 @@ const CheckResult = styled.p`
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.4;
+  /* 2行になるとき、語の途中で折れにくいように長さをそろえる */
+  text-wrap: balance;
+
+  /* 知らせと拡大ボタンにはさまれても2行に収める（3行になると、盤を押し下げる） */
+  @media (max-width: ${NARROW_MAX_WIDTH_PX}px) {
+    font-size: 0.8125rem;
+  }
 `;
 
 const Result = styled.div`

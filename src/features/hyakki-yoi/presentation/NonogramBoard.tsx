@@ -14,7 +14,7 @@ import type { Cursor, Direction } from '../domain/cursor';
 import { findDoneRuns, getColumn, isLineComplete } from '../domain/line-progress';
 import InkStrokes from './InkStrokes';
 import type { Ink } from './game-reducer';
-import { CLUE_GAP_EM, COMPACT_CLUE_GAP_EM, getCompactRowClueWidthEm, getRowClueWidthEm } from './text-width';
+import { CLUE_GAP_EM, COMPACT_CLUE_GAP_EM, CROWDED_CLUE_COUNT, CROWDED_CLUE_GAP_EM, getCompactRowClueWidthEm, getRowClueWidthEm } from './text-width';
 import {
   BLOCK_SIZE,
   CELL_SIZE_PX,
@@ -151,6 +151,12 @@ const RowNumbers = styled.span`
 
     ${Frame}[data-wide='true'] & * + * {
       margin-left: ${COMPACT_CLUE_GAP_EM}em;
+    }
+
+    /* 5個以上の行と、「！」が付いた行は詰める（「！」が、左端の数字に重ならないように） */
+    ${Frame}[data-wide='true'] &[data-crowded='true'] * + *,
+    ${Frame}[data-wide='true'] [data-shown='true'] + & * + * {
+      margin-left: ${CROWDED_CLUE_GAP_EM}em;
     }
   }
 `;
@@ -341,6 +347,13 @@ const followDirection = (
   return target.row === start.row && target.col === start.col ? undefined : target;
 };
 
+/**
+ * 押した位置が、マスより左（行の数字の上）か。ブラウザは、指の近くにあるボタンへタッチを寄せるので、
+ * 行の数字を指で押さえただけで1列目が塗られることがある。
+ */
+const isLeftOfCell = ({ clientX, currentTarget }: React.PointerEvent): boolean =>
+  clientX < currentTarget.getBoundingClientRect().left;
+
 const NonogramBoard: React.FC<NonogramBoardProps> = ({
   clues,
   board,
@@ -380,6 +393,7 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
 
   const startStroke = (event: React.PointerEvent, row: number, col: number) => {
     if (event.button === MOUSE_MIDDLE_BUTTON) return;
+    if (wide && isLeftOfCell(event)) return;
     strokingRef.current = true;
     startRef.current = { row, col, x: event.clientX, y: event.clientY };
     directedRef.current = false;
@@ -488,7 +502,9 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
                     aria-label={describeClue(`${row + 1}行目`, clue, contradictions.rows.includes(row))}
                   >
                     {renderContradictionSign(contradictions.rows.includes(row))}
-                    <RowNumbers>{renderClueNumbers(clue, findDoneNumbers(clue, line))}</RowNumbers>
+                    <RowNumbers data-crowded={clue.length >= CROWDED_CLUE_COUNT}>
+                      {renderClueNumbers(clue, findDoneNumbers(clue, line))}
+                    </RowNumbers>
                   </RowClue>
                   {clues.cols.map((_, col) => renderCell(row, col))}
                 </tr>
