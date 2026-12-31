@@ -82,18 +82,4 @@ describe('gridDomain', () => {
       expect(result).toBe(grid);
     });
   });
-
-  describe('clearColumn', () => {
-    test('指定列のセルを消去してスコアを返すこと', () => {
-      const grid = gridDomain.create(3, 3);
-      grid[0][1] = 'red';
-      grid[1][1] = 'blue';
-      grid[2][1] = 'green';
-      const result = gridDomain.clearColumn(grid, 1);
-      expect(result.grid[0][1]).toBeNull();
-      expect(result.grid[1][1]).toBeNull();
-      expect(result.grid[2][1]).toBeNull();
-      expect(result.score).toBe(30); // 3 * CONFIG.score.block(10)
-    });
-  });
 });

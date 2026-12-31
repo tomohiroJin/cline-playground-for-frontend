@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { manifest } from '../manifest';
 import FalldownShooterPage from './FalldownShooterPage';
 
 // モジュールのモック
@@ -19,10 +20,9 @@ afterAll(() => {
 });
 
 describe('FalldownShooterPage', () => {
-  test('タイトルが正しく表示されること', () => {
+  test('見出しとスタート画面の題名が、一覧と同じであること', () => {
     render(<FalldownShooterPage />);
-    const titles = screen.getAllByText('落ち物シューティング');
-    expect(titles.length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('heading', { name: manifest.title })).toHaveLength(2);
   });
 
   test('ゲーム領域がアクセシビリティ属性を持っていること', () => {

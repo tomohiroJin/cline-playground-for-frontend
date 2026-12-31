@@ -2,6 +2,9 @@
 
 import type { Config, KeyboardHandlers, PowerType, PowerTypeInfo, SkillType, SkillInfo, DemoSlide, ComboConfig, RunStats, StageRule } from './types';
 
+/** 画面と共有文に出すゲーム名。一覧（manifest）の題名と同じにする */
+export const GAME_TITLE = 'Falldown Shooter';
+
 export const CONFIG: Config = {
   grid: { width: 12, height: 18, cellSize: 30 },
   timing: {
@@ -105,6 +108,9 @@ export const HOLD_INPUT = { tick: 20, moveDelay: 200, moveRepeat: 60 } as const;
 /** 残り時間を減らす刻み（ms） */
 export const COUNTDOWN_TICK = 100;
 
+/** ✨ で消す最下段の空きがこの数以内なら、1ライン分として数える */
+export const SWEEP_LINE_GAPS = 4;
+
 export const POWER_TYPES: Record<PowerType, PowerTypeInfo> = {
   triple: { color: '#FF69B4', icon: '🔱', name: '3-Way Shot', desc: '3方向に弾を発射' },
   pierce: { color: '#00FF00', icon: '🔫', name: '貫通弾', desc: 'ブロックを貫通' },
@@ -114,15 +120,15 @@ export const POWER_TYPES: Record<PowerType, PowerTypeInfo> = {
 };
 
 export const SKILLS: Record<SkillType, SkillInfo> = {
-  laser: { icon: '⚡', name: '縦レーザー', desc: '縦一列を全消去', color: '#FFD700', key: KEY_BINDINGS.skill1.label },
+  laser: { icon: '⚡', name: '縦レーザー', desc: '自機の列の山を、低い列へ崩す', color: '#FFD700', key: KEY_BINDINGS.skill1.label },
   blast: {
     icon: '💥',
-    name: '全画面爆破',
-    desc: '落下中ブロック全破壊',
+    name: '一斉射撃',
+    desc: '全部の列へ1発ずつ撃つ',
     color: '#FF6347',
     key: KEY_BINDINGS.skill2.label,
   },
-  clear: { icon: '✨', name: 'ライン消去', desc: '最下段を1ライン分として消す', color: '#00CED1', key: KEY_BINDINGS.skill3.label },
+  clear: { icon: '✨', name: '最下段消し', desc: `最下段を消す。空き${SWEEP_LINE_GAPS}マス以内なら1ライン`, color: '#00CED1', key: KEY_BINDINGS.skill3.label },
 };
 
 // レスポンシブ ブレイクポイント定数
@@ -194,6 +200,7 @@ export const DEMO_SLIDES: DemoSlide[] = [
       ...CONTROL_HELP.map(({ action, label, note }) => `${action}: ${label}${note && `（${note}）`}`),
       'ブロックを撃つと、当たったマスが',
       '真下か両隣の一番低い列へ落ちる',
+      '水色の枠が次に当たるマス、影が落ちる先',
     ],
   },
   {
@@ -227,7 +234,7 @@ export const DEMO_SLIDES: DemoSlide[] = [
   {
     title: '💡 コツ',
     content: [
-      '低い列の近くで撃って、穴を埋めよう',
+      '影が金色の★なら、撃つとラインが揃う',
       '白い枠のブロックは硬い。2発当てよう',
       '光るブロックでパワーアップ！',
       'ピンチ時は必殺技で打開！',

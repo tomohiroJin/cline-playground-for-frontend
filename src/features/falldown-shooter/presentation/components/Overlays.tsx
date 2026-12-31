@@ -3,7 +3,7 @@
 import React, { useState, useEffect, ReactNode } from 'react';
 import { ShareButton } from '../../../../shared/components/ShareButton';
 import type { ParticleData, Difficulty, RunStats } from '../../domain/types';
-import { CONFIG, CONTROL_HELP, EFFECT, DEMO_SLIDES } from '../../domain/constants';
+import { CONFIG, CONTROL_HELP, EFFECT, DEMO_SLIDES, GAME_TITLE } from '../../domain/constants';
 import { stageDomain } from '../../domain/stage';
 import { uid, pick } from '../../domain/utils';
 import { DifficultySelector } from './DifficultySelector';
@@ -50,7 +50,7 @@ const ScoreOverlay: React.FC<{
     <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
       <ShareButton
         text={shareText}
-        hashtags={['FallingShooter', 'GamePlatform']}
+        hashtags={[GAME_TITLE.replace(' ', ''), 'GamePlatform']}
       />
     </div>
     <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -77,7 +77,7 @@ export const StartScreen: React.FC<{
   onRanking: () => void;
 }> = ({ onStart, difficulty, onDifficultyChange, onRanking }) => (
   <OverlayComponent>
-    <OverlayTitle $color="#22d3ee">落ち物シューティング</OverlayTitle>
+    <OverlayTitle $color="#22d3ee">{GAME_TITLE}</OverlayTitle>
     <OverlayText>
       撃ったマスは低い列へ落ちる。
       <br />
@@ -166,7 +166,7 @@ export const GameOverScreen: React.FC<{
     score={score}
     stage={stage}
     stats={stats}
-    shareText={`Falling Shooterで${score}点を獲得しました！`}
+    shareText={`${GAME_TITLE}で${score}点を獲得しました！`}
     primaryLabel="Retry"
     onPrimary={onRetry}
     onTitle={onTitle}
@@ -256,7 +256,7 @@ export const EndingScreen: React.FC<{
     score={score}
     stage={stage}
     stats={stats}
-    shareText={`Falling Shooterをクリア！スコア: ${score}点`}
+    shareText={`${GAME_TITLE}をクリア！スコア: ${score}点`}
     primaryLabel="Again"
     onPrimary={onRetry}
     onEndless={onEndless}

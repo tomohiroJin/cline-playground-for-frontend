@@ -151,6 +151,16 @@ export interface CellDrop extends KnockedCell {
   toY: number;
 }
 
+/** 撃つ前の見通し。いま撃つとどのマスに当たり、どこへ落ちるか */
+export interface ShotPreview {
+  /** 次に当たるマス */
+  target: Cell;
+  /** 落ちる先。硬い殻が割れるだけのときと、行き先が無いときは null */
+  drop: CellDrop | null;
+  /** 落ちるとラインが揃うか */
+  clearsLine: boolean;
+}
+
 /** ライン成立の結果。実際に入る点は Math.round(baseScore * bonusMultiplier) */
 export interface LineSettlement {
   changes: Pick<GameState, 'grid' | 'playerY' | 'score' | 'lines' | 'stats'>;

@@ -8,10 +8,13 @@ import {
   DemoScreen,
 } from './Overlays';
 import { CONTROL_HELP, DEMO_SLIDES } from '../../domain/constants';
+import { manifest } from '../../manifest';
 
 // ShareButton のモック（外部依存を分離）
 jest.mock('../../../../shared/components/ShareButton', () => ({
-  ShareButton: () => <button data-testid="share-button">Share</button>,
+  ShareButton: ({ text, hashtags }: { text: string; hashtags: string[] }) => (
+    <button data-testid="share-button">{[text, ...hashtags].join(' #')}</button>
+  ),
 }));
 
 jest.useFakeTimers();
@@ -26,7 +29,7 @@ describe('StartScreen', () => {
 
   test('タイトルを表示すること', () => {
     render(<StartScreen {...defaultProps} />);
-    expect(screen.getByText('落ち物シューティング')).toBeInTheDocument();
+    expect(screen.getByText('Falldown Shooter')).toBeInTheDocument();
   });
 
   test('操作説明を表示すること', () => {
@@ -198,5 +201,18 @@ describe('ClearScreen の予告', () => {
     render(<ClearScreen stage={5} onNext={jest.fn()} onTitle={onTitle} />);
     fireEvent.click(screen.getByText('記録してやめる'));
     expect(onTitle).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('共有文', () => {
+  test.each([
+    ['ゲームオーバー', GameOverScreen],
+    ['クリア', EndingScreen],
+  ])('%sの共有文とハッシュタグに、一覧と同じゲーム名が入ること', (_, Screen) => {
+    render(<Screen score={120} onRetry={jest.fn()} onTitle={jest.fn()} />);
+    const shared = screen.getByTestId('share-button').textContent;
+    expect(shared).toContain(manifest.title);
+    expect(shared).toContain('120');
+    expect(shared).toContain(`#${manifest.title.replace(' ', '')}`);
   });
 });

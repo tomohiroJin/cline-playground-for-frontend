@@ -1,13 +1,15 @@
 // ゲーム盤面描画コンポーネント
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { GameState } from '../../domain/types';
 import { CONFIG } from '../../domain/constants';
 import { blockDomain } from '../../domain/block';
+import { gameLogic } from '../../domain/game-logic';
 import type { DropTrailItem } from '../hooks/use-drop-trails';
 import { CellComponent } from './CellView';
 import { BulletView } from './BulletView';
 import { PlayerShip } from './PlayerShip';
+import { ShotPreviewView } from './ShotPreviewView';
 import { DropTrailComponent, LaserEffectComponent, ExplosionEffectComponent, BlastEffectComponent } from './Effects';
 import { GameArea, DangerLine } from '../FalldownShooterPage.styles';
 
@@ -21,7 +23,7 @@ interface GameBoardProps {
   showBlast: boolean;
 }
 
-/** グリッド・ブロック・弾丸・エフェクト・プレイヤーを描画する */
+/** グリッド・ブロック・撃つ前の見通し・弾丸・エフェクト・プレイヤーを描画する */
 export const GameBoard: React.FC<GameBoardProps> = ({
   state,
   playerX,
@@ -32,6 +34,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   showBlast,
 }) => {
   const { width, height } = CONFIG.grid;
+  const { blocks, grid, playerY } = state;
+  const preview = useMemo(
+    () => gameLogic.previewShot(playerX, playerY, blocks, grid),
+    [playerX, playerY, blocks, grid]
+  );
 
   return (
     <GameArea
@@ -64,6 +71,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             )
         )
       )}
+
+      {preview && <ShotPreviewView preview={preview} size={cellSize} />}
 
       {state.bullets.map(b => (
         <BulletView key={b.id} bullet={b} size={cellSize} />
