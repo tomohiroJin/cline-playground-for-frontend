@@ -56,3 +56,14 @@ test('隠れ場所は、探索済みのセルにあるものだけ描画され�
   expect(countFillsAtSpot({})).toBe(1);
   expect(countFillsAtSpot({ '5,5': true })).toBe(2);
 });
+
+test('疑われた隠れ場所と、手記の場所は、探索していなくても描画される', () => {
+  const { ctx } = createCtxStub();
+  const spot = { x: 5.5, y: 5.5 };
+  minimapRenderer.render(ctx, makeData({
+    hideSpots: [spot], suspectedSpot: spot, notes: [{ id: 0, x: 3, y: 5, got: false }], explored: {},
+  }));
+  const fills = jest.mocked(ctx.fillRect).mock.calls;
+  expect(fills.filter(([x, y]) => x === 20 && y === 20)).toHaveLength(2);
+  expect(fills).toContainEqual([13, 20, 2, 4]);
+});

@@ -1,2714 +1,322 @@
 /**
- * 敵スプライト定義
+ * 敵のスプライト
  *
- * ゲーム内の各敵タイプのドット絵スプライトを定義する。
- * パレットインデックス 0 は常に透明として扱う。
+ * 迷宮の「反応体」。暗い石の殻の中で核が光る。種類は核の色と体つきで見分ける。
+ *   巡回型＝紫の眼を持つ浮遊石、突進型＝赤い角の石獣、射撃型＝橙の火を持つ祈祷者、
+ *   試料＝青い結晶の虫、ボス＝核を抱く石の巨人。
  */
+import { EnemyType } from '../../domain/types/enemy';
+import { SPRITE_SIZES } from '../config';
+import type { SpriteDefinition } from './sprite-data';
+import type { SpriteSheetDefinition } from './sprite-sheet';
+import { mirror, sculpt } from './sprite-sculptor';
+import type { Part, Ramp } from './sprite-sculptor';
 
-import { SpriteDefinition } from './sprite-data';
-import { SpriteSheetDefinition } from './sprite-sheet';
-import { applyPixelEdits, type PixelEdit } from './pixel-ops';
+/** 1枚の絵の姿勢 */
+interface Pose {
+  /** 上下のゆれ（px） */
+  bob?: number;
+  /** 攻撃の姿勢（-1＝溜め、0＝普段、1＝打ち込み） */
+  strike?: number;
+  /** 核の明るさ（1 が普段） */
+  glow?: number;
+  /** 傾き（被弾でのけぞる px） */
+  lean?: number;
+  /** 歩き・ゆらぎの位相（0〜1） */
+  phase?: number;
+}
 
-const applyEnemyPixelEdits = (base: SpriteDefinition, edits: readonly PixelEdit[]): SpriteDefinition => ({
-  ...base,
-  pixels: applyPixelEdits(base.pixels, edits),
-});
+type Sculptor = (pose: Required<Pose>) => SpriteDefinition;
 
-// ============================================================================
-// 1. パトロール敵（スライム） - 32×32, 4フレーム
-// ============================================================================
+const STONE_VIOLET: Ramp = ['#17131f', '#2b2440', '#453a66', '#6b5c96', '#a596cf'];
+const STONE_RED: Ramp = ['#1c0f12', '#391b20', '#5f2a2c', '#8f4640', '#d08a72'];
+const CLOTH_EMBER: Ramp = ['#1b110d', '#36211a', '#5a3526', '#875338', '#c08a5c'];
+const SHELL_CYAN: Ramp = ['#0a1c2c', '#123c58', '#1d6588', '#3fa3c4', '#a6ecf7'];
+const STONE_GREY: Ramp = ['#14141b', '#2a2b37', '#474a5b', '#737a8d', '#b4bccb'];
+const STONE_ROSE: Ramp = ['#1b1016', '#371f2d', '#5b3448', '#8c566c', '#c999a6'];
+const STONE_ABYSS: Ramp = ['#0d0a17', '#1f1936', '#372a5c', '#5c4590', '#9d85cf'];
+const HORN: Ramp = ['#3a2a20', '#6a5138', '#9d8058', '#cdb486', '#f4e6c2'];
 
-/** パトロール敵のカラーパレット（紫系） */
-const PATROL_PALETTE = ['', '#4c1d95', '#6b21a8', '#7c3aed', '#a78bfa'];
+const GLOW_VIOLET: Ramp = ['#5b21b6', '#7c3aed', '#a855f7', '#d8b4fe', '#ffffff'];
+const GLOW_RED: Ramp = ['#7f1d1d', '#dc2626', '#ff4d2e', '#ffb27a', '#fff6dc'];
+const GLOW_ORANGE: Ramp = ['#9a3412', '#ea580c', '#ff8a1f', '#ffd166', '#fffbe0'];
+const GLOW_CYAN: Ramp = ['#0e7490', '#06b6d4', '#4ff0ff', '#b8fbff', '#ffffff'];
+const GLOW_ROSE: Ramp = ['#9d174d', '#db2777', '#ff5fa2', '#ffb3d1', '#ffffff'];
 
-/**
- * パトロール敵 フレーム1: 通常の丸い形（待機状態）
- * ぷるぷる質感、不規則な輝きパターン、内部の核や気泡を持つスライム
- */
-const PATROL_FRAME1_BASE: SpriteDefinition = {
-  width: 32,
-  height: 32,
-  palette: PATROL_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,4,3,3,3,4,3,3,3,3,4,3,3,3,4,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,3,3,3,4,4,3,3,3,3,4,4,3,3,3,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,4,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,4,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0,0,0],
-    [0,0,0,0,0,4,3,3,3,3,4,3,3,3,3,3,3,3,3,3,3,4,3,3,3,3,4,0,0,0,0,0],
-    [0,0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0,0],
-    [0,0,0,0,4,3,3,3,3,3,3,3,3,3,4,3,3,4,3,3,3,3,3,3,3,3,3,4,0,0,0,0],
-    [0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,2,2,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0],
-    [0,0,0,0,4,3,3,4,3,3,3,3,3,3,2,1,1,2,3,3,3,3,3,3,4,3,3,4,0,0,0,0],
-    [0,0,0,4,3,3,3,3,3,3,3,3,3,3,2,1,1,2,3,3,3,3,3,3,3,3,3,3,4,0,0,0],
-    [0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,2,2,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0],
-    [0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0],
-    [0,0,0,4,3,3,3,3,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,3,3,3,3,4,0,0,0],
-    [0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0],
-    [0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0],
-    [0,0,0,0,0,4,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,4,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,1,2,2,2,3,3,3,3,3,3,3,3,3,3,2,2,2,1,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,2,2,2,2,3,3,3,3,3,3,2,2,2,2,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,1,1,2,2,2,2,2,2,2,2,2,2,1,1,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-  ],
+const at = (x: number, y: number) => ({ x, y });
+
+/** 巡回型: 一つ眼の浮遊石。周りを欠片が回る */
+const sculptPatrol: Sculptor = ({ bob, strike, glow, lean, phase }) => {
+  const x = 16 + lean;
+  const y = 15 + bob - Math.min(0, strike) * -1;
+  const spread = 12 + strike * 1.8;
+  const shards = [0, 1, 2, 3].map((index): Part => {
+    const angle = (index / 4 + phase / 4) * Math.PI * 2 + 0.5;
+    return {
+      kind: 'ball', ramp: 'body', tone: Math.sin(angle) * 0.12,
+      x: x + Math.cos(angle) * spread, y: y + 1 + Math.sin(angle) * spread * 0.62, rx: 2.3, ry: 3,
+    };
+  });
+  const eye = 3.4 * glow;
+  return sculpt({
+    size: SPRITE_SIZES.base,
+    ramps: { body: STONE_VIOLET, core: GLOW_VIOLET },
+    parts: [
+      ...shards.slice(2),
+      { kind: 'ball', ramp: 'body', x, y, rx: 9.5, ry: 10 },
+      { kind: 'plate', ramp: 'body', tone: 0.1, points: [at(x - 8, y - 5), at(x, y - 12), at(x + 8, y - 5), at(x + 5, y - 3), at(x - 5, y - 3)] },
+      { kind: 'plate', ramp: 'body', tone: -0.1, points: [at(x - 7, y + 6), at(x + 7, y + 6), at(x, y + 13)] },
+      { kind: 'ball', ramp: 'body', tone: -0.4, x, y: y + 1, rx: 6.4, ry: 4.6 },
+      { kind: 'glow', ramp: 'core', x, y: y + 1, rx: eye + 1.4, ry: eye },
+      { kind: 'ball', ramp: 'body', tone: -0.6, x, y: y + 1, rx: 1, ry: Math.max(1, eye * 0.75) },
+      ...shards.slice(0, 2),
+    ],
+  });
 };
 
-/**
- * パトロール敵 フレーム2: 潰れた形（バウンス状態）
- * 横に広がって縦に縮んだスライム、気泡が浮き上がる
- */
-const PATROL_FRAME2_BASE: SpriteDefinition = {
-  width: 32,
-  height: 32,
-  palette: PATROL_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,4,3,3,3,4,4,3,3,3,3,3,3,4,4,3,3,3,4,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,3,3,3,3,4,4,3,3,3,3,3,3,4,4,3,3,3,3,4,0,0,0,0,0,0],
-    [0,0,0,0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0,0,0,0],
-    [0,0,0,0,4,3,3,3,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,3,3,3,4,0,0,0,0],
-    [0,0,0,4,3,3,3,3,3,3,3,3,3,3,2,2,2,2,3,3,3,3,3,3,3,3,3,3,4,0,0,0],
-    [0,0,0,4,3,3,3,3,3,3,3,3,3,2,1,1,1,1,2,3,3,3,3,3,3,3,3,3,4,0,0,0],
-    [0,0,4,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,4,0,0],
-    [0,0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0,0],
-    [0,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,0],
-    [0,4,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,4,0],
-    [0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0],
-    [0,0,1,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,1,0,0],
-    [0,0,0,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,1,1,0,0,0],
-    [0,0,0,0,0,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,0,0,0,0,0],
-    [0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-  ],
+/** 突進型: 赤い角の石獣 */
+const sculptCharge: Sculptor = ({ bob, strike, glow, lean, phase }) => {
+  const x = 16 + lean;
+  const y = 17 + bob - strike;
+  const step = Math.sin(phase * Math.PI * 2) * 1.5;
+  const head = y + 3 + strike * 3;
+  const half: Part[] = [
+    { kind: 'limb', ramp: 'body', tone: -0.12, from: at(x - 7, y + 2), to: at(x - 9, 28 + step), r1: 3, r2: 2.2 },
+    { kind: 'limb', ramp: 'body', from: at(x - 4, y + 5), to: at(x - 5, 29.5 - step), r1: 2.8, r2: 2.4 },
+  ];
+  const horn: Part[] = [
+    { kind: 'limb', ramp: 'horn', from: at(x - 4, head - 4), to: at(x - 10, head - 8), r1: 2.2, r2: 1.6 },
+    { kind: 'limb', ramp: 'horn', from: at(x - 10, head - 8), to: at(x - 11, head - 13 + strike * 2), r1: 1.6, r2: 0.7 },
+  ];
+  const face: Part[] = [
+    { kind: 'glow', ramp: 'core', x: x - 3, y: head - 0.5, rx: 1.9 * glow, ry: 1.2 * glow },
+  ];
+  return sculpt({
+    size: SPRITE_SIZES.base,
+    ramps: { body: STONE_RED, horn: HORN, core: GLOW_RED },
+    parts: [
+      ...half, ...mirror(half, x),
+      { kind: 'ball', ramp: 'body', x, y: y - 2, rx: 9.5, ry: 8 },
+      { kind: 'plate', ramp: 'body', tone: 0.08, points: [at(x - 5, y - 8), at(x, y - 13), at(x + 5, y - 8), at(x, y - 5)] },
+      ...horn, ...mirror(horn, x),
+      { kind: 'ball', ramp: 'body', tone: 0.06, x, y: head, rx: 6.2, ry: 5.8 },
+      { kind: 'ball', ramp: 'body', tone: -0.3, x, y: head + 3.6, rx: 3, ry: 1.8 },
+      ...face, ...mirror(face, x),
+    ],
+  });
 };
 
-const PATROL_FRAME1 = applyEnemyPixelEdits(PATROL_FRAME1_BASE, [
-  { x: 12, y: 5, value: 4 },
-  { x: 13, y: 4, value: 4 },
-  { x: 18, y: 4, value: 4 },
-  { x: 19, y: 5, value: 4 },
-  { x: 10, y: 8, value: 4 },
-  { x: 21, y: 8, value: 4 },
-  { x: 11, y: 10, value: 4 },
-  { x: 20, y: 10, value: 4 },
-  { x: 9, y: 13, value: 4 },
-  { x: 22, y: 13, value: 4 },
-  { x: 13, y: 13, value: 4 },
-  { x: 18, y: 13, value: 4 },
-  { x: 14, y: 14, value: 2 },
-  { x: 17, y: 14, value: 2 },
-  { x: 13, y: 15, value: 2 },
-  { x: 18, y: 15, value: 2 },
-  { x: 15, y: 15, value: 1 },
-  { x: 16, y: 15, value: 1 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 15, y: 17, value: 4 },
-  { x: 16, y: 17, value: 4 },
-  { x: 15, y: 18, value: 2 },
-  { x: 16, y: 18, value: 2 },
-  { x: 12, y: 19, value: 4 },
-  { x: 19, y: 19, value: 4 },
-  { x: 10, y: 21, value: 2 },
-  { x: 21, y: 21, value: 2 },
-]);
-
-const PATROL_FRAME2 = applyEnemyPixelEdits(PATROL_FRAME2_BASE, [
-  { x: 12, y: 10, value: 4 },
-  { x: 19, y: 10, value: 4 },
-  { x: 11, y: 12, value: 4 },
-  { x: 20, y: 12, value: 4 },
-  { x: 9, y: 14, value: 4 },
-  { x: 22, y: 14, value: 4 },
-  { x: 13, y: 15, value: 2 },
-  { x: 18, y: 15, value: 2 },
-  { x: 15, y: 15, value: 1 },
-  { x: 16, y: 15, value: 1 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 15, y: 17, value: 4 },
-  { x: 16, y: 17, value: 4 },
-  { x: 15, y: 18, value: 2 },
-  { x: 16, y: 18, value: 2 },
-  { x: 12, y: 19, value: 4 },
-  { x: 19, y: 19, value: 4 },
-  { x: 9, y: 20, value: 2 },
-  { x: 22, y: 20, value: 2 },
-]);
-
-/** パトロール敵 フレーム3: 復帰中間フレーム（frame1ベースのハイライト位置変更） */
-const PATROL_FRAME3 = applyEnemyPixelEdits(PATROL_FRAME1_BASE, [
-  { x: 13, y: 5, value: 4 },
-  { x: 14, y: 4, value: 4 },
-  { x: 17, y: 4, value: 4 },
-  { x: 18, y: 5, value: 4 },
-  { x: 11, y: 8, value: 4 },
-  { x: 20, y: 8, value: 4 },
-  { x: 12, y: 10, value: 4 },
-  { x: 19, y: 10, value: 4 },
-  { x: 10, y: 13, value: 4 },
-  { x: 21, y: 13, value: 4 },
-  { x: 14, y: 13, value: 4 },
-  { x: 17, y: 13, value: 4 },
-  { x: 13, y: 14, value: 2 },
-  { x: 18, y: 14, value: 2 },
-  { x: 14, y: 15, value: 2 },
-  { x: 17, y: 15, value: 2 },
-  { x: 15, y: 15, value: 1 },
-  { x: 16, y: 15, value: 1 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 15, y: 17, value: 4 },
-  { x: 16, y: 17, value: 4 },
-  { x: 14, y: 18, value: 2 },
-  { x: 17, y: 18, value: 2 },
-  { x: 13, y: 19, value: 4 },
-  { x: 18, y: 19, value: 4 },
-  { x: 11, y: 21, value: 2 },
-  { x: 20, y: 21, value: 2 },
-]);
-
-/** パトロール敵 フレーム4: 圧縮遷移フレーム（frame2ベースのハイライト位置変更） */
-const PATROL_FRAME4 = applyEnemyPixelEdits(PATROL_FRAME2_BASE, [
-  { x: 13, y: 10, value: 4 },
-  { x: 18, y: 10, value: 4 },
-  { x: 12, y: 12, value: 4 },
-  { x: 19, y: 12, value: 4 },
-  { x: 10, y: 14, value: 4 },
-  { x: 21, y: 14, value: 4 },
-  { x: 14, y: 15, value: 2 },
-  { x: 17, y: 15, value: 2 },
-  { x: 15, y: 15, value: 1 },
-  { x: 16, y: 15, value: 1 },
-  { x: 13, y: 16, value: 1 },
-  { x: 18, y: 16, value: 1 },
-  { x: 15, y: 17, value: 4 },
-  { x: 16, y: 17, value: 4 },
-  { x: 14, y: 18, value: 2 },
-  { x: 17, y: 18, value: 2 },
-  { x: 13, y: 19, value: 4 },
-  { x: 18, y: 19, value: 4 },
-  { x: 10, y: 20, value: 2 },
-  { x: 21, y: 20, value: 2 },
-]);
-
-/** パトロール敵のスプライトシート */
-export const PATROL_SPRITE_SHEET: SpriteSheetDefinition = {
-  sprites: [PATROL_FRAME1, PATROL_FRAME2, PATROL_FRAME3, PATROL_FRAME4],
-  frameDuration: 250,
+/** 射撃型: 頭巾の祈祷者。手の上に火の玉を浮かべる */
+const sculptRanged: Sculptor = ({ bob, strike, glow, lean, phase }) => {
+  const x = 15 + lean;
+  const y = 14 + bob;
+  const sway = Math.sin(phase * Math.PI * 2);
+  const handY = y + 3 - Math.max(0, -strike) * 6 - Math.max(0, strike) * 2;
+  const handX = x + 9 + Math.max(0, strike) * 1.5;
+  const flame = 2.6 * glow;
+  return sculpt({
+    size: SPRITE_SIZES.base,
+    ramps: { cloth: CLOTH_EMBER, core: GLOW_ORANGE },
+    parts: [
+      { kind: 'plate', ramp: 'cloth', points: [at(x - 5, y + 1), at(x + 5, y + 1), at(x + 9 + sway, 30), at(x + 4, 28.5), at(x, 31), at(x - 4, 28.5), at(x - 9 + sway, 30)] },
+      { kind: 'ball', ramp: 'cloth', x, y: y + 5, rx: 6.5, ry: 6.5 },
+      { kind: 'limb', ramp: 'cloth', tone: -0.1, from: at(x - 5, y + 3), to: at(x - 7, y + 10), r1: 2.8, r2: 3.2 },
+      { kind: 'limb', ramp: 'cloth', from: at(x + 5, y + 3), to: at(handX - 1, handY + 3), r1: 2.8, r2: 2.6 },
+      { kind: 'plate', ramp: 'cloth', tone: 0.06, points: [at(x - 7, y + 2), at(x - 5, y - 7), at(x + 1, y - 12), at(x + 5, y - 7), at(x + 7, y + 2), at(x, y + 5)] },
+      { kind: 'ball', ramp: 'cloth', tone: 0.04, x, y: y - 3, rx: 6, ry: 6.4 },
+      { kind: 'ball', ramp: 'cloth', tone: -0.7, x, y: y - 1.6, rx: 3.9, ry: 4.4 },
+      { kind: 'glow', ramp: 'core', x: x - 1.8, y: y - 2, rx: 1, ry: 1.1 },
+      { kind: 'glow', ramp: 'core', x: x + 1.8, y: y - 2, rx: 1, ry: 1.1 },
+      { kind: 'glow', ramp: 'core', x: handX, y: handY - 2.5, rx: flame, ry: flame + 0.6 },
+      { kind: 'glow', ramp: 'core', x: handX + sway * 0.6, y: handY - 5.5 - glow, rx: 1.1, ry: 1.8 },
+    ],
+  });
 };
 
-// ============================================================================
-// 2. 突進獣（チャージ敵） - 32×32, 4フレーム
-// ============================================================================
-
-/** 突進獣のカラーパレット（赤系） */
-const CHARGE_PALETTE = ['', '#7f1d1d', '#991b1b', '#dc2626', '#f87171'];
-
-/**
- * 突進獣 フレーム1: 構え姿勢（待機状態）
- * 角を持つ猛獣が立ち構えているデザイン
- */
-const CHARGE_FRAME1_BASE: SpriteDefinition = {
-  width: 32,
-  height: 32,
-  palette: CHARGE_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0],
-    [0,0,0,0,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,0,0,0,0,0,0,0,0,0,0,4,4,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,0,0,0,0,0,0,0,0,0,0,4,4,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,2,2,3,3,3,3,3,3,3,3,3,3,2,2,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,2,2,3,3,3,3,3,3,3,3,3,3,2,2,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,4,4,1,1,3,3,3,3,3,3,1,1,4,4,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,4,4,1,1,3,3,3,3,3,3,1,1,4,4,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,1,1,3,3,1,1,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,1,1,3,3,1,1,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,1,1,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,1,1,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,2,2,2,2,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,2,2,2,2,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
+/** 試料: 背中に結晶を生やした虫。攻撃せずに逃げる */
+const sculptSpecimen: Sculptor = ({ bob, strike, glow, lean, phase }) => {
+  const x = 16 + lean;
+  const y = 21 + bob;
+  const step = Math.sin(phase * Math.PI * 2) * 1.4;
+  const legs: Part[] = [-1, 0, 1].map((index): Part => ({
+    kind: 'limb', ramp: 'body', tone: -0.1,
+    from: at(x - 4, y + 1 + index), to: at(x - 10, y + 3 + index * 3 + (index === 0 ? -step : step)), r1: 1.3, r2: 0.8,
+  }));
+  const grow = 1 + Math.max(0, strike) * 0.2 + (glow - 1) * 0.3;
+  const crystal = (dx: number, height: number, width: number, tone: number): Part => ({
+    kind: 'plate', ramp: 'body', tone,
+    points: [at(x + dx - width, y - 1), at(x + dx * 1.7 - width * 0.4, y - height * grow), at(x + dx * 1.7 + width * 0.5, y - height * grow + 1), at(x + dx + width, y - 1)],
+  });
+  return sculpt({
+    size: SPRITE_SIZES.base,
+    ramps: { body: SHELL_CYAN, core: GLOW_CYAN },
+    parts: [
+      ...legs, ...mirror(legs, x),
+      crystal(-4, 10, 2.4, -0.05), crystal(4, 11, 2.4, -0.1), crystal(0, 16, 3, 0.1),
+      { kind: 'glow', ramp: 'core', x, y: y - 6, rx: 1.3 * glow, ry: 3.4 * glow },
+      { kind: 'ball', ramp: 'body', x, y: y + 1, rx: 7, ry: 5 },
+      { kind: 'glow', ramp: 'core', x: x - 2.6, y: y + 2, rx: 1.1, ry: 1.2 },
+      { kind: 'glow', ramp: 'core', x: x + 2.6, y: y + 2, rx: 1.1, ry: 1.2 },
+    ],
+  });
 };
 
-/**
- * 突進獣 フレーム2: 突進姿勢（前傾状態）
- * 角を突き出して前方に突進する姿勢
- */
-const CHARGE_FRAME2_BASE: SpriteDefinition = {
-  width: 32,
-  height: 32,
-  palette: CHARGE_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0],
-    [0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,4,4,1,1,3,3,3,3,3,3,1,1,4,4,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,4,4,1,1,3,3,3,3,3,3,1,1,4,4,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,1,1,1,1,1,1,1,1,1,1,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,1,1,1,1,1,1,1,1,1,1,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
+interface GolemStyle {
+  size: number;
+  body: Ramp;
+  glow: Ramp;
+  /** 体の幅（1 が標準） */
+  bulk: number;
+  horns: 'none' | 'short' | 'crown';
+}
+
+/** ボス: 胸に核を抱く石の巨人。溜めで両腕を振り上げ、打ち込みで振り下ろす */
+const createGolemSculptor = ({ size, body, glow: glowRamp, bulk, horns }: GolemStyle): Sculptor =>
+  ({ bob, strike, glow, lean, phase }) => {
+    const u = size / 48;
+    const x = size / 2 + lean;
+    const y = 22 * u + bob;
+    const px = (value: number) => value * u;
+    const wide = (value: number) => value * u * bulk;
+    const sway = Math.sin(phase * Math.PI * 2) * px(0.8);
+    const lift = Math.max(0, -strike);
+    const slam = Math.max(0, strike);
+    const elbow = at(x - wide(17), y + px(2) - lift * px(7) + slam * px(2) + sway);
+    const fist = at(x - wide(17) + slam * px(5) + lift * px(1), y + px(12) - lift * px(24) + slam * px(5) + sway);
+    const side: Part[] = [
+      { kind: 'limb', ramp: 'body', tone: -0.08, from: at(x - wide(6), y + px(9)), to: at(x - wide(7), px(43)), r1: px(5), r2: px(4.6) },
+      { kind: 'plate', ramp: 'body', tone: -0.05, points: [at(x - wide(13), px(46.5)), at(x - wide(11), px(41)), at(x - wide(4), px(41)), at(x - wide(3), px(46.5))] },
+    ];
+    const arm: Part[] = [
+      { kind: 'limb', ramp: 'body', from: at(x - wide(12), y - px(5)), to: elbow, r1: px(4.6), r2: px(3.8) },
+      { kind: 'limb', ramp: 'body', tone: 0.04, from: elbow, to: fist, r1: px(3.8), r2: px(5) },
+      { kind: 'ball', ramp: 'body', tone: 0.08, x: fist.x, y: fist.y, rx: px(5.4), ry: px(5) },
+      { kind: 'glow', ramp: 'core', x: elbow.x, y: elbow.y, rx: px(1.3) * glow, ry: px(1.3) * glow },
+      { kind: 'ball', ramp: 'body', tone: 0.1, x: x - wide(12.5), y: y - px(7), rx: px(6.6), ry: px(5.6) },
+    ];
+    const crack: Part[] = [
+      { kind: 'limb', ramp: 'vein', from: at(x - px(3), y + px(1)), to: at(x - wide(8), y - px(3)), r1: px(0.6), r2: px(0.5) },
+      { kind: 'limb', ramp: 'vein', from: at(x - px(2), y + px(5)), to: at(x - wide(6), y + px(9)), r1: px(0.6), r2: px(0.5) },
+    ];
+    const headY = y - px(12) + slam * px(2.5);
+    const horn: Part[] = horns === 'none' ? [] : [
+      { kind: 'limb', ramp: 'horn', from: at(x - px(4), headY - px(3)), to: at(x - px(9), headY - px(6)), r1: px(1.9), r2: px(1.5) },
+      { kind: 'limb', ramp: 'horn', from: at(x - px(9), headY - px(6)), to: at(x - px(9.5), headY - px(horns === 'crown' ? 10 : 9)), r1: px(1.5), r2: px(0.6) },
+    ];
+    const crown: Part[] = horns !== 'crown' ? [] : [
+      { kind: 'plate', ramp: 'horn', points: [at(x - px(3), headY - px(4)), at(x, headY - px(10)), at(x + px(3), headY - px(4))] },
+    ];
+    const eye: Part[] = [
+      { kind: 'glow', ramp: 'core', x: x - px(2.7), y: headY + px(0.6), rx: px(1.7) * Math.min(1.3, glow), ry: px(1) * Math.min(1.3, glow) },
+    ];
+    return sculpt({
+      size,
+      ramps: { body, horn: HORN, core: glowRamp, vein: glowRamp },
+      parts: [
+        ...side, ...mirror(side, x),
+        { kind: 'ball', ramp: 'body', tone: -0.12, x, y: y + px(9), rx: wide(9), ry: px(7) },
+        { kind: 'ball', ramp: 'body', x, y: y + px(0.5), rx: wide(13), ry: px(11.5) },
+        { kind: 'plate', ramp: 'body', tone: 0.05, points: [at(x - wide(10), y - px(8)), at(x - px(2), y - px(5)), at(x - px(5), y + px(1)), at(x - wide(10), y - px(1))] },
+        { kind: 'plate', ramp: 'body', tone: -0.04, points: [at(x + wide(10), y - px(8)), at(x + px(2), y - px(5)), at(x + px(5), y + px(1)), at(x + wide(10), y - px(1))] },
+        ...crack, ...mirror(crack, x),
+        { kind: 'ball', ramp: 'body', tone: -0.5, x, y: y + px(3), rx: px(5.6), ry: px(5.6) },
+        { kind: 'glow', ramp: 'core', x, y: y + px(3), rx: Math.min(px(5.2), px(4) * glow), ry: Math.min(px(5.2), px(4) * glow) },
+        ...horn, ...mirror(horn, x), ...crown,
+        { kind: 'ball', ramp: 'body', tone: 0.08, x, y: headY, rx: px(6), ry: px(5.6) },
+        { kind: 'ball', ramp: 'body', tone: -0.45, x, y: headY + px(0.8), rx: px(4.8), ry: px(2) },
+        ...eye, ...mirror(eye, x),
+        ...arm, ...mirror(arm, x),
+      ],
+    });
+  };
+
+const sculptBoss = createGolemSculptor({ size: SPRITE_SIZES.boss, body: STONE_GREY, glow: GLOW_RED, bulk: 1, horns: 'short' });
+const sculptMiniBoss = createGolemSculptor({ size: SPRITE_SIZES.miniBoss, body: STONE_ROSE, glow: GLOW_ROSE, bulk: 0.88, horns: 'none' });
+const sculptMegaBoss = createGolemSculptor({ size: SPRITE_SIZES.megaBoss, body: STONE_ABYSS, glow: GLOW_VIOLET, bulk: 1.05, horns: 'crown' });
+
+const REST: Required<Pose> = { bob: 0, strike: 0, glow: 1, lean: 0, phase: 0 };
+
+interface EnemyArt {
+  sheet: SpriteSheetDefinition;
+  windup: SpriteDefinition;
+  attack: SpriteDefinition;
+  damage: SpriteDefinition;
+}
+
+const createArt = (sculptEnemy: Sculptor, frameDuration: number): EnemyArt => {
+  const pose = (overrides: Pose) => sculptEnemy({ ...REST, ...overrides });
+  return {
+    sheet: {
+      sprites: [
+        pose({}),
+        pose({ phase: 0.25, bob: -0.6, glow: 1.1 }),
+        pose({ phase: 0.5, bob: -1, glow: 1.18 }),
+        pose({ phase: 0.75, bob: -0.6, glow: 1.1 }),
+      ],
+      frameDuration,
+    },
+    windup: pose({ strike: -1, glow: 1.35 }),
+    attack: pose({ strike: 1, glow: 1.5 }),
+    damage: pose({ lean: 2, glow: 0.55, strike: -0.3 }),
+  };
 };
 
-const CHARGE_FRAME1 = applyEnemyPixelEdits(CHARGE_FRAME1_BASE, [
-  { x: 8, y: 6, value: 4 },
-  { x: 23, y: 6, value: 4 },
-  { x: 10, y: 8, value: 4 },
-  { x: 21, y: 8, value: 4 },
-  { x: 13, y: 8, value: 4 },
-  { x: 18, y: 8, value: 4 },
-  { x: 14, y: 8, value: 4 },
-  { x: 17, y: 8, value: 4 },
-  { x: 12, y: 10, value: 4 },
-  { x: 19, y: 10, value: 4 },
-  { x: 11, y: 10, value: 1 },
-  { x: 20, y: 10, value: 1 },
-  { x: 14, y: 10, value: 1 },
-  { x: 17, y: 10, value: 1 },
-  { x: 15, y: 10, value: 4 },
-  { x: 16, y: 10, value: 4 },
-  { x: 12, y: 12, value: 4 },
-  { x: 19, y: 12, value: 4 },
-  { x: 14, y: 12, value: 1 },
-  { x: 17, y: 12, value: 1 },
-  { x: 15, y: 12, value: 1 },
-  { x: 16, y: 12, value: 1 },
-  { x: 15, y: 13, value: 4 },
-  { x: 16, y: 13, value: 4 },
-  { x: 14, y: 14, value: 1 },
-  { x: 17, y: 14, value: 1 },
-  { x: 15, y: 14, value: 4 },
-  { x: 16, y: 14, value: 4 },
-  { x: 13, y: 16, value: 1 },
-  { x: 18, y: 16, value: 1 },
-  { x: 14, y: 17, value: 4 },
-  { x: 17, y: 17, value: 4 },
-  { x: 13, y: 18, value: 4 },
-  { x: 18, y: 18, value: 4 },
-  { x: 15, y: 18, value: 4 },
-  { x: 16, y: 18, value: 4 },
-  { x: 12, y: 19, value: 3 },
-  { x: 19, y: 19, value: 3 },
-  { x: 14, y: 21, value: 1 },
-  { x: 17, y: 21, value: 1 },
-]);
+const PATROL = createArt(sculptPatrol, 250);
+const CHARGE = createArt(sculptCharge, 200);
+const RANGED = createArt(sculptRanged, 300);
+const SPECIMEN = createArt(sculptSpecimen, 350);
+const BOSS = createArt(sculptBoss, 250);
+const MINI_BOSS = createArt(sculptMiniBoss, 200);
+const MEGA_BOSS = createArt(sculptMegaBoss, 200);
 
-const CHARGE_FRAME2 = applyEnemyPixelEdits(CHARGE_FRAME2_BASE, [
-  { x: 8, y: 8, value: 4 },
-  { x: 23, y: 8, value: 4 },
-  { x: 13, y: 8, value: 4 },
-  { x: 18, y: 8, value: 4 },
-  { x: 14, y: 8, value: 4 },
-  { x: 17, y: 8, value: 4 },
-  { x: 12, y: 10, value: 4 },
-  { x: 19, y: 10, value: 4 },
-  { x: 11, y: 10, value: 1 },
-  { x: 20, y: 10, value: 1 },
-  { x: 14, y: 10, value: 1 },
-  { x: 17, y: 10, value: 1 },
-  { x: 15, y: 10, value: 4 },
-  { x: 16, y: 10, value: 4 },
-  { x: 12, y: 12, value: 4 },
-  { x: 19, y: 12, value: 4 },
-  { x: 14, y: 12, value: 1 },
-  { x: 17, y: 12, value: 1 },
-  { x: 15, y: 12, value: 1 },
-  { x: 16, y: 12, value: 1 },
-  { x: 15, y: 13, value: 4 },
-  { x: 16, y: 13, value: 4 },
-  { x: 13, y: 14, value: 1 },
-  { x: 18, y: 14, value: 1 },
-  { x: 15, y: 14, value: 4 },
-  { x: 16, y: 14, value: 4 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 14, y: 18, value: 4 },
-  { x: 17, y: 18, value: 4 },
-  { x: 13, y: 19, value: 4 },
-  { x: 18, y: 19, value: 4 },
-  { x: 15, y: 19, value: 4 },
-  { x: 16, y: 19, value: 4 },
-  { x: 12, y: 20, value: 3 },
-  { x: 19, y: 20, value: 3 },
-]);
+export const PATROL_SPRITE_SHEET = PATROL.sheet;
+export const PATROL_WINDUP_FRAME = PATROL.windup;
+export const PATROL_ATTACK_FRAME = PATROL.attack;
+export const PATROL_DAMAGE_FRAME = PATROL.damage;
 
-/** 突進獣 フレーム3: 中間モーション（frame1ベースのハイライト位置変更） */
-const CHARGE_FRAME3 = applyEnemyPixelEdits(CHARGE_FRAME1_BASE, [
-  { x: 9, y: 6, value: 4 },
-  { x: 22, y: 6, value: 4 },
-  { x: 11, y: 8, value: 4 },
-  { x: 20, y: 8, value: 4 },
-  { x: 14, y: 8, value: 4 },
-  { x: 17, y: 8, value: 4 },
-  { x: 13, y: 8, value: 4 },
-  { x: 18, y: 8, value: 4 },
-  { x: 13, y: 10, value: 4 },
-  { x: 18, y: 10, value: 4 },
-  { x: 12, y: 10, value: 1 },
-  { x: 19, y: 10, value: 1 },
-  { x: 15, y: 10, value: 1 },
-  { x: 16, y: 10, value: 1 },
-  { x: 14, y: 10, value: 4 },
-  { x: 17, y: 10, value: 4 },
-  { x: 13, y: 12, value: 4 },
-  { x: 18, y: 12, value: 4 },
-  { x: 15, y: 12, value: 1 },
-  { x: 16, y: 12, value: 1 },
-  { x: 14, y: 12, value: 1 },
-  { x: 17, y: 12, value: 1 },
-  { x: 14, y: 13, value: 4 },
-  { x: 17, y: 13, value: 4 },
-  { x: 15, y: 14, value: 1 },
-  { x: 16, y: 14, value: 1 },
-  { x: 14, y: 14, value: 4 },
-  { x: 17, y: 14, value: 4 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 15, y: 17, value: 4 },
-  { x: 16, y: 17, value: 4 },
-  { x: 14, y: 18, value: 4 },
-  { x: 17, y: 18, value: 4 },
-  { x: 15, y: 18, value: 4 },
-  { x: 16, y: 18, value: 4 },
-  { x: 13, y: 19, value: 3 },
-  { x: 18, y: 19, value: 3 },
-  { x: 15, y: 21, value: 1 },
-  { x: 16, y: 21, value: 1 },
-]);
+export const CHARGE_SPRITE_SHEET = CHARGE.sheet;
+export const CHARGE_WINDUP_FRAME = CHARGE.windup;
+export const CHARGE_RUSH_FRAME = CHARGE.attack;
+export const CHARGE_DAMAGE_FRAME = CHARGE.damage;
 
-/** 突進獣 フレーム4: 中間モーション（frame2ベースのハイライト位置変更） */
-const CHARGE_FRAME4 = applyEnemyPixelEdits(CHARGE_FRAME2_BASE, [
-  { x: 9, y: 8, value: 4 },
-  { x: 22, y: 8, value: 4 },
-  { x: 14, y: 8, value: 4 },
-  { x: 17, y: 8, value: 4 },
-  { x: 13, y: 8, value: 4 },
-  { x: 18, y: 8, value: 4 },
-  { x: 13, y: 10, value: 4 },
-  { x: 18, y: 10, value: 4 },
-  { x: 12, y: 10, value: 1 },
-  { x: 19, y: 10, value: 1 },
-  { x: 15, y: 10, value: 1 },
-  { x: 16, y: 10, value: 1 },
-  { x: 14, y: 10, value: 4 },
-  { x: 17, y: 10, value: 4 },
-  { x: 13, y: 12, value: 4 },
-  { x: 18, y: 12, value: 4 },
-  { x: 15, y: 12, value: 1 },
-  { x: 16, y: 12, value: 1 },
-  { x: 14, y: 12, value: 1 },
-  { x: 17, y: 12, value: 1 },
-  { x: 14, y: 13, value: 4 },
-  { x: 17, y: 13, value: 4 },
-  { x: 14, y: 14, value: 1 },
-  { x: 17, y: 14, value: 1 },
-  { x: 14, y: 14, value: 4 },
-  { x: 17, y: 14, value: 4 },
-  { x: 15, y: 16, value: 1 },
-  { x: 16, y: 16, value: 1 },
-  { x: 15, y: 18, value: 4 },
-  { x: 16, y: 18, value: 4 },
-  { x: 14, y: 19, value: 4 },
-  { x: 17, y: 19, value: 4 },
-  { x: 15, y: 19, value: 4 },
-  { x: 16, y: 19, value: 4 },
-  { x: 13, y: 20, value: 3 },
-  { x: 18, y: 20, value: 3 },
-]);
+export const RANGED_SPRITE_SHEET = RANGED.sheet;
+export const RANGED_WINDUP_FRAME = RANGED.windup;
+export const RANGED_CAST_FRAME = RANGED.attack;
+export const RANGED_DAMAGE_FRAME = RANGED.damage;
 
-/** 突進獣のスプライトシート */
-export const CHARGE_SPRITE_SHEET: SpriteSheetDefinition = {
-  sprites: [CHARGE_FRAME1, CHARGE_FRAME2, CHARGE_FRAME3, CHARGE_FRAME4],
-  frameDuration: 200,
+export const SPECIMEN_SPRITE_SHEET = SPECIMEN.sheet;
+export const SPECIMEN_WINDUP_FRAME = SPECIMEN.windup;
+export const SPECIMEN_MUTATE_FRAME = SPECIMEN.attack;
+export const SPECIMEN_DAMAGE_FRAME = SPECIMEN.damage;
+
+export const BOSS_SPRITE_SHEET = BOSS.sheet;
+export const BOSS_WINDUP_FRAME = BOSS.windup;
+export const BOSS_ATTACK_FRAME = BOSS.attack;
+export const BOSS_DAMAGE_FRAME = BOSS.damage;
+
+export const MINI_BOSS_SPRITE_SHEET = MINI_BOSS.sheet;
+export const MINI_BOSS_WINDUP_FRAME = MINI_BOSS.windup;
+export const MINI_BOSS_ATTACK_FRAME = MINI_BOSS.attack;
+export const MINI_BOSS_DAMAGE_FRAME = MINI_BOSS.damage;
+
+export const MEGA_BOSS_SPRITE_SHEET = MEGA_BOSS.sheet;
+export const MEGA_BOSS_WINDUP_FRAME = MEGA_BOSS.windup;
+export const MEGA_BOSS_ATTACK_FRAME = MEGA_BOSS.attack;
+export const MEGA_BOSS_DAMAGE_FRAME = MEGA_BOSS.damage;
+
+const SHEETS: Readonly<Record<string, SpriteSheetDefinition>> = {
+  [EnemyType.PATROL]: PATROL_SPRITE_SHEET,
+  [EnemyType.CHARGE]: CHARGE_SPRITE_SHEET,
+  [EnemyType.RANGED]: RANGED_SPRITE_SHEET,
+  [EnemyType.SPECIMEN]: SPECIMEN_SPRITE_SHEET,
+  [EnemyType.BOSS]: BOSS_SPRITE_SHEET,
+  [EnemyType.MINI_BOSS]: MINI_BOSS_SPRITE_SHEET,
+  [EnemyType.MEGA_BOSS]: MEGA_BOSS_SPRITE_SHEET,
 };
 
-// ============================================================================
-// 3. 射手（遠距離敵） - 32×32, 4フレーム
-// ============================================================================
-
-/** 射手のカラーパレット（オレンジ系） */
-const RANGED_PALETTE = ['', '#9a3412', '#c2410c', '#ea580c', '#fb923c'];
-
-/**
- * 射手 フレーム1: 杖を上に構えた姿勢
- * ローブを纏い杖を持つ魔法使い風デザイン
- */
-const RANGED_FRAME1_BASE: SpriteDefinition = {
-  width: 32,
-  height: 32,
-  palette: RANGED_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,4,4,3,3,4,4,3,3,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,4,4,3,3,4,4,3,3,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,1,1,3,3,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,1,1,3,3,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,3,3,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,3,3,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,1,1,3,3,3,3,3,3,3,3,3,3,1,1,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,1,1,3,3,3,3,3,3,3,3,3,3,1,1,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,1,1,2,2,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,1,1,2,2,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * 射手 フレーム2: 杖を前方に向けた姿勢（詠唱状態）
- * 杖を前方に突き出して魔法を放つポーズ
- */
-const RANGED_FRAME2_BASE: SpriteDefinition = {
-  width: 32,
-  height: 32,
-  palette: RANGED_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,4,4,3,3,4,4,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,4,4,3,3,4,4,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,3,3,2,2,2,2,2,2,2,2,2,2,4,4,3,3,4,4,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,3,3,2,2,2,2,2,2,2,2,2,2,4,4,3,3,4,4,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,1,1,3,3,3,3,3,3,3,3,3,3,1,1,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,1,1,3,3,3,3,3,3,3,3,3,3,1,1,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,1,1,2,2,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,1,1,2,2,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-const RANGED_FRAME1 = applyEnemyPixelEdits(RANGED_FRAME1_BASE, [
-  { x: 9, y: 8, value: 4 },
-  { x: 16, y: 8, value: 4 },
-  { x: 8, y: 9, value: 4 },
-  { x: 17, y: 9, value: 4 },
-  { x: 10, y: 10, value: 4 },
-  { x: 15, y: 10, value: 4 },
-  { x: 11, y: 10, value: 4 },
-  { x: 14, y: 10, value: 4 },
-  { x: 12, y: 10, value: 1 },
-  { x: 13, y: 10, value: 1 },
-  { x: 11, y: 11, value: 4 },
-  { x: 14, y: 11, value: 4 },
-  { x: 12, y: 12, value: 1 },
-  { x: 13, y: 12, value: 1 },
-  { x: 11, y: 12, value: 1 },
-  { x: 14, y: 12, value: 1 },
-  { x: 12, y: 13, value: 4 },
-  { x: 13, y: 13, value: 4 },
-  { x: 10, y: 13, value: 4 },
-  { x: 15, y: 13, value: 4 },
-  { x: 11, y: 14, value: 4 },
-  { x: 14, y: 14, value: 4 },
-  { x: 10, y: 15, value: 4 },
-  { x: 15, y: 15, value: 4 },
-  { x: 9, y: 17, value: 3 },
-  { x: 18, y: 17, value: 3 },
-  { x: 12, y: 18, value: 4 },
-  { x: 15, y: 18, value: 4 },
-  { x: 11, y: 20, value: 4 },
-  { x: 16, y: 20, value: 4 },
-  { x: 10, y: 22, value: 3 },
-  { x: 17, y: 22, value: 3 },
-]);
-
-const RANGED_FRAME2 = applyEnemyPixelEdits(RANGED_FRAME2_BASE, [
-  { x: 9, y: 8, value: 4 },
-  { x: 16, y: 8, value: 4 },
-  { x: 8, y: 9, value: 4 },
-  { x: 17, y: 9, value: 4 },
-  { x: 10, y: 10, value: 4 },
-  { x: 15, y: 10, value: 4 },
-  { x: 11, y: 10, value: 4 },
-  { x: 14, y: 10, value: 4 },
-  { x: 12, y: 10, value: 1 },
-  { x: 13, y: 10, value: 1 },
-  { x: 11, y: 11, value: 4 },
-  { x: 14, y: 11, value: 4 },
-  { x: 12, y: 12, value: 1 },
-  { x: 13, y: 12, value: 1 },
-  { x: 11, y: 12, value: 1 },
-  { x: 14, y: 12, value: 1 },
-  { x: 12, y: 13, value: 4 },
-  { x: 13, y: 13, value: 4 },
-  { x: 10, y: 13, value: 4 },
-  { x: 15, y: 13, value: 4 },
-  { x: 11, y: 14, value: 4 },
-  { x: 14, y: 14, value: 4 },
-  { x: 10, y: 15, value: 4 },
-  { x: 15, y: 15, value: 4 },
-  { x: 9, y: 17, value: 3 },
-  { x: 18, y: 17, value: 3 },
-  { x: 24, y: 18, value: 4 },
-  { x: 25, y: 18, value: 4 },
-  { x: 12, y: 18, value: 4 },
-  { x: 15, y: 18, value: 4 },
-  { x: 11, y: 20, value: 4 },
-  { x: 16, y: 20, value: 4 },
-  { x: 10, y: 22, value: 3 },
-  { x: 17, y: 22, value: 3 },
-]);
-
-/** 射手 フレーム3: 杖グロウ変化（frame1ベースのハイライト位置変更） */
-const RANGED_FRAME3 = applyEnemyPixelEdits(RANGED_FRAME1_BASE, [
-  { x: 10, y: 8, value: 4 },
-  { x: 15, y: 8, value: 4 },
-  { x: 9, y: 9, value: 4 },
-  { x: 16, y: 9, value: 4 },
-  { x: 11, y: 10, value: 4 },
-  { x: 14, y: 10, value: 4 },
-  { x: 10, y: 10, value: 4 },
-  { x: 15, y: 10, value: 4 },
-  { x: 12, y: 10, value: 1 },
-  { x: 13, y: 10, value: 1 },
-  { x: 10, y: 11, value: 4 },
-  { x: 15, y: 11, value: 4 },
-  { x: 12, y: 12, value: 1 },
-  { x: 13, y: 12, value: 1 },
-  { x: 10, y: 12, value: 1 },
-  { x: 15, y: 12, value: 1 },
-  { x: 12, y: 13, value: 4 },
-  { x: 13, y: 13, value: 4 },
-  { x: 11, y: 13, value: 4 },
-  { x: 14, y: 13, value: 4 },
-  { x: 12, y: 14, value: 4 },
-  { x: 13, y: 14, value: 4 },
-  { x: 11, y: 15, value: 4 },
-  { x: 14, y: 15, value: 4 },
-  { x: 10, y: 17, value: 3 },
-  { x: 17, y: 17, value: 3 },
-  { x: 13, y: 18, value: 4 },
-  { x: 14, y: 18, value: 4 },
-  { x: 12, y: 20, value: 4 },
-  { x: 15, y: 20, value: 4 },
-  { x: 11, y: 22, value: 3 },
-  { x: 16, y: 22, value: 3 },
-]);
-
-/** 射手 フレーム4: 杖グロウ変化（frame2ベースのハイライト位置変更） */
-const RANGED_FRAME4 = applyEnemyPixelEdits(RANGED_FRAME2_BASE, [
-  { x: 10, y: 8, value: 4 },
-  { x: 15, y: 8, value: 4 },
-  { x: 9, y: 9, value: 4 },
-  { x: 16, y: 9, value: 4 },
-  { x: 11, y: 10, value: 4 },
-  { x: 14, y: 10, value: 4 },
-  { x: 10, y: 10, value: 4 },
-  { x: 15, y: 10, value: 4 },
-  { x: 12, y: 10, value: 1 },
-  { x: 13, y: 10, value: 1 },
-  { x: 10, y: 11, value: 4 },
-  { x: 15, y: 11, value: 4 },
-  { x: 12, y: 12, value: 1 },
-  { x: 13, y: 12, value: 1 },
-  { x: 10, y: 12, value: 1 },
-  { x: 15, y: 12, value: 1 },
-  { x: 12, y: 13, value: 4 },
-  { x: 13, y: 13, value: 4 },
-  { x: 11, y: 13, value: 4 },
-  { x: 14, y: 13, value: 4 },
-  { x: 12, y: 14, value: 4 },
-  { x: 13, y: 14, value: 4 },
-  { x: 11, y: 15, value: 4 },
-  { x: 14, y: 15, value: 4 },
-  { x: 10, y: 17, value: 3 },
-  { x: 17, y: 17, value: 3 },
-  { x: 23, y: 18, value: 4 },
-  { x: 24, y: 18, value: 4 },
-  { x: 13, y: 18, value: 4 },
-  { x: 14, y: 18, value: 4 },
-  { x: 12, y: 20, value: 4 },
-  { x: 15, y: 20, value: 4 },
-  { x: 11, y: 22, value: 3 },
-  { x: 16, y: 22, value: 3 },
-]);
-
-/** 射手のスプライトシート */
-export const RANGED_SPRITE_SHEET: SpriteSheetDefinition = {
-  sprites: [RANGED_FRAME1, RANGED_FRAME2, RANGED_FRAME3, RANGED_FRAME4],
-  frameDuration: 300,
-};
-
-// ============================================================================
-// 4. 標本（クリスタル敵） - 32×32, 4フレーム
-// ============================================================================
-
-/** 標本のカラーパレット（青系） */
-const SPECIMEN_PALETTE = ['', '#1e3a5f', '#1e40af', '#2563eb', '#60a5fa'];
-
-/**
- * 標本 フレーム1: 通常形態
- * 角ばった幾何学的なクリスタルエンティティ
- */
-const SPECIMEN_FRAME1_BASE: SpriteDefinition = {
-  width: 32,
-  height: 32,
-  palette: SPECIMEN_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,4,4,3,3,4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,4,4,3,3,4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,4,4,3,3,3,3,3,3,4,4,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,4,4,3,3,3,3,3,3,4,4,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,2,2,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,2,2,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,2,2,1,1,2,2,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,2,2,1,1,2,2,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,2,2,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,2,2,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * 標本 フレーム2: 脈動形態（クリスタル発光エフェクト）
- * わずかに回転・脈動しているような発光状態
- */
-const SPECIMEN_FRAME2_BASE: SpriteDefinition = {
-  width: 32,
-  height: 32,
-  palette: SPECIMEN_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,4,4,3,3,4,4,3,3,4,4,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,4,4,3,3,4,4,3,3,4,4,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,4,4,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,4,4,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0],
-    [0,0,0,0,0,0,3,3,3,3,3,3,4,4,1,1,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,3,3,3,3,4,4,1,1,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,3,3,4,4,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,3,3,4,4,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-const SPECIMEN_FRAME1 = applyEnemyPixelEdits(SPECIMEN_FRAME1_BASE, [
-  { x: 14, y: 10, value: 4 },
-  { x: 17, y: 10, value: 4 },
-  { x: 15, y: 10, value: 4 },
-  { x: 16, y: 10, value: 4 },
-  { x: 14, y: 12, value: 4 },
-  { x: 17, y: 12, value: 4 },
-  { x: 15, y: 12, value: 2 },
-  { x: 16, y: 12, value: 2 },
-  { x: 13, y: 14, value: 4 },
-  { x: 18, y: 14, value: 4 },
-  { x: 14, y: 15, value: 2 },
-  { x: 17, y: 15, value: 2 },
-  { x: 15, y: 15, value: 1 },
-  { x: 16, y: 15, value: 1 },
-  { x: 13, y: 16, value: 2 },
-  { x: 18, y: 16, value: 2 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 14, y: 17, value: 1 },
-  { x: 17, y: 17, value: 1 },
-  { x: 15, y: 18, value: 4 },
-  { x: 16, y: 18, value: 4 },
-  { x: 12, y: 18, value: 4 },
-  { x: 19, y: 18, value: 4 },
-  { x: 13, y: 20, value: 2 },
-  { x: 18, y: 20, value: 2 },
-]);
-
-const SPECIMEN_FRAME2 = applyEnemyPixelEdits(SPECIMEN_FRAME2_BASE, [
-  { x: 14, y: 12, value: 4 },
-  { x: 17, y: 12, value: 4 },
-  { x: 15, y: 12, value: 4 },
-  { x: 16, y: 12, value: 4 },
-  { x: 14, y: 14, value: 4 },
-  { x: 17, y: 14, value: 4 },
-  { x: 15, y: 14, value: 2 },
-  { x: 16, y: 14, value: 2 },
-  { x: 13, y: 15, value: 4 },
-  { x: 18, y: 15, value: 4 },
-  { x: 15, y: 15, value: 1 },
-  { x: 16, y: 15, value: 1 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 15, y: 16, value: 4 },
-  { x: 16, y: 16, value: 4 },
-  { x: 15, y: 17, value: 4 },
-  { x: 16, y: 17, value: 4 },
-  { x: 14, y: 18, value: 2 },
-  { x: 17, y: 18, value: 2 },
-  { x: 12, y: 18, value: 4 },
-  { x: 19, y: 18, value: 4 },
-  { x: 13, y: 19, value: 2 },
-  { x: 18, y: 19, value: 2 },
-]);
-
-/** 標本 フレーム3: 脈動バリエーション（frame1ベースのハイライト位置変更） */
-const SPECIMEN_FRAME3 = applyEnemyPixelEdits(SPECIMEN_FRAME1_BASE, [
-  { x: 15, y: 10, value: 4 },
-  { x: 16, y: 10, value: 4 },
-  { x: 14, y: 10, value: 4 },
-  { x: 17, y: 10, value: 4 },
-  { x: 15, y: 12, value: 4 },
-  { x: 16, y: 12, value: 4 },
-  { x: 14, y: 12, value: 2 },
-  { x: 17, y: 12, value: 2 },
-  { x: 14, y: 14, value: 4 },
-  { x: 17, y: 14, value: 4 },
-  { x: 15, y: 15, value: 2 },
-  { x: 16, y: 15, value: 2 },
-  { x: 14, y: 15, value: 1 },
-  { x: 17, y: 15, value: 1 },
-  { x: 14, y: 16, value: 2 },
-  { x: 17, y: 16, value: 2 },
-  { x: 13, y: 16, value: 1 },
-  { x: 18, y: 16, value: 1 },
-  { x: 15, y: 17, value: 1 },
-  { x: 16, y: 17, value: 1 },
-  { x: 14, y: 18, value: 4 },
-  { x: 17, y: 18, value: 4 },
-  { x: 13, y: 18, value: 4 },
-  { x: 18, y: 18, value: 4 },
-  { x: 14, y: 20, value: 2 },
-  { x: 17, y: 20, value: 2 },
-]);
-
-/** 標本 フレーム4: 脈動バリエーション（frame2ベースのハイライト位置変更） */
-const SPECIMEN_FRAME4 = applyEnemyPixelEdits(SPECIMEN_FRAME2_BASE, [
-  { x: 15, y: 12, value: 4 },
-  { x: 16, y: 12, value: 4 },
-  { x: 14, y: 12, value: 4 },
-  { x: 17, y: 12, value: 4 },
-  { x: 15, y: 14, value: 4 },
-  { x: 16, y: 14, value: 4 },
-  { x: 14, y: 14, value: 2 },
-  { x: 17, y: 14, value: 2 },
-  { x: 14, y: 15, value: 4 },
-  { x: 17, y: 15, value: 4 },
-  { x: 14, y: 15, value: 1 },
-  { x: 17, y: 15, value: 1 },
-  { x: 15, y: 16, value: 1 },
-  { x: 16, y: 16, value: 1 },
-  { x: 14, y: 16, value: 4 },
-  { x: 17, y: 16, value: 4 },
-  { x: 14, y: 17, value: 4 },
-  { x: 17, y: 17, value: 4 },
-  { x: 15, y: 18, value: 2 },
-  { x: 16, y: 18, value: 2 },
-  { x: 13, y: 18, value: 4 },
-  { x: 18, y: 18, value: 4 },
-  { x: 14, y: 19, value: 2 },
-  { x: 17, y: 19, value: 2 },
-]);
-
-/** 標本のスプライトシート */
-export const SPECIMEN_SPRITE_SHEET: SpriteSheetDefinition = {
-  sprites: [SPECIMEN_FRAME1, SPECIMEN_FRAME2, SPECIMEN_FRAME3, SPECIMEN_FRAME4],
-  frameDuration: 350,
-};
-
-// ============================================================================
-// 5. ボス敵 - 24×24, 4フレーム
-// ============================================================================
-
-/** ボスのカラーパレット（多色系：ブラウン、レッド、オレンジ、ゴールド、ホワイト） */
-const BOSS_PALETTE = ['', '#451a03', '#7c2d12', '#dc2626', '#f97316', '#fbbf24', '#f5f5f5'];
-
-/**
- * ボス フレーム1: 待機姿勢
- * 角と翼を持つ大型の悪魔的ボスキャラクター
- */
-const BOSS_FRAME1_BASE: SpriteDefinition = {
-  width: 48,
-  height: 48,
-  palette: BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,5,5,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,5,5,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,5,5,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,5,5,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0],
-    [0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0],
-    [0,0,2,2,3,3,2,2,0,0,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,0,0,2,2,3,3,2,2,0,0],
-    [0,0,2,2,3,3,2,2,0,0,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,0,0,2,2,3,3,2,2,0,0],
-    [0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0],
-    [0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0],
-    [0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0],
-    [0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,2,2,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,2,2,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * ボス フレーム2: 翼をやや上げた姿勢
- * 翼が少し持ち上がり始めるアニメーション
- */
-const BOSS_FRAME2_BASE: SpriteDefinition = {
-  width: 48,
-  height: 48,
-  palette: BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,5,5,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,5,5,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,5,5,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,5,5,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,2,2,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0],
-    [0,0,0,0,2,2,2,2,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,0],
-    [0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0],
-    [0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0],
-    [0,0,2,2,3,3,3,3,2,2,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,2,2,3,3,3,3,2,2,0,0],
-    [0,0,2,2,3,3,3,3,2,2,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,2,2,3,3,3,3,2,2,0,0],
-    [0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0],
-    [0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,2,2,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,2,2,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * ボス フレーム3: 翼を大きく広げた姿勢（パワーポーズ）
- * 翼を最大限に広げて威圧するポーズ
- */
-const BOSS_FRAME3_BASE: SpriteDefinition = {
-  width: 48,
-  height: 48,
-  palette: BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,5,5,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,5,5,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,5,5,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,5,5,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,2,2,2,2,0,0,0,0,0,0,3,3,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,3,3,0,0,0,0,0,0,2,2,2,2,0,0],
-    [0,0,2,2,2,2,0,0,0,0,0,0,3,3,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,3,3,0,0,0,0,0,0,2,2,2,2,0,0],
-    [2,2,3,3,3,3,2,2,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,2,2,3,3,3,3,2,2],
-    [2,2,3,3,3,3,2,2,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,2,2,3,3,3,3,2,2],
-    [2,2,3,3,3,3,3,3,2,2,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,2,2,3,3,3,3,3,3,2,2],
-    [2,2,3,3,3,3,3,3,2,2,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,2,2,3,3,3,3,3,3,2,2],
-    [0,0,2,2,3,3,3,3,3,3,2,2,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,2,2,3,3,3,3,3,3,2,2,0,0],
-    [0,0,2,2,3,3,3,3,3,3,2,2,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,2,2,3,3,3,3,3,3,2,2,0,0],
-    [0,0,0,0,2,2,3,3,3,3,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,3,3,3,3,2,2,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,3,3,3,3,2,2,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,2,2,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,2,2,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * ボス フレーム4: 翼を下ろし始める姿勢
- * パワーポーズから戻る途中のアニメーション
- */
-const BOSS_FRAME4_BASE: SpriteDefinition = {
-  width: 48,
-  height: 48,
-  palette: BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,5,5,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,5,5,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,5,5,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,5,5,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,2,2,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,2,2,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,2,2,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,2,2,2,2,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0],
-    [0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,2,2,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,2,2,3,3,3,3,2,2,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,2,2,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,2,2,3,3,3,3,2,2,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-const BOSS_FRAME1 = applyEnemyPixelEdits(BOSS_FRAME1_BASE, [
-  { x: 21, y: 16, value: 5 },
-  { x: 26, y: 16, value: 5 },
-  { x: 20, y: 18, value: 5 },
-  { x: 27, y: 18, value: 5 },
-  { x: 22, y: 18, value: 6 },
-  { x: 25, y: 18, value: 6 },
-  { x: 23, y: 18, value: 6 },
-  { x: 24, y: 18, value: 6 },
-  { x: 21, y: 20, value: 5 },
-  { x: 26, y: 20, value: 5 },
-  { x: 22, y: 20, value: 6 },
-  { x: 25, y: 20, value: 6 },
-  { x: 23, y: 22, value: 5 },
-  { x: 24, y: 22, value: 5 },
-  { x: 22, y: 22, value: 6 },
-  { x: 25, y: 22, value: 6 },
-  { x: 22, y: 24, value: 4 },
-  { x: 25, y: 24, value: 4 },
-  { x: 21, y: 26, value: 4 },
-  { x: 26, y: 26, value: 4 },
-  { x: 23, y: 26, value: 6 },
-  { x: 24, y: 26, value: 6 },
-]);
-
-const BOSS_FRAME2 = applyEnemyPixelEdits(BOSS_FRAME2_BASE, [
-  { x: 21, y: 16, value: 5 },
-  { x: 26, y: 16, value: 5 },
-  { x: 20, y: 18, value: 5 },
-  { x: 27, y: 18, value: 5 },
-  { x: 22, y: 18, value: 6 },
-  { x: 25, y: 18, value: 6 },
-  { x: 23, y: 18, value: 6 },
-  { x: 24, y: 18, value: 6 },
-  { x: 21, y: 20, value: 5 },
-  { x: 26, y: 20, value: 5 },
-  { x: 22, y: 20, value: 6 },
-  { x: 25, y: 20, value: 6 },
-  { x: 23, y: 22, value: 5 },
-  { x: 24, y: 22, value: 5 },
-  { x: 22, y: 22, value: 6 },
-  { x: 25, y: 22, value: 6 },
-  { x: 22, y: 24, value: 4 },
-  { x: 25, y: 24, value: 4 },
-  { x: 21, y: 26, value: 4 },
-  { x: 26, y: 26, value: 4 },
-  { x: 23, y: 26, value: 6 },
-  { x: 24, y: 26, value: 6 },
-]);
-
-const BOSS_FRAME3 = applyEnemyPixelEdits(BOSS_FRAME3_BASE, [
-  { x: 21, y: 16, value: 5 },
-  { x: 26, y: 16, value: 5 },
-  { x: 20, y: 18, value: 5 },
-  { x: 27, y: 18, value: 5 },
-  { x: 22, y: 18, value: 6 },
-  { x: 25, y: 18, value: 6 },
-  { x: 23, y: 18, value: 6 },
-  { x: 24, y: 18, value: 6 },
-  { x: 21, y: 20, value: 5 },
-  { x: 26, y: 20, value: 5 },
-  { x: 22, y: 20, value: 6 },
-  { x: 25, y: 20, value: 6 },
-  { x: 23, y: 22, value: 5 },
-  { x: 24, y: 22, value: 5 },
-  { x: 22, y: 22, value: 6 },
-  { x: 25, y: 22, value: 6 },
-  { x: 22, y: 24, value: 4 },
-  { x: 25, y: 24, value: 4 },
-  { x: 21, y: 26, value: 4 },
-  { x: 26, y: 26, value: 4 },
-  { x: 23, y: 26, value: 6 },
-  { x: 24, y: 26, value: 6 },
-]);
-
-const BOSS_FRAME4 = applyEnemyPixelEdits(BOSS_FRAME4_BASE, [
-  { x: 21, y: 16, value: 5 },
-  { x: 26, y: 16, value: 5 },
-  { x: 20, y: 18, value: 5 },
-  { x: 27, y: 18, value: 5 },
-  { x: 22, y: 18, value: 6 },
-  { x: 25, y: 18, value: 6 },
-  { x: 23, y: 18, value: 6 },
-  { x: 24, y: 18, value: 6 },
-  { x: 21, y: 20, value: 5 },
-  { x: 26, y: 20, value: 5 },
-  { x: 22, y: 20, value: 6 },
-  { x: 25, y: 20, value: 6 },
-  { x: 23, y: 22, value: 5 },
-  { x: 24, y: 22, value: 5 },
-  { x: 22, y: 22, value: 6 },
-  { x: 25, y: 22, value: 6 },
-  { x: 22, y: 24, value: 4 },
-  { x: 25, y: 24, value: 4 },
-  { x: 21, y: 26, value: 4 },
-  { x: 26, y: 26, value: 4 },
-  { x: 23, y: 26, value: 6 },
-  { x: 24, y: 26, value: 6 },
-]);
-
-/** ボスのスプライトシート */
-export const BOSS_SPRITE_SHEET: SpriteSheetDefinition = {
-  sprites: [BOSS_FRAME1, BOSS_FRAME2, BOSS_FRAME3, BOSS_FRAME4],
-  frameDuration: 250,
-};
-
-// ============================================================================
-// 6. ミニボス敵 - 40×40, 4フレーム
-// ============================================================================
-
-/** ミニボスのカラーパレット（暗赤紫系） */
-const MINI_BOSS_PALETTE = ['', '#3b0d1e', '#6b2136', '#9b3b56', '#c45a78', '#e8849e'];
-
-/**
- * ミニボス フレーム1: 待機姿勢
- * 角と鎧を持つ中型の番兵キャラクター
- */
-const MINI_BOSS_FRAME1_BASE: SpriteDefinition = {
-  width: 40,
-  height: 40,
-  palette: MINI_BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,1,1,3,3,3,3,1,1,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,1,1,3,3,3,3,1,1,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * ミニボス フレーム2: 突進姿勢
- * 前傾して攻撃態勢に入ったポーズ
- */
-const MINI_BOSS_FRAME2_BASE: SpriteDefinition = {
-  width: 40,
-  height: 40,
-  palette: MINI_BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,1,1,1,1,1,1,1,1,1,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,1,1,1,1,1,1,1,1,1,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-const MINI_BOSS_FRAME1 = applyEnemyPixelEdits(MINI_BOSS_FRAME1_BASE, [
-  { x: 17, y: 14, value: 5 },
-  { x: 22, y: 14, value: 5 },
-  { x: 16, y: 16, value: 5 },
-  { x: 23, y: 16, value: 5 },
-  { x: 18, y: 16, value: 1 },
-  { x: 21, y: 16, value: 1 },
-  { x: 19, y: 16, value: 1 },
-  { x: 20, y: 16, value: 1 },
-  { x: 17, y: 18, value: 1 },
-  { x: 22, y: 18, value: 1 },
-  { x: 18, y: 18, value: 5 },
-  { x: 21, y: 18, value: 5 },
-  { x: 19, y: 19, value: 4 },
-  { x: 20, y: 19, value: 4 },
-  { x: 18, y: 20, value: 4 },
-  { x: 21, y: 20, value: 4 },
-  { x: 19, y: 22, value: 5 },
-  { x: 20, y: 22, value: 5 },
-  { x: 18, y: 24, value: 4 },
-  { x: 21, y: 24, value: 4 },
-]);
-
-const MINI_BOSS_FRAME2 = applyEnemyPixelEdits(MINI_BOSS_FRAME2_BASE, [
-  { x: 17, y: 14, value: 5 },
-  { x: 22, y: 14, value: 5 },
-  { x: 16, y: 16, value: 5 },
-  { x: 23, y: 16, value: 5 },
-  { x: 18, y: 16, value: 1 },
-  { x: 21, y: 16, value: 1 },
-  { x: 19, y: 16, value: 1 },
-  { x: 20, y: 16, value: 1 },
-  { x: 17, y: 18, value: 1 },
-  { x: 22, y: 18, value: 1 },
-  { x: 18, y: 18, value: 5 },
-  { x: 21, y: 18, value: 5 },
-  { x: 19, y: 20, value: 4 },
-  { x: 20, y: 20, value: 4 },
-  { x: 18, y: 22, value: 4 },
-  { x: 21, y: 22, value: 4 },
-  { x: 19, y: 22, value: 5 },
-  { x: 20, y: 22, value: 5 },
-  { x: 18, y: 24, value: 4 },
-  { x: 21, y: 24, value: 4 },
-]);
-
-/** ミニボス フレーム3: 中間バリエーション（frame1ベースのハイライト位置変更） */
-const MINI_BOSS_FRAME3 = applyEnemyPixelEdits(MINI_BOSS_FRAME1_BASE, [
-  { x: 18, y: 14, value: 5 },
-  { x: 21, y: 14, value: 5 },
-  { x: 17, y: 16, value: 5 },
-  { x: 22, y: 16, value: 5 },
-  { x: 19, y: 16, value: 1 },
-  { x: 20, y: 16, value: 1 },
-  { x: 18, y: 16, value: 1 },
-  { x: 21, y: 16, value: 1 },
-  { x: 18, y: 18, value: 1 },
-  { x: 21, y: 18, value: 1 },
-  { x: 19, y: 18, value: 5 },
-  { x: 20, y: 18, value: 5 },
-  { x: 18, y: 19, value: 4 },
-  { x: 21, y: 19, value: 4 },
-  { x: 19, y: 20, value: 4 },
-  { x: 20, y: 20, value: 4 },
-  { x: 18, y: 22, value: 5 },
-  { x: 21, y: 22, value: 5 },
-  { x: 19, y: 24, value: 4 },
-  { x: 20, y: 24, value: 4 },
-]);
-
-/** ミニボス フレーム4: 中間バリエーション（frame2ベースのハイライト位置変更） */
-const MINI_BOSS_FRAME4 = applyEnemyPixelEdits(MINI_BOSS_FRAME2_BASE, [
-  { x: 18, y: 14, value: 5 },
-  { x: 21, y: 14, value: 5 },
-  { x: 17, y: 16, value: 5 },
-  { x: 22, y: 16, value: 5 },
-  { x: 19, y: 16, value: 1 },
-  { x: 20, y: 16, value: 1 },
-  { x: 18, y: 16, value: 1 },
-  { x: 21, y: 16, value: 1 },
-  { x: 18, y: 18, value: 1 },
-  { x: 21, y: 18, value: 1 },
-  { x: 19, y: 18, value: 5 },
-  { x: 20, y: 18, value: 5 },
-  { x: 18, y: 20, value: 4 },
-  { x: 21, y: 20, value: 4 },
-  { x: 19, y: 22, value: 4 },
-  { x: 20, y: 22, value: 4 },
-  { x: 18, y: 22, value: 5 },
-  { x: 21, y: 22, value: 5 },
-  { x: 19, y: 24, value: 4 },
-  { x: 20, y: 24, value: 4 },
-]);
-
-/** ミニボスのスプライトシート */
-export const MINI_BOSS_SPRITE_SHEET: SpriteSheetDefinition = {
-  sprites: [MINI_BOSS_FRAME1, MINI_BOSS_FRAME2, MINI_BOSS_FRAME3, MINI_BOSS_FRAME4],
-  frameDuration: 200,
-};
-
-// ============================================================================
-// 7. メガボス敵 - 56×56, 4フレーム
-// ============================================================================
-
-/** メガボスのカラーパレット（深紫系） */
-const MEGA_BOSS_PALETTE = ['', '#1a0330', '#3b0764', '#5b1994', '#7c3aed', '#a78bfa', '#e0c3ff'];
-
-/**
- * メガボス フレーム1: 待機姿勢
- * 巨大な暗黒の王。複数の目と威圧的なオーラを持つ
- */
-const MEGA_BOSS_FRAME1 = applyEnemyPixelEdits({
-  width: 56,
-  height: 56,
-  palette: MEGA_BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,6,6,5,5,5,5,5,5,5,5,6,6,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,6,6,5,5,5,5,5,5,5,5,6,6,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,5,5,3,3,3,3,3,3,3,3,3,3,3,3,5,5,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,5,5,3,3,3,3,3,3,3,3,3,3,3,3,5,5,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0],
-    [0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0],
-    [0,0,3,3,4,4,3,3,0,0,0,0,0,0,0,0,0,0,2,2,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,2,2,0,0,0,0,0,0,0,0,0,0,3,3,4,4,3,3,0,0],
-    [0,0,3,3,4,4,3,3,0,0,0,0,0,0,0,0,0,0,2,2,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,2,2,0,0,0,0,0,0,0,0,0,0,3,3,4,4,3,3,0,0],
-    [0,0,3,3,4,4,3,3,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,3,3,4,4,3,3,0,0],
-    [0,0,3,3,4,4,3,3,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,3,3,4,4,3,3,0,0],
-    [0,0,0,0,3,3,4,4,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,4,4,3,3,0,0,0,0],
-    [0,0,0,0,3,3,4,4,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,4,4,3,3,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,3,3,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,3,3,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-}, [
-  { x: 24, y: 14, value: 6 },
-  { x: 31, y: 14, value: 6 },
-  { x: 23, y: 16, value: 6 },
-  { x: 32, y: 16, value: 6 },
-  { x: 25, y: 16, value: 1 },
-  { x: 30, y: 16, value: 1 },
-  { x: 26, y: 18, value: 6 },
-  { x: 29, y: 18, value: 6 },
-  { x: 25, y: 20, value: 5 },
-  { x: 30, y: 20, value: 5 },
-  { x: 26, y: 22, value: 6 },
-  { x: 29, y: 22, value: 6 },
-  { x: 24, y: 24, value: 5 },
-  { x: 31, y: 24, value: 5 },
-  { x: 26, y: 26, value: 6 },
-  { x: 29, y: 26, value: 6 },
-]);
-
-/**
- * メガボス フレーム2: 翼を広げた姿勢（パワーポーズ）
- * 翼を最大限に広げて暗黒のオーラを放出するポーズ
- */
-const MEGA_BOSS_FRAME2 = applyEnemyPixelEdits({
-  width: 56,
-  height: 56,
-  palette: MEGA_BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,6,6,5,5,5,5,5,5,5,5,6,6,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,6,6,5,5,5,5,5,5,5,5,6,6,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,5,5,3,3,3,3,3,3,3,3,3,3,3,3,5,5,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,5,5,3,3,3,3,3,3,3,3,3,3,3,3,5,5,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,0,0],
-    [0,0,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,0,0],
-    [3,3,4,4,4,4,3,3,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,3,3,4,4,4,4,3,3],
-    [3,3,4,4,4,4,3,3,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,3,3,4,4,4,4,3,3],
-    [3,3,4,4,4,4,4,4,3,3,0,0,0,0,0,0,0,0,2,2,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,2,2,0,0,0,0,0,0,0,0,3,3,4,4,4,4,4,4,3,3],
-    [3,3,4,4,4,4,4,4,3,3,0,0,0,0,0,0,0,0,2,2,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,2,2,0,0,0,0,0,0,0,0,3,3,4,4,4,4,4,4,3,3],
-    [0,0,3,3,4,4,4,4,4,4,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,4,4,4,4,4,4,3,3,0,0],
-    [0,0,3,3,4,4,4,4,4,4,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,4,4,4,4,4,4,3,3,0,0],
-    [0,0,0,0,3,3,4,4,4,4,3,3,0,0,2,2,3,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,3,3,2,2,0,0,3,3,4,4,4,4,3,3,0,0,0,0],
-    [0,0,0,0,3,3,4,4,4,4,3,3,0,0,2,2,3,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,3,3,2,2,0,0,3,3,4,4,4,4,3,3,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,3,3,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,3,3,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-}, [
-  { x: 24, y: 14, value: 6 },
-  { x: 31, y: 14, value: 6 },
-  { x: 23, y: 16, value: 6 },
-  { x: 32, y: 16, value: 6 },
-  { x: 25, y: 16, value: 1 },
-  { x: 30, y: 16, value: 1 },
-  { x: 26, y: 18, value: 6 },
-  { x: 29, y: 18, value: 6 },
-  { x: 25, y: 20, value: 5 },
-  { x: 30, y: 20, value: 5 },
-  { x: 26, y: 22, value: 6 },
-  { x: 29, y: 22, value: 6 },
-  { x: 24, y: 24, value: 5 },
-  { x: 31, y: 24, value: 5 },
-  { x: 26, y: 26, value: 6 },
-  { x: 29, y: 26, value: 6 },
-]);
-
-/** メガボス フレーム3: 中間バリエーション（frame1ベースのハイライト位置変更） */
-const MEGA_BOSS_FRAME3 = applyEnemyPixelEdits(MEGA_BOSS_FRAME1, [
-  { x: 25, y: 14, value: 6 },
-  { x: 30, y: 14, value: 6 },
-  { x: 24, y: 16, value: 6 },
-  { x: 31, y: 16, value: 6 },
-  { x: 26, y: 16, value: 1 },
-  { x: 29, y: 16, value: 1 },
-  { x: 25, y: 18, value: 6 },
-  { x: 30, y: 18, value: 6 },
-  { x: 26, y: 20, value: 5 },
-  { x: 29, y: 20, value: 5 },
-  { x: 25, y: 22, value: 6 },
-  { x: 30, y: 22, value: 6 },
-  { x: 25, y: 24, value: 5 },
-  { x: 30, y: 24, value: 5 },
-  { x: 25, y: 26, value: 6 },
-  { x: 30, y: 26, value: 6 },
-]);
-
-/** メガボス フレーム4: 中間バリエーション（frame2ベースのハイライト位置変更） */
-const MEGA_BOSS_FRAME4 = applyEnemyPixelEdits(MEGA_BOSS_FRAME2, [
-  { x: 25, y: 14, value: 6 },
-  { x: 30, y: 14, value: 6 },
-  { x: 24, y: 16, value: 6 },
-  { x: 31, y: 16, value: 6 },
-  { x: 26, y: 16, value: 1 },
-  { x: 29, y: 16, value: 1 },
-  { x: 25, y: 18, value: 6 },
-  { x: 30, y: 18, value: 6 },
-  { x: 26, y: 20, value: 5 },
-  { x: 29, y: 20, value: 5 },
-  { x: 25, y: 22, value: 6 },
-  { x: 30, y: 22, value: 6 },
-  { x: 25, y: 24, value: 5 },
-  { x: 30, y: 24, value: 5 },
-  { x: 25, y: 26, value: 6 },
-  { x: 30, y: 26, value: 6 },
-]);
-
-/** メガボスのスプライトシート */
-export const MEGA_BOSS_SPRITE_SHEET: SpriteSheetDefinition = {
-  sprites: [MEGA_BOSS_FRAME1, MEGA_BOSS_FRAME2, MEGA_BOSS_FRAME3, MEGA_BOSS_FRAME4],
-  frameDuration: 200,
-};
-
-// ============================================================================
-// 8. 状態別追加フレーム（各敵タイプの攻撃・変異・ダメージ用）
-// ============================================================================
-
-/**
- * パトロール敵 攻撃フレーム: 膨張した攻撃姿勢
- * 体を膨らませて威嚇・体当たりするデザイン
- */
-export const PATROL_ATTACK_FRAME = applyEnemyPixelEdits({
-  width: 32,
-  height: 32,
-  palette: PATROL_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,3,3,4,4,4,4,3,3,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,3,3,4,4,4,4,3,3,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,3,3,4,4,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,3,3,4,4,0,0,0,0],
-    [0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,0,0,4,4,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,4,4,0,0,0,0],
-    [0,0,0,0,4,4,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,4,4,0,0,0,0],
-    [0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,2,2,2,2,2,2,3,3,3,3,2,2,2,2,2,2,1,1,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,2,2,2,2,2,2,3,3,3,3,2,2,2,2,2,2,1,1,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,2,2,2,2,2,2,2,2,2,2,2,2,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,2,2,2,2,2,2,2,2,2,2,2,2,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-}, [
-  { x: 12, y: 11, value: 4 },
-  { x: 19, y: 11, value: 4 },
-  { x: 13, y: 13, value: 4 },
-  { x: 18, y: 13, value: 4 },
-  { x: 14, y: 14, value: 2 },
-  { x: 17, y: 14, value: 2 },
-  { x: 13, y: 15, value: 2 },
-  { x: 18, y: 15, value: 2 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 15, y: 17, value: 4 },
-  { x: 16, y: 17, value: 4 },
-]);
-
-/**
- * パトロール敵 被弾フレーム: 体を横につぶし、目を×にした被弾リアクション
- * 上部輪郭を1px下げて左右へ広げ、押しつぶされた質感を強調する
- */
-export const PATROL_DAMAGE_FRAME = applyEnemyPixelEdits(PATROL_FRAME1, [
-  { x: 12, y: 3, value: 0 },
-  { x: 19, y: 3, value: 0 },
-  { x: 9, y: 4, value: 4 },
-  { x: 22, y: 4, value: 4 },
-  { x: 10, y: 4, value: 3 },
-  { x: 21, y: 4, value: 3 },
-  { x: 8, y: 5, value: 4 },
-  { x: 23, y: 5, value: 4 },
-  { x: 13, y: 12, value: 1 },
-  { x: 18, y: 12, value: 1 },
-  { x: 14, y: 13, value: 1 },
-  { x: 17, y: 13, value: 1 },
-  { x: 14, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 13, y: 17, value: 1 },
-  { x: 18, y: 17, value: 1 },
-]);
-
-/**
- * 突進獣 チャージフレーム: 前傾突進姿勢
- * 角を突き出し、体が前方に大きく傾き、手足が後方に流れるデザイン
- */
-export const CHARGE_RUSH_FRAME = applyEnemyPixelEdits({
-  width: 32,
-  height: 32,
-  palette: CHARGE_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,4,4,3,3,4,4,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,4,4,3,3,4,4,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,4,4,1,1,3,3,3,3,1,1,4,4,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,4,4,1,1,3,3,3,3,1,1,4,4,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,1,1,1,1,1,1,1,1,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,1,1,1,1,1,1,1,1,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,0,0,2,2,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,0,0,2,2,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,1,1,2,2,0,0,1,1,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,1,1,2,2,0,0,1,1,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-}, [
-  { x: 8, y: 10, value: 4 },
-  { x: 9, y: 10, value: 4 },
-  { x: 10, y: 12, value: 1 },
-  { x: 15, y: 12, value: 1 },
-  { x: 11, y: 13, value: 4 },
-  { x: 14, y: 13, value: 4 },
-  { x: 9, y: 14, value: 1 },
-  { x: 16, y: 14, value: 1 },
-  { x: 10, y: 15, value: 4 },
-  { x: 15, y: 15, value: 4 },
-  { x: 11, y: 16, value: 1 },
-  { x: 14, y: 16, value: 1 },
-]);
-
-/**
- * 突進獣 被弾フレーム: 頭部をのけぞらせ口を開く被弾リアクション
- * 角が後方へ流れ、口部の暗色が広がって咆哮するような表情になる
- */
-export const CHARGE_DAMAGE_FRAME = applyEnemyPixelEdits(CHARGE_FRAME1, [
-  { x: 4, y: 2, value: 0 },
-  { x: 5, y: 2, value: 0 },
-  { x: 24, y: 2, value: 0 },
-  { x: 25, y: 2, value: 0 },
-  { x: 2, y: 3, value: 4 },
-  { x: 3, y: 3, value: 4 },
-  { x: 26, y: 3, value: 4 },
-  { x: 27, y: 3, value: 4 },
-  { x: 12, y: 16, value: 1 },
-  { x: 13, y: 16, value: 1 },
-  { x: 14, y: 16, value: 1 },
-  { x: 15, y: 16, value: 1 },
-  { x: 16, y: 16, value: 1 },
-  { x: 17, y: 16, value: 1 },
-  { x: 14, y: 18, value: 1 },
-  { x: 15, y: 18, value: 1 },
-]);
-
-/**
- * 射手 キャストフレーム: 両手を掲げた詠唱姿勢
- * 両手を頭上に上げ、杖先が強く発光するデザイン
- */
-export const RANGED_CAST_FRAME = applyEnemyPixelEdits({
-  width: 32,
-  height: 32,
-  palette: RANGED_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,0,0,4,4,4,4,4,4,0,0,0,0,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,0,0,4,4,4,4,4,4,0,0,0,0,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,4,4,3,3,3,3,3,3,4,4,0,0,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,4,4,3,3,3,3,3,3,4,4,0,0,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,4,4,3,3,4,4,3,3,0,0,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,3,3,4,4,3,3,4,4,3,3,0,0,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,2,2,1,1,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,2,2,0,0,0,0,0,0],
-    [0,0,0,0,2,2,1,1,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,1,1,2,2,2,2,2,2,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,1,1,1,1,2,2,2,2,2,2,2,2,2,2,1,1,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-}, [
-  { x: 12, y: 10, value: 4 },
-  { x: 17, y: 10, value: 4 },
-  { x: 11, y: 11, value: 4 },
-  { x: 18, y: 11, value: 4 },
-  { x: 13, y: 12, value: 1 },
-  { x: 16, y: 12, value: 1 },
-  { x: 14, y: 13, value: 4 },
-  { x: 15, y: 13, value: 4 },
-  { x: 13, y: 14, value: 4 },
-  { x: 16, y: 14, value: 4 },
-]);
-
-/**
- * 射手 被弾フレーム: 杖を下げた防御姿勢＋後傾リアクション
- * 掲げていた腕を引っ込め、頭上の杖先端が後方へ縮む
- */
-export const RANGED_DAMAGE_FRAME = applyEnemyPixelEdits(RANGED_FRAME1, [
-  { x: 10, y: 6, value: 0 },
-  { x: 11, y: 6, value: 0 },
-  { x: 12, y: 6, value: 0 },
-  { x: 13, y: 6, value: 0 },
-  { x: 14, y: 6, value: 0 },
-  { x: 15, y: 6, value: 0 },
-  { x: 10, y: 7, value: 0 },
-  { x: 15, y: 7, value: 0 },
-  { x: 8, y: 16, value: 4 },
-  { x: 9, y: 16, value: 4 },
-  { x: 8, y: 17, value: 4 },
-  { x: 9, y: 17, value: 4 },
-  { x: 20, y: 0, value: 0 },
-  { x: 21, y: 0, value: 0 },
-]);
-
-/**
- * 標本 変異フレーム: 不規則なシルエットへの変異
- * クリスタルが歪み、不規則に突起が伸びる異常形態
- */
-export const SPECIMEN_MUTATE_FRAME = applyEnemyPixelEdits({
-  width: 32,
-  height: 32,
-  palette: SPECIMEN_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,4,4,0,0,0,0,0,0,0,0,4,4,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,0,0,0,0,0,0,0,0,4,4,0,0,0,0,4,4,3,3,4,4,0,0,0,0,0,0],
-    [0,0,4,4,3,3,4,4,0,0,0,0,4,4,3,3,4,4,0,0,0,0,3,3,0,0,0,0,0,0,0,0],
-    [0,0,4,4,3,3,4,4,0,0,0,0,4,4,3,3,4,4,0,0,0,0,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,3,3,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,3,3,0,0,0,0,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,4,4,3,3,4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,3,3,4,4,3,3,4,4,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,4,4,3,3,3,3,3,3,4,4,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,4,4,3,3,3,3,3,3,4,4,3,3,3,3,4,4,0,0,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,4,4,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,4,4,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,4,4,1,1,4,4,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,4,4,1,1,4,4,3,3,3,3,3,3,3,3,3,3,4,4,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,4,4,0,0,0,0],
-    [0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,4,4,0,0,0,0],
-    [0,0,4,4,3,3,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [0,0,4,4,3,3,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0],
-    [4,4,3,3,4,4,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [4,4,3,3,4,4,0,0,2,2,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,4,4,0,0,0,0,0,0,2,2,2,2,3,3,2,2,2,2,0,0,0,0,0,0,4,4,0,0,0,0],
-    [0,0,4,4,0,0,0,0,0,0,2,2,2,2,3,3,2,2,2,2,0,0,0,0,0,0,4,4,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,4,4,3,3,4,4,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,4,4,3,3,4,4,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-}, [
-  { x: 14, y: 14, value: 4 },
-  { x: 17, y: 14, value: 4 },
-  { x: 13, y: 16, value: 4 },
-  { x: 18, y: 16, value: 4 },
-  { x: 14, y: 17, value: 1 },
-  { x: 17, y: 17, value: 1 },
-  { x: 15, y: 18, value: 4 },
-  { x: 16, y: 18, value: 4 },
-  { x: 14, y: 19, value: 2 },
-  { x: 17, y: 19, value: 2 },
-]);
-
-/**
- * 標本 被弾フレーム: クリスタル表面に亀裂が走る被弾リアクション
- * 明色の斜め線を複数本追加し、ひび割れているように見せる
- */
-export const SPECIMEN_DAMAGE_FRAME = applyEnemyPixelEdits(SPECIMEN_FRAME1, [
-  { x: 10, y: 9, value: 4 },
-  { x: 11, y: 10, value: 4 },
-  { x: 12, y: 11, value: 4 },
-  { x: 13, y: 12, value: 4 },
-  { x: 14, y: 13, value: 4 },
-  { x: 15, y: 14, value: 4 },
-  { x: 20, y: 9, value: 4 },
-  { x: 19, y: 10, value: 4 },
-  { x: 18, y: 11, value: 4 },
-  { x: 17, y: 12, value: 4 },
-  { x: 16, y: 13, value: 4 },
-  { x: 9, y: 18, value: 4 },
-  { x: 10, y: 19, value: 4 },
-  { x: 11, y: 20, value: 4 },
-]);
-
-/**
- * ボス 攻撃フレーム: 前方に腕を振り下ろす攻撃姿勢
- * 翼を広げ、腕を前方に突き出すパワーアタック
- */
-const BOSS_ATTACK_FRAME_BASE: SpriteDefinition = {
-  width: 48,
-  height: 48,
-  palette: BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,6,6,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,6,6,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,4,4,6,6,4,4,3,3,3,3,3,3,3,3,3,3,3,3,4,4,6,6,4,4,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,6,6,6,6,6,6,6,6,6,6,6,6,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,6,6,6,6,6,6,6,6,6,6,6,6,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,2,2,2,2,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,2,2,2,2,0,0],
-    [0,0,2,2,2,2,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,2,2,2,2,0,0],
-    [2,2,3,3,3,3,2,2,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,2,2,3,3,3,3,2,2],
-    [2,2,3,3,3,3,2,2,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,2,2,3,3,3,3,2,2],
-    [2,2,3,3,3,3,3,3,2,2,5,5,4,4,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,4,4,5,5,2,2,3,3,3,3,3,3,2,2],
-    [2,2,3,3,3,3,3,3,2,2,5,5,4,4,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,4,4,5,5,2,2,3,3,3,3,3,3,2,2],
-    [0,0,2,2,3,3,3,3,0,0,0,0,5,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,5,0,0,0,0,3,3,3,3,2,2,0,0],
-    [0,0,2,2,3,3,3,3,0,0,0,0,5,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,5,0,0,0,0,3,3,3,3,2,2,0,0],
-    [0,0,0,0,2,2,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,2,2,0,0,0,0],
-    [0,0,0,0,2,2,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,2,2,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * ボス ダメージフレーム: 被弾でのけぞる姿勢
- * 翼が下がり、体が後方に反り返るダメージリアクション
- */
-const BOSS_DAMAGE_FRAME_BASE: SpriteDefinition = {
-  width: 48,
-  height: 48,
-  palette: BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,5,5,4,4,3,3,3,3,6,6,6,6,3,3,3,3,4,4,5,5,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,5,5,4,4,3,3,3,3,6,6,6,6,3,3,3,3,4,4,5,5,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,2,2,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,2,2,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,2,2,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,2,2,3,3,2,2,0,0,2,2,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,2,2,0,0,2,2,3,3,2,2,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * ミニボス 攻撃フレーム: 腕を振り下ろす攻撃姿勢
- * 角を低くし、拳を前方に突き出す力強いポーズ
- */
-const MINI_BOSS_ATTACK_FRAME_BASE: SpriteDefinition = {
-  width: 40,
-  height: 40,
-  palette: MINI_BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,1,1,1,1,1,1,1,1,1,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,1,1,1,1,1,1,1,1,1,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,4,4,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,4,4,5,5,0,0,0,0,0,0],
-    [0,0,0,0,0,0,5,5,4,4,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,4,4,5,5,0,0,0,0,0,0],
-    [0,0,0,0,5,5,4,4,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,4,4,5,5,0,0,0,0],
-    [0,0,0,0,5,5,4,4,0,0,3,3,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,3,3,0,0,4,4,5,5,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * ミニボス ダメージフレーム: 被弾してのけぞる姿勢
- * 体が後方に反り、角が下がったリアクション
- */
-const MINI_BOSS_DAMAGE_FRAME_BASE: SpriteDefinition = {
-  width: 40,
-  height: 40,
-  palette: MINI_BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,5,5,3,3,3,3,3,3,3,3,5,5,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,1,3,3,3,3,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,1,1,3,3,3,3,1,1,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,4,4,3,3,3,3,4,4,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,4,4,4,4,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,4,4,4,4,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-export const BOSS_ATTACK_FRAME = applyEnemyPixelEdits(BOSS_ATTACK_FRAME_BASE, [
-  { x: 21, y: 16, value: 5 },
-  { x: 26, y: 16, value: 5 },
-  { x: 20, y: 18, value: 5 },
-  { x: 27, y: 18, value: 5 },
-  { x: 22, y: 18, value: 6 },
-  { x: 25, y: 18, value: 6 },
-  { x: 23, y: 18, value: 6 },
-  { x: 24, y: 18, value: 6 },
-  { x: 22, y: 20, value: 6 },
-  { x: 25, y: 20, value: 6 },
-  { x: 21, y: 20, value: 5 },
-  { x: 26, y: 20, value: 5 },
-  { x: 23, y: 22, value: 5 },
-  { x: 24, y: 22, value: 5 },
-  { x: 22, y: 24, value: 4 },
-  { x: 25, y: 24, value: 4 },
-  { x: 21, y: 26, value: 4 },
-  { x: 26, y: 26, value: 4 },
-  { x: 23, y: 26, value: 6 },
-  { x: 24, y: 26, value: 6 },
-]);
-
-export const BOSS_DAMAGE_FRAME = applyEnemyPixelEdits(BOSS_DAMAGE_FRAME_BASE, [
-  { x: 21, y: 16, value: 5 },
-  { x: 26, y: 16, value: 5 },
-  { x: 20, y: 18, value: 5 },
-  { x: 27, y: 18, value: 5 },
-  { x: 22, y: 18, value: 6 },
-  { x: 25, y: 18, value: 6 },
-  { x: 23, y: 18, value: 6 },
-  { x: 24, y: 18, value: 6 },
-  { x: 22, y: 20, value: 6 },
-  { x: 25, y: 20, value: 6 },
-  { x: 21, y: 20, value: 5 },
-  { x: 26, y: 20, value: 5 },
-  { x: 23, y: 22, value: 5 },
-  { x: 24, y: 22, value: 5 },
-  { x: 22, y: 24, value: 4 },
-  { x: 25, y: 24, value: 4 },
-  { x: 21, y: 26, value: 4 },
-  { x: 26, y: 26, value: 4 },
-  { x: 23, y: 26, value: 6 },
-  { x: 24, y: 26, value: 6 },
-  // 被弾強調: 肩・翼付近のひび割れと体勢崩れ
-  { x: 12, y: 10, value: 1 },
-  { x: 13, y: 11, value: 1 },
-  { x: 14, y: 12, value: 1 },
-  { x: 34, y: 12, value: 1 },
-  { x: 33, y: 11, value: 1 },
-  { x: 32, y: 10, value: 1 },
-  { x: 20, y: 30, value: 1 },
-  { x: 27, y: 30, value: 1 },
-]);
-
-export const MINI_BOSS_ATTACK_FRAME = applyEnemyPixelEdits(MINI_BOSS_ATTACK_FRAME_BASE, [
-  { x: 17, y: 14, value: 5 },
-  { x: 22, y: 14, value: 5 },
-  { x: 16, y: 16, value: 5 },
-  { x: 23, y: 16, value: 5 },
-  { x: 18, y: 16, value: 1 },
-  { x: 21, y: 16, value: 1 },
-  { x: 19, y: 16, value: 1 },
-  { x: 20, y: 16, value: 1 },
-  { x: 17, y: 18, value: 1 },
-  { x: 22, y: 18, value: 1 },
-  { x: 18, y: 18, value: 5 },
-  { x: 21, y: 18, value: 5 },
-  { x: 19, y: 19, value: 4 },
-  { x: 20, y: 19, value: 4 },
-  { x: 18, y: 20, value: 4 },
-  { x: 21, y: 20, value: 4 },
-  { x: 19, y: 22, value: 5 },
-  { x: 20, y: 22, value: 5 },
-  { x: 18, y: 24, value: 4 },
-  { x: 21, y: 24, value: 4 },
-]);
-
-export const MINI_BOSS_DAMAGE_FRAME = applyEnemyPixelEdits(MINI_BOSS_DAMAGE_FRAME_BASE, [
-  { x: 17, y: 14, value: 5 },
-  { x: 22, y: 14, value: 5 },
-  { x: 16, y: 16, value: 5 },
-  { x: 23, y: 16, value: 5 },
-  { x: 18, y: 16, value: 1 },
-  { x: 21, y: 16, value: 1 },
-  { x: 19, y: 16, value: 1 },
-  { x: 20, y: 16, value: 1 },
-  { x: 17, y: 18, value: 1 },
-  { x: 22, y: 18, value: 1 },
-  { x: 18, y: 18, value: 5 },
-  { x: 21, y: 18, value: 5 },
-  { x: 19, y: 20, value: 4 },
-  { x: 20, y: 20, value: 4 },
-  { x: 18, y: 22, value: 4 },
-  { x: 21, y: 22, value: 4 },
-  { x: 19, y: 22, value: 5 },
-  { x: 20, y: 22, value: 5 },
-  { x: 18, y: 24, value: 4 },
-  { x: 21, y: 24, value: 4 },
-  // 被弾強調: 胴体のひび割れと体勢崩れ
-  { x: 12, y: 12, value: 1 },
-  { x: 13, y: 13, value: 1 },
-  { x: 26, y: 12, value: 1 },
-  { x: 27, y: 13, value: 1 },
-  { x: 16, y: 26, value: 1 },
-  { x: 17, y: 27, value: 1 },
-  { x: 22, y: 26, value: 1 },
-  { x: 23, y: 27, value: 1 },
-]);
-
-/**
- * メガボス 攻撃フレームの素体（攻撃・溜めフレーム共通のベース）
- * 翼を大きく広げ、体の前方にエネルギーを集中させるポーズ
- */
-const MEGA_BOSS_ATTACK_FRAME_BASE: SpriteDefinition = {
-  width: 56,
-  height: 56,
-  palette: MEGA_BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,6,6,0,0,0,0,0,0,0,0,0,0,6,6,6,6,6,6,6,6,0,0,0,0,0,0,0,0,0,0,6,6,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,6,6,5,5,5,5,5,5,5,5,6,6,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,6,6,5,5,5,5,5,5,5,5,6,6,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,5,5,3,3,3,3,3,3,3,3,3,3,3,3,5,5,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,5,5,3,3,3,3,3,3,3,3,3,3,3,3,5,5,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,0,0],
-    [0,0,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,0,0],
-    [3,3,4,4,4,4,3,3,6,6,5,5,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,5,5,6,6,3,3,4,4,4,4,3,3],
-    [3,3,4,4,4,4,3,3,6,6,5,5,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,5,5,6,6,3,3,4,4,4,4,3,3],
-    [3,3,4,4,4,4,0,0,0,0,6,6,5,5,0,0,0,0,2,2,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,2,2,0,0,0,0,5,5,6,6,0,0,0,0,4,4,4,4,3,3],
-    [3,3,4,4,4,4,0,0,0,0,6,6,5,5,0,0,0,0,2,2,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,2,2,0,0,0,0,5,5,6,6,0,0,0,0,4,4,4,4,3,3],
-    [0,0,3,3,0,0,0,0,0,0,0,0,6,6,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,6,6,0,0,0,0,0,0,0,0,3,3,0,0],
-    [0,0,3,3,0,0,0,0,0,0,0,0,6,6,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,6,6,0,0,0,0,0,0,0,0,3,3,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-};
-
-/**
- * メガボス 攻撃フレーム: 暗黒エネルギーを放出する攻撃姿勢
- */
-export const MEGA_BOSS_ATTACK_FRAME = applyEnemyPixelEdits(MEGA_BOSS_ATTACK_FRAME_BASE, [
-  { x: 24, y: 14, value: 6 },
-  { x: 31, y: 14, value: 6 },
-  { x: 23, y: 16, value: 6 },
-  { x: 32, y: 16, value: 6 },
-  { x: 25, y: 16, value: 1 },
-  { x: 30, y: 16, value: 1 },
-  { x: 26, y: 18, value: 6 },
-  { x: 29, y: 18, value: 6 },
-  { x: 25, y: 20, value: 5 },
-  { x: 30, y: 20, value: 5 },
-  { x: 26, y: 22, value: 6 },
-  { x: 29, y: 22, value: 6 },
-  { x: 24, y: 24, value: 5 },
-  { x: 31, y: 24, value: 5 },
-  { x: 26, y: 26, value: 6 },
-  { x: 29, y: 26, value: 6 },
-]);
-
-/**
- * メガボス ダメージフレーム: 被弾で体が歪む姿勢
- * 翼が垂れ下がり、体が縮こまるダメージリアクション
- */
-export const MEGA_BOSS_DAMAGE_FRAME = applyEnemyPixelEdits({
-  width: 56,
-  height: 56,
-  palette: MEGA_BOSS_PALETTE,
-  pixels: [
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,6,6,5,5,5,5,5,5,5,5,6,6,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,5,5,4,4,0,0,0,0,0,0,6,6,5,5,5,5,5,5,5,5,6,6,0,0,0,0,0,0,4,4,5,5,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,5,5,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,3,3,3,3,3,3,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,5,5,3,3,3,3,6,6,6,6,3,3,3,3,5,5,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,6,6,5,5,3,3,3,3,6,6,6,6,3,3,3,3,5,5,6,6,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,5,5,3,3,3,3,5,5,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,6,6,6,6,6,6,6,6,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,3,3,0,0,0,0,0,0,2,2,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,2,2,0,0,0,0,0,0,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,3,3,0,0,0,0,0,0,2,2,3,3,4,4,3,3,3,3,3,3,3,3,4,4,3,3,2,2,0,0,0,0,0,0,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,3,3,4,4,3,3,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,3,3,4,4,3,3,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,0,0,2,2,3,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,3,3,2,2,0,0,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,3,3,3,3,0,0,2,2,3,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3,3,3,2,2,0,0,3,3,3,3,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,3,3,3,3,3,3,3,3,2,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,3,3,3,3,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,3,3,2,2,0,0,0,0,2,2,3,3,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,1,0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-  ],
-}, [
-  { x: 24, y: 14, value: 6 },
-  { x: 31, y: 14, value: 6 },
-  { x: 23, y: 16, value: 6 },
-  { x: 32, y: 16, value: 6 },
-  { x: 25, y: 16, value: 1 },
-  { x: 30, y: 16, value: 1 },
-  { x: 26, y: 18, value: 6 },
-  { x: 29, y: 18, value: 6 },
-  { x: 25, y: 20, value: 5 },
-  { x: 30, y: 20, value: 5 },
-  { x: 26, y: 22, value: 6 },
-  { x: 29, y: 22, value: 6 },
-  { x: 24, y: 24, value: 5 },
-  { x: 31, y: 24, value: 5 },
-  { x: 26, y: 26, value: 6 },
-  { x: 29, y: 26, value: 6 },
-  // 被弾強調: 翼付け根・胴体のひび割れ
-  { x: 14, y: 14, value: 1 },
-  { x: 15, y: 15, value: 1 },
-  { x: 40, y: 14, value: 1 },
-  { x: 41, y: 15, value: 1 },
-  { x: 20, y: 34, value: 1 },
-  { x: 21, y: 35, value: 1 },
-  { x: 34, y: 34, value: 1 },
-  { x: 35, y: 35, value: 1 },
-]);
-
-// ============================================================================
-// 9. 予備動作（溜め）フレーム（各敵タイプの攻撃前2段モーション用）
-// ============================================================================
-//
-// 攻撃アニメーション（300ms）の前 40%（ENEMY_WINDUP_RATIO）は本フレームを表示し、
-// 発光・膨張などで「溜め」を演出してから攻撃フレームへ切り替える。
-// 非ボス4種は idle の詳細フレーム（sprites[0] と同一オブジェクト）を、
-// ボス系3種は各 *_ATTACK_FRAME と同じ素体（detailed base）を編集元にする。
-// idle 素体（*Frame1Base）を使うとフレーム1のディテール編集が巻き戻るため使用しない。
-
-/**
- * パトロール敵 溜めフレーム: 輪郭が上方へ膨張し、輝点が増える予備動作
- */
-export const PATROL_WINDUP_FRAME = applyEnemyPixelEdits(PATROL_FRAME1, [
-  { x: 13, y: 2, value: 4 },
-  { x: 14, y: 2, value: 4 },
-  { x: 17, y: 2, value: 4 },
-  { x: 18, y: 2, value: 4 },
-  { x: 15, y: 7, value: 4 },
-  { x: 16, y: 7, value: 4 },
-  { x: 8, y: 11, value: 4 },
-  { x: 23, y: 11, value: 4 },
-  { x: 11, y: 23, value: 4 },
-  { x: 20, y: 23, value: 4 },
-]);
-
-/**
- * 突進獣 溜めフレーム: 肩幅が広がり前傾姿勢へ移行する予備動作
- */
-export const CHARGE_WINDUP_FRAME = applyEnemyPixelEdits(CHARGE_FRAME1, [
-  { x: 4, y: 8, value: 3 },
-  { x: 5, y: 8, value: 3 },
-  { x: 26, y: 8, value: 3 },
-  { x: 27, y: 8, value: 3 },
-  { x: 11, y: 16, value: 4 },
-  { x: 20, y: 16, value: 4 },
-  { x: 9, y: 9, value: 4 },
-  { x: 22, y: 9, value: 4 },
-]);
-
-/**
- * 射手 溜めフレーム: 杖の先端が発光し、肩が引き絞られる予備動作
- */
-export const RANGED_WINDUP_FRAME = applyEnemyPixelEdits(RANGED_FRAME1, [
-  { x: 12, y: 6, value: 1 },
-  { x: 13, y: 6, value: 1 },
-  { x: 6, y: 16, value: 2 },
-  { x: 23, y: 16, value: 2 },
-  { x: 7, y: 19, value: 1 },
-  { x: 18, y: 19, value: 1 },
-]);
-
-/**
- * 標本 溜めフレーム: 中心の輝点が増加する予備動作
- */
-export const SPECIMEN_WINDUP_FRAME = applyEnemyPixelEdits(SPECIMEN_FRAME1, [
-  { x: 14, y: 13, value: 4 },
-  { x: 17, y: 13, value: 4 },
-  { x: 13, y: 18, value: 4 },
-  { x: 18, y: 18, value: 4 },
-  { x: 11, y: 20, value: 4 },
-  { x: 20, y: 20, value: 4 },
-]);
-
-/**
- * ボス 溜めフレーム: 攻撃フレームと同じ素体で目の発光を強化する予備動作
- */
-export const BOSS_WINDUP_FRAME = applyEnemyPixelEdits(BOSS_ATTACK_FRAME_BASE, [
-  { x: 17, y: 9, value: 5 },
-  { x: 30, y: 9, value: 5 },
-  { x: 10, y: 12, value: 6 },
-  { x: 37, y: 12, value: 6 },
-  { x: 22, y: 1, value: 5 },
-  { x: 25, y: 1, value: 5 },
-  { x: 16, y: 14, value: 6 },
-  { x: 31, y: 14, value: 6 },
-]);
-
-/**
- * ミニボス 溜めフレーム: 攻撃フレームと同じ素体で目の発光を強化する予備動作
- */
-export const MINI_BOSS_WINDUP_FRAME = applyEnemyPixelEdits(MINI_BOSS_ATTACK_FRAME_BASE, [
-  { x: 14, y: 9, value: 5 },
-  { x: 24, y: 9, value: 5 },
-  { x: 15, y: 4, value: 5 },
-  { x: 24, y: 4, value: 5 },
-  { x: 16, y: 12, value: 5 },
-  { x: 23, y: 12, value: 5 },
-  { x: 18, y: 0, value: 5 },
-  { x: 21, y: 0, value: 5 },
-]);
-
-/**
- * メガボス 溜めフレーム: 攻撃フレームと同じ素体で目の発光を強化する予備動作
- */
-export const MEGA_BOSS_WINDUP_FRAME = applyEnemyPixelEdits(MEGA_BOSS_ATTACK_FRAME_BASE, [
-  { x: 14, y: 8, value: 5 },
-  { x: 41, y: 8, value: 5 },
-  { x: 20, y: 2, value: 6 },
-  { x: 35, y: 2, value: 6 },
-  { x: 24, y: 12, value: 6 },
-  { x: 30, y: 12, value: 6 },
-  { x: 12, y: 4, value: 6 },
-  { x: 43, y: 4, value: 6 },
-]);
-
-// ============================================================================
-// ヘルパー関数
-// ============================================================================
-
-/**
- * 敵タイプからスプライトシートを取得するヘルパー
- *
- * @param enemyType - 敵タイプの文字列識別子
- * @returns 対応するスプライトシート定義
- * @throws 未知の敵タイプが指定された場合エラーをスロー
- */
+/** 敵の種類に合うスプライトシート */
 export function getEnemySpriteSheet(enemyType: string): SpriteSheetDefinition {
-  switch (enemyType) {
-    case 'patrol':
-      return PATROL_SPRITE_SHEET;
-    case 'charge':
-      return CHARGE_SPRITE_SHEET;
-    case 'ranged':
-      return RANGED_SPRITE_SHEET;
-    case 'specimen':
-      return SPECIMEN_SPRITE_SHEET;
-    case 'boss':
-      return BOSS_SPRITE_SHEET;
-    case 'mini_boss':
-      return MINI_BOSS_SPRITE_SHEET;
-    case 'mega_boss':
-      return MEGA_BOSS_SPRITE_SHEET;
-    default:
-      throw new Error(`不明な敵タイプ: ${enemyType}`);
-  }
+  const sheet = SHEETS[enemyType];
+  if (!sheet) throw new Error(`不明な敵タイプ: ${enemyType}`);
+  return sheet;
 }

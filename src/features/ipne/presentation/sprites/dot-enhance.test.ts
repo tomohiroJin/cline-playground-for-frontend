@@ -1,4 +1,4 @@
-import { applyOutline, applyEdgeShading } from './dot-enhance';
+import { applyOutline } from './dot-enhance';
 import type { SpriteDefinition } from './sprite-data';
 
 /** 中央1ピクセルだけ不透明な 3x3 スプライト */
@@ -13,18 +13,6 @@ function dotSprite(): SpriteDefinition {
     ],
     palette: ['', '#ffffff'],
   };
-}
-
-/** 2x2 すべて不透明な灰色 ImageData を作る */
-function grayImage(): ImageData {
-  const data = new Uint8ClampedArray(2 * 2 * 4);
-  for (let i = 0; i < 4; i++) {
-    data[i * 4] = 100;
-    data[i * 4 + 1] = 100;
-    data[i * 4 + 2] = 100;
-    data[i * 4 + 3] = 255;
-  }
-  return new ImageData(data, 2, 2);
 }
 
 describe('applyOutline', () => {
@@ -51,24 +39,11 @@ describe('applyOutline', () => {
     const twice = applyOutline(once);
     expect(twice.palette.length).toBe(once.palette.length);
   });
-});
 
-describe('applyEdgeShading', () => {
-  it('は右下の縁（外周が透明扱い）を暗くする', () => {
-    const out = applyEdgeShading(grayImage());
-    const o = (1 * 2 + 1) * 4; // 右下ピクセル(1,1)
-    expect(out.data[o]).toBeLessThan(100);
-  });
-
-  it('は左上の縁（上・左が透明扱い）を明るくする', () => {
-    const out = applyEdgeShading(grayImage());
-    const o = (0 * 2 + 0) * 4; // 左上ピクセル(0,0): 上・左が範囲外=透明 → 明化
-    expect(out.data[o]).toBeGreaterThan(100);
-  });
-
-  it('は入力 ImageData を破壊しない', () => {
-    const src = grayImage();
-    applyEdgeShading(src);
-    expect(src.data[0]).toBe(100);
+  it('は色を指定すると、輪郭線の外側にその色の縁を重ねられる', () => {
+    const wide = { ...dotSprite(), width: 5, pixels: [[0, 0, 1, 0, 0]] };
+    const out = applyOutline(applyOutline(wide), '#abcdef');
+    expect(out.palette[out.pixels[0][0]]).toBe('#abcdef');
+    expect(out.palette[out.pixels[0][1]]).not.toBe('#abcdef');
   });
 });

@@ -12,7 +12,7 @@ import { ScreenState, ScreenStateValue, CombatState } from '../../domain/types/g
 import { MAX_LEVEL } from '../../domain/services/progression-service';
 import { tickGameState } from '../../application/engine/tick-game-state';
 import { updateMapClues } from '../../application/use-cases/map-clues';
-import { calculateViewport } from '../services/viewport-service';
+import { calculateViewport, getViewportTiles } from '../services/viewport-service';
 import { ClockProvider } from '../../domain/ports/clock-provider';
 import { MathRandomProvider } from '../../infrastructure/random/random-provider';
 import { FloatingTextManager } from '../effects/floating-text';
@@ -102,7 +102,9 @@ export function useGameLoop(
 
       const map = mapRef.current;
       const { player, items, enemies } = tickResult;
-      const { x, y, width, height } = calculateViewport(player, map[0]?.length ?? 0, map.length);
+      const { x, y, width, height } = calculateViewport(
+        player, map[0]?.length ?? 0, map.length, undefined, getViewportTiles(window.innerWidth)
+      );
       setMapState(prev => updateMapClues(prev, { x, y, width, height }, items, enemies, player.hasKey));
     }, 200);
 

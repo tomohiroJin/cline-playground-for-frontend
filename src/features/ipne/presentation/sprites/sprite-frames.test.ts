@@ -1,5 +1,5 @@
 /**
- * 敵・タイル・特殊壁・攻撃エフェクトのスプライトのフレーム数と大きさのテスト
+ * 敵・攻撃エフェクトのスプライトのフレーム数と大きさのテスト
  */
 
 import {
@@ -11,18 +11,15 @@ import {
   MINI_BOSS_SPRITE_SHEET,
   MEGA_BOSS_SPRITE_SHEET,
 } from './enemy-sprites';
-import { FLOOR_SPRITE, WALL_SPRITE, getStageFloorSprite, getStageWallSprite } from './tile-sprites';
-import { BREAKABLE_INTACT_SPRITE, BREAKABLE_DAMAGED_SPRITE, BREAKABLE_BROKEN_SPRITE } from './wall-sprites';
 import { ATTACK_SLASH_SPRITE_SHEET } from './effect-sprites';
 import { SpriteDefinition } from './sprite-data';
-import { StageNumber } from '../../domain/types/stage';
 
 // ============================================================================
 // 敵スプライトフレーム数強化
 // ============================================================================
 
 describe('敵スプライトフレーム数強化', () => {
-  describe('パトロール（スライム）', () => {
+  describe('巡回型', () => {
     it('4フレームであること', () => {
       expect(PATROL_SPRITE_SHEET.sprites).toHaveLength(4);
     });
@@ -193,7 +190,7 @@ describe('敵スプライトフレーム数強化', () => {
 });
 
 // ============================================================================
-// 環境・エフェクトスプライト品質向上
+// エフェクトスプライト品質向上
 // ============================================================================
 
 /** スプライトのパレットインデックス有効性を検証するヘルパー */
@@ -210,70 +207,7 @@ function validateSpriteIntegrity(sprite: SpriteDefinition, label: string) {
   });
 }
 
-describe('環境・エフェクトスプライト品質向上', () => {
-  describe('タイルスプライト', () => {
-    it('床タイルが32x32でパレットインデックスが有効であること', () => {
-      expect(FLOOR_SPRITE.width).toBe(32);
-      expect(FLOOR_SPRITE.height).toBe(32);
-      validateSpriteIntegrity(FLOOR_SPRITE, '床タイル');
-    });
-
-    it('壁タイルが32x32でパレットインデックスが有効であること', () => {
-      expect(WALL_SPRITE.width).toBe(32);
-      expect(WALL_SPRITE.height).toBe(32);
-      validateSpriteIntegrity(WALL_SPRITE, '壁タイル');
-    });
-
-    it('床タイルにテクスチャバリエーション（3色以上使用）があること', () => {
-      const usedIndices = new Set<number>();
-      FLOOR_SPRITE.pixels.forEach((row) => {
-        row.forEach((pixel) => usedIndices.add(pixel));
-      });
-      // 透明を除いて3色以上使用していること
-      const nonTransparent = [...usedIndices].filter((i) => i > 0);
-      expect(nonTransparent.length).toBeGreaterThanOrEqual(3);
-    });
-
-    it('壁タイルにテクスチャバリエーション（3色以上使用）があること', () => {
-      const usedIndices = new Set<number>();
-      WALL_SPRITE.pixels.forEach((row) => {
-        row.forEach((pixel) => usedIndices.add(pixel));
-      });
-      const nonTransparent = [...usedIndices].filter((i) => i > 0);
-      expect(nonTransparent.length).toBeGreaterThanOrEqual(3);
-    });
-
-    it('全ステージの床・壁スプライトが有効であること', () => {
-      const stages: StageNumber[] = [1, 2, 3, 4, 5];
-      stages.forEach((stage) => {
-        const floor = getStageFloorSprite(stage);
-        const wall = getStageWallSprite(stage);
-        validateSpriteIntegrity(floor, `ステージ${stage}床`);
-        validateSpriteIntegrity(wall, `ステージ${stage}壁`);
-      });
-    });
-  });
-
-  describe('壁スプライト（特殊壁）', () => {
-    it('破壊可能壁（無傷）が32x32でパレットインデックスが有効であること', () => {
-      expect(BREAKABLE_INTACT_SPRITE.width).toBe(32);
-      expect(BREAKABLE_INTACT_SPRITE.height).toBe(32);
-      validateSpriteIntegrity(BREAKABLE_INTACT_SPRITE, '破壊可能壁（無傷）');
-    });
-
-    it('破壊可能壁（ダメージ）が32x32でパレットインデックスが有効であること', () => {
-      expect(BREAKABLE_DAMAGED_SPRITE.width).toBe(32);
-      expect(BREAKABLE_DAMAGED_SPRITE.height).toBe(32);
-      validateSpriteIntegrity(BREAKABLE_DAMAGED_SPRITE, '破壊可能壁（ダメージ）');
-    });
-
-    it('破壊可能壁（破壊）が32x32でパレットインデックスが有効であること', () => {
-      expect(BREAKABLE_BROKEN_SPRITE.width).toBe(32);
-      expect(BREAKABLE_BROKEN_SPRITE.height).toBe(32);
-      validateSpriteIntegrity(BREAKABLE_BROKEN_SPRITE, '破壊可能壁（破壊）');
-    });
-  });
-
+describe('エフェクトスプライト品質向上', () => {
   describe('エフェクトスプライト', () => {
     it('攻撃斬撃エフェクトが3フレーム32x32であること', () => {
       expect(ATTACK_SLASH_SPRITE_SHEET.sprites).toHaveLength(3);

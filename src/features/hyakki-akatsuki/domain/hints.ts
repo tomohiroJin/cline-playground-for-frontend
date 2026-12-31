@@ -83,9 +83,6 @@ export const FAN_HINTS: Readonly<Record<YokaiId, FanHint>> = {
   },
 };
 
-/** 初めての夜に、盤面のすぐ上へ出す1行 */
-export const FIRST_NIGHT_GUIDE = '隣で手を終えると、形を覚える。鬼には歌がないと寄れない';
-
 const SONG_ORDER: ReadonlyArray<SongNeed> = ['never', 'sometimes', 'always'];
 
 /** 次の夜の当て: まだ白い扇のうち、歌の要らない、早い刻に来るもの。同じなら名簿の順。そろっていれば undefined */

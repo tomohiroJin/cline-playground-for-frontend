@@ -3,6 +3,7 @@ import {
   calculateTileSize,
   calculateViewport,
   getCanvasSize,
+  getViewportTiles,
   VIEWPORT_CONFIG,
 } from './viewport-service';
 
@@ -135,5 +136,21 @@ describe('calculateTileSize と getCanvasSize', () => {
         }
       }
     });
+  });
+});
+
+describe('画面の幅に合わせたタイル数', () => {
+  it('スマホの縦画面では横のタイル数を減らし、1マスを大きく見せる', () => {
+    const tiles = getViewportTiles(390);
+    expect(tiles).toEqual({ tilesX: 11, tilesY: 11 });
+    expect(calculateTileSize(390, 500, tiles)).toBe(35);
+    expect(getViewportTiles(1040)).toBe(VIEWPORT_CONFIG);
+  });
+
+  it('カメラとビューポートの原点は、タイル数が変わっても一致する', () => {
+    const tiles = getViewportTiles(390);
+    const player = { x: 20, y: 20 };
+    const { x, y } = calculateViewport(player, 60, 60, 35, tiles);
+    expect(calculateCameraOrigin(player, 60, 60, tiles)).toEqual({ x, y });
   });
 });

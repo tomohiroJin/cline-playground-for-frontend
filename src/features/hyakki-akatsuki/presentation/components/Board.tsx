@@ -18,6 +18,7 @@ import styled, { css, keyframes } from 'styled-components';
 import { isCloseCall } from '../../domain/close-call';
 import { isSunlitAt, placementsAt, yokaiDangerCellsAt } from '../../domain/danger';
 import type { HourBoard, Terrain } from '../../domain/hour-board';
+import type { HourId } from '../../domain/rules';
 import { BOARD_SIZE, isSamePosition, movePosition, toPositionKey } from '../../domain/position';
 import type { Direction, Position } from '../../domain/position';
 import type { ScoreGain } from '../../domain/score';
@@ -25,6 +26,9 @@ import { nextDangerCellsOf, okamiPositionOf } from '../../domain/turn';
 import type { GameState } from '../../domain/turn';
 import type { YokaiId } from '../../domain/yokai';
 import { COLORS } from '../colors';
+import { FLOOR_ART, FLOOR_BRIGHTNESS } from '../floor-art';
+import { CALMED_SHU, floorCellLayers } from '../floor-style';
+import type { CellGround } from '../floor-style';
 import { chooseLabelSpot } from '../gain-label-spot';
 import { useSwipe } from '../hooks/use-swipe';
 import { ROAD_NAMES, hasLattice, hasRoads, roadKindAt } from '../landmarks';
@@ -33,6 +37,7 @@ import type { YokaiFocus } from '../hooks/use-yokai-focus';
 import { GainLabel } from './GainLabel';
 import { InkBloom } from './InkBloom';
 import { PlayerPiece, YokaiPiece } from './Pieces';
+import { SongRing } from './SongRing';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 
 const TERRAIN_NAMES: Readonly<Record<Terrain, string>> = {
@@ -68,6 +73,9 @@ export const LATTICE_WIDTH_PX = 6;
 /** 火が消えて戻るまでの長さ（ミリ秒） */
 export const FIRE_OUT_MS = 900;
 
+// 亥の刻の絵は、門の石段が上の1列（築地塀と門）の下に収まるよう、少し広げて下へ寄せる
+const GATE_FIT = 'center bottom / 108%';
+
 // 子の刻の、家々の格子戸。盤面の外枠にだけ出す（マスの中には描かない）
 const latticeFrame = css`
   &::before {
@@ -82,11 +90,25 @@ const latticeFrame = css`
   }
 `;
 
-const Grid = styled.div<{ $guarded: boolean; $lattice: boolean }>`
+// 盤の地の絵。格子戸の飾り（::before）より上、マスより下に敷く
+const floorPicture = css<{ $floor: HourId | undefined }>`
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: ${COLORS.kuro} ${({ $floor }) => $floor && `url(${FLOOR_ART[$floor]})`} ${({ $floor }) => ($floor === 'boar' ? GATE_FIT : 'center / cover')} no-repeat;
+    filter: brightness(${({ $floor }) => $floor && FLOOR_BRIGHTNESS[$floor]});
+    pointer-events: none;
+  }
+`;
+
+const Grid = styled.div<{ $guarded: boolean; $lattice: boolean; $floor: HourId | undefined }>`
   position: relative;
   /* 外枠の飾りを、盤面の地の下・画面の地の上に重ねるため */
   isolation: isolate;
   ${({ $lattice }) => $lattice && latticeFrame}
+  ${({ $floor }) => $floor !== undefined && floorPicture}
   display: grid;
   grid-template-columns: repeat(${BOARD_SIZE}, 1fr);
   grid-template-rows: repeat(${BOARD_SIZE}, 1fr);
@@ -112,6 +134,12 @@ const Grid = styled.div<{ $guarded: boolean; $lattice: boolean }>`
 // 危険と朝日の模様は、地の目印（道の濃淡）より優先する。地の模様の刻みを引き継がない
 const dangerPattern = css`
   background-image: repeating-linear-gradient(45deg, ${COLORS.shu} 0 3px, transparent 3px 10px);
+  background-size: auto;
+`;
+
+// 歌を構えているあいだは、次の1手で効かなくなる危険の印を、薄くする
+const calmedPattern = css`
+  background-image: repeating-linear-gradient(45deg, ${CALMED_SHU} 0 3px, transparent 3px 10px);
   background-size: auto;
 `;
 
@@ -156,7 +184,10 @@ const Cell = styled.div<{
   $reachable: boolean;
   $inRange: boolean;
   $sunlit: boolean;
-  $ground: 'plain' | 'off-road' | RoadKind;
+  $ground: CellGround;
+  $calmed: boolean;
+  /** 地の絵の上に重ねる層。絵の無い盤面では undefined */
+  $layers: string | undefined;
 }>`
   position: relative;
   display: flex;
@@ -173,7 +204,12 @@ const Cell = styled.div<{
   ${({ $terrain }) => $terrain === 'wall' && wallPattern}
   ${({ $terrain }) => $terrain === 'river' && riverPattern}
   ${({ $sunlit }) => $sunlit && sunlitPattern}
-  ${({ $danger }) => $danger && dangerPattern}
+  ${({ $danger, $calmed }) => $danger && ($calmed ? calmedPattern : dangerPattern)}
+  ${({ $layers }) =>
+    $layers !== undefined &&
+    css`
+      background: ${$layers};
+    `}
   ${({ $inRange }) => $inRange && rangeFrame}
 `;
 
@@ -202,10 +238,11 @@ const TrailMark = styled.span`
   z-index: 2;
 `;
 
-const DangerMark = styled.span`
+const DangerMark = styled.span<{ $calmed: boolean }>`
   ${cornerMark}
   right: 0;
   color: ${COLORS.shu};
+  opacity: ${({ $calmed }) => ($calmed ? 0.35 : 1)};
 `;
 
 // 目印の文字はマスの中央に置き、駒が来たら駒の下に隠れる
@@ -232,6 +269,12 @@ type BoardProps = {
   /** 盤面の上の扇の列（大きな墨絵が飛んでいく先） */
   readonly fansRef: RefObject<HTMLElement | null>;
   readonly focus: YokaiFocus;
+  /** 歌を構えているか（次の1手だけ危険が効かないので、危険の印を薄くする。印の場所は変えない） */
+  readonly isSongArmed: boolean;
+  /** 直前の手を、歌いながら打ったか（童から墨の輪を広げる） */
+  readonly hasSung: boolean;
+  /** 盤の地の絵を敷くか（絵を読み込めていれば） */
+  readonly hasFloor: boolean;
   /** 直前の手で増えた得点の理由。空なら、何も出さない */
   readonly gains: ReadonlyArray<ScoreGain>;
   /** 見つかって終わったとき、見つけた妖怪の危険マス。それまでは空 */
@@ -338,7 +381,7 @@ const toCellViews = (
 
 const DANGER_NAMES = { next: '次の手で危険', found: '見つけた妖怪の危険範囲' } as const;
 
-const describeCell = (view: CellView): string =>
+const describeCell = (view: CellView, isCalmed: boolean): string =>
   [
     `東へ${view.position.x + 1}、南へ${view.position.y + 1}`,
     TERRAIN_NAMES[view.terrain],
@@ -347,7 +390,7 @@ const describeCell = (view: CellView): string =>
     ...view.yokai.map((yokai) => YOKAI_FUDA[yokai]),
     view.alerted.length > 0 ? '気づかれている' : '',
     view.isSunlit ? '朝日' : '',
-    view.danger ? DANGER_NAMES[view.danger] : '',
+    view.danger ? `${DANGER_NAMES[view.danger]}${isCalmed ? '（歌の1手だけ効かない）' : ''}` : '',
     ...view.trail.map((ahead) => `見ている妖怪の${ahead}手先`),
   ]
     .filter((part) => part !== '')
@@ -362,6 +405,9 @@ export const Board: React.FC<BoardProps> = ({
   onBloomEnd,
   fansRef,
   focus,
+  isSongArmed,
+  hasSung,
+  hasFloor,
   gains,
   foundCells,
   onMove,
@@ -386,15 +432,19 @@ export const Board: React.FC<BoardProps> = ({
       $guarded={state.guarded}
       data-lattice={hasLattice(board.hour) ? 'true' : undefined}
       $lattice={hasLattice(board.hour)}
+      data-calmed={isSongArmed ? 'true' : undefined}
+      data-floor={hasFloor ? board.hour : undefined}
+      $floor={hasFloor ? board.hour : undefined}
       {...swipe}
     >
       {views.map((view) => {
         const { position, moveDirection } = view;
+        const ground = view.road ?? (view.isOffRoad ? 'off-road' : 'plain');
         return (
           <Cell
             key={toPositionKey(position)}
             role="img"
-            aria-label={describeCell(view)}
+            aria-label={describeCell(view, isSongArmed)}
             data-x={position.x}
             data-y={position.y}
             data-terrain={view.terrain}
@@ -404,7 +454,13 @@ export const Board: React.FC<BoardProps> = ({
             data-trail={view.trail.length > 0 ? view.trail.join(' ') : undefined}
             $danger={view.danger !== undefined}
             $terrain={view.terrain}
-            $ground={view.road ?? (view.isOffRoad ? 'off-road' : 'plain')}
+            $ground={ground}
+            $calmed={isSongArmed}
+            $layers={
+              hasFloor
+                ? floorCellLayers({ position, terrain: view.terrain, ground, isDanger: view.danger !== undefined, isCalmed: isSongArmed, isSunlit: view.isSunlit })
+                : undefined
+            }
             $reachable={moveDirection !== undefined}
             data-sunlit={view.isSunlit ? 'true' : undefined}
             $inRange={view.rangeOf !== undefined || view.danger === 'found'}
@@ -433,7 +489,7 @@ export const Board: React.FC<BoardProps> = ({
                 step={state.step}
               />
             )}
-            {view.danger && <DangerMark aria-hidden="true">×</DangerMark>}
+            {view.danger && <DangerMark aria-hidden="true" $calmed={isSongArmed}>×</DangerMark>}
             {view.trail.length > 0 && <TrailMark aria-hidden="true">{view.trail.join('')}</TrailMark>}
           </Cell>
         );
@@ -448,6 +504,7 @@ export const Board: React.FC<BoardProps> = ({
         isPaused={focus.focused !== undefined}
         onEnd={onBloomEnd}
       />
+      {hasSung && isBlooming && <SongRing key={`song-${state.step}`} player={state.player} />}
       {/* 妖怪の危険範囲を見ているあいだは、範囲と数字を隠さないよう、理由を引っこめる */}
       {gains.length > 0 && focus.focused === undefined && (
         <GainLabel gains={gains} spot={labelSpot} />

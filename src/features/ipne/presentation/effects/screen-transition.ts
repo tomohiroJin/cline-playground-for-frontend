@@ -5,7 +5,7 @@
  */
 
 /** ステージ開始演出の持続時間（ms） */
-export const STAGE_INTRO_DURATION = 1500;
+export const STAGE_INTRO_DURATION = 2400;
 
 /** ステージ開始演出のフェードイン期間（ms） */
 const STAGE_INTRO_FADEIN_DURATION = 500;
