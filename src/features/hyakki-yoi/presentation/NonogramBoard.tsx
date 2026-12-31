@@ -3,7 +3,7 @@
  * 十字カーソル（選択中のマス）の行・列を強調し、済んだ数字を消し込む。
  * 幅の広い盤面（15×15）は、幅の狭い画面では行の数字を左に並べず、上の帯に選択中の行の数字だけを出す。
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import type { Board, Mark, PlacedMark } from '../domain/board';
 import type { Clues, LineClue } from '../domain/clues';
@@ -28,8 +28,6 @@ type NonogramBoardProps = {
   readonly board: Board;
   /** 「矛盾を見る」で見つかった行・列。数字の見出しに印を付ける */
   readonly contradictions: Contradictions;
-  /** true のとき、盤面を固定して印を変えさせない */
-  readonly locked: boolean;
   /** 「塗／×」の切り替えで選んでいる印。主ボタン・タッチの一筆で使う */
   readonly tool: PlacedMark;
   /** 十字カーソル（選択中のマス） */
@@ -46,6 +44,9 @@ type NonogramBoardProps = {
   readonly onPaint: (row: number, col: number) => void;
   /** X キー。切り替えに関係なく×を置く */
   readonly onCross: (row: number, col: number) => void;
+  /** 幅の狭い画面で、幅の広い盤面を拡大しているか */
+  readonly zoomed: boolean;
+  readonly onZoomToggle: () => void;
 };
 
 const MOUSE_MIDDLE_BUTTON = 1;
@@ -299,10 +300,6 @@ const Cell = styled.button<CellStyleProps>`
     box-shadow: inset 0 0 0 2px ${COLORS.shu};
   }
 
-  &[aria-disabled='true'] {
-    cursor: default;
-  }
-
   &:focus-visible {
     outline: 3px solid ${COLORS.shu};
     outline-offset: -3px;
@@ -351,7 +348,6 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
   clues,
   board,
   contradictions,
-  locked,
   tool,
   cursor,
   onCursorMove,
@@ -360,11 +356,12 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
   onStrokeEnd,
   onPaint,
   onCross,
+  zoomed,
+  onZoomToggle,
 }) => {
   // 押している間だけ true。なぞり入力の「動いた」「離した」を、押し始めた一筆にだけ結び付ける
   const strokingRef = useRef(false);
   const tableRef = useRef<HTMLTableElement>(null);
-  const [zoomed, setZoomed] = useState(false);
   const wide = clues.cols.length >= WIDE_BOARD_MIN_COLS;
 
   // 盤面の外で離しても一筆を終えられるよう、離す合図は window で受ける
@@ -382,12 +379,8 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
     };
   }, [onStrokeEnd]);
 
-  const act = (action: (row: number, col: number) => void, row: number, col: number) => {
-    if (!locked) action(row, col);
-  };
-
   const startStroke = (event: React.PointerEvent, row: number, col: number) => {
-    if (locked || event.button === MOUSE_MIDDLE_BUTTON) return;
+    if (event.button === MOUSE_MIDDLE_BUTTON) return;
     strokingRef.current = true;
     onStrokeStart(row, col, event.button === MOUSE_RIGHT_BUTTON ? 'crossed' : tool);
   };
@@ -418,7 +411,6 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
           type="button"
           aria-label={describeCell(row, col, mark)}
           aria-pressed={mark === 'filled'}
-          aria-disabled={locked}
           data-mark={mark}
           data-row={row + 1}
           data-col={col + 1}
@@ -430,14 +422,14 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
           onPointerDown={(event) => startStroke(event, row, col)}
           onClick={(event) => {
             // ポインターでの操作は一筆として処理済み。ここではキーボードでの選択（detail が 0）だけを扱う
-            if (event.detail === 0) act(onPaint, row, col);
+            if (event.detail === 0) onPaint(row, col);
           }}
           onContextMenu={(event) => event.preventDefault()}
           onFocus={() => {
             if (!isCursor) onCursorMove(row, col);
           }}
           onKeyDown={(event) => {
-            if (event.key.toLowerCase() === 'x') act(onCross, row, col);
+            if (event.key.toLowerCase() === 'x') onCross(row, col);
             moveFocus(event, row, col);
           }}
         >
@@ -457,7 +449,7 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
             <SelectedRowName>{cursor.row + 1}行目</SelectedRowName>
             {renderClueNumbers(selectedRowClue, findDoneNumbers(selectedRowClue, board[cursor.row] ?? []))}
           </SelectedRow>
-          <ZoomButton type="button" aria-pressed={zoomed} onClick={() => setZoomed((current) => !current)}>
+          <ZoomButton type="button" aria-pressed={zoomed} onClick={onZoomToggle}>
             拡大
           </ZoomButton>
         </WideBar>

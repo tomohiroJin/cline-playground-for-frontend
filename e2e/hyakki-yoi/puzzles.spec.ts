@@ -547,6 +547,96 @@ test.describe('百鬼うつし・宵 15×15 の盤面（スマホ幅）', () => 
   });
 });
 
+test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', () => {
+  test.use({ viewport: PHONE_VIEWPORT, hasTouch: true });
+
+  /** 天狗（15×15）を、最後の1マスだけ残して開く。残したマスを返す */
+  const openTenguBeforeLastCell = async (page: Page): Promise<Locator> => {
+    const cells = listSolutionCells(PUZZLES.findIndex((puzzle) => puzzle.id === 'tengu'));
+    const [lastRow, lastCol] = cells.at(-1) ?? [1, 1];
+    const saved = JSON.parse(buildSolvedProgress(['tengu', 'nue']));
+    const solution = PUZZLES.find((puzzle) => puzzle.id === 'tengu')?.solution ?? [];
+    const board = solution.map((row, r) =>
+      row.map((filled, c) => (!filled ? 'x' : r + 1 === lastRow && c + 1 === lastCol ? '.' : '#')).join(''),
+    );
+    saved.progress.puzzles.tengu = { board, missCount: 0 };
+    await openWithProgress(page, JSON.stringify(saved));
+    await page.getByRole('button', { name: '十一 謎かけ「晴れた空の石」を写す' }).click();
+    return cellAt(page, lastRow, lastCol);
+  };
+
+  test('15×15 を写し終えると、送らなくても、×の無い絵の全体・名前・朱印が見える', async ({ page }) => {
+    const last = await openTenguBeforeLastCell(page);
+
+    await last.tap();
+
+    const picture = page.getByRole('img', { name: '天狗の絵' });
+    await expect(picture).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('完成 ― 天狗')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('朱印：墨')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#main-content').getByText('×', { exact: true })).toHaveCount(0);
+  });
+
+  test('最後のタップに続けて同じ場所を何度叩いても、別のボタンを押さない。落ち着けば「次の問題へ」が押せる', async ({ page }) => {
+    const last = await openTenguBeforeLastCell(page);
+    const next = page.getByRole('button', { name: '次の問題へ' });
+    const point = await centerOf(last);
+    await page.touchscreen.tap(point.x, point.y);
+    await expect(next).toBeAttached();
+
+    // 覆いが出ているあいだに、最後のマスがあった所と、「次の問題へ」の所を叩く
+    const covered = await next.evaluate((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      const top = document.elementFromPoint(x + width / 2, Math.min(y + height / 2, window.innerHeight - 1));
+      return top?.getAttribute('data-testid');
+    });
+    expect(covered).toBe('finish-shield');
+    await page.touchscreen.tap(point.x, point.y);
+    await expect(page.getByText('完成 ― 天狗')).toBeVisible();
+
+    await next.click();
+    await expect(page.getByText('謎かけ「名の無い鳴き声」')).toBeVisible();
+  });
+
+  test('動きを減らす設定では、絵をすぐに見せる', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const last = await openTenguBeforeLastCell(page);
+
+    await last.tap();
+
+    const animation = await page.getByRole('img', { name: '天狗の絵' }).evaluate((el) => getComputedStyle(el).animationName);
+    expect(animation).toBe('none');
+  });
+
+  test('途中まで写した絵巻を開き直すと、続きの枠が見える位置から始まる', async ({ page }) => {
+    await openWithProgress(page, buildSolvedProgress(['nue']));
+
+    await expect(page.getByRole('button', { name: '十二 謎かけ「名の無い鳴き声」を写す' })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('青鬼の盤の数字の読み方は、1行に収まる', async ({ page }) => {
+    await openGame(page);
+
+    const guide = page.getByText('数字は、続けて塗るマスの数。', { exact: false });
+    await expect(guide).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('百鬼うつし・宵 数字が 0 の列', () => {
+  test('琵琶を1マス塗ると、0 の列に×が付く', async ({ page }) => {
+    await openWithProgress(page, buildSolvedProgress(SOLVE_ORDER.slice(SOLVE_ORDER.indexOf('biwa'))));
+    await page.getByRole('button', { name: '四 謎かけ「弾き手のいない四つの糸」を写す' }).click();
+    const [row, col] = listSolutionCells(PUZZLES.findIndex((puzzle) => puzzle.id === 'biwa'))[0] ?? [1, 1];
+    const zeroColumn = page.getByRole('columnheader', { name: '1列目の数字 0' });
+    await expect(zeroColumn.locator('s')).toHaveText('0');
+
+    await cellAt(page, row, col).click();
+
+    await expect(page.locator('button[data-col="1"][data-mark="crossed"]')).toHaveCount(10);
+  });
+});
+
 test.describe('百鬼うつし・宵 15×15 の盤面（パソコン幅）', () => {
   test('行の数字を左に並べ、帯と拡大ボタンは出さない', async ({ page }) => {
     await openWide(page);

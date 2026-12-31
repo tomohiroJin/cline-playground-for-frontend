@@ -4,16 +4,28 @@ import userEvent from '@testing-library/user-event';
 import { ROSTER } from '../domain/roster';
 import { MISS_TEXT } from '../domain/texts';
 import MitatePanel from './MitatePanel';
+import type { Seal } from '../domain/seal';
 import type { GuessOutcome } from './game-reducer';
 
 type Options = {
   readonly closed?: boolean;
   readonly lastGuess?: GuessOutcome;
   readonly onGuess?: (yokaiId: string) => void;
+  readonly forecast?: Seal;
+  readonly missed?: boolean;
 };
 
-const renderPanel = ({ closed = false, lastGuess, onGuess = () => undefined }: Options = {}) =>
-  render(<MitatePanel roster={ROSTER} closed={closed} lastGuess={lastGuess} onGuess={onGuess} />);
+const renderPanel = ({ closed = false, lastGuess, onGuess = () => undefined, forecast = 'kinshu', missed = false }: Options = {}) =>
+  render(
+    <MitatePanel
+      roster={ROSTER}
+      closed={closed}
+      lastGuess={lastGuess}
+      forecast={forecast}
+      missed={missed}
+      onGuess={onGuess}
+    />,
+  );
 
 describe('MitatePanel（見立て）', () => {
   it('名簿の12体の名前を、並び順のとおりに選択肢として並べる', () => {
@@ -50,6 +62,34 @@ describe('MitatePanel（見立て）', () => {
     renderPanel({ lastGuess: 'miss' });
 
     expect(screen.getByText(MISS_TEXT)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['kinshu', 'いま当てれば金朱（塗りが50%に届くまで）'],
+    ['shu', 'いま当てれば朱（塗りが80%に届くまで）'],
+    ['sumi', 'いま当てれば墨（塗りが80%以上）'],
+  ] as const)('朱印の目安が %s のときは「%s」と出す', (forecast, text) => {
+    renderPanel({ forecast });
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it('外したことのある問題を開き直すと、朱印が墨になることを出す', () => {
+    renderPanel({ forecast: 'sumi', missed: true });
+
+    expect(screen.getByText('一度外したので、この絵の朱印は墨になる')).toBeInTheDocument();
+  });
+
+  it('外した直後は、墨の一言にまかせて、朱印の目安は出さない', () => {
+    renderPanel({ forecast: 'sumi', missed: true, lastGuess: 'miss' });
+
+    expect(screen.queryByText(/一度外したので|いま当てれば/)).not.toBeInTheDocument();
+  });
+
+  it('当てたあとは、朱印の目安を出さない', () => {
+    renderPanel({ closed: true, lastGuess: 'hit' });
+
+    expect(screen.queryByText(/いま当てれば/)).not.toBeInTheDocument();
   });
 
   it('見立てを締め切ったあとは、選ぶことも見立てることもできない', () => {
