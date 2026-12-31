@@ -25,7 +25,10 @@ export const physics = {
       vx,
     };
   },
-  /** ジャンプ処理を適用する */
+  /**
+   * ジャンプ処理を適用する。
+   * 新しく押したジャンプは少しの間覚えておき、地上に着いた次のフレームで跳ぶ。押しっぱなしは、着地後に間を置いて跳ぶ
+   */
   applyJump: (
     player: Player,
     input: InputState,
@@ -34,16 +37,19 @@ export const physics = {
   ): { player: Player; didJump: boolean } => {
     let { y, vy, jumping, jumpCD, onGround } = player;
     let didJump = false;
+    let jumpBuffer = input.jumpPressed ? CONFIG.jump.bufferFrames : Math.max(0, player.jumpBuffer - 1);
+    const pressed = jumpBuffer > 0 && !jumping;
     const forceJ =
       effType === EFFECT_TYPE.FORCE_JUMP &&
       effTimer % CONFIG.effect.forceJumpInterval === 0 &&
       onGround &&
       jumpCD <= 0;
-    if ((forceJ || (input.jump && onGround && jumpCD <= 0))) {
+    if (pressed || forceJ || (input.jump && onGround && jumpCD <= 0)) {
       jumping = true;
-      vy = forceJ ? CONFIG.jump.forcedPower : CONFIG.jump.power;
+      vy = forceJ && !pressed ? CONFIG.jump.forcedPower : CONFIG.jump.power;
       onGround = false;
       jumpCD = CONFIG.jump.cooldown;
+      jumpBuffer = 0;
       didJump = true;
     }
     if (jumping) {
@@ -53,12 +59,13 @@ export const physics = {
         y = 0;
         vy = 0;
         jumping = false;
+        onGround = true;
         jumpCD = CONFIG.jump.landingCooldown;
       }
     }
     if (jumpCD > 0) jumpCD--;
     if (jumpCD <= 0 && !jumping) onGround = true;
-    return { player: { ...player, y, vy, jumping, jumpCD, onGround }, didJump };
+    return { player: { ...player, y, vy, jumping, jumpCD, jumpBuffer, onGround }, didJump };
   },
   /** ランプ遷移の判定と処理を行う */
   checkTransition: (

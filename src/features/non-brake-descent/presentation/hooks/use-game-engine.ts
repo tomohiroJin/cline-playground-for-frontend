@@ -307,7 +307,7 @@ export const useGameEngine = (
     setGodMode(!godMode);
   };
 
-  const { keys, touchKeys, handleTouch, handleTap } = useGameInput({
+  const { keys, touchKeys, takeJumpPress, handleTouch, handleTap } = useGameInput({
     state,
     clearPhase: clearAnim.phase,
     startCountdown,
@@ -440,7 +440,7 @@ export const useGameEngine = (
         return;
       }
       frameRef.current++;
-      const input = readInput(keys.current, touchKeys.current, effect.type === EFFECT_TYPE.REVERSE);
+      const input = readInput(keys.current, touchKeys.current, effect.type === EFFECT_TYPE.REVERSE, takeJumpPress());
       setEffect(current =>
         current.timer <= 0 ? { type: undefined, timer: 0 } : { ...current, timer: current.timer - 1 }
       );
@@ -465,7 +465,7 @@ export const useGameEngine = (
       setCamY(current => mathUtils.lerp(current, player.ramp * rampHeight - screenHeight / CONFIG.camera.offsetDivisor, CONFIG.camera.followRate));
     }, 1000 / 60);
     return () => window.clearInterval(loop);
-  }, [state, screenWidth, screenHeight, minSpeed, rampHeight, keys, touchKeys, updatePlayer,
+  }, [state, screenWidth, screenHeight, minSpeed, rampHeight, keys, touchKeys, takeJumpPress, updatePlayer,
       advanceEffects, decayShake, flashTransition, addParticles, addScorePopup, addNearMissEffect, addLandingDust,
       speed, player, ramps, camY, effect, combo, comboTimer,
       lastRamp, godMode, gainPoints, handleDeath, handleClear]);

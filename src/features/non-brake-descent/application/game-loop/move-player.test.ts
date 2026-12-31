@@ -5,7 +5,7 @@ import type { MoveContext } from './move-player';
 
 const ramps = [buildRamp({ dir: 1 }), buildRamp({ dir: -1 })];
 const context: MoveContext = {
-  input: { left: false, right: false, accel: false, jump: false },
+  input: { left: false, right: false, accel: false, jump: false, jumpPressed: false },
   speed: CONFIG.speed.min,
   effect: { type: undefined, timer: 0 },
   ramps,

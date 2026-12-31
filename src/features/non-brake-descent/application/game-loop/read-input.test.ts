@@ -11,6 +11,6 @@ describe('readInput', () => {
 
   it('反転中は左右だけが入れ替わること', () => {
     const input = readInput({ ArrowLeft: true, ArrowRight: false, KeyX: true }, NO_TOUCH, true);
-    expect(input).toEqual({ left: false, right: true, accel: false, jump: true });
+    expect(input).toEqual({ left: false, right: true, accel: false, jump: true, jumpPressed: false });
   });
 });

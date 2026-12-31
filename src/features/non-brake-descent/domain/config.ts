@@ -4,7 +4,8 @@ export const CONFIG = {
   ramp: { height: 55, total: 100, transitionMargin: 30, startOffset: 45 },
   speed: { min: 3.5, max: 14, accelRate: 0.12, decelRate: 0.025, midFrom: 6, highFrom: 10 },
   physics: { gravity: 0.5, friction: 0.96, moveAccel: 0.6 },
-  jump: { power: -8, forcedPower: -7, cooldown: 12, landingCooldown: 8 },
+  /** landingCooldown は、押しっぱなしで跳ね続けるときの着地後の間。新しく押したジャンプは待たずに跳ぶ（bufferFrames は、着地の前に押した分を覚えておくフレーム数） */
+  jump: { power: -8, forcedPower: -7, cooldown: 12, landingCooldown: 8, bufferFrames: 8 },
   effect: { duration: 180, forceJumpInterval: 55 },
   particle: { lifetime: 25, defaultCount: 6, jetSpeedThreshold: 5 },
   score: {
