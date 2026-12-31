@@ -2,7 +2,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import HyakkiAkatsukiPage from './HyakkiAkatsukiPage';
 import type { CalendarDate } from '../domain/calendar';
-import { INTRO } from '../domain/story';
+import { HOUR_SCENES, INTRO_SCENES, ZUKAN_NOTES } from '../domain/story';
 import { DAILY_KEY } from '../infrastructure/daily-storage';
 import { PLAY_LOG_KEY } from '../infrastructure/play-log-storage';
 import { RECORD_KEY } from '../infrastructure/record-storage';
@@ -25,6 +25,12 @@ const playSequence = (sequence: string): void =>
   );
 
 const leaveIntro = (): boolean => fireEvent.click(screen.getByRole('button', { name: '辻へ出る' }));
+
+/** 子の刻へ進み、刻の場面を飛ばす */
+const goToRatHour = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+  fireEvent.click(screen.getByRole('button', { name: '辻へ出る' }));
+};
 
 /** ページを開く。導入は、確かめるテストのほかでは飛ばす */
 const openWith = (search: string, options: { readonly keepIntro?: boolean; readonly today?: CalendarDate } = {}): void => {
@@ -53,22 +59,47 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
   });
 
   describe('導入', () => {
-    it('開いたときは、導入の文章と「辻へ出る」だけを出し、盤面はまだ出さない', () => {
-      openWith('?seed=20261225', { keepIntro: true });
+    const scene = (): HTMLElement | null => screen.queryByTestId('scene');
+    const sceneText = (): HTMLElement => screen.getByTestId('scene-text');
 
-      expect(screen.getByTestId('intro')).toHaveTextContent(INTRO);
-      expect(screen.getByTestId('intro')).toHaveTextContent('「見たものは、形を覚えて帰れ」。亥の刻。美福門の前。');
+    it('導入の2場面と亥の刻の場面を、1つずつ送って、亥の刻の盤面に入る', () => {
+      openWith('?seed=20261225', { keepIntro: true });
       expect(document.querySelector('[data-x]')).not.toBeInTheDocument();
-    });
 
-    it('「辻へ出る」で導入を閉じて、亥の刻の盤面に入る', () => {
-      openWith('?seed=20261225', { keepIntro: true });
-
+      expect(sceneText()).toHaveTextContent(INTRO_SCENES[0].text);
+      fireEvent.click(screen.getByRole('button', { name: '次へ' }));
+      expect(sceneText()).toHaveTextContent(INTRO_SCENES[1].text);
+      expect(screen.getByRole('button', { name: '次へ' })).toHaveFocus();
+      fireEvent.click(screen.getByRole('button', { name: '次へ' }));
+      expect(sceneText()).toHaveTextContent(HOUR_SCENES.boar.text);
+      expect(screen.queryByRole('button', { name: '次へ' })).not.toBeInTheDocument();
       leaveIntro();
 
-      expect(screen.queryByTestId('intro')).not.toBeInTheDocument();
+      expect(scene()).not.toBeInTheDocument();
       expect(screen.getByTestId('hour')).toHaveTextContent('亥の刻。美福門の前。');
       expect(document.querySelectorAll('[data-x]')).toHaveLength(49);
+    });
+
+    it.each([
+      ['「辻へ出る」', (): boolean => leaveIntro()],
+      ['Esc', (): boolean => fireEvent.keyDown(window, { key: 'Escape' })],
+    ])('%s で、まとめて飛ばせる', (_name, skip) => {
+      openWith('?seed=20261225', { keepIntro: true });
+
+      skip();
+
+      expect(scene()).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('残り 12 手');
+    });
+
+    it('矢印キーで送っても、押しっぱなしにしても、盤面の1手にならない', () => {
+      openWith('?seed=20261225', { keepIntro: true });
+
+      ['ArrowDown', 'ArrowDown', 'ArrowDown'].forEach((key) => fireEvent.keyDown(window, { key }));
+      fireEvent.keyDown(window, { key: 'ArrowDown', repeat: true });
+
+      expect(scene()).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('残り 12 手');
     });
 
     it('「別の盤面」や「もう一度」では、導入をもう一度出さない', () => {
@@ -77,29 +108,60 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
       fireEvent.click(screen.getByRole('button', { name: '別の盤面' }));
       fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
 
-      expect(screen.queryByTestId('intro')).not.toBeInTheDocument();
+      expect(scene()).not.toBeInTheDocument();
     });
   });
 
-  describe('図鑑と記録の保存', () => {
-    it('見覚えた形を localStorage の hyakki-akatsuki:v1 に残し、開き直しても図鑑で読める', () => {
+  describe('屏風と記録の保存', () => {
+    it('見覚えた形を localStorage の hyakki-akatsuki:v1 に残し、開き直しても屏風で読める', () => {
       openWith('?seed=20261225');
       playSequence('↓↓→↑');
       expect(JSON.parse(localStorage.getItem(RECORD_KEY) ?? '{}')).toEqual({ seen: ['kasa'], highScore: 0 });
 
       cleanup();
       openWith('?seed=7');
-      fireEvent.click(screen.getByRole('button', { name: '図鑑' }));
+      fireEvent.click(screen.getByRole('button', { name: '屏風' }));
 
-      expect(document.querySelector('[data-zukan="kasa"]')).toHaveTextContent('足の数は覚えていない。');
+      fireEvent.click(screen.getByRole('button', { name: '三番目の扇、傘' }));
+      expect(screen.getByTestId('fan-detail')).toHaveTextContent('足の数は覚えていない。');
       expect(screen.getByTestId('seen-count')).toHaveTextContent('1');
+    });
+
+    it('今までの版が残した保存データ（図鑑・最高点・暦・ログ）を、そのまま読んで続けられる', () => {
+      const oldRecord = { seen: ['oni', 'hi', 'kasa', 'me'], highScore: 1530 };
+      const oldDaily = { '2026-12-24': { score: 1530, result: 'survived' } };
+      const oldLog = {
+        id: 'abc-1',
+        seed: 20261224,
+        status: 'survived',
+        score: 1530,
+        turns: [{ hour: 'boar', step: 1, action: 'down', safeMoves: 4, memorizeMoves: 0, sighted: [] }],
+      };
+      localStorage.setItem(RECORD_KEY, JSON.stringify(oldRecord));
+      localStorage.setItem(DAILY_KEY, JSON.stringify(oldDaily));
+      localStorage.setItem(PLAY_LOG_KEY, JSON.stringify([oldLog]));
+
+      openWith('');
+      playSequence('↓');
+      fireEvent.click(screen.getByRole('button', { name: '屏風' }));
+      expect(screen.getByTestId('seen-count')).toHaveTextContent('4');
+      expect(screen.getByTestId('high-score')).toHaveTextContent('1530');
+      expect(screen.getByRole('button', { name: '三扇 ちがう' })).toBeEnabled();
+      fireEvent.click(screen.getByRole('button', { name: '二番目の扇、火' }));
+      expect(screen.getByTestId('fan-detail')).toHaveTextContent(ZUKAN_NOTES.hi);
+      fireEvent.click(screen.getByRole('button', { name: '暦' }));
+      expect(document.querySelector('[data-day="24"]')).toHaveTextContent('1530');
+
+      expect(JSON.parse(localStorage.getItem(RECORD_KEY) ?? 'null')).toEqual(oldRecord);
+      expect(JSON.parse(localStorage.getItem(DAILY_KEY) ?? 'null')).toEqual(oldDaily);
+      expect(JSON.parse(localStorage.getItem(PLAY_LOG_KEY) ?? '[]')).toEqual([oldLog, expect.objectContaining({ seed: 20261225 })]);
     });
 
     it('保存してあった値が壊れていたら、捨てて初期状態から始める', () => {
       localStorage.setItem(RECORD_KEY, '{"seen":"こわれた"}');
 
       openWith('?seed=20261225');
-      fireEvent.click(screen.getByRole('button', { name: '図鑑' }));
+      fireEvent.click(screen.getByRole('button', { name: '屏風' }));
 
       expect(screen.getByTestId('seen-count')).toHaveTextContent('0');
       expect(screen.getByTestId('high-score')).toHaveTextContent('0');
@@ -127,7 +189,7 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
       // 夜はまだ続くので、今夜の最善点は出さない
       expect(screen.queryByTestId('best-score')).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToRatHour();
 
       expect(screen.getByTestId('hour')).toHaveTextContent('子の刻。東洞院。（2/4）');
       expect(screen.getByRole('status')).toHaveTextContent('残り 14 手');
@@ -246,7 +308,7 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
       Array.from({ length: 30 }).forEach(() => {
         const wait = screen.getByRole('button', { name: 'どっこいしょ' });
         if (!wait.hasAttribute('disabled')) fireEvent.click(wait);
-        else screen.queryByRole('button', { name: /の刻へ$/u })?.click();
+        else screen.queryByRole('button', { name: /の刻へ$|^辻へ出る$/u })?.click();
       });
     };
 
@@ -261,7 +323,7 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
     it('今夜の盤面で夜が終わると、その日の得点を hyakki-akatsuki:v1:daily に残し、画面にも出す', () => {
       openWith('?date=2026-12-25');
       playSequence('↓↓→↑・・→→↑↑・↑');
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToRatHour();
 
       act(() => playUntilCaught());
 
@@ -270,6 +332,29 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
       expect(score).toBeGreaterThanOrEqual(410);
       expect(JSON.parse(localStorage.getItem(DAILY_KEY) ?? '{}')).toEqual({ '2026-12-25': { score, result: 'caught' } });
       expect(screen.getByTestId('tonight-score')).toHaveTextContent(String(score));
+    });
+
+    it('見つかった刻からやり直した夜は、得点が上がっても、今夜の記録を書き換えない。亥の刻から始め直せば、また残る', () => {
+      openWith('?date=2026-12-25');
+      playSequence('・・・');
+      const zero = { '2026-12-25': { score: 0, result: 'caught' } };
+      const stored = (): unknown => JSON.parse(localStorage.getItem(DAILY_KEY) ?? '{}');
+      expect(stored()).toEqual(zero);
+
+      fireEvent.click(screen.getByRole('button', { name: 'この刻からもう一度' }));
+      playSequence('↓↓→↑・・→→↑↑・↑');
+      goToRatHour();
+      act(() => playUntilCaught());
+      expect(Number(screen.getByTestId('score').textContent)).toBeGreaterThanOrEqual(410);
+      expect(stored()).toEqual(zero);
+      expect(screen.getByTestId('tonight-score')).toHaveTextContent('0');
+
+      fireEvent.click(screen.getByRole('button', { name: 'もう一度' }));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      playSequence('↓↓→↑・・→→↑↑・↑');
+      goToRatHour();
+      act(() => playUntilCaught());
+      expect(stored()).toEqual({ '2026-12-25': { score: Number(screen.getByTestId('score').textContent), result: 'caught' } });
     });
 
     it('開き直しても、今夜の記録が出る。暦にも、その日の得点が出る', () => {
@@ -285,7 +370,7 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
     it('稽古の盤面の結果は、日替わりの記録に残さない', () => {
       openWith('?seed=20261225');
       playSequence('↓↓→↑・・→→↑↑・↑');
-      fireEvent.click(screen.getByRole('button', { name: '子の刻へ' }));
+      goToRatHour();
 
       act(() => playUntilCaught());
 

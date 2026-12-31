@@ -74,7 +74,7 @@ test.describe('百鬼うつし・暁 - 理由を見せる', () => {
         await expect(page.locator('[data-hour-score] [data-owner="mine"]')).toHaveText(['0', '―', '―', '―']);
         await expect(page.locator('[data-widest="true"]')).toHaveAttribute('data-hour-score', 'boar');
         // 結果を見たまま、続けて遊べる
-        await expect(page.getByRole('button', { name: 'もう一度' })).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('button', { name: 'もう一度', exact: true })).toBeInViewport({ ratio: 1 });
       });
     });
   }

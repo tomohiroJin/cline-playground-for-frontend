@@ -2,7 +2,7 @@
  * 百鬼うつし・暁 E2E: 見た目だけの目印（大路・小路・格子戸）と、スマホ幅でのスクロール
  *
  * 盤面の上では、指の動きをスワイプ（1手）として受け取るので、画面は動かない。
- * 盤面の外（上の表示や、下のボタンのあたり）に指を置けば、凡例や図鑑まで動かせる。
+ * 盤面の外（上の表示や、下のボタンのあたり）に指を置けば、凡例や「屏風」まで動かせる。
  */
 import { test, expect } from '@playwright/test';
 import type { CDPSession, Page } from '@playwright/test';
@@ -44,6 +44,7 @@ test.describe('百鬼うつし・暁 - 見た目だけの目印', () => {
     await page.getByRole('button', { name: 'どっこいしょ' }).click();
     await page.keyboard.press('ArrowUp');
     await page.getByRole('button', { name: '子の刻へ' }).click();
+    await page.getByRole('button', { name: '辻へ出る' }).click();
 
     // 子の刻: まんなかの縦1本が大路、横の2本が小路。格子戸は盤面の外枠だけ
     await expect(page.locator(BOARD)).toHaveAttribute('data-lattice', 'true');
@@ -97,7 +98,7 @@ for (const viewport of [
         if (await page.evaluate(() => window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 1)) break;
       }
       await expect(page.getByText('朱の斜線と「×」は、次の手で危険になるマス。', { exact: false })).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole('button', { name: '図鑑' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: '屏風' })).toBeInViewport();
       await expect(page.getByRole('status')).toHaveText('残り 12 手');
 
       // 盤面の上をなぞると、画面は動かず、1手として数える

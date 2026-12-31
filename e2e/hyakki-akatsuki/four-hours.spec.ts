@@ -35,17 +35,23 @@ const playHour = async (page: Page, sequence: string, turns: number, done = 0): 
   }
 };
 
+// 次の刻へ進み、刻の場面を飛ばして、盤面に入る
+const enterHour = async (page: Page, name: string): Promise<void> => {
+  await page.getByRole('button', { name: `${name}の刻へ` }).click();
+  await page.getByTestId('scene').getByRole('button', { name: '辻へ出る' }).click();
+};
+
 test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', () => {
   test('今夜の最善の入力列で、亥・子・丑・寅を生き延びて夜明けを迎え、最善点の 100% になる', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(GAME_URL);
 
-    // ---- 導入: 1画面。ボタンひとつで飛ばせる ----
-    await expect(page.getByTestId('intro')).toContainText('朱が足りぬ、と絵師が言った。');
+    // ---- 導入: 2場面と亥の刻の場面。ボタンひとつで、まとめて飛ばせる ----
+    await expect(page.getByTestId('scene')).toContainText('朱が足りぬ、と絵師が言った。');
     await expect(page.locator('[data-x][data-y]')).toHaveCount(0);
     await page.getByRole('button', { name: '辻へ出る' }).click();
-    await expect(page.getByTestId('intro')).toHaveCount(0);
+    await expect(page.getByTestId('scene')).toHaveCount(0);
 
     const status = page.getByRole('status');
     const hour = page.getByTestId('hour');
@@ -63,7 +69,7 @@ test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', ()
     await expect(score).toHaveText('410');
 
     // ---- 子の刻: 辻に鬼火（四角い枠）。偶数手だけ現れる ----
-    await page.getByRole('button', { name: '子の刻へ' }).click();
+    await enterHour(page, '子');
     await expect(hour).toHaveText(HOURS[1].label);
     await expect(status).toHaveText('残り 14 手');
     await expect(score).toHaveText('410');
@@ -77,7 +83,7 @@ test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', ()
     await expect(status).toHaveText('子の刻、14手を生き延びた。');
 
     // ---- 丑の刻: 縦1列の川と、1マスの橋。辻に送り狼（2手目のあとに現れる） ----
-    await page.getByRole('button', { name: '丑の刻へ' }).click();
+    await enterHour(page, '丑');
     await expect(hour).toHaveText(HOURS[2].label);
     await expect(status).toHaveText('残り 16 手');
     await expect(terrain(page, 'river')).toHaveCount(6);
@@ -88,7 +94,7 @@ test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', ()
     await expect(page.locator('[data-memorized="okami"]')).toHaveText('狼');
 
     // ---- 寅の刻: 松の木が4本、辻に天狗。最後の3手で東の列から朝日 ----
-    await page.getByRole('button', { name: '寅の刻へ' }).click();
+    await enterHour(page, '寅');
     await expect(hour).toHaveText(HOURS[3].label);
     await expect(status).toHaveText('残り 18 手');
     await expect(terrain(page, 'pine')).toHaveCount(4);
@@ -107,17 +113,19 @@ test.describe('百鬼うつし・暁 - 四刻の通し（シード固定）', ()
     await expect(page.getByRole('list', { name: '見覚えた妖怪' }).getByRole('listitem')).toHaveCount(11);
     await expect(page.locator('[data-testid="ending"][data-ending="many"]')).toContainText('絵師は黙って、いちばん右に、青い鬼を描いた。');
 
-    // 図鑑と記録: 覚えた形と最高点が hyakki-akatsuki:v1 に残り、開き直しても図鑑で読める
+    // 屏風と記録: 覚えた形と最高点が hyakki-akatsuki:v1 に残り、開き直しても屏風で読める
     const record = await page.evaluate(() => JSON.parse(localStorage.getItem('hyakki-akatsuki:v1') ?? 'null'));
     expect(record.highScore).toBe(2310);
     expect(record.seen).toEqual(['oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten']);
     await page.reload();
     await page.getByRole('button', { name: '辻へ出る' }).click();
-    await page.getByRole('button', { name: '図鑑' }).click();
+    await page.getByRole('button', { name: '屏風' }).click();
     await expect(page.getByTestId('seen-count')).toHaveText('11');
     await expect(page.getByTestId('high-score')).toHaveText('2310');
-    await expect(page.locator('[data-zukan="okami"]')).toContainText('後ろにいた。');
-    await expect(page.locator('[data-zukan="nue"]')).toHaveText('？まだ見ていない。');
+    await page.getByRole('button', { name: '十番目の扇、狼' }).click();
+    await expect(page.getByTestId('fan-detail')).toContainText('後ろにいた。');
+    await page.getByRole('button', { name: '十二番目の扇、白いまま' }).click();
+    await expect(page.getByTestId('fan-detail')).toHaveText('まだ見ていない。');
 
     // 判定用のログ: 四刻ぶんの60手番が、1回ぶんとして残る
     const logs = await page.evaluate(() => JSON.parse(localStorage.getItem('hyakki-akatsuki:v1:play-log') ?? '[]'));
