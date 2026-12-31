@@ -14,13 +14,22 @@ interface RadarChartProps {
   size?: number;
 }
 
+/** 見出しの文字の大きさ */
+const LABEL_FONT_SIZE = 9;
+
+/** 図の外側に空ける幅。7文字の見出しが左右に収まるだけ取る */
+const LABEL_SPACE = 56;
+
+/** 頂点から見出しの中心までの距離 */
+const LABEL_OFFSET = 24;
+
 /**
  * SVGレーダーチャート
  */
 export const RadarChart: React.FC<RadarChartProps> = ({ data, size = 200 }) => {
   const cx = size / 2;
   const cy = size / 2;
-  const r = size * 0.38;
+  const r = size / 2 - LABEL_SPACE;
   const n = data.length;
 
   // 値から座標を計算
@@ -38,8 +47,8 @@ export const RadarChart: React.FC<RadarChartProps> = ({ data, size = 200 }) => {
   const labelPoints = data.map((d, i) => {
     const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
     return {
-      x: cx + (r + 24) * Math.cos(angle),
-      y: cy + (r + 24) * Math.sin(angle),
+      x: cx + (r + LABEL_OFFSET) * Math.cos(angle),
+      y: cy + (r + LABEL_OFFSET) * Math.sin(angle),
       label: d.label,
     };
   });
@@ -53,7 +62,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ data, size = 200 }) => {
       width={size}
       height={size}
       viewBox={`0 0 ${size} ${size}`}
-      style={{ display: 'block', margin: '0 auto' }}
+      style={{ display: 'block', margin: '0 auto', maxWidth: '100%', height: 'auto' }}
     >
       {/* グリッド */}
       {gridLevels.map((lv, li) => {
@@ -109,7 +118,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ data, size = 200 }) => {
           textAnchor="middle"
           dominantBaseline="middle"
           fill={COLORS.muted}
-          fontSize={9}
+          fontSize={LABEL_FONT_SIZE}
           fontFamily={FONTS.mono}
         >
           {lp.label}

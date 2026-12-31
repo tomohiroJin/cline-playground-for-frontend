@@ -6,6 +6,7 @@
 import React, { useEffect } from 'react';
 
 import { createDefaultAudioActions } from '../infrastructure/audio/audio-actions';
+import { computeDebtDelta } from '../domain/quiz';
 import { HistoryRepository } from '../infrastructure/storage/history-repository';
 import { LocalStorageAdapter } from '../infrastructure/storage/local-storage-adapter';
 import { useGame, useFade, useScrollToTop, useSprintFlow, useStudyFlow, useChallengeFlow } from './hooks';
@@ -104,9 +105,10 @@ const AgileQuizSugorokuPage: React.FC = () => {
           sprintCount={sprintCount}
           stats={game.stats}
           derived={game.derived}
-          timeLimit={sprintFlow.baseTimeLimit}
+          difficulty={game.difficulty}
           visible={fade.visible}
           onBegin={sprintFlow.beginSprint}
+          onReadStory={sprintFlow.hasStory ? sprintFlow.readStory : undefined}
         />
       )}
 
@@ -123,6 +125,8 @@ const AgileQuizSugorokuPage: React.FC = () => {
           timer={sprintFlow.time}
           timeLimit={sprintFlow.timeLimit}
           visible={fade.visible}
+          emergencyMissDebt={computeDebtDelta(false, 'emergency', game.difficulty)}
+          isRepaying={game.isRepaying}
           onAnswer={sprintFlow.answer}
           onNext={sprintFlow.next}
           quizIndex={game.quizIndex}
@@ -157,7 +161,9 @@ const AgileQuizSugorokuPage: React.FC = () => {
           derived={game.derived}
           stats={game.stats}
           log={game.log}
-          onReplay={sprintFlow.returnToTitle}
+          onRetry={sprintFlow.retry}
+          onReviewMistakes={() => studyFlow.startMistakeReview(game.incorrectQuestions)}
+          onBackToTitle={sprintFlow.returnToTitle}
           tagStats={game.tagStats}
           incorrectQuestions={game.incorrectQuestions}
           sprintCount={sprintCount}

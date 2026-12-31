@@ -6,7 +6,7 @@ import {
   computeDebtDelta,
   nextGameStats,
 } from './answer-evaluator';
-import { INITIAL_GAME_STATS } from '../constants';
+import { EVENTS, INITIAL_GAME_STATS } from '../constants';
 import type { Difficulty, GameStats } from '../types';
 
 describe('回答処理の純粋計算ロジック', () => {
@@ -95,20 +95,36 @@ describe('回答処理の純粋計算ロジック', () => {
       expect(computeDebtDelta(false, 'refinement')).toBe(4);
     });
 
-    it('不正解+planning/review/emergencyで負債0pt', () => {
+    it('不正解+planning/reviewで負債0pt', () => {
       expect(computeDebtDelta(false, 'planning')).toBe(0);
       expect(computeDebtDelta(false, 'review')).toBe(0);
-      expect(computeDebtDelta(false, 'emergency')).toBe(0);
     });
   });
 
   // ── nextGameStats ────────────────────────────
 
-  describe('緊急対応の見返り', () => {
-    it('正解すると負債が5減り、不正解や時間切れでは変わらない', () => {
-      expect(computeDebtDelta(true, 'emergency')).toBe(-5);
-      expect(computeDebtDelta(true, 'emergency', 'extreme')).toBe(-5);
-      expect(computeDebtDelta(false, 'emergency', 'extreme')).toBe(0);
+  describe('緊急対応の見返りとつけ', () => {
+    it('正解すると、どの難易度でも負債が2減る', () => {
+      expect(computeDebtDelta(true, 'emergency')).toBe(-2);
+      expect(computeDebtDelta(true, 'emergency', 'extreme')).toBe(-2);
+    });
+
+    it.each([['easy', 5], ['normal', 10], ['hard', 20], ['extreme', 30]] as const)(
+      '%s で外すと負債が %i 増える', (difficulty, debt) => {
+        expect(computeDebtDelta(false, 'emergency', difficulty)).toBe(debt);
+      });
+
+    it('外したときの負債は、どの工程で外すよりも大きい', () => {
+      const worstEvent = Math.max(...EVENTS.map(event => computeDebtDelta(false, event.id)));
+      expect(computeDebtDelta(false, 'emergency')).toBeGreaterThan(worstEvent);
+    });
+
+    it('返済中のスプリントの正解だけを、返済中の正解として数える', () => {
+      const correct = { correct: true, speed: 3, eventId: 'planning' };
+      const first = nextGameStats({ ...INITIAL_GAME_STATS }, correct, 0);
+      const second = nextGameStats(first, correct, 0, true);
+      const third = nextGameStats(second, { ...correct, correct: false }, 0, true);
+      expect([first, second, third].map(s => s.repayingCorrect)).toEqual([0, 1, 1]);
     });
 
     it('負債は0より小さくならない', () => {

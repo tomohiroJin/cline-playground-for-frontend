@@ -1,8 +1,7 @@
 /**
  * 負債の返済のテスト
  */
-import { DIFFICULTY_CONFIGS } from '../scoring';
-import { canRepayDebt, getRepaymentTimeLimit, repayDebt } from './debt-repayment';
+import { canRepayDebt, getScoringCorrectRate, repayDebt } from './debt-repayment';
 
 describe('負債の返済', () => {
   it.each([[1, 0], [5, 2], [20, 10], [45, 22]])('負債 %i は返済すると %i になる', (before, after) => {
@@ -15,7 +14,15 @@ describe('負債の返済', () => {
     expect(canRepayDebt(1, 1)).toBe(true);
   });
 
-  it('制限時間は、どの難易度でも短くなる', () => {
-    expect(DIFFICULTY_CONFIGS.map(d => getRepaymentTimeLimit(d.timeLimit))).toEqual([16, 12, 8, 6]);
+  it('返済したスプリントの正解は、評価では7割に数える', () => {
+    const stats = { totalCorrect: 10, totalQuestions: 20 };
+    expect(getScoringCorrectRate({ ...stats, repayingCorrect: 0 })).toBe(50);
+    // 10問のうち5問が7割になり、8.5問ぶん
+    expect(getScoringCorrectRate({ ...stats, repayingCorrect: 5 })).toBe(43);
+  });
+
+  it('返済の記録が無い古い中断データでは、正答率をそのまま使う', () => {
+    expect(getScoringCorrectRate({ totalCorrect: 10, totalQuestions: 20 })).toBe(50);
+    expect(getScoringCorrectRate({ totalCorrect: 0, totalQuestions: 0 })).toBe(0);
   });
 });

@@ -23,7 +23,7 @@ import { setSoundEnabled } from '../../infrastructure/audio/sound';
 import { shuffle, average, percentage } from '../../../../shared/utils/math-utils';
 import { pickQuestion } from '../../domain/quiz';
 import { createEvents, createSprintSummary, repayDebt } from '../../domain/game';
-import { calculateStability, getDifficultyConfig } from '../../domain/scoring';
+import { calculateStability } from '../../domain/scoring';
 import { QUESTIONS } from '../../domain/quiz/questions';
 import { gameReducer, createInitialGameState } from './use-game-reducer';
 
@@ -62,6 +62,8 @@ export interface UseGameReturn {
   usedQuestions: { [key: string]: Set<number> };
   /** 回答済みフラグ */
   answered: React.MutableRefObject<boolean>;
+  /** 今のスプリントで負債の返済を選んだか */
+  isRepaying: boolean;
   /** 難易度 */
   difficulty: Difficulty;
   /** ゲームを初期化 */
@@ -169,13 +171,14 @@ export function useGame(audio?: AudioActions): UseGameReturn {
         sprintNumber,
         debt,
         Math.random,
-        getDifficultyConfig(state.difficulty).emergencyRateBonus,
+        state.difficulty,
       );
       const questionPayload = prepareQuestion(newEvents, 0, currentUsed);
 
       dispatch({
         type: 'BEGIN_SPRINT',
         debt,
+        isRepaying: repay,
         events: newEvents,
         ...questionPayload,
       });
@@ -310,6 +313,7 @@ export function useGame(audio?: AudioActions): UseGameReturn {
   return {
     phase: state.phase,
     setPhase,
+    isRepaying: state.isRepaying,
     difficulty: state.difficulty,
     sprint: state.sprint,
     setSprint,

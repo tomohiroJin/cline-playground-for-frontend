@@ -1,7 +1,7 @@
 /**
  * 実績獲得トースト通知コンポーネント
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { COLORS } from '../../domain/constants';
 import { FONTS } from '../styles/fonts';
@@ -71,26 +71,28 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
 }) => {
   const [visibleAchievements, setVisibleAchievements] = useState<AchievementDefinition[]>([]);
 
+  // 親が描き直すたびに新しい関数を渡してきても、表示をやり直さないよう最新のものだけ控える
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+
   useEffect(() => {
+    setVisibleAchievements([]);
     if (achievements.length === 0) return;
 
     // 順番に表示
-    achievements.forEach((achievement, index) => {
-      const showDelay = index * TOAST_INTERVAL;
-      setTimeout(() => {
-        setVisibleAchievements(prev => [...prev, achievement]);
-      }, showDelay);
-    });
+    const timers = achievements.map((_, index) => setTimeout(() => {
+      setVisibleAchievements(achievements.slice(0, index + 1));
+    }, index * TOAST_INTERVAL));
 
     // 全トースト終了後にコールバック
     const totalTime = (achievements.length - 1) * TOAST_INTERVAL + TOAST_DURATION;
-    const timer = setTimeout(() => {
+    timers.push(setTimeout(() => {
       setVisibleAchievements([]);
-      onComplete?.();
-    }, totalTime);
+      onCompleteRef.current?.();
+    }, totalTime));
 
-    return () => clearTimeout(timer);
-  }, [achievements, onComplete]);
+    return () => timers.forEach(clearTimeout);
+  }, [achievements]);
 
   if (visibleAchievements.length === 0) return null;
 

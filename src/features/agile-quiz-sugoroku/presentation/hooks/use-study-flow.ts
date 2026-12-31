@@ -4,8 +4,9 @@
  * 復習モードは勉強会モードの画面を使い、出題元だけを誤答・ブックマーク・1つのジャンルに替える。
  */
 import { useState } from 'react';
-import { buildReviewPool, buildStudyPool } from '../../domain/quiz';
+import { buildReviewPool, buildStudyPool, toReviewQuestions } from '../../domain/quiz';
 import type { ReviewSource } from '../../domain/quiz';
+import type { AnswerResultWithDetail, Question } from '../../domain/types';
 import { BookmarkRepository } from '../../infrastructure/storage/bookmark-repository';
 import { LocalStorageAdapter } from '../../infrastructure/storage/local-storage-adapter';
 import { WrongAnswerRepository } from '../../infrastructure/storage/wrong-answer-repository';
@@ -29,7 +30,7 @@ export function useStudyFlow({ phase, setPhase }: Pick<UseGameReturn, 'phase' | 
 
   // もう一度ボタンで同じ内容を出し直すために、選んだ内容を保持する
   const [selected, setSelected] = useState<{ tags: string[]; limit: number }>({ tags: [], limit: 10 });
-  const [review, setReview] = useState<{ source: ReviewSource; tagId?: string } | null>(null);
+  const [review, setReview] = useState<{ source: ReviewSource; tagId?: string } | { questions: Question[] } | null>(null);
 
   /** 勉強会モード開始 */
   const start = (tags: string[], limit: number) => {
@@ -62,14 +63,29 @@ export function useStudyFlow({ phase, setPhase }: Pick<UseGameReturn, 'phase' | 
     setPhase('review');
   };
 
+  /** 遊び終えた回で間違えた問題だけを復習する */
+  const startMistakeReview = (mistakes: readonly AnswerResultWithDetail[]) => {
+    if (mistakes.length === 0) return;
+    const questions = toReviewQuestions(mistakes);
+    study.initWithQuestions(questions);
+    setReview({ questions });
+    setPhase('review');
+  };
+
+  /** 直前の復習と同じ内容を出し直す */
+  const retryReview = () => {
+    if (!review) return;
+    if ('questions' in review) study.initWithQuestions(review.questions);
+    else loadReviewPool(review.source, review.tagId);
+  };
+
   return {
     study,
     start,
     retry: () => study.init(selected.tags, selected.limit),
     startReview,
-    retryReview: () => {
-      if (review) loadReviewPool(review.source, review.tagId);
-    },
+    startMistakeReview,
+    retryReview,
     countWrong: () => wrongRepo.loadAll().length,
     countBookmarks: () => bookmarkRepo.loadAll().length,
   };

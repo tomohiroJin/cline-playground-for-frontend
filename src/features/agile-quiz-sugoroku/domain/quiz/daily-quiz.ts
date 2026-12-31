@@ -4,6 +4,7 @@
  * 日付シードに基づき決定論的に 5 問を選出する。
  * ストレージ処理は infrastructure/storage/daily-quiz-service.ts を参照。
  */
+import { shuffle } from '../../../../shared/utils/math-utils';
 import { Question } from '../types';
 import { QUESTIONS } from './questions';
 
@@ -40,17 +41,24 @@ const getAllQuestions = (): Question[] => {
   return Object.values(QUESTIONS).flat();
 };
 
-/** 日付に基づいて5問を選出する */
+/** 選択肢を並べ替え、正解の位置を付け替える（問題データは正解がすべて先頭にある） */
+const shuffleOptions = (question: Question, randomFn: () => number): Question => {
+  const order = shuffle(question.options.map((_, index) => index), randomFn);
+  return {
+    ...question,
+    options: order.map(index => question.options[index]),
+    answer: order.indexOf(question.answer),
+  };
+};
+
+/**
+ * 日付に基づいて5問を選出する
+ *
+ * 選択肢の並びも日付から決まる乱数で決め、同じ日なら全員に同じ並びを出す。
+ */
 export const getDailyQuestions = (date: Date): Question[] => {
-  const seed = dateSeed(date);
-  const rng = seededRandom(seed);
-  const all = getAllQuestions();
-
-  const shuffled = [...all];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-
-  return shuffled.slice(0, 5);
+  const rng = seededRandom(dateSeed(date));
+  return shuffle(getAllQuestions(), rng)
+    .slice(0, 5)
+    .map(question => shuffleOptions(question, rng));
 };

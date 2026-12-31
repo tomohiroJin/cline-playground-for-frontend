@@ -15,17 +15,19 @@ import type {
 import { CONFIG } from '../../domain/constants';
 import { getEndingStories } from '../../domain/narrative/ending-data';
 import { getStoriesForSprintCount } from '../../domain/narrative/story-data';
-import { canRepayDebt, getRepaymentTimeLimit } from '../../domain/game';
-import { getDifficultyConfig } from '../../domain/scoring';
+import { canRepayDebt } from '../../domain/game';
+import { getDifficultyConfig, getReleaseOutcome } from '../../domain/scoring';
 import { classifyTeamType } from '../../domain/team';
 import type { AudioActions } from '../../infrastructure/audio/audio-actions';
 import { LocalStorageAdapter } from '../../infrastructure/storage/local-storage-adapter';
+import { SeenStoryRepository } from '../../infrastructure/storage/seen-story-repository';
 import { SaveRepository } from '../../infrastructure/storage/save-repository';
-import { classifyTeam, saveGameResult } from './save-game-result';
+import { classifyTeam, gradeGame, saveGameResult } from './save-game-result';
 import { useCountdown } from './use-countdown';
 import type { UseGameReturn } from './use-game';
 
 const saveRepo = new SaveRepository(new LocalStorageAdapter());
+const seenStoryRepo = new SeenStoryRepository(new LocalStorageAdapter());
 
 /** 有効な難易度値 */
 const VALID_DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard', 'extreme'] as const;
@@ -61,21 +63,17 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
   const [teamType, setTeamType] = useState<ReturnType<typeof classifyTeamType> | null>(null);
   const [newAchievements, setNewAchievements] = useState<AchievementDefinition[]>([]);
 
-  // 今のスプリントで負債の返済を選んだか
-  const [isRepaying, setIsRepaying] = useState(false);
-
-  // 難易度に応じた制限時間。返済を選んだスプリントの間は短くなる
-  const { timeLimit: baseTimeLimit } = useMemo(() => getDifficultyConfig(game.difficulty), [game.difficulty]);
-  const timeLimit = isRepaying ? getRepaymentTimeLimit(baseTimeLimit) : baseTimeLimit;
+  // 難易度に応じた制限時間
+  const { timeLimit } = useMemo(() => getDifficultyConfig(game.difficulty), [game.difficulty]);
   const countdown = useCountdown(timeLimit, {
     onExpire: () => game.answer(-1),
     onTick: audio.onTick,
   });
 
-  /** スプリント番号に対応するストーリーがあればストーリーフェーズへ遷移 */
+  /** まだ見ていないストーリーがあればストーリーへ、無ければスプリント開始画面へ */
   const showStoryOrSprint = (sprintIndex: number, storyList: StoryEntry[]) => {
     const story = storyList[sprintIndex];
-    if (story) {
+    if (story && !seenStoryRepo.has(story.sprintNumber)) {
       setCurrentStory(story);
       game.setPhase('story');
     } else {
@@ -84,15 +82,37 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
     fadeIn();
   };
 
-  /** ゲーム開始 */
-  const start = (selectedSprintCount: number, selectedDifficulty?: string) => {
-    setSprintCount(selectedSprintCount);
-    const storyList = getStoriesForSprintCount(selectedSprintCount);
+  /** 新しいゲームの状態を用意する */
+  const prepare = (nextSprintCount: number, difficulty: Difficulty): StoryEntry[] => {
+    setSprintCount(nextSprintCount);
+    const storyList = getStoriesForSprintCount(nextSprintCount);
     setStories(storyList);
     audio.onInit();
     audio.onStart();
-    game.init(selectedDifficulty && isDifficulty(selectedDifficulty) ? selectedDifficulty : 'normal');
-    showStoryOrSprint(0, storyList);
+    game.init(difficulty);
+    return storyList;
+  };
+
+  /** ゲーム開始 */
+  const start = (selectedSprintCount: number, selectedDifficulty?: string) => {
+    const difficulty = selectedDifficulty && isDifficulty(selectedDifficulty) ? selectedDifficulty : 'normal';
+    showStoryOrSprint(0, prepare(selectedSprintCount, difficulty));
+  };
+
+  /** 同じスプリント数と難易度で、タイトルを通さずにもう一度始める */
+  const retry = () => {
+    prepare(sprintCount, game.difficulty);
+    game.setPhase('sprint-start');
+    fadeIn();
+  };
+
+  /** 今のスプリントのストーリーを読み直す */
+  const readStory = () => {
+    const story = stories[game.sprint];
+    if (!story) return;
+    setCurrentStory(story);
+    game.setPhase('story');
+    fadeIn();
   };
 
   /** セーブデータから再開（ストーリーはスキップしてスプリント開始画面へ） */
@@ -107,18 +127,17 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
 
   /** ストーリー完了/スキップ → スプリント開始画面へ */
   const completeStory = () => {
+    if (currentStory) seenStoryRepo.add(currentStory.sprintNumber);
     setCurrentStory(null);
     game.setPhase('sprint-start');
     fadeIn();
   };
 
-  /** スプリント開始（repay: 負債を返済し、代わりに制限時間を短くする） */
+  /** スプリント開始（repay: 負債を返済し、代わりに正解の評価を下げる） */
   const beginSprint = (repay = false) => {
-    const repaying = repay && canRepayDebt(game.sprint, game.stats.debt);
-    setIsRepaying(repaying);
-    game.begin(game.sprint, game.stats, game.usedQuestions, repaying);
+    game.begin(game.sprint, game.stats, game.usedQuestions, repay && canRepayDebt(game.sprint, game.stats.debt));
     game.setPhase('game');
-    countdown.start(repaying ? getRepaymentTimeLimit(baseTimeLimit) : baseTimeLimit);
+    countdown.start();
     audio.onBgmStart();
     fadeIn();
   };
@@ -155,7 +174,7 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
     }
     const classified = classifyTeam(game);
     setTeamType(classified);
-    setEndingStories(getEndingStories(classified.id));
+    setEndingStories(getEndingStories(classified.id, getReleaseOutcome(gradeGame(game).grade).released));
     setCurrentEndingIndex(0);
     game.setPhase('ending');
     fadeIn();
@@ -209,8 +228,10 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
     clearNewAchievements: () => setNewAchievements([]),
     time: countdown.time,
     timeLimit,
-    baseTimeLimit,
     start,
+    retry,
+    readStory,
+    hasStory: stories[game.sprint] !== undefined,
     resume,
     completeStory,
     beginSprint,

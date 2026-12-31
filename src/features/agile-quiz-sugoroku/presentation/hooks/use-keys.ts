@@ -3,6 +3,10 @@
  */
 import { useEffect, useRef } from 'react';
 
+/** ボタンやリンクを選んだ状態での操作か（そのボタン自身の動きに任せるときに使う） */
+export const isOnControl = (event: KeyboardEvent): boolean =>
+  event.target instanceof Element && event.target.closest('button, a') !== null;
+
 /**
  * キーボードイベントリスナー
  * @param handler キーダウン時のハンドラ

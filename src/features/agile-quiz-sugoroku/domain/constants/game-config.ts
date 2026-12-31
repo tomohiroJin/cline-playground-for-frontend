@@ -19,13 +19,17 @@ export const CONFIG = Object.freeze({
   }),
   /** 緊急対応の発生確率設定 */
   emergency: Object.freeze({
-    base: 0.1,
-    debtMultiplier: 0.004,
-    maxProbability: 0.5,
+    /** 負債が無いときの確率 */
+    base: 0.05,
+    /** 負債 1pt ごとに上がる確率（負債 30pt で上限に届く） */
+    debtMultiplier: 0.55 / 30,
+    maxProbability: 0.6,
     minPosition: 1,
     maxPosition: 4,
     /** 正解したときに減る負債 */
-    successRepayment: 5,
+    successRepayment: 2,
+    /** 不正解のときに増える負債（難易度の倍率を掛ける前） */
+    missDebt: 10,
   }),
 });
 
@@ -39,6 +43,7 @@ const DEBT_POINTS: Readonly<Record<string, number>> = Object.freeze({
   test1: CONFIG.debt.test,
   test2: CONFIG.debt.test,
   refinement: CONFIG.debt.refinement,
+  emergency: CONFIG.emergency.missDebt,
 });
 
 /** 負債が発生するイベント */
@@ -48,6 +53,7 @@ export const DEBT_EVENTS: Readonly<Record<string, number>> = Object.freeze({
   test1: 1,
   test2: 1,
   refinement: 1,
+  emergency: 1,
 });
 
 /** イベントに応じた負債ポイントを計算 */

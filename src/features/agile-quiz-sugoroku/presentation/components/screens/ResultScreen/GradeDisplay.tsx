@@ -4,6 +4,7 @@
  */
 import React, { useState, useEffect, useCallback } from 'react';
 import { COLORS } from '../../../../domain/constants';
+import type { ReleaseOutcome } from '../../../../domain/scoring';
 import { FONTS } from '../../../styles/fonts';
 import { AQS_IMAGES } from '../../../images';
 import {
@@ -16,6 +17,8 @@ import {
 interface GradeDisplayProps {
   /** グレード情報 */
   grade: { grade: string; label: string; color: string };
+  /** 評価に応じた結末 */
+  outcome: ReleaseOutcome;
   /** 演出完了時のコールバック */
   onSequenceComplete: () => void;
 }
@@ -29,13 +32,14 @@ const SEQUENCE_COMPLETE_STEP = 3;
 /**
  * グレード発表シーケンス + 最終グレード表示
  */
-export const GradeDisplay: React.FC<GradeDisplayProps> = ({ grade, onSequenceComplete }) => {
+export const GradeDisplay: React.FC<GradeDisplayProps> = ({ grade, outcome, onSequenceComplete }) => {
   const [sequenceStep, setSequenceStep] = useState(0);
   const [celebrationError, setCelebrationError] = useState(false);
   const [buildImgError, setBuildImgError] = useState(false);
+  const outcomeColor = outcome.released ? COLORS.green : COLORS.yellow;
   const isSequenceComplete = sequenceStep >= SEQUENCE_COMPLETE_STEP;
 
-  // 演出シーケンス: 0=暗転 → 1=BUILD SUCCESS → 2=グレード表示 → 3=全体表示
+  // 演出シーケンス: 0=暗転 → 1=リリースの結末 → 2=グレード表示 → 3=全体表示
   useEffect(() => {
     if (sequenceStep >= SEQUENCE_COMPLETE_STEP) {
       return;
@@ -94,7 +98,7 @@ export const GradeDisplay: React.FC<GradeDisplayProps> = ({ grade, onSequenceCom
         </div>
       )}
 
-      {/* 演出シーケンス: ステップ1 - BUILD SUCCESS タイプライター */}
+      {/* 演出シーケンス: ステップ1 - リリースの結末 */}
       {sequenceStep === 1 && (
         <div
           onClick={skipSequence}
@@ -114,10 +118,10 @@ export const GradeDisplay: React.FC<GradeDisplayProps> = ({ grade, onSequenceCom
             cursor: 'pointer',
           }}
         >
-          <BuildSuccess style={{ fontSize: 18, letterSpacing: 5 }}>
-            BUILD SUCCESS
+          <BuildSuccess $color={outcomeColor} style={{ fontSize: 18, letterSpacing: 5 }}>
+            {outcome.title}
           </BuildSuccess>
-          <ReleaseVersion style={{ marginTop: 8 }}>Release v1.0.0</ReleaseVersion>
+          <ReleaseVersion style={{ marginTop: 8 }}>{outcome.detail}</ReleaseVersion>
         </div>
       )}
 
@@ -149,7 +153,7 @@ export const GradeDisplay: React.FC<GradeDisplayProps> = ({ grade, onSequenceCom
       {/* 最終グレード表示（演出完了後に表示） */}
       <div style={{ textAlign: 'center', marginBottom: 8 }}>
         <div style={{ position: 'relative', display: 'inline-block' }}>
-          {!celebrationError && (
+          {outcome.released && !celebrationError && (
             <img
               src={AQS_IMAGES.gradeCelebration}
               alt=""
@@ -169,7 +173,7 @@ export const GradeDisplay: React.FC<GradeDisplayProps> = ({ grade, onSequenceCom
           <GradeCircle $color={grade.color}>{grade.grade}</GradeCircle>
         </div>
         <GradeLabel $color={grade.color}>{grade.label}</GradeLabel>
-        {!buildImgError && (
+        {outcome.released && !buildImgError && (
           <img
             src={AQS_IMAGES.buildSuccess}
             alt=""
@@ -177,7 +181,7 @@ export const GradeDisplay: React.FC<GradeDisplayProps> = ({ grade, onSequenceCom
             onError={() => setBuildImgError(true)}
             style={{
               width: '100%',
-              height: 80,
+              height: 48,
               objectFit: 'contain',
               opacity: 0.2,
               borderRadius: 4,
@@ -185,8 +189,8 @@ export const GradeDisplay: React.FC<GradeDisplayProps> = ({ grade, onSequenceCom
             }}
           />
         )}
-        <BuildSuccess>BUILD SUCCESS</BuildSuccess>
-        <ReleaseVersion>Release v1.0.0</ReleaseVersion>
+        <BuildSuccess $color={outcomeColor}>{outcome.title}</BuildSuccess>
+        <ReleaseVersion>{outcome.detail}</ReleaseVersion>
       </div>
     </>
   );

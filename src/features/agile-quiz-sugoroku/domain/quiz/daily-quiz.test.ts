@@ -1,7 +1,12 @@
 /**
  * デイリークイズの出題のテスト
  */
+import { QUESTIONS } from './questions';
 import { getDailyQuestions, seededRandom, dateSeed } from './daily-quiz';
+
+/** 2026-01-01 から続く日付 */
+const daysFrom2026 = (count: number): Date[] =>
+  Array.from({ length: count }, (_, i) => new Date(2026, 0, 1 + i));
 
 describe('daily-quiz', () => {
   describe('dateSeed', () => {
@@ -78,6 +83,31 @@ describe('daily-quiz', () => {
         expect(q).toHaveProperty('question');
         expect(q).toHaveProperty('options');
         expect(q).toHaveProperty('answer');
+      });
+    });
+
+    it('同じ日なら、選択肢の並びと正解の位置も同じになる', () => {
+      const morning = getDailyQuestions(new Date(2026, 2, 7, 0, 5));
+      const night = getDailyQuestions(new Date(2026, 2, 7, 23, 55));
+      expect(night).toEqual(morning);
+    });
+
+    it('正解の位置は偏らず、1番から4番に散らばる', () => {
+      const counts = [0, 0, 0, 0];
+      daysFrom2026(200).flatMap(getDailyQuestions).forEach(q => { counts[q.answer] += 1; });
+      // 1000問なので、偏りが無ければ1か所あたり250前後
+      counts.forEach(count => {
+        expect(count).toBeGreaterThan(200);
+        expect(count).toBeLessThan(300);
+      });
+    });
+
+    it('並べ替えても、選択肢の中身と正解は元の問題のまま', () => {
+      const originals = Object.values(QUESTIONS).flat();
+      daysFrom2026(30).flatMap(getDailyQuestions).forEach(q => {
+        const original = originals.find(o =>
+          o.question === q.question && o.options[o.answer] === q.options[q.answer]);
+        expect([...q.options].sort()).toEqual([...original!.options].sort());
       });
     });
   });

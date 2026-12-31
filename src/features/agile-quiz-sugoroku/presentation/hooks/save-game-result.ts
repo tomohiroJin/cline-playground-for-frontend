@@ -1,8 +1,9 @@
 /**
  * ゲーム終了時の判定と保存
  */
-import type { AchievementDefinition } from '../../domain/types';
+import type { AchievementDefinition, Grade } from '../../domain/types';
 import { addToLifetimeTotals, checkAchievements } from '../../domain/achievement';
+import { getScoringCorrectRate } from '../../domain/game';
 import { calculateGradeWithDifficulty } from '../../domain/scoring';
 import { classifyTeamType } from '../../domain/team';
 import { AchievementRepository } from '../../infrastructure/storage/achievement-repository';
@@ -32,15 +33,19 @@ export const classifyTeam = ({ derived, stats }: Pick<FinishedGame, 'derived' | 
     spd: derived.averageSpeed,
   });
 
+/** ゲームの成績から評価を決める */
+export const gradeGame = ({ derived, stats, difficulty }: Pick<FinishedGame, 'derived' | 'stats' | 'difficulty'>): Grade =>
+  calculateGradeWithDifficulty(
+    getScoringCorrectRate(stats),
+    derived.stability,
+    derived.averageSpeed,
+    difficulty,
+  );
+
 /** 結果・履歴・実績を保存し、新しく獲得した実績を返す */
 export const saveGameResult = (game: FinishedGame, teamType: TeamType): AchievementDefinition[] => {
   const { derived, stats } = game;
-  const grade = calculateGradeWithDifficulty(
-    derived.correctRate,
-    derived.stability,
-    derived.averageSpeed,
-    game.difficulty,
-  );
+  const grade = gradeGame(game);
   const result = {
     totalCorrect: stats.totalCorrect,
     totalQuestions: stats.totalQuestions,
