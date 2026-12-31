@@ -9,6 +9,7 @@ import React from 'react';
 import styled from 'styled-components';
 import type { PlateModel } from './board-plates';
 import { InspectPanel, EnemyInspectPanel } from './InspectPanel';
+import { CardInfoPanel } from './CardInfoPanel';
 import { COLORS } from './theme';
 import { BOARD_INFO_GAP_PX, BOARD_INFO_LINE_PX, INSPECT_WRAP_SLOT_PX } from './layout-constants';
 
@@ -72,10 +73,12 @@ interface Props {
   inspectedEnemyId?: string;
   /** 開いている設置物が「敵の射程内」か（§3.5.1。InspectPanel へそのまま渡す） */
   inspectedPlateInReach?: boolean;
+  /** 選んでいる札。能力表示を開いていないあいだ、その札の説明と射程を出す（Issue #460） */
+  selectedCardId?: string;
 }
 
 /**
- * 能力表示の欄。設置物・敵・導線のどれか1つだけを、同じ枠（INSPECT_WRAP_SLOT_PX）に出す。
+ * 能力表示の欄。設置物・敵・選んだ札・導線のどれか1つだけを、同じ枠（INSPECT_WRAP_SLOT_PX）に出す。
  * 両方渡っても設置物を出す（フックの排他が崩れても表示を2つにして枠を溢れさせない）
  */
 const inspectRowOf = ({
@@ -83,6 +86,7 @@ const inspectRowOf = ({
   inspectedEnemyId,
   isDuringCardSelection,
   inspectedPlateInReach,
+  selectedCardId,
 }: Props): React.ReactNode => {
   if (inspectedPlate) {
     return (
@@ -94,6 +98,7 @@ const inspectRowOf = ({
     );
   }
   if (inspectedEnemyId) return <EnemyInspectPanel enemyId={inspectedEnemyId} />;
+  if (selectedCardId) return <CardInfoPanel cardId={selectedCardId} />;
   return <Hint data-testid="inspect-hint">{INSPECT_HINT_TEXT}</Hint>;
 };
 

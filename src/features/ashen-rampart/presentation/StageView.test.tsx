@@ -395,7 +395,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
     expect(ghosts()).toHaveLength(0);
   });
 
-  it('弩砲を選んでも盤面のどのセルにも斜線が無く、盤面の下の枠は導線のまま', () => {
+  it('弩砲を選んでも盤面のどのセルにも斜線が無く、盤面の下の枠には選んだ札の説明が出る', () => {
     renderStage(ravineState(['ballista', 'reactor']), false, ravineMap);
     fireEvent.click(cardButton(0));
 
@@ -406,7 +406,7 @@ describe('乗せたマスの影と射程の知らせの結線（§3.5.2）', () 
     cells.forEach((cell) => {
       expect(appliedValueOf(cell, 'background') ?? '').not.toContain('repeating-linear-gradient');
     });
-    expect(screen.getByTestId('inspect-hint')).toBeInTheDocument();
+    expect(within(screen.getByTestId('board-info-slot')).getByTestId('card-info-panel')).toHaveTextContent('弩砲');
     expect(screen.queryByTestId('stripe-legend')).not.toBeInTheDocument();
   });
 

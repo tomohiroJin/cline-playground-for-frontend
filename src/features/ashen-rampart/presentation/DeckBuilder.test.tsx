@@ -63,7 +63,7 @@ describe('DeckBuilder', () => {
   it('指摘5: 守り手にはHPと攻撃力が表示される（石壁60/0と弓兵8/4の逆相関が読める）', () => {
     render(<DeckBuilder onStart={jest.fn()} />);
     expect(screen.getByText('HP60 / 攻撃0')).toBeInTheDocument();
-    expect(screen.getByText('HP8 / 攻撃4')).toBeInTheDocument();
+    expect(screen.getByText('HP8 / 攻撃4 / 射程1.6')).toBeInTheDocument();
   });
 
   it('指摘5: 守り手でないカード（魔力炉）にはHP表示が無い', () => {

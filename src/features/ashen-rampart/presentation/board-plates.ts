@@ -87,14 +87,6 @@ const plateOf = (
 };
 
 /**
- * 乗せたマスに重ねる札の影の台座（画面の寸法の設計書 §3.5.2）
- *
- * まだ置いていない札なので状態バーは持たない（statusMax: 0）。見た目は置いた後の台座と同じ。
- */
-export const ghostPlateOf = (cardId: string, pos: CellPos): PlateModel =>
-  plateOf(cardId, pos, { now: 0, max: 0, suffix: '', kind: 'progress' });
-
-/**
  * この tick に撃った守り手の index を集める
  *
  * cooldownLeft からの逆算はしない。stepTick は発射時に
@@ -194,3 +186,31 @@ export const buildPlates = (state: CombatState, map?: StageMap): PlateModel[] =>
 
   return plates;
 };
+
+/**
+ * 乗せたマスに重ねる札の影の台座（画面の寸法の設計書 §3.5.2）
+ *
+ * まだ置いていない札なので状態バーは持たない（statusMax: 0）。見た目は置いた後の台座と同じ。
+ * 盤面を渡すと、そこに置いた後の実効値も載せる。射程の輪を置いた後と同じ大きさで
+ * 下見するため、隣の支援塔の加算も戦闘と同じ関数で求める（Issue #460）。
+ */
+export const ghostPlateOf = (
+  cardId: string,
+  pos: CellPos,
+  board?: { state: CombatState; map: StageMap }
+): PlateModel => {
+  const hp = getCardDefinition(cardId).tower?.hp;
+  const effective =
+    board && hp !== undefined
+      ? towerEffectiveOf(
+          { ...board.state, units: [...board.state.units, { cardId, pos, hp, maxHp: hp, cooldownLeft: 0 }] },
+          board.state.units.length,
+          board.map
+        )
+      : undefined;
+  return plateOf(cardId, pos, { now: 0, max: 0, suffix: '', kind: 'progress' }, { effective });
+};
+
+/** 台座の射程（セル）。実効値があればそれを使う。攻撃塔でなければ 0 */
+export const plateRangeOf = (plate: PlateModel): number =>
+  plate.effective?.range ?? getCardDefinition(plate.cardId).tower?.range ?? 0;

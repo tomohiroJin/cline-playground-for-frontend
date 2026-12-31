@@ -365,6 +365,7 @@ export const StageView: React.FC<StageViewProps> = ({
           isDuringCardSelection={game.selectedIndex !== null}
           inspectedEnemyId={game.inspectedEnemyId}
           inspectedPlateInReach={game.inspectedPlateInReach}
+          selectedCardId={game.selectedIndex === null ? undefined : game.state.deck.hand[game.selectedIndex]}
         />
       </InfoColumn>
       <HandAreaSlot>

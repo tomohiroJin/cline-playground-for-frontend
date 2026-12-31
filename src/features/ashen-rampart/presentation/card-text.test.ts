@@ -48,7 +48,7 @@ describe('weaknessTextOf', () => {
 describe('towerStatsTextOf', () => {
   it('守り手はHPと攻撃力を表示する（石壁60/0 → 弓兵8/4の逆相関が読める）', () => {
     expect(towerStatsTextOf('stone-wall')).toBe('HP60 / 攻撃0');
-    expect(towerStatsTextOf('arrow-tower')).toBe('HP8 / 攻撃4');
+    expect(towerStatsTextOf('arrow-tower')).toBe('HP8 / 攻撃4 / 射程1.6');
   });
 
   it('守り手でないカード（魔力炉・罠・呪文・徴発）は undefined', () => {
@@ -60,7 +60,12 @@ describe('towerStatsTextOf', () => {
 
   it('全種の守り手（tower spec を持つカード）に対して値を返す', () => {
     CARD_IDS.filter((id) => getCardDefinition(id).tower !== undefined).forEach((id) => {
-      expect(towerStatsTextOf(id)).toMatch(/^HP\d+ \/ 攻撃\d+$/);
+      const range = getCardDefinition(id).tower!.range;
+      // 攻撃塔だけ射程を添える（支援塔・石壁の射程 0 は出さない。Issue #460）
+      const suffix = range > 0 ? ` / 射程${range}` : '';
+      expect(towerStatsTextOf(id)).toMatch(/^HP\d+ \/ 攻撃\d+/);
+      expect(towerStatsTextOf(id)?.endsWith(suffix)).toBe(true);
+      expect(towerStatsTextOf(id)?.includes('射程')).toBe(range > 0);
     });
   });
 });

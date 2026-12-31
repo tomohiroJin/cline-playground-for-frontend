@@ -10,7 +10,8 @@ import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { BoardGrid, MAX_CELL_MARKS, REACH_HINT_TEXT } from './BoardGrid';
 import { getUnitVisual, roleLabelOf } from './unit-visual';
-import { PLAINS_MAP, allPathCells, laneOf } from '../domain/board/stage-map';
+import { buildPlates } from './board-plates';
+import { PLAINS_MAP, allPathCells, coveredPathCells, laneOf } from '../domain/board/stage-map';
 import { createCombatState } from '../domain/combat/combat-state';
 import { PLAINS_WAVES } from '../domain/combat/waves';
 import { CASTLE_TOWN_MAP } from '../domain/board/stage-maps';
@@ -568,5 +569,72 @@ describe('置けないセルの網目（画面の寸法の設計書 §3.5）', (
   it('blockedCells を渡さなければ網目は0個', () => {
     render(<BoardGrid {...defaultProps} />);
     expect(document.querySelectorAll('[data-blocked="true"]')).toHaveLength(0);
+  });
+});
+
+describe('置く前の射程の下見（Issue #460）', () => {
+  const props = { ...defaultProps, placeableCells: [{ x: 4, y: 3 }, { x: 0, y: 3 }], placingCardId: 'ballista' };
+  const rings = () => screen.queryAllByTestId(/^range-overlay-/);
+  const litCells = () => screen.queryAllByTestId('covered-path-cell').map((el) => `${el.dataset.x},${el.dataset.y}`);
+  const ballistaAt = (x: number, y: number) => ({ cardId: 'ballista', pos: { x, y }, hp: 12, maxHp: 12, cooldownLeft: 0 });
+  const forge = { cardId: 'forge', pos: { x: 3, y: 3 }, hp: 8, maxHp: 8, cooldownLeft: 0 };
+
+  it('攻撃塔を選んで置けるマスに乗せると輪が1つ出て、離すと消える', () => {
+    render(<BoardGrid {...props} />);
+    expect(rings()).toHaveLength(0);
+    fireEvent.pointerEnter(screen.getByTestId('cell-4-3'));
+    expect(rings()).toHaveLength(1);
+    expect(rings()[0]).toHaveAttribute('data-testid', 'range-overlay-4-3');
+    fireEvent.pointerLeave(screen.getByTestId('cell-4-3'));
+    expect(rings()).toHaveLength(0);
+  });
+
+  it('輪の大きさと明るくなる道は、置いた後の能力表示と同じ（隣の鍛冶場の射程の加算も含む）', () => {
+    const before = { ...defaultProps.state, units: [forge] };
+    const { unmount } = render(<BoardGrid {...props} state={before} />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-4-3'));
+    const previewWidth = appliedValueOf(rings()[0]!, 'width');
+    const previewCells = litCells();
+    unmount();
+
+    const after = { ...before, units: [forge, ballistaAt(4, 3)] };
+    const placed = buildPlates(after, defaultProps.map).find((plate) => plate.key === '4,3');
+    render(<BoardGrid {...defaultProps} state={after} inspectedPlate={placed} />);
+    expect(previewWidth).toBeDefined();
+    expect(appliedValueOf(rings()[0]!, 'width')).toBe(previewWidth);
+    expect(litCells()).toEqual(previewCells);
+  });
+
+  it('輪に入る道のマスだけを明るくし、砦は含めない', () => {
+    render(<BoardGrid {...props} />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-4-3'));
+    const expected = coveredPathCells(defaultProps.map, { x: 4, y: 3 }, 2.4)
+      .filter((cell) => !(cell.x === 8 && cell.y === 3))
+      .map((cell) => `${cell.x},${cell.y}`);
+    expect(expected.length).toBeGreaterThan(0);
+    expect(litCells()).toEqual(expected);
+  });
+
+  it('設置物の能力表示を開いたまま別のマスに乗せても、輪は乗せたマスの1つだけ', () => {
+    const state = { ...defaultProps.state, units: [ballistaAt(6, 0)] };
+    render(<BoardGrid {...props} state={state} inspectedPlate={buildPlates(state, defaultProps.map)[0]} />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-4-3'));
+    expect(rings().map((ring) => ring.dataset.testid)).toEqual(['range-overlay-4-3']);
+  });
+
+  it('射程の無い札（石壁・棘罠）では輪も明るい道も出ない', () => {
+    ['stone-wall', 'spike-trap'].forEach((cardId) => {
+      const { unmount } = render(<BoardGrid {...props} placingCardId={cardId} />);
+      fireEvent.pointerEnter(screen.getByTestId('cell-4-3'));
+      expect(rings()).toHaveLength(0);
+      expect(litCells()).toHaveLength(0);
+      unmount();
+    });
+  });
+
+  it('輪は盤面の外へはみ出さない枠の中に描く（端のマスで横スクロールを出さない）', () => {
+    render(<BoardGrid {...props} />);
+    fireEvent.pointerEnter(screen.getByTestId('cell-0-3'));
+    expect(appliedValueOf(rings()[0]!.parentElement!, 'overflow')).toBe('hidden');
   });
 });

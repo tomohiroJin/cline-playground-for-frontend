@@ -7,6 +7,7 @@
  * 配置の要る札を選んでいる間は、乗せたマス（マウス・キーボードの焦点）が置けるマスなら
  * 白い点線の枠と半透明の札の絵を重ね（道のマスでも出す）、敵の射程内なら
  * 「射程内：置けるが削られる」と知らせる（§3.5.2・見た目の作り直しの設計書 §6）。
+ * 攻撃塔・支援塔なら、置いた後と同じ射程の輪も出す（Issue #460）。
  *
  * z 順序: 地面の SVG(0) < セル(0) < 台座(0) = 影(0) < エフェクト(1) < 状態バー(2) < 敵マーカー(3) < 射程の知らせ(4)。
  * 台座は BoardEffectLayer より前に置き、攻撃エフェクトが台座の上に乗る
@@ -16,11 +17,19 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import type { CellPos, PathDirection, StageMap } from '../domain/board/stage-map';
-import { isHighGround, isSlowCell, isPathCell, laneOf, pathDirectionAt } from '../domain/board/stage-map';
+import {
+  coveredPathCells,
+  fortressCell,
+  isHighGround,
+  isPathCell,
+  isSlowCell,
+  laneOf,
+  pathDirectionAt,
+} from '../domain/board/stage-map';
 import type { CombatState } from '../domain/combat/combat-state';
 import { stackEnemies } from './enemy-stack';
 import { EnemyMarker } from './EnemyMarker';
-import { buildPlates, ghostPlateOf, plateKeyOf, type PlateModel } from './board-plates';
+import { buildPlates, ghostPlateOf, plateKeyOf, plateRangeOf, type PlateModel } from './board-plates';
 import { UnitPlate } from './UnitPlate';
 import { PlacedStatusBar } from './PlacedStatusBar';
 import { RangeOverlay } from './RangeOverlay';
@@ -35,6 +44,8 @@ import {
   LANE_MARK_OPACITY,
 } from './board-colors';
 import { BoardTerrain } from './BoardTerrain';
+
+const samePos = (a: CellPos, b: CellPos): boolean => a.x === b.x && a.y === b.y;
 
 /**
  * 設置済みセルに常時描く印の上限（台座・文字・状態バー）
@@ -73,6 +84,10 @@ const Cell = styled.button<{ $highlighted: boolean }>`
   color: ${COLORS.secondary};
   font-size: 11px;
   padding: 0;
+  /* タッチでは、押している間だけ下見が出る。長押しで文字の選択や拡大に入らないようにする */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
   /* ハイライト中はタッチ対象を 44px 以上に広げる（視覚サイズは変えない） */
   ${({ $highlighted }) =>
     $highlighted
@@ -186,25 +201,51 @@ const PlacementFrame = styled.div<{ $left: number; $top: number; $width: number;
 `;
 
 /** 乗せたマスに、白い点線の枠と半透明の札の絵を重ねる */
-const PlacementGhost: React.FC<{ cardId: string; pos: CellPos; columns: number; rows: number }> = ({
-  cardId,
-  pos,
+const PlacementGhost: React.FC<{ plate: PlateModel; columns: number; rows: number }> = ({
+  plate,
   columns,
   rows,
-}) => (
-  <GhostLayer data-testid="placement-ghost" data-x={pos.x} data-y={pos.y} aria-hidden="true">
-    <PlacementFrame
-      data-testid="placement-frame"
-      $left={((pos.x + PLACEMENT_FRAME_INSET) / columns) * 100}
-      $top={((pos.y + PLACEMENT_FRAME_INSET) / rows) * 100}
-      $width={((1 - 2 * PLACEMENT_FRAME_INSET) / columns) * 100}
-      $height={((1 - 2 * PLACEMENT_FRAME_INSET) / rows) * 100}
-    />
-    <PlacementArt data-testid="placement-art">
-      <UnitPlate plate={ghostPlateOf(cardId, pos)} columns={columns} rows={rows} />
-    </PlacementArt>
-  </GhostLayer>
-);
+}) => {
+  const { pos } = plate;
+  return (
+    <GhostLayer data-testid="placement-ghost" data-x={pos.x} data-y={pos.y} aria-hidden="true">
+      <PlacementFrame
+        data-testid="placement-frame"
+        $left={((pos.x + PLACEMENT_FRAME_INSET) / columns) * 100}
+        $top={((pos.y + PLACEMENT_FRAME_INSET) / rows) * 100}
+        $width={((1 - 2 * PLACEMENT_FRAME_INSET) / columns) * 100}
+        $height={((1 - 2 * PLACEMENT_FRAME_INSET) / rows) * 100}
+      />
+      <PlacementArt data-testid="placement-art">
+        <UnitPlate plate={plate} columns={columns} rows={rows} />
+      </PlacementArt>
+    </GhostLayer>
+  );
+};
+
+/**
+ * 射程の輪に入る道のマス。地面のすぐ上に白を薄く敷いて明るくする（Issue #460）
+ *
+ * 置ける印・射程の知らせと紛れないよう、枠も斜線も付けない。必ず輪と一緒に出す。
+ */
+const CoveredPathCell = styled.span<{ $left: number; $top: number; $width: number; $height: number }>`
+  position: absolute;
+  left: ${({ $left }) => $left}%;
+  top: ${({ $top }) => $top}%;
+  width: ${({ $width }) => $width}%;
+  height: ${({ $height }) => $height}%;
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+`;
+
+/** 台座の射程に入る道のマス。砦は敵が着いた時点で漏れになるので除く */
+const coveredCellsOf = (map: StageMap, plate: PlateModel | undefined): CellPos[] => {
+  if (!plate) return [];
+  const range = plateRangeOf(plate);
+  if (range <= 0) return [];
+  const fort = fortressCell(map);
+  return coveredPathCells(map, plate.pos, range).filter((cell) => !fort || !samePos(cell, fort));
+};
 
 /** 射程の知らせの文言（§3.5.2） */
 export const REACH_HINT_TEXT = '射程内：置けるが削られる';
@@ -293,8 +334,6 @@ interface Props {
   placingCardId?: string;
 }
 
-const samePos = (a: CellPos, b: CellPos): boolean => a.x === b.x && a.y === b.y;
-
 /** セル座標("x,y") → 所属レーン番号。砦は全レーン共通のため先に見つかった方を採る */
 const buildLaneIndexByCell = (map: StageMap): Map<string, number> => {
   const result = new Map<string, number>();
@@ -335,12 +374,29 @@ export const BoardGrid: React.FC<Props> = ({
     placingCardId !== undefined && hoveredCell !== undefined && placeableCells.some((c) => samePos(c, hoveredCell))
       ? hoveredCell
       : undefined;
+  const ghostPlate =
+    ghostCell !== undefined && placingCardId !== undefined ? ghostPlateOf(placingCardId, ghostCell, { state, map }) : undefined;
+  // 輪は1つだけ出す。下見している間は、開いている能力表示より下見を優先する
+  const rangePlate = ghostPlate ?? inspectedPlate;
   const hintCell =
     ghostCell !== undefined && reachHintCells.some((c) => samePos(c, ghostCell)) ? ghostCell : undefined;
 
   return (
     <Frame $columns={map.width} $rows={map.height}>
       <BoardTerrain map={map} fortLife={state.life} />
+      {coveredCellsOf(map, rangePlate).map((cell) => (
+        <CoveredPathCell
+          key={plateKeyOf(cell)}
+          data-testid="covered-path-cell"
+          data-x={cell.x}
+          data-y={cell.y}
+          aria-hidden="true"
+          $left={(cell.x / map.width) * 100}
+          $top={(cell.y / map.height) * 100}
+          $width={100 / map.width}
+          $height={100 / map.height}
+        />
+      ))}
       {cells.map((pos) => {
         const isPath = isPathCell(map, pos);
         const laneIndex = laneIndexByCell.get(plateKeyOf(pos));
@@ -402,16 +458,12 @@ export const BoardGrid: React.FC<Props> = ({
       {plates.map((plate) => (
         <UnitPlate key={plate.key} plate={plate} columns={map.width} rows={map.height} />
       ))}
-      {ghostCell && placingCardId !== undefined && (
-        <PlacementGhost cardId={placingCardId} pos={ghostCell} columns={map.width} rows={map.height} />
-      )}
+      {ghostPlate && <PlacementGhost plate={ghostPlate} columns={map.width} rows={map.height} />}
       <BoardEffectLayer effects={effects} map={map} />
       {plates.map((plate) => (
         <PlacedStatusBar key={plate.key} plate={plate} columns={map.width} rows={map.height} />
       ))}
-      {inspectedPlate && (
-        <RangeOverlay plate={inspectedPlate} columns={map.width} rows={map.height} />
-      )}
+      {rangePlate && <RangeOverlay plate={rangePlate} columns={map.width} rows={map.height} />}
       {stacks.map((stack) => (
         <EnemyMarker key={stack.id} stack={stack} columns={map.width} rows={map.height} />
       ))}
