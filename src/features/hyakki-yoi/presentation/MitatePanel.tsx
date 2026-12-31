@@ -4,16 +4,22 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import type { Yokai } from '../domain/roster';
+import { SEAL_LABELS, SEAL_THRESHOLDS } from '../domain/seal';
+import type { Seal } from '../domain/seal';
 import { MISS_TEXT } from '../domain/texts';
 import type { GuessOutcome } from './game-reducer';
 import { fitWideText } from './text-width';
-import { COLORS, CONTROL_SIZE_PX } from './theme';
+import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX } from './theme';
 
 type MitatePanelProps = {
   readonly roster: ReadonlyArray<Yokai>;
   /** 見立てに正解したか、写し終えたあとは true（もう見立てられない） */
   readonly closed: boolean;
   readonly lastGuess: GuessOutcome | undefined;
+  /** いま当てたときの朱印の目安 */
+  readonly forecast: Seal;
+  /** この問題の見立てを、一度でも外したか */
+  readonly missed: boolean;
   readonly onGuess: (yokaiId: string) => void;
 };
 
@@ -21,6 +27,19 @@ const OUTCOME_TEXT: Readonly<Record<GuessOutcome, string>> = {
   hit: '見立てどおり',
   miss: MISS_TEXT,
 };
+
+const toPercent = (ratio: number): string => `${Math.round(ratio * 100)}%`;
+
+const FORECAST_RANGES: Readonly<Record<Seal, string>> = {
+  kinshu: `塗りが${toPercent(SEAL_THRESHOLDS.shu)}に届くまで`,
+  shu: `塗りが${toPercent(SEAL_THRESHOLDS.sumi)}に届くまで`,
+  sumi: `塗りが${toPercent(SEAL_THRESHOLDS.sumi)}以上`,
+};
+
+const describeForecast = (forecast: Seal, missed: boolean): string =>
+  missed
+    ? `一度外したので、この絵の朱印は${SEAL_LABELS.sumi}になる`
+    : `いま当てれば${SEAL_LABELS[forecast]}（${FORECAST_RANGES[forecast]}）`;
 
 const Panel = styled.div`
   display: flex;
@@ -66,15 +85,30 @@ const GuessButton = styled.button`
   }
 `;
 
-const Outcome = styled.p`
+// 朱印の目安か、見立ての結果。幅の狭い画面では、外したときの一言が2行になるので、その分を先に空けておく
+const Note = styled.p`
   flex-basis: 100%;
   min-height: 1.5em;
   margin: 0;
   font-size: 0.875rem;
+
+  @media (max-width: ${COMPACT_MAX_WIDTH_PX}px) {
+    min-height: 3em;
+  }
 `;
 
-const MitatePanel: React.FC<MitatePanelProps> = ({ roster, closed, lastGuess, onGuess }) => {
+const MitatePanel: React.FC<MitatePanelProps> = ({
+  roster,
+  closed,
+  lastGuess,
+  forecast,
+  missed,
+  onGuess,
+}) => {
   const [selectedId, setSelectedId] = useState('');
+  // 見立てた直後は結果を、まだ見立てられるあいだは朱印の目安を出す
+  const forecastNote = closed ? '' : describeForecast(forecast, missed);
+  const note = lastGuess === undefined ? forecastNote : OUTCOME_TEXT[lastGuess];
 
   return (
     <Panel>
@@ -95,7 +129,7 @@ const MitatePanel: React.FC<MitatePanelProps> = ({ roster, closed, lastGuess, on
       <GuessButton type="button" disabled={closed || selectedId === ''} onClick={() => onGuess(selectedId)}>
         見立てる
       </GuessButton>
-      <Outcome aria-live="polite">{lastGuess === undefined ? '' : OUTCOME_TEXT[lastGuess]}</Outcome>
+      <Note aria-live="polite">{note}</Note>
     </Panel>
   );
 };

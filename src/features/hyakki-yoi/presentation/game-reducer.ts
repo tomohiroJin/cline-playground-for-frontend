@@ -73,6 +73,8 @@ export type GameState = {
   readonly endingSeen: boolean;
   /** 護符の紋（日替わり）の進行。問題は、その日の1問だけ。紋を渡さずに始めたときは、問題が無い */
   readonly talisman: Session;
+  /** 写し終えた直後か。絵を見せる位置へ送り、続けてのタップを受け止めるあいだだけ true */
+  readonly finishing: boolean;
 };
 
 export type GameAction =
@@ -91,7 +93,8 @@ export type GameAction =
   | { readonly type: 'autoCrossToggled' }
   | { readonly type: 'endingOpened' }
   | { readonly type: 'endingClosed' }
-  | { readonly type: 'talismanOpened' };
+  | { readonly type: 'talismanOpened' }
+  | { readonly type: 'finishSettled' };
 
 const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
 
@@ -124,6 +127,7 @@ export const createGameState = (
     autoCross: saved.autoCross ?? true,
     endingSeen: saved.endingSeen ?? false,
     talisman: talisman === undefined ? createSession([]) : restoreSession([talisman], saved.talisman ?? {}),
+    finishing: false,
   };
   return saved.introSeen ? goHome(state) : state;
 };
@@ -226,7 +230,7 @@ const checkContradictions = (state: GameState): GameState => {
     : { ...state, check: { checked: true, contradictions: findContradictions(getVisibleBoard(state), puzzle.clues) } };
 };
 
-export const reduceGame = (state: GameState, action: GameAction): GameState => {
+const applyAction = (state: GameState, action: GameAction): GameState => {
   switch (action.type) {
     case 'strokeStarted':
       return startStroke(state, action.row, action.col, action.tool);
@@ -262,5 +266,25 @@ export const reduceGame = (state: GameState, action: GameAction): GameState => {
       return openTalisman(state);
     case 'autoCrossToggled':
       return { ...state, autoCross: !state.autoCross };
+    case 'finishSettled':
+      return { ...state, finishing: false };
   }
+};
+
+const isActiveSolved = (state: GameState): boolean => {
+  const active = getActiveSession(state);
+  return isPuzzleSolved(active, active.currentIndex);
+};
+
+/** 同じ画面・同じ問題のまま、写し終えたか。画面や問題を移ったら、写し終えた直後ではなくなる */
+const decideFinishing = (before: GameState, after: GameState): boolean => {
+  const stays =
+    before.screen === after.screen && getActiveSession(before).currentIndex === getActiveSession(after).currentIndex;
+  return stays && (after.finishing || (!isActiveSolved(before) && isActiveSolved(after)));
+};
+
+export const reduceGame = (state: GameState, action: GameAction): GameState => {
+  const next = applyAction(state, action);
+  const finishing = decideFinishing(state, next);
+  return finishing === next.finishing ? next : { ...next, finishing };
 };

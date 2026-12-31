@@ -47,3 +47,9 @@ export const CONTROL_SIZE_PX = 48;
 export const LINE_HEIGHT = 1.5;
 
 export const FONT_FAMILY = "'Shippori Mincho', 'Noto Serif JP', serif";
+
+/** 和紙の地。写した絵の下に敷く。background-blend-mode: multiply と合わせて使う */
+export const PAPER_BACKGROUND = `
+  radial-gradient(circle at 20% 30%, rgba(89, 88, 87, 0.12), transparent 60%),
+  radial-gradient(circle at 80% 70%, rgba(195, 145, 67, 0.14), transparent 55%),
+  ${COLORS.kinari}`;

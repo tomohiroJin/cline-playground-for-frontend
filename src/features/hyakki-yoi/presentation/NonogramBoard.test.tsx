@@ -14,7 +14,7 @@ const BOARD: Board = [
 ];
 
 type Options = {
-  readonly locked?: boolean;
+  readonly zoomed?: boolean;
   readonly tool?: PlacedMark;
   readonly contradictions?: Contradictions;
   readonly cursor?: Cursor;
@@ -23,7 +23,7 @@ type Options = {
 };
 
 const renderBoard = ({
-  locked = false,
+  zoomed = false,
   tool = 'filled',
   contradictions = { rows: [], cols: [] },
   cursor = { row: 0, col: 0 },
@@ -37,19 +37,20 @@ const renderBoard = ({
     onStrokeEnd: jest.fn(),
     onPaint: jest.fn(),
     onCross: jest.fn(),
+    onZoomToggle: jest.fn(),
   };
-  render(
+  const { unmount } = render(
     <NonogramBoard
       clues={clues}
       board={board}
       contradictions={contradictions}
-      locked={locked}
+      zoomed={zoomed}
       tool={tool}
       cursor={cursor}
       {...handlers}
     />,
   );
-  return handlers;
+  return { ...handlers, unmount };
 };
 
 const getCell = (name: string) => screen.getByRole('button', { name });
@@ -234,14 +235,6 @@ describe('NonogramBoard のなぞり入力', () => {
 
     expect(notCancelled).toBe(false);
   });
-
-  it('固定した盤面では、押しても一筆を始めない', () => {
-    const { onStrokeStart } = renderBoard({ locked: true });
-
-    fireEvent.pointerDown(getCell('3行2列'));
-
-    expect(onStrokeStart).not.toHaveBeenCalled();
-  });
 });
 
 describe('NonogramBoard のキーボード操作', () => {
@@ -267,14 +260,6 @@ describe('NonogramBoard のキーボード操作', () => {
     fireEvent.keyDown(getCell('2行3列'), { key });
 
     expect(onCross).toHaveBeenCalledWith(1, 2);
-  });
-
-  it('固定した盤面では、キーボードで選んでも知らせない', () => {
-    const { onPaint } = renderBoard({ locked: true });
-
-    fireEvent.click(getCell('3行2列'), { detail: 0 });
-
-    expect(onPaint).not.toHaveBeenCalled();
   });
 });
 
@@ -313,14 +298,6 @@ describe('NonogramBoard の十字カーソル', () => {
     fireEvent.keyDown(getCell('1行1列'), { key: 'ArrowUp' });
 
     expect([document.activeElement?.getAttribute('aria-label'), onCursorMove.mock.calls]).toEqual(['1行1列', []]);
-  });
-
-  it('固定した盤面でも、矢印キーでマスを見て回れる', () => {
-    renderBoard({ locked: true });
-
-    fireEvent.keyDown(getCell('1行1列'), { key: 'ArrowRight' });
-
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('1行2列 ×印');
   });
 
   it('マスにフォーカスが来たら、そのマスを選ぶ', () => {
@@ -379,6 +356,16 @@ describe('NonogramBoard の数字の消し込み', () => {
     expect(doneNumbers(screen.getByRole('rowheader', { name: '3行目の数字 3' }))).toEqual([]);
   });
 
+  it('0 は、塗っていないあいだ済みにし、塗ると済みから外す', () => {
+    const wrong: Board = [BOARD[0] ?? [], ['filled', 'blank', 'blank'], BOARD[2] ?? []];
+    const { unmount } = renderBoard();
+    const before = doneNumbers(screen.getByRole('rowheader', { name: '2行目の数字 0' }));
+    unmount();
+    renderBoard({ board: wrong });
+
+    expect([before, doneNumbers(screen.getByRole('rowheader', { name: '2行目の数字 0' }))]).toEqual([['0'], []]);
+  });
+
   it('行の塗りが数字と一致したかを、行の見出しの点で示す', () => {
     renderBoard({ board: [['filled', 'blank', 'filled'], BOARD[1] ?? [], BOARD[2] ?? []] });
 
@@ -399,7 +386,8 @@ describe('NonogramBoard の 15×15（幅の広い盤面）', () => {
   const WIDE_BOARD: Board = Array.from({ length: 15 }, (_, row) =>
     Array.from({ length: 15 }, (_, col) => (row === 0 && col < 3 ? 'filled' : 'blank')),
   );
-  const renderWide = (cursor: Cursor = { row: 0, col: 0 }) => renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD, cursor });
+  const renderWide = (cursor: Cursor = { row: 0, col: 0 }, zoomed = false) =>
+    renderBoard({ clues: WIDE_CLUES, board: WIDE_BOARD, cursor, zoomed });
   // 帯と拡大ボタンは、幅の狭い画面でだけ見せる（CSS のメディアクエリ）。jsdom では隠れた扱いになるので hidden も探す
   const getBand = () => screen.getByRole('group', { name: '選択中の行の数字', hidden: true });
   const getZoomButton = () => screen.getByRole('button', { name: '拡大', hidden: true });
@@ -418,13 +406,18 @@ describe('NonogramBoard の 15×15（幅の広い盤面）', () => {
     expect([...band.querySelectorAll('s')].map((done) => done.textContent)).toEqual(['3']);
   });
 
-  it('拡大ボタンで、盤面の拡大を切り替えられる', () => {
-    renderWide();
-    const zoom = getZoomButton();
+  it('拡大ボタンを押すと、切り替えを知らせる', () => {
+    const { onZoomToggle } = renderWide();
 
-    fireEvent.click(zoom);
+    fireEvent.click(getZoomButton());
 
-    expect([zoom.getAttribute('aria-pressed'), document.querySelector('[data-zoomed]')?.getAttribute('data-zoomed')]).toEqual([
+    expect(onZoomToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('拡大しているときは、盤面を広げ、ボタンを押した状態で示す', () => {
+    renderWide({ row: 0, col: 0 }, true);
+
+    expect([getZoomButton().getAttribute('aria-pressed'), document.querySelector('[data-zoomed]')?.getAttribute('data-zoomed')]).toEqual([
       'true',
       'true',
     ]);

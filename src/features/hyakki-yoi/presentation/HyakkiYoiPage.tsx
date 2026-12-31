@@ -12,12 +12,14 @@ import { SOLVE_ORDER } from '../domain/solve-order';
 import { ROSTER } from '../domain/roster';
 import { snapshotSession } from '../domain/saved-progress';
 import { buildScrollFrames } from '../domain/scroll';
-import { SEAL_LABELS } from '../domain/seal';
+import { forecastSeal, SEAL_LABELS } from '../domain/seal';
 import {
   canRedo,
   canUndo,
+  getCurrentBoard,
   getMitate,
   getNextIndex,
+  getResumeIndex,
   getSeal,
   isAllSolved,
   isPuzzleSolved,
@@ -29,10 +31,12 @@ import { appendMitateLog, readMitateLog } from '../infrastructure/play-log-stora
 import type { MitateLogEntry } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
 import { manifest } from '../manifest';
+import ClueGuide from './ClueGuide';
 import CommentaryPanel from './CommentaryPanel';
 import DrawingPanel from './DrawingPanel';
 import EmakiScroll from './EmakiScroll';
 import EndingScreen from './EndingScreen';
+import FinishedPicture from './FinishedPicture';
 import { createGameState, getActiveSession, getVisibleBoard, reduceGame } from './game-reducer';
 import type { Check } from './game-reducer';
 import HistoryButtons from './HistoryButtons';
@@ -102,13 +106,11 @@ const CheckResult = styled.p`
   font-size: 0.875rem;
 `;
 
-// 完成の前後で盤面が動かないよう、表示の高さを先に確保する
 const Result = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  min-height: ${CONTROL_SIZE_PX + 48}px;
 `;
 
 const Completion = styled.p`
@@ -218,9 +220,11 @@ const HyakkiYoiPage: React.FC = () => {
     createGameState(PUZZLES, readProgress(), SOLVE_ORDER, createTalismanPuzzle(toDateKey(new Date()))),
   );
   const [mode, setMode] = useState<PlacedMark>('filled');
+  // 拡大は、問題を移っても引き継ぐ（写し終えると盤面が消えるので、ページで持つ）
+  const [zoomed, setZoomed] = useState(false);
   const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
 
-  const { session, screen, introSeen, autoCross, endingSeen, talisman } = state;
+  const { session, screen, introSeen, autoCross, endingSeen, talisman, finishing } = state;
   const complete = isAllSolved(session);
   const { currentIndex } = session;
   const isTalisman = screen === 'talisman';
@@ -229,6 +233,7 @@ const HyakkiYoiPage: React.FC = () => {
   const puzzle = active.puzzles[active.currentIndex];
   const solved = isPuzzleSolved(active, active.currentIndex);
   const talismanSolved = isPuzzleSolved(talisman, 0);
+  const mitate = getMitate(session, currentIndex);
   const seal = getSeal(session, currentIndex);
   const commentary = puzzle === undefined || isTalisman ? undefined : findCommentary(puzzle.id);
   const nextIndex = getNextIndex(session, currentIndex);
@@ -252,6 +257,8 @@ const HyakkiYoiPage: React.FC = () => {
   const endStroke = useCallback(() => dispatch({ type: 'strokeEnded' }), []);
   const moveCursor = useCallback((row: number, col: number) => dispatch({ type: 'cursorMoved', row, col }), []);
 
+  const settleFinish = useCallback(() => dispatch({ type: 'finishSettled' }), []);
+
   /** 見立てる。判定用のログ（見立てた時点の塗り進み具合）を残してから、進行に反映する */
   const guess = (yokaiId: string) => {
     const record = judgeGuess(session, yokaiId);
@@ -267,6 +274,7 @@ const HyakkiYoiPage: React.FC = () => {
       <ScrollGuide>右から左へ。枠を選んで写す。</ScrollGuide>
       <EmakiScroll
         frames={buildScrollFrames(session, ROSTER)}
+        resumeIndex={getResumeIndex(session)}
         onOpen={(index) => dispatch({ type: 'puzzleSelected', index })}
         onOpenEnding={complete ? () => dispatch({ type: 'endingOpened' }) : undefined}
       />
@@ -277,18 +285,10 @@ const HyakkiYoiPage: React.FC = () => {
     </>
   );
 
-  const renderPuzzle = () => (
+  /** 写している途中の、操作のボタンと盤面と見立て */
+  const renderDrawing = () => (
     <>
-      <BackButton type="button" onClick={() => dispatch({ type: 'scrollOpened' })}>
-        絵巻へ戻る
-      </BackButton>
-      {puzzle !== undefined && !isTalisman && <Riddle>謎かけ「{puzzle.riddle}」</Riddle>}
-      {isTalisman && (
-        <>
-          <Riddle as="h2">{TALISMAN_TITLE}</Riddle>
-          <ScrollGuide>{TALISMAN_GUIDE}</ScrollGuide>
-        </>
-      )}
+      {!isTalisman && puzzle?.id === SOLVE_ORDER[0] && <ClueGuide />}
       <Controls>
         <ModeSwitch mode={mode} onChange={setMode} />
         <HistoryButtons
@@ -307,7 +307,6 @@ const HyakkiYoiPage: React.FC = () => {
           clues={puzzle.clues}
           board={getVisibleBoard(state)}
           contradictions={state.check.contradictions}
-          locked={solved}
           tool={mode}
           cursor={state.cursor}
           onCursorMove={moveCursor}
@@ -316,16 +315,45 @@ const HyakkiYoiPage: React.FC = () => {
           onStrokeEnd={endStroke}
           onPaint={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: mode })}
           onCross={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: 'crossed' })}
+          zoomed={zoomed}
+          onZoomToggle={() => setZoomed((current) => !current)}
         />
       )}
-      {!isTalisman && (
+      {puzzle !== undefined && !isTalisman && (
         <MitatePanel
-          key={puzzle?.id}
+          key={puzzle.id}
           roster={ROSTER}
-          closed={solved || getMitate(session, currentIndex).hitProgress !== undefined}
+          closed={mitate.hitProgress !== undefined}
           lastGuess={state.lastGuess}
+          forecast={forecastSeal(getCurrentBoard(session), puzzle.solution, mitate)}
+          missed={mitate.missCount > 0}
           onGuess={guess}
         />
+      )}
+    </>
+  );
+
+  const renderPuzzle = () => (
+    <>
+      <BackButton type="button" onClick={() => dispatch({ type: 'scrollOpened' })}>
+        絵巻へ戻る
+      </BackButton>
+      {puzzle !== undefined && !isTalisman && <Riddle>謎かけ「{puzzle.riddle}」</Riddle>}
+      {isTalisman && (
+        <>
+          <Riddle as="h2">{TALISMAN_TITLE}</Riddle>
+          <ScrollGuide>{TALISMAN_GUIDE}</ScrollGuide>
+        </>
+      )}
+      {solved && puzzle !== undefined ? (
+        <FinishedPicture
+          picture={puzzle.solution}
+          label={isTalisman ? '写した紋' : `${puzzle.name}の絵`}
+          finishing={finishing}
+          onSettled={settleFinish}
+        />
+      ) : (
+        renderDrawing()
       )}
       <Result>
         <Completion role="status">
@@ -348,10 +376,12 @@ const HyakkiYoiPage: React.FC = () => {
           </ResultActions>
         )}
       </Result>
-      <Setting>
-        <input type="checkbox" checked={autoCross} onChange={() => dispatch({ type: 'autoCrossToggled' })} />
-        完成した行・列に×を付ける
-      </Setting>
+      {!solved && (
+        <Setting>
+          <input type="checkbox" checked={autoCross} onChange={() => dispatch({ type: 'autoCrossToggled' })} />
+          完成した行・列に×を付ける
+        </Setting>
+      )}
     </>
   );
 

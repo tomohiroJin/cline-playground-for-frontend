@@ -243,7 +243,7 @@ describe('reduceGame の自動×（完成した行・列）', () => {
   });
 
   it('印を置いて行・列が完成すると、残りのマスに×を置く', () => {
-    expect(toText(play(FILL_TOP_ROW, start()))).toEqual(['##x', '.x.', '.x.']);
+    expect(toText(play(FILL_TOP_ROW, start()))).toEqual(['##x', '.xx', 'xxx']);
   });
 
   it('なぞり入力で完成したときも、指を離した時点で×を置く', () => {
@@ -252,11 +252,11 @@ describe('reduceGame の自動×（完成した行・列）', () => {
       start(),
     );
 
-    expect(toText(state)).toEqual(['##x', '.x.', '.x.']);
+    expect(toText(state)).toEqual(['##x', '.xx', 'xxx']);
   });
 
   it('自動の×は、その一手と一緒に元に戻る', () => {
-    expect(toText(play([...FILL_TOP_ROW, { type: 'undone' }], start()))).toEqual(['#..', '...', '...']);
+    expect(toText(play([...FILL_TOP_ROW, { type: 'undone' }], start()))).toEqual(['#.x', '..x', 'xxx']);
   });
 
   it('設定を切ると、×を置かない', () => {
@@ -400,7 +400,7 @@ describe('reduceGame の護符の紋（日替わり）', () => {
       start({ introSeen: true, puzzles: {}, autoCross: true }),
     );
 
-    expect(toText(state)).toEqual(['#..', 'x..']);
+    expect(toText(state)).toEqual(['#x.', 'xxx']);
   });
 
   it('紋には名前が無いので、見立てはできない', () => {
@@ -431,5 +431,38 @@ describe('reduceGame の護符の紋（日替わり）', () => {
     const state = play([OPEN, ...PAINT_BOTH, { type: 'scrollOpened' }], start());
 
     expect(state.screen).toBe('scroll');
+  });
+});
+
+describe('reduceGame の写し終えた直後（finishing）', () => {
+  const FILL_FIRST: ReadonlyArray<GameAction> = [0, 1, 2].map((col) => ({ type: 'cellMarked', row: 0, col, mark: 'filled' }));
+  const OPEN_FIRST: GameAction = { type: 'puzzleSelected', index: 0 };
+
+  it('写し終えるまでは、立たない', () => {
+    expect(play([OPEN_FIRST, ...FILL_FIRST.slice(0, 2)]).finishing).toBe(false);
+  });
+
+  it('最後の1マスを塗った一手で立つ', () => {
+    expect(play([OPEN_FIRST, ...FILL_FIRST]).finishing).toBe(true);
+  });
+
+  it('なぞり入力で写し終えたときは、指を離した時点で立つ', () => {
+    const stroke: ReadonlyArray<GameAction> = [
+      OPEN_FIRST,
+      { type: 'strokeStarted', row: 0, col: 0, tool: 'filled' },
+      { type: 'strokeMoved', row: 0, col: 2 },
+    ];
+
+    expect([play(stroke).finishing, play([...stroke, { type: 'strokeEnded' }]).finishing]).toEqual([false, true]);
+  });
+
+  it('落ち着いたという知らせで下りる', () => {
+    expect(play([OPEN_FIRST, ...FILL_FIRST, { type: 'finishSettled' }]).finishing).toBe(false);
+  });
+
+  it('次の問題へ移ると下りる。写し終えた絵を見返しても、立たない', () => {
+    const next = play([OPEN_FIRST, ...FILL_FIRST, { type: 'puzzleSelected', index: 1 }]);
+
+    expect([next.finishing, play([OPEN_FIRST], next).finishing]).toEqual([false, false]);
   });
 });

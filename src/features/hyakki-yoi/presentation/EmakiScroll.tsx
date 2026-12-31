@@ -5,14 +5,16 @@
  */
 import React, { useEffect, useRef } from 'react';
 import styled, { keyframes } from 'styled-components';
-import type { Grid } from '../domain/grid';
 import type { ScrollFrame, ScrollFrameState } from '../domain/scroll';
 import { SEAL_LABELS } from '../domain/seal';
+import InkPicture from './InkPicture';
 import { getInkSize } from './picture-size';
-import { COLORS } from './theme';
+import { COLORS, PAPER_BACKGROUND } from './theme';
 
 type EmakiScrollProps = {
   readonly frames: ReadonlyArray<ScrollFrame>;
+  /** 続きになる問題の番号。この枠が見える位置から始める。12体がそろっていれば無い */
+  readonly resumeIndex?: number | undefined;
   /** 枠から問題を開く */
   readonly onOpen: (puzzleIndex: number) => void;
   /** 巻末の赤い円から結末を開く。12体がそろうまでは渡さない（円を出さない） */
@@ -67,10 +69,7 @@ const FrameButton = styled.button`
 
   /* 解いた枠は、和紙の地 */
   &[data-state='solved'] {
-    background:
-      radial-gradient(circle at 20% 30%, rgba(89, 88, 87, 0.12), transparent 60%),
-      radial-gradient(circle at 80% 70%, rgba(195, 145, 67, 0.14), transparent 55%),
-      ${COLORS.kinari};
+    background: ${PAPER_BACKGROUND};
     background-blend-mode: multiply;
     color: ${COLORS.shikkoku};
   }
@@ -116,21 +115,6 @@ const Riddle = styled.span`
   text-shadow:
     0 0 2px ${COLORS.kinari},
     0 0 6px rgba(251, 250, 245, 0.4);
-`;
-
-const Picture = styled.span<{ readonly $columns: number }>`
-  display: grid;
-  grid-template-columns: repeat(
-    ${({ $columns }) => $columns},
-    ${({ $columns }) => getInkSize($columns)}px
-  );
-  grid-auto-rows: ${({ $columns }) => getInkSize($columns)}px;
-`;
-
-const Ink = styled.span`
-  &[data-ink='true'] {
-    background: ${COLORS.shikkoku};
-  }
 `;
 
 // 朱の名札。字は漆黒（朱の上の生成りは明暗比が足りない）
@@ -200,30 +184,24 @@ const describeFrame = (frame: ScrollFrame, index: number): string => {
   return `${number} 謎かけ「${frame.yokai.riddle}」${STATE_NOTES[frame.state]}`;
 };
 
-const renderPicture = (picture: Grid) => (
-  <Picture $columns={picture[0]?.length ?? 0} aria-hidden="true">
-    {picture.flatMap((cells, row) =>
-      cells.map((filled, col) => <Ink key={`${row}-${col}`} data-ink={filled} />)
-    )}
-  </Picture>
-);
-
 const renderSolvedFrame = (frame: ScrollFrame) => (
   <>
-    {frame.picture !== undefined && renderPicture(frame.picture)}
+    {frame.picture !== undefined && (
+      <InkPicture picture={frame.picture} inkSize={getInkSize(frame.picture[0]?.length ?? 0)} />
+    )}
     <NamePlate>{frame.yokai.name}</NamePlate>
     {frame.seal !== undefined && <SealMark>{SEAL_LABELS[frame.seal]}</SealMark>}
   </>
 );
 
-const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, onOpen, onOpenEnding }) => {
-  const endingRef = useRef<HTMLLIElement>(null);
+const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, resumeIndex, onOpen, onOpenEnding }) => {
+  const startRef = useRef<HTMLLIElement>(null);
   const complete = onOpenEnding !== undefined;
 
-  // 12体がそろっていたら、巻末（左端）が見える位置から始める（jsdom には scrollIntoView が無い）
+  // 続きの枠が見える位置から始める。12体がそろっていたら巻末（左端）から（jsdom には scrollIntoView が無い）
   useEffect(() => {
-    if (complete) endingRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
-  }, [complete]);
+    startRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [complete, resumeIndex]);
 
   return (
     <Scroll aria-label="絵巻">
@@ -232,7 +210,10 @@ const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, onOpen, onOpenEnding 
         const canOpen =
           puzzleIndex !== undefined && (frame.state === 'solved' || frame.state === 'open');
         return (
-          <FrameSlot key={frame.yokai.id}>
+          <FrameSlot
+            key={frame.yokai.id}
+            ref={!complete && puzzleIndex !== undefined && puzzleIndex === resumeIndex ? startRef : undefined}
+          >
             <FrameButton
               type="button"
               data-state={frame.state}
@@ -252,7 +233,7 @@ const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, onOpen, onOpenEnding 
         );
       })}
       {complete && (
-        <FrameSlot ref={endingRef}>
+        <FrameSlot ref={startRef}>
           <EndingButton
             type="button"
             aria-label="巻末の赤い円（結末を読む）"
