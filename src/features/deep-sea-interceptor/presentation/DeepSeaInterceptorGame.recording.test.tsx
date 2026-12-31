@@ -39,6 +39,9 @@ const show = (gameState: string, options: { ui?: Partial<UiState>; game?: Partia
     testMode: false,
     now: NOW,
     startGame: spy('startGame'),
+    startPractice: spy('startPractice'),
+    showsTouchControls: true,
+    toggleTouchControls: spy('toggleTouchControls'),
     setGameState: spy('setGameState'),
     setSelectedWeapon: spy('setSelectedWeapon'),
     setSelectedDifficulty: spy('setSelectedDifficulty'),
@@ -144,6 +147,34 @@ describe('各画面の記録', () => {
     fireEvent.click(screen.getByRole('button', { name: '再開' }));
     fireEvent.click(screen.getByRole('button', { name: /やめてタイトルへ/ }));
     expect(mockCalls).toEqual(['togglePause', 'togglePause', 'setGameState:title']);
+  });
+
+  it('ポーズ中に、画面の操作ボタンを出すか隠すかを切り替えられること', () => {
+    show('paused', { showsTouchControls: false });
+    expect(screen.queryByRole('button', { name: 'SHOT' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /画面の操作ボタン: 隠す/ }));
+    expect(mockCalls).toEqual(['toggleTouchControls']);
+  });
+
+  it('溜め終わると自機が光り、直撃すると閃光が出て、短い間に消えること', () => {
+    show('playing', { game: { charging: true, chargeLevel: 0.79 } });
+    expect(screen.queryByTestId('charge-ready')).toBeNull();
+    cleanup();
+    show('playing', { game: { charging: true, chargeLevel: 0.8, chargeImpact: { x: 400, y: 200, time: NOW - 100 } } });
+    expect(screen.getByTestId('charge-ready')).toBeInTheDocument();
+    expect(screen.getByTestId('charge-impact')).toBeInTheDocument();
+    cleanup();
+    show('playing', { game: { chargeImpact: { x: 400, y: 200, time: NOW - 350 } } });
+    expect(screen.queryByTestId('charge-impact')).toBeNull();
+  });
+
+  it('縦に並ぶ敵が出たとき、使っている操作に合わせて溜め方を出すこと', () => {
+    const game = { chargeLessonTime: NOW - 100 };
+    show('playing', { game, showsTouchControls: false });
+    expect(screen.getByText(/^X を押し続けて離すと縦に並んだ敵/)).toBeInTheDocument();
+    cleanup();
+    show('playing', { game, ui: { weaponType: 'bioMissile' } });
+    expect(screen.getByText(/^CHARGE を押し続けて離すと敵を追う弾/)).toBeInTheDocument();
   });
 
   it('タイトルから遊び方を開くと、全てのアイテムの効果を読めること', () => {

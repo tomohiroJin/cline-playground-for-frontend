@@ -74,6 +74,8 @@ export default function DeepSeaInterceptorGame() {
     startGame,
     togglePause,
     handleTouchCharge,
+    showsTouchControls,
+    toggleTouchControls,
     handleTouchShoot,
     handleTouchMove,
     selectedWeapon,
@@ -143,9 +145,14 @@ export default function DeepSeaInterceptorGame() {
       primaryLabel="再開"
       onPrimary={togglePause}
       extraActions={
-        <SmallButton type="button" onClick={() => setGameState('title')}>
-          やめてタイトルへ（記録は残りません）
-        </SmallButton>
+        <>
+          <SmallButton type="button" aria-pressed={showsTouchControls} onClick={toggleTouchControls}>
+            画面の操作ボタン: {showsTouchControls ? '出す' : '隠す'}
+          </SmallButton>
+          <SmallButton type="button" onClick={() => setGameState('title')}>
+            やめてタイトルへ（記録は残りません）
+          </SmallButton>
+        </>
       }
     >
       <HowToPlay />
@@ -303,7 +310,12 @@ export default function DeepSeaInterceptorGame() {
         )}
 
         {/* 面の始まりの説明 */}
-        {now - getStageStartTime(gd) < STAGE_HINT_DURATION_MS && <StageHint text={cfg.hint} />}
+        {now - getStageStartTime(gd) < STAGE_HINT_DURATION_MS && <StageHint lines={[cfg.hint]} />}
+
+        {/* 縦に並ぶ敵が出たときの、溜めた一撃の説明 */}
+        {gd.chargeLessonTime > 0 && now - gd.chargeLessonTime < STAGE_HINT_DURATION_MS && (
+          <StageHint lines={describeChargeLesson(uiState.weaponType, showsTouchControls)} />
+        )}
 
         {/* CSS アニメーション */}
         <style>{`
@@ -315,14 +327,16 @@ export default function DeepSeaInterceptorGame() {
       </StyledGameContainer>
 
       {/* タッチコントロール */}
-      <TouchControls
-        top={layout.controlsTop}
-        height={layout.controlsHeight}
-        onMove={handleTouchMove}
-        onShoot={handleTouchShoot}
-        onCharge={handleTouchCharge}
-        charging={gd.charging}
-      />
+      {showsTouchControls && (
+        <TouchControls
+          top={layout.controlsTop}
+          height={layout.controlsHeight}
+          onMove={handleTouchMove}
+          onShoot={handleTouchShoot}
+          onCharge={handleTouchCharge}
+          charging={gd.charging}
+        />
+      )}
     </Stage>
   );
 }

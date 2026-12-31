@@ -16,6 +16,7 @@ import { checkNewAchievements } from '../../domain/achievements';
 import { loadAchievements, saveAchievements } from '../../infrastructure/achievement-storage';
 import { checkTestModeInput } from '../../domain/test-mode';
 import type { GameState, UiState, WeaponType, Difficulty, Achievement } from '../../domain/types';
+import { useTouchControlsVisibility } from './use-touch-controls-visibility';
 
 /** ゲーム画面の状態 */
 export type ScreenState = 'title' | 'playing' | 'paused' | 'gameover' | 'ending';
@@ -227,8 +228,10 @@ export function useDeepSeaGame() {
     });
   }, []);
 
-  // ゲーム開始
-  const startGame = useCallback(() => {
+  const touchControls = useTouchControlsVisibility();
+
+  /** 指定した面と強さで始める */
+  const beginRun = useCallback((stage: number, entry: GameState['stageEntry'], isPractice: boolean) => {
     audio.current.init();
     setNewAchievements([]);
     pausedAt.current = null;
@@ -308,6 +311,14 @@ export function useDeepSeaGame() {
         if (isDown && !e.repeat) togglePause();
         return;
       }
+  // キーで操作し始めたら画面の操作ボタンを隠す。指で押していたものは離した扱いにする
+  const { canHide, hideForKeyboard } = touchControls;
+  const switchToKeyboard = useCallback(() => {
+    if (!canHide) return;
+    releaseInputs();
+    hideForKeyboard();
+  }, [canHide, hideForKeyboard, releaseInputs]);
+
       // ほかの操作はプレイ中だけ受け取る。ほかの画面では、Space などでボタンを押せるようにしておく
       if (gameState !== 'playing') return;
       if ((GAME_CONTROL_KEYS as readonly string[]).includes(k)) {
@@ -323,13 +334,14 @@ export function useDeepSeaGame() {
           if (isDown && !gameData.current.charging) {
             gameData.current.charging = true;
             gameData.current.chargeStartTime = gameNow();
+        if (isDown) switchToKeyboard();
           } else if (!isDown && gameData.current.charging) {
             handleCharge();
           }
         }
       }
     },
-    [gameState, uiState.power, uiState.spreadTime, uiState.weaponType, handleCharge, togglePause, gameNow]
+    [gameState, uiState.power, uiState.spreadTime, uiState.weaponType, handleCharge, togglePause, gameNow, switchToKeyboard]
   );
 
   // キーボードイベントリスナー
@@ -431,3 +443,5 @@ export function useDeepSeaGame() {
     testMode,
   };
 }
+    showsTouchControls: touchControls.isShown,
+    toggleTouchControls: touchControls.toggle,
