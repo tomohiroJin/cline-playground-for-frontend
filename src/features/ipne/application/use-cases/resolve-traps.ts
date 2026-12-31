@@ -79,6 +79,8 @@ export function resolveTraps(
       ...nextPlayer,
       x: trapResult.teleportDestination.x,
       y: trapResult.teleportDestination.y,
+      // 回避の途中でも、転移は滑らかにつなげず一瞬で移す
+      dashUntil: 0,
     };
   }
 

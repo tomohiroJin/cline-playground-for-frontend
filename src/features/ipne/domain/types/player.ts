@@ -92,4 +92,16 @@ export interface Player {
   hasKey: boolean;
   /** 最後にリジェネが発動した時刻（ms） */
   lastRegenAt: number;
+  /** 回避（影走りを含む）の動きが終わる時刻（ms） */
+  dashUntil: number;
+  /** 次に回避できる時刻（ms） */
+  dashCooldownUntil: number;
+  /** 回避・技によって攻撃を受けない間の終わり（ms）。被弾後の無敵とは別に数える */
+  evadeUntil: number;
+  /** 見切りの後、次の攻撃が強くなる間の終わり（ms） */
+  focusUntil: number;
+  /** 職業技の気力（0〜100） */
+  skillGauge: number;
+  /** この挑戦で読んだ調査記録の ID（読んだ順） */
+  surveyLog: readonly string[];
 }

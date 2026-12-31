@@ -64,6 +64,12 @@ export const createPlayer = (
     // MVP6追加
     hasKey: false,
     lastRegenAt: 0,
+    dashUntil: 0,
+    dashCooldownUntil: 0,
+    evadeUntil: 0,
+    focusUntil: 0,
+    skillGauge: 0,
+    surveyLog: [],
   };
 };
 
@@ -164,9 +170,12 @@ export const healPlayer = (player: Player, healAmount: number): Player => {
 export const healOnKill = (player: Player): Player =>
   hasPerk(player, PerkType.KILL_HEAL) ? healPlayer(player, GAME_BALANCE.perks.killHealAmount) : player;
 
+/** 回避や技の最中で、攻撃を受けないか */
+export const isEvading = (player: Player, currentTime: number): boolean => currentTime < player.evadeUntil;
+
 /** 無敵判定 */
 export const isPlayerInvincible = (player: Player, currentTime: number): boolean => {
-  return player.isInvincible && currentTime < player.invincibleUntil;
+  return isEvading(player, currentTime) || (player.isInvincible && currentTime < player.invincibleUntil);
 };
 
 /** 攻撃可能か判定 */

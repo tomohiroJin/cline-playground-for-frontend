@@ -242,3 +242,21 @@ describe('combat', () => {
     });
   });
 });
+
+describe('見切りの後の攻撃', () => {
+  const map = aMap(9, 9).build();
+  const focused = { ...aPlayer().at(4, 4).withDirection(Direction.RIGHT).build(), focusUntil: 2000 };
+  const enemy = { ...anEnemy().at(5, 4).build(), hp: 20, maxHp: 20 };
+
+  test('敵に当てるとダメージが2倍になり、効果を使い切ること', () => {
+    const result = playerAttack(focused, [enemy], map, 1999);
+    expect(enemy.hp - result.enemies[0].hp).toBe(focused.stats.attackPower * 2);
+    expect(result.player.focusUntil).toBe(0);
+  });
+
+  test('空振りでは効果が残り、時間が過ぎると消えること', () => {
+    expect(playerAttack(focused, [], map, 1000).player.focusUntil).toBe(2000);
+    const late = playerAttack(focused, [enemy], map, 2000);
+    expect(enemy.hp - late.enemies[0].hp).toBe(focused.stats.attackPower);
+  });
+});
