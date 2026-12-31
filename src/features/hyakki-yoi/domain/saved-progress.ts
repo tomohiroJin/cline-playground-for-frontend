@@ -5,9 +5,10 @@
  */
 import { isSolved } from './board';
 import type { Board, Mark } from './board';
+import { listCompleteLines } from './line-progress';
 import type { Puzzle } from './puzzles';
 import { countUntilMitate } from './seal';
-import { createSession } from './session';
+import { createSession, isPuzzleSolved } from './session';
 import type { Session } from './session';
 
 /** 1回ぶんの写しの保存 */
@@ -21,6 +22,8 @@ export type SavedAttempt = {
   readonly mitateOpened?: boolean;
   /** 見立てで外した妖怪の id。無ければ項目ごと無い */
   readonly missedIds?: ReadonlyArray<string>;
+  /** 控えの続きの、読めた字の数。まだ読めていなければ項目ごと無い */
+  readonly readCount?: number;
 };
 
 /** 1問ぶんの保存 */
@@ -29,6 +32,8 @@ export type SavedPuzzle = SavedAttempt & {
   readonly edition?: number;
   /** 絵を描き直したので、写しかけの盤を白紙に戻した。戻していなければ項目ごと無い */
   readonly renewed?: boolean;
+  /** 解く順番を変える前に開いていた枠。そうでなければ項目ごと無い */
+  readonly keptOpen?: boolean;
   /** 写し直しの途中。無ければ項目ごと無い */
   readonly recopy?: SavedAttempt;
 };
@@ -42,18 +47,20 @@ type Attempt = NonNullable<Entry['recopy']>;
 const SYMBOL_OF_MARK: Readonly<Record<Mark, string>> = { filled: '#', crossed: 'x', blank: '.' };
 const MARK_OF_SYMBOL: Readonly<Record<string, Mark>> = { '#': 'filled', x: 'crossed', '.': 'blank' };
 
-const snapshotAttempt = ({ board, mitate, mitateOpened, missedIds }: Attempt): SavedAttempt => ({
+const snapshotAttempt = ({ board, mitate, mitateOpened, missedIds, readCount }: Attempt): SavedAttempt => ({
   board: board.map((cells) => cells.map((mark) => SYMBOL_OF_MARK[mark]).join('')),
   missCount: mitate.missCount,
   ...(mitate.hitProgress === undefined ? {} : { hitProgress: mitate.hitProgress }),
   ...(mitateOpened ? { mitateOpened } : {}),
   ...(missedIds.length === 0 ? {} : { missedIds }),
+  ...(readCount === 0 ? {} : { readCount }),
 });
 
 const snapshotEntry = (puzzle: Puzzle, entry: Entry): SavedPuzzle => ({
   ...snapshotAttempt(entry),
   ...(puzzle.edition === undefined ? {} : { edition: puzzle.edition }),
   ...(entry.renewed ? { renewed: true } : {}),
+  ...(entry.keptOpen ? { keptOpen: true } : {}),
   ...(entry.recopy === undefined ? {} : { recopy: snapshotAttempt(entry.recopy) }),
 });
 
@@ -91,6 +98,10 @@ const wasMitateOpened = (puzzle: Puzzle, board: Board, { mitateOpened, missCount
 const restoreMissedIds = (puzzle: Puzzle, missedIds: ReadonlyArray<string> = []): ReadonlyArray<string> =>
   missedIds.filter((id) => id !== puzzle.id && puzzle.candidates?.includes(id) !== false);
 
+/** 読めた字の数。続きの字の数に収める。おかしな値は、まだ読めていないものとする */
+const restoreReadCount = ({ riddleOrder }: Puzzle, readCount = 0): number =>
+  Number.isInteger(readCount) ? Math.min(Math.max(readCount, 0), [...riddleOrder].length) : 0;
+
 /** 1回ぶんの写しを戻す。壊れていれば undefined */
 const restoreAttempt = (puzzle: Puzzle, saved: SavedAttempt): Attempt | undefined => {
   const board = parseBoard(puzzle, saved.board);
@@ -103,6 +114,8 @@ const restoreAttempt = (puzzle: Puzzle, saved: SavedAttempt): Attempt | undefine
         mitate: { missCount: saved.missCount, hitProgress: saved.hitProgress },
         mitateOpened: wasMitateOpened(puzzle, board, saved),
         missedIds: restoreMissedIds(puzzle, saved.missedIds),
+        readCount: restoreReadCount(puzzle, saved.readCount),
+        inkedLines: listCompleteLines(puzzle.clues, board),
       };
 };
 
@@ -120,7 +133,8 @@ const isTouched = ({ board, mitate }: Attempt): boolean =>
 const convertFormer = (puzzle: Puzzle, initial: Entry, former: Attempt): Entry => {
   if (isSolved(former.board, puzzle.clues)) return { ...initial, ...former };
   if (puzzle.formerClues !== undefined && isSolved(former.board, puzzle.formerClues)) {
-    return { ...initial, ...former, board: toSolvedBoard(puzzle) };
+    const board = toSolvedBoard(puzzle);
+    return { ...initial, ...former, board, inkedLines: listCompleteLines(puzzle.clues, board) };
   }
   if (!isTouched(former)) return initial;
   return former.mitate.hitProgress === undefined
@@ -142,21 +156,37 @@ const restoreEntry = (puzzle: Puzzle, initial: Entry, saved: SavedPuzzle): Entry
         ...attempt,
         recopy: restoreRecopy(puzzle, attempt.board, saved.recopy),
         renewed: saved.renewed === true,
+        keptOpen: saved.keptOpen === true,
       }
     : convertFormer(puzzle, initial, attempt);
+};
+
+/** 前の順番で開いていた枠に、開いたままにする目印を付ける。前の順番の先頭と、前の問題を写し終えていたもの */
+const keepFormerlyOpen = (session: Session, formerOrderIds: ReadonlyArray<string>): Session => {
+  const former = formerOrderIds.map((id) => session.puzzles.findIndex((puzzle) => puzzle.id === id));
+  const wasOpen = (index: number): boolean => {
+    const position = former.indexOf(index);
+    return position === 0 || (position > 0 && isPuzzleSolved(session, former[position - 1] ?? -1));
+  };
+  return {
+    ...session,
+    entries: session.entries.map((entry, index) => (wasOpen(index) ? { ...entry, keptOpen: true } : entry)),
+  };
 };
 
 /**
  * 保存から進行を作る。保存の無い問題、壊れた保存の問題は、最初の状態にする。
  * 選んでいる問題は、解く順番の先頭に戻す。
+ * 解く順番を変える前の保存なら、その順番（formerOrderIds）を渡すと、開いていた枠を開いたままにする。
  */
 export const restoreSession = (
   puzzles: ReadonlyArray<Puzzle>,
   saved: SavedPuzzles,
   orderIds?: ReadonlyArray<string>,
+  formerOrderIds?: ReadonlyArray<string>,
 ): Session => {
   const initial = createSession(puzzles, orderIds);
-  return {
+  const restored: Session = {
     ...initial,
     entries: initial.entries.map((entry, index) => {
       const puzzle = puzzles[index];
@@ -164,4 +194,5 @@ export const restoreSession = (
       return puzzle === undefined || savedPuzzle === undefined ? entry : restoreEntry(puzzle, entry, savedPuzzle);
     }),
   };
+  return formerOrderIds === undefined ? restored : keepFormerlyOpen(restored, formerOrderIds);
 };

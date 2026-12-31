@@ -16,13 +16,27 @@ export const CLUE_GAP_EM = 0.4;
 export const fitWideText = (chars: number, sidePaddingPx: number, borderPx = 2): string =>
   `calc(${(chars * WIDE_CHAR_EM).toFixed(2)}em + ${(sidePaddingPx + borderPx) * 2}px)`;
 
+/** 幅の広い盤面を幅の狭い画面で出すときの、数字1字と、数字のあいだ（em）。余りが無いので、ぎりぎりまで詰める */
+export const COMPACT_DIGIT_EM = 0.7;
+export const COMPACT_CLUE_GAP_EM = 0.3;
+/** 「！」を重ねるために、左に足しておく余り（em） */
+const COMPACT_SIGN_EM = 0.8;
+/** 詰めた枠の幅の上限（em）。数字5個ぶん。幅 390px に、22px のマス15個と並べて収まる */
+const COMPACT_MAX_WIDTH_EM = COMPACT_DIGIT_EM * 5 + COMPACT_CLUE_GAP_EM * 4;
+
 /** 行の数字1本ぶんの幅の見込み（em）。数字が無い行は「0」を出す */
-const getClueWidthEm = (clue: LineClue): number => {
+const getClueWidthEm = (clue: LineClue, digitEm: number, gapEm: number): number => {
   const numbers = clue.length > 0 ? clue : [0];
   const digits = numbers.reduce((sum, run) => sum + String(run).length, 0);
-  return digits * DIGIT_EM + (numbers.length - 1) * CLUE_GAP_EM;
+  return digits * digitEm + (numbers.length - 1) * gapEm;
 };
 
 /** 行の数字を並べる枠の幅（em）。いちばん長い行に合わせる */
-export const getRowClueWidthEm = (rowClues: ReadonlyArray<LineClue>): number =>
-  Math.max(0, ...rowClues.map(getClueWidthEm));
+export const getRowClueWidthEm = (rowClues: ReadonlyArray<LineClue>, digitEm = DIGIT_EM, gapEm = CLUE_GAP_EM): number =>
+  Math.max(0, ...rowClues.map((clue) => getClueWidthEm(clue, digitEm, gapEm)));
+
+/** 幅の広い盤面を幅の狭い画面で出すときの、行の数字の枠の幅（em）。「！」の余りは、上限の中でだけ足す */
+export const getCompactRowClueWidthEm = (rowClues: ReadonlyArray<LineClue>): number => {
+  const needed = getRowClueWidthEm(rowClues, COMPACT_DIGIT_EM, COMPACT_CLUE_GAP_EM);
+  return Math.max(needed, Math.min(needed + COMPACT_SIGN_EM, COMPACT_MAX_WIDTH_EM));
+};

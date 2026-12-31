@@ -123,8 +123,22 @@ export const generateTalisman = (dateKey: string, maxAttempts: number = MAX_TALI
 /** 控えの紋を、10×10 の絵として返す（検証用） */
 export const listReserveTalismans = (): ReadonlyArray<Grid> => RESERVE_TALISMANS.map(expandReserve);
 
+const TALISMAN_ID_PREFIX = 'talisman-';
+
+/** 護符の紋の問題の id から、日付を取り出す。護符の紋でなければ undefined */
+export const findTalismanDate = (puzzleId: string): string | undefined =>
+  puzzleId.startsWith(TALISMAN_ID_PREFIX) ? puzzleId.slice(TALISMAN_ID_PREFIX.length) : undefined;
+
 /** その日の護符の紋を、問題の形にする。id に日付を含めるので、日が変わると別の問題になる */
 export const createTalismanPuzzle = (dateKey: string): Puzzle => {
   const { grid } = generateTalisman(dateKey);
-  return { id: `talisman-${dateKey}`, name: '護符の紋', hint: '', riddle: '', solution: grid, clues: computeClues(grid) };
+  return {
+    id: `${TALISMAN_ID_PREFIX}${dateKey}`,
+    name: '護符の紋',
+    hint: '',
+    riddle: '',
+    riddleOrder: '',
+    solution: grid,
+    clues: computeClues(grid),
+  };
 };

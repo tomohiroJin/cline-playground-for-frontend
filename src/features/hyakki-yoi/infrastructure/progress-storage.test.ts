@@ -156,4 +156,18 @@ describe('進行の保存', () => {
 
     expect(readProgress().puzzles).toEqual({ oni: { board: ['##', '..'], missCount: 0 } });
   });
+
+  it('解く順番の版・写した紋の日付・開いたままの枠・読めた字の数を保存し、読み出せる', () => {
+    const puzzles = { oni: { board: ['..', '..'], missCount: 0, keptOpen: true, readCount: 2 } };
+    const progress: SavedProgress = { ...PROGRESS, puzzles, solveOrder: 2, crestDates: ['2026-12-26', '2026-12-25'] };
+    writeProgress(progress);
+
+    expect(readProgress()).toEqual(progress);
+  });
+
+  it('日付として読めない紋・おかしな版は捨て、ほかは残す', () => {
+    saveRaw({ ...PROGRESS, solveOrder: 'x', crestDates: ['2026-12-25', 'x', 3, '2027-02-30', '2026-12-25'] });
+
+    expect(readProgress()).toEqual({ ...PROGRESS, crestDates: ['2026-12-25'] });
+  });
 });

@@ -7,6 +7,7 @@ import {
   getCurrentBoard,
   getMitate,
   getMitateRemaining,
+  getReadCount,
   getSeal,
   guessCurrent,
   hasRecopy,
@@ -19,7 +20,7 @@ import {
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
   const solution = rows.map((row) => [...row].map((cell) => cell === '#'));
-  return { id, name: id, hint: '', riddle: '', solution, clues: computeClues(solution) };
+  return { id, name: id, hint: '', riddle: '', riddleOrder: '', solution, clues: computeClues(solution) };
 };
 
 /** 1問目は上の行の2マス、2問目は左上の1マスを塗ると完成する */
@@ -167,5 +168,21 @@ describe('見立てが開いたかどうかの保存', () => {
 
   it('何も塗らずに当ててあった前の保存は、写し終えると金朱のまま', () => {
     expect(getSeal(restore({ board: ['####', '####', '....'], missCount: 0, hitProgress: 0 }), 0)).toBe('kinshu');
+  });
+});
+
+describe('控えの続きの、読めた字の数の保存', () => {
+  const RIDDLE: Puzzle = { ...definePuzzle('riddle', ['##', '..']), riddle: 'あいう', riddleOrder: 'いあ' };
+  const restore = (readCount?: number) =>
+    getReadCount(restoreSession([RIDDLE], { riddle: { board: ['#.', '..'], missCount: 0, ...(readCount === undefined ? {} : { readCount }) } }));
+
+  it('塗りを消した盤でも、読めていた字は読めたままになる', () => {
+    const saved = snapshotSession(restoreSession([RIDDLE], { riddle: { board: ['..', '..'], missCount: 0, readCount: 1 } }));
+
+    expect([saved.riddle?.readCount, getReadCount(restoreSession([RIDDLE], saved))]).toEqual([1, 1]);
+  });
+
+  it('項目の無い前の保存は、まだ読めていないものとする。多すぎる数・おかしな数は直す', () => {
+    expect([restore(), restore(99), restore(-1), restore(0.5)]).toEqual([0, 2, 0, 0]);
   });
 });

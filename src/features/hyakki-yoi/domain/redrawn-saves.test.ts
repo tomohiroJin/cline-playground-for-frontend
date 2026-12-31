@@ -16,7 +16,7 @@ import {
   markCurrentCell,
   selectPuzzle,
 } from './session';
-import { SOLVE_ORDER } from './solve-order';
+import { FORMER_SOLVE_ORDER, SOLVE_ORDER } from './solve-order';
 
 /**
  * 絵を描き直す前（PR #486 の版）を実際に操作して、localStorage に保存された値。
@@ -124,7 +124,7 @@ const OTHERS_DONE: SavedPuzzles = Object.fromEntries(
   ]),
 );
 
-const restore = (saved: SavedPuzzles) => restoreSession(PUZZLES, saved, SOLVE_ORDER);
+const restore = (saved: SavedPuzzles) => restoreSession(PUZZLES, saved, SOLVE_ORDER, FORMER_SOLVE_ORDER);
 
 describe('絵を描き直した3体の、前の版の保存', () => {
   const done = restore({ ...OTHERS_DONE, ...FORMER_DONE });

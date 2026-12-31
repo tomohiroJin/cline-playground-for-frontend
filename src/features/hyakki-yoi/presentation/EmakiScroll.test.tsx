@@ -6,7 +6,7 @@ import EmakiScroll from './EmakiScroll';
 
 const FRAMES: ReadonlyArray<ScrollFrame> = [
   {
-    yokai: { id: 'oni', card: '鬼', name: '青鬼', hint: '先を行くもの', riddle: '先に立つ青', candidates: [] },
+    yokai: { id: 'oni', card: '鬼', name: '青鬼', hint: '先を行くもの', riddle: '先に立つ青', riddleOrder: '', candidates: [] },
     state: 'solved',
     puzzleIndex: 0,
     picture: [
@@ -16,21 +16,21 @@ const FRAMES: ReadonlyArray<ScrollFrame> = [
     seal: 'shu',
   },
   {
-    yokai: { id: 'onibi', card: '火', name: '鬼火', hint: '火をまとうもの', riddle: '誰も持たない灯', candidates: [] },
+    yokai: { id: 'onibi', card: '火', name: '鬼火', hint: '火をまとうもの', riddle: '誰も持たない灯', riddleOrder: '', candidates: [] },
     state: 'open',
     puzzleIndex: 1,
     picture: undefined,
     seal: undefined,
   },
   {
-    yokai: { id: 'karakasa', card: '傘', name: '唐傘', hint: '足の足りぬもの', riddle: '開けば人、閉じれば棒', candidates: [] },
+    yokai: { id: 'karakasa', card: '傘', name: '唐傘', hint: '足の足りぬもの', riddle: '開けば人、閉じれば棒', riddleOrder: '', candidates: [] },
     state: 'locked',
     puzzleIndex: 2,
     picture: undefined,
     seal: undefined,
   },
   {
-    yokai: { id: 'biwa', card: '琵', name: '琵琶', hint: '人の手を離れた道具', riddle: '弾き手のいない四つの糸', candidates: [] },
+    yokai: { id: 'biwa', card: '琵', name: '琵琶', hint: '人の手を離れた道具', riddle: '弾き手のいない四つの糸', riddleOrder: '', candidates: [] },
     state: 'unavailable',
     puzzleIndex: undefined,
     picture: undefined,

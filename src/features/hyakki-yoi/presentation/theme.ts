@@ -27,8 +27,17 @@ export const COLORS = {
  */
 export const CELL_SIZE_PX = 28;
 
-/** 幅の狭い画面で、幅の広い盤面（15×15）を出すときのマスの一辺。当たり判定の下限ちょうど */
-export const COMPACT_CELL_SIZE_PX = 24;
+/**
+ * 幅の狭い画面で、幅の広い盤面（15×15）を出すときのマスの一辺。
+ * 行の数字（最長5個）と15マスが、幅 390px に収まる大きさ。この盤だけ、当たり判定の下限 24px を下げる（decisions.md）。
+ */
+export const COMPACT_CELL_SIZE_PX = 22;
+
+/** もっと幅の狭い画面での、マスの一辺。幅 375px なら収まる。それより狭ければ、これより小さくせずに盤を横に送る */
+export const NARROW_CELL_SIZE_PX = 21;
+
+/** この幅以下の画面では、幅の広い盤面のマスを NARROW_CELL_SIZE_PX にする */
+export const NARROW_MAX_WIDTH_PX = 389;
 
 /** 拡大表示のマスの一辺（目安は 28〜32px） */
 export const ZOOMED_CELL_SIZE_PX = 30;
@@ -36,7 +45,7 @@ export const ZOOMED_CELL_SIZE_PX = 30;
 /** 列がこの数以上の盤面を「幅の広い盤面」として扱う（10×10 は含めない） */
 export const WIDE_BOARD_MIN_COLS = 11;
 
-/** この幅以下の画面では、幅の広い盤面を詰めて出す（行の数字を左に並べず、上の帯に出す） */
+/** この幅以下の画面では、幅の広い盤面を詰めて出す */
 export const COMPACT_MAX_WIDTH_PX = 599;
 
 /** 5マスごとに罫線を太くして、数えやすくする */

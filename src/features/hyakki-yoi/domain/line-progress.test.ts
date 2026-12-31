@@ -1,5 +1,5 @@
-import type { Mark } from './board';
-import { findDoneRuns, getColumn, isLineComplete } from './line-progress';
+import type { Board, Mark } from './board';
+import { findDoneRuns, findNewLines, getColumn, isLineComplete, listCompleteLines } from './line-progress';
 
 /** '#'＝塗り、'x'＝×、'.'＝何も置いていない */
 const toLine = (text: string): ReadonlyArray<Mark> =>
@@ -63,5 +63,29 @@ describe('findDoneRuns（数字の消し込み）', () => {
 describe('getColumn', () => {
   it('盤面から1列を取り出す', () => {
     expect(getColumn([toLine('#.'), toLine('x.'), toLine('..')], 0)).toEqual(['filled', 'crossed', 'blank']);
+  });
+});
+
+describe('listCompleteLines（そろった行・列）', () => {
+  const CLUES = { rows: [[2], [], [1]], cols: [[1], [1, 1]] };
+
+  it('塗りが数字と一致した行・列を挙げる。数字が 0 の行は、塗っていなければそろっている', () => {
+    const board: Board = [
+      ['filled', 'filled'],
+      ['blank', 'crossed'],
+      ['blank', 'blank'],
+    ];
+
+    expect(listCompleteLines(CLUES, board)).toEqual([
+      { axis: 'row', index: 0 },
+      { axis: 'row', index: 1 },
+      { axis: 'col', index: 0 },
+    ]);
+  });
+
+  it('前の盤には無かった分だけを選べる', () => {
+    const before = [{ axis: 'row', index: 1 }] as const;
+
+    expect(findNewLines(before, [{ axis: 'row', index: 1 }, { axis: 'col', index: 1 }])).toEqual([{ axis: 'col', index: 1 }]);
   });
 });

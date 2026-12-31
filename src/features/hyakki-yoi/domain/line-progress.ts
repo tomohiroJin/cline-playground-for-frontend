@@ -4,7 +4,7 @@
  */
 import type { Board, Mark } from './board';
 import { computeLineClue } from './clues';
-import type { LineClue } from './clues';
+import type { Clues, LineClue } from './clues';
 
 type MarkLine = ReadonlyArray<Mark>;
 
@@ -47,3 +47,19 @@ export const findDoneRuns = (clue: LineClue, line: MarkLine): ReadonlyArray<bool
   const fromEnd = countDoneFromStart([...clue].reverse(), [...line].reverse());
   return clue.map((_, index) => index < fromStart || index >= clue.length - fromEnd);
 };
+
+/** 盤の1行か1列 */
+export type BoardLine = {
+  readonly axis: 'row' | 'col';
+  readonly index: number;
+};
+
+/** そろった（塗りが数字と一致した）行・列。数字が 0 の行・列は、何も塗っていなければそろっている */
+export const listCompleteLines = (clues: Clues, board: Board): ReadonlyArray<BoardLine> => [
+  ...clues.rows.flatMap((clue, index) => (isLineComplete(clue, board[index] ?? []) ? [{ axis: 'row', index } as const] : [])),
+  ...clues.cols.flatMap((clue, index) => (isLineComplete(clue, getColumn(board, index)) ? [{ axis: 'col', index } as const] : [])),
+];
+
+/** after のうち、before に無かった行・列 */
+export const findNewLines = (before: ReadonlyArray<BoardLine>, after: ReadonlyArray<BoardLine>): ReadonlyArray<BoardLine> =>
+  after.filter(({ axis, index }) => !before.some((line) => line.axis === axis && line.index === index));

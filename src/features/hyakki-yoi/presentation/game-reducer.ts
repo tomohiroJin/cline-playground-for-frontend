@@ -11,6 +11,8 @@ import { findContradictions, NO_CONTRADICTIONS } from '../domain/contradictions'
 import type { Contradictions } from '../domain/contradictions';
 import type { Cursor } from '../domain/cursor';
 import type { Puzzle } from '../domain/puzzles';
+import { findNewLines, listCompleteLines } from '../domain/line-progress';
+import type { BoardLine } from '../domain/line-progress';
 import { restoreSession } from '../domain/saved-progress';
 import type { SavedPuzzles } from '../domain/saved-progress';
 import {
@@ -22,6 +24,7 @@ import {
   guessCurrent,
   isAllSolved,
   isCurrentFinished,
+  isPuzzleSolved,
   judgeGuess,
   leaveRecopy,
   redo,
@@ -30,10 +33,13 @@ import {
   undo,
 } from '../domain/session';
 import type { Session } from '../domain/session';
+import { findFormerOrder } from '../domain/solve-order';
 import { findDueInterlude, listReadableInterludes } from '../domain/stories';
-import type { InterludeId, OwnNoteId } from '../domain/stories';
+import type { InterludeId, OwnNoteId, StoryProgress } from '../domain/stories';
 import { beginStroke, extendStroke } from '../domain/stroke';
 import type { Stroke } from '../domain/stroke';
+import { findTalismanDate } from '../domain/talisman';
+import { addCrestDate, recoverCrestDates } from '../domain/talisman-crests';
 
 /** 「矛盾を見る」の結果。checked が false の間は、何も表示しない */
 export type Check = {
@@ -67,6 +73,17 @@ export type SavedGame = {
   readonly seenInterludes?: ReadonlyArray<InterludeId> | undefined;
   /** 結末で選んだ自分の控え */
   readonly ownNote?: OwnNoteId | undefined;
+  /** 解く順番の版。無ければ、順番を変える前の保存 */
+  readonly solveOrder?: number | undefined;
+  /** 写した護符の紋の日付 */
+  readonly crestDates?: ReadonlyArray<string> | undefined;
+};
+
+/** 直前の一手でそろった行・列。墨を走らせる */
+export type Ink = {
+  /** 一手ごとに変わる番号。続けてそろったときに、前の動きをやめて新しく走らせるために使う */
+  readonly id: number;
+  readonly lines: ReadonlyArray<BoardLine>;
 };
 
 const NO_SAVED_GAME: SavedGame = { introSeen: false, puzzles: {} };
@@ -96,6 +113,10 @@ export type GameState = {
   readonly ownNote: OwnNoteId | undefined;
   /** 護符の紋（日替わり）の進行。問題は、その日の1問だけ。紋を渡さずに始めたときは、問題が無い */
   readonly talisman: Session;
+  /** 写した護符の紋の日付。新しい順 */
+  readonly crestDates: ReadonlyArray<string>;
+  /** 直前の一手でそろった行・列 */
+  readonly ink: Ink;
   /** 写し終えた直後か。絵を見せる位置へ送り、続けてのタップを受け止めるあいだだけ true */
   readonly finishing: boolean;
 };
@@ -127,6 +148,8 @@ export type GameAction =
 
 const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
 
+const NO_INK: Ink = { id: 0, lines: [] };
+
 const TOP_LEFT: Cursor = { row: 0, col: 0 };
 
 /** 絵巻へ戻る。12体がそろって、まだ結末を見ていなければ、先に結末を出す */
@@ -148,7 +171,7 @@ export const createGameState = (
   const state: GameState = {
     screen: 'intro',
     introSeen: saved.introSeen,
-    session: restoreSession(puzzles, saved.puzzles, orderIds),
+    session: restoreSession(puzzles, saved.puzzles, orderIds, findFormerOrder(saved.solveOrder)),
     stroke: undefined,
     check: NOT_CHECKED,
     lastGuess: undefined,
@@ -159,6 +182,8 @@ export const createGameState = (
     interlude: undefined,
     ownNote: saved.ownNote,
     talisman: talisman === undefined ? createSession([]) : restoreSession([talisman], saved.talisman ?? {}),
+    crestDates: recoverCrestDates(saved.crestDates ?? [], saved.talisman ?? {}),
+    ink: NO_INK,
     finishing: false,
   };
   return saved.introSeen ? goHome(state) : state;
@@ -248,17 +273,28 @@ const showInterlude = (state: GameState, interlude: OpenInterlude): GameState =>
   seenInterludes: state.seenInterludes.includes(interlude.id) ? state.seenInterludes : [...state.seenInterludes, interlude.id],
 });
 
-/** 「次の問題へ」。写した数が幕間の数にちょうど届いていて、まだ見ていなければ、先に幕間を出す */
+/** 幕間を出すかどうかを決める、写しの進み具合 */
+export const getStoryProgress = (session: Session): StoryProgress => ({
+  solvedCount: countSolved(session),
+  currentId: session.puzzles[session.currentIndex]?.id,
+  isSolved: (id) =>
+    isPuzzleSolved(
+      session,
+      session.puzzles.findIndex((puzzle) => puzzle.id === id),
+    ),
+});
+
+/** 「次の問題へ」。出すべき幕間があれば、先に出す */
 const goNext = (state: GameState): GameState => {
   const nextIndex = getNextIndex(state.session, state.session.currentIndex);
   if (state.screen !== 'puzzle' || nextIndex === undefined || !isCurrentFinished(state.session)) return state;
-  const due = findDueInterlude(countSolved(state.session), state.seenInterludes);
+  const due = findDueInterlude(getStoryProgress(state.session), state.seenInterludes);
   return due === undefined ? openPuzzle(state, nextIndex) : showInterlude(state, { id: due.id, nextIndex });
 };
 
 /** 絵巻から幕間を読み返す。写した数が届いていない幕間は開かない */
 const reopenInterlude = (state: GameState, id: InterludeId): GameState =>
-  listReadableInterludes(countSolved(state.session)).some((interlude) => interlude.id === id)
+  listReadableInterludes(getStoryProgress(state.session), state.seenInterludes).some((interlude) => interlude.id === id)
     ? showInterlude(state, { id, nextIndex: undefined })
     : state;
 
@@ -365,8 +401,27 @@ const decideFinishing = (before: GameState, after: GameState): boolean => {
   return stays && (after.finishing || (!isActiveSolved(before) && isActiveSolved(after)));
 };
 
+/** 同じ画面・同じ盤のまま、この一手で新しくそろった行・列。盤が変わっていなければ、前のまま */
+const decideInk = (before: GameState, after: GameState): Ink => {
+  const [from, to] = [getActiveSession(before), getActiveSession(after)];
+  const stays =
+    before.screen === after.screen && from.currentIndex === to.currentIndex && from.recopying === to.recopying;
+  if (!stays) return { id: before.ink.id, lines: [] };
+  const [previous, board] = [getCurrentBoard(from), getCurrentBoard(to)];
+  const clues = to.puzzles[to.currentIndex]?.clues;
+  if (previous === board || clues === undefined) return before.ink;
+  const lines = findNewLines(listCompleteLines(clues, previous), listCompleteLines(clues, board));
+  return lines.length === 0 ? before.ink : { id: before.ink.id + 1, lines };
+};
+
+/** 護符の紋を写し終えていれば、その日付を足す */
+const collectCrest = (state: GameState): ReadonlyArray<string> => {
+  const date = findTalismanDate(state.talisman.puzzles[0]?.id ?? '');
+  return date !== undefined && isPuzzleSolved(state.talisman, 0) ? addCrestDate(state.crestDates, date) : state.crestDates;
+};
+
 export const reduceGame = (state: GameState, action: GameAction): GameState => {
   const next = applyAction(state, action);
-  const finishing = decideFinishing(state, next);
-  return finishing === next.finishing ? next : { ...next, finishing };
+  if (next === state) return state;
+  return { ...next, finishing: decideFinishing(state, next), ink: decideInk(state, next), crestDates: collectCrest(next) };
 };

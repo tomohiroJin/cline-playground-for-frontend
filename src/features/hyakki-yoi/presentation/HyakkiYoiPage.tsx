@@ -9,7 +9,8 @@ import styled from 'styled-components';
 import type { PlacedMark } from '../domain/board';
 import { PUZZLES } from '../domain/puzzles';
 import type { Puzzle } from '../domain/puzzles';
-import { SOLVE_ORDER } from '../domain/solve-order';
+import { listRiddleSlots } from '../domain/riddle';
+import { SOLVE_ORDER, SOLVE_ORDER_EDITION } from '../domain/solve-order';
 import { findYokai, ROSTER } from '../domain/roster';
 import { snapshotSession } from '../domain/saved-progress';
 import { buildScrollFrames } from '../domain/scroll';
@@ -18,12 +19,12 @@ import type { Mitate } from '../domain/seal';
 import {
   canRedo,
   canUndo,
-  countSolved,
   getCurrentBoard,
   getCurrentMitate,
   getCurrentMitateRemaining,
   getMissedIds,
   getNextIndex,
+  getReadCount,
   getResumeIndex,
   getSeal,
   hasRecopy,
@@ -35,19 +36,28 @@ import {
 } from '../domain/session';
 import { findInterlude, findOwnNote, listReadableInterludes } from '../domain/stories';
 import { createTalismanPuzzle, toDateKey } from '../domain/talisman';
-import { findCommentary, RENEWED_TEXT, TALISMAN_DONE_TEXT, TALISMAN_GUIDE, TALISMAN_TITLE } from '../domain/texts';
+import {
+  findCommentary,
+  NO_CONTRADICTION_TEXT,
+  RENEWED_TEXT,
+  RIDDLE_OPENED_TEXT,
+  TALISMAN_DONE_TEXT,
+  TALISMAN_GUIDE,
+  TALISMAN_TITLE,
+} from '../domain/texts';
 import { appendMitateLog, readMitateLog } from '../infrastructure/play-log-storage';
 import type { MitateLogEntry } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
 import { manifest } from '../manifest';
 import ClueGuide from './ClueGuide';
 import CommentaryPanel from './CommentaryPanel';
+import CrestList from './CrestList';
 import DrawingPanel from './DrawingPanel';
 import EatenNote from './EatenNote';
 import EmakiScroll from './EmakiScroll';
 import EndingScreen from './EndingScreen';
 import FinishedPicture from './FinishedPicture';
-import { createGameState, getActiveSession, getVisibleBoard, reduceGame } from './game-reducer';
+import { createGameState, getActiveSession, getStoryProgress, getVisibleBoard, reduceGame } from './game-reducer';
 import type { Check, GuessOutcome } from './game-reducer';
 import HistoryButtons from './HistoryButtons';
 import { findPainting } from './images';
@@ -63,8 +73,12 @@ import PlayLogPanel from './PlayLogPanel';
 import ReadingList from './ReadingList';
 import StoryScreen from './StoryScreen';
 import { fitWideText } from './text-width';
-import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX, FONT_FAMILY, LINE_HEIGHT } from './theme';
+import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX, FONT_FAMILY, LINE_HEIGHT, WIDE_BOARD_MIN_COLS } from './theme';
 import Unfold from './Unfold';
+import ZoomButton from './ZoomButton';
+
+/** 画面の左右の余白（CSS px） */
+const SCREEN_PADDING_PX = 8;
 
 const Screen = styled.div`
   display: flex;
@@ -73,7 +87,7 @@ const Screen = styled.div`
   justify-content: center;
   gap: 8px;
   min-height: 100vh;
-  padding: 50px 8px 24px;
+  padding: 50px ${SCREEN_PADDING_PX}px 24px;
   background: ${COLORS.shikkoku};
   color: ${COLORS.kinari};
   font-family: ${FONT_FAMILY};
@@ -136,6 +150,14 @@ const Sheet = styled.div`
     min-width: 440px;
     max-width: 100%;
     padding: 0 20px 14px;
+  }
+
+  /* 15×15 の盤は、行の数字まで収めるために、スマホでは画面の端まで使う */
+  @media (max-width: ${COMPACT_MAX_WIDTH_PX}px) {
+    &[data-wide='true'] {
+      width: calc(100% + ${SCREEN_PADDING_PX * 2}px);
+      margin: 0 -${SCREEN_PADDING_PX}px;
+    }
   }
 `;
 
@@ -285,10 +307,9 @@ const ScrollGuide = styled.p`
   font-size: 0.875rem;
 `;
 
-const describeCheck = ({ checked, contradictions }: Check): string => {
+const describeCheck = ({ contradictions }: Check): string => {
   const count = contradictions.rows.length + contradictions.cols.length;
-  if (!checked) return '';
-  return count === 0 ? '数字と矛盾する行・列はありません' : `数字と矛盾する行・列が ${count} 本あります`;
+  return count === 0 ? NO_CONTRADICTION_TEXT : `数字と矛盾する行・列が ${count} 本あります`;
 };
 
 /** この盤での見立ての結果。外したあとに当てたら、当てたほうを見せる */
@@ -313,7 +334,7 @@ const HyakkiYoiPage: React.FC = () => {
   const [zoomed, setZoomed] = useState(false);
   const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
 
-  const { session, screen, introSeen, autoCross, endingSeen, seenInterludes, ownNote, talisman, finishing } = state;
+  const { session, screen, introSeen, autoCross, endingSeen, seenInterludes, ownNote, talisman, crestDates, finishing } = state;
   const complete = isAllSolved(session);
   const { currentIndex } = session;
   const isTalisman = screen === 'talisman';
@@ -328,6 +349,8 @@ const HyakkiYoiPage: React.FC = () => {
   const seal = getSeal(session, currentIndex);
   const commentary = puzzle === undefined || isTalisman ? undefined : findCommentary(puzzle.id);
   const nextIndex = getNextIndex(session, currentIndex);
+  const readCount = getReadCount(session);
+  const wide = puzzle !== undefined && puzzle.clues.cols.length >= WIDE_BOARD_MIN_COLS;
   const interlude = state.interlude === undefined ? undefined : findInterlude(state.interlude.id);
 
   // 画面や問題を移ったら、上端から見せる（前の画面を下まで送っていても、盤や場面の絵が隠れないように）
@@ -353,8 +376,10 @@ const HyakkiYoiPage: React.FC = () => {
       talisman: snapshotSession(talisman),
       ...(seenInterludes.length > 0 ? { seenInterludes } : {}),
       ...(ownNote === undefined ? {} : { ownNote }),
+      solveOrder: SOLVE_ORDER_EDITION,
+      ...(crestDates.length > 0 ? { crestDates } : {}),
     });
-  }, [introSeen, session, autoCross, endingSeen, talisman, seenInterludes, ownNote]);
+  }, [introSeen, session, autoCross, endingSeen, talisman, seenInterludes, ownNote, crestDates]);
 
   const startStroke = useCallback(
     (row: number, col: number, tool: PlacedMark) => dispatch({ type: 'strokeStarted', row, col, tool }),
@@ -395,7 +420,7 @@ const HyakkiYoiPage: React.FC = () => {
         ownNote={findOwnNote(ownNote)?.text}
       />
       <ReadingList
-        interludes={listReadableInterludes(countSolved(session))}
+        interludes={listReadableInterludes(getStoryProgress(session), seenInterludes)}
         seen={seenInterludes}
         onOpenIntro={() => dispatch({ type: 'introOpened' })}
         onOpenInterlude={(id) => dispatch({ type: 'interludeOpened', id })}
@@ -404,6 +429,7 @@ const HyakkiYoiPage: React.FC = () => {
         {TALISMAN_TITLE}
         {talismanSolved ? '（写した）' : ''}
       </TalismanButton>
+      <CrestList dates={crestDates} />
     </>
   );
 
@@ -423,13 +449,26 @@ const HyakkiYoiPage: React.FC = () => {
         onPaint={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: mode })}
         onCross={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: 'crossed' })}
         zoomed={zoomed}
-        onZoomToggle={() => setZoomed((current) => !current)}
+        ink={state.ink}
       />
       {state.lastGuess !== undefined && !isTalisman && (
         <BoardMark key={`${state.lastGuess}-${mitate.missCount}`} outcome={state.lastGuess} card={card} />
       )}
     </BoardArea>
   );
+
+  /** 盤のすぐ上の一言。調べた結果が先で、無ければ、盤が白紙に戻ったこと・控えが読めはじめたこと */
+  const describeNote = (): string => {
+    if (state.check.checked) return describeCheck(state.check);
+    if (isBoardRenewed(active)) return RENEWED_TEXT;
+    return !isTalisman && !session.recopying && readCount === 1 ? RIDDLE_OPENED_TEXT : '';
+  };
+
+  /** 写している途中の、控えの続き。写し直しでは前に読めているので、はじめからすべて見せる */
+  const listSlots = ({ riddle, riddleOrder }: Puzzle) =>
+    session.recopying
+      ? [...riddle].map((char) => ({ char, readable: true }))
+      : listRiddleSlots(riddle, riddleOrder, readCount);
 
   /** 写している途中の、操作のボタンと盤面と見立て */
   const renderDrawing = () => (
@@ -447,7 +486,7 @@ const HyakkiYoiPage: React.FC = () => {
           矛盾を見る
         </CheckButton>
       </Controls>
-      <Sheet>
+      <Sheet data-wide={wide}>
         <BoardNotes>
           {puzzle !== undefined && !isTalisman && (
             <MitateNotice
@@ -459,8 +498,9 @@ const HyakkiYoiPage: React.FC = () => {
             />
           )}
           <CheckResult aria-live="polite">
-            {isBoardRenewed(active) && !state.check.checked ? RENEWED_TEXT : describeCheck(state.check)}
+            {describeNote()}
           </CheckResult>
+          {wide && <ZoomButton zoomed={zoomed} onToggle={() => setZoomed((current) => !current)} />}
         </BoardNotes>
         {puzzle !== undefined && renderBoard(puzzle)}
       </Sheet>
@@ -487,7 +527,7 @@ const HyakkiYoiPage: React.FC = () => {
       <BackButton type="button" onClick={() => dispatch({ type: 'scrollOpened' })}>
         絵巻へ戻る
       </BackButton>
-      {puzzle !== undefined && !isTalisman && !finished && <EatenNote hint={puzzle.hint} />}
+      {puzzle !== undefined && !isTalisman && !finished && <EatenNote key={`${puzzle.id}-${session.recopying}`} hint={puzzle.hint} slots={listSlots(puzzle)} />}
       {isTalisman && (
         <>
           <TalismanHeading>{TALISMAN_TITLE}</TalismanHeading>
@@ -549,6 +589,7 @@ const HyakkiYoiPage: React.FC = () => {
             </BackButton>
           </ResultActions>
         )}
+        {finished && isTalisman && <CrestList dates={crestDates} />}
       </Result>
       {!finished && (
         <Setting>
