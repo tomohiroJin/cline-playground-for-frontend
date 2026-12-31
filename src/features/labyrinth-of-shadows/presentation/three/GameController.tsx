@@ -117,6 +117,7 @@ export function GameController(props: GameControllerProps) {
     rig.walked += step;
     rig.turn = normAngle(g.player.angle - before.angle);
 
+    if (g.hiding !== before.hiding) audioService.play('gate', 0.35);
     // 隠れた瞬間に、壁を背にして通路の側へ向き直る。その後は自由に見回せる
     if (g.hiding && !before.hiding) rig.hideView = planHideView(g.maze, g.player);
     if (g.hiding && rig.hideView && fx.hide < 0.98) {

@@ -7,8 +7,10 @@ import type { Difficulty, GameState } from '../domain/types';
 import type { HUDData } from './hud-data';
 import { gameStateFactory } from '../application/entity-factory';
 import { audioService } from '../infrastructure/audio-service';
+import { loadProgress, saveProgress, type Progress } from '../infrastructure/progress-storage';
 import { TitleScreen } from './components/TitleScreen';
 import { ResultScreen, type ResultData } from './components/ResultScreen';
+import { FoundNoteCard } from './components/Journal';
 import { HUD } from './components/HUD';
 import { Minimap } from './components/Minimap';
 import { Controls } from './components/Controls';
@@ -23,6 +25,9 @@ import {
   ModalContent,
   ControlBtn,
 } from './styles/game.styles';
+
+/** 拾った手記を出しておく時間（ms） */
+const NOTE_DURATION = 9000;
 
 export default function LabyrinthOfShadowsGame() {
   const [screen, setScreen] = useState<'title' | 'story' | 'playing'>('title');
@@ -80,6 +85,27 @@ export default function LabyrinthOfShadowsGame() {
     []
   );
 
+  // 章の進み具合。見つけた手記と、抜けたかどうか
+  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const updateProgress = useCallback((update: (prev: Progress) => Progress) => {
+    // 別のタブで進めた分を消さないよう、保存済みの値に足す
+    const next = update(loadProgress());
+    saveProgress(next);
+    setProgress(next);
+  }, []);
+
+  const [foundNote, setFoundNote] = useState<number | null>(null);
+  const onNoteFound = useCallback((id: number) => {
+    updateProgress(prev => ({ ...prev, notes: [...new Set([...prev.notes, id])] }));
+    setFoundNote(id);
+  }, [updateProgress]);
+  // ポーズ中は、読み終わるまで消さない
+  useEffect(() => {
+    if (foundNote === null || paused) return;
+    const timer = setTimeout(() => setFoundNote(null), NOTE_DURATION);
+    return () => clearTimeout(timer);
+  }, [foundNote, paused]);
+
   // ハイスコアの読み込み
   useEffect(() => {
     Promise.all(Object.keys(CONFIG.difficulties).map(d => getHighScore('maze_horror', d))).then(
@@ -114,11 +140,12 @@ export default function LabyrinthOfShadowsGame() {
           }
         });
       }
+      if (type === 'victory') updateProgress(prev => ({ ...prev, chapterCleared: true }));
       setPaused(false);
       setStoryType(type);
       setScreen('story');
     },
-    [diff, highScores]
+    [diff, highScores, updateProgress]
   );
 
   // ポーズトグル
@@ -159,7 +186,8 @@ export default function LabyrinthOfShadowsGame() {
     introSeenRef.current = true;
     throwRef.current = false;
     setPaused(false);
-    gameRef.current = gameStateFactory.create(d);
+    setFoundNote(null);
+    gameRef.current = gameStateFactory.create(d, loadProgress().notes);
     audioService.startBGM(); // 従来 useGameLoop が担っていた BGM 開始を移設
     setScreen('playing');
   }, []);
@@ -181,11 +209,15 @@ export default function LabyrinthOfShadowsGame() {
     else setScreen('title');
   }, [storyType, diff, enterMaze]);
 
-  if (screen === 'title') return <TitleScreen onStart={startGame} highScores={highScores} />;
+  const playChapterSound = useCallback(() => audioService.play('chapter', 0.6), []);
+
+  if (screen === 'title') return <TitleScreen onStart={startGame} highScores={highScores} progress={progress} />;
   if (screen === 'story')
     return (
       <ResultScreen
         type={storyType}
+        notesFound={progress.notes.length}
+        onChapterCard={playChapterSound}
         onDone={onStoryDone}
         onRetry={storyType === 'intro' ? undefined : () => enterMaze(diff)}
         difficultyLabel={CONFIG.difficulties[diff].label}
@@ -210,7 +242,7 @@ export default function LabyrinthOfShadowsGame() {
         alertMarkers={alertMarkers}
         throwRef={throwRef}
         onAlert={onAlert}
-        onNoteFound={() => undefined}
+        onNoteFound={onNoteFound}
         fullScreen={!showsTouchControls}
       />
       <HUD h={hud} onPause={togglePause} />
@@ -225,14 +257,15 @@ export default function LabyrinthOfShadowsGame() {
           size={mazeSize}
         />
       )}
+      {foundNote !== null && <FoundNoteCard id={foundNote} found={progress.notes.length} />}
       <MessageOverlay $visible={!!(gameRef.current && gameRef.current.msgTimer > 0)}>
         {gameRef.current?.msg}
       </MessageOverlay>
       {paused && (
         <Overlay>
           <ModalContent>
-            <h2 style={{ fontSize: '2rem', fontWeight: 'bold', color: '#facc15', marginBottom: '1rem' }}>
-              ⏸️ ポーズ
+            <h2 style={{ fontSize: '2rem', fontWeight: 'bold', color: '#e6b450', marginBottom: '1rem' }}>
+              ポーズ
             </h2>
             <p style={{ color: '#9ca3af', marginBottom: '1.5rem' }}>
               「再開」ボタンか Esc キーで続きから遊べます
@@ -240,15 +273,15 @@ export default function LabyrinthOfShadowsGame() {
             <div style={{ display: 'flex', gap: '1rem' }}>
               <ControlBtn
                 onClick={togglePause}
-                style={{ width: 'auto', padding: '0.75rem 2rem', backgroundColor: '#15803d', borderColor: '#22c55e' }}
+                style={{ width: 'auto', padding: '0.75rem 2rem', backgroundColor: 'rgba(92, 60, 24, 0.95)', borderColor: '#c9a878' }}
               >
-                ▶️ 再開
+                再開
               </ControlBtn>
               <ControlBtn
                 onClick={quitToTitle}
-                style={{ width: 'auto', padding: '0.75rem 2rem', backgroundColor: '#991b1b', borderColor: '#ef4444' }}
+                style={{ width: 'auto', padding: '0.75rem 2rem' }}
               >
-                🏠 タイトルへ
+                タイトルへ
               </ControlBtn>
             </div>
           </ModalContent>

@@ -41,7 +41,7 @@ const BEAM_GAP = 2.9;
 const keepApart = <T extends { x: number; z: number }>(all: readonly T[], gap: number): T[] =>
   all.reduce<T[]>((kept, c) => (kept.every(k => Math.hypot(k.x - c.x, k.z - c.z) > gap) ? [...kept, c] : kept), []);
 
-type DecorSource = Pick<GameState, 'maze' | 'hall' | 'items' | 'hideSpots' | 'exit' | 'notes'>;
+export type DecorSource = Pick<GameState, 'maze' | 'hall' | 'items' | 'hideSpots' | 'exit' | 'notes'>;
 
 export const planDecor = (g: DecorSource): DecorPlan => {
   const { maze, hall } = g;

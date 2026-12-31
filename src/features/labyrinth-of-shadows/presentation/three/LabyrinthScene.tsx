@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unknown-property */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import type { GameState } from '../../domain/types';
@@ -17,7 +17,7 @@ import { LightPool } from './LightPool';
 import { createLiveSources, createStaticSources } from './light-sources';
 import { MazeSurfaces } from './MazeSurfaces';
 import { NoteMeshes } from './NoteMeshes';
-import { createQualityGovernor, QUALITY_LEVELS, readFixedQuality } from './quality';
+import { useQuality } from './use-quality';
 import { createSceneFx } from './scene-fx';
 import { HideSpotMeshes } from './HideSpotMeshes';
 import { EnemyMeshes } from './EnemyMeshes';
@@ -52,15 +52,6 @@ const FRAME_STYLE: React.CSSProperties = {
   width: CONFIG.render.width, height: CONFIG.render.height, maxWidth: '100%', position: 'relative',
 };
 const FULL_SCREEN_STYLE: React.CSSProperties = { position: 'absolute', inset: 0 };
-
-/** 画質。URL で決めてあればそれを使い、無ければ描画の速さに合わせて下げていく */
-const useQuality = () => {
-  const fixed = useMemo(() => readFixedQuality(window.location.search), []);
-  const governor = useMemo(() => createQualityGovernor(), []);
-  const [level, setLevel] = useState(fixed ?? governor.level());
-  const reportFrame = (frameMs: number) => { if (!fixed) setLevel(governor.sample(frameMs)); };
-  return { quality: QUALITY_LEVELS[level], reportFrame };
-};
 
 /** 迷宮の中身。迷路が変わらない限り作り直さない */
 const MazeContents = React.memo(function MazeContents({ gameRef, dustCount }: {

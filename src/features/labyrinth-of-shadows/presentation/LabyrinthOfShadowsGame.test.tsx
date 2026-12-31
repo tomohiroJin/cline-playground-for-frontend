@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import LabyrinthOfShadowsGame from './LabyrinthOfShadowsGame';
 import type { LabyrinthSceneProps } from './three/LabyrinthScene';
 import { saveScore } from '../../../shared/storage/score-storage';
@@ -40,6 +40,7 @@ describe('LabyrinthOfShadowsGame', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
     sceneProps = undefined;
   });
 
@@ -50,7 +51,7 @@ describe('LabyrinthOfShadowsGame', () => {
 
     fireEvent.click(screen.getByText(/タイトルへ/));
 
-    expect(screen.getByText('LABYRINTH')).toBeInTheDocument();
+    expect(screen.getByText('LABYRINTH OF SHADOWS')).toBeInTheDocument();
     expect(saveScore).not.toHaveBeenCalled();
     expect(audioService.stopBGM).toHaveBeenCalled();
   });
@@ -59,7 +60,7 @@ describe('LabyrinthOfShadowsGame', () => {
     await startPlaying();
     React.act(() => sceneProps!.onGameEnd('gameover'));
 
-    expect(screen.queryByText('LABYRINTH')).not.toBeInTheDocument();
+    expect(screen.queryByText('LABYRINTH OF SHADOWS')).not.toBeInTheDocument();
     expect(saveScore).toHaveBeenCalledTimes(1);
   });
 
@@ -78,7 +79,7 @@ describe('LabyrinthOfShadowsGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ポーズ' }));
     expect(sceneProps!.paused).toBe(true);
 
-    fireEvent.click(screen.getByText(/▶️ 再開/));
+    fireEvent.click(screen.getByRole('button', { name: '再開' }));
     expect(sceneProps!.paused).toBe(false);
   });
 
@@ -91,7 +92,7 @@ describe('LabyrinthOfShadowsGame', () => {
     expect(sceneProps!.paused).toBe(true);
     expect(audioService.stopBGM).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText(/▶️ 再開/));
+    fireEvent.click(screen.getByRole('button', { name: '再開' }));
     expect(sceneProps!.paused).toBe(false);
   });
 
@@ -144,5 +145,38 @@ describe('LabyrinthOfShadowsGame', () => {
     React.act(() => { window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' })); });
     expect(screen.getByTestId('controls')).toBeInTheDocument();
     expect(sceneProps!.fullScreen).toBe(false);
+  });
+
+  test('手記を拾うと文が出て、次の迷宮ではまだ読んでいない手記が置かれる', async () => {
+    await startPlaying();
+    const [first] = sceneProps!.gameRef.current!.notes;
+    React.act(() => sceneProps!.onNoteFound(first.id));
+
+    expect(screen.getByRole('status')).toHaveTextContent('手記 1 / 6');
+
+    React.act(() => sceneProps!.onGameEnd('gameover'));
+    fireEvent.click(screen.getByRole('button', { name: /もう1回/ }));
+    expect(sceneProps!.gameRef.current!.notes.map(n => n.id)).not.toContain(first.id);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  test('一度抜けると、タイトルに「つづく」が出て、開き直しても残る', async () => {
+    await startPlaying();
+    React.act(() => sceneProps!.onGameEnd('victory'));
+    fireEvent.click(screen.getByText('スキップ'));
+    fireEvent.click(screen.getByRole('button', { name: 'タイトルへ' }));
+    expect(screen.getByText(/つづく/)).toBeInTheDocument();
+
+    cleanup();
+    render(<LabyrinthOfShadowsGame />);
+    expect(screen.getByText(/つづく/)).toBeInTheDocument();
+  });
+
+  test('捕まっただけでは、章を抜けたことにならない', async () => {
+    await startPlaying();
+    React.act(() => sceneProps!.onGameEnd('gameover'));
+    fireEvent.click(screen.getByText('スキップ'));
+    fireEvent.click(screen.getByRole('button', { name: 'タイトルへ' }));
+    expect(screen.queryByText(/つづく/)).not.toBeInTheDocument();
   });
 });

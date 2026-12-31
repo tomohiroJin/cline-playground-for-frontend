@@ -29,6 +29,12 @@ export const useShaderMaterial = (
     [shader]
   );
   useEffect(() => () => material.dispose(), [material]);
-  useFrame(({ clock }) => { material.uniforms.uTime.value = clock.elapsedTime; });
+  useFrame(({ clock, scene }) => {
+    material.uniforms.uTime.value = clock.elapsedTime;
+    if (scene.fog instanceof THREE.FogExp2) {
+      material.uniforms.uFogColor.value.copy(scene.fog.color);
+      material.uniforms.uFogDensity.value = scene.fog.density;
+    }
+  });
   return material;
 };
