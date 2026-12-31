@@ -1,6 +1,7 @@
 import { CONFIG } from '../domain/config';
 import type { Difficulty, EntityType, EnemyType, Player, Enemy, Item, Entity, GameState } from '../domain/types';
-import { chooseHideSpots } from '../domain/services/hide-spot';
+import { blockHideSpots, chooseHideSpots } from '../domain/services/hide-spot';
+import { findOpenAngle } from '../domain/services/facing';
 import { manhattan } from '../domain/services/geometry';
 import { walkingDistances } from '../domain/services/pathfinding';
 import { mazeService } from '../domain/services/maze-service';
@@ -90,12 +91,18 @@ export const gameStateFactory = {
       return c ? entityFactory.createEnemy(c.x, c.y, i, type) : null;
     }).filter((e): e is Enemy => e !== null);
 
+    // アイテム・出口・開始地点を除いた残りから選ぶ
+    const hideSpots = chooseHideSpots({
+      maze, candidates: cells, count: cfg.hideSpots, keys: items.filter(i => i.type === 'key'), start: playerCell,
+    });
+
     return {
       maze,
+      searchMaze: blockHideSpots(maze, hideSpots),
       items,
       enemies,
       difficulty,
-      player: entityFactory.createPlayer(playerCell.x, playerCell.y),
+      player: { ...entityFactory.createPlayer(playerCell.x, playerCell.y), angle: findOpenAngle(maze, playerCell) },
       exit: entityFactory.createExit(exitCell.x, exitCell.y),
       keys: 0,
       reqKeys: cfg.keys,
@@ -103,8 +110,8 @@ export const gameStateFactory = {
       lives: cfg.lives,
       maxLives: cfg.lives,
       hiding: false,
-      // アイテム・出口・開始地点を除いた残りから選ぶ
-      hideSpots: chooseHideSpots(maze, cells, cfg.hideSpots),
+      hideSpots,
+      keyCallsLeft: cfg.keyCalls,
       hideSpotIntroduced: false,
       energy: 100,
       invince: 0,

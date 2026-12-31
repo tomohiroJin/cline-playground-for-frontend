@@ -2,13 +2,14 @@
  * 敵 AI Strategy パターン
  * 敵タイプごとの振る舞いを分離する
  */
-import type { Enemy } from '../types';
+import type { Enemy, KeyCall } from '../types';
 import type { GameEvent } from '../game-events';
 import { createSoundEvent, createEnemyAlertEvent } from '../game-events';
 import { normAngle } from './geometry';
 import { distance } from '../../../../shared/utils/math-utils';
 import { mazeService } from './maze-service';
 import { bfsPath } from './pathfinding';
+import { keyNoiseSpeed } from './speed';
 import { canSeePlayer, hasLineOfSight } from './vision';
 import { GAME_BALANCE } from '../constants';
 
@@ -42,6 +43,8 @@ export interface EnemyUpdateParams {
   readonly playerY: number;
   readonly isPlayerHiding: boolean;
   readonly maze: number[][];
+  /** 隠れ場所を壁とみなした迷路（省略時は maze） */
+  readonly searchMaze?: number[][];
   readonly enemySpeed: number;
   readonly dt: number;
   readonly gameTime: number;
@@ -123,6 +126,57 @@ const followPath = (
   tryMove(e, maze, speed, dt, randomFn);
 };
 
+/**
+ * 追っていない敵が歩く迷路。隠れ場所には踏み込まない。
+ * すでにその中にいるか、目撃地点がその中なら、ふつうの迷路を歩く
+ */
+const mazeForSearch = ({ enemy: e, maze, searchMaze = maze }: EnemyUpdateParams): number[][] => {
+  const isOpen = (x: number, y: number) => x < 0 || mazeService.isWalkable(searchMaze, x, y);
+  return isOpen(e.x, e.y) && isOpen(e.lastSeenX, e.lastSeenY) ? searchMaze : maze;
+};
+
+/** 直線の旋回移動だと壁を回り込めず張り付くため、BFS 経路をたどって目撃地点へ向かう */
+const walkToLastSeen = (params: EnemyUpdateParams, speed: number): void => {
+  const { enemy: e, dt, gameTime, randomFn } = params;
+  const maze = mazeForSearch(params);
+  if (gameTime - e.pathTime > PATH_RECALC_INTERVAL) {
+    e.path = bfsPath(maze, e.x, e.y, e.lastSeenX, e.lastSeenY);
+    if (e.path.length === 0) e.path = bfsPath(params.maze, e.x, e.y, e.lastSeenX, e.lastSeenY);
+    e.pathTime = gameTime;
+  }
+  followPath(e, maze, e.lastSeenX, e.lastSeenY, speed, dt, randomFn);
+};
+
+/**
+ * 鍵の音に気づいた追跡型の移動。
+ * 鍵が鳴っている間は持ち主を追い、隠れられて音がやんだら鍵のあった場所へ向かう。
+ * 着いたら、そこから捜索の時間を数え始める
+ */
+const walkByKeyCall = (params: EnemyUpdateParams, call: KeyCall): void => {
+  const { enemy: e, enemySpeed, dt, isPlayerHiding, playerX, playerY } = params;
+  call.noiseLeft -= dt;
+  if (call.wait > 0) {
+    call.wait -= dt;
+    return;
+  }
+  const hears = call.noiseLeft > 0 && !isPlayerHiding;
+  [e.lastSeenX, e.lastSeenY] = hears ? [playerX, playerY] : [call.key.x, call.key.y];
+  if (hears || distance(e.x, e.y, call.key.x, call.key.y) > SEARCH_PULL_DISTANCE) {
+    walkToLastSeen(params, hears ? keyNoiseSpeed : enemySpeed);
+    return;
+  }
+  call.phase = 'searching';
+  e.searchTimer = GAME_BALANCE.keyCall.SEARCH_DURATION;
+};
+
+/** 捜しても見つからなかった影は闇に消え、しばらくして元いた場所に現れる */
+const vanish = (e: Enemy, call: KeyCall, gameTime: number): void => {
+  e.active = false;
+  e.actTime = gameTime + GAME_BALANCE.keyCall.VANISH_DURATION;
+  [e.x, e.y] = [call.home.x, call.home.y];
+  e.keyCall = undefined;
+};
+
 /** 発見時の共通処理: chase へ遷移して警戒音とアラートを発行する */
 const enterChase = (e: Enemy, playerX: number, playerY: number, events: GameEvent[]): void => {
   e.aiState = 'chase';
@@ -140,6 +194,7 @@ const respondToNoise = (e: Enemy, params: EnemyUpdateParams): boolean => {
   if (!noise) return false;
   if (distance(e.x, e.y, noise.x, noise.y) > noise.radius) return false;
   e.aiState = 'search';
+  e.keyCall = undefined; // 新しい音に気を取られ、鍵の音は忘れる
   e.lastSeenX = noise.x;
   e.lastSeenY = noise.y;
   e.searchTimer = searchDuration;
@@ -151,14 +206,14 @@ const respondToNoise = (e: Enemy, params: EnemyUpdateParams): boolean => {
 /** 徘徊型AI: ランダムに巡回、プレイヤーを追跡しない */
 export class WandererStrategy implements EnemyStrategy {
   update(params: EnemyUpdateParams): EnemyUpdateResult {
-    const { enemy: e, maze, enemySpeed, dt, randomFn } = params;
+    const { enemy: e, enemySpeed, dt, randomFn } = params;
 
     e.dir += (randomFn() - 0.5) * 0.04;
     if (randomFn() < 0.002) {
       e.dir += Math.PI * (0.5 + randomFn() * 0.5);
     }
 
-    tryMove(e, maze, enemySpeed * WANDERER_SPEED_MULTIPLIER, dt, randomFn);
+    tryMove(e, mazeForSearch(params), enemySpeed * WANDERER_SPEED_MULTIPLIER, dt, randomFn);
 
     return { events: [] };
   }
@@ -195,14 +250,14 @@ export class ChaserStrategy implements EnemyStrategy {
   }
 
   private updatePatrol(params: EnemyUpdateParams): EnemyUpdateResult {
-    const { enemy: e, playerX, playerY, maze, enemySpeed, dt, randomFn } = params;
+    const { enemy: e, playerX, playerY, enemySpeed, dt, randomFn } = params;
     const events: GameEvent[] = [];
     if (this.canSee(params)) {
       enterChase(e, playerX, playerY, events);
       return { events };
     }
     if (respondToNoise(e, params)) return { events };
-    wanderMove(e, maze, enemySpeed * 0.5, dt, randomFn);
+    wanderMove(e, mazeForSearch(params), enemySpeed * 0.5, dt, randomFn);
     return { events };
   }
 
@@ -210,6 +265,7 @@ export class ChaserStrategy implements EnemyStrategy {
     const { enemy: e, playerX, playerY, maze, enemySpeed, dt, gameTime, randomFn, searchDuration } =
       params;
     const events: GameEvent[] = [];
+    if (e.keyCall) e.keyCall.noiseLeft -= dt;
 
     if (this.canSee(params)) {
       e.lastSeenX = playerX;
@@ -220,6 +276,8 @@ export class ChaserStrategy implements EnemyStrategy {
       const reached = distance(e.x, e.y, e.lastSeenX, e.lastSeenY) < LAST_SEEN_REACH_DISTANCE;
       if (reached || e.loseSightTimer > LOSE_SIGHT_GRACE) {
         e.aiState = 'search';
+        // 鍵がまだ鳴っていれば、見失っても音を頼りに追い続ける
+        if (e.keyCall) e.keyCall.phase = 'coming';
         e.searchTimer = searchDuration;
         e.path = [];
         e.pathTime = -PATH_RECALC_INTERVAL; // 次フレームで即パス再計算させる（古い chase 経路を持ち越さない）
@@ -232,12 +290,13 @@ export class ChaserStrategy implements EnemyStrategy {
       e.path = bfsPath(maze, e.x, e.y, e.lastSeenX, e.lastSeenY);
       e.pathTime = gameTime;
     }
-    followPath(e, maze, e.lastSeenX, e.lastSeenY, enemySpeed, dt, randomFn);
+    const speed = (e.keyCall?.noiseLeft ?? 0) > 0 ? keyNoiseSpeed : enemySpeed;
+    followPath(e, maze, e.lastSeenX, e.lastSeenY, speed, dt, randomFn);
     return { events };
   }
 
   private updateSearch(params: EnemyUpdateParams): EnemyUpdateResult {
-    const { enemy: e, playerX, playerY, maze, enemySpeed, dt, gameTime, randomFn } = params;
+    const { enemy: e, playerX, playerY, enemySpeed, dt, randomFn } = params;
     const events: GameEvent[] = [];
 
     if (this.canSee(params)) {
@@ -246,8 +305,17 @@ export class ChaserStrategy implements EnemyStrategy {
     }
     respondToNoise(e, params); // 新しい音で捜索先を更新（search のまま）
 
+    if (e.keyCall && e.keyCall.phase !== 'searching') {
+      walkByKeyCall(params, e.keyCall);
+      return { events };
+    }
+
     e.searchTimer -= dt;
     if (e.searchTimer <= 0) {
+      if (e.keyCall) {
+        vanish(e, e.keyCall, params.gameTime);
+        events.push({ type: 'ENEMY_VANISHED' });
+      }
       e.aiState = 'patrol';
       e.lastSeenX = -1;
       e.lastSeenY = -1;
@@ -256,15 +324,9 @@ export class ChaserStrategy implements EnemyStrategy {
 
     // 目撃地点の周辺に留まる: 離れたら引き戻し、近くではうろつく
     if (distance(e.x, e.y, e.lastSeenX, e.lastSeenY) > SEARCH_PULL_DISTANCE) {
-      // 直線の旋回移動だと壁を回り込めず張り付いてしまうため、
-      // chase と同じ BFS 経路追従で目撃地点へ向かう
-      if (gameTime - e.pathTime > PATH_RECALC_INTERVAL) {
-        e.path = bfsPath(maze, e.x, e.y, e.lastSeenX, e.lastSeenY);
-        e.pathTime = gameTime;
-      }
-      followPath(e, maze, e.lastSeenX, e.lastSeenY, enemySpeed * 0.7, dt, randomFn);
+      walkToLastSeen(params, enemySpeed * 0.7);
     } else {
-      wanderMove(e, maze, enemySpeed * 0.7, dt, randomFn);
+      wanderMove(e, mazeForSearch(params), enemySpeed * 0.7, dt, randomFn);
     }
     return { events };
   }

@@ -14,7 +14,7 @@ import { isInHideSpot } from '../../domain/services/hide-spot';
 import { normAngle } from '../../domain/services/geometry';
 import type { AlertMarker } from '../components/EnemyIndicators';
 import { clampPitch, type LookRef } from '../hooks/use-pointer-look';
-import { MOOD, torchFlicker, torchIntensity } from './lighting-config';
+import { MOOD, TORCH_DECAY, TORCH_DISTANCE, torchFlicker, torchIntensity, torchLift } from './lighting-config';
 
 export interface GameControllerProps {
   gameRef: React.MutableRefObject<GameState | null>;
@@ -109,11 +109,11 @@ export function GameController(props: GameControllerProps) {
       }
     }
 
-    // トーチ点光源をカメラ位置へ。フリッカ・強度は lighting-config に委譲
+    // トーチ点光源をカメラの上へ。フリッカ・強度は lighting-config に委譲
     if (torchRef.current) {
       const flicker = torchFlicker(g.gTime / 1000);
-      torchRef.current.position.set(g.player.x, EYE_HEIGHT, g.player.y);
-      torchRef.current.intensity = torchIntensity(flicker, props.reducedMotion);
+      torchRef.current.position.set(g.player.x, EYE_HEIGHT + torchLift(pitchRef.current), g.player.y);
+      torchRef.current.intensity = torchIntensity(flicker, props.reducedMotion, pitchRef.current);
     }
 
     if (result.status !== 'playing') {
@@ -150,5 +150,5 @@ export function GameController(props: GameControllerProps) {
   // トーチは毎フレーム移動するため castShadow だと点光源の6面キューブシャドウを毎フレーム再生成し
   // 最重量の負荷になる。濃霧の暗い迷路ではキャストシャドウはほぼ視認できず、壁の凹凸は法線マップが
   // 担うため、キャストシャドウを外してフレーム予算を確保する（ガタつき対策）
-  return <pointLight ref={torchRef} color={MOOD.torch} intensity={9} distance={8} decay={1.6} />;
+  return <pointLight ref={torchRef} color={MOOD.torch} intensity={9} distance={TORCH_DISTANCE} decay={TORCH_DECAY} />;
 }

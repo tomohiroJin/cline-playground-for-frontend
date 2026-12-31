@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { HIDE_SPOT_COLOR } from '../hide-spot-color';
 import {
   ActionButtons,
@@ -27,13 +27,27 @@ interface ControlsProps {
   onThrowStone: () => void;
 }
 
-/** 押している間だけキーが立つボタンの反応。指がボタンの外へ出たら離したとみなす */
-const holdKey = (keysRef: ControlsProps['keysRef'], key: string) => {
-  const set = (pressed: boolean) => (e: React.PointerEvent) => {
-    e.preventDefault();
-    keysRef.current[key] = pressed;
+/**
+ * 押している間だけキーが立つボタンの反応。指がボタンの外へ出たら離したとみなす。
+ * 押したままボタンごと消えたときも、動き続けないよう離したことにする
+ */
+const useHoldKey = (keysRef: ControlsProps['keysRef']) => {
+  const heldRef = useRef(new Set<string>());
+  const releaseAll = useCallback(
+    () => heldRef.current.forEach(key => { keysRef.current[key] = false; }),
+    [keysRef]
+  );
+  useEffect(() => releaseAll, [releaseAll]);
+
+  return (key: string) => {
+    const set = (pressed: boolean) => (e: React.PointerEvent) => {
+      e.preventDefault();
+      keysRef.current[key] = pressed;
+      if (pressed) heldRef.current.add(key);
+      else heldRef.current.delete(key);
+    };
+    return { onPointerDown: set(true), onPointerUp: set(false), onPointerLeave: set(false) };
   };
-  return { onPointerDown: set(true), onPointerUp: set(false), onPointerLeave: set(false) };
 };
 
 /** 移動ボタン。上段が横移動と前進、下段が旋回と後退 */
@@ -58,63 +72,66 @@ export const Controls: React.FC<ControlsProps> = ({
   boostActive,
   stones,
   onThrowStone,
-}) => (
-  <ControlsContainer data-testid="controls">
-    <MoveButtons>
-      {MOVE_BUTTONS.map(({ key, icon, caption, label }) => (
-        <ControlBtn key={key} $variant="dpad" aria-label={label} {...holdKey(keysRef, key)}>
-          {icon}
-          {caption && <ButtonCaption>{caption}</ButtonCaption>}
-        </ControlBtn>
-      ))}
-    </MoveButtons>
+}) => {
+  const holdKey = useHoldKey(keysRef);
+  return (
+    <ControlsContainer data-testid="controls">
+      <MoveButtons>
+        {MOVE_BUTTONS.map(({ key, icon, caption, label }) => (
+          <ControlBtn key={key} $variant="dpad" aria-label={label} {...holdKey(key)}>
+            {icon}
+            {caption && <ButtonCaption>{caption}</ButtonCaption>}
+          </ControlBtn>
+        ))}
+      </MoveButtons>
 
-    <ActionButtons>
-      <ControlBtn
-        $variant="shift"
-        {...holdKey(keysRef, 'shift')}
-        style={{
-          backgroundColor: sprinting ? '#16a34a' : stamina > 10 ? 'rgba(21, 128, 61, 0.9)' : undefined,
-          boxShadow: sprinting ? '0 0 12px #4ade80' : undefined,
-        }}
-      >
-        {sprinting ? '💨 走行中!' : '🏃 走る'}
-      </ControlBtn>
-      <ControlBtn
-        $variant="action"
-        {...holdKey(keysRef, ' ')}
-        style={{
-          backgroundColor: hiding ? '#1d4ed8' : undefined,
-          borderColor: hiding || canHide ? HIDE_SPOT_COLOR : undefined,
-          boxShadow: canHide ? `0 0 12px ${HIDE_SPOT_COLOR}` : undefined,
-          color: hiding || canHide ? undefined : '#9ca3af',
-        }}
-      >
-        <div style={{ fontSize: '1.25rem' }}>{hiding ? '🙈' : '👁️'}</div>
-        <div style={{ fontSize: '0.75rem' }}>{hiding ? '隠れ中' : '隠れる'}</div>
-      </ControlBtn>
-      <ControlBtn
-        $variant="action"
-        {...holdKey(keysRef, 'e')}
-        style={{
-          backgroundColor: boostActive ? '#b45309' : speedCharges > 0 ? 'rgba(180, 83, 9, 0.9)' : undefined,
-          boxShadow: boostActive ? '0 0 12px #fbbf24' : undefined,
-        }}
-      >
-        <div style={{ fontSize: '1.25rem' }}>⚡</div>
-        <div style={{ fontSize: '0.75rem' }}>{boostActive ? '加速中!' : `加速 x${speedCharges}`}</div>
-      </ControlBtn>
-      <ControlBtn
-        $variant="action"
-        onPointerDown={e => {
-          e.preventDefault();
-          onThrowStone();
-        }}
-        style={{ backgroundColor: stones > 0 && !hiding ? 'rgba(87, 83, 78, 0.95)' : undefined }}
-      >
-        <div style={{ fontSize: '1.25rem' }}>🪨</div>
-        <div style={{ fontSize: '0.75rem' }}>{`小石 x${stones}`}</div>
-      </ControlBtn>
-    </ActionButtons>
-  </ControlsContainer>
-);
+      <ActionButtons>
+        <ControlBtn
+          $variant="shift"
+          {...holdKey('shift')}
+          style={{
+            backgroundColor: sprinting ? '#16a34a' : stamina > 10 ? 'rgba(21, 128, 61, 0.9)' : undefined,
+            boxShadow: sprinting ? '0 0 12px #4ade80' : undefined,
+          }}
+        >
+          {sprinting ? '💨 走行中!' : '🏃 走る'}
+        </ControlBtn>
+        <ControlBtn
+          $variant="action"
+          {...holdKey(' ')}
+          style={{
+            backgroundColor: hiding ? '#1d4ed8' : undefined,
+            borderColor: hiding || canHide ? HIDE_SPOT_COLOR : undefined,
+            boxShadow: canHide ? `0 0 12px ${HIDE_SPOT_COLOR}` : undefined,
+            color: hiding || canHide ? undefined : '#9ca3af',
+          }}
+        >
+          <div style={{ fontSize: '1.25rem' }}>{hiding ? '🙈' : '👁️'}</div>
+          <div style={{ fontSize: '0.75rem' }}>{hiding ? '隠れ中' : '隠れる'}</div>
+        </ControlBtn>
+        <ControlBtn
+          $variant="action"
+          {...holdKey('e')}
+          style={{
+            backgroundColor: boostActive ? '#b45309' : speedCharges > 0 ? 'rgba(180, 83, 9, 0.9)' : undefined,
+            boxShadow: boostActive ? '0 0 12px #fbbf24' : undefined,
+          }}
+        >
+          <div style={{ fontSize: '1.25rem' }}>⚡</div>
+          <div style={{ fontSize: '0.75rem' }}>{boostActive ? '加速中!' : `加速 x${speedCharges}`}</div>
+        </ControlBtn>
+        <ControlBtn
+          $variant="action"
+          onPointerDown={e => {
+            e.preventDefault();
+            onThrowStone();
+          }}
+          style={{ backgroundColor: stones > 0 && !hiding ? 'rgba(87, 83, 78, 0.95)' : undefined }}
+        >
+          <div style={{ fontSize: '1.25rem' }}>🪨</div>
+          <div style={{ fontSize: '0.75rem' }}>{`小石 x${stones}`}</div>
+        </ControlBtn>
+      </ActionButtons>
+    </ControlsContainer>
+  );
+};

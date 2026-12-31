@@ -2,7 +2,7 @@
 export const CONFIG = {
   render: { maxDepth: 18, width: 900, height: 560 },
   player: { rotSpeed: 0.003, moveSpeed: 0.0024, radius: 0.2, sprintMult: 1.5 },
-  hiding: { drainRate: 0.02, rechargeRate: 0.016, minEnergy: 5 },
+  hiding: { drainRate: 0.008, rechargeRate: 0.016, minEnergy: 5 },
   stamina: { drainRate: 0.022, rechargeRate: 0.014 },
   enemy: { minSpawnDist: 10 },  // 迷路2倍拡大に合わせてセル基準の距離も2倍
   /** 開始地点から歩いて何セル以上離すか */
@@ -15,6 +15,11 @@ export const CONFIG = {
   },
   /** 通路を2セル幅にするための拡大率。実際に遊ぶ迷路は1辺が size × mazeScale になる */
   mazeScale: 2,
+  /**
+   * keyCalls: 鍵を取った音で影が来る回数
+   * keyCallMinArrival: 気づいてから着くまでの、最低の時間（ms）
+   * keyNoiseDuration: 鍵が鳴り続け、隠れない限り居場所が伝わる時間（ms）。0 なら鍵のあった場所を捜すだけ
+   */
   difficulties: {
     EASY: {
       size: 9,
@@ -36,6 +41,10 @@ export const CONFIG = {
       searchDuration: 2500,
       stonePickups: 2,
       hideSpots: 6,
+      // 1つ目の鍵だけ、ゆっくり来る影で隠れる練習をする
+      keyCalls: 1,
+      keyCallMinArrival: 8000,
+      keyNoiseDuration: 0,
       scoreMultiplier: 1,
     },
     NORMAL: {
@@ -48,7 +57,7 @@ export const CONFIG = {
       time: 170,
       enemySpeed: 0.0018,
       wanderers: 1,
-      chasers: 1,
+      chasers: 2,
       teleporters: 0,
       lives: 3,
       label: '中級',
@@ -57,6 +66,9 @@ export const CONFIG = {
       searchDuration: 4000,
       stonePickups: 2,
       hideSpots: 8,
+      keyCalls: 3,
+      keyCallMinArrival: 0,
+      keyNoiseDuration: 20000,
       scoreMultiplier: 1.5,
     },
     HARD: {
@@ -71,13 +83,16 @@ export const CONFIG = {
       wanderers: 1,
       chasers: 2,
       teleporters: 1,
-      lives: 2,
+      lives: 3,
       label: '上級',
       gradient: 'hard',
       sightRange: 9,
       searchDuration: 6000,
       stonePickups: 3,
       hideSpots: 10,
+      keyCalls: 4,
+      keyCallMinArrival: 0,
+      keyNoiseDuration: 0,
       scoreMultiplier: 2,
     },
   },

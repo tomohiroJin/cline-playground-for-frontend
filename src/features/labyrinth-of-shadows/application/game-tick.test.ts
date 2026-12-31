@@ -1,7 +1,7 @@
 import { createAdvanceGame, TickInput } from './game-tick';
 import { gameStateFactory } from './entity-factory';
 import type { GameState } from '../domain/types';
-import { capEnemySpeed } from './game-logic';
+import { capEnemySpeed } from '../domain/services/speed';
 import { GAME_BALANCE } from '../domain/constants';
 import { GameStateBuilder } from '../test-helpers/game-state-builder';
 import { createAudioPortStub } from '../test-helpers/audio-port-stub';
