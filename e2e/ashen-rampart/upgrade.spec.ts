@@ -12,6 +12,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import {
+  beginStage,
   advanceTicks,
   expectFullyVisible,
   handCardButton,
@@ -70,6 +71,7 @@ test('3択で弩砲を強化すると、層2 の手札と盤面の弩砲が「�
     await expect(offer).toContainText('→');
     await offer.click();
     await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText('層 2 / 3');
+    await beginStage(page);
   });
 
   await test.step('層2: 盤面と手札の両方に弩砲+ があり、どちらも金の縁', async () => {
@@ -96,6 +98,7 @@ test('3択で弩砲を強化すると、層2 の手札と盤面の弩砲が「�
     await proceedToOffer(page);
     await page.getByRole('button', { name: `${tier2.upgradeCardName}を強化` }).click();
     await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText('層 3 / 3');
+    await beginStage(page);
   });
 
   await test.step('層3: 名前の最も長い火砲台+ が手札に来ても、札の高さは 50px 以下で中身が切れない', async () => {

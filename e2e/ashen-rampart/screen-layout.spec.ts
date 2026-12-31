@@ -13,6 +13,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  beginStage,
   advanceTicks,
   boxOf,
   clickEnemyOnBoard,
@@ -170,8 +171,8 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await expectFullyVisible(page, page.getByTestId('deck-remaining'));
   });
 
-  test('開始説明: 「開始」が画面の中', async ({ page }) => {
-    // startExpedition の中では「開始」を押す前に測れないので、ここで開始説明まで進める
+  test('地図と初手を見る時間: 地図の全体・手札・最初の波・「開始」が画面の中', async ({ page }) => {
+    // startExpedition の中では「開始」を押す前に測れないので、ここで押す手前まで進める
     await page.addInitScript((key) => {
       localStorage.setItem(key, 'true');
       localStorage.removeItem('ashen-rampart:briefing-seen-v2');
@@ -180,6 +181,16 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await page.getByRole('button', { name: /速攻型 を読み込む/ }).click();
     await page.getByRole('button', { name: 'この構成で始める' }).click();
     await expectFullyVisible(page, page.getByRole('button', { name: '開始' }));
+    await expect(page.getByTestId('board-wrapper')).toBeInViewport({ ratio: 1 });
+    await expectEachFullyVisible(page, handCardsOf(page));
+    // 地図の説明は押せない飾り（pointer-events: none）なので、覆いの検査はせず画面の中にあることだけを見る
+    for (const label of await page.getByTestId('prepare-label').all()) {
+      await expect(label).toBeInViewport({ ratio: 1 });
+    }
+    for (const name of ['やめる', '説明']) {
+      await expectFullyVisible(page, page.getByRole('button', { name, exact: true }));
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
   test('戦闘: 開始直後・札を選択・敵の能力表示で画面の中、時点の間で 0px', async ({ page }) => {
@@ -243,7 +254,7 @@ test.describe('1280×720（画面の寸法の設計書 §7.1）', () => {
     await settle.click();
     // 結果はすぐ出る（メモ欄・関門は無い）
     await expect(page.getByRole('heading', { name: /遠征は層\d で潰えた|遠征を踏破した/ })).toBeVisible();
-    for (const name of ['デッキを組み直す', '説明をもう一度見る']) {
+    for (const name of ['同じ敵に組み直して挑む', '新しい敵に挑む', '説明をもう一度見る']) {
       await expectFullyVisible(page, page.getByRole('button', { name }));
     }
     await page.getByRole('button', { name: '説明をもう一度見る' }).click();
@@ -332,6 +343,7 @@ test.describe('1280×720 の追加の時点（設計書 §7.1）', () => {
       const offers = page.getByRole('button', { name: /を強化$/ });
       await expectEachFullyVisible(page, offers);
       await page.getByRole('button', { name: `${stage.upgradeCardName}を強化` }).click();
+      await beginStage(page);
     }
     // シードが城下を引かなかったときに、7種の検査が別のステージで通らないようにする
     const progress = page.getByRole('status', { name: '遠征の進み具合' });
