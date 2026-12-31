@@ -12,7 +12,9 @@ export type GameEvent =
       readonly alert: 'spotted' | 'searching';
       readonly x: number;
       readonly y: number;
-    };
+    }
+  /** 鍵の音で来た影が、見つけられずに闇へ消えた */
+  | { readonly type: 'ENEMY_VANISHED' };
 
 /** イベントを生成するヘルパー関数 */
 export const createSoundEvent = (sound: SoundName, volume: number): GameEvent => ({

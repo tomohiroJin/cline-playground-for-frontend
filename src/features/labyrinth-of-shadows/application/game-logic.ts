@@ -10,14 +10,12 @@ import { isPlayerNearItem, isPlayerNearExit, isPlayerCollidingEnemy } from '../d
 import { calculateKeyScore, calculateScoreBreakdown, calculateCombo } from '../domain/services/scoring';
 import { getEnemyStrategy } from '../domain/services/enemy-strategy';
 import { isInHideSpot } from '../domain/services/hide-spot';
+import { callChasersToKey } from '../domain/services/key-call';
+import { capEnemySpeed } from '../domain/services/speed';
 import { chooseDropCell } from '../domain/services/key-drop';
 import { resolveKnockback } from '../domain/services/knockback';
 import type { NoiseSource } from '../domain/services/enemy-strategy';
 import type { GameEvent } from '../domain/game-events';
-
-/** 敵速度をプレイヤー速度の MAX_SPEED_RATIO 倍でキャップする（逃走成立の保証） */
-export const capEnemySpeed = (eSpeed: number): number =>
-  Math.min(eSpeed, GAME_BALANCE.player.MOVE_SPEED * GAME_BALANCE.enemy.MAX_SPEED_RATIO);
 
 // ==================== GAME LOGIC ====================
 export const createGameLogic = (audioService: AudioPort) => ({
@@ -145,6 +143,10 @@ export const createGameLogic = (audioService: AudioPort) => ({
           g.score += bonus;
           g.msg = `🔑 鍵を入手！ +${bonus}pt (${g.keys}/${g.reqKeys})`;
           audioService.play('key', 0.45);
+          if (callChasersToKey(g)) {
+            g.msg += '\n👁️ 何かが気づいた…';
+            audioService.play('keyEcho', 0.6);
+          }
           break;
         }
         case 'trap':
@@ -220,7 +222,9 @@ export const createGameLogic = (audioService: AudioPort) => ({
     noise?: NoiseSource
   ): { distance: number; events: readonly GameEvent[] } {
     if (!e.active) {
-      if (g.gTime >= e.actTime) e.active = true;
+      // 目の前にいきなり現れないよう、プレイヤーが離れるまで待つ
+      const isClear = distance(g.player.x, g.player.y, e.x, e.y) > GAME_BALANCE.enemy.MIN_APPEAR_DISTANCE;
+      if (g.gTime >= e.actTime && isClear) e.active = true;
       return { distance: Infinity, events: [] };
     }
 
@@ -278,6 +282,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
       e.x = knockback.x;
       e.y = knockback.y;
       e.dir += Math.PI;
+      e.keyCall = undefined; // 1度捕まえたら、鍵の音では追わない
     }
 
     // Strategy パターンによるタイプ別 AI 更新
@@ -288,6 +293,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
       playerY: g.player.y,
       isPlayerHiding: g.hiding,
       maze: g.maze,
+      searchMaze: g.searchMaze,
       enemySpeed: capEnemySpeed(g.eSpeed),
       dt,
       gameTime: g.gTime,
@@ -320,6 +326,10 @@ export const createGameLogic = (audioService: AudioPort) => ({
       if (r.distance < closest) {
         closest = r.distance;
         nearest = e;
+      }
+      if (r.events.some(ev => ev.type === 'ENEMY_VANISHED') && !g.enemies.some(other => other.keyCall)) {
+        g.msg = '🌑 影は闇に消えた…';
+        g.msgTimer = CONFIG.timing.msgDuration;
       }
       for (const ev of r.events) {
         if (ev.type !== 'ENEMY_ALERT') continue;

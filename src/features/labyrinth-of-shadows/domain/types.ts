@@ -28,6 +28,19 @@ export interface Player extends Entity {
   stamina: number;
 }
 
+/** 鍵の音に気づいた追跡型の動き。来る → 鍵のあった場所を捜す → 見つからなければ闇に消える */
+export interface KeyCall {
+  phase: 'coming' | 'searching';
+  /** 動き出すまでの残り時間（ms） */
+  wait: number;
+  /** 鍵の音が鳴り続ける残り時間（ms）。この間は、隠れない限り居場所が伝わる */
+  noiseLeft: number;
+  /** 鍵のあった場所 */
+  readonly key: Entity;
+  /** 気づいたときにいた場所。消えたあと、ここへ戻る */
+  readonly home: Entity;
+}
+
 export interface Enemy extends Entity {
   dir: number;
   active: boolean;
@@ -44,6 +57,8 @@ export interface Enemy extends Entity {
   searchTimer: number;
   /** 追跡中に視線を失ってからの経過時間（ms） */
   loseSightTimer: number;
+  /** 鍵の音に気づいている間だけ入る */
+  keyCall?: KeyCall;
 }
 
 export interface Item extends Entity {
@@ -92,6 +107,10 @@ export interface GameState {
   hiding: boolean;
   /** 隠れ場所の中心。この中でだけ隠れられる */
   hideSpots: readonly Entity[];
+  /** 隠れ場所を壁とみなした迷路。見失った追跡型はこの中を歩く（省略時は maze） */
+  searchMaze?: number[][];
+  /** 鍵を取った音で、あと何回追跡型を呼ぶか */
+  keyCallsLeft: number;
   /** 隠れ場所に初めて入ったときの案内を出したか */
   hideSpotIntroduced: boolean;
   energy: number;

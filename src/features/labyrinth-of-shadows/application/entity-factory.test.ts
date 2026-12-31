@@ -1,6 +1,7 @@
 import { entityFactory, gameStateFactory } from './entity-factory';
 import { CONFIG } from '../domain/config';
 import { walkingDistances } from '../domain/services/pathfinding';
+import { mazeService } from '../domain/services/maze-service';
 import { createSeededRandom } from '../../../tests/seeded-random';
 import { GAME_BALANCE } from '../domain/constants';
 
@@ -70,7 +71,7 @@ describe('labyrinth-of-shadows/entity-factory', () => {
       const state = gameStateFactory.create('HARD');
       expect(state.difficulty).toBe('HARD');
       expect(state.reqKeys).toBe(4);
-      expect(state.lives).toBe(2);
+      expect(state.lives).toBe(3);
       expect(state.maze.length).toBe(28); // 2セル幅化で 14×2
     });
 
@@ -110,12 +111,12 @@ describe('labyrinth-of-shadows/entity-factory', () => {
       expect(state.enemies.filter(e => e.type === 'chaser')).toHaveLength(1);
     });
 
-    test('敵タイプが正しく割り当てられる（NORMALは徘徊+追跡）', () => {
+    test('敵タイプが正しく割り当てられる（NORMALは徘徊1+追跡2）', () => {
       const state = gameStateFactory.create('NORMAL');
       const wanderers = state.enemies.filter(e => e.type === 'wanderer');
       const chasers = state.enemies.filter(e => e.type === 'chaser');
       expect(wanderers.length).toBe(1);
-      expect(chasers.length).toBe(1);
+      expect(chasers.length).toBe(2);
     });
 
     test('敵タイプが正しく割り当てられる（HARDはテレポート型含む）', () => {
@@ -223,6 +224,21 @@ describe('Phase2: 石と索敵の初期状態', () => {
       expect(CONFIG.difficulties[d].enemySpeed).toBeLessThanOrEqual(
         GAME_BALANCE.player.MOVE_SPEED * GAME_BALANCE.enemy.MAX_SPEED_RATIO
       );
+    }
+  });
+});
+
+describe('開始時の向き', () => {
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  it.each(['EASY', 'NORMAL', 'HARD'] as const)('%s で、どの種でも正面2セル以内に壁が無い', difficulty => {
+    for (let seed = 1; seed <= 200; seed++) {
+      jest.spyOn(Math, 'random').mockImplementation(createSeededRandom(seed));
+      const { maze, player } = gameStateFactory.create(difficulty);
+      const ahead = [1, 2].map(n =>
+        mazeService.isWalkable(maze, player.x + Math.cos(player.angle) * n, player.y + Math.sin(player.angle) * n)
+      );
+      expect(ahead).toEqual([true, true]);
     }
   });
 });
