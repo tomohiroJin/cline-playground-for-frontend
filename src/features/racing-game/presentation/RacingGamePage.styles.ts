@@ -73,7 +73,8 @@ export const CanvasContainer = styled.div<{ $fitContent?: boolean }>`
      これが無いと Canvas 表示幅が canvas の intrinsic サイズ（width 属性）依存になり、
      キャンペーンから戻った直後にレイアウト未確定で小さい枠に固定される循環依存が起きる。 */
   width: 100%;
-  max-width: 900px;
+  /* 背の低い画面で下端のスタート位置が切れないよう、見出しの分（190px）を除いた高さにも収める */
+  max-width: clamp(480px, calc((100vh - 190px) * 900 / 700), 900px);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
