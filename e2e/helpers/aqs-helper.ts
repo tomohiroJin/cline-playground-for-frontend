@@ -32,7 +32,8 @@ const PHASE_MARKERS = {
   // 'HISTORY' だと結果画面の 'SPRINT HISTORY' にもマッチするため、
   // 履歴画面固有の 'プレイ履歴' を使用する
   history: 'プレイ履歴',
-  result: 'BUILD SUCCESS',
+  // 結末の文字は評価で変わるので、どの評価でも出る診断の見出しで判定する
+  result: 'TEAM MATURITY',
   retro: 'RETROSPECTIVE',
   story: 'スキップ',
   sprintStart: 'Begin Sprint',
@@ -281,9 +282,9 @@ export class AqsHelper {
   /** 結果画面が表示されるまで待機する */
   async waitForResult(): Promise<void> {
     // 結果画面はアニメーションシーケンスがあるため長めに待機
-    // BUILD SUCCESS → グレード表示のシーケンス
+    // リリースの結末 → グレード表示のシーケンス
     await expect(
-      this.page.getByText('BUILD SUCCESS').first()
+      this.page.getByText(PHASE_MARKERS.result).first()
     ).toBeVisible({ timeout: 60_000 });
     // アニメーション完了を待機（step 0: 800ms + step 1: 1500ms + step 2: 1000ms）
     await this.page.waitForTimeout(5000);
