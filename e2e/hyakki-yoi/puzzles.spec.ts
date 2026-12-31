@@ -688,7 +688,7 @@ test.describe('百鬼うつし・宵 写し終えた瞬間（スマホ幅）', (
     );
     saved.progress.puzzles.tengu = { board, missCount: 0, edition: 2 };
     await openWithProgress(page, JSON.stringify(saved));
-    await page.getByRole('button', { name: '十一 控え「空から来るもの」を写す' }).click();
+    await page.getByRole('button', { name: '十一 控え「夜空をわたるもの」を写す' }).click();
     return cellAt(page, lastRow, lastCol);
   };
 

@@ -1067,7 +1067,7 @@ describe('HyakkiYoiPage の、絵を描き直したときの続き', () => {
     const board = ['#..............', ...Array<string>(14).fill('...............')];
     writeProgress({ ...saved, introSeen: true, puzzles: { ...saved.puzzles, okuriokami: { board, missCount: 0 } } });
     render(<HyakkiYoiPage />);
-    fireEvent.click(screen.getByRole('button', { name: '十 控え「ひとりの夜に会うもの」を写す' }));
+    fireEvent.click(screen.getByRole('button', { name: '十 控え「暗がりで光るもの」を写す' }));
     const told = screen.queryByText(RENEWED_TEXT) !== null;
 
     pick(2, 4);
@@ -1240,7 +1240,7 @@ describe('HyakkiYoiPage の解く順番', () => {
 
     expect([open, solvedCells > 0, keptCells]).toEqual([
       // ろくろ首の次の送り狼も開いている
-      [FIRST_FRAME, '五 控え「夜道に長く引くもの」を写す', '十 控え「ひとりの夜に会うもの」を写す'],
+      [FIRST_FRAME, '五 控え「夜道に長く引くもの」を写す', '十 控え「暗がりで光るもの」を写す'],
       true,
       katawaguruma.join('').split('#').length - 1,
     ]);

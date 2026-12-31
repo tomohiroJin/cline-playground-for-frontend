@@ -53,7 +53,7 @@ export const ROSTER: ReadonlyArray<Yokai> = [
   },
   {
     id: 'kitsune', card: '狐', name: '狐',
-    hint: '化けて歩く獣', riddle: '装束を改める者',
+    hint: '夜を歩く獣', riddle: '装束を改める者',
     candidates: ['nekomata', 'okuriokami', 'kitsune'],
   },
   {
@@ -63,12 +63,12 @@ export const ROSTER: ReadonlyArray<Yokai> = [
   },
   {
     id: 'okuriokami', card: '狼', name: '送り狼',
-    hint: 'ひとりの夜に会うもの', riddle: '後ろの足音',
+    hint: '暗がりで光るもの', riddle: '後ろの足音',
     candidates: ['onibi', 'kitsune', 'okuriokami'],
   },
   {
     id: 'tengu', card: '天', name: '天狗',
-    hint: '空から来るもの', riddle: '晴れた空の石',
+    hint: '夜空をわたるもの', riddle: '晴れた空の石',
     candidates: ['nue', 'tengu', 'onibi'],
   },
   {
