@@ -148,6 +148,7 @@ export const useGameEngine = (
   /** 今のコースの種。同じ種からは同じコースができる */
   const courseSeedRef = useRef(0);
   const passedObs = useRef<Set<string>>(new Set());
+  const nearObs = useRef<Set<string>>(new Set());
   const clockRef = useRef(createGameClock());
   /** 前フレームの速度ランク（ランク変化時の BGM 切替検出に使用） */
   const prevRankRef = useRef(0);
@@ -210,6 +211,7 @@ export const useGameEngine = (
     setDangerLevel(0);
     resetEffects();
     passedObs.current = new Set();
+    nearObs.current = new Set();
     frameRef.current = 0;
     clockRef.current = createGameClock();
     prevRankRef.current = 0;
@@ -393,7 +395,14 @@ export const useGameEngine = (
       return collidePlayer(
         moved,
         ramp,
-        { rank: speedDomain.getRank(speed), godMode, frame, screenWidth, passedObstacles: passedObs.current },
+        {
+          rank: speedDomain.getRank(speed),
+          godMode,
+          frame,
+          screenWidth,
+          passedObstacles: passedObs.current,
+          nearObstacles: nearObs.current,
+        },
         {
           onDie: handleDeath,
           onScore: ox => {

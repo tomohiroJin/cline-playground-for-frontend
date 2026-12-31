@@ -454,10 +454,15 @@ describe('useGameEngine 統合テスト', () => {
       jest.restoreAllMocks();
     });
 
-    it('岩のそばを通るとニアミスを1回だけ数えて加点し、神モードでは当たっても死なないこと', async () => {
-      const result = await startWith(buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 }), true);
+    it('岩をぎりぎりで跳び越えると、通り過ぎたときにニアミスを1回だけ数えて加点すること', async () => {
+      const result = await startWith(buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 }));
 
-      // 岩（x=200）の両側のニアミス範囲を通り抜けるまで進める
+      // 岩（x=200）のニアミス範囲に入ってから跳ぶ
+      advanceUntil(() => result.current.player.x > 162);
+      expect(result.current.nearMissCount).toBe(0);
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }));
+      });
       advanceUntil(() => result.current.player.x > 250);
 
       expect(result.current.gameState).toBe(GAME_STATE.PLAY);
@@ -465,13 +470,20 @@ describe('useGameEngine 統合テスト', () => {
       expect(result.current.score).toBe(CONFIG.score.nearMiss);
     });
 
-    it('岩に当たると DYING になり、スコアを決まったキーで保存すること', async () => {
+    it('神モードでは岩に当たっても死なず、ニアミスにも数えないこと', async () => {
+      const result = await startWith(buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 }), true);
+      advanceUntil(() => result.current.player.x > 250);
+      expect(result.current.gameState).toBe(GAME_STATE.PLAY);
+      expect(result.current.nearMissCount).toBe(0);
+    });
+
+    it('岩に当たると DYING になり、ニアミスを足さないスコアを決まったキーで保存すること', async () => {
       const result = await startWith(buildObstacle({ t: OBSTACLE_TYPE.ROCK, pos: 0.5 }));
 
       advanceUntil(() => result.current.gameState === GAME_STATE.DYING);
 
       expect(result.current.death?.type).toBe('rock');
-      expect(saveScore).toHaveBeenCalledWith('non_brake_descent', CONFIG.score.nearMiss);
+      expect(saveScore).toHaveBeenCalledWith('non_brake_descent', 0);
     });
 
     it('スコアアイテムを取ると取得済みになり加点されること', async () => {
@@ -617,8 +629,8 @@ describe('useGameEngine 統合テスト', () => {
       const { result } = await startCourse([buildRamp({ obs }), buildRamp({ dir: -1 })]);
       tickUntil(() => result.current.gameState === GAME_STATE.DYING);
       const { points, score } = result.current;
-      expect(points).toMatchObject({ item: CONFIG.score.item, nearMiss: CONFIG.score.nearMiss });
-      expect(score).toBe(CONFIG.score.item + CONFIG.score.nearMiss);
+      expect(points).toMatchObject({ item: CONFIG.score.item, nearMiss: 0 });
+      expect(score).toBe(CONFIG.score.item);
       expect(saveScore).toHaveBeenCalledWith('non_brake_descent', score);
     });
   });
