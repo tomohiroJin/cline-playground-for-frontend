@@ -2,39 +2,26 @@
  * 結果画面のアクションボタンコンポーネント
  * リプレイ、コピー、シェアボタン
  */
-import React, { useState, useMemo } from 'react';
-import type { DerivedStats, GameStats } from '../../../../domain/types';
+import React, { useState } from 'react';
+import type { DerivedStats, GameStats, TeamType } from '../../../../domain/types';
 import { COLORS } from '../../../../domain/constants';
-import { classifyTeamType } from '../../../../domain/team';
 import {
   Button,
-  HotkeyHint,
   ButtonGroup,
 } from '../../../styles';
 
 interface ResultActionsProps {
+  teamType: TeamType;
   derived: DerivedStats;
   stats: GameStats;
-  onReplay: () => void;
+  onRetry: () => void;
 }
 
 /**
  * 結果画面のアクションボタン群
  */
-export const ResultActions: React.FC<ResultActionsProps> = ({ derived, stats, onReplay }) => {
+export const ResultActions: React.FC<ResultActionsProps> = ({ teamType, derived, stats, onRetry }) => {
   const [copied, setCopied] = useState(false);
-
-  // チームタイプを判定（シェアテキスト用）
-  const teamType = useMemo(() => {
-    return classifyTeamType({
-      stab: derived.stability,
-      debt: stats.debt,
-      emSuc: stats.emergencySuccess,
-      sc: derived.sprintCorrectRates,
-      tp: derived.correctRate,
-      spd: derived.averageSpeed,
-    });
-  }, [derived, stats]);
 
   // シェアテキスト
   const shareText = `【アジャイル・クイズすごろく】
@@ -70,9 +57,8 @@ Combo: ${stats.maxCombo} | 安定度: ${Math.round(derived.stability)}%
 
   return (
     <ButtonGroup>
-      <Button onClick={onReplay}>
+      <Button onClick={onRetry}>
         ▶ Play Again
-        <HotkeyHint>[Enter]</HotkeyHint>
       </Button>
       <Button $color={COLORS.muted} onClick={handleCopyShare}>
         {copied ? '✓ Copied!' : '📋 Copy'}

@@ -13,7 +13,7 @@ jest.mock('tone', () => ({
 }));
 
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ResultScreen } from './ResultScreen';
 import { GameStats, DerivedStats, SprintSummary } from '../../../../domain/types';
 
@@ -67,7 +67,9 @@ describe('ResultScreen', () => {
     derived: mockDerived,
     stats: mockStats,
     log: [mockSummary],
-    onReplay: jest.fn(),
+    onRetry: jest.fn(),
+    onReviewMistakes: jest.fn(),
+    onBackToTitle: jest.fn(),
   };
 
   it('難易度のボーナスを含めた評価を表示する', () => {
@@ -98,16 +100,75 @@ describe('ResultScreen', () => {
   });
 
   it('Play Againボタンのクリックでコールバックが呼ばれる', () => {
-    const onReplay = jest.fn();
-    render(<ResultScreen {...defaultProps} onReplay={onReplay} />);
+    const onRetry = jest.fn();
+    render(<ResultScreen {...defaultProps} onRetry={onRetry} />);
 
     const button = screen.getByRole('button', { name: /Play Again/ });
     fireEvent.click(button);
-    expect(onReplay).toHaveBeenCalledTimes(1);
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('Shareボタンが表示される', () => {
     render(<ResultScreen {...defaultProps} />);
     expect(screen.getByText(/Share/)).toBeInTheDocument();
+  });
+
+  describe('結末と次の目標', () => {
+    const failedProps = {
+      ...defaultProps,
+      stats: { ...mockStats, totalCorrect: 0, debt: 60 },
+      derived: { ...mockDerived, correctRate: 0, stability: 0, sprintCorrectRates: [0] },
+    };
+
+    it('1問も正解できなかったら、成功ではなくリリース延期と出す', () => {
+      render(<ResultScreen {...failedProps} />);
+      expect(screen.getByText('Kick-off')).toBeInTheDocument();
+      expect(screen.getByText('リリース延期')).toBeInTheDocument();
+      expect(screen.queryByText('BUILD SUCCESS')).not.toBeInTheDocument();
+      expect(screen.queryByText('Release v1.0.0')).not.toBeInTheDocument();
+    });
+
+    it('次の目標を1つ出す', () => {
+      render(<ResultScreen {...failedProps} />);
+      expect(screen.getByText(/あと\d+点で C 評価/)).toBeInTheDocument();
+    });
+
+    it('返済したスプリントの正解は、割り引いて評価する', () => {
+      // 素点は 71 → 68 点で B、5問とも返済中なら 50 → 58 点で C
+      render(<ResultScreen {...defaultProps} stats={{ ...mockStats, repayingCorrect: 5 }} />);
+      expect(screen.getByText('Developing')).toBeInTheDocument();
+    });
+  });
+
+  describe('次にすることの選択', () => {
+    const mistake = {
+      questionText: '問題', options: ['a', 'b', 'c', 'd'], selectedAnswer: 1, correctAnswer: 0,
+      correct: false, tags: [], eventId: 'planning',
+    };
+
+    it('間違えた問題があるときだけ、復習を選べる', () => {
+      const onReviewMistakes = jest.fn();
+      const props = { ...defaultProps, onReviewMistakes };
+      const { rerender } = render(<ResultScreen {...props} incorrectQuestions={[mistake]} />);
+      fireEvent.click(screen.getByRole('button', { name: '間違えた1問だけ復習' }));
+      expect(onReviewMistakes).toHaveBeenCalledTimes(1);
+      rerender(<ResultScreen {...props} incorrectQuestions={[]} />);
+      expect(screen.queryByRole('button', { name: /だけ復習/ })).not.toBeInTheDocument();
+    });
+
+    it('Enter でもう一度始まるが、別のボタンを選んでいるときは始まらない', () => {
+      jest.useFakeTimers();
+      const onRetry = jest.fn();
+      render(<ResultScreen {...defaultProps} onRetry={onRetry} />);
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+      expect(onRetry).not.toHaveBeenCalled();
+      // 演出は1段ずつ進む
+      for (let i = 0; i < 3; i++) act(() => { jest.advanceTimersByTime(2000); });
+      fireEvent.keyDown(screen.getByRole('button', { name: 'タイトルに戻る' }), { key: 'Enter' });
+      expect(onRetry).not.toHaveBeenCalled();
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+      expect(onRetry).toHaveBeenCalledTimes(1);
+      jest.useRealTimers();
+    });
   });
 });

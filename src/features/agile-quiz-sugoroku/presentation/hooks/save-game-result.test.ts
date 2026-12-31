@@ -6,7 +6,7 @@ import type { Difficulty } from '../../domain/types';
 import { GameResultRepository } from '../../infrastructure/storage/game-repository';
 import { HistoryRepository } from '../../infrastructure/storage/history-repository';
 import { LocalStorageAdapter } from '../../infrastructure/storage/local-storage-adapter';
-import { classifyTeam, saveGameResult } from './save-game-result';
+import { classifyTeam, gradeGame, saveGameResult } from './save-game-result';
 
 const finishedGame = (difficulty: Difficulty) => ({
   derived: { correctRate: 71, averageSpeed: 6, stability: 80, sprintCorrectRates: [71] },
@@ -27,6 +27,15 @@ describe('saveGameResult', () => {
     const storage = new LocalStorageAdapter();
     expect(new GameResultRepository(storage).load()?.difficulty).toBe('hard');
     expect(new HistoryRepository(storage).loadAll().map(h => h.difficulty)).toEqual(['hard']);
+  });
+
+  it('負債を返済したスプリントの正解は、評価では割り引き、記録する正答率では割り引かない', () => {
+    // 素点は 正答率71 → 70.0 で B、5問とも返済中なら 正答率50 → 59.4 で C
+    const game = finishedGame('normal');
+    const repaid = { ...game, stats: { ...game.stats, repayingCorrect: 5 } };
+    expect([gradeGame(game).grade, gradeGame(repaid).grade]).toEqual(['B', 'C']);
+    saveGameResult(repaid, classifyTeam(repaid));
+    expect(new HistoryRepository(new LocalStorageAdapter()).loadAll()[0]).toMatchObject({ grade: 'C', correctRate: 71 });
   });
 
   describe('累計で数える実績', () => {

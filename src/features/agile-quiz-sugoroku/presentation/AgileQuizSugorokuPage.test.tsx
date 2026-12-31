@@ -103,4 +103,41 @@ describe('AgileQuizSugorokuPage', () => {
     expect(screen.getByText('⚠ 10pt')).toBeInTheDocument();
     expect(screen.getByText('🧹 返済中')).toBeInTheDocument();
   });
+
+  it('結果画面から2回の操作で、同じ設定の1問目に着く', () => {
+    const wait = (ms: number) => { for (let t = 0; t < ms; t += 500) act(() => { jest.advanceTimersByTime(500); }); };
+    const press = (name: string | RegExp) => { fireEvent.click(screen.getByRole('button', { name })); wait(1000); };
+    render(<AgileQuizSugorokuPage />);
+    press('1');
+    press(/Hard/);
+    press(/Sprint Start/);
+    press('スキップ');
+    press(/Begin Sprint 1/);
+    for (let i = 0; i < 7; i++) {
+      fireEvent.keyDown(window, { key: '1' });
+      wait(500);
+      fireEvent.keyDown(window, { key: 'Enter' });
+      wait(500);
+    }
+    press(/Release v1.0.0/);
+    press('スキップ');
+    wait(5000);
+
+    press(/同じ設定でもう一度/);
+    press(/Begin Sprint 1/);
+    expect(screen.getByText('Sprint 1/1')).toBeInTheDocument();
+    // 1秒待った後なので、Hard の10秒から1秒減っている
+    expect(screen.getByRole('timer')).toHaveTextContent(/^9$/);
+  });
+
+  it('見た物語は次から飛ばし、開始画面から読み直せる', () => {
+    localStorage.setItem('aqs_seen_stories', '[1]');
+    render(<AgileQuizSugorokuPage />);
+    fireEvent.click(screen.getByRole('button', { name: /Sprint Start/ }));
+    expect(screen.getByRole('button', { name: /Begin Sprint 1/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /物語を読む/ }));
+    expect(screen.getByRole('region', { name: 'ストーリー' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'スキップ' }));
+    expect(screen.getByRole('button', { name: /Begin Sprint 1/ })).toBeInTheDocument();
+  });
 });

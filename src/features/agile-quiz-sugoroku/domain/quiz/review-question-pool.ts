@@ -3,7 +3,7 @@
  *
  * 誤答 / ブックマーク / タグ別 の 3 ソースから復習問題配列を作る。
  */
-import type { Question, ReviewEntry } from '../types';
+import type { AnswerResultWithDetail, Question, ReviewEntry } from '../types';
 
 /** 復習ソース種別 */
 export type ReviewSource = 'wrong' | 'bookmark' | 'tag';
@@ -31,4 +31,15 @@ export function buildReviewPool(input: ReviewPoolInput): Question[] {
     default:
       return [];
   }
+}
+
+/** 遊び終えた回の間違いを、復習で出し直せる問題の形に戻す */
+export function toReviewQuestions(mistakes: readonly AnswerResultWithDetail[]): Question[] {
+  return mistakes.map(({ questionText, options, correctAnswer, tags, explanation }) => ({
+    question: questionText,
+    options,
+    answer: correctAnswer,
+    tags,
+    explanation,
+  }));
 }

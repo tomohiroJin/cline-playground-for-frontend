@@ -2,7 +2,7 @@
  * スプリント開始画面コンポーネント
  */
 import React, { useMemo } from 'react';
-import { useKeys } from '../../hooks';
+import { isOnControl, useKeys } from '../../hooks';
 import { GameStats, DerivedStats, Difficulty } from '../../../domain/types';
 import {
   EVENTS,
@@ -48,6 +48,8 @@ interface SprintStartScreenProps {
   visible: boolean;
   /** 開始する（repay が true なら、負債を返済してから） */
   onBegin: (repay: boolean) => void;
+  /** このスプリントの物語を読む（物語があるときだけ） */
+  onReadStory?: () => void;
 }
 
 /** 確率を整数の % にする */
@@ -57,7 +59,7 @@ const toPercent = (rate: number): string => `${Math.round(rate * 100)}%`;
  * スプリント開始画面
  */
 export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
-  sprint, sprintCount, stats, derived, difficulty, visible, onBegin,
+  sprint, sprintCount, stats, derived, difficulty, visible, onBegin, onReadStory,
 }) => {
   const canRepay = canRepayDebt(sprint, stats.debt);
   const isFirst = sprint === 0;
@@ -73,7 +75,7 @@ export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
   const narrativeCharImg = AQS_IMAGES.characters[narrative.characterId as keyof typeof AQS_IMAGES.characters];
 
   useKeys((e) => {
-    if (e.key === 'Enter' || e.key === ' ') onBegin(false);
+    if ((e.key === 'Enter' || e.key === ' ') && !isOnControl(e)) onBegin(false);
     if (canRepay && e.key.toLowerCase() === 'r') onBegin(true);
   });
 
@@ -174,6 +176,14 @@ export const SprintStartScreen: React.FC<SprintStartScreenProps> = ({
         </SectionBox>
 
         <NarrativeComment characterImage={narrativeCharImg} text={narrative.text} />
+
+        {onReadStory && (
+          <div style={{ textAlign: 'center' }}>
+            <Button $color={COLORS.muted} onClick={onReadStory} style={{ padding: '8px 24px', fontSize: 11 }}>
+              📖 物語を読む
+            </Button>
+          </div>
+        )}
       </Panel>
     </PageWrapper>
   );

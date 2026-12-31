@@ -108,6 +108,7 @@ const AgileQuizSugorokuPage: React.FC = () => {
           difficulty={game.difficulty}
           visible={fade.visible}
           onBegin={sprintFlow.beginSprint}
+          onReadStory={sprintFlow.hasStory ? sprintFlow.readStory : undefined}
         />
       )}
 
@@ -160,7 +161,9 @@ const AgileQuizSugorokuPage: React.FC = () => {
           derived={game.derived}
           stats={game.stats}
           log={game.log}
-          onReplay={sprintFlow.returnToTitle}
+          onRetry={sprintFlow.retry}
+          onReviewMistakes={() => studyFlow.startMistakeReview(game.incorrectQuestions)}
+          onBackToTitle={sprintFlow.returnToTitle}
           tagStats={game.tagStats}
           incorrectQuestions={game.incorrectQuestions}
           sprintCount={sprintCount}
