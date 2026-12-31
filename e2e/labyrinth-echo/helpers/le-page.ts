@@ -25,6 +25,16 @@ const PHASE_MARKERS = {
 export class LEPage {
   constructor(readonly page: Page) {}
 
+  /** 失敗の画面の見出し。心得の文にも「探索失敗」と出るので、見出しだけを見る */
+  private gameOverHeading() {
+    return this.page.getByRole('heading', { name: PHASE_MARKERS.gameOver, exact: true });
+  }
+
+  /** フェーズの目印の要素 */
+  private markerOf(phase: string) {
+    return phase === 'gameOver' ? this.gameOverHeading() : this.page.getByText(PHASE_MARKERS[phase as keyof typeof PHASE_MARKERS]).first();
+  }
+
   /* ========== ナビゲーション ========== */
 
   /**
@@ -139,8 +149,8 @@ export class LEPage {
 
   /** 現在のフェーズをテキストマーカーから推定する */
   async getCurrentPhase(): Promise<string> {
-    for (const [phase, marker] of Object.entries(PHASE_MARKERS)) {
-      const isVisible = await this.page.getByText(marker).first().isVisible().catch(() => false);
+    for (const phase of Object.keys(PHASE_MARKERS)) {
+      const isVisible = await this.markerOf(phase).isVisible().catch(() => false);
       if (isVisible) return phase;
     }
     return 'unknown';
@@ -148,13 +158,12 @@ export class LEPage {
 
   /** 指定フェーズになるまで待機する */
   async waitForPhase(phase: keyof typeof PHASE_MARKERS, timeout = 15_000): Promise<void> {
-    const marker = PHASE_MARKERS[phase];
-    await this.page.getByText(marker).first().waitFor({ state: 'visible', timeout });
+    await this.markerOf(phase).waitFor({ state: 'visible', timeout });
   }
 
   /** ゲームオーバー画面を待機する */
   async waitForGameOver(timeout = 15_000): Promise<void> {
-    await this.page.getByText(PHASE_MARKERS.gameOver).first().waitFor({ state: 'visible', timeout });
+    await this.gameOverHeading().waitFor({ state: 'visible', timeout });
   }
 
   /** エンディング/勝利画面を待機する */
@@ -214,7 +223,7 @@ export class LEPage {
   async playOneEvent(choiceIndex = 0): Promise<boolean> {
     try {
       // ゲームオーバーやエンディングの場合は進行不能
-      const isGameOver = await this.page.getByText('探索失敗').first().isVisible().catch(() => false);
+      const isGameOver = await this.gameOverHeading().isVisible().catch(() => false);
       if (isGameOver) return false;
 
       // テキスト表示をスキップ（連打で確実にスキップ）
@@ -237,7 +246,7 @@ export class LEPage {
 
       // 結果画面の表示を待つ: 「先に進む」or「探索失敗」のいずれかが表示されるまで待機
       const advanceBtn = this.page.getByText(/先に進む/).first();
-      const gameOverText = this.page.getByText('探索失敗').first();
+      const gameOverText = this.gameOverHeading();
 
       // テキスト表示スキップを繰り返しながら待機
       for (let i = 0; i < 20; i++) {

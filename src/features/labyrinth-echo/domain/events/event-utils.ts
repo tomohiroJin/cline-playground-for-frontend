@@ -6,6 +6,7 @@
  */
 import { invariant } from '../contracts/invariants';
 import { evalCondCompat } from './condition';
+import { CFG } from '../constants/config';
 import { applyModifiers, applyChangesToPlayer, computeDrain, classifyImpact } from '../services/combat-service';
 import type { Player } from '../models/player';
 import type { DifficultyDef } from '../models/difficulty';
@@ -90,6 +91,13 @@ export const parseChainFlag = (flag: string | undefined | null): string | null =
   return null;
 };
 
+/** 状態異常を実際に付ける・治すフラグか。もう無い異常の回復や、かかり済みの異常は false */
+const changesStatus = (flag: string, statuses: readonly string[]): boolean => {
+  if (flag.startsWith(CFG.STATUS_FLAG_ADD_PREFIX)) return !statuses.includes(flag.slice(CFG.STATUS_FLAG_ADD_PREFIX.length));
+  if (flag.startsWith(CFG.STATUS_FLAG_REMOVE_PREFIX)) return statuses.includes(flag.slice(CFG.STATUS_FLAG_REMOVE_PREFIX.length));
+  return true;
+};
+
 /** processChoice の入力パラメータ */
 export interface ProcessChoiceParams {
   readonly event: GameEvent;
@@ -114,6 +122,7 @@ export const processChoice = ({ event, choiceIdx, player, fx, diff, damageSwing 
   const mods    = applyModifiers(swingLosses(outcome, damageSwing), fx, diff, player.statuses);
   const chainId = parseChainFlag(outcome.fl ?? null);
   let playerFlag: string | null = chainId ? null : (outcome.fl ?? null);
+  if (playerFlag && !changesStatus(playerFlag, player.statuses)) playerFlag = null;
   if (fx.curseImmune && playerFlag === "add:呪い") playerFlag = null;
   const updated  = applyChangesToPlayer(player, mods, playerFlag);
   const { player: afterDrain, drain } = computeDrain(updated, fx, diff);
@@ -122,7 +131,9 @@ export const processChoice = ({ event, choiceIdx, player, fx, diff, damageSwing 
     ? { ...afterDrain, hp: Math.max(1, afterDrain.hp), mn: Math.max(1, afterDrain.mn) }
     : afterDrain;
   const impact   = classifyImpact(mods.hp, mods.mn);
-  return { choice, outcome, mods, chainId, playerFlag, drained, drain, impact };
+  /** 画面に出すフラグ。起きなかった状態異常の変化は含まない */
+  const shownFlag = chainId ? outcome.fl : (playerFlag ?? undefined);
+  return { choice, outcome, mods, chainId, playerFlag, shownFlag, drained, drain, impact };
 };
 
 /** ロード時にイベントデータをバリデーション（フェイルファスト DbC） */

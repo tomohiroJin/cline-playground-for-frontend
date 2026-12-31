@@ -14,7 +14,7 @@ const baseProps = (): GameRouterProps => ({
   },
   derived: {
     meta: createMetaState({ echoDepth: 1, fragments: ['f_lian_1'] }),
-    fx: {} as GameRouterProps['derived']['fx'],
+    fx: {} as GameRouterProps['derived']['fx'], activeFx: {} as GameRouterProps['derived']['fx'],
     progressPct: 0, paths: [], floorMeta: FLOOR_META[1], floorColor: '#60a5fa',
     vignette: {}, lowMental: false,
   },

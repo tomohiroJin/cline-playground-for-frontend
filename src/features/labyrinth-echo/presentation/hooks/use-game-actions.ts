@@ -262,7 +262,7 @@ const useHandleChoice = (
     sfx(audioSfx.choice);
 
     const {
-      choice, outcome, mods, chainId, playerFlag,
+      choice, outcome, mods, chainId, playerFlag, shownFlag,
       drained: rawDrained, drain, impact,
     } = processChoice({ event: state.event, choiceIdx: idx, player: state.player, fx, diff: state.diff, damageSwing: rollDamageSwing(state.pressure, getRandomSource()) });
 
@@ -286,7 +286,7 @@ const useHandleChoice = (
       resTxt: secondLife.activated
         ? outcome.r + "\n\n──「二度目の命」が発動した。致命の闇から引き戻される。"
         : outcome.r,
-      resChg: { hp: mods.hp, mn: mods.mn, inf: mods.inf, fl: outcome.fl },
+      resChg: { hp: mods.hp, mn: mods.mn, inf: mods.inf, fl: shownFlag },
       drainInfo: drain,
       logEntry: {
         fl: state.floor, step: state.step + 1, ch: choice.t,
