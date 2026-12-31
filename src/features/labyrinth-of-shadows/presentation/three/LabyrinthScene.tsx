@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unknown-property */
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import type { GameState } from '../../domain/types';
@@ -7,17 +7,26 @@ import type { HUDData } from '../hud-data';
 import { CONFIG } from '../../domain/config';
 import { CONTENT } from '../../domain/content';
 import { EYE_HEIGHT } from './geometry';
-import { MazeWalls } from './MazeWalls';
-import { FloorCeiling } from './FloorCeiling';
+import { Dust, FaintEnvironment, Mist } from './Atmosphere';
+import { Decor } from './Decor';
+import { planDecor } from './decor-layout';
+import { ExitDoor } from './ExitDoor';
+import { HallSet } from './HallSet';
 import { ItemMeshes } from './ItemMeshes';
-import { ExitMesh } from './ExitMesh';
+import { LightPool } from './LightPool';
+import { createLiveSources, createStaticSources } from './light-sources';
+import { MazeSurfaces } from './MazeSurfaces';
+import { NoteMeshes } from './NoteMeshes';
+import { createQualityGovernor, QUALITY_LEVELS, readFixedQuality } from './quality';
+import { createSceneFx } from './scene-fx';
 import { HideSpotMeshes } from './HideSpotMeshes';
 import { EnemyMeshes } from './EnemyMeshes';
 import { StoneMeshes } from './StoneMeshes';
 import { GameController } from './GameController';
 import { chooseRenderScale } from './render-scale';
 import { PostFx } from './PostFx';
-import { MOOD } from './lighting-config';
+import { EXPOSURE, MOOD } from './lighting-config';
+import { usePrefersReducedMotion } from '../hooks/use-reduced-motion';
 import { useWindowSize } from '../hooks/use-window-size';
 import { usePointerLook } from '../hooks/use-pointer-look';
 import { EnemyIndicators, type AlertMarker } from '../components/EnemyIndicators';
@@ -33,6 +42,7 @@ export interface LabyrinthSceneProps {
   onGameEnd: (type: keyof typeof CONTENT.stories) => void;
   throwRef: React.MutableRefObject<boolean>;
   onAlert: (marker: AlertMarker) => void;
+  onNoteFound: (id: number) => void;
   alertMarkers: readonly AlertMarker[];
   /** 画面いっぱいに広げるか（タッチのボタンを出していないとき） */
   fullScreen: boolean;
@@ -43,28 +53,61 @@ const FRAME_STYLE: React.CSSProperties = {
 };
 const FULL_SCREEN_STYLE: React.CSSProperties = { position: 'absolute', inset: 0 };
 
-/** 3D迷宮シーンのルート。<Canvas> にフォグ・ライト・全要素を配置 */
+/** 画質。URL で決めてあればそれを使い、無ければ描画の速さに合わせて下げていく */
+const useQuality = () => {
+  const fixed = useMemo(() => readFixedQuality(window.location.search), []);
+  const governor = useMemo(() => createQualityGovernor(), []);
+  const [level, setLevel] = useState(fixed ?? governor.level());
+  const reportFrame = (frameMs: number) => { if (!fixed) setLevel(governor.sample(frameMs)); };
+  return { quality: QUALITY_LEVELS[level], reportFrame };
+};
+
+/** 迷宮の中身。迷路が変わらない限り作り直さない */
+const MazeContents = React.memo(function MazeContents({ gameRef, dustCount }: {
+  gameRef: React.MutableRefObject<GameState | null>;
+  dustCount: number;
+}) {
+  const g = gameRef.current;
+  const plan = useMemo(() => (g ? planDecor(g) : null), [g]);
+  const fixedSources = useMemo(() => (g && plan ? createStaticSources(g, plan) : []), [g, plan]);
+  if (!g || !plan) return null;
+  return (
+    <>
+      <MazeSurfaces maze={g.maze} hall={g.hall} />
+      <Decor plan={plan} />
+      {g.hall && <HallSet hall={g.hall} />}
+      <ItemMeshes gameRef={gameRef} />
+      <NoteMeshes gameRef={gameRef} />
+      <ExitDoor gameRef={gameRef} />
+      <HideSpotMeshes gameRef={gameRef} />
+      <EnemyMeshes gameRef={gameRef} />
+      <StoneMeshes gameRef={gameRef} />
+      <LightPool getSources={() => [...fixedSources, ...createLiveSources(g)]} />
+      <Mist width={g.maze[0].length} depth={g.maze.length} />
+      <Dust count={dustCount} />
+    </>
+  );
+});
+
+/** 3D迷宮シーンのルート。<Canvas> に霧・灯り・全要素を配置 */
 export function LabyrinthScene(props: LabyrinthSceneProps) {
-  const { gameRef, fullScreen } = props;
-  const maze = gameRef.current?.maze ?? [];
-  const size = maze.length;
+  const { gameRef, fullScreen, throwRef } = props;
   const viewport = useWindowSize();
   const { width, height } = fullScreen ? viewport : CONFIG.render;
   // デスクトップのマウスルック（ポーズ中は無効）
   const { lookRef, bindTargetRef } = usePointerLook(!props.paused);
-  // prefers-reduced-motion 時は Bloom 強度を抑制する（SSR/jsdom では window/matchMedia が無いためガード）
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const reducedMotion = usePrefersReducedMotion();
+  const { quality, reportFrame } = useQuality();
+  const fxRef = useRef(createSceneFx());
 
-  // ポインタロック中の左クリック = 石を投げる（非ロック時のクリックはロック要求に使われる）
+  // デスクトップ: ポインタロック中の左クリックで石を投げる
   useEffect(() => {
     const onMouseDown = (e: MouseEvent) => {
-      if (e.button === 0 && document.pointerLockElement) props.throwRef.current = true;
+      if (e.button === 0 && document.pointerLockElement) throwRef.current = true;
     };
     document.addEventListener('mousedown', onMouseDown);
     return () => document.removeEventListener('mousedown', onMouseDown);
-  }, [props.throwRef]);
+  }, [throwRef]);
 
   return (
     <div
@@ -73,9 +116,8 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
     >
       <Canvas
         shadows={{ type: THREE.PCFShadowMap }}
-        // hiDPI 画面での過剰なフラグメント負荷（bloom/法線マップ/シャドウに倍率が乗る）を抑え、
-        // フレーム時間が予算を超えて起きる間欠的なガタつきを防ぐため、塗る画素の数に上限を設ける
-        dpr={chooseRenderScale(width, height, window.devicePixelRatio)}
+        // hiDPI 画面での過剰な負荷を抑えるため、塗る画素の数に上限を設ける
+        dpr={chooseRenderScale(width, height, window.devicePixelRatio) * quality.renderScale}
         camera={{
           fov: 75,
           near: 0.05,
@@ -84,30 +126,23 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
           // rotation 未指定だと R3F が初期化時に lookAt(0,0,0) を実行し真下向きになるため明示する
           rotation: [0, 0, 0],
         }}
-        // EffectComposer が最終描画を引き取り Canvas の MSAA はバイパスされるため、
-        // ハードウェア antialias は無効化して無駄な MSAA バッファのコストを省く
-        gl={{ antialias: false }}
+        // 縁のなめらかさは EffectComposer の側で処理するので、Canvas の側では二重に掛けない
+        gl={{ antialias: false, toneMappingExposure: EXPOSURE }}
       >
-        {/* 恐怖演出＋描画距離制限を兼ねる指数フォグ。
-            敵の索敵距離（5〜9セル）でプレイヤー側も敵を視認できるよう 0.14→0.11 に緩和 */}
         <fogExp2 attach="fog" args={[MOOD.fog, MOOD.fogDensity]} />
         <color attach="background" args={[MOOD.fog]} />
-        {/* 環境光は控えめだが物理ベース照明準拠で床・壁が視認できる強度を確保 */}
         <ambientLight color={MOOD.ambient} intensity={MOOD.ambientIntensity} />
-
-        {size > 0 && (
-          <>
-            <MazeWalls maze={maze} />
-            <FloorCeiling width={maze[0].length} depth={size} />
-            <ItemMeshes gameRef={gameRef} />
-            <ExitMesh gameRef={gameRef} />
-            <HideSpotMeshes gameRef={gameRef} />
-            <EnemyMeshes gameRef={gameRef} />
-            <StoneMeshes gameRef={gameRef} />
-          </>
-        )}
-        <GameController {...props} lookRef={lookRef} reducedMotion={reducedMotion} />
-        <PostFx reducedMotion={reducedMotion} />
+        <FaintEnvironment />
+        <MazeContents gameRef={gameRef} dustCount={quality.dustCount} />
+        <GameController
+          {...props}
+          lookRef={lookRef}
+          reducedMotion={reducedMotion}
+          fxRef={fxRef}
+          shadows={quality.shadows}
+          onFrame={reportFrame}
+        />
+        <PostFx reducedMotion={reducedMotion} fine={quality.fineEffects} fxRef={fxRef} />
       </Canvas>
       {/* 索敵マーカーはゲーム画面内に重ねる（ページ端では気づけないという実機FB対応） */}
       <EnemyIndicators markers={props.alertMarkers} />

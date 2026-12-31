@@ -15,6 +15,9 @@ import { normAngle } from '../../domain/services/geometry';
 import type { AlertMarker } from '../components/EnemyIndicators';
 import { clampPitch, type LookRef } from '../hooks/use-pointer-look';
 import { MOOD, TORCH_DECAY, TORCH_DISTANCE, torchFlicker, torchIntensity, torchLift } from './lighting-config';
+import { planHideView, wakePose, walkBob, type HideView } from './camera-rig';
+import { Lantern } from './Lantern';
+import { approach, updateSceneFx, type SceneFx } from './scene-fx';
 
 export interface GameControllerProps {
   gameRef: React.MutableRefObject<GameState | null>;
@@ -28,7 +31,13 @@ export interface GameControllerProps {
   onGameEnd: (type: keyof typeof CONTENT.stories) => void;
   throwRef: React.MutableRefObject<boolean>;
   onAlert: (marker: AlertMarker) => void;
+  onNoteFound: (id: number) => void;
   reducedMotion: boolean;
+  fxRef: React.RefObject<SceneFx>;
+  /** ランタンの影を落とすか */
+  shadows: boolean;
+  /** 前のフレームからの間隔（ms）を知らせる */
+  onFrame: (frameMs: number) => void;
 }
 
 const advanceGame = createAdvanceGame(audioService);
@@ -49,7 +58,7 @@ const hudEqual = (a: HUDData, b: HUDData): boolean =>
 export function GameController(props: GameControllerProps) {
   const {
     gameRef, keysRef, lookRef, minimapCanvasRef, paused, diff, highScores,
-    onHudUpdate, onGameEnd, throwRef, onAlert,
+    onHudUpdate, onGameEnd, throwRef, onAlert, onNoteFound, reducedMotion, fxRef, shadows, onFrame,
   } = props;
   const { camera } = useThree();
   const torchRef = useRef<THREE.PointLight>(null);
@@ -60,15 +69,20 @@ export function GameController(props: GameControllerProps) {
   const pitchRef = useRef(0);
   // 加速キー(E)の前フレーム押下状態。長押しでの連続消費を防ぐエッジ検出用
   const prevSpeedKeyRef = useRef(false);
+  // カメラの演出に使う値。遊びの状態（gameRef）には混ぜない
+  const rigRef = useRef({ walked: 0, turn: 0, lives: 0, hideView: null as HideView | null });
 
   useFrame(() => {
     const g = gameRef.current;
     if (!g || endedRef.current) return;
 
     const now = performance.now();
-    const dt = Math.min(50, now - g.lastT);
+    const frameMs = now - g.lastT;
+    const dt = Math.min(50, frameMs);
     g.lastT = now;
     if (paused) return;
+    onFrame(frameMs);
+    const before = { x: g.player.x, y: g.player.y, angle: g.player.angle, hiding: g.hiding };
 
     // マウスルック: 蓄積分を角度へ反映して消費（dy は上下視点、可動域内にクランプ）
     if (lookRef.current.dx !== 0) {
@@ -93,12 +107,40 @@ export function GameController(props: GameControllerProps) {
       onAlert({ id: ++alertIdRef.current, kind: a.kind, angle });
     }
 
+    if (result.noteFound !== undefined) onNoteFound(result.noteFound);
+
+    const rig = rigRef.current;
+    const fx = fxRef.current;
+    updateSceneFx(fx, { closestEnemy: result.closestEnemy, hiding: g.hiding, wasHurt: g.lives < rig.lives, dtMs: dt });
+    rig.lives = g.lives;
+    const step = Math.hypot(g.player.x - before.x, g.player.y - before.y);
+    rig.walked += step;
+    rig.turn = normAngle(g.player.angle - before.angle);
+
+    // 隠れた瞬間に、壁を背にして通路の側へ向き直る。その後は自由に見回せる
+    if (g.hiding && !before.hiding) rig.hideView = planHideView(g.maze, g.player);
+    if (g.hiding && rig.hideView && fx.hide < 0.98) {
+      g.player.angle += normAngle(rig.hideView.angle - g.player.angle) * Math.min(1, dt / 90);
+    }
+
     // カメラ同期（ロジック更新後の最新 player を反映）。
     // R3F は camera オプションに rotation が無いと初期化時に lookAt(0,0,0) を実行し
     // 真下向きのピッチが混入するため、yaw だけでなく姿勢全体を毎フレーム上書きする
-    camera.position.set(g.player.x, EYE_HEIGHT, g.player.y);
+    const wake = wakePose(g.gTime, reducedMotion);
+    const bob = walkBob(rig.walked, reducedMotion ? 0 : approach(0, 1, 60, step * 1000));
+    const shake = reducedMotion ? 0 : fx.hurt ** 2 * 0.05;
+    const right = g.player.angle + Math.PI / 2;
+    camera.position.set(
+      g.player.x + Math.cos(right) * bob.side + (rig.hideView?.backX ?? 0) * fx.hide,
+      wake.height + bob.y - fx.hide * 0.12,
+      g.player.y + Math.sin(right) * bob.side + (rig.hideView?.backZ ?? 0) * fx.hide
+    );
     camera.rotation.order = 'YXZ';
-    camera.rotation.set(pitchRef.current, cameraYaw(g.player.angle), 0);
+    camera.rotation.set(
+      pitchRef.current + wake.pitch + Math.sin(now * 0.09) * shake,
+      cameraYaw(g.player.angle),
+      wake.roll + Math.sin(now * 0.07) * shake
+    );
 
     // スプリント中は視野を広げて加速感を出す（走るが効いている体感フィードバック）
     if (camera instanceof THREE.PerspectiveCamera) {
@@ -113,7 +155,7 @@ export function GameController(props: GameControllerProps) {
     if (torchRef.current) {
       const flicker = torchFlicker(g.gTime / 1000);
       torchRef.current.position.set(g.player.x, EYE_HEIGHT + torchLift(pitchRef.current), g.player.y);
-      torchRef.current.intensity = torchIntensity(flicker, props.reducedMotion, pitchRef.current);
+      torchRef.current.intensity = torchIntensity(flicker, reducedMotion, pitchRef.current) * fx.lantern;
     }
 
     if (result.status !== 'playing') {
@@ -127,7 +169,7 @@ export function GameController(props: GameControllerProps) {
     if (minimapCtx) {
       minimapRenderer.render(minimapCtx, {
         maze: g.maze, player: g.player, exit: g.exit, hideSpots: g.hideSpots, items: g.items, enemies: g.enemies,
-        keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, time: g.gTime / 1000,
+        keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, notes: g.notes, time: g.gTime / 1000,
         enemyReveal: g.enemyRevealTimer > 0,
       });
     }
@@ -147,8 +189,22 @@ export function GameController(props: GameControllerProps) {
     }
   });
 
-  // トーチは毎フレーム移動するため castShadow だと点光源の6面キューブシャドウを毎フレーム再生成し
-  // 最重量の負荷になる。濃霧の暗い迷路ではキャストシャドウはほぼ視認できず、壁の凹凸は法線マップが
-  // 担うため、キャストシャドウを外してフレーム予算を確保する（ガタつき対策）
-  return <pointLight ref={torchRef} color={MOOD.torch} intensity={9} distance={TORCH_DISTANCE} decay={TORCH_DECAY} />;
+  return (
+    <>
+      <pointLight
+        // 影の有無は材質の作り直しを伴うので、灯りごと入れ替える
+        key={shadows ? 'shadow' : 'plain'}
+        ref={torchRef}
+        color={MOOD.torch}
+        distance={TORCH_DISTANCE}
+        decay={TORCH_DECAY}
+        castShadow={shadows}
+        shadow-mapSize={[512, 512]}
+        shadow-bias={-0.004}
+        shadow-normalBias={0.03}
+        shadow-camera-near={0.1}
+      />
+      <Lantern fxRef={fxRef} getStep={() => rigRef.current} />
+    </>
+  );
 }

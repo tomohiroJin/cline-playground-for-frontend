@@ -210,6 +210,7 @@ export default function LabyrinthOfShadowsGame() {
         alertMarkers={alertMarkers}
         throwRef={throwRef}
         onAlert={onAlert}
+        onNoteFound={() => undefined}
         fullScreen={!showsTouchControls}
       />
       <HUD h={hud} onPause={togglePause} />

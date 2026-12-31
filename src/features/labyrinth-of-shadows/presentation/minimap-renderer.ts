@@ -1,5 +1,5 @@
 import { HIDE_SPOT_COLOR } from './hide-spot-color';
-import type { Entity, Item, Enemy } from '../domain/types';
+import type { Entity, Item, Enemy, NoteSpot } from '../domain/types';
 
 // ==================== MINIMAP DATA ====================
 export interface MinimapData {
@@ -8,6 +8,7 @@ export interface MinimapData {
   exit: Entity;
   hideSpots: readonly Entity[];
   items: Item[];
+  notes?: readonly NoteSpot[];
   enemies: Enemy[];
   keys: number;
   reqKeys: number;
@@ -33,7 +34,8 @@ export const minimapRenderer = {
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const isExplored = explored[`${x},${y}`];
-        const isWall = maze[y][x] === 1;
+        // 広間の像も通れないので、壁と同じに塗る
+        const isWall = maze[y][x] !== 0;
         ctx.globalAlpha = isExplored ? 1 : 0.25;
         ctx.fillStyle = isWall ? '#333' : isExplored ? '#1a1a2e' : '#0a0a15';
         ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
@@ -55,6 +57,12 @@ export const minimapRenderer = {
       ctx.arc(item.x * CELL + CELL / 2, item.y * CELL + CELL / 2, CELL / 2, 0, Math.PI * 2);
       ctx.fillStyle = item.type === 'key' ? '#ffdd00' : item.type === 'trap' ? '#ff8844' : '#88ffcc';
       ctx.fill();
+    }
+
+    // 手記描画（紙に見えるよう、縦長の四角にする）
+    ctx.fillStyle = '#e8d6a8';
+    for (const { x, y, got } of data.notes ?? []) {
+      if (!got && explored[`${x},${y}`]) ctx.fillRect(x * CELL + 1, y * CELL, CELL - 2, CELL);
     }
 
     // 出口描画

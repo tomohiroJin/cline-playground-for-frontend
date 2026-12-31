@@ -1,6 +1,6 @@
 /** 難易度・操作・描画の設定表 */
 export const CONFIG = {
-  render: { maxDepth: 18, width: 900, height: 560 },
+  render: { maxDepth: 26, width: 900, height: 560 },
   player: { rotSpeed: 0.003, moveSpeed: 0.0024, radius: 0.2, sprintMult: 1.5 },
   hiding: { drainRate: 0.008, rechargeRate: 0.016, minEnergy: 5 },
   stamina: { drainRate: 0.022, rechargeRate: 0.014 },

@@ -1,4 +1,4 @@
-import { createQualityGovernor, QUALITY_LEVELS } from './quality';
+import { createQualityGovernor, QUALITY_LEVELS, readFixedQuality } from './quality';
 
 /** 同じ間隔のフレームを seconds 秒ぶん流し、最後の段階を返す */
 const run = (governor: ReturnType<typeof createQualityGovernor>, frameMs: number, seconds: number) => {
@@ -38,5 +38,11 @@ describe('画質の自動調整', () => {
     expect([high.shadows, medium.shadows, low.shadows]).toEqual([true, false, false]);
     expect(high.renderScale).toBeGreaterThan(low.renderScale);
     expect(high.dustCount).toBeGreaterThan(low.dustCount);
+  });
+
+  test.each([
+    ['?quality=low', 'low'], ['?a=1&quality=high', 'high'], ['?quality=toString', undefined], ['', undefined],
+  ])('URL の %s を %s と読む', (search, expected) => {
+    expect(readFixedQuality(search)).toBe(expected);
   });
 });

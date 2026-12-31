@@ -64,3 +64,9 @@ export const createQualityGovernor = (initial: QualityLevel = 'high') => {
     },
   };
 };
+
+/** URL の ?quality=high などで決めた画質。無いか、知らない値なら undefined */
+export const readFixedQuality = (search: string): QualityLevel | undefined => {
+  const value = new URLSearchParams(search).get('quality');
+  return value !== null && Object.hasOwn(QUALITY_LEVELS, value) ? (value as QualityLevel) : undefined;
+};
