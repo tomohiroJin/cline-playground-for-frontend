@@ -81,7 +81,7 @@ for (const viewport of [
       expect(await saved(page, DAILY_KEY)).toEqual({ '2026-12-25': { score: 410, result: 'caught' } });
       const retry = page.getByRole('button', { name: 'この刻からもう一度' });
       await expect(retry).toBeInViewport({ ratio: 1 });
-      await expect(page.getByTestId('retry-note')).toHaveText('やり直した夜は、暦と最高点に残らない。');
+      await expect(page.getByTestId('retry-note')).toHaveText('やり直した夜は、暦と最高の記録に残らない。覚えた形は、屏風に残る。');
 
       // ---- 1回の操作で、子の刻の始めへ。点を重ねても、記録は変わらない ----
       await retry.click();
