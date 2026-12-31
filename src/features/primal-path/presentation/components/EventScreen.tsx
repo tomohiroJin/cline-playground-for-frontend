@@ -7,8 +7,9 @@ import styled, { css, keyframes } from 'styled-components';
 import type { RandomEventDef, EventChoice } from '../../domain/types/event';
 import type { SfxType } from '../../domain/types/common';
 import type { RunState } from '../../domain/types/game-state';
-import { Screen, SubTitle, GamePanel, BiomeBg, WeatherParticles } from '../styles';
+import { Screen, SubTitle, GamePanel, StatText, BiomeBg, WeatherParticles } from '../styles';
 import { drawPlayer } from '../sprites';
+import { StatLine } from './shared/StatLine';
 import { renderParticles } from './shared/render-particles';
 import { EventCard } from './event/EventCard';
 import { EventChoices } from './event/EventChoices';
@@ -82,9 +83,10 @@ export const EventScreen: React.FC<Props> = ({ event, run, onChoose, playSfx }) 
           description={event.description}
           situationText={event.situationText}
         />
+        <StatText style={{ textAlign: 'center', marginBottom: 6 }}>今の状態: <StatLine run={run} /></StatText>
         <EventChoices
           choices={event.choices}
-          currentBones={run.bE}
+          run={run}
           onChoose={handleChoose}
         />
       </EventPanel>

@@ -3,6 +3,7 @@
  */
 import { ReactNode } from 'react';
 import { isGateOpen } from '../../../domain/services/unlock-service';
+import { trophyGoal } from '../../../domain/services/goal-service';
 import type { UIPhase } from '../../hooks/use-game-orchestrator';
 import { DIFFICULTY } from '../../../domain/constants/difficulty-defs';
 import { UNLOCKS } from '../../../domain/constants/unlock-defs';
@@ -50,7 +51,7 @@ export const UnlocksScreen = ({ particles, meta, lastBought, doUnlock, setPhase 
               const locked = !!(trophyLocked || achieveLocked || gateLocked);
               const lockDesc = gateLocked ? `${DIFFICULTY.find(d=>d.id===u.gateRequirement)?.name ?? u.gateRequirement}${u.gateRequirement === 'abyss' ? '' : '以上'}をクリアして解放`
                 : achieveLocked ? u.achievementDescription
-                : trophyLocked ? `${DIFFICULTY.find(d=>d.id===u.difficultyRequirement)?.name ?? u.difficultyRequirement}難度をクリアして解放`
+                : trophyLocked ? trophyGoal(u)
                 : u.description;
               const descText = locked && !own ? lockDesc : u.description;
               return (
@@ -181,7 +182,7 @@ export const RecordsScreen = ({ particles, meta, setPhase }: RecordsScreenProps)
         <Section label="難易度クリア報酬" color="#f97316">
           {UNLOCKS.filter(u => u.category === "trophy").map(u => {
             const own = meta.unlocked.includes(u.id);
-            return <UnlockRow key={u.id} icon={u.icon} name={own ? u.name : "???"} desc={own ? u.description : `${DIFFICULTY.find(d=>d.id===u.difficultyRequirement)?.name ?? u.difficultyRequirement}難度をクリアして解放`} own={own} locked={!own}
+            return <UnlockRow key={u.id} icon={u.icon} name={own ? u.name : "???"} desc={own ? u.description : trophyGoal(u)} own={own} locked={!own}
               right={own ? <span style={{ fontSize: 10, color: "#4ade80" }}>達成</span> : <span style={{ fontSize: 10, color: "#505070" }}>🔒</span>} />;
           })}
         </Section>

@@ -63,6 +63,7 @@ describe('QuizScreen', () => {
     stats: mockStats,
     timer: 10,
     visible: true,
+    emergencyMissDebt: 10,
     onAnswer: jest.fn(),
     onNext: jest.fn(),
     quizIndex: 0,
@@ -143,6 +144,7 @@ describe('QuizScreen - ユーザー操作フロー', () => {
     stats: mockStats,
     timer: 10,
     visible: true,
+    emergencyMissDebt: 10,
     onAnswer: jest.fn(),
     onNext: jest.fn(),
     quizIndex: 0,
@@ -175,5 +177,28 @@ describe('QuizScreen - ユーザー操作フロー', () => {
 
     // Assert
     expect(screen.getByText('✗ INCORRECT')).toBeInTheDocument();
+  });
+
+  describe('緊急対応', () => {
+    /** 2番目のマスが緊急対応のスプリント */
+    const emergency: GameEvent = { id: 'emergency', name: '緊急対応', icon: '🚨', description: '障害対応', color: '#f00' };
+    const props = { ...defaultProps, events: [mockEvents[0], emergency, mockEvents[2]] };
+
+    it('番が来るまで、マスの列に緊急対応を見せない', () => {
+      render(<QuizScreen {...props} eventIndex={0} />);
+      expect(screen.queryByText('緊急対応')).not.toBeInTheDocument();
+      expect(screen.getByText('実装（1回目）')).toBeInTheDocument();
+    });
+
+    it('番が来たら、負債のつけが返ってきたことと、外したときの負債を知らせる', () => {
+      render(<QuizScreen {...props} eventIndex={1} stats={{ ...mockStats, debt: 12 }} />);
+      expect(screen.getAllByText('緊急対応').length).toBeGreaterThan(0);
+      expect(screen.getByText(/残していた負債が.*外すと負債が \+10pt/)).toBeInTheDocument();
+    });
+
+    it('外すと、負債が増えたことを知らせる', () => {
+      render(<QuizScreen {...props} eventIndex={1} selectedAnswer={0} />);
+      expect(screen.getByText(/負債が10pt 増えた/)).toBeInTheDocument();
+    });
   });
 });

@@ -409,6 +409,16 @@ describe('useGame', () => {
       act(() => result.current.begin(1, stats, {}, true));
       expect(result.current.stats.debt).toBe(10);
     });
+
+    it('返済したスプリントの正解だけが、中断データにも返済中の正解として残る', () => {
+      const { result } = renderHook(() => useGame());
+      const answerCorrectly = () => act(() => { result.current.answer(result.current.quiz!.answer); });
+      act(() => result.current.begin(1, { ...INITIAL_GAME_STATS, debt: 21 }, {}, true));
+      answerCorrectly();
+      act(() => result.current.begin(2, result.current.stats, {}));
+      answerCorrectly();
+      expect(result.current.buildSaveState(3).stats).toMatchObject({ totalCorrect: 2, repayingCorrect: 1 });
+    });
   });
 
   describe('中断と再開', () => {

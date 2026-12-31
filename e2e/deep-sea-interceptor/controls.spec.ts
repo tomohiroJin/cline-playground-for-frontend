@@ -20,6 +20,7 @@ test('斜めに動きながら撃ち続けられ、ポーズ中は画面が進�
   await page.getByRole('button', { name: 'START GAME' }).tap();
 
   const stage = page.getByRole('region', { name: '深海シューティングゲーム画面' });
+  for (const name of ['SHOT', 'CHARGE']) await expect(page.getByRole('button', { name })).toBeVisible();
   const player = stage.getByTestId('player');
   const start = await center(player);
   const stick = await center(page.getByRole('group', { name: '移動スティック' }));
@@ -45,4 +46,25 @@ test('斜めに動きながら撃ち続けられ、ポーズ中は画面が進�
   await page.getByRole('button', { name: '再開' }).tap();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => stage.innerHTML()).not.toBe(frozen);
+});
+
+test.describe('PC の画面', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, hasTouch: false });
+
+  test('キーで遊ぶ間は操作ボタンを出さず、ポーズ画面で出せること', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('game-notice-accepted:/deep-sea-shooter', 'true'));
+    await page.goto('/deep-sea-shooter', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'START GAME' }).click();
+    const controls = page.getByRole('group', { name: '移動スティック' })
+      .or(page.getByRole('button', { name: /^(SHOT|CHARGE)$/ }));
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('player')).toBeVisible();
+    await expect(controls).toHaveCount(0);
+
+    await page.keyboard.press('p');
+    await page.getByRole('button', { name: '画面の操作ボタン: 隠す' }).click();
+    await page.getByRole('button', { name: '再開' }).click();
+    await expect(controls).toHaveCount(3);
+  });
 });

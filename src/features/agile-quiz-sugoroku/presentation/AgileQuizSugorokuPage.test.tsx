@@ -88,7 +88,7 @@ describe('AgileQuizSugorokuPage', () => {
     expect(onInit).toHaveBeenCalledTimes(1);
   });
 
-  it('負債を返済して始めると、そのスプリントの間は負債が半分・制限時間が短くなる', () => {
+  it('負債を返済して始めると、負債が半分になり、制限時間は変わらず、返済中と分かる', () => {
     new SaveRepository(new LocalStorageAdapter()).save({
       version: SAVE_VERSION, timestamp: 0, sprintCount: 3, currentSprint: 1, difficulty: 'hard',
       stats: { ...INITIAL_GAME_STATS, totalCorrect: 4, totalQuestions: 7, debt: 21 },
@@ -99,13 +99,45 @@ describe('AgileQuizSugorokuPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /続きから/ }));
     act(() => { jest.advanceTimersByTime(1000); });
     fireEvent.click(screen.getByRole('button', { name: /負債を返済して始める/ }));
-    expect(screen.getByRole('timer')).toHaveTextContent(/^8$/);
+    expect(screen.getByRole('timer')).toHaveTextContent(/^10$/);
     expect(screen.getByText('⚠ 10pt')).toBeInTheDocument();
+    expect(screen.getByText('🧹 返済中')).toBeInTheDocument();
+  });
 
-    // 2問目も短いまま
-    fireEvent.keyDown(window, { key: '1' });
-    act(() => { jest.advanceTimersByTime(1000); });
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByRole('timer')).toHaveTextContent(/^8$/);
+  it('結果画面から2回の操作で、同じ設定の1問目に着く', () => {
+    const wait = (ms: number) => { for (let t = 0; t < ms; t += 500) act(() => { jest.advanceTimersByTime(500); }); };
+    const press = (name: string | RegExp) => { fireEvent.click(screen.getByRole('button', { name })); wait(1000); };
+    render(<AgileQuizSugorokuPage />);
+    press('1');
+    press(/Hard/);
+    press(/Sprint Start/);
+    press('スキップ');
+    press(/Begin Sprint 1/);
+    for (let i = 0; i < 7; i++) {
+      fireEvent.keyDown(window, { key: '1' });
+      wait(500);
+      fireEvent.keyDown(window, { key: 'Enter' });
+      wait(500);
+    }
+    press(/Release v1.0.0/);
+    press('スキップ');
+    wait(5000);
+
+    press(/同じ設定でもう一度/);
+    press(/Begin Sprint 1/);
+    expect(screen.getByText('Sprint 1/1')).toBeInTheDocument();
+    // 1秒待った後なので、Hard の10秒から1秒減っている
+    expect(screen.getByRole('timer')).toHaveTextContent(/^9$/);
+  });
+
+  it('見た物語は次から飛ばし、開始画面から読み直せる', () => {
+    localStorage.setItem('aqs_seen_stories', '[1]');
+    render(<AgileQuizSugorokuPage />);
+    fireEvent.click(screen.getByRole('button', { name: /Sprint Start/ }));
+    expect(screen.getByRole('button', { name: /Begin Sprint 1/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /物語を読む/ }));
+    expect(screen.getByRole('region', { name: 'ストーリー' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'スキップ' }));
+    expect(screen.getByRole('button', { name: /Begin Sprint 1/ })).toBeInTheDocument();
   });
 });

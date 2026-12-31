@@ -1,7 +1,7 @@
 /**
  * tree-service のテスト
  */
-import { getTB, bestDiffLabel } from './tree-service';
+import { getTB, bestDiffLabel, countBuyableNodes } from './tree-service';
 import { TB_DEFAULTS, TREE } from '../constants/tree';
 import { FRESH_SAVE } from '../constants/save';
 import { DIFFS } from '../constants/difficulty';
@@ -135,5 +135,20 @@ describe('bestDiffLabel', () => {
   it('クリア済み難易度を表示する', () => {
     const save = makeSave({ best: { 0: 1 } });
     expect(bestDiffLabel(save)).toContain('原始');
+  });
+});
+
+describe('countBuyableNodes', () => {
+  it('骨が足りて、前提と段の条件を満たすものだけを数える', () => {
+    expect(countBuyableNodes(makeSave({ bones: 0 }))).toBe(0);
+    // 15骨: 原初の力と厚い毛皮
+    expect(countBuyableNodes(makeSave({ bones: 15 }))).toBe(2);
+    // 原初の力を買うと、15骨では厚い毛皮だけが残る
+    expect(countBuyableNodes(makeSave({ bones: 15, tree: { atk1: 1 } }))).toBe(1);
+  });
+
+  it('まだ開いていない段は、骨が足りても数えない', () => {
+    const rich = { bones: 99999, tree: {} };
+    expect(countBuyableNodes(makeSave({ ...rich, clears: 1 }))).toBeGreaterThan(countBuyableNodes(makeSave(rich)));
   });
 });

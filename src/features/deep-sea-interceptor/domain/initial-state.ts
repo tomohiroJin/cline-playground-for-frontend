@@ -50,6 +50,8 @@ export const createInitialGameState = (): GameState => ({
   luminescenceEndTime: 0,
   pressureBounds: { left: 0, right: CONFIG.canvas.width },
   stageStartScore: 0,
+  chargeLessonTime: 0,
+  stageEntry: { power: 1, speedLevel: 0 },
 });
 
 /** 初期UI状態を生成 */
@@ -69,4 +71,5 @@ export const createInitialUiState = (highScore = 0): UiState => ({
   difficulty: 'standard' as const,
   weaponType: 'torpedo' as const,
   testMode: false,
+  isPractice: false,
 });

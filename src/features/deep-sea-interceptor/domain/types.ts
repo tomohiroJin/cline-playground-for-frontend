@@ -48,6 +48,8 @@ export interface Bullet extends BaseEntity {
   homing: boolean;
   homingTarget?: number;
   lifespan?: number;
+  /** 貫通弾が、もう当たった敵。同じ敵には1回だけ当たる */
+  hitEnemyIds?: readonly number[];
 }
 
 /** 敵キャラクター */
@@ -64,6 +66,8 @@ export interface Enemy extends BaseEntity {
   lastShotAt: number;
   /** 最後に被弾した時刻（被弾フラッシュ演出用）。0 は未被弾 */
   lastHitAt?: number;
+  /** 溜めた一撃でひるんだ時刻（ボスと中ボスだけ） */
+  staggeredAt?: number;
   angle: number;
   bossPhase: number;
   /** Boss5 外殻の状態（true=開いている=ダメージ有効） */
@@ -106,6 +110,14 @@ export interface Bubble extends BaseEntity {
   size: number;
   speed: number;
   opacity: number;
+}
+
+/** 自機が当たったもの（bullet: 敵弾／body: 敵の体／mine: 機雷／vent: 熱水柱） */
+export type DamageCause = 'bullet' | 'body' | 'mine' | 'vent';
+
+/** 溜めた一撃がボスか中ボスに当たった位置と時刻（閃光の表示用） */
+export interface ChargeImpact extends Position {
+  time: number;
 }
 
 /** ゲーム内部状態（ref で管理） */
@@ -157,6 +169,13 @@ export interface GameState {
   pressureBounds: { left: number; right: number };
   /** ステージ開始時のスコア（ボスWARNING判定用） */
   stageStartScore: number;
+  /** ステージ1の序盤に、縦に並ぶ敵を出した時刻。まだなら 0 */
+  chargeLessonTime: number;
+  chargeImpact?: ChargeImpact;
+  /** 最後に当たったもの */
+  lastDamageCause?: DamageCause;
+  /** 今の面に入った時の強さ。練習はこの強さから始める */
+  stageEntry: { power: number; speedLevel: number };
 }
 
 /** UI表示用状態（React state で管理） */
@@ -177,6 +196,8 @@ export interface UiState {
   weaponType: WeaponType;
   /** テストモードフラグ */
   testMode: boolean;
+  /** 途中の面から始めた練習か（最高得点・ランク・実績の対象にしない） */
+  isPractice: boolean;
 }
 
 /** プレイ統計（リザルト画面用） */

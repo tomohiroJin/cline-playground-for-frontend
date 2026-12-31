@@ -23,7 +23,7 @@ describe('ResultPanel', () => {
     const total = shown.reduce((sum, value) => sum + value, 0);
     expect(total).toBe(4930);
     expect(screen.getByText(`SCORE: ${total}`)).toBeInTheDocument();
-    expect(screen.getByText('C ランクまで あと 70')).toBeInTheDocument();
+    expect(screen.getByText('C ランクまで あと 1570')).toBeInTheDocument();
     expect(screen.getByText('最大コンボ 3x')).toBeInTheDocument();
   });
 

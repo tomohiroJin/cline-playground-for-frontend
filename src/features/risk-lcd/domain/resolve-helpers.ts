@@ -65,7 +65,7 @@ export function applyDodgeStateUpdate(
 ): void {
   // シェルター吸収
   if (judgment.sheltered && obstacles.includes(g.lane)) {
-    g.shelterSaves++;
+    g.shelterLeft[g.lane]--;
   }
 
   // ニアミス・リスク

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import HyakkiYoiPage from './HyakkiYoiPage';
 import { PUZZLES } from '../domain/puzzles';
 import { SOLVE_ORDER } from '../domain/solve-order';
@@ -515,6 +515,30 @@ describe('HyakkiYoiPage の見立てと朱印', () => {
   });
 });
 
+describe('HyakkiYoiPage の数字と朱印の決まり', () => {
+  const CLUE_GUIDE = /^数字は、続けて塗るマスの数。/;
+
+  it('最初の青鬼の盤にだけ、数字の読み方を出す', () => {
+    renderAtFirstPuzzle();
+    const first = screen.queryByText(CLUE_GUIDE) !== null;
+    fillSolution(0);
+    fireEvent.click(screen.getByRole('button', { name: '次の問題へ' }));
+
+    expect([first, screen.queryByText(CLUE_GUIDE)]).toEqual([true, null]);
+  });
+
+  it('塗った割合が境目を越えると、朱印の目安が変わる', () => {
+    renderAtFirstPuzzle();
+    const read = () => screen.getByText(/^いま当てれば/).textContent?.replace(/（.*/, '');
+    const start = read();
+    fillSolution(0, 0.6);
+    const half = read();
+    fillSolution(0, 0.9);
+
+    expect([start, half, read()]).toEqual(['いま当てれば金朱', 'いま当てれば朱', 'いま当てれば墨']);
+  });
+});
+
 describe('HyakkiYoiPage のプレイログ', () => {
   it('見立てるたびに、その時点の塗り進み具合を localStorage に記録する', () => {
     renderAtFirstPuzzle();
@@ -582,14 +606,49 @@ describe('HyakkiYoiPage の書体', () => {
 });
 
 describe('HyakkiYoiPage の進行', () => {
-  it('完成した盤面は、選んでも変わらない', () => {
+  it('写し終えると、盤（×・罫線・数字）と操作のボタンが消え、写した絵になる', () => {
+    renderAtFirstPuzzle();
+
+    fillSolution(0);
+
+    const picture = screen.getByRole('img', { name: '青鬼の絵' });
+    expect([
+      document.querySelectorAll('button[data-row]').length,
+      screen.queryAllByText('×').length,
+      screen.queryByRole('button', { name: '見立てる' }),
+      picture.querySelectorAll('[data-ink="true"]').length,
+    ]).toEqual([0, 0, null, listSolutionCells(0).length]);
+  });
+
+  it('写し終えた直後は、画面を覆って押しまちがいを防ぎ、少しすると外す', () => {
+    jest.useFakeTimers();
     renderAtFirstPuzzle();
     fillSolution(0);
-    const before = getCell(1, 1).getAttribute('data-mark');
+    const covered = screen.queryByTestId('finish-shield') !== null;
 
-    pick(1, 1);
+    act(() => jest.advanceTimersByTime(1000));
+    const uncovered = screen.queryByTestId('finish-shield') === null;
+    jest.useRealTimers();
 
-    expect([before, getCell(1, 1).getAttribute('data-mark')]).toEqual(['crossed', 'crossed']);
+    expect([covered, uncovered]).toEqual([true, true]);
+  });
+
+  it('写し終えると、写した絵にフォーカスを移す', () => {
+    renderAtFirstPuzzle();
+
+    fillSolution(0);
+
+    expect(screen.getByRole('img', { name: '青鬼の絵' })).toHaveFocus();
+  });
+
+  it('写し終えた絵を絵巻から見返すときは、画面を覆わない', () => {
+    renderAtFirstPuzzle();
+    fillSolution(0);
+    fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
+
+    fireEvent.click(screen.getByRole('button', { name: '一 青鬼（朱印：墨）' }));
+
+    expect([screen.getByRole('img', { name: '青鬼の絵' }).tagName, screen.queryByTestId('finish-shield')]).toEqual(['DIV', null]);
   });
 
   it('「次の問題へ」で次の問題の、何も置いていない盤面へ移る', () => {
@@ -913,7 +972,7 @@ describe('HyakkiYoiPage の解く順番', () => {
 
     // 写し終えたろくろ首の枠から、写した絵に入れる
     fireEvent.click(screen.getByRole('button', { name: /^七 ろくろ首/ }));
-    const solvedCells = document.querySelectorAll('button[data-row][data-mark="filled"]').length;
+    const solvedCells = document.querySelectorAll('[data-ink="true"]').length;
     fireEvent.click(screen.getByRole('button', { name: '絵巻へ戻る' }));
 
     // 途中の送り狼は、盤面が残っている

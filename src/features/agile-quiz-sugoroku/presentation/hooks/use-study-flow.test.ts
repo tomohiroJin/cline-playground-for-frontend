@@ -49,3 +49,37 @@ describe('useStudyFlow - ジャンルから復習', () => {
     expect(setPhase).not.toHaveBeenCalled();
   });
 });
+
+describe('useStudyFlow - 遊び終えた回の間違いの復習', () => {
+  beforeEach(() => localStorage.clear());
+
+  const mistake = QUESTIONS.planning[0];
+  const mistakes = [{
+    questionText: mistake.question, options: mistake.options, selectedAnswer: 2, correctAnswer: mistake.answer,
+    correct: false, tags: mistake.tags ?? [], explanation: mistake.explanation, eventId: 'planning',
+  }];
+
+  it('その回で間違えた問題だけを出し、正解すると誤答の一覧から外す', () => {
+    const wrongRepo = new WrongAnswerRepository(new LocalStorageAdapter());
+    wrongRepo.record(mistake, 0);
+    wrongRepo.record(QUESTIONS.planning[1], 0);
+    const setPhase = jest.fn();
+    const { result } = renderHook(() => useStudyFlow({ phase: 'review', setPhase }));
+    act(() => result.current.startMistakeReview(mistakes));
+    expect(setPhase).toHaveBeenCalledWith('review');
+    expect(result.current.study.questions.map(q => q.question)).toEqual([mistake.question]);
+
+    act(() => result.current.study.answer(mistake.answer));
+    expect(wrongRepo.loadAll().map(e => e.question.question)).toEqual([QUESTIONS.planning[1].question]);
+
+    act(() => result.current.retryReview());
+    expect(result.current.study.questions.map(q => q.question)).toEqual([mistake.question]);
+  });
+
+  it('間違いが無ければ始めない', () => {
+    const setPhase = jest.fn();
+    const { result } = renderHook(() => useStudyFlow({ phase: 'result', setPhase }));
+    act(() => result.current.startMistakeReview([]));
+    expect(setPhase).not.toHaveBeenCalled();
+  });
+});

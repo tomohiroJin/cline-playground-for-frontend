@@ -1,7 +1,7 @@
 // キャンペーン進捗（永続化対象、純粋関数）
 
 import type { BranchSide, StageId } from './stage';
-import type { StageRank } from './rank';
+import { pickBetterRank, type StageRank } from './rank';
 import type { CampaignDifficulty } from './difficulty';
 
 /** クリアした記録 */
@@ -101,12 +101,18 @@ export type NewBestRecord = ClearRecord & {
   readonly chosenBranch?: BranchSide;
 };
 
-const isFaster = (next: ClearRecord, current: ClearRecord | undefined): boolean =>
-  current === undefined || next.bestTimeSec < current.bestTimeSec;
+/**
+ * タイムとランクを、別々に良い方へそろえる。
+ * ランクの基準は後から厳しくなることがあるので、速いタイムでも、取ったランクは下げない。
+ */
+const mergeClear = (next: ClearRecord, current: ClearRecord | undefined): ClearRecord =>
+  current === undefined ? next : {
+    bestTimeSec: Math.min(next.bestTimeSec, current.bestTimeSec),
+    rank: pickBetterRank(next.rank, current.rank),
+  };
 
 /**
- * ベスト記録を更新（より速いタイムのときのみ更新）。
- * 既存記録より遅い、または同タイムは無視する（既存尊重）。
+ * ベスト記録を更新する。タイムもランクも、既存の記録より悪くはならない。
  * 分岐ステージでは、全体のベストとルートごとのベストを別々に比べる。
  */
 export const updateBestRecord = (
@@ -117,12 +123,13 @@ export const updateBestRecord = (
 ): CampaignProgress => {
   const existing = getRecords(progress, difficulty)[stageId];
   const clear: ClearRecord = { bestTimeSec, rank };
-  const best = isFaster(clear, getBestRecord(existing)) ? { ...existing, ...clear } : existing;
-  if (!chosenBranch) return best === existing ? progress : updateRecord(progress, stageId, difficulty, best);
+  const best: StageRecord = { ...existing, ...mergeClear(clear, getBestRecord(existing)) };
+  if (!chosenBranch) return updateRecord(progress, stageId, difficulty, best);
 
-  const branchRecords = isFaster(clear, getBestRecord(existing, chosenBranch))
-    ? { ...existing.branchRecords, [chosenBranch]: clear }
-    : existing.branchRecords;
+  const branchRecords = {
+    ...existing.branchRecords,
+    [chosenBranch]: mergeClear(clear, getBestRecord(existing, chosenBranch)),
+  };
   return updateRecord(progress, stageId, difficulty, { ...best, chosenBranch, branchRecords });
 };
 

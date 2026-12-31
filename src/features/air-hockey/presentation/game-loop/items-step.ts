@@ -2,12 +2,17 @@
  * アイテムの出現・移動・ゴールに入ったときの効果
  */
 import { entityFactory } from '../../domain/entities';
+import { getItemCues } from '../../domain/item-guide';
 import { applyItemEffect } from '../../domain/items';
 import { recordPlayerItem } from '../../domain/match-stats';
 import { physics } from '../../domain/physics';
 import type { EffectTarget, GameState, Item } from '../../domain/types';
+import { markItemHintSeen } from '../../infrastructure/storage/item-hint-storage';
 import { processCollisions } from './collisions';
-import type { GameLoopContext } from './context';
+import { ITEM_HINT_FRAMES, type GameLoopContext } from './context';
+
+/** 受け取り方の一言を、これだけ見せたら読めたとみなす（約1秒） */
+const ITEM_HINT_READ_FRAMES = 60;
 
 /** 前に出てから間隔が空いていれば、アイテムを1つ出す */
 export const spawnItem = ({ consts, itemPool }: GameLoopContext, game: GameState, now: number): void => {
@@ -30,6 +35,14 @@ const giveItem = ({ is2v2Mode }: GameLoopContext, game: GameState, item: Item, s
   const teamResult = applyItemEffect(game, item, teammate, now);
   if (teamResult.effects) game.effects = teamResult.effects;
   if (teamResult.flash) game.flash = teamResult.flash;
+};
+
+/** 初めて自陣へ物が来たときの一言を進める（すぐ打ち返されて読めなかったときは、見せたことにしない） */
+const advanceItemHint = (loop: GameLoopContext, game: GameState): void => {
+  if (loop.itemHintFrames <= 0) return;
+  if (!getItemCues(game.items, loop.consts, loop.is2PMode).some(cue => cue.side === 'player')) return;
+  loop.itemHintFrames--;
+  if (loop.itemHintFrames === ITEM_HINT_FRAMES - ITEM_HINT_READ_FRAMES) markItemHintSeen();
 };
 
 /** アイテムを1フレーム分動かす */
@@ -56,4 +69,5 @@ export const updateItems = (loop: GameLoopContext, game: GameState, now: number)
       loop.refs.statsRef.current.cpuItemsCollected++;
     }
   }
+  advanceItemHint(loop, game);
 };

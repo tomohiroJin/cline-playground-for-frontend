@@ -33,6 +33,8 @@ export interface GameState {
   selectedAnswer: number | null;
   usedQuestions: { [key: string]: Set<number> };
   sprintAnswers: AnswerResult[];
+  /** 今のスプリントで負債の返済を選んだか */
+  isRepaying: boolean;
   log: SprintSummary[];
   stats: GameStats;
   tagStats: TagStats;
@@ -64,6 +66,8 @@ interface BeginSprintAction {
   type: 'BEGIN_SPRINT';
   /** 開始時の負債（返済を選んだときは、返済した後の値） */
   debt: number;
+  /** このスプリントで負債の返済を選んだか */
+  isRepaying?: boolean;
   events: GameEvent[];
   quiz: Question;
   quizIndex: number;
@@ -131,6 +135,7 @@ export function createInitialGameState(difficulty: Difficulty = 'normal'): GameS
     selectedAnswer: null,
     usedQuestions: {},
     sprintAnswers: [],
+    isRepaying: false,
     log: [],
     stats: { ...INITIAL_GAME_STATS },
     tagStats: {},
@@ -163,6 +168,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         options: action.options,
         usedQuestions: action.usedQuestions,
         sprintAnswers: [],
+        isRepaying: action.isRepaying ?? false,
         selectedAnswer: null,
       };
 
@@ -197,6 +203,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         incorrectQuestions: action.incorrectQuestions,
         difficulty: action.difficulty ?? 'normal',
         sprintAnswers: [],
+        isRepaying: false,
         eventIndex: 0,
       };
 
@@ -263,7 +270,7 @@ function reduceAnswer(state: GameState, action: AnswerAction): GameState {
   const debtDelta = computeDebtDelta(result.correct, result.eventId, state.difficulty);
 
   // 各種統計を更新
-  const newStats = nextGameStats(state.stats, result, debtDelta);
+  const newStats = nextGameStats(state.stats, result, debtDelta, state.isRepaying);
   const newTagStats = updateTagStats(state.tagStats, state.quiz.tags, result.correct);
   const newIncorrect = result.correct
     ? state.incorrectQuestions

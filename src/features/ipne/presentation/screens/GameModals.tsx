@@ -42,7 +42,7 @@ import {
 import { Player, PlayerClass, PlayerClassValue, UpgradeId } from '../../domain/types/player';
 import { ClassBest } from '../../domain/types/game-state';
 import { formatTimeShort } from '../../application/services/timer-service';
-import { KEY_RULES } from '../../domain/config/guide';
+import { DODGE_RULES, KEY_RULES, MAP_RULES } from '../../domain/config/guide';
 import { CLASS_CONFIGS } from '../../domain/value-objects/player-class';
 import { OwnedPerks } from './OwnedPerks';
 import { COMBO_BONUS_TEXT, findPerk, getClassPerks } from '../../domain/services/upgrade-service';
@@ -261,7 +261,7 @@ export const HelpOverlayComponent: React.FC<{ onClose: () => void }> = ({ onClos
       <HelpSection>
         <HelpSectionTitle>ゲームの目的</HelpSectionTitle>
         <GuideText>迷宮を探索し、鍵を手に入れてゴールへ。全5ステージの突破が目標です。</GuideText>
-        {KEY_RULES.map(rule => <GuideText key={rule}>{rule}</GuideText>)}
+        {[...KEY_RULES, ...DODGE_RULES, ...MAP_RULES].map(rule => <GuideText key={rule}>{rule}</GuideText>)}
         <GuideText>
           敵を倒すとレベルが上がり、「★ 強化」で3つの候補から1つ選べます。候補は毎回変わり、職業専用の特性もあります。
           {COMBO_BONUS_TEXT}

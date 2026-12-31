@@ -132,6 +132,15 @@ export interface StartOptions {
   installClock?: boolean;
 }
 
+/**
+ * 層の前の「地図と初手を見る時間」を終えて、時間を動かす（Issue #460）
+ *
+ * 層ごとに毎回押す。押すまで tick は進まないので、台本の tick はこの操作からの相対のまま使える。
+ */
+export const beginStage = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: '開始', exact: true }).click();
+};
+
 export const startExpedition = async (page: Page, options: StartOptions = {}): Promise<void> => {
   await page.addInitScript((noticeKey) => {
     localStorage.setItem(noticeKey, 'true');
@@ -161,7 +170,7 @@ export const startExpedition = async (page: Page, options: StartOptions = {}): P
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   }
   await page.getByRole('button', { name: 'この構成で始める' }).click();
-  await page.getByRole('button', { name: '開始' }).click();
+  await beginStage(page);
   await expect(page.getByTestId('board-wrapper')).toBeVisible();
 };
 

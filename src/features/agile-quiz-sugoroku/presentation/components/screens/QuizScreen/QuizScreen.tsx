@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { useQuizFeedback, useQuizKeys } from '../../../hooks';
 import type { GameEvent, Question, GameStats } from '../../../../domain/types';
 import { CONFIG, PHASE_GENRE_MAP, EVENT_BACKGROUND_MAP } from '../../../../domain/constants';
+import { getVisibleEvents } from '../../../../domain/game';
 import { AQS_IMAGES } from '../../../images';
 import { SugorokuBoard } from '../../SugorokuBoard';
 import { FlashOverlay } from '../../FlashOverlay';
@@ -33,6 +34,7 @@ import {
 import { TimerDisplay } from './TimerDisplay';
 import { OptionsPanel } from './OptionsPanel';
 import { QuizResult } from './QuizResult';
+import { EmergencyNotice } from './EmergencyNotice';
 import { PhaseGenreTags } from './PhaseGenreTags';
 import { determineReaction } from './quiz-helpers';
 
@@ -50,6 +52,10 @@ interface QuizScreenProps {
   /** 難易度ごとの制限時間（秒） */
   timeLimit?: number;
   visible: boolean;
+  /** 緊急対応を外したときに増える負債 */
+  emergencyMissDebt: number;
+  /** 負債の返済を選んだスプリントか */
+  isRepaying?: boolean;
   onAnswer: (optionIndex: number) => void;
   onNext: () => void;
   quizIndex: number;
@@ -67,6 +73,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   timer,
   timeLimit,
   visible,
+  emergencyMissDebt,
+  isRepaying = false,
   onAnswer,
   onNext,
   quizIndex: _quizIndex,
@@ -113,11 +121,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         <HeaderInfo>
           <SprintLabel>Sprint {sprint + 1}/{sprintCount}</SprintLabel>
           <HeaderRight>
+            {isRepaying && <DebtIndicator>🧹 返済中</DebtIndicator>}
             {stats.debt > 0 && <DebtIndicator $severe={stats.debt > 20}>⚠ {stats.debt}pt</DebtIndicator>}
           </HeaderRight>
         </HeaderInfo>
 
-        <SugorokuBoard events={events} currentIndex={eventIndex} comboActive={stats.combo >= 2} />
+        <SugorokuBoard events={getVisibleEvents(events, eventIndex)} currentIndex={eventIndex} comboActive={stats.combo >= 2} />
 
         <EventCard $isEmergency={isEmergency} $color={event.color}>
           {!imgError && eventImgSrc ? (
@@ -139,6 +148,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </EventCounter>
         </EventCard>
 
+        {isEmergency && !answered && <EmergencyNotice debt={stats.debt} missDebt={emergencyMissDebt} />}
+
         <PhaseGenreTags tagIds={phaseGenres} />
 
         <TimerDisplay timer={timer} answered={answered} timeLimit={timeLimit} />
@@ -159,6 +170,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             scoreText={feedback.scoreText}
             isComboBreak={isComboBreak}
             repaidDebt={isEmergency && selectedAnswer === quiz.answer ? CONFIG.emergency.successRepayment : undefined}
+            addedDebt={isEmergency && selectedAnswer !== quiz.answer ? emergencyMissDebt : undefined}
             onNext={onNext}
             nextButtonLabel={eventIndex + 1 >= events.length ? '▶ Retrospective' : '▶ Next'}
           />

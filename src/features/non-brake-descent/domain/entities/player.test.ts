@@ -14,6 +14,7 @@ describe('createPlayer', () => {
       vy: 0,
       jumping: false,
       jumpCD: 0,
+      jumpBuffer: 0,
       onGround: true,
     });
   });

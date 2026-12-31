@@ -6,7 +6,7 @@ import type {
   InputAction,
   ModDef,
 } from '../../domain/types';
-import { LANES, ROWS } from '../../domain/game-config';
+import { LANES } from '../../domain/game-config';
 import {
   CLEAR_CONTINUE,
   CLEAR_FINISH,
@@ -20,6 +20,7 @@ import {
   PRACTICE_STAGE,
   PRACTICE_START,
   RESUME_READY_MS,
+  TUTORIAL_BET_STEP,
   TUTORIAL_DANGER_LANE,
   TUTORIAL_TRY_STEP,
 } from '../ui-config';
@@ -27,7 +28,8 @@ import { DEFAULT_PRACTICE, cyclePracticeMod, cyclePracticeStage, type PracticeSe
 import { PausableTimers } from './pausable-timers';
 import { createSegments, createSegTexts } from './segment-helpers';
 import { rand } from '../../infrastructure/random';
-import { calcEffBf, visLabel } from '../../domain/scoring';
+import { activeShelters, shelterUsesLeft } from '../../domain/shelter';
+import { forecastSteps } from '../../domain/forecast';
 import { GhostPlayer, isValidDailyGhost } from '../../infrastructure/ghost';
 import { getDailyId } from '../../domain/seeded-random';
 import type { ShareParams } from '../../infrastructure/share';
@@ -92,6 +94,8 @@ export interface RenderState {
   tutorialStep?: number;
   /** チュートリアルの「回避せよ」で試している位置 */
   tutorialLane: number;
+  /** チュートリアルで選んだ、待つレーン（TUTORIAL_BETS の番号。選ぶ前は undefined） */
+  tutorialBet?: number;
   /** ゴーストのレーン位置（ゴースト再生中のみ） */
   ghostLane?: number;
   /** 共有データ（閲覧モード用） */
@@ -191,7 +195,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   // セグメント状態をクリア
   const clearSegs = useCallback(() => {
     const g = gRef.current;
-    const shelters = g?.st.sf ?? [];
+    const shelters = g ? activeShelters(g) : [];
     const segs = createSegments(shelters);
     const texts = createSegTexts(shelters);
     patch({
@@ -497,7 +501,7 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
       case 0: {
         const sd = store.data;
         if (!sd.tutorialDone && sd.plays === 0) {
-          patch({ screen: 'TU', tutorialStep: 0, tutorialLane: TUTORIAL_DANGER_LANE });
+          patch({ screen: 'TU', tutorialStep: 0, tutorialLane: TUTORIAL_DANGER_LANE, tutorialBet: undefined });
         } else {
           rngRef.current = defaultRng;
           startGame('normal');
@@ -532,12 +536,16 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   function dispatchTutorial(action: InputAction, r: RenderState) {
     const curStep = r.tutorialStep ?? 0;
     const trying = curStep === TUTORIAL_TRY_STEP;
+    const betting = curStep === TUTORIAL_BET_STEP;
     if (trying && (action === 'left' || action === 'right')) {
       const next = r.tutorialLane + (action === 'left' ? -1 : 1);
       patch({ tutorialLane: Math.min(Math.max(next, 0), LANES.length - 1) });
       audio.mv();
-    } else if (trying && action === 'act' && r.tutorialLane === TUTORIAL_DANGER_LANE) {
-      // 避けるまで先へ進めない
+    } else if (betting && (action === 'left' || action === 'right')) {
+      patch({ tutorialBet: action === 'left' ? 0 : 1 });
+      audio.mv();
+    } else if (action === 'act' && (betting ? r.tutorialBet === undefined : trying && r.tutorialLane === TUTORIAL_DANGER_LANE)) {
+      // 避けるまで・選ぶまで先へ進めない
       audio.er();
     } else if (action === 'act') {
       if (curStep >= 3) {
@@ -569,22 +577,13 @@ export function useGameEngine(store: StoreApi, audio: AudioApi) {
   const getLaneInfo = useCallback(
     (lane: number) => {
       const g = gRef.current;
-      if (!g) return { mult: 1, shelter: false, forecast: '' };
-      const shelter = g.st.sf.includes(lane);
+      if (!g) return { mult: 1, shelterLeft: 0, forecast: 0 };
+      const shelterLeft = shelterUsesLeft(g, lane);
       const mult = g.st.mu[lane];
-      const bf = calcEffBf(
-        g.curBf0,
-        lane,
-        g.bfAdj,
-        g.bfAdjLane,
-        g.bfAdjExtra,
-        0,
-      );
-      const vis = ROWS - bf;
       return {
         mult,
-        shelter,
-        forecast: visLabel(vis),
+        shelterLeft,
+        forecast: forecastSteps(g, lane),
       };
     },
     [],

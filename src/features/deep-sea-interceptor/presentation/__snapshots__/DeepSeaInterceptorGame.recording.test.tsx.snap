@@ -69,8 +69,8 @@ exports[`各画面の記録 プレイ: チャージ中 1`] = `
 
 exports[`各画面の記録 プレイ: チャージ完了 1`] = `
 {
-  "elements": 37,
-  "html": "249489ff885c2836",
+  "elements": 38,
+  "html": "114701c16a58f6d1",
   "styles": "9e8611cd422209a1",
   "text": "→ 海流 →STAGE 1: 浅層海域SCORE: 0♥♥♥POW: 1 GRAZE: 0HI: 12345Ⅱ @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } } SHOTCHARGE",
 }
@@ -240,10 +240,10 @@ exports[`各画面の記録 結果: クリア（実績あり） 1`] = `
 
 exports[`各画面の記録 結果: ゲームオーバー 1`] = `
 {
-  "elements": 23,
-  "html": "1e4e7809dab0dda9",
-  "styles": "a4992e98c5a82cde",
-  "text": "MISSION FAILEDSTAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 0 回（評価 +4）MAX COMBO: 0（評価 +0）GRAZE: 0（評価 +0）TIME: 2:05RANK: DS・A・B は、全ステージをクリアすると評価で決まりますHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 28,
+  "html": "8f5e4c0798e2b921",
+  "styles": "ecd7e06461dd42dd",
+  "text": "MISSION FAILED海流は10秒ごとに逆を向く。流される前に、反対へ少しずつ動いておこうこの面からもう1回（練習）RETRYTITLERETRY はステージ1から（記録に残る）STAGE: 1 - 浅層海域DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 0 回（評価 +4）MAX COMBO: 0（評価 +0）GRAZE: 0（評価 +0）TIME: 2:05RANK: DS・A・B は、全ステージをクリアすると評価で決まりますHIGH SCORE: 12345共有する",
 }
 `;
 
@@ -285,9 +285,9 @@ exports[`各画面の記録 結果: 被弾 9 1`] = `
 
 exports[`各画面の記録 結果: 開始時刻が無い 1`] = `
 {
-  "elements": 23,
-  "html": "75b34b4a0a060484",
-  "styles": "a4992e98c5a82cde",
-  "text": "MISSION FAILEDSTAGE: 9 - DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 0 回（評価 +4）MAX COMBO: 0（評価 +0）GRAZE: 0（評価 +0）TIME: 0:00RANK: AS・A・B は、全ステージをクリアすると評価で決まりますHIGH SCORE: 12345共有するRETRYTITLE",
+  "elements": 28,
+  "html": "13f053993684a27c",
+  "styles": "ecd7e06461dd42dd",
+  "text": "MISSION FAILEDこの面からもう1回（練習）RETRYTITLERETRY はステージ1から（記録に残る）STAGE: 9 - DIFFICULTY: STANDARD（通常）WEAPON: トーピードSCORE: 0被弾: 0 回（評価 +4）MAX COMBO: 0（評価 +0）GRAZE: 0（評価 +0）TIME: 0:00RANK: AS・A・B は、全ステージをクリアすると評価で決まりますHIGH SCORE: 12345共有する",
 }
 `;

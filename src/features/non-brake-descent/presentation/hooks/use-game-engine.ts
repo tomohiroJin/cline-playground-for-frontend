@@ -10,6 +10,7 @@ import { CONFIG } from '../../domain/config';
 import { EFFECT_TYPE, GAME_STATE, SPEED_RANK } from '../../domain/constants';
 import { comboDomain } from '../../domain/services/combo-service';
 import { dangerDomain } from '../../domain/services/danger-service';
+import { physics } from '../../domain/services/physics-service';
 import { scoringDomain } from '../../domain/services/scoring-service';
 import { speedDomain } from '../../domain/services/speed-service';
 import { mathUtils } from '../../domain/math-utils';
@@ -49,6 +50,8 @@ import type { SpeedLine } from '../../domain/services/speed-line-service';
 import type { TrailSample } from '../../domain/services/trail-service';
 
 const SCORE_KEY = 'non_brake_descent';
+/** コンボの得点を出す高さと、浮き上がる速さ。画面上部の「x COMBO!」に重ならず、車体より上に収める */
+const COMBO_POPUP = { y: 240, vy: -1 } as const;
 
 /** ゲームエンジンフックの戻り値 */
 export interface UseGameEngineResult {
@@ -147,6 +150,7 @@ export const useGameEngine = (
   /** 今のコースの種。同じ種からは同じコースができる */
   const courseSeedRef = useRef(0);
   const passedObs = useRef<Set<string>>(new Set());
+  const nearObs = useRef<Set<string>>(new Set());
   const clockRef = useRef(createGameClock());
   /** 前フレームの速度ランク（ランク変化時の BGM 切替検出に使用） */
   const prevRankRef = useRef(0);
@@ -166,6 +170,7 @@ export const useGameEngine = (
     addScorePopup,
     addNearMissEffect,
     addLandingDust,
+    addBraceSparks,
     flashTransition,
     setShake,
     decayShake,
@@ -208,6 +213,7 @@ export const useGameEngine = (
     setDangerLevel(0);
     resetEffects();
     passedObs.current = new Set();
+    nearObs.current = new Set();
     frameRef.current = 0;
     clockRef.current = createGameClock();
     prevRankRef.current = 0;
@@ -307,7 +313,7 @@ export const useGameEngine = (
     setGodMode(!godMode);
   };
 
-  const { keys, touchKeys, handleTouch, handleTap } = useGameInput({
+  const { keys, touchKeys, takeJumpPress, handleTouch, handleTap } = useGameInput({
     state,
     clearPhase: clearAnim.phase,
     startCountdown,
@@ -365,7 +371,7 @@ export const useGameEngine = (
           gainPoints('combo', gained.comboPoints);
           if (gained.showsCombo) {
             audio.playCombo(gained.combo);
-            addScorePopup(screenWidth / 2, 120, `+${gained.points} (${gained.combo}x)`, '#ffaa00');
+            addScorePopup(screenWidth / 2, COMBO_POPUP.y, `+${gained.points} (${gained.combo}x)`, '#ffaa00', COMBO_POPUP.vy);
           }
           gainPoints('speed', speedDomain.getBonus(speed));
           flashTransition();
@@ -391,7 +397,14 @@ export const useGameEngine = (
       return collidePlayer(
         moved,
         ramp,
-        { rank: speedDomain.getRank(speed), godMode, frame, screenWidth, passedObstacles: passedObs.current },
+        {
+          rank: speedDomain.getRank(speed),
+          godMode,
+          frame,
+          screenWidth,
+          passedObstacles: passedObs.current,
+          nearObstacles: nearObs.current,
+        },
         {
           onDie: handleDeath,
           onScore: ox => {
@@ -440,13 +453,15 @@ export const useGameEngine = (
         return;
       }
       frameRef.current++;
-      const input = readInput(keys.current, touchKeys.current, effect.type === EFFECT_TYPE.REVERSE);
+      const input = readInput(keys.current, touchKeys.current, effect.type === EFFECT_TYPE.REVERSE, takeJumpPress());
       setEffect(current =>
         current.timer <= 0 ? { type: undefined, timer: 0 } : { ...current, timer: current.timer - 1 }
       );
-      setSpeed(current => speedDomain.accelerate(current, input.accel));
-      setComboTimer(comboDomain.tick);
       const ramp = ramps[player.ramp];
+      const bracing = ramp !== undefined && physics.isBracing(input, ramp.dir);
+      setSpeed(current => speedDomain.accelerate(current, input.accel, bracing));
+      if (bracing) addBraceSparks(player, ramp, camY);
+      setComboTimer(comboDomain.tick);
       advanceEffects({ player, ramp, speed, camY });
 
       // 速度ランク変化の検出（BGM プロファイル切替）
@@ -465,8 +480,8 @@ export const useGameEngine = (
       setCamY(current => mathUtils.lerp(current, player.ramp * rampHeight - screenHeight / CONFIG.camera.offsetDivisor, CONFIG.camera.followRate));
     }, 1000 / 60);
     return () => window.clearInterval(loop);
-  }, [state, screenWidth, screenHeight, minSpeed, rampHeight, keys, touchKeys, updatePlayer,
-      advanceEffects, decayShake, flashTransition, addParticles, addScorePopup, addNearMissEffect, addLandingDust,
+  }, [state, screenWidth, screenHeight, minSpeed, rampHeight, keys, touchKeys, takeJumpPress, updatePlayer,
+      advanceEffects, decayShake, flashTransition, addParticles, addScorePopup, addNearMissEffect, addLandingDust, addBraceSparks,
       speed, player, ramps, camY, effect, combo, comboTimer,
       lastRamp, godMode, gainPoints, handleDeath, handleClear]);
 

@@ -1,4 +1,4 @@
-import { NO_CHARMS, createInitialState, finderOf, nextDangerCellsOf, okamiPositionOf, resolveTurn } from './turn';
+import { NO_CHARMS, createInitialState, finderOf, foundCellsOf, gainsOf, nextDangerCellsOf, okamiPositionOf, resolveTurn } from './turn';
 import type { GameState, PlayerAction, TurnResult } from './turn';
 import type { HourBoard } from './hour-board';
 import type { Direction } from './position';
@@ -473,13 +473,13 @@ describe('turn（1手の解決）', () => {
     });
   });
 
-  describe('finderOf（見つけた妖怪）', () => {
-    // 1手ずつ進めて、最後の手の前後の状態を返す
-    const lastTurn = (board: HourBoard, actions: ReadonlyArray<PlayerAction>): readonly [GameState, GameState] => {
-      const before = play(board, actions.slice(0, -1));
-      return [before, unwrap(resolveTurn(board, before, actions[actions.length - 1]))];
-    };
+  // 1手ずつ進めて、最後の手の前後の状態を返す
+  const lastTurn = (board: HourBoard, actions: ReadonlyArray<PlayerAction>, from = start(board)): readonly [GameState, GameState] => {
+    const before = play(board, actions.slice(0, -1), from);
+    return [before, unwrap(resolveTurn(board, before, actions[actions.length - 1]))];
+  };
 
+  describe('finderOf（見つけた妖怪）', () => {
     it('遊んでいる途中は undefined', () => {
       const [before, after] = lastTurn(oniBoard, [WAIT]);
 
@@ -518,6 +518,63 @@ describe('turn（1手の解決）', () => {
 
       expect(after.status).toBe('caught');
       expect(finderOf(okamiBoard, before, after)).toBe('okami');
+    });
+  });
+
+  describe('foundCellsOf（見つけた妖怪の危険マス）', () => {
+    const keysOf = (cells: ReadonlyArray<{ readonly x: number; readonly y: number }>): ReadonlyArray<string> =>
+      cells.map(({ x, y }) => `${x},${y}`).sort();
+
+    it('見つかったら、見つけた妖怪の危険マスだけを返す。自分のいるマスを含む', () => {
+      const [before, after] = lastTurn(oniBoard, [move('up'), WAIT]);
+
+      // 2手目の鬼は (4,2)。周囲8マスと自分のマス
+      expect(keysOf(foundCellsOf(oniBoard, before, after))).toEqual(['3,1', '3,2', '3,3', '4,1', '4,2', '4,3', '5,1', '5,2', '5,3']);
+      expect(after.player).toEqual({ x: 3, y: 3 });
+    });
+
+    it('気づかれた妖怪に見つかったら、上下左右の隣も含める', () => {
+      const [before, after] = lastTurn(foxBoard, [move('right'), move('up'), move('left')]);
+
+      expect(foundCellsOf(foxBoard, before, after)).toContainEqual(after.player);
+    });
+
+    it('送り狼に襲われたら、襲われたマスだけを返す', () => {
+      const okamiBoard: HourBoard = { ...BOARD_BASE, turnLimit: 8, playerStart: { x: 3, y: 3 }, terrainAt: () => 'ground', path: [], members: [], tsuji: { kind: 'okami' } };
+      const [before, after] = lastTurn(okamiBoard, [move('right'), move('right'), WAIT, WAIT]);
+
+      expect(foundCellsOf(okamiBoard, before, after)).toEqual([after.player]);
+    });
+
+    it('見つかっていなければ空', () => {
+      const [before, after] = lastTurn(oniBoard, [WAIT]);
+
+      expect(foundCellsOf(oniBoard, before, after)).toEqual([]);
+    });
+  });
+
+  describe('gainsOf（増えた得点の理由）', () => {
+    it('見覚えた手では、見覚えの理由を返す', () => {
+      const [before, after] = lastTurn(foxBoard, [move('right'), move('up')]);
+
+      expect(after.memorized).toEqual(['kitsune']);
+      expect(gainsOf(foxBoard, before, after)).toEqual([{ kind: 'new', count: 1, points: 100 }]);
+    });
+
+    it('刻の最後の手では、生き延びた点も理由に加える', () => {
+      const [before, after] = lastTurn(oniBoard, [WAIT, WAIT, WAIT]);
+
+      expect(after.status).toBe('survived');
+      expect(gainsOf(oniBoard, before, after)).toEqual([{ kind: 'survived', count: 1, points: 50 }]);
+    });
+
+    it('見覚えのない手、身代わりになった手、見つかった手では、理由がない', () => {
+      const guarded = lastTurn(oniBoard, [move('up'), WAIT], createInitialState(oniBoard));
+      const caught = lastTurn(oniBoard, [move('up'), WAIT]);
+      const quiet = lastTurn(oniBoard, [WAIT]);
+
+      expect([guarded[1].guarded, caught[1].status, quiet[1].status]).toEqual([true, 'caught', 'playing']);
+      expect([guarded, caught, quiet].map(([before, after]) => gainsOf(oniBoard, before, after))).toEqual([[], [], []]);
     });
   });
 });

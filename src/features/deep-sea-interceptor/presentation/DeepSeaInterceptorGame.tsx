@@ -4,7 +4,7 @@
 
 import React from 'react';
 import {
-  STAGE_CONFIG, CONFIG, BOSS_NAMES, BIOLUMINESCENCE_COLOR, STAGE_HINT_DURATION_MS,
+  STAGE_CONFIG, CONFIG, BOSS_NAMES, BIOLUMINESCENCE_COLOR, STAGE_HINT_DURATION_MS, CHARGE_READY_LEVEL,
 } from '../domain/constants';
 import { getStageStartTime } from '../domain/stage-progression';
 import type { Particle } from '../domain/types';
@@ -12,7 +12,6 @@ import { useDeepSeaGame } from './hooks/use-deep-sea-game';
 import { useStageLayout } from './hooks/use-stage-layout';
 import {
   PageContainer, MenuContainer, StyledGameContainer, HudLayer, PauseButton, SmallButton,
-  GameGlobalStyles,
 } from './DeepSeaInterceptorGame.styles';
 import TitleScreen from './components/TitleScreen';
 import ResultScreen from './components/ResultScreen';
@@ -31,7 +30,9 @@ import BossWarning from './components/BossWarning';
 import Stage from './components/Stage';
 import StageHint from './components/StageHint';
 import StageClearMessage from './components/StageClearMessage';
+import ChargeImpactFlash from './components/ChargeImpactFlash';
 import ShockwaveRing from './components/ShockwaveRing';
+import { describeChargeLesson } from './charge-lesson-text';
 import { neonGlow } from './visuals';
 
 /** 舞台をこの倍率より小さく出す画面では、情報の文字とボタンを拡大する */
@@ -70,7 +71,10 @@ export default function DeepSeaInterceptorGame() {
     gameData,
     now,
     startGame,
+    startPractice,
     togglePause,
+    showsTouchControls,
+    toggleTouchControls,
     handleTouchCharge,
     handleTouchShoot,
     handleTouchMove,
@@ -90,7 +94,6 @@ export default function DeepSeaInterceptorGame() {
   if (gameState === 'title')
     return (
       <PageContainer>
-        <GameGlobalStyles />
         <MenuContainer role="region" aria-label="深海シューティングゲーム画面" tabIndex={0}>
           <TitleScreen
             selectedWeapon={selectedWeapon}
@@ -116,6 +119,8 @@ export default function DeepSeaInterceptorGame() {
             livesLost={gd.livesLost}
             playTime={now - (gd.gameStartTime || now)}
             newAchievements={newAchievements}
+            cause={gd.lastDamageCause}
+            onPractice={startPractice}
             onRetry={startGame}
             onBackToTitle={() => setGameState('title')}
           />
@@ -141,9 +146,14 @@ export default function DeepSeaInterceptorGame() {
       primaryLabel="再開"
       onPrimary={togglePause}
       extraActions={
-        <SmallButton type="button" onClick={() => setGameState('title')}>
-          やめてタイトルへ（記録は残りません）
-        </SmallButton>
+        <>
+          <SmallButton type="button" aria-pressed={showsTouchControls} onClick={toggleTouchControls}>
+            画面の操作ボタン: {showsTouchControls ? '出す' : '隠す'}
+          </SmallButton>
+          <SmallButton type="button" onClick={() => setGameState('title')}>
+            やめてタイトルへ（記録は残りません）
+          </SmallButton>
+        </>
       }
     >
       <HowToPlay />
@@ -219,6 +229,7 @@ export default function DeepSeaInterceptorGame() {
           y={gd.player.y}
           opacity={gd.invincible && Math.floor(now / 100) % 2 === 0 ? 0.5 : 1}
           shield={now < uiState.shieldEndTime}
+          isChargeReady={gd.charging && gd.chargeLevel >= CHARGE_READY_LEVEL}
         />
         {gd.bullets.map(b => (
           <BulletSprite key={b.id} bullet={b} />
@@ -254,7 +265,7 @@ export default function DeepSeaInterceptorGame() {
               style={{
                 width: `${gd.chargeLevel * 100}%`,
                 height: '100%',
-                background: gd.chargeLevel >= 0.8 ? '#6cf' : '#48a',
+                background: gd.chargeLevel >= CHARGE_READY_LEVEL ? '#6cf' : '#48a',
               }}
             />
           </div>
@@ -267,6 +278,9 @@ export default function DeepSeaInterceptorGame() {
             elapsed={now - gd.bossWarningStartTime}
           />
         )}
+
+        {/* 溜めた一撃が直撃した閃光 */}
+        {gd.chargeImpact && <ChargeImpactFlash impact={gd.chargeImpact} now={now} />}
 
         {/* ボス撃破メッセージ */}
         {gd.bossDefeated && (
@@ -297,7 +311,12 @@ export default function DeepSeaInterceptorGame() {
         )}
 
         {/* 面の始まりの説明 */}
-        {now - getStageStartTime(gd) < STAGE_HINT_DURATION_MS && <StageHint text={cfg.hint} />}
+        {now - getStageStartTime(gd) < STAGE_HINT_DURATION_MS && <StageHint lines={[cfg.hint]} />}
+
+        {/* 縦に並ぶ敵が出たときの、溜めた一撃の説明 */}
+        {gd.chargeLessonTime > 0 && now - gd.chargeLessonTime < STAGE_HINT_DURATION_MS && (
+          <StageHint lines={describeChargeLesson(uiState.weaponType, showsTouchControls)} />
+        )}
 
         {/* CSS アニメーション */}
         <style>{`
@@ -309,14 +328,16 @@ export default function DeepSeaInterceptorGame() {
       </StyledGameContainer>
 
       {/* タッチコントロール */}
-      <TouchControls
-        top={layout.controlsTop}
-        height={layout.controlsHeight}
-        onMove={handleTouchMove}
-        onShoot={handleTouchShoot}
-        onCharge={handleTouchCharge}
-        charging={gd.charging}
-      />
+      {showsTouchControls && (
+        <TouchControls
+          top={layout.controlsTop}
+          height={layout.controlsHeight}
+          onMove={handleTouchMove}
+          onShoot={handleTouchShoot}
+          onCharge={handleTouchCharge}
+          charging={gd.charging}
+        />
+      )}
     </Stage>
   );
 }

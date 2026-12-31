@@ -20,6 +20,8 @@ import type { StageViewProps } from './StageView';
 import { HEADER_CLEARANCE } from './layout-constants';
 import { stagePreviewOf } from './stage-preview';
 import { startExpedition } from '../application/use-cases/start-expedition';
+import { routeKeyOf } from '../domain/expedition/route-record';
+import { readRouteRecords } from '../infrastructure/route-records/route-records';
 import { createSeededRandom } from '../infrastructure/random/seeded-random';
 
 /** StageView スタブの実マウント回数。beforeEach でリセットする（"mock" 接頭辞は jest.mock のホイスト制約による） */
@@ -72,7 +74,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('勝つと獲得の3択が出て、選ぶとステージ番号1 の StageView が新しくマウントされる', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRematch={jest.fn()} onRebuild={jest.fn()} />);
     expect(screen.getByText('ステージ番号:0')).toBeInTheDocument();
     expect(screen.getByText('最終:false')).toBeInTheDocument();
     // banner（ExpeditionBar）がスタブ経由で描画されていることも確認する
@@ -90,7 +92,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('2回勝って獲得すると最終ステージ（最終:true）になり、そこで勝つとすぐ「遠征を踏破した」が出る', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRematch={jest.fn()} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
     chooseFirstOffer();
@@ -107,7 +109,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('層1 で負けると獲得を経ずにすぐ「遠征は層1 で潰えた」が出る', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRematch={jest.fn()} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '負けたことにする' }));
 
@@ -116,7 +118,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('獲得の画面にフローティングホームボタンぶんの上部余白がある（最終レビュー指摘 I1）', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRematch={jest.fn()} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
 
@@ -127,7 +129,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   });
 
   it('獲得の画面に辞退の手段が出ない（ボタンは「…を強化」だけ）', () => {
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRematch={jest.fn()} onRebuild={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
 
@@ -141,7 +143,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
   it('獲得の3択の画面の遠征の帯に、次のステージの名前と敵の種類の予告が出る（段階3・設計書 §7.1）', () => {
     // 同じシードで抽選したステージ2 を正とする（予告の文字列は stage-preview.test.ts で台本と突き合わせ済み）
     const nextStage = startExpedition(SWIFT_CARDS, SEED, createSeededRandom).stages[1]!;
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={jest.fn()} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRematch={jest.fn()} onRebuild={jest.fn()} />);
     // 戦闘中の帯には予告を出さない（上の帯の高さ 28px を保つ）
     expect(screen.getByRole('status', { name: '遠征の進み具合' })).not.toHaveTextContent('次:');
 
@@ -152,7 +154,7 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
 
   it('ステージでやめると、結果画面を経ずに onRebuild が呼ばれ、放棄が記録される（Issue #219 候補3）', () => {
     const onRebuild = jest.fn();
-    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRebuild={onRebuild} />);
+    render(<ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRematch={jest.fn()} onRebuild={onRebuild} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'やめたことにする' }));
 
@@ -160,5 +162,25 @@ describe('ExpeditionView（Fix Round 2: ステージ跨ぎの遷移を決定的�
     expect(screen.queryByText(/遠征は層\d で潰えた/)).not.toBeInTheDocument();
     const stored = JSON.stringify(Object.values({ ...localStorage }));
     expect(stored).toContain('expedition_abandoned');
+  });
+
+  it('踏破すると並びに印が付き、開き直しても残る。敗北では付かない（Issue #460）', () => {
+    const win = () => fireEvent.click(screen.getByRole('button', { name: '勝ったことにする' }));
+    const view = <ExpeditionView cards={SWIFT_CARDS} seed={SEED} onRematch={jest.fn()} onRebuild={jest.fn()} />;
+    const { unmount } = render(view);
+    fireEvent.click(screen.getByRole('button', { name: '負けたことにする' }));
+    expect(readRouteRecords()).toEqual({});
+    unmount();
+
+    render(view);
+    win();
+    chooseFirstOffer();
+    win();
+    chooseFirstOffer();
+    win();
+    const { stages } = startExpedition(SWIFT_CARDS, SEED, createSeededRandom);
+    // 体力は道のりの表示と同じ、決着した時点の値（回復の前）
+    expect(readRouteRecords()).toEqual({ [routeKeyOf(stages)]: 10 });
+    expect(screen.getByTestId('route-record')).toHaveTextContent('8通り中1つ踏破。この並びは最高で砦 10 / 12');
   });
 });

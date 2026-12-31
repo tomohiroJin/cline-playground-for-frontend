@@ -211,37 +211,37 @@ export const STAGE_REWARD_CHOICES = [
   {
     type: 'max_hp' as const,
     label: '最大HP強化',
-    effect: 'maxHp +5 & 現在HP +5',
+    effect: '最大HP +5・現在HP +5',
     description: '探索の経験が生命力を高めた',
   },
   {
     type: 'attack_power' as const,
     label: '攻撃力強化',
-    effect: 'attackPower +1',
+    effect: '攻撃力 +1',
     description: '戦闘の記憶が攻撃を鋭くした',
   },
   {
     type: 'attack_range' as const,
     label: '攻撃距離強化',
-    effect: 'attackRange +1',
+    effect: '攻撃距離 +1',
     description: '間合いの感覚が研ぎ澄まされた',
   },
   {
     type: 'move_speed' as const,
     label: '移動速度強化',
-    effect: 'moveSpeed +1',
+    effect: '移動速度 +1',
     description: '足運びが迷宮に適応した',
   },
   {
     type: 'attack_speed' as const,
     label: '攻撃速度強化',
-    effect: 'attackSpeed -0.1',
+    effect: '攻撃速度 +10%',
     description: '反応速度が一段上がった',
   },
   {
     type: 'heal_bonus' as const,
     label: '回復量強化',
-    effect: 'healBonus +1',
+    effect: '回復量 +1',
     description: '回復の効率が改善された',
   },
 ] as const;

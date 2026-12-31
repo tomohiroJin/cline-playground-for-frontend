@@ -15,6 +15,7 @@ interface SoundDef {
 const SOUND_DEFS: Record<string, SoundDef> = {
   shot: { f: 80, w: 'sine', g: 0.08, d: 0.06 },
   charged: { f: 60, w: 'triangle', g: 0.12, d: 0.2 },
+  chargeHit: { f: 220, w: 'sawtooth', g: 0.12, d: 0.3, ef: 40 },
   destroy: { f: 120, w: 'sawtooth', g: 0.07, d: 0.12, ef: 30 },
   hit: { f: 100, w: 'square', g: 0.1, d: 0.08 },
   item: { f: 440, w: 'sine', g: 0.1, d: 0.15 },

@@ -3,9 +3,10 @@
  */
 import { pickEvent, findChainEvent, processChoice } from './event-utils';
 import { SeededRandomSource } from './random';
-import { createTestEvent, createTestFx } from '../../__tests__/helpers/factories';
+import { createTestEvent, createTestFx, createTestPlayer } from '../../__tests__/helpers/factories';
 import { createMetaState } from '../models/meta-state';
 import type { GameEvent } from './event-utils';
+import type { StatusEffectId } from '../models/player';
 
 describe('pickEvent', () => {
   describe('決定論的選出', () => {
@@ -259,5 +260,28 @@ describe('processChoice の損失の揺らぎ', () => {
   it('体力の減少だけが揺れ、回復と情報は変わらない', () => {
     const { mods } = processChoice({ event, choiceIdx: 0, player, fx: createTestFx(), diff: null, damageSwing: 1.3 });
     expect(mods).toEqual({ hp: -13, mn: 10, inf: 10 });
+  });
+});
+
+describe('processChoice の画面に出すフラグ', () => {
+  const shownFlag = (fl: string, statuses: StatusEffectId[] = [], fx = createTestFx()) =>
+    processChoice({
+      event: createTestEvent({ ch: [{ t: '休む', o: [{ c: 'default', r: '休んだ。', hp: 5, fl }] }] }),
+      choiceIdx: 0, player: createTestPlayer({ statuses }), fx, diff: null,
+    }).shownFlag;
+
+  it('かかっている状態異常が治った時だけ、回復を伝える', () => {
+    expect(shownFlag('remove:負傷', ['負傷', '混乱'])).toBe('remove:負傷');
+    expect(shownFlag('remove:負傷', ['混乱'])).toBeUndefined();
+  });
+
+  it('新しくかかった状態異常だけを伝える（かかり済み・呪い耐性では出さない）', () => {
+    expect(shownFlag('add:呪い')).toBe('add:呪い');
+    expect(shownFlag('add:呪い', ['呪い'])).toBeUndefined();
+    expect(shownFlag('add:呪い', [], createTestFx({ curseImmune: true }))).toBeUndefined();
+  });
+
+  it.each(['escape', 'shortcut', 'chain:e166', 'frag:f_lian_1'])('状態異常でないフラグ %s は、そのまま渡す', fl => {
+    expect(shownFlag(fl)).toBe(fl);
   });
 });

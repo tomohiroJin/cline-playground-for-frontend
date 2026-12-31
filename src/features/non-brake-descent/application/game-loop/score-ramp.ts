@@ -16,7 +16,7 @@ export interface RampScoreResult {
 
 /** 坂を1つ下りたときの加点を決める。速さが足りなければコンボは切れる */
 export const scoreRamp = (speed: number, combo: number, comboTimer: number): RampScoreResult => {
-  const next = comboDomain.shouldActivate(speed) ? comboDomain.increment(combo, comboTimer) : comboDomain.reset();
+  const next = comboDomain.shouldActivate(speed) ? comboDomain.increment(combo, comboTimer, speed) : comboDomain.reset();
   const { base, bonus } = scoringDomain.calcRampScore(speed, next.combo);
   return { points: base + bonus, basePoints: base, comboPoints: bonus, combo: next.combo, comboTimer: next.timer, showsCombo: next.combo > 1 };
 };

@@ -51,10 +51,9 @@ const readExportedLog = (): PlayLogExport => {
 };
 
 /**
- * 構築画面でプリセットを読み込み、説明画面を抜けて盤面（running）まで進める
+ * 構築画面でプリセットを読み込み、「開始」を押して時間が動く盤面（running）まで進める
  *
- * 初回は必ずブリーフィング（StartOverlay）が挟まる（既読フラグは各テストの
- * beforeEach で localStorage.clear() しているため）。
+ * 層の前には毎回、地図と初手を見る時間が入る（Issue #460）。
  */
 const startRunning = (presetLabel: RegExp = /速攻型 を読み込む/): void => {
   fireEvent.click(screen.getByRole('button', { name: presetLabel }));
@@ -209,25 +208,25 @@ describe('AshenRampartGame', () => {
     );
   });
 
-  it('「デッキを組み直す」で構築画面に戻り、別のデッキで新しい遠征を始められる', () => {
+  it('「新しい敵に挑む」で構築画面に戻り、別のデッキで新しい遠征を始められる', () => {
     render(<AshenRampartGame />);
     startRunning();
     advanceUntilExpeditionEnds();
 
-    fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
+    fireEvent.click(screen.getByRole('button', { name: '新しい敵に挑む' }));
     fireEvent.click(screen.getByRole('button', { name: /どっかり型 を読み込む/ }));
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
 
-    expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
     expect(readExportedLog().events.filter((e) => e.kind === 'expedition_started')).toHaveLength(2);
   });
 
-  it('「デッキを組み直す」で構築画面に戻り、デッキは引き継がれ、新しいシードで遠征が始まる（予告と一致する）', () => {
+  it('「新しい敵に挑む」で構築画面に戻り、デッキは引き継がれ、新しいシードで遠征が始まる（予告と一致する）', () => {
     renderGame('11');
     startRunning();
     advanceUntilExpeditionEnds();
 
-    fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
+    fireEvent.click(screen.getByRole('button', { name: '新しい敵に挑む' }));
 
     expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeEnabled();
     expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
@@ -236,7 +235,7 @@ describe('AshenRampartGame', () => {
     const previewed = screen.queryAllByTestId('route-preview-row').map((row) => row.textContent);
 
     fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-    expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
     const started = readExportedLog().events.filter((e) => e.kind === 'expedition_started');
     expect(started).toHaveLength(2);
     const secondSeed = (started[1] as { seed: number }).seed;
@@ -247,6 +246,31 @@ describe('AshenRampartGame', () => {
         (stage) => `層${stage.tier} ${stage.name} ${STAGE_TEMPO_LABEL[stage.tempo]}`
       )
     );
+  });
+
+  it('「同じ敵に組み直して挑む」では、デッキと敵の並びが前と同じで、札の順は新しく混ぜ直す（Issue #460）', () => {
+    renderGame('11');
+    startRunning();
+    advanceUntilExpeditionEnds();
+    fireEvent.click(screen.getByRole('button', { name: '同じ敵に組み直して挑む' }));
+
+    expect(screen.getByText(`${DECK_SIZE} / ${DECK_SIZE}`)).toBeInTheDocument();
+    expect(screen.queryByText(/シード/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
+    fireEvent.click(screen.getByRole('button', { name: '開始' }));
+    advanceUntilExpeditionEnds();
+    // 続けて再戦しても、最初の並びのまま
+    fireEvent.click(screen.getByRole('button', { name: '同じ敵に組み直して挑む' }));
+    fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
+
+    const started = readExportedLog().events.filter((e) => e.kind === 'expedition_started') as Array<{
+      seed: number;
+      stageIds: string[];
+    }>;
+    expect(started).toHaveLength(3);
+    expect(started[1]!.stageIds).toEqual(started[0]!.stageIds);
+    expect(started[2]!.stageIds).toEqual(started[0]!.stageIds);
+    expect(new Set(started.map((e) => e.seed)).size).toBe(3);
   });
 
   it('捨札ボタンを押すと手札が1枚減る', async () => {
@@ -330,10 +354,14 @@ describe('AshenRampartGame', () => {
       expect(screen.getByRole('button', { name: 'この構成で始める' })).toBeInTheDocument();
     });
 
-    it('構築 → 説明 → 盤面 の順に進み、開始直後はカウントダウンが盤面に表示され、シードは画面に出ない', () => {
+    it('構築 → 地図と初手を見る時間 → 盤面 の順に進み、開始直後はカウントダウンが盤面に表示され、シードは画面に出ない', () => {
       renderGame('123');
       fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
       fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
+      // 説明の画面をはさまず、地図と手札が最初から見える。初めての人には要点を出す
+      expect(screen.queryByTestId('ashen-rampart-start-overlay')).not.toBeInTheDocument();
+      expect(screen.getByRole('group', { name: '手札' })).toBeInTheDocument();
+      expect(screen.getByTestId('prepare-guide')).toHaveTextContent('0 で敗北');
       expect(screen.getByRole('button', { name: '開始' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: '開始' }));
       expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
@@ -348,16 +376,15 @@ describe('AshenRampartGame', () => {
       expect(screen.queryByLabelText('シード')).not.toBeInTheDocument();
     });
 
-    it('2回目以降はブリーフィング（説明画面）をスキップする', () => {
+    it('2回目の遠征からは、始める前の案内に初めての人向けの要点を出さない', () => {
       render(<AshenRampartGame />);
       startRunning();
       advanceUntilExpeditionEnds();
-      fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
+      fireEvent.click(screen.getByRole('button', { name: '新しい敵に挑む' }));
 
       fireEvent.click(screen.getByRole('button', { name: /速攻型 を読み込む/ }));
       fireEvent.click(screen.getByRole('button', { name: 'この構成で始める' }));
-      // 説明画面（「開始」ボタン・砦を守る見出し）を経由せず、直接盤面が表示される
-      expect(screen.getByRole('button', { name: '一時停止' })).toBeInTheDocument();
+      expect(screen.getByTestId('prepare-guide')).not.toHaveTextContent('敗北');
     });
 
     it('?seed=abc のような不正な値でも画面は壊れず、自動のシードで始められる', () => {
@@ -414,7 +441,7 @@ describe('AshenRampartGame', () => {
     fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
 
     expect(screen.queryByRole('button', { name: '閉じる' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'デッキを組み直す' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '新しい敵に挑む' })).toBeInTheDocument();
   });
 
   it('結果画面から説明を開くと、下の結果画面は inert になり、閉じると外れる（設計書 §5）', () => {

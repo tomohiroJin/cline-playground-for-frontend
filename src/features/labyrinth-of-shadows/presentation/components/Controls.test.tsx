@@ -51,6 +51,17 @@ describe('Controls 小石ボタン', () => {
 });
 
 describe('Controls 移動ボタン', () => {
+  test('押したままボタンごと消えても、動き続けない', () => {
+    const keysRef = { current: {} as Record<string, boolean> };
+    const { unmount } = render(
+      <Controls keysRef={keysRef} hiding={false} canHide={false} energy={100} stamina={100}
+        sprinting={false} speedCharges={0} boostActive={false} stones={3} onThrowStone={jest.fn()} />
+    );
+    fireEvent.pointerDown(screen.getByRole('button', { name: '前へ進む' }));
+    unmount();
+    expect(keysRef.current).toEqual({ w: false });
+  });
+
   test.each([
     ['左へ横移動', 'a'],
     ['右へ横移動', 'd'],

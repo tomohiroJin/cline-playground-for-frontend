@@ -222,9 +222,9 @@ export const ChallengeText = styled.div`
    ビルド成功
    ================================ */
 
-export const BuildSuccess = styled.div`
+export const BuildSuccess = styled.div<{ $color?: string }>`
   font-size: 12px;
-  color: ${COLORS.green};
+  color: ${({ $color }) => $color ?? COLORS.green};
   letter-spacing: 3px;
   font-weight: 700;
   font-family: ${FONTS.mono};

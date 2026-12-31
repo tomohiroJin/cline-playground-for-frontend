@@ -1,6 +1,6 @@
 import type { Board, Mark } from './board';
 import type { Grid } from './grid';
-import { computePaintProgress, decideSeal, SEAL_LABELS, SEAL_THRESHOLDS } from './seal';
+import { computePaintProgress, decideSeal, forecastSeal, SEAL_LABELS, SEAL_THRESHOLDS } from './seal';
 
 const SYMBOLS: Readonly<Record<string, Mark>> = { '#': 'filled', x: 'crossed', '.': 'blank' };
 
@@ -60,5 +60,33 @@ describe('decideSeal（朱印）', () => {
 
   it('朱印の呼び名は 金朱・朱・墨', () => {
     expect(SEAL_LABELS).toEqual({ kinshu: '金朱', shu: '朱', sumi: '墨' });
+  });
+});
+
+describe('forecastSeal（いま当てたときの朱印の目安）', () => {
+  const NO_MISS = { missCount: 0, hitProgress: undefined };
+
+  it.each([
+    ['半分より前', ['#..', '...', '...'], 'kinshu'],
+    ['半分', ['#..', '#..', '...'], 'shu'],
+    ['全部', ['##.', '#..', '..#'], 'sumi'],
+  ] as const)('%sまで塗ったとき', (_, board, expected) => {
+    expect(forecastSeal(toBoard(board), SOLUTION, NO_MISS)).toBe(expected);
+  });
+
+  it('正しいマスでもまちがいのマスでも、塗った数が同じなら同じ目安になる（正誤を漏らさない）', () => {
+    const forecasts = [['##.', '...', '...'], ['#.#', '...', '...'], ['...', '.##', '...']].map((rows) =>
+      forecastSeal(toBoard(rows), SOLUTION, NO_MISS),
+    );
+
+    expect(forecasts).toEqual(['shu', 'shu', 'shu']);
+  });
+
+  it('×は塗った数に入れない', () => {
+    expect(forecastSeal(toBoard(['#xx', 'xxx', 'xx.']), SOLUTION, NO_MISS)).toBe('kinshu');
+  });
+
+  it('一度でも外していれば、墨になる', () => {
+    expect(forecastSeal(toBoard(['...', '...', '...']), SOLUTION, { ...NO_MISS, missCount: 1 })).toBe('sumi');
   });
 });

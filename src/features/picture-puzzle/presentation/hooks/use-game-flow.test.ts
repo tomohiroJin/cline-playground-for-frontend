@@ -247,6 +247,7 @@ describe('useGameFlow', () => {
       expect(onComplete).toHaveBeenCalledWith({
         imageId: 'test',
         score: expect.objectContaining({ division: 4 }),
+        before: { totalClears: 0, records: [] },
       });
 
       act(() => result.current.handleResetGame());

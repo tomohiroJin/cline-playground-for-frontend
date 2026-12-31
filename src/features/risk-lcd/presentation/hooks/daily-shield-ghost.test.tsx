@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { act, render, renderHook } from '@testing-library/react';
-import { createMockAudio, renderGameEngine, setupMockAudioContext } from '../../__tests__/test-helpers';
+import { createMockAudio, dodge, renderGameEngine, setupMockAudioContext } from '../../__tests__/test-helpers';
 import { GhostRecorder } from '../../infrastructure/ghost';
 import DailyScreen from '../components/DailyScreen';
 import { useGameEngine } from './use-game-engine';
@@ -21,14 +21,11 @@ const game = (hook: Hook) => {
   return g;
 };
 
-/** 全レーンを避難所にして、以後は被弾しないようにする（st は内部の状態と共有されている） */
-const shelterAllLanes = (hook: Hook) => {
-  game(hook).st.sf.push(0, 1, 2);
-};
-
-const advanceUntil = (label: string, reached: () => boolean) => {
+/** 条件を満たすまで進める。dodging を渡すと、障害を避けながら進める */
+const advanceUntil = (label: string, reached: () => boolean, dodging?: Hook) => {
   for (let i = 0; i < 4000; i++) {
     if (reached()) return;
+    if (dodging) dodge(dodging);
     act(() => { jest.advanceTimersByTime(100); });
   }
   throw new Error(`到達しませんでした: ${label}`);
@@ -43,7 +40,7 @@ const startDaily = (hook: Hook) => {
 /** パーク選択まで進め、index 番目を選んで次のステージの開始表示に入る */
 const clearStage = (hook: Hook, choose: (ids: string[]) => number) => {
   const { stage } = game(hook);
-  advanceUntil(`ST${stage + 1} のパーク選択`, () => game(hook).phase === 'perks');
+  advanceUntil(`ST${stage + 1} のパーク選択`, () => game(hook).phase === 'perks', hook);
   const offered = (game(hook).perkChoices ?? []).map(p => p.id);
   const index = choose(offered);
   act(() => hook.current.selectAndAct(index));
@@ -57,7 +54,6 @@ const playDaily = (choose: (ids: string[]) => number, eq: string[] = ['standard'
     data: { pts: 0, plays: 5, best: 0, bestSt: 0, sty: eq, ui: [], eq, tutorialDone: true },
   });
   startDaily(hook);
-  shelterAllLanes(hook);
 
   const mods: Record<number, string | null> = {};
   const obstacles: Record<number, string[]> = {};
@@ -73,7 +69,7 @@ const playDaily = (choose: (ids: string[]) => number, eq: string[] = ['standard'
     advanceUntil(`ST${stage + 1} のクリア`, () => {
       watchObstacles();
       return game(hook).phase === 'perks';
-    });
+    }, hook);
     perks.push(clearStage(hook, choose).chosen);
   }
   unmount();
@@ -120,6 +116,24 @@ describe('デイリー・シールド・ゴースト', () => {
       expect(last.obstacles).toEqual(first.obstacles);
     });
 
+    it('「狭路」を取っても取らなくても、修飾と障害の並びが変わらないこと', () => {
+      const pickNarrow = (ids: string[]) => Math.max(0, ids.indexOf('narrow'));
+      const avoidNarrow = (ids: string[]) => ids.findIndex(id => id !== 'narrow');
+      // 12-01 からの8日のうち、「狭路」が候補に出る日で比べる
+      const withNarrow = Array.from({ length: 8 }, (_, i) => `2026-12-0${i + 1}T12:00:00`).flatMap((date) => {
+        jest.setSystemTime(new Date(date));
+        const run = playDaily(pickNarrow);
+        return run.perks.includes('narrow') ? [{ date, run }] : [];
+      });
+
+      expect(withNarrow.length).toBeGreaterThan(0);
+      withNarrow.forEach(({ date, run }) => {
+        jest.setSystemTime(new Date(date));
+        const other = playDaily(avoidNarrow);
+        expect({ mods: run.mods, obstacles: run.obstacles }).toEqual({ mods: other.mods, obstacles: other.obstacles });
+      });
+    });
+
     it('装備とアンロックが違っても、開始時の条件が同じになること', () => {
       jest.setSystemTime(new Date('2026-12-01T12:00:00'));
       const startWith = (eq: string[], ui: string[]) => {
@@ -129,8 +143,7 @@ describe('デイリー・シールド・ゴースト', () => {
         });
         startDaily(hook);
         const state = JSON.parse(JSON.stringify(game(hook)));
-        shelterAllLanes(hook);
-        advanceUntil('ST1 のパーク選択', () => game(hook).phase === 'perks');
+        advanceUntil('ST1 のパーク選択', () => game(hook).phase === 'perks', hook);
         const offered = game(hook).perkChoices?.map(p => p.id);
         unmount();
         return { state, offered };
@@ -172,7 +185,6 @@ describe('デイリー・シールド・ゴースト', () => {
       advanceUntil('ST1 の開始', () => game(hook).cycle === 1);
       act(() => hook.current.dispatch('left'));
       advanceUntil('シールドの消費', () => game(hook).shields === 0);
-      shelterAllLanes(hook);
 
       clearStage(hook, ids => ids.findIndex(id => id !== 'shield'));
 
@@ -182,7 +194,6 @@ describe('デイリー・シールド・ゴースト', () => {
     it('使わずに次のステージへ進んでも、2枚に増えないこと', () => {
       const { result: hook } = renderGameEngine({ data: reversal });
       act(() => hook.current.selectAndAct(0));
-      shelterAllLanes(hook);
 
       clearStage(hook, ids => ids.findIndex(id => id !== 'shield'));
 
@@ -199,8 +210,7 @@ describe('デイリー・シールド・ゴースト', () => {
       expect(hook.current.state.screen).toBe('D');
     };
     const playFirstCycle = (hook: Hook) => {
-      shelterAllLanes(hook);
-      advanceUntil('ST1 の2サイクル目', () => game(hook).cycle === 2);
+      advanceUntil('ST1 の2サイクル目', () => game(hook).cycle === 2, hook);
     };
 
     beforeEach(() => {
@@ -249,10 +259,9 @@ describe('デイリー・シールド・ゴースト', () => {
 
       // 2回目: 判定が終わるたびに、1回目の同じサイクルの位置が出る
       startDaily(hook);
-      shelterAllLanes(hook);
       advanceUntil('1サイクル目', () => game(hook).cycle === 1);
       expect(hook.current.state.ghostLane).toBeUndefined();
-      advanceUntil('2サイクル目', () => game(hook).cycle === 2);
+      advanceUntil('2サイクル目', () => game(hook).cycle === 2, hook);
       expect(hook.current.state.ghostLane).toBe(0);
     });
 
@@ -267,10 +276,9 @@ describe('デイリー・シールド・ゴースト', () => {
       const hook = renderWithSave();
 
       startDaily(hook);
-      shelterAllLanes(hook);
-      advanceUntil('2サイクル目', () => game(hook).cycle === 2);
+      advanceUntil('2サイクル目', () => game(hook).cycle === 2, hook);
       expect(hook.current.state.ghostLane).toBe(2);
-      advanceUntil('3サイクル目', () => game(hook).cycle === 3);
+      advanceUntil('3サイクル目', () => game(hook).cycle === 3, hook);
       expect(hook.current.state.ghostLane).toBeUndefined();
     });
   });

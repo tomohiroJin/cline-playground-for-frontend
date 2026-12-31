@@ -30,7 +30,7 @@ describe('constants/game-config', () => {
 
     it('緊急対応の設定が含まれる', () => {
       expect(CONFIG.emergency).toBeDefined();
-      expect(CONFIG.emergency.base).toBe(0.1);
+      expect(CONFIG.emergency.base).toBe(0.05);
     });
 
     it('Object.freeze で凍結されている', () => {
@@ -96,9 +96,9 @@ describe('constants/game-config', () => {
 
   // ── DEBT_EVENTS ─────────────────────────────────────
   describe('DEBT_EVENTS - 負債が発生するイベント', () => {
-    it('5つのイベントが含まれる', () => {
+    it('5つの工程と緊急対応が含まれる', () => {
       expect(Object.keys(DEBT_EVENTS)).toEqual(
-        expect.arrayContaining(['impl1', 'impl2', 'test1', 'test2', 'refinement'])
+        expect.arrayContaining(['impl1', 'impl2', 'test1', 'test2', 'refinement', 'emergency'])
       );
     });
   });

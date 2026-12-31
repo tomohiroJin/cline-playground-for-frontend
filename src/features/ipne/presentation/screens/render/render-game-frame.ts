@@ -24,6 +24,7 @@ import type { RenderContext, FrameContext } from './render-context';
 import type { Position } from '../../../domain/types/world';
 import type { Viewport } from '../../services/viewport-service';
 import { drawWorld } from './draw-world';
+import { drawAttackWarnings } from './draw-attack-warnings';
 import { drawEnemies } from './draw-enemies';
 import { combatEffects } from './combat-effects';
 import { drawPlayer } from './draw-player';
@@ -173,6 +174,9 @@ export function renderGameFrame(rc: RenderContext): void {
 
   // ワールド描画（背景・マップ・パス・罠・壁・アイテム）
   drawWorld(frame, shakeOffset);
+
+  // 敵の攻撃が届くマスを床に示す（敵とプレイヤーの下）
+  drawAttackWarnings(frame);
 
   // 敵描画（敵スプライト・撃破アニメ・ボスHPオーラ・攻撃エフェクト）
   drawEnemies(frame);

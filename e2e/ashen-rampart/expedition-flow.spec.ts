@@ -2,7 +2,7 @@
  * E2E: 灰燼の城壁の遠征（反復7 段階1）
  *
  * 単体テストはタイマーを偽装して進めるので、実ブラウザで
- * 「構築 → 説明 → ステージ1 の盤面」まで通ることをここで守る。
+ * 「構築 → 地図と初手を見る時間 → ステージ1 の盤面」まで通ることをここで守る。
  * 360px の計測は反復4 から持ち越した実機確認（3回目）の前段である。
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -34,7 +34,7 @@ const startExpedition = async (page: Page, seedText?: string): Promise<void> => 
 };
 
 test.describe('灰燼の城壁 遠征', () => {
-  test('構築 → 説明 → ステージ1 の盤面と遠征の帯が出る', async ({ page }) => {
+  test('構築 → 地図と初手を見る時間 → ステージ1 の盤面と遠征の帯が出る', async ({ page }) => {
     await startExpedition(page);
 
     await expect(page.getByRole('button', { name: '一時停止' })).toBeVisible();

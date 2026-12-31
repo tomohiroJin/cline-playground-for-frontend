@@ -57,6 +57,36 @@ describe('EnemyPanel', () => {
     expect(screen.getByText(/耐火: 火傷が効かない/)).toBeInTheDocument();
   });
 
+  describe('ボスの装甲', () => {
+    const boss: Enemy = { ...mockEnemy, hp: 212, mhp: 212, boss: true, armor: 128 };
+
+    it('装甲の残量と最大量が文字で読める', () => {
+      render(<EnemyPanel {...defaultProps} boss enemy={boss} />);
+      expect(screen.getByText('🛡️ 装甲 128/212')).toBeInTheDocument();
+      expect(screen.getByText('212/212 (100%)')).toBeInTheDocument();
+    });
+
+    it('割れた後は、本体に通ることが分かる', () => {
+      render(<EnemyPanel {...defaultProps} boss enemy={{ ...boss, armor: 0 }} />);
+      expect(screen.getByText(/装甲なし/)).toBeInTheDocument();
+    });
+
+    it('雑魚には装甲を出さない', () => {
+      render(<EnemyPanel {...defaultProps} />);
+      expect(screen.queryByText(/装甲/)).not.toBeInTheDocument();
+    });
+
+    it('上限で止まったターンは、通った量に「上限」の印が付く', () => {
+      render(<EnemyPanel {...defaultProps} boss enemy={boss} cappedDamage={84} />);
+      expect(screen.getByText('上限 84')).toBeInTheDocument();
+    });
+
+    it('割れた瞬間の演出が出る', () => {
+      render(<EnemyPanel {...defaultProps} boss enemy={{ ...boss, armor: 0 }} isArmorBroken />);
+      expect(screen.getByText('装甲ブレイク！')).toBeInTheDocument();
+    });
+  });
+
   it('敵の名前が表示される', () => {
     // Arrange & Act
     render(<EnemyPanel {...defaultProps} />);

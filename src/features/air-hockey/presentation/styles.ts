@@ -95,6 +95,9 @@ export const StartButton = styled.button`
   }
 `;
 
+/** これ以下の幅では、中央に置いた 600px のスコアボードの左端がホームボタンに届く */
+const HOME_BUTTON_OVERLAP_WIDTH = 720;
+
 // スコアボード
 export const ScoreBoardContainer = styled.div`
   display: flex;
@@ -102,6 +105,12 @@ export const ScoreBoardContainer = styled.div`
   width: 100%;
   max-width: 600px;
   margin-bottom: 10px;
+
+  /* 左上に固定された共通のホームボタン（右端 52px）が、相手の名前に重なる幅では右へよける */
+  @media (max-width: ${HOME_BUTTON_OVERLAP_WIDTH}px) {
+    padding-left: 40px;
+    gap: 6px;
+  }
 `;
 
 export const ScoreText = styled.span<{ $color: string }>`
@@ -109,17 +118,25 @@ export const ScoreText = styled.span<{ $color: string }>`
   font-weight: 800;
   color: ${props => props.$color};
   text-shadow: 0 0 10px ${props => props.$color};
+  white-space: nowrap;
+
+  /* ホームボタンをよけた残りの幅に、長い名前も1行で収める */
+  @media (max-width: 480px) {
+    font-size: 1.05rem;
+    align-self: center;
+  }
 `;
 
 // ゲームキャンバス（レスポンシブ: CSS でビューポートにスケーリング）
-export const GameCanvas = styled.canvas`
+export const GameCanvas = styled.canvas<{ $reservedHeight: number }>`
   border-radius: 12px;
   border: 2px solid var(--glass-border);
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
   background: #0d1117;
-  width: 100%;
-  max-width: 600px;
-  max-height: calc(100vh - 100px);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  /* 高さが足りない画面では、幅のほうを縮める（max-height で抑えると 1:2 の比が崩れ、円がつぶれる） */
+  width: min(100%, 600px, calc((100vh - ${props => props.$reservedHeight}px) / 2));
   aspect-ratio: 1 / 2;
   height: auto;
   touch-action: none;
@@ -132,6 +149,7 @@ export const MenuButton = styled.button`
   color: var(--text-secondary);
   padding: 5px 15px;
   border-radius: 20px;
+  white-space: nowrap;
   cursor: pointer;
 
   &:hover {

@@ -28,6 +28,9 @@ export const GAME_BALANCE = {
   hiding: {
     /** 隠れ場所の半径（セル）。中心からこの距離までなら隠れられる */
     SPOT_RADIUS: 0.6,
+    /** 鍵のそばに置く隠れ場所の、鍵から歩く距離（セル） */
+    MIN_KEY_DISTANCE: 4,
+    MAX_KEY_DISTANCE: 7,
   },
   enemy: {
     /** BFS パス再計算間隔（ms） */
@@ -58,6 +61,8 @@ export const GAME_BALANCE = {
     LAST_SEEN_REACH_DISTANCE: 0.6,
     /** 敵速度の対プレイヤー移動速度比の上限（走り勝てないが視線を切れば撒ける） */
     MAX_SPEED_RATIO: 0.9,
+    /** 出現・再出現のとき、プレイヤーから離す最低の距離（セル） */
+    MIN_APPEAR_DISTANCE: 6,
     /** 捜索中に目撃地点へ引き戻される距離しきい値（セル） */
     SEARCH_PULL_DISTANCE: 2,
   },
@@ -108,6 +113,18 @@ export const GAME_BALANCE = {
   trap: {
     /** 罠作動音に敵が反応する半径（セル）。小石(5)より大きい＝罠の音の方が大きい */
     NOISE_RADIUS: 8,
+  },
+  keyCall: {
+    /** 鍵の音で敵が来るとき、隠れ場所へ歩いて入り終えてから敵が着くまでに残す余裕（ms） */
+    HIDE_MARGIN: 3000,
+    /** 鍵が鳴っている間の影の速さ。歩く速さに対する倍率（走れば離せるが、歩くと追いつかれる） */
+    NOISE_SPEED_RATIO: 1.275,
+    /** 同時に来る影どうしの、現れる場所の間隔（セル） */
+    APPEAR_GAP: 4,
+    /** 鍵のあった場所を捜す時間（ms） */
+    SEARCH_DURATION: 3000,
+    /** 見つけられずに闇へ消えてから、また現れるまでの時間（ms） */
+    VANISH_DURATION: 15000,
   },
   speedCharge: {
     /** 加速チャージの最大ストック数 */

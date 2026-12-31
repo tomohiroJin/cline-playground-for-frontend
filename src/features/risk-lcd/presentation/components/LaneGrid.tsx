@@ -13,6 +13,7 @@ import {
   Segment,
   BeatBarBg,
   BeatBarFill,
+  ArtSlot,
   PopText,
   FlashOverlay,
 } from './styles';
@@ -27,10 +28,12 @@ export interface DisplayAids {
 /** 障害の予告として見えている状態。「SAFE?」は正体が分かるまで含めない */
 const THREAT_STATES: ReadonlySet<SegState | null> = new Set<SegState>(['warn', 'danger', 'impact']);
 
-interface LaneInfo {
+export interface LaneInfo {
   mult: number;
-  shelter: boolean;
-  forecast: string;
+  /** 避難所があと何回防げるか。普通のレーンと、使い切った避難所は 0 */
+  shelterLeft: number;
+  /** 予告の段数 */
+  forecast: number;
 }
 
 interface Props {
@@ -73,22 +76,22 @@ const LaneGrid: React.FC<Props> = ({
     <GameField $shaking={shaking}>
       {LANES.map((lane) => {
         const info = getLaneInfo(lane);
-        const multText = info.shelter ? '避' : '×' + info.mult;
+        const multText = info.shelterLeft > 0 ? `避難あと${info.shelterLeft}` : '×' + info.mult;
 
         return (
           <LaneCol
             key={lane}
-            $shelter={info.shelter}
+            $shelter={info.shelterLeft > 0}
             $alert={aids.danger && segments[lane]?.some(s => THREAT_STATES.has(s))}
           >
             <LaneHeader>
               <MultLabel
                 $here={lane === game.lane}
-                $shelter={info.shelter}
+                $shelter={info.shelterLeft > 0}
               >
                 {multText}
               </MultLabel>
-              <LaneLabel>{info.forecast}</LaneLabel>
+              <LaneLabel>予告{info.forecast}</LaneLabel>
             </LaneHeader>
             <SegsCol>
               {Array.from({ length: ROWS }, (_, r) => {
@@ -101,6 +104,8 @@ const LaneGrid: React.FC<Props> = ({
                   <Segment
                     key={r}
                     $state={state}
+                    $start={r === ROWS - info.forecast}
+                    data-forecast-start={r === ROWS - info.forecast || undefined}
                   >
                     {text}
                   </Segment>
@@ -115,18 +120,20 @@ const LaneGrid: React.FC<Props> = ({
                 />
               )}
             </BeatBarBg>
-            <CharacterArt
-              artKey={laneArt[lane]}
-              frame={game.artFrame}
-              here={lane === game.lane}
-              danger={
-                laneArt[lane] === 'danger' && lane === game.lane
-              }
-              hit={!game.alive && lane === game.lane}
-            />
-            {popText && popText.lane === lane && (
-              <PopText key={popText.id}>{popText.text}</PopText>
-            )}
+            <ArtSlot>
+              {popText && popText.lane === lane && (
+                <PopText key={popText.id}>{popText.text}</PopText>
+              )}
+              <CharacterArt
+                artKey={laneArt[lane]}
+                frame={game.artFrame}
+                here={lane === game.lane}
+                danger={
+                  laneArt[lane] === 'danger' && lane === game.lane
+                }
+                hit={!game.alive && lane === game.lane}
+              />
+            </ArtSlot>
           </LaneCol>
         );
       })}

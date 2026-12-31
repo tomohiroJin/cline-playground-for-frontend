@@ -1,6 +1,6 @@
 /**
  * game サブドメイン - 再エクスポート
  */
-export { createEvents } from './event-generator';
+export { createEvents, getEmergencyRate, getVisibleEvents } from './event-generator';
 export { createSprintSummary } from './sprint';
-export { canRepayDebt, getRepaymentTimeLimit, repayDebt } from './debt-repayment';
+export { canRepayDebt, getScoringCorrectRate, repayDebt, REPAYING_ANSWER_VALUE } from './debt-repayment';

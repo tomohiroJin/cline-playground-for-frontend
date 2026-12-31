@@ -39,18 +39,61 @@ export const SubTitle = styled.div`
   gap: 0.5rem;
 `;
 
-export const CanvasContainer = styled.div`
+export const Overlay = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(5px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.5rem;
+  z-index: 10;
+  padding: 1rem 0;
+  overflow-y: auto;
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+`;
+
+/** $fitContent: メニューと結果では、狭い画面で枠を中身の高さまで伸ばす（枠の中をスクロールさせない） */
+export const CanvasContainer = styled.div<{ $fitContent?: boolean }>`
   position: relative;
   /* 明示幅を持たせて Canvas の width:100% が親（GameContainer）基準で解決されるようにする。
      これが無いと Canvas 表示幅が canvas の intrinsic サイズ（width 属性）依存になり、
      キャンペーンから戻った直後にレイアウト未確定で小さい枠に固定される循環依存が起きる。 */
   width: 100%;
-  max-width: 900px;
+  /* 背の低い画面で下端のスタート位置が切れないよう、見出しの分（190px）を除いた高さにも収める */
+  max-width: clamp(480px, calc((100vh - 190px) * 900 / 700), 900px);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: #000;
+
+  ${props => props.$fitContent && css`
+    @media (max-width: 640px) {
+      & > canvas {
+        position: absolute;
+        inset: 0;
+      }
+      & > ${Overlay} {
+        position: relative;
+        height: auto;
+        min-height: 250px;
+      }
+    }
+  `}
 `;
 
 export const Canvas = styled.canvas`
@@ -103,33 +146,6 @@ export const Button = styled.button<{ $active?: boolean; $color?: string }>`
             color: white;
           }
         `}
-`;
-
-export const Overlay = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(5px);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 0.5rem;
-  z-index: 10;
-  padding: 1rem 0;
-  overflow-y: auto;
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
 `;
 
 export const ResultCard = styled.div`
@@ -255,6 +271,13 @@ export const TouchPauseButton = styled(TouchButton)`
 
 export const Btn = styled.button<{ $sel?: boolean; $color?: string }>`
   padding: 0.5rem 1rem;
+  white-space: nowrap;
+
+  /* 狭い画面でも「ふつう」などが途中で折り返さないよう、余白を詰める */
+  @media (max-width: 640px) {
+    padding: 0.5rem;
+  }
+
   border-radius: 6px;
   font-size: 0.85rem;
   font-weight: 700;
@@ -286,4 +309,67 @@ export const ColorBtn = styled.button<{ $color: string; $sel?: boolean; label?: 
   &:hover {
     transform: scale(1.2);
   }
+`;
+
+/** スタートの前に出す、操作の1行の説明 */
+export const DrivingHint = styled.p`
+  margin: 0;
+  padding: 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+`;
+
+/** 走る前に変えなくてもよい設定。閉じておく */
+export const SettingsDetails = styled.details`
+  width: 100%;
+  max-width: 800px;
+
+  & > summary {
+    padding: 0.4rem;
+    font-size: 0.85rem;
+    text-align: center;
+    color: #fbbf24;
+    cursor: pointer;
+  }
+
+  & > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+`;
+
+/** 結果の画面の、車ごとのタイムの表 */
+export const ResultTable = styled.table`
+  border-collapse: collapse;
+  font-size: 0.95rem;
+
+  th,
+  td {
+    padding: 0.2rem 0.6rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th:first-child {
+    text-align: left;
+    font-weight: 600;
+    color: #a5b4fc;
+  }
+
+  tr[data-main] td {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+`;
+
+export const ResultActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
 `;

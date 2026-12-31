@@ -91,6 +91,12 @@ export function formatEventResult(
   return handler.formatResult(effect, cost, evoName);
 }
 
+/** 選ぶ前に見せられる結果。ランダムな進化は中身を伏せ、代償だけを反映する */
+export function previewEventChoice(run: RunState, choice: EventChoice): RunState {
+  const effect: EventEffect = choice.effect.type === 'random_evolution' ? { type: 'nothing' } : choice.effect;
+  return computeEventResult(run, { ...choice, effect }, () => 0).nextRun;
+}
+
 /** イベント選択の結果を事前計算（コスト適用 + 効果適用 + メタデータ取得） */
 export function computeEventResult(
   run: RunState,

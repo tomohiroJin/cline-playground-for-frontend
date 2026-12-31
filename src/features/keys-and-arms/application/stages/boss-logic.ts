@@ -4,7 +4,7 @@
  */
 
 import {
-  TICK_RATE, BOS_CX, BOS_CY, PED_POS, BOSS_VICTORY_TIMER, BOSS_ARM_COUNT, ARM_MAX_STAGE, PARTICLE_COUNTER, PARTICLE_STEAL, PARTICLE_SHIELD_BREAK,
+  TICK_RATE, BOS_CX, BOS_CY, PED_POS, BOSS_VICTORY_TIMER, BOSS_ARM_COUNT, ARM_MAX_STAGE, ARM_COUNTER_STAGE, PARTICLE_COUNTER, PARTICLE_STEAL, PARTICLE_SHIELD_BREAK,
 } from '../../domain/constants';
 import { assert } from '../../domain/assert';
 
@@ -43,6 +43,25 @@ export function createBossLogic(ctx: StageLogicContext) {
     }
   }
 
+  /**
+   * 決まった個数の宝石を置いたら、先に置いてある宝石へ腕を1本、反撃の届く段階まで伸ばす。
+   * 盗まれて置き直しても、同じ個数では2度伸ばさない
+   */
+  function lungeOnPlace(placedIndex: number) {
+    const boss = game.bos;
+    if (boss.peds.filter(p => p > 0).length !== difficulty.bossLungeAt(game.loop)[boss.lunges]) return;
+    boss.lunges++;
+    const targets = boss.peds.flatMap((p, i) =>
+      p > 0 && i !== placedIndex && boss.armStage[i] < ARM_COUNTER_STAGE ? [i] : []);
+    if (targets.length === 0) return;
+    const target = targets[rngInt(0, targets.length - 1)];
+    boss.armStage[target] = ARM_COUNTER_STAGE; boss.armDir[target] = 1; boss.armBeat[target] = 0;
+    boss.armResting[target] = false; boss.armWarn[target] = 0;
+    boss.armTrail.push({ idx: target, life: 8 }); boss.bossPulse = 5;
+    addPopup(PED_POS[target].x + 18, PED_POS[target].y + 4, 'GRAB!');
+    sfx.warn();
+  }
+
   // === ボス初期化 ===
   function bosInit() {
     assert(game.loop >= 1, 'bosInit: loop must be >= 1');
@@ -76,6 +95,7 @@ export function createBossLogic(ctx: StageLogicContext) {
       bossAnger: 0, bossPulse: 0, bossBreath: 0,
       counterCD: 0, counterFlash: [-1, 0],
       rageWave: 0,
+      lunges: 0,
       quake: 0,
       // パーティクルプール（旧 GameState トップレベルから移動。各ステージ突入時にリセット）
       particles: [], shieldBreak: [], armTrail: [],
@@ -136,7 +156,7 @@ export function createBossLogic(ctx: StageLogicContext) {
             trueEnd: difficulty.isTrueEnding(game.loop),
             noDamageLoops: game.records.noDamageLoops + (game.noDmg ? 1 : 0),
           });
-        }
+        } else lungeOnPlace(pi);
       } else if (boss.peds[pi] === 1 && boss.shields > 0) {
         boss.peds[pi] = 2; boss.shields--; boss.shieldAnim = [pi, 8];
         addScore(200 * game.loop); addPopup(pp.x, pp.y - 20, 'SHIELD');
@@ -156,7 +176,7 @@ export function createBossLogic(ctx: StageLogicContext) {
     // ↓ = カウンターアタック — 接近中の腕を弾く
     if (justPressed('arrowdown') && boss.pos >= 1 && boss.pos <= 6 && boss.counterCD <= 0) {
       const pi = boss.pos - 1;
-      if (boss.armStage[pi] >= 3 && !boss.armResting[pi]) {
+      if (boss.armStage[pi] >= ARM_COUNTER_STAGE && !boss.armResting[pi]) {
         boss.armStage[pi] = 0; boss.armResting[pi] = true;
         boss.armRestT[pi] = Math.max(2, boss.armBaseRest + 2);
         boss.armDir[pi] = 1; boss.counterCD = twoBeatDuration();

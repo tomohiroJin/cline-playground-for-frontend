@@ -1,7 +1,7 @@
 /**
  * 遠征の道のり（結果画面の振り返り。Issue #219 候補4）
  */
-import { expeditionJourney, journeyRowText, defeatedText } from './expedition-journey';
+import { expeditionJourney, journeyRowText, defeatedText, leaksText } from './expedition-journey';
 import { PRESET_DECKS } from '../domain/cards/card-pool';
 import {
   chooseAcquisition,
@@ -71,5 +71,35 @@ describe('道のりの文言', () => {
 
   it('倒した敵の数', () => {
     expect(defeatedText(27)).toBe('倒した敵: 27体');
+  });
+});
+
+describe('砦に通した敵（Issue #460）', () => {
+  const SWARM = { laneIndex: 0, enemyId: 'swarm', count: 7 };
+  const RUNNER = { laneIndex: 0, enemyId: 'runner', count: 1 };
+
+  it('層ごとの内訳と、遠征の合計を持つ', () => {
+    const exp = completeStage(win(start(), { won: true, lifeLeft: 9, leaks: [RUNNER] }), {
+      won: false,
+      lifeLeft: 0,
+      leaks: [SWARM, RUNNER],
+    });
+    const journey = expeditionJourney(exp);
+    expect(journey.rows.map((row) => row.leaks)).toEqual([[RUNNER], [SWARM, RUNNER], undefined]);
+    expect(journey.enemiesLeaked).toBe(9);
+  });
+
+  it('内訳を持たない決着が1つでもあれば、合計は出さない', () => {
+    const exp = completeStage(win(start(), { won: true, lifeLeft: 9, leaks: [] }), { won: false, lifeLeft: 0 });
+    expect(expeditionJourney(exp).enemiesLeaked).toBeUndefined();
+  });
+
+  it('文言は、道ごとに種類と数を並べる。通していなければ出さない', () => {
+    const lanes = ['北', '南'];
+    expect(leaksText([SWARM, RUNNER, { laneIndex: 1, enemyId: 'raven', count: 2 }], lanes)).toBe(
+      '通した敵: 北 群れ7・俊足1 / 南 鴉2'
+    );
+    expect(leaksText([], lanes)).toBeUndefined();
+    expect(leaksText(undefined, lanes)).toBeUndefined();
   });
 });

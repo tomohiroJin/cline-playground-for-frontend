@@ -12,10 +12,14 @@ export type Entity = Vector & Velocity;
 
 export type Mallet = Entity;
 
+/** パックを最後に打ったマレットの記録（ひと振りを何度も数えないために使う） */
+export type HitRecord = { side: EffectTarget; at: number; speed: number };
+
 export type Puck = Entity & {
   visible: boolean;
   invisibleCount: number;
   trail?: Vector[];
+  lastHit?: HitRecord;
 };
 
 export type ItemType = 'split' | 'speed' | 'invisible' | 'shield' | 'magnet' | 'big';

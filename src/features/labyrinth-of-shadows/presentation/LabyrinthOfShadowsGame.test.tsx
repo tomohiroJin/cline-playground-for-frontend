@@ -29,7 +29,15 @@ const startPlaying = async () => {
   await waitFor(() => expect(screen.getByTestId('scene')).toBeInTheDocument());
 };
 
+/** マウス視点の固定（ポインタロック）を始める・外す */
+const setPointerLock = (element: Element | null) => {
+  Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
+  fireEvent(document, new Event('pointerlockchange'));
+};
+
 describe('LabyrinthOfShadowsGame', () => {
+  afterEach(() => Reflect.deleteProperty(document, 'pointerLockElement'));
+
   beforeEach(() => {
     jest.clearAllMocks();
     sceneProps = undefined;
@@ -72,5 +80,69 @@ describe('LabyrinthOfShadowsGame', () => {
 
     fireEvent.click(screen.getByText(/▶️ 再開/));
     expect(sceneProps!.paused).toBe(false);
+  });
+
+  test('マウス視点の固定が外れるとポーズになって音楽も止まり、「再開」で続きから遊べる', async () => {
+    await startPlaying();
+    setPointerLock(document.body);
+    jest.mocked(audioService.stopBGM).mockClear();
+
+    setPointerLock(null);
+    expect(sceneProps!.paused).toBe(true);
+    expect(audioService.stopBGM).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText(/▶️ 再開/));
+    expect(sceneProps!.paused).toBe(false);
+  });
+
+  test.each([
+    ['画面が替わった後', false],
+    ['画面が替わる直前', true],
+  ])('終わるのと前後して固定が外れても（%s）、次の回はポーズで始まらない', async (_name, before) => {
+    await startPlaying();
+    setPointerLock(document.body);
+    React.act(() => {
+      sceneProps!.onGameEnd('gameover');
+      if (before) setPointerLock(null);
+    });
+    if (!before) setPointerLock(null);
+
+    fireEvent.click(screen.getByRole('button', { name: /もう1回（初級）/ }));
+
+    expect(sceneProps!.paused).toBe(false);
+  });
+
+  test('終わった直後に「もう1回」を押すと、1回の操作で同じ難易度が始まる', async () => {
+    await startPlaying();
+    const first = sceneProps!.gameRef.current;
+    React.act(() => sceneProps!.onGameEnd('gameover'));
+
+    fireEvent.click(screen.getByRole('button', { name: /もう1回（初級）/ }));
+
+    expect(screen.getByTestId('scene')).toBeInTheDocument();
+    expect(sceneProps!.gameRef.current).not.toBe(first);
+    expect(sceneProps!.diff).toBe('EASY');
+  });
+
+  test('2回目からは、タイトルから始めても導入の物語を挟まない', async () => {
+    await startPlaying();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(screen.getByText(/タイトルへ/));
+
+    fireEvent.click(screen.getByText('中級'));
+
+    expect(screen.getByTestId('scene')).toBeInTheDocument();
+    expect(sceneProps!.diff).toBe('NORMAL');
+  });
+
+  test('キーを使う間はタッチのボタンを隠して迷宮を広げ、画面に触れたら戻す', async () => {
+    await startPlaying();
+    fireEvent.keyDown(window, { key: 'w' });
+    expect(screen.queryByTestId('controls')).not.toBeInTheDocument();
+    expect(sceneProps!.fullScreen).toBe(true);
+
+    React.act(() => { window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' })); });
+    expect(screen.getByTestId('controls')).toBeInTheDocument();
+    expect(sceneProps!.fullScreen).toBe(false);
   });
 });

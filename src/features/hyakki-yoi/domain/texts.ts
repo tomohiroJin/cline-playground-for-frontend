@@ -28,8 +28,11 @@ export const TALISMAN_TITLE = '今日の護符の紋';
 export const TALISMAN_GUIDE = '日ごとに変わる紋。絵巻の十二体とは別に、一日にひとつ写せる。';
 export const TALISMAN_DONE_TEXT = '今日の紋を写した。次の紋は、日が変わると出る。';
 
+/** 数字の読み方。最初の盤にだけ出す。幅 390px の画面で1行に収まる長さにする */
+export const CLUE_GUIDE_TEXT = '数字は、続けて塗るマスの数。例：2 1 →';
+
 /** 見立てを外したときの、墨の一言 */
-export const MISS_TEXT = '見立て違い。筆が止まり、余白に墨がひとつ落ちた。';
+export const MISS_TEXT = '見立て違い。筆が止まり、余白に墨がひとつ落ちた。この絵の朱印は墨になる。';
 
 /** 「暁の帖では：…」の行の頭 */
 export const AKATSUKI_LINE_PREFIX = '暁の帖では：';

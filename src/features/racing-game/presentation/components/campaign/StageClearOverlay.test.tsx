@@ -23,6 +23,16 @@ describe('StageClearOverlay', () => {
     expect(screen.getByText(/BRONZE/)).toBeTruthy();
   });
 
+  it.each([[12.7, '0.8'], [11.91, '0.1'], [12.9, '1.0']])('%s 秒なら「金まであと %s秒」を出す', (time, gap) => {
+    render(<StageClearOverlay goalTimeSec={time} goldTimeSec={11.9} rank="SILVER" onContinue={() => {}} />);
+    expect(screen.getByText(`金まであと ${gap}秒`)).toBeTruthy();
+  });
+
+  it('金なら「金まであと」は出さない', () => {
+    render(<StageClearOverlay goalTimeSec={11.9} goldTimeSec={11.9} rank="GOLD" onContinue={() => {}} />);
+    expect(screen.queryByText(/金まであと/)).toBeNull();
+  });
+
   it('CONTINUE クリックで onContinue が呼ばれる', () => {
     const onContinue = jest.fn();
     render(<StageClearOverlay goalTimeSec={50} rank="GOLD" onContinue={onContinue} />);

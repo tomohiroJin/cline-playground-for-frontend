@@ -1,76 +1,101 @@
 import styled from 'styled-components';
 import { galleryTokens } from '../gallery-theme';
 
-/** 盤面が小さくなる画面。結果がひと目で収まるよう詰める */
-const COMPACT = '@media (max-width: 480px), (max-height: 480px)';
+/** 結果が絵の下に来る画面。絵と一緒に見えるよう詰める */
+const COMPACT = '@media (max-width: 759px)';
 
-export const ResultOverlay = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+export const ResultPanel = styled.section`
+  /* 額縁の横に入るときは横へ、入らなければ下へ折り返す */
+  flex: 1 1 280px;
+  max-width: 320px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* 盤面が小さくて入りきらないときは、上端を切らずにスクロールで見せる */
-  justify-content: safe center;
-  touch-action: pan-y;
-  background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: white;
-  z-index: 20;
+  gap: 10px;
   padding: 16px;
-  overflow-y: auto;
+  background: ${galleryTokens.mat};
+  border: 1px solid ${galleryTokens.gold};
+  color: ${galleryTokens.ink};
 
   ${COMPACT} {
-    padding: 8px;
+    max-width: 420px;
+    gap: 6px;
+    padding: 10px 12px;
   }
 `;
 
 export const ResultTitle = styled.h2`
-  font-size: 1.4rem;
-  margin: 0 0 12px;
-  color: ${galleryTokens.gold};
+  margin: 0;
+  color: ${galleryTokens.goldText};
+  font-size: 1.15rem;
 
   ${COMPACT} {
-    font-size: 1.05rem;
-    margin-bottom: 4px;
+    font-size: 1rem;
   }
 `;
 
-export const RankLabel = styled.p`
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.75;
-  margin: 12px 0 2px;
+export const Appraisal = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 8px;
+`;
+
+export const AppraisalLabel = styled.span`
+  color: ${galleryTokens.sub};
+  font-size: 0.75rem;
+`;
+
+export const AppraisalValue = styled.span`
+  color: ${galleryTokens.goldText};
+  font-size: 1.4rem;
+  font-weight: bold;
 
   ${COMPACT} {
-    margin: 2px 0 0;
+    font-size: 1.15rem;
   }
+`;
+
+/** 白い台紙の上でも読める濃さのメダル色 */
+const MEDAL_COLORS = { gold: '#8a6500', silver: '#5f6470', bronze: '#8c4f22' } as const;
+
+export const Medal = styled.span<{ $medal: keyof typeof MEDAL_COLORS }>`
+  color: ${({ $medal }) => MEDAL_COLORS[$medal]};
+  font-size: 1.3rem;
+  font-weight: bold;
+
+  ${COMPACT} {
+    font-size: 1.1rem;
+  }
+`;
+
+export const BestScoreBadge = styled.div`
+  background: linear-gradient(135deg, #ffd700, #ffaa00);
+  color: #333;
+  padding: 2px 14px;
+  border-radius: 999px;
+  font-weight: bold;
+  font-size: 0.8rem;
 `;
 
 export const ResultList = styled.dl`
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 12px;
-  margin: 0 0 12px;
-  font-size: 0.9rem;
+  margin: 0;
   width: 100%;
-  max-width: 280px;
+  font-size: 0.85rem;
 
   ${COMPACT} {
-    gap: 0 10px;
-    margin-bottom: 4px;
-    font-size: 0.78rem;
+    gap: 0 12px;
+    font-size: 0.8rem;
   }
 `;
 
 export const ResultLabel = styled.dt`
-  text-align: right;
-  opacity: 0.8;
+  color: ${galleryTokens.sub};
 `;
 
 export const ResultValue = styled.dd`
@@ -78,52 +103,20 @@ export const ResultValue = styled.dd`
   font-weight: bold;
 `;
 
-export const MedalLabel = styled.p`
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.75;
-  margin: 12px 0 2px;
-
-  ${COMPACT} {
-    margin: 2px 0 0;
-  }
-`;
-
-export const Medal = styled.p<{ $medal: 'gold' | 'silver' | 'bronze' }>`
+export const CompletionNote = styled.p`
   margin: 0;
-  font-size: 1.3rem;
-  font-weight: bold;
-
-  ${COMPACT} {
-    font-size: 1rem;
-    line-height: 1.2;
-  }
-  color: ${({ $medal }) =>
-    $medal === 'gold' ? '#ffd54a' : $medal === 'silver' ? '#d0d0d8' : '#cd9b6a'};
+  color: ${galleryTokens.sub};
+  font-size: 0.8rem;
+  text-align: center;
 `;
 
-export const BestScoreBadge = styled.div`
-  background: linear-gradient(135deg, #ffd700, #ffaa00);
-  color: #333;
-  padding: 4px 14px;
-  border-radius: 999px;
+export const NextGoal = styled.p`
+  margin: 0;
+  color: ${galleryTokens.goldText};
+  font-size: 0.9rem;
   font-weight: bold;
-  font-size: 0.85rem;
-  margin-bottom: 12px;
-
-  ${COMPACT} {
-    padding: 1px 12px;
-    font-size: 0.75rem;
-    margin: 2px 0 6px;
-  }
-`;
-
-/** 狭い画面では隠す。同じ共有ボタンが盤面のすぐ下にもある */
-export const WideOnly = styled.div`
-  ${COMPACT} {
-    display: none;
-  }
+  text-align: center;
+  text-wrap: balance;
 `;
 
 export const ResultButtons = styled.div`
@@ -133,17 +126,37 @@ export const ResultButtons = styled.div`
   justify-content: center;
 `;
 
-export const ResultButton = styled.button<{ $variant?: 'primary' | 'secondary' }>`
-  background-color: ${props => (props.$variant === 'secondary' ? '#2196F3' : 'var(--success-color)')};
-  color: white;
-  padding: 8px 16px;
-  border: none;
-  border-radius: 4px;
+export const ResultButton = styled.button`
+  min-height: 40px;
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid ${galleryTokens.sub};
+  border-radius: 2px;
+  color: ${galleryTokens.ink};
   cursor: pointer;
   font-size: 0.85rem;
-  transition: opacity 0.2s;
 
   &:hover {
-    opacity: 0.85;
+    background: ${galleryTokens.cream};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${galleryTokens.ink};
+    outline-offset: 2px;
+  }
+`;
+
+/** 次の作品へ進む、いちばん目立つボタン */
+export const NextButton = styled(ResultButton)`
+  width: 100%;
+  min-height: 44px;
+  background: ${galleryTokens.ink};
+  border-color: ${galleryTokens.ink};
+  color: ${galleryTokens.cream};
+  font-weight: 600;
+
+  &:hover {
+    background: ${galleryTokens.ink};
+    filter: brightness(1.15);
   }
 `;

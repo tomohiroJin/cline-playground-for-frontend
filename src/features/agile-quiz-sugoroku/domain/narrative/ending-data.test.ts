@@ -2,7 +2,7 @@
  * ending-data.ts のユニットテスト
  * エンディングストーリーデータの整合性と取得関数を検証
  */
-import { getEndingStories, ENDING_COMMON, ENDING_EPILOGUES } from './ending-data';
+import { getEndingStories, ENDING_COMMON, ENDING_COMMON_DELAYED, ENDING_EPILOGUES } from './ending-data';
 import { CHARACTER_PROFILES } from './character-profiles';
 import { TEAM_TYPES } from '../team';
 
@@ -163,5 +163,21 @@ describe('getEndingStories', () => {
         expect(stories[1].title).toBe(expectedTitle);
       });
     }
+  });
+});
+
+describe('リリースを延期したときの共通パート', () => {
+  const lines = ENDING_COMMON_DELAYED.lines;
+
+  it('延期のときだけ差し替わり、エピローグは変わらない', () => {
+    expect(getEndingStories('forming', false)).toEqual([ENDING_COMMON_DELAYED, getEndingStories('forming')[1]]);
+    expect(getEndingStories('forming', true)[0]).toBe(ENDING_COMMON);
+  });
+
+  it('話し手はすべて登場人物で、空の行が無い', () => {
+    lines.forEach(({ speakerId, text }) => {
+      expect([undefined, ...VALID_CHARACTER_IDS]).toContain(speakerId);
+      expect(text).toBeTruthy();
+    });
   });
 });

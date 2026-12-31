@@ -25,6 +25,8 @@ src/features/air-hockey/
     character-ai-profiles.ts # キャラ別 AI プロファイル
     story-balance.ts        # AI プリセット・ステージ別バランス・味方 CPU の補正
     pair-match-logic.ts     # 2v2 のマレット一覧と AI 更新
+    swing.ts                # マレットのひと振りの見分け（1回の打撃を何度も数えない）
+    item-guide.ts           # 物を「通す／止める」の合図
     keyboard.ts             # キー割り当てと移動計算
     multi-touch.ts          # タッチの割り当て（2P / 2v2）
     characters.ts           # キャラクター定義・背景の対応表
@@ -46,7 +48,7 @@ src/features/air-hockey/
     audio/sound.ts          # 効果音・BGM（Web Audio API）
     device/                 # gamepad（Gamepad API）・haptics（振動）・perf-probe（性能計測）
     storage/                # localStorage の読み書き（ストーリー進行・図鑑・実績・解放・
-                            #   連勝記録・戦績・音量・デイリー結果・チュートリアル）
+                            #   連勝記録・戦績・音量・デイリー結果・チュートリアル・物の案内）
   presentation/
     AirHockeyPage.tsx       # ページ（manifest から読み込まれる入口）
     AirHockeyGame.tsx       # 画面の切り替えと、フック・画面部品の組み立て
@@ -56,6 +58,7 @@ src/features/air-hockey/
     renderer/               # Canvas 描画
       renderer.ts           # 入口（draw-*.ts をまとめる）
       draw-field.ts / draw-mallet.ts / draw-puck.ts / draw-item.ts # 台・マレット・パック・アイテム
+      draw-item-guide.ts    # 物を「通す／止める」のゴールの光と、初回の一言
       draw-effects.ts       # 演出（ゴール・セリフ・破片・衝撃波・フィーバー・コンボ）
       draw-overlays.ts      # 重ねる案内（カウントダウン・ポーズ・遊び方・知らせ）
     components/             # 画面と部品（タイトル・結果・VS・ダイアログ・図鑑など）
@@ -64,6 +67,7 @@ src/features/air-hockey/
       context.ts / types.ts # ループの間使い回す値・渡す値の型
       human-input.ts / opponents.ts # 人の操作・CPU の AI
       collisions.ts / items-step.ts / pucks-step.ts / goal-step.ts # 衝突・アイテム・パック・得点
+      hit.ts                # パックを打ったときの反応（振って当てたときも、受けたときも通る）
       phases.ts             # 進行を止める場面（カウントダウン・ポーズ・強打の停止・ゴールの演出）
       input-preview.ts      # 更新の多い画面で、入力の位置にマレットを先に描く
       draw.ts / shake.ts / perf-overlay.ts # 描く順番・画面の揺れ・計測の表示

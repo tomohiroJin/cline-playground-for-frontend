@@ -1,24 +1,34 @@
 /**
  * 敵の攻撃可否・攻撃/ノックバックアニメーション状態の解決
  */
-import { Enemy, EnemyState, EnemyType } from '../../types/enemy';
-import { Position } from '../../types/world';
+import { Enemy, EnemyState, EnemyType, EnemyTypeValue } from '../../types/enemy';
+import { Wall } from '../../types/gimmicks';
+import { GameMap, Position } from '../../types/world';
 import { GAME_BALANCE } from '../../config/game-balance';
 import { AI_CONFIG } from './ai-geometry';
-import { manhattanDistance as getManhattanDistance } from '../../services/geometry-service';
+import { canReach } from './attack-reach';
 
 /** 敵攻撃アニメーションの持続時間（ms） */
 export const ENEMY_ATTACK_ANIM_DURATION = GAME_BALANCE.enemyAi.attackAnimDurationMs;
 
-/** 敵が攻撃可能かどうか */
-export const canEnemyAttack = (enemy: Enemy, player: Position, currentTime: number): boolean => {
-  // 死亡済み・死亡アニメーション中の敵は攻撃できない。
-  // 敵は死亡演出のため最大 DEATH_ANIMATION_DURATION の間ゲーム状態に残るが、
-  // その間に攻撃を成立させない（撃破直後の「最後っ屁攻撃」を防止する不変条件）。
-  if (enemy.hp <= 0 || enemy.isDying) return false;
-  if (enemy.attackRange <= 0) return false;
+/**
+ * 死亡済み・死亡アニメーション中の敵は攻撃できない。
+ * 敵は死亡演出のため最大 DEATH_ANIMATION_DURATION の間ゲーム状態に残るが、
+ * その間に攻撃を成立させない（撃破直後の「最後っ屁攻撃」を防止する不変条件）。
+ */
+const isAbleToAct = (enemy: Enemy): boolean => enemy.hp > 0 && !enemy.isDying;
+
+/** 敵が攻撃（の構え）に入れるかどうか */
+export const canEnemyAttack = (
+  enemy: Enemy,
+  player: Position,
+  map: GameMap,
+  currentTime: number,
+  walls: Wall[] = []
+): boolean => {
+  if (!isAbleToAct(enemy)) return false;
   if (currentTime < enemy.attackCooldownUntil) return false;
-  return getManhattanDistance(enemy, player) <= enemy.attackRange;
+  return canReach(enemy, player, map, walls);
 };
 
 /** 敵の攻撃クールダウンを設定 */
@@ -30,17 +40,55 @@ export const setEnemyAttackCooldown = (enemy: Enemy, currentTime: number): Enemy
   return { ...enemy, attackCooldownUntil: currentTime + cooldown };
 };
 
+const WINDUP_BOSS_TYPES: readonly EnemyTypeValue[] = [EnemyType.BOSS, EnemyType.MINI_BOSS, EnemyType.MEGA_BOSS];
+
+/** 構えの長さ（ms） */
+export const getAttackWindupMs = (type: EnemyTypeValue): number =>
+  WINDUP_BOSS_TYPES.includes(type) ? GAME_BALANCE.enemyAi.bossAttackWindupMs : GAME_BALANCE.enemyAi.attackWindupMs;
+
+/** 攻撃の構えの途中か */
+export const isWindingUp = (enemy: Enemy): boolean => isAbleToAct(enemy) && enemy.attackWindupUntil !== undefined;
+
+/**
+ * 攻撃の構えに入る
+ *
+ * 次の攻撃までの間隔はここから数える。構えの分だけ攻撃の回数が減り、立ち止まって
+ * 殴り合っても楽になるのを防ぐため。
+ */
+export const startAttackWindup = (enemy: Enemy, player: Position, now: number): Enemy => ({
+  ...setEnemyAttackCooldown(enemy, now),
+  state: enemy.state === EnemyState.KNOCKBACK ? enemy.state : EnemyState.CHASE,
+  lastKnownPlayerPos: { x: player.x, y: player.y },
+  lastSeenAt: now,
+  attackWindupUntil: now + getAttackWindupMs(enemy.type),
+});
+
 /**
  * 敵を攻撃状態にマークする
  * knockback 状態の敵には適用しない
  */
-export const markEnemyAttacking = (enemy: Enemy, now: number): Enemy => {
+export const markEnemyAttacking = (
+  enemy: Enemy, now: number, durationMs: number = ENEMY_ATTACK_ANIM_DURATION
+): Enemy => {
   if (enemy.state === EnemyState.KNOCKBACK) return enemy;
   return {
     ...enemy,
     state: EnemyState.ATTACK,
-    attackAnimUntil: now + ENEMY_ATTACK_ANIM_DURATION,
+    attackAnimUntil: now + durationMs,
   };
+};
+
+/** 構えの続き。構え終えたら攻撃し、まだ届く所にプレイヤーがいれば当たる */
+export const resolveAttackWindup = (
+  enemy: Enemy,
+  player: Position,
+  map: GameMap,
+  now: number,
+  walls: Wall[] = []
+): { enemy: Enemy; isHit: boolean } => {
+  if (!isWindingUp(enemy) || now < (enemy.attackWindupUntil ?? 0)) return { enemy, isHit: false };
+  const released = markEnemyAttacking({ ...enemy, attackWindupUntil: undefined }, now, GAME_BALANCE.enemyAi.strikeAnimDurationMs);
+  return { enemy: released, isHit: canReach(enemy, player, map, walls) };
 };
 
 /**

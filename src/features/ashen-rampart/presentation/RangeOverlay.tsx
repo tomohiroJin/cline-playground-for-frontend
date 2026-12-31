@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import styled from 'styled-components';
-import type { PlateModel } from './board-plates';
+import { plateRangeOf, type PlateModel } from './board-plates';
 import { getCardDefinition } from '../domain/cards/card-pool';
 import { COLORS } from './theme';
 
@@ -21,6 +21,15 @@ const AURA_RADIUS_CELLS = 1;
  */
 const AURA_SIZE_CELLS = AURA_RADIUS_CELLS * 2 + 1;
 
+/** 端のマスの輪を盤面の中で切る（はみ出すと、狭い画面で横スクロールが出る） */
+const Clip = styled.div`
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2;
+  pointer-events: none;
+`;
+
 const Ring = styled.div<{ $left: number; $top: number; $sizeCqw: number; $round: boolean }>`
   position: absolute;
   left: ${({ $left }) => $left}%;
@@ -30,7 +39,6 @@ const Ring = styled.div<{ $left: number; $top: number; $sizeCqw: number; $round:
   transform: translate(-50%, -50%);
   border: 1px dashed ${COLORS.opportunity};
   border-radius: ${({ $round }) => ($round ? '50%' : '2px')};
-  z-index: 2;
   pointer-events: none;
 `;
 
@@ -46,7 +54,7 @@ export const RangeOverlay: React.FC<Props> = ({ plate, columns, rows }) => {
   const isRing = tower.range > 0;
   // 鍛冶場の隣では実際に届く範囲が広がる。素の射程で描くと「届くのに覆われていない
   // マス」が生まれるので、実効射程があればそれで描く（反復7 段階2・§4.3 #3）
-  const range = plate.effective?.range ?? tower.range;
+  const range = plateRangeOf(plate);
   // 壁は射程0でオーラも持たない。描くものがない
   if (!isRing && !tower.aura) return null;
   /*
@@ -62,14 +70,16 @@ export const RangeOverlay: React.FC<Props> = ({ plate, columns, rows }) => {
   const sizeCells = isRing ? range * 2 : AURA_SIZE_CELLS;
   const cellCqw = 100 / columns;
   return (
-    <Ring
-      data-testid={`range-overlay-${plate.pos.x}-${plate.pos.y}`}
-      data-shape={isRing ? 'ring' : 'adjacent'}
-      aria-hidden="true"
-      $left={((plate.pos.x + 0.5) / columns) * 100}
-      $top={((plate.pos.y + 0.5) / rows) * 100}
-      $sizeCqw={sizeCells * cellCqw}
-      $round={isRing}
-    />
+    <Clip>
+      <Ring
+        data-testid={`range-overlay-${plate.pos.x}-${plate.pos.y}`}
+        data-shape={isRing ? 'ring' : 'adjacent'}
+        aria-hidden="true"
+        $left={((plate.pos.x + 0.5) / columns) * 100}
+        $top={((plate.pos.y + 0.5) / rows) * 100}
+        $sizeCqw={sizeCells * cellCqw}
+        $round={isRing}
+      />
+    </Clip>
   );
 };

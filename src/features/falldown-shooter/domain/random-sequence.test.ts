@@ -45,16 +45,14 @@ describe('乱数の順番と回数', () => {
     expect({ bullets, next: random() }).toMatchSnapshot();
   });
 
-  test('弾・爆発・レーザーでブロックを分解する', () => {
+  test('弾・爆発でブロックを分解する', () => {
     const block = createBlock({ x: 4, y: 5, shape: [[1, 1, 1], [0, 1, 0]], power: 'triple' });
     const bullet = { id: 'b', x: 5, y: 7, dx: 0, dy: -1, pierce: true };
     const shot = gameLogic.processBullets(Math.random, [bullet], [block], createGrid(), 12, 18, jest.fn());
     const exploded = gameLogic.applyExplosion(Math.random, 3, 5, [block], createGrid(), 12, 18);
-    const lasered = gameLogic.applyLaserColumn(Math.random, 5, [block], createGrid());
     expect({
       shot: shot.blocks.map(summarize),
       exploded: exploded.blocks.map(summarize),
-      lasered: lasered.blocks.map(summarize),
       next: random(),
     }).toMatchSnapshot();
   });

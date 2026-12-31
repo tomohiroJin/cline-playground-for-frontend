@@ -10,6 +10,8 @@ interface PlayerSpriteProps {
   y: number;
   opacity: number;
   shield: boolean;
+  /** 溜め終わって、放てば撃てるか */
+  isChargeReady?: boolean;
 }
 
 /** 当たり判定コア（中心の高輝度点）の直径（px） */
@@ -18,7 +20,7 @@ const HITBOX_CORE_SIZE = 6;
 const HITBOX_CORE_RADIUS = HITBOX_CORE_SIZE / 2;
 
 /** プレイヤー潜水艦のスプライト */
-const PlayerSprite = memo(function PlayerSprite({ x, y, opacity, shield }: PlayerSpriteProps) {
+const PlayerSprite = memo(function PlayerSprite({ x, y, opacity, shield, isChargeReady = false }: PlayerSpriteProps) {
   return (
     <>
       {shield && (
@@ -36,9 +38,27 @@ const PlayerSprite = memo(function PlayerSprite({ x, y, opacity, shield }: Playe
           }}
         />
       )}
+      {isChargeReady && (
+        <div
+          data-testid="charge-ready"
+          style={{
+            position: 'absolute',
+            left: x - 48,
+            top: y - 48,
+            width: 96,
+            height: 96,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(200,240,255,0.75), rgba(100,200,255,0.35) 45%, rgba(100,200,255,0) 70%)',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
       <svg
         data-testid="player"
-        style={{ position: 'absolute', left: x - 20, top: y - 20, opacity }}
+        style={{
+          position: 'absolute', left: x - 20, top: y - 20, opacity,
+          ...(isChargeReady && { filter: neonGlow('#aef', 'strong') }),
+        }}
         width={40}
         height={52}
         viewBox="0 0 24 32"

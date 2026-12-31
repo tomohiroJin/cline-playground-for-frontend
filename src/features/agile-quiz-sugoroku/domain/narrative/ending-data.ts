@@ -41,6 +41,29 @@ export const ENDING_COMMON: EndingEntry = {
   ],
 };
 
+/** 共通パート（リリースを延期したとき）: 「もう一度、作戦会議」 */
+export const ENDING_COMMON_DELAYED: EndingEntry = {
+  phase: 'common',
+  title: 'もう一度、作戦会議',
+  imageKey: 'ending_common',
+  lines: [
+    { text: '最終スプリントレビューが終わった。チーム全員がオフィスに集まっている。' },
+    {
+      speakerId: 'taka',
+      text: 'リリースは延期にしよう。急いで出すより、納得できるものを届けたい。',
+    },
+    {
+      speakerId: 'usagi',
+      text: '直すところは、もう見えてるぴょん。見つかったのは良いことだよ。',
+    },
+    {
+      speakerId: 'penguin',
+      text: '振り返りの材料はそろったペン。次のスプリントに活かそう。',
+    },
+    { text: 'リリースは先になった。それでも、次にやることは全員が分かっていた。' },
+  ],
+};
+
 /** チームタイプ別エピローグ（6種類） */
 export const ENDING_EPILOGUES: EndingEntry[] = [
   // シナジーチーム: 「次なる挑戦へ」
@@ -239,13 +262,15 @@ export const ENDING_EPILOGUES: EndingEntry[] = [
 /**
  * 共通エンディング＋指定チームタイプのエピローグを取得
  * @param teamTypeId チームタイプID
+ * @param released リリースできたか（延期なら、共通パートを差し替える）
  * @returns エンディングストーリー配列（共通パート＋エピローグ）
  */
-export function getEndingStories(teamTypeId: string): EndingEntry[] {
+export function getEndingStories(teamTypeId: string, released = true): EndingEntry[] {
+  const common = released ? ENDING_COMMON : ENDING_COMMON_DELAYED;
   const epilogue = ENDING_EPILOGUES.find((e) => e.teamTypeId === teamTypeId);
   if (epilogue) {
-    return [ENDING_COMMON, epilogue];
+    return [common, epilogue];
   }
   // 未知のチームタイプの場合は共通パートのみ
-  return [ENDING_COMMON];
+  return [common];
 }

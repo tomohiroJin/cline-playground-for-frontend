@@ -41,6 +41,7 @@ describe('GameOverScreen', () => {
     progressPct: 55,
     log: sampleLog,
     usedSecondLife: false,
+    drainInfo: { hp: 0, mn: -2 },
     startRun: jest.fn(),
     setPhase: jest.fn(),
     ...overrides,
@@ -52,6 +53,15 @@ describe('GameOverScreen', () => {
 
     // Assert
     expect(screen.getByText('探索失敗')).toBeInTheDocument();
+  });
+
+  it('新規データで失敗した直後に、最後の選択と増減、次に試すことが1つ出る', () => {
+    render(<GameOverScreen {...makeProps({ meta: createTestMeta({ runs: 1, totalDeaths: 1 }) })} />);
+
+    expect(screen.getByText('「休憩した」')).toBeInTheDocument();
+    expect(screen.getByText('体力 +5・精神 +5・侵蝕（精神 −2）')).toBeInTheDocument();
+    expect(screen.getByText(/^探索者で生還する/)).toBeInTheDocument();
+    expect(screen.getAllByText('次に試すこと')).toHaveLength(1);
   });
 
   it('HP 0のプレイヤーを渡すと死因「体力消耗」が表示される', () => {
@@ -193,6 +203,14 @@ describe('VictoryScreen', () => {
     startRun: jest.fn(),
     setPhase: jest.fn(),
     ...overrides,
+  });
+
+  it('新規データで生還した直後に、まだ見ていない結末の条件が、結末の一覧より上に1つ出る', () => {
+    render(<VictoryScreen {...makeProps({ meta: createTestMeta({ runs: 1, escapes: 1, endings: ['standard'] }) })} />);
+
+    const heading = screen.getByText('次に試すこと');
+    expect(screen.getByText(/情報値を35より多く集めて脱出する/)).toBeInTheDocument();
+    expect(heading.compareDocumentPosition(screen.getByText(/エンディング回収/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('得た断片と、圧の分も含めた知見、解禁された継承を伝える', () => {

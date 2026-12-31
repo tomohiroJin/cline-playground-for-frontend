@@ -139,7 +139,7 @@ const DIFFICULTIES: readonly CampaignDifficulty[] = ['NORMAL', 'HARD'];
 
 /** 難易度の説明。選べない間は、選べるようになる条件を出す */
 const difficultyNote = (difficulty: CampaignDifficulty, hardUnlocked: boolean): string => {
-  if (difficulty === 'HARD') return '持ち時間が 0.8 倍。延長とランクの基準も厳しくなります。記録は NORMAL と別です。';
+  if (difficulty === 'HARD') return '持ち時間が 0.9 倍。ランクの基準も厳しくなります。記録は NORMAL と別です。';
   return hardUnlocked ? '全ステージクリア済み。HARD も選べます。' : '全 8 ステージをクリアすると HARD を選べます。';
 };
 

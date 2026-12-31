@@ -52,6 +52,18 @@ export const GAME_BALANCE = {
     attackCooldownMs: 1000,
     /** ボスの攻撃クールダウン（ms） */
     bossAttackCooldownMs: 700,
+    /**
+     * 攻撃の前の構え（ms）。攻撃の間隔（クールダウン）は構えに入った時から数える
+     *
+     * 敵は200msごとに動くので、実際に当たるのは次の更新（通常400ms・ボス800ms）になる。
+     */
+    attackWindupMs: 300,
+    /**
+     * ボス（ミニボス・メガボスを含む）の構え（ms）
+     *
+     * 500ms では、隣から射程の外まで3マス下がる間に当たり、足の遅い戦士は避けるほど損をした。
+     */
+    bossAttackWindupMs: 700,
     /** ボスが突進しうる最大の距離（マス） */
     lungeMaxDistance: 4,
     /** ボスが突進する確率（2マス以内） */
@@ -62,6 +74,8 @@ export const GAME_BALANCE = {
     rangedPreferredDistance: 3,
     /** 敵攻撃アニメーション持続時間（ms） */
     attackAnimDurationMs: 300,
+    /** 構えの後の攻撃アニメーション時間（ms）。溜めの絵（前40%）は構えの間に見せ終えている */
+    strikeAnimDurationMs: 180,
   },
 
   /** コンボ関連 */

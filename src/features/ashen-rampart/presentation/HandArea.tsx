@@ -17,6 +17,7 @@ import { CardBadge } from './CardBadge';
 import { cardBadgesOf, cardStatsOf, toSeconds } from './card-text';
 import { getUnitVisual, roleLabelOf } from './unit-visual';
 import { HandNoticeSlot } from './HandNoticeSlot';
+import { StartPrompt } from './StartPrompt';
 import {
   HAND_BAND_PX,
   HAND_CARD_ROW_PX,
@@ -231,6 +232,10 @@ const DiscardButton = styled.button`
   border: 1px solid ${COLORS.grid};
   border-radius: 4px;
   cursor: pointer;
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 `;
 
 interface Props {
@@ -241,6 +246,8 @@ interface Props {
   onDiscard: (handIndex: number) => void;
   /** 溢れて失った札の名前。表示は呼び出し側が一定時間で消す */
   overflowNotice?: string;
+  /** 始める前だけ渡す。通知の枠に「開始」を出し、札は説明を読むために選べるだけにする（Issue #460） */
+  onStart?: () => void;
 }
 
 export const HandArea: React.FC<Props> = ({
@@ -249,7 +256,9 @@ export const HandArea: React.FC<Props> = ({
   onSelect,
   onDiscard,
   overflowNotice,
+  onStart,
 }) => {
+  const isWaitingToStart = onStart !== undefined;
   const shortage = state.deck.hand
     .map((id) => getCardDefinition(id).cost - state.mana)
     .filter((diff) => diff > 0);
@@ -287,7 +296,11 @@ export const HandArea: React.FC<Props> = ({
           />
         </Track>
       </Row>
-      <HandNoticeSlot overflowNotice={overflowNotice} willOverflow={willOverflow} maxShortage={maxShortage} />
+      {onStart ? (
+        <StartPrompt onStart={onStart} />
+      ) : (
+        <HandNoticeSlot overflowNotice={overflowNotice} willOverflow={willOverflow} maxShortage={maxShortage} />
+      )}
       <Cards role="group" aria-label="手札" data-slot-count={HAND_SLOT_COUNT}>
         {state.deck.hand.map((cardId, index) => {
           const card = getCardDefinition(cardId);
@@ -303,7 +316,7 @@ export const HandArea: React.FC<Props> = ({
                 $selected={selectedIndex === index}
                 aria-pressed={selectedIndex === index}
                 aria-label={`${cardLabel} コスト${card.cost}`}
-                disabled={!affordable}
+                disabled={!affordable && !isWaitingToStart}
                 onClick={() => onSelect(index)}
               >
                 <HandArt>
@@ -333,6 +346,7 @@ export const HandArea: React.FC<Props> = ({
               <DiscardButton
                 type="button"
                 aria-label={`${card.name}を捨てる`}
+                disabled={isWaitingToStart}
                 onClick={() => onDiscard(index)}
               >
                 ×

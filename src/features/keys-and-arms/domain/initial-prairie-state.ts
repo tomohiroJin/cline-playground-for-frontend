@@ -11,7 +11,7 @@ import type { PrairieState } from './types/stage';
 export function createInitialPrairieState(): PrairieState {
   return {
     ens: [], kills: 0, goal: 0, maxSpawn: 0, spawned: 0, guards: 0,
-    atkAnim: [-1, 0], atkCD: 0, guardAnim: 0, guardFlash: 0, hurtCD: 0,
+    atkAnim: [-1, 0], atkCD: 0, stagger: 0, guardAnim: 0, guardFlash: 0, hurtCD: 0,
     combo: 0, comboT: 0, maxCombo: 0, won: false, wonT: 0,
     shieldOrbs: [], nextShieldAt: 0, sweepReady: false, sweepFlash: 0,
     slash: [], dead: [], grass: [], laneFlash: [], miss: [],

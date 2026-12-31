@@ -106,6 +106,9 @@ export const GameContainer = styled.div`
 export const GameShell = styled.div`
   width: 720px;
   height: 960px;
+  /* 背の低い画面では、画面の高さに収める（枠の外に出た部分は、スクロールでも戻せない） */
+  max-height: 100%;
+  box-sizing: border-box;
   background: #12121e;
   position: relative;
   overflow: hidden;
@@ -151,7 +154,10 @@ export const Screen = styled.div<{ $center?: boolean; $noScroll?: boolean }>`
   padding: var(--sp-screen-pad, 14px 20px);
   overflow-y: ${p => p.$noScroll ? 'hidden' : 'auto'};
   z-index: 1;
-  ${p => p.$center && 'justify-content: center;'}
+  /* 中央寄せ。中身が画面より高いときは余白が0になり、上端から読める（justify-content では上が切れる） */
+  ${p => p.$center && css`
+    &::before, &::after { content: ''; margin: auto 0; }
+  `}
 
   &::-webkit-scrollbar { width: 4px; }
   &::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
@@ -316,7 +322,7 @@ export const TreeNodeBox = styled.div<{ $bought?: boolean; $locked?: boolean; $c
 export const LogContainer = styled.div`
   font-size: var(--fs-tiny, 11px);
   color: var(--c-text-muted, #808068);
-  max-height: calc(var(--game-height, 960px) * 0.22);
+  max-height: calc(min(var(--game-height, 960px), 100vh) * 0.22);
   overflow-y: auto;
   width: 100%;
   padding: 4px 6px;
@@ -506,6 +512,44 @@ export const PopupText = styled.span`
   z-index: 5;
 `;
 
+const armorBreak = keyframes`
+  0% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+`;
+
+/** ボスの装甲を割った瞬間の表示 */
+export const ArmorBreakBanner = styled.div`
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  padding: 4px 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffe080;
+  background: #203048e0;
+  border: 1px solid #a0c8f0;
+  border-radius: 4px;
+  text-shadow: 0 0 10px #f0c040;
+  box-shadow: 0 0 24px #a0c8f080;
+  animation: ${armorBreak} 0.9s ease-out;
+`;
+
+/** 1ターンの上限で止まったダメージの印 */
+export const CappedMark = styled.span`
+  margin-left: 6px;
+  padding: 0 5px;
+  font-size: var(--fs-tiny, 11px);
+  color: #a0c8f0;
+  background: #a0c8f018;
+  border: 1px solid #a0c8f060;
+  border-radius: 6px;
+`;
+
 export const PopupContainer = styled.div`
   position: absolute;
   inset: 0;
@@ -517,6 +561,28 @@ export const PopupContainer = styled.div`
 export const skillPulse = keyframes`
   0%, 100% { box-shadow: 0 0 0 transparent; }
   50% { box-shadow: 0 0 10px #f0c04050, 0 0 4px #f0c04030; }
+`;
+
+/** フルスクリーンのページで左上に重なるホームボタンの占める幅と高さ（余白を含む） */
+const HOME_BUTTON_AREA = 54;
+/** 枠の左端がホームボタンに掛かる画面幅の上限 */
+const HOME_BUTTON_OVERLAP_MAX_WIDTH = 830;
+
+/* バトル画面の固定上部領域（進み具合・速度・降伏）。中身が長くてもスクロールで隠れない */
+export const BattleFixedTop = styled.div`
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  @media (max-width: ${HOME_BUTTON_OVERLAP_MAX_WIDTH}px) {
+    & > :first-child {
+      box-sizing: border-box;
+      min-height: ${HOME_BUTTON_AREA - 8}px;
+      padding-left: ${HOME_BUTTON_AREA - 6}px;
+    }
+  }
 `;
 
 /* バトル画面の固定下部領域（スキルバー配置用） */
@@ -704,7 +770,7 @@ export const TabBtn = styled.button<{ $active?: boolean }>`
 export const LogReviewContainer = styled.div`
   font-size: var(--fs-tiny, 11px);
   color: var(--c-text-muted, #808068);
-  max-height: calc(var(--game-height, 960px) * 0.22);
+  max-height: calc(min(var(--game-height, 960px), 100vh) * 0.22);
   overflow-y: auto;
   background: rgba(0, 0, 0, 0.5);
   border: 1px solid #555;

@@ -4,7 +4,7 @@
  * ゲームのフェーズ管理（開始・完成・リセット・終了）を担当する。
  * スコア計算・保存はユースケース経由で行う。
  */
-import { useAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 import {
   gamePhaseAtom,
@@ -17,12 +17,19 @@ import {
   puzzleStartTimeAtom,
   puzzleSeedAtom,
 } from '../store/game-atoms';
-import { emptyPanelClicksAtom, hintUsedAtom, hintModeEnabledAtom } from '../store/ui-atoms';
+import {
+  emptyPanelClicksAtom,
+  hintModeEnabledAtom,
+  hintUsedAtom,
+  videoPlaybackEnabledAtom,
+  videoUrlAtom,
+} from '../store/ui-atoms';
 import { usePuzzleGame } from './use-puzzle-game';
 import { completePuzzleUseCase } from '../../application/use-cases/complete-puzzle';
 import { PuzzleRecordStorage, TotalClearsStorage } from '../../application/ports/storage-port';
 import { extractImageName } from '../utils/extract-image-name';
 import { PuzzleScore } from '../../domain/types';
+import { UnlockProgress } from '../../domain/theme/theme-unlock-service';
 import { calculateCorrectRate } from '../../domain/puzzle/aggregates/puzzle-board';
 
 /** ゲームフロー制御フックのオプション（DI 用） */
@@ -30,7 +37,12 @@ export interface UseGameFlowOptions {
   readonly recordStorage: PuzzleRecordStorage;
   readonly totalClearsStorage: TotalClearsStorage;
   /** 完成して記録した後に1回だけ呼ばれる（遊び方ごとの記録に使う） */
-  readonly onComplete?: (result: { imageId: string; score: PuzzleScore }) => void;
+  readonly onComplete?: (result: {
+    imageId: string;
+    score: PuzzleScore;
+    /** この完成を記録する前の進み具合 */
+    before: UnlockProgress;
+  }) => void;
 }
 
 /**
@@ -53,6 +65,9 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
   const [emptyPanelClicks, setEmptyPanelClicks] = useAtom(emptyPanelClicksAtom);
   const [hintUsed, setHintUsed] = useAtom(hintUsedAtom);
   const [hintModeEnabled, setHintModeEnabled] = useAtom(hintModeEnabledAtom);
+
+  const setVideoPlaybackEnabled = useSetAtom(videoPlaybackEnabledAtom);
+  const setVideoUrl = useSetAtom(videoUrlAtom);
 
   const { boardState, initialize, move, reset, completeForDebug } = usePuzzleGame();
 
@@ -80,6 +95,10 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
   useEffect(() => {
     if (boardState?.isCompleted && !prevCompletedRef.current) {
       const imageId = imageUrl ? extractImageName(imageUrl) : 'unknown';
+      const before: UnlockProgress = {
+        totalClears: totalClearsStorage.get(),
+        records: recordStorage.getAll(),
+      };
       const result = completePuzzleUseCase({
         imageId,
         actualMoves: boardState.moveCount,
@@ -91,7 +110,7 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
       });
       setScore(result.score);
       setIsBestScore(result.isBestScore);
-      onCompleteRef.current?.({ imageId, score: result.score });
+      onCompleteRef.current?.({ imageId, score: result.score, before });
     }
     prevCompletedRef.current = boardState?.isCompleted ?? false;
   }, [boardState?.isCompleted, boardState?.moveCount, boardState?.division, hintUsed, imageUrl, recordStorage, totalClearsStorage, setScore, setIsBestScore]);
@@ -128,15 +147,23 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
     [setDivision]
   );
 
+  /** 前の回の成績と表示の状態を、次の回へ持ち越さないよう戻す */
+  const resetRound = useCallback(() => {
+    setScore(null);
+    setIsBestScore(false);
+    setEmptyPanelClicks(0);
+    setHintModeEnabled(false);
+    setVideoPlaybackEnabled(false);
+    setVideoUrl(null);
+    setElapsedTime(0);
+    setStartTime(Date.now());
+  }, [setScore, setIsBestScore, setEmptyPanelClicks, setHintModeEnabled, setVideoPlaybackEnabled, setVideoUrl, setElapsedTime, setStartTime]);
+
   /** ゲームを開始する（options で難易度・シードを明示注入可能） */
   const handleStartGame = useCallback(
     (options?: { division?: number; seed?: number }) => {
       const startDivision = options?.division ?? division;
-      setScore(null);
-      setIsBestScore(false);
-      setEmptyPanelClicks(0);
-      setElapsedTime(0);
-      setStartTime(Date.now());
+      resetRound();
       if (options?.division !== undefined) {
         setDivision(options.division);
       }
@@ -144,7 +171,7 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
       initialize(startDivision, options?.seed);
       setGamePhase('playing');
     },
-    [initialize, division, setDivision, setSeed, setGamePhase, setScore, setIsBestScore, setEmptyPanelClicks, setElapsedTime, setStartTime]
+    [initialize, resetRound, division, setDivision, setSeed, setGamePhase]
   );
 
   /** ピースを移動する */
@@ -157,15 +184,10 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
 
   /** ゲームをリセットする（シード付きで始めたときは同じ配置、それ以外は新しい配置） */
   const handleResetGame = useCallback(() => {
-    setScore(null);
-    setIsBestScore(false);
-    setEmptyPanelClicks(0);
-    setHintModeEnabled(false);
-    setElapsedTime(0);
-    setStartTime(Date.now());
+    resetRound();
     prevCompletedRef.current = false;
     reset(division, seed ?? undefined);
-  }, [reset, division, seed, setScore, setIsBestScore, setEmptyPanelClicks, setHintModeEnabled, setElapsedTime, setStartTime]);
+  }, [reset, resetRound, division, seed]);
 
   /** ゲームを終了する */
   const handleEndGame = useCallback(() => {

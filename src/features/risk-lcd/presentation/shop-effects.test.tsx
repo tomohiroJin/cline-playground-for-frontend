@@ -40,6 +40,8 @@ const playRun = (sty: string[], ui: string[], menu = 'GAME START'): string[] => 
     act(() => { jest.advanceTimersByTime(SAMPLE_MS); });
   }
   act(() => { jest.advanceTimersByTime(2000); });
+  // 次に買う物は持ち物そのものなので、遊びの条件の比較には含めない
+  document.querySelector('[data-testid="next-unlock"]')?.remove();
   frames.push(screen.getByText('PRESS ANY BUTTON').parentElement?.innerHTML ?? '');
   unmount();
   return frames;

@@ -45,6 +45,9 @@ export const collisionDomain = {
     if (t === OBSTACLE_TYPE.ENEMY || t === OBSTACLE_TYPE.ENEMY_V) return rank !== SPEED_RANK.MID;
     return collisionDomain.isDangerous(t);
   },
+  /** 障害物に触れたか（穴は、上を跳んでいる間は触れない） */
+  touches: (t: Obstacle['t'], { ground, hit }: CollisionCheckResult): boolean =>
+    t === OBSTACLE_TYPE.HOLE_S || t === OBSTACLE_TYPE.HOLE_L ? ground : hit,
   /** 障害物が危険かどうか判定する */
   isDangerous: (t: Obstacle['t']): boolean => DANGEROUS_TYPES.includes(t),
   /** 障害物がアクティブ（取得済み・倒された以外）かどうか判定する */

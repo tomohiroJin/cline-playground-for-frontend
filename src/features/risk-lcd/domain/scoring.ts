@@ -34,11 +34,6 @@ export function calcEffBf(
   return clamp(v, 0, ROWS - 1);
 }
 
-// 予告段数のビジュアルラベル
-export function visLabel(v: number): string {
-  return v >= 7 ? 'SAFE' : v >= 4 ? 'MID' : 'RISK';
-}
-
 // 重み付き選択（excludeリストのインデックスは除外）
 export function wPick(w: number[], ex: number[] | ReadonlySet<number>, rng: () => number): number {
   const exSet = Array.isArray(ex) ? (ex.length === 0 ? undefined : new Set(ex)) : (ex.size === 0 ? undefined : ex);

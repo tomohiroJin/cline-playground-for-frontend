@@ -15,6 +15,8 @@ import type { Session } from '../application/session';
 import { parseDateKey } from '../domain/calendar';
 import type { CalendarDate } from '../domain/calendar';
 import { adoptNight } from '../domain/evaluate';
+import { replayHourScores } from '../domain/hour-scores';
+import type { BestNight } from '../domain/hour-scores';
 import { solveNightSteps } from '../domain/solver';
 import { INTRO } from '../domain/story';
 import { dailyStorage } from '../infrastructure/daily-storage';
@@ -149,10 +151,12 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
   const boards = useMemo(() => adoptNight(seed, scale)?.map(({ board }) => board), [seed, scale]);
   // 今夜の最善点は数えるのに時間がかかるので、夜が終わってから、小分けに数える（1度数えたら、覚えておく）
   const countBestScore = useMemo(() => {
-    const cache: { score?: number } = {};
-    return function* countInSlices(): Generator<undefined, number, undefined> {
-      cache.score ??= boards ? ((yield* solveNightSteps(boards))?.score ?? 0) : 0;
-      return cache.score;
+    const cache: { night?: BestNight } = {};
+    return function* countInSlices(): Generator<undefined, BestNight, undefined> {
+      if (cache.night) return cache.night;
+      const solved = boards && (yield* solveNightSteps(boards));
+      cache.night = solved ? { score: solved.score, hours: replayHourScores(boards, solved.routes) } : { score: 0, hours: [] };
+      return cache.night;
     };
   }, [boards]);
   const goToNextBoard = (): void => setPracticeSeed((current) => (current === undefined ? firstPracticeSeedOf(tonight) : nextSeedOf(current)));

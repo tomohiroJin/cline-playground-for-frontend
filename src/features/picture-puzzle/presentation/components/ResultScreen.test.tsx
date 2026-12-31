@@ -83,4 +83,42 @@ describe('ResultScreen', () => {
 
     expect(screen.queryByText(/鑑定メダル/)).not.toBeInTheDocument();
   });
+
+  it('次の目標を1つと、次の作品へ進むボタンが出ること', () => {
+    const onStartNext = jest.fn();
+    const artwork = {
+      id: 'moonlight_dancer',
+      filename: 'moonlight_dancer.webp',
+      alt: '月明かりのダンサー',
+      themeId: 'illustration-gallery' as const,
+      hasVideo: true,
+    };
+    render(
+      <ResultScreen
+        {...defaultProps}
+        nextStep={{ goal: '「海と空」が開館しました', artwork }}
+        onStartNext={onStartNext}
+      />
+    );
+
+    expect(screen.getByTestId('next-goal')).toHaveTextContent('「海と空」が開館しました');
+    fireEvent.click(screen.getByRole('button', { name: '次の1枚「月明かりのダンサー」' }));
+    expect(onStartNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('次の作品が無ければ、目標だけが出ること', () => {
+    render(<ResultScreen {...defaultProps} nextStep={{ goal: '達成' }} onStartNext={jest.fn()} />);
+    expect(screen.getByTestId('next-goal')).toHaveTextContent('達成');
+    expect(screen.queryByRole('button', { name: /次の1枚/ })).not.toBeInTheDocument();
+  });
+
+  it('動画のある作品だけ、「この絵を動かす」が出ること', () => {
+    const onPlayVideo = jest.fn();
+    const { rerender } = render(<ResultScreen {...defaultProps} />);
+    expect(screen.queryByRole('button', { name: 'この絵を動かす' })).not.toBeInTheDocument();
+
+    rerender(<ResultScreen {...defaultProps} onPlayVideo={onPlayVideo} />);
+    fireEvent.click(screen.getByRole('button', { name: 'この絵を動かす' }));
+    expect(onPlayVideo).toHaveBeenCalledTimes(1);
+  });
 });

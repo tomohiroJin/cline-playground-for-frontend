@@ -1,4 +1,4 @@
-import { SCORE, scoreSightings } from './score';
+import { SCORE, explainSightings, scoreSightings, sumGains } from './score';
 
 describe('score（得点）', () => {
   it('点数は、新しい種 100、見覚え済み 10、連続 10、刻を生き延びる 50、夜明けまで生き延びる 200 である', () => {
@@ -25,6 +25,33 @@ describe('score（得点）', () => {
 
     it('見覚えがなければ 0 点', () => {
       expect(scoreSightings({ sighted: [], memorized: ['kasa'], streak: 0 })).toBe(0);
+    });
+  });
+
+  describe('explainSightings（得点の理由）', () => {
+    it('新しい種・見覚え済みの種・連続を、数と点に分けて返す', () => {
+      expect(explainSightings({ sighted: ['kasa', 'me', 'kitsune'], memorized: ['kasa'], streak: 3 })).toEqual([
+        { kind: 'new', count: 2, points: 200 },
+        { kind: 'known', count: 1, points: 10 },
+        { kind: 'streak', count: 3, points: 30 },
+      ]);
+    });
+
+    it('1手目の見覚えには、連続の理由を付けない', () => {
+      expect(explainSightings({ sighted: ['kasa'], memorized: [], streak: 1 })).toEqual([{ kind: 'new', count: 1, points: 100 }]);
+    });
+
+    it.each([0, 1, 2, 3, 8])('理由の点の合計は、得点の計算（scoreSightings）と一致する（連続 %i 回）', (streak) => {
+      const memorized = ['kasa', 'me'] as const;
+      const cases = [[], ['kasa'], ['kitsune'], ['kasa', 'me'], ['kasa', 'kitsune'], ['kitsune', 'wa', 'me']] as const;
+
+      cases.forEach((sighted) => {
+        expect(sumGains(explainSightings({ sighted, memorized, streak }))).toBe(scoreSightings({ sighted, memorized, streak }));
+      });
+    });
+
+    it('見覚えがなければ、理由もない', () => {
+      expect(explainSightings({ sighted: [], memorized: ['kasa'], streak: 0 })).toEqual([]);
     });
   });
 });

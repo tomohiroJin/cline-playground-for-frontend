@@ -18,7 +18,7 @@ beforeEach(() => { random = createSeededRandom(SEED); });
 describe('乱数の順番と回数', () => {
   it('スプリントのイベントを続けて作る', () => {
     const sprints = Array.from({ length: 12 }, (_, i) =>
-      createEvents(i, i * 10, random, 0.1).map(e => e.id).join(','));
+      createEvents(i, i * 10, random, 'hard').map(e => e.id).join(','));
     expect({ sprints, next: random() }).toMatchSnapshot();
   });
 

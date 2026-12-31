@@ -4,7 +4,6 @@
  * EventResultScreen から分割。選択結果の表示部分を担当する。
  */
 import type { ReactNode, CSSProperties } from 'react';
-import { CFG } from '../../../domain/constants/config';
 import type { Player } from '../../../domain/models/player';
 import type { DifficultyDef } from '../../../domain/models/difficulty';
 import type { FloorMetaDef } from '../../../domain/constants/floor-meta';
@@ -14,6 +13,7 @@ import {
   TypewriterText, Change, FlagIndicator, DrainDisplay,
 } from '../shared/GameComponents';
 import { useKeyboardControl } from '../../hooks/use-keyboard-control';
+import { describeNext } from '../../run-progress';
 import { StatusPanel } from './StatusPanel';
 
 /** 結果表示の変化量 */
@@ -57,15 +57,20 @@ export interface ResultScreenProps {
   drainInfo: DrainInfo | null;
   proceed: () => void;
   lowMental: boolean;
+  /** 場面の下に置く案内（1周目の心得） */
+  guidance?: ReactNode;
   isChainEvent: boolean;
+  /** 連鎖する場面が続くか */
+  hasChainNext: boolean;
 }
 
 export const ResultScreen = ({
   particles, vignette, overlay, shake, player, floor, floorMeta, floorColor,
   diff, step, progressPct, audioOn, toggleAudio, showLog, setShowLog, log,
-  resTxt, revealed, done, ready, skip, resChg, drainInfo, proceed, lowMental, isChainEvent,
+  resTxt, revealed, done, ready, skip, resChg, drainInfo, proceed, lowMental, isChainEvent, hasChainNext, guidance,
 }: ResultScreenProps) => {
   const showProceed = done && ready && player.hp > 0 && player.mn > 0 && resChg?.fl !== "escape";
+  const next = describeNext({ floor, step, chained: hasChainNext, shortcut: resChg?.fl === "shortcut" });
   const { selectedIndex: resSelIdx } = useKeyboardControl({
     optionsCount: showProceed ? 1 : 0,
     onSelect: () => proceed(),
@@ -104,20 +109,12 @@ export const ResultScreen = ({
               );
             })()}
             <DrainDisplay drain={drainInfo} />
-            {showProceed && (() => {
-              const remaining = CFG.EVENTS_PER_FLOOR - step;
-              const nextFloorFlag = step >= CFG.EVENTS_PER_FLOOR && floor < CFG.MAX_FLOOR;
-              return (
-                <div style={{ fontSize: 10, color: "#505070", fontFamily: "var(--sans)", marginBottom: 10, display: "flex", gap: 12, justifyContent: "center" }}>
-                  {remaining > 0 && <span>この層 残り{remaining}イベント</span>}
-                  {nextFloorFlag && <span style={{ color: floorColor }}>→ 第{floor + 1}層へ</span>}
-                </div>
-              );
-            })()}
+            {showProceed && next && <div style={{ fontSize: 11, color: next.startsWith("→") ? floorColor : "#8080a8", fontFamily: "var(--sans)", marginBottom: 10, textAlign: "center" }}>{next}</div>}
             {showProceed && <button className={`btn btn-p tc ${resSelIdx === 0 ? 'selected' : ''}`} onClick={proceed} aria-label="先に進む">先に進む</button>}
           </div>
         )}
       </div>
+      {guidance}
     </Page>
   );
 };

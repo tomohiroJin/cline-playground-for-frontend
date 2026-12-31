@@ -4,6 +4,7 @@ import { SetupSection, StartButton } from '../PuzzlePage.styles';
 import { ArtFrame } from './ArtFrame';
 import { galleryTokens } from '../gallery-theme';
 import { DailyStatus } from '../../application/use-cases/get-daily-status';
+import { PuzzleImage } from '../../domain/types';
 import { formatElapsedTime } from '../utils/format-elapsed-time';
 
 const fadeIn = keyframes`
@@ -12,15 +13,29 @@ const fadeIn = keyframes`
 `;
 
 const Hero = styled(ArtFrame)`
-  width: 150px;
+  width: 180px;
   margin: 0 auto 22px;
   animation: ${fadeIn} 0.8s ease-out;
 `;
 
-/** ヒーロー額の中身（作品を象徴する静かなグラデ面） */
+/** ヒーロー額の中身。絵を読み込むまでは静かなグラデ面を見せる */
 const HeroArt = styled.div`
-  height: 96px;
+  aspect-ratio: 1;
   background: linear-gradient(135deg, ${galleryTokens.sage}, ${galleryTokens.gold});
+`;
+
+const HeroImage = styled.img`
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+`;
+
+const HeroCaption = styled.div`
+  padding-top: 6px;
+  color: ${galleryTokens.sub};
+  font-size: 0.7rem;
+  text-align: center;
 `;
 
 const Title = styled.h1`
@@ -113,6 +128,8 @@ type TitleScreenProps = {
   onStartChallenge: () => void;
   /** 「本日の一枚」の状況 */
   dailyStatus?: DailyStatus;
+  /** 最後に収蔵した作品 */
+  latestArtwork?: PuzzleImage;
 };
 
 const TitleScreen: React.FC<TitleScreenProps> = ({
@@ -122,7 +139,12 @@ const TitleScreen: React.FC<TitleScreenProps> = ({
   onStartDaily,
   onStartChallenge,
   dailyStatus,
+  latestArtwork,
 }) => {
+  // 額に飾る絵。自分の収蔵品を優先し、まだ無ければ本日の一枚を見せる
+  const heroArtwork = latestArtwork
+    ? { filename: latestArtwork.filename, title: latestArtwork.alt, caption: '最近の収蔵品' }
+    : dailyStatus && { ...dailyStatus.puzzle, caption: '本日の作品' };
   const bufferRef = useRef('');
 
   useEffect(() => {
@@ -139,7 +161,12 @@ const TitleScreen: React.FC<TitleScreenProps> = ({
   return (
     <SetupSection>
       <Hero>
-        <HeroArt />
+        <HeroArt>
+          {heroArtwork && (
+            <HeroImage src={`/images/default/${heroArtwork.filename}`} alt={heroArtwork.title} />
+          )}
+        </HeroArt>
+        {heroArtwork && <HeroCaption>{heroArtwork.caption}</HeroCaption>}
       </Hero>
       <Title>ピクチャーパズル</Title>
       <Kicker>Your Private Gallery</Kicker>

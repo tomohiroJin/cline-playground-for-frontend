@@ -109,6 +109,33 @@ describe('EmakiScroll（絵巻）', () => {
   });
 });
 
+describe('EmakiScroll の始まりの位置', () => {
+  /** jsdom には scrollIntoView が無いので、呼ばれた要素の名前を控える代わりを置く */
+  const scrolled: string[] = [];
+  const original = Element.prototype.scrollIntoView;
+  beforeEach(() => {
+    scrolled.length = 0;
+    Element.prototype.scrollIntoView = function record(this: Element) {
+      scrolled.push(this.querySelector('button')?.getAttribute('aria-label') ?? '');
+    };
+  });
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original;
+  });
+
+  it('続きの枠が見える位置から始める', () => {
+    render(<EmakiScroll frames={FRAMES} resumeIndex={1} onOpen={() => undefined} />);
+
+    expect(scrolled).toEqual(['二 謎かけ「誰も持たない灯」を写す']);
+  });
+
+  it('12体がそろっていたら、赤い円が見える位置から始める', () => {
+    render(<EmakiScroll frames={FRAMES} onOpen={() => undefined} onOpenEnding={() => undefined} />);
+
+    expect(scrolled).toEqual(['巻末の赤い円（結末を読む）']);
+  });
+});
+
 describe('EmakiScroll の巻末の赤い円', () => {
   it('12体がそろうまでは、赤い円を出さない', () => {
     renderScroll();

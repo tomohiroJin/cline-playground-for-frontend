@@ -55,6 +55,7 @@ src/features/agile-quiz-sugoroku/
       achievement-repository.ts # 実績
       lifetime-totals-repository.ts # 通算の成績（累計で数える実績用）
       save-repository.ts    # セーブ
+      seen-story-repository.ts  # 見た物語
       settings-repository.ts    # 設定（サウンド ON/OFF）
       challenge-repository.ts   # チャレンジモードのハイスコア
       daily-quiz-repository.ts  # デイリークイズの結果
@@ -137,6 +138,7 @@ src/features/agile-quiz-sugoroku/
 | `aqs_challenge_highscore` | チャレンジモードハイスコア | `ChallengeRepository` |
 | `aqs_daily` | デイリークイズ日別結果 | `DailyQuizRepository`（`infrastructure/storage/daily-quiz-service.ts` 経由） |
 | `aqs_settings` | 設定（サウンド ON/OFF） | `SettingsRepository` |
+| `aqs_seen_stories` | 見た物語の番号（次から飛ばす） | `SeenStoryRepository` |
 | `aqs_study_total_answered` | 勉強会モードの累計回答数 | `StudyProgressRepository` |
 | `aqs_wrong_answers` | 誤答（最大50件） | `WrongAnswerRepository` |
 | `aqs_bookmarks` | ブックマーク | `BookmarkRepository` |

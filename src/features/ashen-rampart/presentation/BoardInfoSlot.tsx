@@ -9,6 +9,7 @@ import React from 'react';
 import styled from 'styled-components';
 import type { PlateModel } from './board-plates';
 import { InspectPanel, EnemyInspectPanel } from './InspectPanel';
+import { CardInfoPanel } from './CardInfoPanel';
 import { COLORS } from './theme';
 import { BOARD_INFO_GAP_PX, BOARD_INFO_LINE_PX, INSPECT_WRAP_SLOT_PX } from './layout-constants';
 
@@ -28,6 +29,11 @@ export const REJECTION_NOTICE_TONE = 'opportunity' as const;
  * 24字。360px の枠（左右の余白を除いて約29字）に収まる長さにした。
  */
 export const INSPECT_HINT_TEXT = '札・敵をタップで能力表示（置いた札は選択中も可）';
+
+/** 始める前の案内（Issue #460）。初めての人には、詳しい説明の代わりに要点だけを出す */
+export const FIRST_GUIDE_TEXT =
+  '敵を砦に通すとライフが減り、0 で敗北。札を選んで盤面に置く。道に置くと足止めできる。手札があふれてもライフが減る。';
+export const PREPARE_GUIDE_TEXT = '手札を押すと札の説明が出ます。地図と最初の波を見て、最初の一手を決めましょう。';
 
 const Slot = styled.div`
   display: flex;
@@ -59,6 +65,13 @@ const Hint = styled.p`
   overflow: hidden;
 `;
 
+const PrepareGuide = styled.p`
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 1.5;
+`;
+
 interface Props {
   rejectionNotice?: string;
   inspectedPlate?: PlateModel;
@@ -72,10 +85,14 @@ interface Props {
   inspectedEnemyId?: string;
   /** 開いている設置物が「敵の射程内」か（§3.5.1。InspectPanel へそのまま渡す） */
   inspectedPlateInReach?: boolean;
+  /** 選んでいる札。能力表示を開いていないあいだ、その札の説明と射程を出す（Issue #460） */
+  selectedCardId?: string;
+  /** 始める前の案内。渡している間は、能力表示の導線の代わりに出す */
+  prepareGuide?: string;
 }
 
 /**
- * 能力表示の欄。設置物・敵・導線のどれか1つだけを、同じ枠（INSPECT_WRAP_SLOT_PX）に出す。
+ * 能力表示の欄。設置物・敵・選んだ札・導線のどれか1つだけを、同じ枠（INSPECT_WRAP_SLOT_PX）に出す。
  * 両方渡っても設置物を出す（フックの排他が崩れても表示を2つにして枠を溢れさせない）
  */
 const inspectRowOf = ({
@@ -83,6 +100,8 @@ const inspectRowOf = ({
   inspectedEnemyId,
   isDuringCardSelection,
   inspectedPlateInReach,
+  selectedCardId,
+  prepareGuide,
 }: Props): React.ReactNode => {
   if (inspectedPlate) {
     return (
@@ -94,6 +113,8 @@ const inspectRowOf = ({
     );
   }
   if (inspectedEnemyId) return <EnemyInspectPanel enemyId={inspectedEnemyId} />;
+  if (selectedCardId) return <CardInfoPanel cardId={selectedCardId} />;
+  if (prepareGuide) return <PrepareGuide data-testid="prepare-guide">{prepareGuide}</PrepareGuide>;
   return <Hint data-testid="inspect-hint">{INSPECT_HINT_TEXT}</Hint>;
 };
 

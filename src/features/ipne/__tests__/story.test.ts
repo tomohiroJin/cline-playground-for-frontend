@@ -99,5 +99,11 @@ describe('story', () => {
     test('6種類の報酬選択肢が存在すること', () => {
       expect(STAGE_REWARD_CHOICES).toHaveLength(6);
     });
+
+    test('効果の説明に、内部の変数名を出さないこと', () => {
+      for (const { effect } of STAGE_REWARD_CHOICES) {
+        expect(effect.replaceAll('HP', '')).not.toMatch(/[A-Za-z]/);
+      }
+    });
   });
 });

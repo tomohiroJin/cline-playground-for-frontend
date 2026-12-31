@@ -48,10 +48,11 @@ export const RAMP_COLORS = [
   { base: ['#44aaaa', '#226666'], stroke: '#66cccc', bg: '#112a2a' },
 ] as const;
 
+/** S は、HIGH に踏み込みながら 100 本のうち約 2/3 を下りた得点。MID に留まると、ゴールしても届かない */
 export const RANKS = [
-  { rank: 'S', minScore: 50000, color: '#ffdd00', message: 'PERFECT!' },
-  { rank: 'A', minScore: 30000, color: '#44ffaa', message: 'EXCELLENT!' },
-  { rank: 'B', minScore: 15000, color: '#44aaff', message: 'GREAT!' },
-  { rank: 'C', minScore: 5000, color: '#aaaaaa', message: 'GOOD' },
+  { rank: 'S', minScore: 65000, color: '#ffdd00', message: 'PERFECT!' },
+  { rank: 'A', minScore: 40000, color: '#44ffaa', message: 'EXCELLENT!' },
+  { rank: 'B', minScore: 20000, color: '#44aaff', message: 'GREAT!' },
+  { rank: 'C', minScore: 6500, color: '#aaaaaa', message: 'GOOD' },
   { rank: 'D', minScore: 0, color: '#aa6666', message: 'TRY AGAIN' },
 ] as const;

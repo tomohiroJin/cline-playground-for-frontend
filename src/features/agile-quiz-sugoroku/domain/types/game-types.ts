@@ -35,6 +35,8 @@ export interface GameStats {
   emergencySuccess: number;
   combo: number;
   maxCombo: number;
+  /** 負債の返済を選んだスプリントでの正解数（この項目が無い古い中断データは 0 として扱う） */
+  repayingCorrect?: number;
 }
 
 /** スプリント集計 */

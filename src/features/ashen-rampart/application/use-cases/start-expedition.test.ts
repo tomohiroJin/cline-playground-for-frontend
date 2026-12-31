@@ -1,3 +1,4 @@
+import { routeKeyOf } from '../../domain/expedition/route-record';
 import { startExpedition, startStage } from './start-expedition';
 import { advanceStage } from './advance-stage';
 import { PRESET_DECKS, DECK_SIZE } from '../../domain/cards/card-pool';
@@ -34,6 +35,20 @@ describe('startExpedition', () => {
       combos.add(startExpedition(preset, seed, randomFactory).stages.map((s) => s.id).join('|'));
     }
     expect(combos.size).toBeGreaterThan(1);
+  });
+
+  it('並びのシードを別に渡すと、ステージの並びだけがそれに従い、札の順は遠征のシードに従う（再戦。Issue #460）', () => {
+    const before = startExpedition(preset, 42, randomFactory);
+    // 並びの違う遠征を選び、「たまたま同じ並び」で通らないようにする
+    const otherSeed = Array.from({ length: 50 }, (_, i) => i + 1).find(
+      (seed) => routeKeyOf(startExpedition(preset, seed, randomFactory).stages) !== routeKeyOf(before.stages)
+    )!;
+    const other = startExpedition(preset, otherSeed, randomFactory);
+    const rematch = startExpedition(preset, otherSeed, randomFactory, 42);
+
+    expect(routeKeyOf(rematch.stages)).toBe(routeKeyOf(before.stages));
+    expect(startStage(rematch, randomFactory).deck).toEqual(startStage(other, randomFactory).deck);
+    expect(startStage(rematch, randomFactory).deck).not.toEqual(startStage(before, randomFactory).deck);
   });
 
   it('構築規則を満たさないデッキは契約違反', () => {

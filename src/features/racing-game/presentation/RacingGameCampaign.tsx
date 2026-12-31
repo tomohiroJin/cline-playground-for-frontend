@@ -214,7 +214,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
                 timeRemainingSec={loop.display.timeRemainingSec}
                 stageNumber={stageNumber}
                 totalStages={totalStages}
-                speed={CAMPAIGN_BASE_SPEED * 60}  /* 表示用 */
+                speed={loop.display.speed}
                 livesRemaining={session.livesRemaining}
                 maxLives={3}
                 currentLap={loop.display.currentLap}
@@ -257,6 +257,7 @@ const RacingGameCampaign: React.FC<RacingGameCampaignProps> = ({ onExit }) => {
             <StageClearOverlay
               goalTimeSec={loop.outcome.goalTimeSec}
               rank={loop.outcome.rank}
+              goldTimeSec={session.currentStage?.goldRankTimeSec}
               isNewBest={isNewBest}
               onPlayFanfare={() => seEngine.play('clear-fanfare')}
               onContinue={session.continueAfterClear}

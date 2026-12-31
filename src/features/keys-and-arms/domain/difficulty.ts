@@ -32,6 +32,9 @@ export const difficulty = {
     return [5, 4, 3, 2][clamp(loop - 1, 0, 3)];
   },
 
+  /** 置いた宝石がこの個数になったとき、城の腕が1本、置いてある宝石へ伸びる */
+  bossLungeAt(loop: number): readonly number[] { return loop <= 1 ? [4] : [2, 4, 5]; },
+
   /** Stage 2 enemy goal count */
   grassGoal(loop: number): number { return 10 + loop * 4; },
 
@@ -41,6 +44,11 @@ export const difficulty = {
     if (loop === 2) return { shifter: .25, dasher: .3, armored: 0 };
     const armored = loop < 4 ? 0 : Math.min(.25, .1 + (loop - 4) * .03);
     return { shifter: .3, dasher: .45, armored };
+  },
+
+  /** 草原で空振りしたあと、次の攻撃まで待つ長さ（ティック）。半拍。1周目は覚える時間として、その半分 */
+  grassWhiffStagger(loop: number): number {
+    return Math.round(difficulty.beatLength(loop) / (loop === 1 ? 4 : 2));
   },
 
   /** Cage max progress for a given loop */

@@ -31,15 +31,27 @@ describe('Air Hockey - アイテムエフェクト', () => {
       });
     });
 
-    it('既に複数パックの場合は分裂しない', () => {
-      const game = createTestGameState({
-        pucks: [
-          entityFactory.createPuck(100, 300),
-          entityFactory.createPuck(200, 300),
-        ],
-      });
-      const result = itemEffects.split(game);
-      expect(result.pucks).toBeUndefined();
+    const pucksOf = (count: number) =>
+      Array.from({ length: count }, (_, i) => entityFactory.createPuck(100 + i * 50, 300, i, 2));
+
+    it.each([[2, 4], [3, 5], [4, 5]])('パックが %i つあるときも分裂して %i つになる（上限は5つ）', (before, after) => {
+      const game = createTestGameState({ pucks: pucksOf(before) });
+      const { pucks } = itemEffects.split(game);
+      expect(pucks).toHaveLength(after);
+      // 元のパックは、そのまま残る
+      expect(pucks!.slice(0, before)).toEqual(game.pucks);
+    });
+
+    it('上限に達しているときは分裂せず、「Split!」の表示も出さない', () => {
+      const game = createTestGameState({ pucks: pucksOf(5) });
+      expect(applyItemEffect(game, { id: 'split' }, 'player', 1000)).toEqual({});
+    });
+
+    it('分裂したパックは、軌跡を元のパックと共有しない', () => {
+      const [puck] = pucksOf(1);
+      const game = createTestGameState({ pucks: [{ ...puck, trail: [{ x: 1, y: 2 }] }] });
+      const trails = itemEffects.split(game).pucks!.map(p => p.trail);
+      expect(trails).toEqual([[{ x: 1, y: 2 }], undefined, undefined]);
     });
   });
 

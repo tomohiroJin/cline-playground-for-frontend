@@ -10,11 +10,21 @@ import { applyNonLinearCurve, GAMEPAD_MOVE_SPEED, readGamepad } from '../../infr
 import { applyKeyboardMovement } from '../hooks/use-keyboard-input';
 import type { GameLoopContext } from './context';
 
-/** 1P のマウス・タッチと矢印キー（2v2 でもマウスで動かせる。マルチタッチがあれば後で上書きする） */
+/** 前のフレームの速さを消す（入力が無いフレームでは、止まったマレットとして当たる） */
+const stopMallet = (mallet: Mallet): void => {
+  mallet.vx = 0;
+  mallet.vy = 0;
+};
+
+/** 1P のマウス・タッチと矢印キー（2v2 でもマウスで動かせる。マルチタッチの間は applyMultiTouch が動かす） */
 export const applyPlayerInput = ({ refs }: GameLoopContext, game: GameState): void => {
-  const { playerTargetRef, keysRef, lastInputRef } = refs;
+  const { playerTargetRef, keysRef, lastInputRef, multiTouchRef } = refs;
+  stopMallet(game.player);
   if (playerTargetRef?.current) {
-    moveMalletTo(game.player, playerTargetRef.current.x, playerTargetRef.current.y);
+    // 同じ指の位置へ2回動かすと、2回目の移動量が0になって振った速さが消える
+    if (!multiTouchRef?.current?.player1Position) {
+      moveMalletTo(game.player, playerTargetRef.current.x, playerTargetRef.current.y);
+    }
     playerTargetRef.current = null;
   }
   if (keysRef) {
@@ -25,6 +35,7 @@ export const applyPlayerInput = ({ refs }: GameLoopContext, game: GameState): vo
 /** マルチタッチの2人分を反映する（partner は 2P が動かすマレット。無ければ 1P だけ） */
 export const applyMultiTouch = ({ refs }: GameLoopContext, game: GameState, partner: Mallet | undefined): void => {
   const touch = refs.multiTouchRef?.current;
+  if (partner) stopMallet(partner);
   if (!touch) return;
   if (touch.player1Position) {
     moveMalletTo(game.player, touch.player1Position.x, touch.player1Position.y);
@@ -64,6 +75,7 @@ export const applyGamepad = (
   playerSlot: 'player3' | 'player4',
   consts: GameConstants
 ): void => {
+  stopMallet(mallet);
   const gamepad = readGamepad(gamepadIndex);
   if (!gamepad) return;
   const zone = getPlayerZone(playerSlot, consts);

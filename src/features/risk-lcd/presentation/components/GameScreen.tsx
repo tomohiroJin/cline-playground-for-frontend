@@ -4,7 +4,7 @@ import { Layer, PauseButton, ReadyBadge } from './styles';
 import ClearChoiceScreen from './ClearChoiceScreen';
 import PauseOverlay from './PauseOverlay';
 import GameHud from './GameHud';
-import LaneGrid, { type DisplayAids } from './LaneGrid';
+import LaneGrid, { type DisplayAids, type LaneInfo } from './LaneGrid';
 import EmotionPanel from './EmotionPanel';
 import AnnounceOverlayComp from './AnnounceOverlay';
 import PerkSelectScreen from './PerkSelectScreen';
@@ -16,11 +16,7 @@ interface Props {
   aids: DisplayAids;
   onPause: () => void;
   onPauseItemClick: (index: number) => void;
-  getLaneInfo: (lane: number) => {
-    mult: number;
-    shelter: boolean;
-    forecast: string;
-  };
+  getLaneInfo: (lane: number) => LaneInfo;
   /** パーク項目クリック時のコールバック */
   onPerkClick?: (index: number) => void;
 }

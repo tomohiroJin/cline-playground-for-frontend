@@ -16,7 +16,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { advanceTicks, handCardButton, screenshotPath, startExpedition, writeArtifact } from './layout-helpers';
+import { beginStage, advanceTicks, handCardButton, screenshotPath, startExpedition, writeArtifact } from './layout-helpers';
 
 type PlaythroughAction =
   | { tick: number; kind: 'place'; cardName: string; cell: { x: number; y: number } }
@@ -85,11 +85,14 @@ const playStage = async (page: Page, stage: StagePlaythrough): Promise<number> =
   return tick;
 };
 
+/** 通した敵の内訳（Issue #460）。通していなければ付かない */
+const LEAKS = '(通した敵: .+)?';
+
 const journeyRowOf = (stage: StagePlaythrough | undefined, tier: number): RegExp => {
   if (stage === undefined) return new RegExp(`^層${tier} .+: 届かず$`);
   return stage.won
-    ? new RegExp(`^層${tier} ${stage.stageName}: 守り切った（砦 ${stage.lifeLeft} / 12）$`)
-    : new RegExp(`^層${tier} ${stage.stageName}: 潰えた$`);
+    ? new RegExp(`^層${tier} ${stage.stageName}: 守り切った（砦 ${stage.lifeLeft} / 12）${LEAKS}$`)
+    : new RegExp(`^層${tier} ${stage.stageName}: 潰えた${LEAKS}$`);
 };
 
 test.describe('速攻型の通し遊び', () => {
@@ -110,6 +113,8 @@ test.describe('速攻型の通し遊び', () => {
       for (const [index, stage] of expedition.stages.entries()) {
         await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText(`層 ${stage.tier} / 3`);
         await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText(stage.stageName);
+        // 層1 の「開始」は startExpedition が押している
+        if (index > 0) await beginStage(page);
         settleTicks.push(await playStage(page, stage));
 
         await expect(page.getByText(stage.won ? '砦は守られた' : '城壁は灰燼に帰した')).toBeVisible();
@@ -135,6 +140,16 @@ test.describe('速攻型の通し遊び', () => {
       }
       const defeated = expedition.stages.reduce((sum, stage) => sum + stage.enemiesDefeated, 0);
       await expect(page.getByText(`倒した敵: ${defeated}体`)).toBeVisible();
+      // 踏破した遠征だけ、並びに印が付き、開き直しても残る（Issue #460）
+      if (expedition.cleared) {
+        const life = expedition.stages[expedition.stages.length - 1]!.lifeLeft;
+        const mark = `8通り中1つ踏破。この並びは最高で砦 ${life} / 12`;
+        await expect(page.getByTestId('route-record')).toHaveText(mark);
+        const saved = await page.evaluate(() => localStorage.getItem('ashen-rampart:route-records-v1'));
+        expect(Object.values(JSON.parse(saved ?? '{}') as Record<string, number>)).toEqual([life]);
+      } else {
+        await expect(page.getByTestId('route-record')).toHaveCount(0);
+      }
       const resultShot = screenshotPath(`playthrough-seed${expedition.seed}-result.png`);
       if (resultShot) await page.screenshot({ path: resultShot });
 

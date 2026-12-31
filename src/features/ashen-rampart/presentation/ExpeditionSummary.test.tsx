@@ -1,6 +1,13 @@
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { ExpeditionSummary, NEXT_ARRIVAL_NOTE, expeditionHeadline } from './ExpeditionSummary';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  ExpeditionSummary,
+  NEW_ROUTE_LABEL,
+  NEXT_ARRIVAL_NOTE,
+  REMATCH_LABEL,
+  expeditionHeadline,
+} from './ExpeditionSummary';
+import { routeKeyOf, type RouteRecords } from '../domain/expedition/route-record';
 import { arrivalReviewText } from './stage-arrival';
 import { PRESET_DECKS, getCardDefinition } from '../domain/cards/card-pool';
 import {
@@ -23,12 +30,13 @@ const failedAtTier2 = (): ExpeditionState =>
 
 const cleared = (): ExpeditionState => completeStage(winAndAcquire(winAndAcquire(start())), WIN);
 
-const renderSummary = (expedition: ExpeditionState) => {
+const renderSummary = (expedition: ExpeditionState, routeRecords?: RouteRecords) => {
   const handlers = {
+    onRematch: jest.fn(),
     onRebuild: jest.fn(),
     onShowBriefing: jest.fn(),
   };
-  render(<ExpeditionSummary expedition={expedition} {...handlers} />);
+  render(<ExpeditionSummary expedition={expedition} routeRecords={routeRecords} {...handlers} />);
   return handlers;
 };
 
@@ -45,7 +53,7 @@ describe('ExpeditionSummary', () => {
 
     expect(screen.getByRole('heading', { name: '遠征は層2 で潰えた' })).toBeInTheDocument();
     expect(screen.getByText(/強化した札/)).toHaveTextContent(getCardDefinition('arrow-tower').name);
-    ['デッキを組み直す', '説明をもう一度見る'].forEach((name) =>
+    [REMATCH_LABEL, NEW_ROUTE_LABEL, '説明をもう一度見る'].forEach((name) =>
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     );
   });
@@ -68,7 +76,10 @@ describe('ExpeditionSummary', () => {
   it('各ボタンがそれぞれのコールバックへ届く', () => {
     const handlers = renderSummary(cleared());
 
-    fireEvent.click(screen.getByRole('button', { name: 'デッキを組み直す' }));
+    fireEvent.click(screen.getByRole('button', { name: REMATCH_LABEL }));
+    expect(handlers.onRematch).toHaveBeenCalledTimes(1);
+    expect(handlers.onRebuild).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: NEW_ROUTE_LABEL }));
     fireEvent.click(screen.getByRole('button', { name: '説明をもう一度見る' }));
 
     expect(handlers.onRebuild).toHaveBeenCalledTimes(1);
@@ -80,7 +91,7 @@ describe('ExpeditionSummary', () => {
     const actions = screen.getByTestId('summary-actions');
     const body = screen.getByTestId('summary-body');
     expect(body.contains(actions)).toBe(false);
-    ['デッキを組み直す', '説明をもう一度見る'].forEach((name) => {
+    [REMATCH_LABEL, NEW_ROUTE_LABEL, '説明をもう一度見る'].forEach((name) => {
       expect(within(actions).getByRole('button', { name })).toBeInTheDocument();
     });
     expect(body).toHaveAttribute('data-scroll-allowed', 'true');
@@ -135,5 +146,38 @@ describe('ExpeditionSummary', () => {
     const review = screen.getByTestId('arrival-review');
     expect(within(review).getAllByTestId('route-preview-row')).toHaveLength(3);
     exp.stages.forEach((stage) => expect(review).not.toHaveTextContent(arrivalReviewText(stage)));
+  });
+
+  it('敗れたときは「同じ敵に組み直して挑む」を、踏破したときは「新しい敵に挑む」を先頭の主な操作にする（Issue #460）', () => {
+    const labels = () => within(screen.getByTestId('summary-actions')).getAllByRole('button').map((el) => el.textContent);
+    const primary = () => screen.getByTestId('summary-actions').querySelectorAll('[data-primary="true"]');
+    const { unmount } = render(
+      <ExpeditionSummary expedition={failedAtTier2()} onRematch={jest.fn()} onRebuild={jest.fn()} onShowBriefing={jest.fn()} />
+    );
+    expect(labels()).toEqual([REMATCH_LABEL, NEW_ROUTE_LABEL, '説明をもう一度見る']);
+    expect([...primary()].map((el) => el.textContent)).toEqual([REMATCH_LABEL]);
+    unmount();
+
+    renderSummary(cleared());
+    expect(labels()).toEqual([NEW_ROUTE_LABEL, REMATCH_LABEL, '説明をもう一度見る']);
+    expect([...primary()].map((el) => el.textContent)).toEqual([NEW_ROUTE_LABEL]);
+  });
+
+  it('踏破したら、並びに付いた印を出す。敗れたときは出さない（Issue #460）', () => {
+    const exp = cleared();
+    renderSummary(exp, { [routeKeyOf(exp.stages)]: 10 });
+    expect(screen.getByTestId('route-record')).toHaveTextContent('8通り中1つ踏破。この並びは最高で砦 10 / 12');
+    cleanup();
+    renderSummary(failedAtTier2(), { [routeKeyOf(exp.stages)]: 10 });
+    expect(screen.queryByTestId('route-record')).not.toBeInTheDocument();
+  });
+
+  it('砦に通した敵を、層ごとの内訳と合計で出す（Issue #460）', () => {
+    const leaks = [{ laneIndex: 0, enemyId: 'swarm', count: 7 }];
+    const exp = completeStage(start(), { won: false, lifeLeft: 0, leaks });
+    renderSummary(exp);
+    const rows = within(screen.getByRole('list', { name: '遠征の道のり' })).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent(`通した敵: ${exp.stages[0]!.map.laneNames[0]} 群れ7`);
+    expect(screen.getByText('通した敵の合計: 7体')).toBeInTheDocument();
   });
 });

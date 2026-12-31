@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import ResultScreen from './ResultScreen';
-import type { GameState, PerkDef, MergedStyle } from '../../domain/types';
+import type { DefeatRecord, GameState, PerkDef, MergedStyle } from '../../domain/types';
 
 // テスト用の最小 GameState を生成
 function createTestGameState(overrides?: Partial<GameState>): GameState {
@@ -27,7 +27,6 @@ function createTestGameState(overrides?: Partial<GameState>): GameState {
     moveOk: true,
     moveCd: 0,
     revive: 0,
-    shelterSaves: 2,
     score: 1200,
     total: 35,
     comboCount: 0,
@@ -111,6 +110,39 @@ describe('ResultScreen', () => {
       extra._cleared = true;
       render(<ResultScreen {...defaultProps} game={game} />);
       expect(screen.getByText('DAILY CLEAR!')).toBeInTheDocument();
+    });
+  });
+
+  describe('負けた一瞬と次の一手', () => {
+    const defeat: DefeatRecord = {
+      lane: 2,
+      lanes: [
+        { mult: 1, forecast: 8, shelterLeft: 0, fell: false },
+        { mult: 2, forecast: 4, shelterLeft: 1, fell: true },
+        { mult: 4, forecast: 2, shelterLeft: 0, fell: true },
+      ],
+    };
+
+    it('倒れたら、倍率・予告の段数と、3レーンの縮図を出す', () => {
+      render(<ResultScreen {...defaultProps} game={createTestGameState({ defeat })} />);
+      expect(screen.getByText('×4・予告2段のレーンで被弾')).toBeInTheDocument();
+      expect(screen.getAllByTestId('defeat-lane').map(lane => lane.textContent)).toEqual(['×1予告8─', '避難予告4╳', '×4予告2╳']);
+      expect(screen.queryByText(/ビルド次第/)).not.toBeInTheDocument();
+    });
+
+    it('次に買える物と、足りない PT を出す', () => {
+      render(<ResultScreen {...defaultProps} nextUnlock={{ name: '危険強調', lack: 38 }} />);
+      expect(screen.getByText('あと38PT で 危険強調')).toBeInTheDocument();
+    });
+
+    it('PT が足りていれば、買えると出す', () => {
+      render(<ResultScreen {...defaultProps} nextUnlock={{ name: '危険強調', lack: 0 }} />);
+      expect(screen.getByText('UNLOCK で 危険強調 を買える')).toBeInTheDocument();
+    });
+
+    it('PT が入らない練習では、次に買う物を出さない', () => {
+      render(<ResultScreen {...defaultProps} game={createTestGameState({ practiceMode: true })} nextUnlock={{ name: '危険強調', lack: 38 }} />);
+      expect(screen.queryByText(/危険強調/)).not.toBeInTheDocument();
     });
   });
 

@@ -4,8 +4,8 @@
  * ランダム依存関数の確定的テスト:
  * randomFn 注入で緊急対応の発生パスと非発生パスの両方を検証
  */
-import { createEvents } from './event-generator';
-import { CONFIG } from '../constants';
+import { createEvents, getEmergencyRate, getVisibleEvents } from './event-generator';
+import { CONFIG, EVENTS } from '../constants';
 
 describe('createEvents - スプリントイベント生成', () => {
   it('7つの標準イベントが返される', () => {
@@ -52,7 +52,7 @@ describe('createEvents - スプリントイベント生成', () => {
   });
 
   it('確率が低く乱数が高い場合は緊急対応が発生しない', () => {
-    // Arrange: probability = min(0.5, 0.1 + 0*0.004) = 0.1 < 0.99
+    // Arrange: 確率は base の 0.05 で、0.99 より小さい
     const neverTrigger = () => 0.99;
 
     // Act
@@ -64,8 +64,8 @@ describe('createEvents - スプリントイベント生成', () => {
   });
 
   it('負債が高いと緊急対応の確率が上がる', () => {
-    // Arrange: debt=100 → probability = min(0.5, 0.1 + 100*0.004) = 0.5
-    const justUnder = () => 0.49;
+    // Arrange: debt=100 → 上限の 0.6
+    const justUnder = () => 0.59;
 
     // Act
     const events = createEvents(1, 100, justUnder);
@@ -132,59 +132,56 @@ describe('createEvents - スプリントイベント生成', () => {
       expect(events.some((e) => e.id === 'emergency')).toBe(true);
     });
 
-    it('debt=0 の場合、確率は base(0.1) のみ', () => {
-      // Arrange: probability = min(0.5, 0.1 + 0) = 0.1
-      // randomFn=0.09 < 0.1 → 発生
-      const justUnder = () => 0.09;
-
-      // Act
-      const events = createEvents(1, 0, justUnder);
-
-      // Assert
-      expect(events.some((e) => e.id === 'emergency')).toBe(true);
+    it('負債が無ければ、確率は基本の5%', () => {
+      const hasEmergency = (random: number) =>
+        createEvents(1, 0, () => random).some((e) => e.id === 'emergency');
+      expect(hasEmergency(0.049)).toBe(true);
+      expect(hasEmergency(0.05)).toBe(false);
     });
 
-    it('debt=0 で randomFn=0.1 の場合は発生しない（境界値: ちょうど確率値）', () => {
-      // Arrange: probability = 0.1, randomFn=0.1 → 0.1 < 0.1 は false
-      const atBoundary = () => 0.1;
-
-      // Act
-      const events = createEvents(1, 0, atBoundary);
-
-      // Assert
-      expect(events.some((e) => e.id === 'emergency')).toBe(false);
-    });
-
-    it('確率が maxProbability(0.5) で頭打ちになる', () => {
-      // Arrange: debt=200 → probability = min(0.5, 0.1 + 200*0.004) = min(0.5, 0.9) = 0.5
-      // randomFn=0.49 < 0.5 → 発生
-      const justUnder = () => 0.49;
-      const events1 = createEvents(1, 200, justUnder);
-
-      // randomFn=0.5 → 0.5 < 0.5 は false → 発生しない
-      const atMax = () => 0.5;
-      const events2 = createEvents(1, 200, atMax);
-
-      // Assert
-      expect(events1.some((e) => e.id === 'emergency')).toBe(true);
-      expect(events2.some((e) => e.id === 'emergency')).toBe(false);
+    it('負債がいくら多くても、確率は60%で頭打ちになる', () => {
+      const hasEmergency = (random: number) =>
+        createEvents(1, 200, () => random).some((e) => e.id === 'emergency');
+      expect(hasEmergency(0.59)).toBe(true);
+      expect(hasEmergency(0.6)).toBe(false);
     });
   });
 });
 
-describe('createEvents - 難易度による緊急対応の上乗せ', () => {
-  const hasEmergency = (random: number, bonus: number, debt = 0): boolean =>
-    createEvents(1, debt, () => random, bonus).some(e => e.id === 'emergency');
-
-  it('上乗せした分だけ発生しやすくなる', () => {
-    // 基本確率 0.1 に 0.2 を足した 0.3 が境目
-    expect(hasEmergency(0.25, 0)).toBe(false);
-    expect(hasEmergency(0.25, 0.2)).toBe(true);
-    expect(hasEmergency(0.35, 0.2)).toBe(false);
+describe('getEmergencyRate - 緊急対応の発生確率', () => {
+  it('最初のスプリントでは起きない', () => {
+    expect(getEmergencyRate(0, 100, 'extreme')).toBe(0);
   });
 
-  it('上乗せしても上限の 50% は超えない', () => {
-    expect(hasEmergency(0.49, 0.3, 200)).toBe(true);
-    expect(hasEmergency(0.5, 0.3, 200)).toBe(false);
+  it.each([[0, 0.05], [15, 0.325], [30, 0.6], [60, 0.6]])('Normal の負債 %i なら %f', (debt, rate) => {
+    expect(getEmergencyRate(1, debt)).toBeCloseTo(rate);
+  });
+
+  it('Hard と Extreme は上乗せがあるが、上限は変わらない', () => {
+    expect(getEmergencyRate(1, 0, 'hard')).toBeCloseTo(0.25);
+    expect(getEmergencyRate(1, 0, 'extreme')).toBeCloseTo(0.35);
+    expect(getEmergencyRate(1, 60, 'extreme')).toBeCloseTo(0.6);
+  });
+
+  it('Easy では、同じ負債でも Normal の半分しか起きない', () => {
+    [0, 15, 60].forEach((debt) => {
+      expect(getEmergencyRate(1, debt, 'easy')).toBeCloseTo(getEmergencyRate(1, debt) / 2);
+    });
+  });
+});
+
+describe('getVisibleEvents - マスの列に見せるイベント', () => {
+  /** 3番目のマスが緊急対応のスプリント */
+  const events = EVENTS.map((event, i) => (i === 2 ? { ...event, id: 'emergency' } : event));
+  const visibleIds = (currentIndex: number) => getVisibleEvents(events, currentIndex).map((e) => e.id);
+
+  it('番が来るまでは、差し替える前の工程として見せる', () => {
+    expect(visibleIds(0)).toEqual(EVENTS.map((e) => e.id));
+    expect(visibleIds(1)).toEqual(EVENTS.map((e) => e.id));
+  });
+
+  it('番が来たときと、過ぎた後は緊急対応として見せる', () => {
+    expect(visibleIds(2)[2]).toBe('emergency');
+    expect(visibleIds(5)[2]).toBe('emergency');
   });
 });

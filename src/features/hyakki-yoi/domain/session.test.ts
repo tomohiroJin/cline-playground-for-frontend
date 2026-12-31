@@ -8,6 +8,7 @@ import {
   getCurrentBoard,
   getMitate,
   getNextIndex,
+  getResumeIndex,
   isAllSolved,
   getSeal,
   guessCurrent,
@@ -347,5 +348,21 @@ describe('解く順番を変える前の保存から続けたとき', () => {
     const session = withBoard(withBoard(withBoard(startThree(), 0, ['#.', '..']), 1, ['#.', '..']), 2, ['#.', '..']);
 
     expect([isAllSolved(session), getNextIndex(session, 1)]).toEqual([true, undefined]);
+  });
+});
+
+describe('getResumeIndex（絵巻で続きになる問題）', () => {
+  it('選んでいる問題がまだ途中なら、その問題', () => {
+    expect(getResumeIndex(paintHalf(start()))).toBe(0);
+  });
+
+  it('選んでいる問題を解き終えていれば、次に解く問題', () => {
+    expect(getResumeIndex(solveFirst(start()))).toBe(1);
+  });
+
+  it('すべて解いていれば、無い', () => {
+    const session = paint(selectPuzzle(solveFirst(start()), 1), 0, 0);
+
+    expect(getResumeIndex(session)).toBeUndefined();
   });
 });

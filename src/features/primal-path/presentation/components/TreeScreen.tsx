@@ -4,7 +4,7 @@ import type { SfxType } from '../../domain/types/common';
 import type { GameAction } from '../hooks/actions';
 import { TREE, TIER_UNLOCK, TIER_NAMES } from '../../domain/constants/tree';
 import { CAT_CL, TB_SUMMARY, TB_KEY_COLOR } from '../ui-constants';
-import { getTB } from '../../domain/progression/tree-service';
+import { canBuyNode, getTB } from '../../domain/progression/tree-service';
 import { Screen, SubTitle, Divider, GameButton, TreeNodeBox, TierHeader } from '../styles';
 
 interface Props {
@@ -70,7 +70,7 @@ export const TreeScreen: React.FC<Props> = ({ save, dispatch, playSfx, showOverl
                 {nodes.map(nd => {
                   const bought = !!save.tree[nd.id];
                   const locked = !!(nd.r && !save.tree[nd.r]);
-                  const canBuy = !bought && !locked && save.bones >= nd.c;
+                  const canBuy = canBuyNode(save, nd);
                   const req2 = nd.r ? TREE.find(x => x.id === nd.r) : null;
                   const cc = CAT_CL[nd.cat] || '#f0c040';
 

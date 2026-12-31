@@ -22,8 +22,8 @@ const SCREENS = [
 
 const startGame = async (page: Page, difficulty: string) => {
   await page.goto('/maze-horror?e2e=1');
-  await page.getByText(difficulty).click();
-  await page.getByText('スキップ').click();
+  await page.getByText(difficulty).tap();
+  await page.getByText('スキップ').tap();
   await expect(page.getByTestId('minimap')).toBeVisible();
 };
 

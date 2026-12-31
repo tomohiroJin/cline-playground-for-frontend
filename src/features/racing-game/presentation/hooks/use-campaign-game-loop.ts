@@ -16,6 +16,8 @@ import { executeCampaignTick } from '../../application/use-cases/campaign-tick';
 import type { StageOutcome } from '../../domain/race/stage-progress';
 import { decrementLives, isGameOver as isGameOverFn } from '../../domain/race/lives';
 import type { GameOrchestratorState } from '../../application/orchestrator-state';
+import { getDriftBoost } from '../../domain/player/drift';
+import type { Player } from '../../domain/player/types';
 import type { GamePhase } from '../../domain/race/types';
 
 const FRAME_DT_SEC = 1 / 60;
@@ -73,6 +75,8 @@ export interface CampaignDisplay {
   readonly elapsedSec: number;        // 0.1 秒精度
   /** 現在の周回（1 始まり、maxLaps で上限クランプ）。HUD の LAP 表示に使う */
   readonly currentLap: number;
+  /** 車の速さ（1秒に進む距離）。壁に当たると落ち、ドリフトの後の加速で上がる */
+  readonly speed: number;
 }
 
 export interface BonusEvent {
@@ -135,12 +139,18 @@ const stepCampaignFrame = (
   };
 };
 
-const toDisplay = (runtime: CampaignRuntime, currentLap: number): CampaignDisplay => ({
+/** 画面に出す車の速さ */
+export const toDisplaySpeed = (player: Pick<Player, 'speed' | 'drift'>, baseSpeed: number): number =>
+  Math.round((player.speed + getDriftBoost(player.drift)) * baseSpeed / FRAME_DT_SEC);
+
+const toDisplay = (runtime: CampaignRuntime, currentLap: number, speed: number): CampaignDisplay => ({
   timeRemainingSec: Math.ceil(runtime.timeRemainingSec),
   elapsedSec: Math.floor(runtime.elapsedSec * 10) / 10,
   currentLap,
+  speed,
 });
 
+// 速さは毎フレーム変わるので比べず、0.1 秒ごとの更新に合わせて出す
 const displaysEqual = (a: CampaignDisplay, b: CampaignDisplay): boolean =>
   a.timeRemainingSec === b.timeRemainingSec &&
   a.elapsedSec === b.elapsedSec &&
@@ -163,6 +173,7 @@ export const useCampaignGameLoop = (
     timeRemainingSec: 0,
     elapsedSec: 0,
     currentLap: 1,
+    speed: 0,
   });
   const [outcome, setOutcome] = useState<StageOutcome>({ kind: 'in_progress' });
   const [bonusEvent, setBonusEvent] = useState<BonusEvent | null>(null);
@@ -181,7 +192,7 @@ export const useCampaignGameLoop = (
       lastLap: 1,
       bonusKey: 0,
     };
-    const initialDisplay = toDisplay(initialRuntime, 1);
+    const initialDisplay = toDisplay(initialRuntime, 1, toDisplaySpeed(orchestrator.getState().players[0], config.raceConfig.baseSpeed));
     setDisplay(initialDisplay);
     setOutcome({ kind: 'in_progress' });
     setPhase('countdown');
@@ -208,7 +219,11 @@ export const useCampaignGameLoop = (
         frameRef.current = stepResult.nextState;
 
         // UI 更新は秒単位 or 周回の変化があった場合のみ（M2 対応）
-        const newDisplay = toDisplay(stepResult.nextState.runtime, Math.min(player.lap, maxLaps));
+        const newDisplay = toDisplay(
+          stepResult.nextState.runtime,
+          Math.min(player.lap, maxLaps),
+          toDisplaySpeed(player, config.raceConfig.baseSpeed),
+        );
         if (!displaysEqual(newDisplay, lastDisplay)) {
           lastDisplay = newDisplay;
           setDisplay(newDisplay);

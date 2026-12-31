@@ -11,6 +11,7 @@
  */
 import { test, expect } from '@playwright/test';
 import {
+  beginStage,
   handCardButton,
   playScript,
   proceedToOffer,
@@ -51,6 +52,7 @@ test('獲得の3択と、強化した弩砲を置いた盤面と手札を撮る'
 
   await ballistaOffer.click();
   await expect(page.getByRole('status', { name: '遠征の進み具合' })).toContainText('層 2 / 3');
+  await beginStage(page);
   // fixture の説明のとおり +1 まで進めて見る（ブラウザと台本の tick が1つずれても同じ画面になる）
   await playScript(page, tier2.actions, fixture.upgradedBallistaTick + 1);
 

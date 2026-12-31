@@ -1,9 +1,9 @@
 /**
  * 統計パネルコンポーネント
- * チームタイプ、レーダーチャート、統計グリッド、スプリント履歴
+ * チームタイプの説明、レーダーチャート、統計グリッド、スプリント履歴
  */
-import React, { useState, useMemo } from 'react';
-import type { DerivedStats, GameStats, SprintSummary, RadarDataPoint, TagStats, AnswerResultWithDetail } from '../../../../domain/types';
+import React, { useMemo } from 'react';
+import type { DerivedStats, GameStats, SprintSummary, RadarDataPoint, TeamType, TagStats, AnswerResultWithDetail } from '../../../../domain/types';
 import { clamp } from '../../../../../../shared/utils/math-utils';
 import {
   COLORS,
@@ -11,9 +11,7 @@ import {
   getInverseColorByThreshold,
 } from '../../../../domain/constants';
 import { FONTS } from '../../../styles/fonts';
-import { classifyTeamType } from '../../../../domain/team';
 import { getComboColor } from '../../../../domain/quiz';
-import { AQS_IMAGES } from '../../../images';
 import { RadarChart } from '../../RadarChart';
 import { BarChart } from '../../BarChart';
 import {
@@ -24,14 +22,12 @@ import {
   StatLabel,
   StatValue,
   TypeCard,
-  TypeEmoji,
-  TypeLabel,
-  TypeName,
   TypeDescription,
 } from '../../../styles';
 import { GenreAnalysis } from './GenreAnalysis';
 
 interface StatsPanelProps {
+  teamType: TeamType;
   derived: DerivedStats;
   stats: GameStats;
   log: SprintSummary[];
@@ -44,6 +40,7 @@ interface StatsPanelProps {
  * 結果画面の統計パネル
  */
 export const StatsPanel: React.FC<StatsPanelProps> = ({
+  teamType,
   derived,
   stats,
   log,
@@ -51,20 +48,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({
   incorrectQuestions,
   sprintCount,
 }) => {
-  const [typeImgError, setTypeImgError] = useState(false);
-
-  // チームタイプを判定
-  const teamType = useMemo(() => {
-    return classifyTeamType({
-      stab: derived.stability,
-      debt: stats.debt,
-      emSuc: stats.emergencySuccess,
-      sc: derived.sprintCorrectRates,
-      tp: derived.correctRate,
-      spd: derived.averageSpeed,
-    });
-  }, [derived, stats]);
-
   // レーダーチャートデータ
   const radarData: RadarDataPoint[] = useMemo(() => {
     return [
@@ -78,26 +61,8 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({
 
   return (
     <>
-      {/* チームの成熟度 */}
+      {/* チームの成熟度の説明（診断名は見出しに出す） */}
       <TypeCard $color={teamType.color}>
-        {(() => {
-          const imgSrc = AQS_IMAGES.types[teamType.id as keyof typeof AQS_IMAGES.types];
-          return !typeImgError && imgSrc ? (
-            <img
-              src={imgSrc}
-              alt={teamType.name}
-            onError={() => setTypeImgError(true)}
-            style={{
-              width: 88, height: 88, borderRadius: '50%', objectFit: 'cover',
-              border: `3px solid ${teamType.color}`, marginBottom: 12,
-            }}
-          />
-          ) : (
-            <TypeEmoji>{teamType.emoji}</TypeEmoji>
-          );
-        })()}
-        <TypeLabel>TEAM MATURITY</TypeLabel>
-        <TypeName $color={teamType.color}>{teamType.name}</TypeName>
         <TypeDescription>{teamType.description}</TypeDescription>
         <div style={{
           marginTop: 10, padding: '8px 10px',
@@ -115,7 +80,7 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({
       {/* スキルレーダー */}
       <SectionBox>
         <SectionTitle>SKILL RADAR</SectionTitle>
-        <RadarChart data={radarData} size={220} />
+        <RadarChart data={radarData} size={280} />
       </SectionBox>
 
       {/* 統計グリッド */}

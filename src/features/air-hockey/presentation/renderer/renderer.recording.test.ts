@@ -149,6 +149,18 @@ describe('描画の記録', () => {
     })).toMatchSnapshot();
   });
 
+  it('物を「通す／止める」の合図と、初回の一言', () => {
+    const item: Item = { id: 'speed', name: 'Speed', color: '#4ECDC4', icon: '⚡', x: 20, y: 900, vx: 0, vy: 2, r: 24 };
+    const receive = { side: 'player', kind: 'receive', color: item.color, closeness: 0.5, item } as const;
+    const warn = { side: 'cpu', kind: 'warn', color: '#ffb020', closeness: 0.8, item } as const;
+    expect(record(ctx => {
+      renderer.drawItemCue(ctx, receive, 160, NOW, { strength: 1, isSteady: false });
+      renderer.drawItemCue(ctx, warn, 240, NOW, { strength: 0.55, isSteady: true }, SMALL);
+      renderer.drawItemHint(ctx, item);
+      renderer.drawItemHint(ctx, { ...item, x: 440 }, SMALL);
+    })).toMatchSnapshot();
+  });
+
   it('アイテムを取ったときの光', () => {
     expect(record(ctx => {
       renderer.drawFlash(ctx, { type: 'shield', time: NOW - 100 }, NOW);

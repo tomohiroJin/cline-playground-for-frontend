@@ -19,13 +19,16 @@ import {
   RESOLVE_PAUSE_RATIO,
   RESOLVE_DELAY_OFFSET,
 } from '../../ui-config';
-import { applyHitStateUpdate, applyDodgeStateUpdate, refillStageShields } from '../../../domain/resolve-helpers';
+import { recordDefeat } from '../../../domain/defeat';
+import { HIT_OUTCOME, applyHitStateUpdate, applyDodgeStateUpdate, refillStageShields } from '../../../domain/resolve-helpers';
 import { calcCycleTiming, isFakeRevealed, pickFakeSign, type FakeSign } from '../../../domain/cycle-helpers';
 import { renderCascadeFrame, renderFinalFrame } from '../cascade-renderer';
 import { renderHitEffect, renderDodgeEffect, type RenderEffectContext } from '../render-effects';
 import type { RenderState } from '../use-game-engine';
 import { createGameState } from './create-game-state';
-import { calcEffBf, computeStageBonus, buildSummary } from '../../../domain/scoring';
+import { computeStageBonus, buildSummary } from '../../../domain/scoring';
+import { forecastRow, forecastSteps } from '../../../domain/forecast';
+import { activeShelters, refillShelters } from '../../../domain/shelter';
 import { judgeCycle } from '../../../domain/judgment';
 import { placeObstacles } from '../../../domain/obstacle';
 import { isStageCleared, createStageConfig, extraLevel } from '../../../domain/stage-progress';
@@ -177,7 +180,7 @@ export function useRunningPhase(
         playerLane: g.lane,
         obstacles: obs,
         shields: g.shields,
-        shelterLanes: g.st.sf,
+        shelterLanes: activeShelters(g),
         laneMultiplier: laneMultiplier(g.lane),
         topMultiplier: Math.max(...g.st.mu),
         comboCount: g.comboCount,
@@ -193,6 +196,7 @@ export function useRunningPhase(
       // 2. 被弾処理
       if (judgment.hit) {
         const outcome = applyHitStateUpdate(g, judgment);
+        if (outcome === HIT_OUTCOME.Dead) g.defeat = recordDefeat(g, obs);
         renderHitEffect({ ctx: effectCtx, game: g, outcome, cfg, pause });
         return;
       }
@@ -207,15 +211,14 @@ export function useRunningPhase(
 
   // カスケードアニメーションの1行を処理
   const processCascadeRow = useCallback(
-    (row: number, obs: number[], fake: FakeSign | null, fog: number) => {
+    (row: number, obs: number[], fake: FakeSign | null) => {
       const g2 = gRef.current;
       if (!g2?.alive) return;
 
-      const calcBf = (l: number) =>
-        calcEffBf(g2.curBf0, l, g2.bfAdj, g2.bfAdjLane, g2.bfAdjExtra, fog);
+      const calcBf = (l: number) => forecastRow(g2, l);
 
       const { segs, texts, dangerLanes } = renderCascadeFrame({
-        row, obstacles: obs, fake, calcBf, shelterLanes: g2.st.sf,
+        row, obstacles: obs, fake, calcBf, shelterLanes: activeShelters(g2),
       });
 
       // サウンド
@@ -228,7 +231,7 @@ export function useRunningPhase(
         g2.walkFrame++;
       }
       const hidden = fake?.lane === g2.lane && !isFakeRevealed(row, calcBf(g2.lane));
-      if (row >= ROWS - 3 && obs.includes(g2.lane) && !g2.st.sf.includes(g2.lane) && !hidden) {
+      if (row >= ROWS - 3 && obs.includes(g2.lane) && !activeShelters(g2).includes(g2.lane) && !hidden) {
         g2.artState = 'danger';
       }
 
@@ -253,13 +256,13 @@ export function useRunningPhase(
       if (!g2?.alive) return;
 
       const { segs, texts } = renderFinalFrame({
-        obstacles: obs, shelterLanes: g2.st.sf,
+        obstacles: obs, shelterLanes: activeShelters(g2),
       });
 
       audio.wr();
       g2.phase = 'judge';
       g2.artState =
-        obs.includes(g2.lane) && !g2.st.sf.includes(g2.lane) ? 'danger' : 'idle';
+        obs.includes(g2.lane) && !activeShelters(g2).includes(g2.lane) ? 'danger' : 'idle';
 
       patch({
         segments: segs,
@@ -291,14 +294,13 @@ export function useRunningPhase(
 
     const { step } = calcCycleTiming({ cfg, wm: g.st.wm || 0, speedMod: g.speedMod, slowMod: g.slowMod, cycle: g.cycle });
     const fake = pickFakeSign(cfg, obs, rng);
-    const fog = cfg._fogShift || 0;
 
     // ビートバー（判定の瞬間に満ちる）
     patch({ beatMs: step * (ROWS + RESOLVE_DELAY_OFFSET) });
 
     // カスケードアニメーション（各行をタイマーでスケジュール）
     for (let row = 0; row < ROWS; row++) {
-      addTimer(() => processCascadeRow(row, obs, fake, fog), step * row);
+      addTimer(() => processCascadeRow(row, obs, fake), step * row);
     }
 
     // ファイナル表示
@@ -321,7 +323,8 @@ export function useRunningPhase(
     g.phase = 'announce';
     g.cycle = 0;
     refillStageShields(g);
-    // 避難所に居続けるだけで先へ進めてしまうので、EXTRA では無くす
+    refillShelters(g);
+    // EXTRA では避難所を無くす
     if (extraLevel(g.stage, g.maxStg) > 0) g.st.sf = [];
     g.frozen = 0;
     g.comboCount = 0;
@@ -339,14 +342,7 @@ export function useRunningPhase(
     g.curStgCfg = cfg;
     syncGame();
 
-    const forecast = g.curBf0
-      .map((_, i) => {
-        const v =
-          ROWS -
-          calcEffBf(g.curBf0, i, g.bfAdj, g.bfAdjLane, g.bfAdjExtra, 0);
-        return LANE_LABELS[i] + ':' + v + '段';
-      })
-      .join(' / ');
+    const forecast = LANES.map(l => `${LANE_LABELS[l]}:${forecastSteps(g, l)}段`).join(' / ');
 
     const info: AnnounceInfo = {
       kind: 'start',
@@ -408,7 +404,7 @@ export function useRunningPhase(
       if (n < 0 || n > 2) return;
       g.lane = n as LaneIndex;
       g.moveOk = false;
-      if (g.st.sf.includes(n)) audio.sel();
+      if (activeShelters(g).includes(n)) audio.sel();
       else audio.mv();
       updArt();
       syncGame();

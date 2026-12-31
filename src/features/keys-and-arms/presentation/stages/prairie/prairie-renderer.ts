@@ -5,7 +5,7 @@
 
 import { W, H, GRS_LY, GRS_EX } from '../../../domain/constants';
 import { BG, GH, ON } from '../../canvas/palette';
-import { K_F, K_R, K_AT } from '../../canvas/sprites';
+import { K_F, K_R, K_AT, K_HU } from '../../canvas/sprites';
 import { TAU } from '../../../domain/math';
 
 import type { EngineContext } from '../../engine-context';
@@ -48,17 +48,20 @@ export function createPrairieRenderer(ctx: EngineContext, drawPrairieBG: () => v
 
     for (let ln = 0; ln < 3; ln++) {
       const ly = GRS_LY[ln];
-      txt(kL[ln], 8, ly + 14, 10);
+      txt(kL[ln], 8, ly + 14, 10, prairie.stagger <= 0); // よろけている間は消える
       px(K_F, 28, ly + 4, 2, false); px(K_AT, 28, ly + 4, 2, false);
       for (let ss = 0; ss < 4; ss++) { iSlime(GRS_EX[ss] + 65, ly + 8, false); rect(GRS_EX[ss] + 73, ly + 34, 2, 6, false); }
       // デンジャーゾーン
       onFill(.03); $.fillRect(GRS_EX[0] + 58, ly, 36, 48); $.globalAlpha = 1;
       rect(GRS_EX[0] + 65, ly + 38, 20, 2, false);
 
-      // アクティブ騎士 — 攻撃 / ガード / アイドル呼吸
-      const atkThis = prairie.atkAnim[1] > 0 && prairie.atkAnim[0] === ln;
+      // アクティブ騎士 — 攻撃 / ガード / 空振りのよろけ / アイドル呼吸
+      const staggering = prairie.stagger > 0 && prairie.atkAnim[0] === ln;
+      // 空振りは、剣を振り切った絵を短く見せてから、よろける
+      const atkThis = prairie.atkAnim[1] > (staggering ? 3 : 0) && prairie.atkAnim[0] === ln;
       if (atkThis) px(K_AT, 28, ly + 4, 2, true);
       else if (prairie.guardAnim > 0) px(K_AT, 28, ly + 4, 2, true);
+      else if (staggering) px(K_HU, 25 + Math.sin(prairie.stagger * 1.2) * 3, ly + 4, 2, true);
       else { const br = game.tick > 20 ? Math.sin(game.tick * .07 + ln) * .5 : 0; px(K_F, 28, ly + 4 + br, 2, true); }
       rect(28, ly + 44, W - 56, 1, false);
     }
@@ -173,13 +176,15 @@ export function createPrairieRenderer(ctx: EngineContext, drawPrairieBG: () => v
     }
 
     // クールダウンバー
-    if (prairie.atkCD > 0) { onFill(.25); $.fillRect(28, GRS_LY[2] + 50, prairie.atkCD * 8, 2); $.globalAlpha = 1; }
+    const wait = Math.max(prairie.atkCD, prairie.stagger);
+    if (wait > 0) { onFill(.25); $.fillRect(28, GRS_LY[2] + 50, wait * 8, 2); $.globalAlpha = 1; }
 
     // コンボ
     if (prairie.combo > 1) {
       const csz = Math.min(14, 7 + prairie.combo); const bounce = Math.sin(game.tick * .3) * 1.5;
-      txtC(prairie.combo + ' HIT!', W / 2, 42 + bounce, csz);
-      if (prairie.combo >= 3) { onFill(.06 + Math.sin(game.tick * .15) * .03); $.fillRect(W / 2 - 50, 38, 100, csz + 10); $.globalAlpha = 1; }
+      const cx = prairie.sweepReady ? W / 2 - 15 : W / 2; // スウィープの案内と横に並べる
+      txtC(prairie.combo + ' HIT!', cx, 42 + bounce, csz);
+      if (prairie.combo >= 3) { onFill(.06 + Math.sin(game.tick * .15) * .03); $.fillRect(cx - (prairie.sweepReady ? 38 : 50), 38, prairie.sweepReady ? 76 : 100, csz + 10); $.globalAlpha = 1; }
       if (prairie.combo >= 5) {
         // 炎の筋
         for (let f = 0; f < 2; f++) {
@@ -192,7 +197,7 @@ export function createPrairieRenderer(ctx: EngineContext, drawPrairieBG: () => v
     // === スウィープ準備インジケーター ===
     if (prairie.sweepReady) {
       const sw = .5 + Math.sin(game.tick * .25) * .3; onFill(sw);
-      txtC('★ SWEEP ★', W / 2, GRS_LY[0] - 10, 7); $.globalAlpha = 1;
+      txtC('★ SWEEP ★', W / 2 + 65, GRS_LY[0] - 12, 7); $.globalAlpha = 1;
       // 全デンジャーゾーンをフラッシュ
       for (let ln = 0; ln < 3; ln++) { onFill(sw * .08); $.fillRect(GRS_EX[0] + 58, GRS_LY[ln], 36, 48); $.globalAlpha = 1; }
     }

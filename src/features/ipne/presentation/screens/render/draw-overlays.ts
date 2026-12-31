@@ -6,7 +6,7 @@
  * renderGameFrame から逐語移植（ロジック・順序は元のまま）。
  */
 import { EnemyType } from '../../../domain/types/enemy';
-import { drawAutoMap } from '../../../application/use-cases/auto-mapping';
+import { drawAutoMap, getFullScreenMapFrame } from '../../../application/use-cases/auto-mapping';
 import { drawDebugPanel, drawCoordinateOverlay } from '../../../infrastructure/debug/debug-service';
 import {
   shouldTriggerWarning,
@@ -34,7 +34,7 @@ import type { FrameContext } from './render-context';
  *   4. 画面シェイクオフセット復元（HUD はシェイク影響を受けない）
  *   5. ゲームオーバー暗転
  *   6. ステージ開始演出
- *   7. 自動マップ描画
+ *   7. 全画面の自動マップ描画
  *   8. デバッグ情報描画
  *
  * @param frame - フレーム描画コンテキスト
@@ -242,9 +242,9 @@ export function drawOverlays(
     }
   }
 
-  // 自動マップ描画（全体表示モードでは非表示）
-  if (mapState.isMapVisible && !useFullMap) {
-    drawAutoMap(ctx, map, mapState.exploration, player, goalPos, mapState.isFullScreen);
+  // 全画面の自動マップ描画（小窓は戦場に重ねず MiniMap が別の canvas に描く）
+  if (mapState.isMapVisible && mapState.isFullScreen && !useFullMap) {
+    drawAutoMap(ctx, map, mapState, player, goalPos, getFullScreenMapFrame(canvas.width, canvas.height));
   }
 
   // デバッグ情報描画

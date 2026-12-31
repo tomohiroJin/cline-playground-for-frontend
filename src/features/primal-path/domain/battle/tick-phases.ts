@@ -33,6 +33,18 @@ const LOG_MAX = 60;
 const LOG_TRIM = 35;
 
 
+/** ダメージを装甲で受け止め、本体へ通る余りを返す（破壊的）。装甲を割ったら知らせる */
+function absorbByArmor(next: RunState, e: Enemy, dmg: number, events: TickEvent[]): number {
+  if (!e.armor || e.armor <= 0) return dmg;
+  const absorbed = Math.min(e.armor, dmg);
+  e.armor -= absorbed;
+  if (e.armor === 0) {
+    next.log.push({ x: '  💥 ' + e.n + ' の装甲をブレイク！', c: 'gc' });
+    events.push({ type: 'armor_break' });
+  }
+  return dmg - absorbed;
+}
+
 /* ===== フェーズ関数 ===== */
 
 /** 環境ダメージフェーズ */
@@ -172,17 +184,7 @@ export function tickEnemyPhase(next: RunState, e: Enemy, events: TickEvent[], rn
   const reflect = keystoneReflectDmg(next, ed);
   if (reflect > 0) {
     // ボスは反射ダメージも装甲を経由する（装甲を削り切るまで本体HPを削らない不変条件を維持）
-    if (e.boss && e.armor && e.armor > 0) {
-      const absorbed = Math.min(e.armor, reflect);
-      e.armor -= absorbed;
-      const overflow = reflect - absorbed;
-      if (overflow > 0) e.hp -= overflow;
-      if (e.armor === 0) {
-        next.log.push({ x: '  💥 ' + e.n + ' の装甲をブレイク！', c: 'gc' });
-      }
-    } else {
-      e.hp -= reflect;
-    }
+    e.hp -= e.boss ? absorbByArmor(next, e, reflect, events) : reflect;
     next.dmgDealt += reflect;
     next.log.push({ x: '  🛡️ 反射 ' + reflect, c: 'gc' });
   }
@@ -287,17 +289,12 @@ export function tick(r: RunState, finalMode: boolean, rng: () => number): TickRe
       const capped = Math.min(dealt, Math.floor(e.mhp * BOSS_HIT_CAP)); // per-turn 上限
       // 上限超過分は実際にはボスへ通っていないため、与ダメージ統計から差し引く
       next.dmgDealt -= dealt - capped;
-      let remain = capped;
-      e.hp = eHP0; // いったん戻し、装甲→本体の順で再適用する
-      if (e.armor && e.armor > 0) {
-        const absorbed = Math.min(e.armor, remain);
-        e.armor -= absorbed;
-        remain -= absorbed;
-        if (e.armor === 0) {
-          next.log.push({ x: '  💥 ' + e.n + ' の装甲をブレイク！', c: 'gc' });
-        }
+      if (capped < dealt) {
+        next.log.push({ x: `  ⛓️ 1ターンの上限で ${capped} だけ通った`, c: 'cc' });
+        events.push({ type: 'hit_capped', v: capped });
       }
-      e.hp = eHP0 - remain; // 装甲ブレイク後の余剰のみ本体へ（per-turn 上限内）
+      // 装甲→本体の順で当て直す。本体へ通るのは、装甲を割った後の余りだけ（per-turn 上限内）
+      e.hp = eHP0 - absorbByArmor(next, e, capped, events);
     }
   }
 

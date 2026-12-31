@@ -225,6 +225,8 @@ describe('HowToPlayScreen', () => {
     expect(screen.getByText(/（4種）を確認できます/)).toBeInTheDocument();
     expect(screen.getByText(/敵のHPとATKが\+50%/)).toBeInTheDocument();
     expect(screen.getByText(/1〜4: スキル/)).toBeInTheDocument();
+    expect(screen.getByText(/最大HPの100%の装甲/)).toBeInTheDocument();
+    expect(screen.getByText(/1ターンに通るダメージは最大HPの40%まで/)).toBeInTheDocument();
     expect(screen.getByText(/耐火: 火傷が効かない/)).toBeInTheDocument();
     expect(screen.getByText('🌑 予兆（氷河期・大災厄）')).toBeInTheDocument();
     expect(screen.getByText(/1枚の不足につき、受けるダメージが毎ターン最大HPの4%ずつ増えます/)).toBeInTheDocument();

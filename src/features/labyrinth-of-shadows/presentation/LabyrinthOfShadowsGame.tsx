@@ -13,6 +13,7 @@ import { HUD } from './components/HUD';
 import { Minimap } from './components/Minimap';
 import { Controls } from './components/Controls';
 import type { AlertMarker } from './components/EnemyIndicators';
+import { useTouchControls } from './hooks/use-touch-controls';
 import { useInput } from './hooks/use-input';
 import { LabyrinthScene } from './three/LabyrinthScene';
 import {
@@ -54,6 +55,9 @@ export default function LabyrinthOfShadowsGame() {
   const gameRef = useRef<GameState | null>(null);
   const [highScores, setHighScores] = useState<Record<string, number>>({});
   const throwRef = useRef(false);
+  // 導入の物語は、開いてから最初の1回だけ見せる
+  const introSeenRef = useRef(false);
+  const showsTouchControls = useTouchControls();
   const [alertMarkers, setAlertMarkers] = useState<AlertMarker[]>([]);
   // 発行済みタイマーIDを保持し、アンマウント時に確実にクリアする（Task 7 指摘対応）
   const alertTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
@@ -129,6 +133,12 @@ export default function LabyrinthOfShadowsGame() {
     });
   }, []);
 
+  // ポーズにするだけの操作。続けて呼ばれても再開しない
+  const pauseGame = useCallback(() => {
+    audioService.stopBGM();
+    setPaused(true);
+  }, []);
+
   // ポーズから途中でやめる。負けたわけではないので、物語も結果の保存も挟まない
   const quitToTitle = useCallback(() => {
     audioService.stopBGM();
@@ -142,23 +152,34 @@ export default function LabyrinthOfShadowsGame() {
   }, []);
 
   // 入力管理
-  const { keysRef } = useInput(screen, togglePause);
+  const { keysRef } = useInput(screen, togglePause, pauseGame);
+
+  // 迷宮を作ってプレイ画面へ進む
+  const enterMaze = useCallback((d: Difficulty) => {
+    introSeenRef.current = true;
+    throwRef.current = false;
+    setPaused(false);
+    gameRef.current = gameStateFactory.create(d);
+    audioService.startBGM(); // 従来 useGameLoop が担っていた BGM 開始を移設
+    setScreen('playing');
+  }, []);
 
   // ゲーム開始
   const startGame = useCallback((d: Difficulty) => {
     setDiff(d);
+    if (introSeenRef.current) {
+      enterMaze(d);
+      return;
+    }
     setStoryType('intro');
     setScreen('story');
-  }, []);
+  }, [enterMaze]);
 
   // ストーリー完了時
   const onStoryDone = useCallback(() => {
-    if (storyType === 'intro') {
-      gameRef.current = gameStateFactory.create(diff);
-      audioService.startBGM(); // 従来 useGameLoop が担っていた BGM 開始を移設
-      setScreen('playing');
-    } else setScreen('title');
-  }, [storyType, diff]);
+    if (storyType === 'intro') enterMaze(diff);
+    else setScreen('title');
+  }, [storyType, diff, enterMaze]);
 
   if (screen === 'title') return <TitleScreen onStart={startGame} highScores={highScores} />;
   if (screen === 'story')
@@ -166,6 +187,8 @@ export default function LabyrinthOfShadowsGame() {
       <ResultScreen
         type={storyType}
         onDone={onStoryDone}
+        onRetry={storyType === 'intro' ? undefined : () => enterMaze(diff)}
+        difficultyLabel={CONFIG.difficulties[diff].label}
         {...resultData}
         highScore={highScores[diff]}
       />
@@ -187,11 +210,14 @@ export default function LabyrinthOfShadowsGame() {
         alertMarkers={alertMarkers}
         throwRef={throwRef}
         onAlert={onAlert}
+        fullScreen={!showsTouchControls}
       />
       <HUD h={hud} onPause={togglePause} />
-      <Controls keysRef={keysRef} hiding={hud.hide} canHide={hud.canHide} energy={hud.energy} stamina={hud.stamina}
-        sprinting={hud.sprinting} speedCharges={hud.speedCharges} boostActive={hud.boostActive}
-        stones={hud.stones} onThrowStone={throwStone} />
+      {showsTouchControls && (
+        <Controls keysRef={keysRef} hiding={hud.hide} canHide={hud.canHide} energy={hud.energy} stamina={hud.stamina}
+          sprinting={hud.sprinting} speedCharges={hud.speedCharges} boostActive={hud.boostActive}
+          stones={hud.stones} onThrowStone={throwStone} />
+      )}
       {mazeSize > 0 && (
         <Minimap
           canvasRef={minimapCanvasRef}

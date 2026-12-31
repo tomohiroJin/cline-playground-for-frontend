@@ -28,7 +28,7 @@ import { createLocalStorageRepository } from '../infrastructure/storage/score-re
 import { OPTIONS } from './constants';
 import { tapDraftCard } from './free-race/race-draft';
 import { drawRace } from './free-race/race-draw';
-import { createRaceSession, type HighlightSummary, type RaceControls, type RaceResults } from './free-race/race-session';
+import { createRaceSession, type RaceControls, type RaceResults, type RacerHighlights } from './free-race/race-session';
 import { updateRace } from './free-race/race-update';
 import { useInput } from './hooks/use-input';
 import { useIdle } from './hooks/use-idle';
@@ -47,7 +47,7 @@ const NO_RECORD: BestTimes = { current: 0, legacy: 0 };
 
 export default function RacingGame() {
   const [campaignActive, setCampaignActive] = useState(false);
-  const [mode, setMode] = useState('2p');
+  const [mode, setMode] = useState('cpu');
   const [course, setCourse] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [cpu, setCpu] = useState(1);
@@ -57,7 +57,7 @@ export default function RacingGame() {
 
   const [state, setState] = useState('menu');
   const [results, setResults] = useState<RaceResults | null>(null);
-  const [highlightSummary, setHighlightSummary] = useState<HighlightSummary>([]);
+  const [highlights, setHighlights] = useState<readonly RacerHighlights[]>([]);
 
   const [bests, setBests] = useState<BestTimes>(NO_RECORD);
   /** 記録を残すたびに増やし、ベストタイムを読み直す */
@@ -141,8 +141,8 @@ export default function RacingGame() {
         setState(phase);
       },
       onDemoEnd: () => setDemo(false),
-      onFinish: (raceResults, highlights, p1Time) => {
-        setHighlightSummary(highlights);
+      onFinish: (raceResults, raceHighlights, p1Time) => {
+        setHighlights(raceHighlights);
         setResults(raceResults);
         if (p1Time === null) return;
         saveRaceTime(storage, { course, laps, speed }, p1Time).then(() => setSavedCount(prev => prev + 1));
@@ -191,7 +191,7 @@ export default function RacingGame() {
     winnerRef.current = null;
     setState('menu');
     setResults(null);
-    setHighlightSummary([]);
+    setHighlights([]);
     setPaused(false);
     setGameKey(prev => prev + 1);
   };
@@ -219,7 +219,7 @@ export default function RacingGame() {
           {bestTime}
         </div>
 
-        <CanvasContainer>
+        <CanvasContainer $fitContent={state === 'menu' || state === 'result'}>
           <Canvas ref={canvasRef} role="img" aria-label="レーシングゲーム画面" tabIndex={0} />
 
           {state === 'menu' && (
@@ -239,11 +239,11 @@ export default function RacingGame() {
 
           {state === 'result' && results && (
             <ResultPanel
-              mode={mode}
               results={results}
-              highlightSummary={highlightSummary}
+              highlights={highlights}
               bestTime={bestTime}
-              onReset={reset}
+              onRetry={startGame}
+              onOpenSettings={reset}
             />
           )}
 

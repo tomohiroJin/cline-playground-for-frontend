@@ -51,7 +51,7 @@ describe('SprintStartScreen', () => {
     sprintCount: 5,
     stats: mockStats,
     derived: mockDerived,
-    timeLimit: 15,
+    difficulty: 'normal' as const,
     visible: true,
     onBegin: jest.fn(),
   };
@@ -102,13 +102,20 @@ describe('SprintStartScreen', () => {
   describe('負債の返済', () => {
     const repayButton = () => screen.queryByRole('button', { name: /負債を返済して始める/ });
 
-    it('負債と制限時間がどう変わるかを見せ、押すと返済して始まる', () => {
+    it('負債・緊急対応の確率・正解の評価がどう変わるかを見せ、押すと返済して始まる', () => {
       const onBegin = jest.fn();
       render(<SprintStartScreen {...defaultProps} sprint={1} onBegin={onBegin} />);
       expect(screen.getByText(/10pt → 5pt/)).toBeInTheDocument();
-      expect(screen.getByText(/15秒 → 12秒/)).toBeInTheDocument();
+      expect(screen.getByText(/緊急対応が起きる確率: 23% → 14%/)).toBeInTheDocument();
+      expect(screen.getByText(/正解は7割の評価/)).toBeInTheDocument();
       fireEvent.click(repayButton()!);
       expect(onBegin).toHaveBeenLastCalledWith(true);
+    });
+
+    it('返済のボタンは、工程の一覧より前に置く', () => {
+      render(<SprintStartScreen {...defaultProps} sprint={1} />);
+      const position = repayButton()!.compareDocumentPosition(screen.getByText('SPRINT EVENTS'));
+      expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('R キーで返済、Enter キーで返済せずに始まる', () => {

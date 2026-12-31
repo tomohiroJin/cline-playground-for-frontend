@@ -136,7 +136,7 @@ describe('ページ全体の動きの記録', () => {
     expect(pageText()).not.toBe(firstEnding);
     advance(10000);
     note('結果の演出を待つ');
-    click('Play Again');
+    click('タイトルに戻る');
 
     click('履歴');
     click('戻る');

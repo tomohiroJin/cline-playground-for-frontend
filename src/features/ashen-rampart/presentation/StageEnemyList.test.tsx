@@ -8,6 +8,7 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { StageEnemyList, stageEnemyIdsOf, RANGE_NOTE, ARMOR_NOTE, HEAL_NOTE } from './StageEnemyList';
 import { STAGES } from '../domain/expedition/stage-pool';
+import { BUILDABLE_CARD_IDS, getCardDefinition } from '../domain/cards/card-pool';
 import { ENEMY_IDS, getEnemySpec } from '../domain/combat/enemies';
 import { appliedValueOf } from './applied-css';
 
@@ -76,7 +77,23 @@ describe('一覧の行の表記（凡例から移した表明・城下）', () =
 
   it('飛行する敵には対処法が添えられる', () => {
     render(<StageEnemyList waves={t3()} />);
-    expect(screen.getByText('鴉（飛行・弩砲のみ有効）')).toBeInTheDocument();
+    expect(screen.getByText('鴉（飛行・対空の札だけ有効）')).toBeInTheDocument();
+  });
+
+  it('飛行に当たる札をすべて挙げる（弩砲だけが有効だと誤解させない。Issue #460）', () => {
+    render(<StageEnemyList waves={t3()} />);
+    const antiAirNames = BUILDABLE_CARD_IDS.map(getCardDefinition)
+      .filter((card) => card.tower?.hitsFlying)
+      .map((card) => card.name);
+    // 空虚にしないため、弩砲のほかにもあることを先に表明する
+    expect(antiAirNames.length).toBeGreaterThan(1);
+    const note = screen.getByText(/^対空: /);
+    antiAirNames.forEach((name) => expect(note).toHaveTextContent(name));
+  });
+
+  it('飛行する敵がいないステージでは、対空の注記を出さない', () => {
+    render(<StageEnemyList waves={stage('narrows').waves} />);
+    expect(screen.queryByText(/^対空: /)).not.toBeInTheDocument();
   });
 
   it('射程を持つ敵の数だけ「射程 」が出て、「射程 0」は出さない', () => {

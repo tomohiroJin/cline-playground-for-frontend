@@ -20,6 +20,8 @@ export type Player = {
   vy: number;
   jumping: boolean;
   jumpCD: number;
+  /** 押したジャンプを覚えておく残りフレーム数 */
+  jumpBuffer: number;
   onGround: boolean;
 };
 
@@ -105,6 +107,8 @@ export type InputState = {
   right: boolean;
   accel: boolean;
   jump: boolean;
+  /** このフレームに新しくジャンプを押したか（押しっぱなしは含まない） */
+  jumpPressed: boolean;
 };
 
 export type CollisionCheckResult = {

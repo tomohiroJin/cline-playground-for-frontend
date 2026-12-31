@@ -98,6 +98,8 @@ export const IconButton = styled.button`
 `;
 
 export const GameArea = styled.div<{ $width: number; $height: number }>`
+  /* 枠線を外側に付ける。内側に入れると、右端と最下段のマスが枠の分だけ欠ける */
+  box-sizing: content-box;
   position: relative;
   background-color: #1f2937;
   border: 4px solid #6366f1;
@@ -382,6 +384,29 @@ export const DropFlash = styled(Effect)`
   border-radius: 0.125rem;
   background-color: white;
   animation: ${fadeOut} ${EFFECT.dropTrail.duration}ms ease-out forwards;
+`;
+
+/** 次に当たるマスの枠。硬い殻の白い枠と見分けられるよう、自機と同じ水色にする */
+export const ShotTarget = styled(Effect)`
+  box-sizing: border-box;
+  border: 2px solid #22d3ee;
+  border-radius: 0.125rem;
+  /* 水色のブロックの上でも枠が見えるよう、内側に暗い線を重ねる */
+  box-shadow: 0 0 6px #22d3ee, inset 0 0 0 2px #111827;
+`;
+
+/** 落ちる先の影 */
+export const ShotLanding = styled(Effect)<{ $color: string; $clearsLine: boolean }>`
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.125rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  color: #facc15;
+  border: 2px ${props => (props.$clearsLine ? 'solid #facc15' : `dashed ${props.$color}`)};
+  background-color: ${props => (props.$clearsLine ? 'rgba(250, 204, 21, 0.35)' : `${props.$color}40`)};
 `;
 
 export const SkillGaugeContainer = styled.div`
