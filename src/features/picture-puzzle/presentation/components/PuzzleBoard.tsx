@@ -7,30 +7,29 @@ import {
   StatusBar,
   StatusItem,
   HintToggleButton,
-  OverlayToggleButton,
-  EyeIcon,
+  Plaque,
+  PlaqueHeading,
+  SkipButton,
+  SkipLayer,
   CompleteImage,
 } from './PuzzleBoard.styles';
-import { PuzzlePiece as PuzzlePieceType, PuzzleScore } from '../../domain/types';
+import { PuzzlePiece as PuzzlePieceType } from '../../domain/types';
 import PuzzlePiece from './PuzzlePiece';
 import { formatElapsedTime } from '../utils/format-elapsed-time';
-import { useCompletionOverlay } from '../hooks/use-completion-overlay';
-import { useVideoPlayback } from '../hooks/use-video-playback';
 import { addClearHistory } from '../../infrastructure/storage/clear-history-store';
 import { extractImageName } from '../utils/extract-image-name';
-import { getArtworkTitle } from '../../domain/theme/find-artwork';
-import ResultScreen from './ResultScreen';
 import { useSwipe } from '../hooks/use-swipe';
 import { useKeyboard } from '../hooks/use-keyboard';
 import VideoOverlay from './VideoOverlay';
 import ConfettiOverlay from './ConfettiOverlay';
-import { ChallengeMedal } from '../../domain/puzzle/services/challenge-evaluator';
 
 /**
  * パズルボードコンポーネントのプロパティの型定義
  */
 export type PuzzleBoardProps = {
   imageUrl: string;
+  /** 作品名 */
+  title: string;
   originalWidth: number;
   originalHeight: number;
   pieces: PuzzlePieceType[];
@@ -41,15 +40,15 @@ export type PuzzleBoardProps = {
   emptyPosition: { row: number; col: number } | null;
   moveCount: number;
   correctRate: number;
-  score: PuzzleScore | null;
-  isBestScore: boolean;
-  challengeMedal?: ChallengeMedal;
   onPieceMove: (pieceId: number, row: number, col: number) => void;
   onReset: () => void;
   onToggleHint: () => void;
   onEmptyPanelClick?: () => void;
-  onEndGame?: () => void;
-  exitLabel?: string;
+  /** 絵だけを見せている間に、結果へ進む。結果が出た後は渡さない */
+  onSkipReveal?: () => void;
+  /** 再生中の動画 */
+  videoUrl?: string | null;
+  onCloseVideo: () => void;
 };
 
 type Direction = 'up' | 'down' | 'left' | 'right';
@@ -66,6 +65,7 @@ const DIRECTION_DELTAS: Record<Direction, { rowDelta: number; colDelta: number }
  */
 const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
   imageUrl,
+  title,
   originalWidth,
   originalHeight,
   pieces,
@@ -76,19 +76,14 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
   emptyPosition,
   moveCount,
   correctRate,
-  score,
-  isBestScore,
-  challengeMedal,
   onPieceMove,
   onReset,
   onToggleHint,
   onEmptyPanelClick,
-  onEndGame,
-  exitLabel,
+  onSkipReveal,
+  videoUrl,
+  onCloseVideo,
 }) => {
-  // 完成オーバーレイの表示/非表示を管理
-  const { overlayVisible, toggleOverlay } = useCompletionOverlay();
-
   // パズル完成時にクリア履歴を保存
   const prevCompletedRef = useRef(false);
   useEffect(() => {
@@ -98,10 +93,6 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
     }
     prevCompletedRef.current = completed;
   }, [completed, imageUrl, elapsedTime]);
-
-  // 動画再生の状態と操作を管理
-  const { videoPlaybackEnabled, videoUrl, disableVideoPlayback, getVideoUrlFromImage, setVideo } =
-    useVideoPlayback();
 
   // ボードへの参照
   const boardRef = useRef<HTMLDivElement>(null);
@@ -197,60 +188,29 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
         ))}
         {completed && <CompleteImage $imageUrl={imageUrl} />}
         <ConfettiOverlay completed={completed} />
-        {completed && overlayVisible && score && (
-          <ResultScreen
-            imageAlt={getArtworkTitle(extractImageName(imageUrl))}
-            division={division}
-            score={score}
-            isBestScore={isBestScore}
-            onRetry={onReset}
-            onBackToSetup={onEndGame ?? (() => {})}
-            challengeMedal={challengeMedal}
-            exitLabel={exitLabel}
-          />
-        )}
-
-        {completed && !overlayVisible && (
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              cursor: 'pointer',
-              zIndex: 10,
-            }}
-            onClick={() => {
-              const videoUrl = getVideoUrlFromImage(imageUrl);
-              if (videoUrl) {
-                setVideo(videoUrl);
-              }
-            }}
-          />
-        )}
-
-        {videoPlaybackEnabled && videoUrl && (
-          <VideoOverlay videoUrl={videoUrl} onClose={disableVideoPlayback} />
-        )}
-        {completed && (
-          <OverlayToggleButton
-            active={overlayVisible ? 'true' : 'false'}
-            onClick={toggleOverlay}
-            title={overlayVisible ? 'オーバーレイを非表示' : 'オーバーレイを表示'}
-          >
-            <EyeIcon>{overlayVisible ? '👁️' : '👁️‍🗨️'}</EyeIcon>
-          </OverlayToggleButton>
-        )}
+        {completed && onSkipReveal && <SkipLayer aria-hidden="true" onClick={onSkipReveal} />}
+        {videoUrl && <VideoOverlay videoUrl={videoUrl} onClose={onCloseVideo} />}
       </Board>
-      <StatusBar>
-        <StatusItem>⏱ {formatElapsedTime(elapsedTime)}</StatusItem>
-        <StatusItem>👣 {moveCount}手</StatusItem>
-        <StatusItem>📊 正解率 {correctRate}%</StatusItem>
-      </StatusBar>
-      <HintToggleButton active={hintMode ? 'true' : 'false'} onClick={onToggleHint}>
-        {hintMode ? 'ヒントを隠す' : 'ヒントを表示'}
-      </HintToggleButton>
+      {completed ? (
+        <Plaque>
+          <div>
+            <PlaqueHeading>パズルが完成しました！</PlaqueHeading>
+            {title}
+          </div>
+          {onSkipReveal && <SkipButton onClick={onSkipReveal}>結果を見る</SkipButton>}
+        </Plaque>
+      ) : (
+        <>
+          <StatusBar>
+            <StatusItem>⏱ {formatElapsedTime(elapsedTime)}</StatusItem>
+            <StatusItem>👣 {moveCount}手</StatusItem>
+            <StatusItem>📊 正解率 {correctRate}%</StatusItem>
+          </StatusBar>
+          <HintToggleButton active={hintMode ? 'true' : 'false'} onClick={onToggleHint}>
+            {hintMode ? 'ヒントを隠す' : 'ヒントを表示'}
+          </HintToggleButton>
+        </>
+      )}
     </BoardContainer>
   );
 };

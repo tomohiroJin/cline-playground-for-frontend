@@ -19,6 +19,7 @@ import { LocalTotalClearsStorage } from '../infrastructure/storage/total-clears-
 import TitleScreen from './components/TitleScreen';
 import CollectionView from './components/CollectionView';
 import { themes } from '../domain/theme/themes';
+import { decideNextStep, findLatestArtwork } from '../domain/collection/next-step';
 import { LocalDailyRecordStorage } from '../infrastructure/storage/daily-records-store';
 import { LocalMedalStorage } from '../infrastructure/storage/medal-store';
 import { LocalKeptThemesStorage } from '../infrastructure/storage/kept-themes-store';
@@ -38,7 +39,7 @@ import { dateStringToSeed } from '../domain/puzzle/value-objects/seed';
 import { getImageSize } from '../infrastructure/image/get-image-size';
 import { evaluateChallenge, MedalRecord } from '../domain/puzzle/services/challenge-evaluator';
 import { ChallengeBanner, DailyBanner } from './components/ModeBanner';
-import { dailyDateAtom, PuzzleMode, puzzleModeAtom } from './store/game-atoms';
+import { dailyDateAtom, nextStepAtom, PuzzleMode, puzzleModeAtom } from './store/game-atoms';
 import { toDateKey } from './utils/date-key';
 
 /** デフォルトのストレージインスタンス（コンポーネント外で生成してリレンダリングを防ぐ） */
@@ -90,6 +91,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
   const [dailyStatus, setDailyStatus] = useState<DailyStatus>();
   // 完成したときに添えるひとこと
   const [completionNote, setCompletionNote] = useState<string>();
+  const [nextStep, setNextStep] = useAtom(nextStepAtom);
 
   // 新しいゲームフロー制御フック
   const {
@@ -117,7 +119,19 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
   } = useGameFlow({
     recordStorage,
     totalClearsStorage,
-    onComplete: ({ imageId, score: result }) => {
+    onComplete: ({ imageId, score: result, before }) => {
+      setNextStep(
+        decideNextStep({
+          themes,
+          imageId,
+          before: { ...before, keptThemeIds },
+          after: {
+            totalClears: totalClearsStorage.get(),
+            records: recordStorage.getAll(),
+            keptThemeIds,
+          },
+        })
+      );
       if (mode === 'daily' && dailyDate) {
         const { streak } = recordDailyClear(
           { date: dailyDate, imageId, score: result },
@@ -153,21 +167,37 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
     setShowTitle(false);
   };
 
-  const handleStartDaily = async () => {
-    const today = toDateKey(new Date());
-    const seed = dateStringToSeed(today);
-    const daily = selectDailyPuzzle(themes, seed);
-    const url = `${window.location.origin}/images/default/${daily.filename}`;
+  /** 作品を読み込んでから、設定画面を通らずに始める */
+  const startArtwork = async (filename: string, start: () => void) => {
+    const url = `${window.location.origin}/images/default/${filename}`;
     try {
       const { width, height } = await getImageSize(url);
       handleImageSelect(url, width, height);
+      start();
+    } catch (err) {
+      console.error('作品の読み込みに失敗しました:', err);
+    }
+  };
+
+  const handleStartDaily = () => {
+    const today = toDateKey(new Date());
+    const seed = dateStringToSeed(today);
+    const daily = selectDailyPuzzle(themes, seed);
+    return startArtwork(daily.filename, () => {
       setMode('daily');
       setDailyDate(today);
       setShowTitle(false);
       handleStartGame({ division: daily.division, seed });
-    } catch (err) {
-      console.error('本日の一枚の読み込みに失敗しました:', err);
-    }
+    });
+  };
+
+  /** 結果から次の作品を始める。難易度は同じまま。「本日の一枚」の次は通常の遊び方にする */
+  const handleStartNext = () => {
+    if (!nextStep?.artwork) return undefined;
+    return startArtwork(nextStep.artwork.filename, () => {
+      if (mode === 'daily') setMode('normal');
+      handleStartGame();
+    });
   };
 
   /** タイトルへ戻る */
@@ -240,6 +270,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
           onStartDaily={handleStartDaily}
           onStartChallenge={() => enterMode('challenge')}
           dailyStatus={dailyStatus}
+          latestArtwork={findLatestArtwork(themes, puzzleRecords)}
         />
       ) : !gameStarted ? (
         <SetupSectionComponent
@@ -277,6 +308,8 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
           exitLabel={mode === 'daily' ? 'タイトルに戻る' : undefined}
           banner={gameBanner}
           completionNote={completionNote}
+          nextStep={nextStep}
+          onStartNext={handleStartNext}
           emptyPanelClicks={emptyPanelClicks}
           onCompletePuzzleForDebug={completeForDebug}
           debugMode={debugMode}
@@ -290,7 +323,7 @@ const PuzzlePage: React.FC<PuzzlePageProps> = ({
               <li>デフォルト画像から選択して、難易度を選択します。</li>
               <li>「パズルを開始」ボタンをクリックすると、パズルが始まります。</li>
               <li>空白の隣にあるピースをクリックすると、そのピースが空白の位置に移動します。</li>
-              <li>すべてのピースを正しい位置に戻すと、パズルが完成します。</li>
+              <li>すべてのピースを正しい位置に戻すと、パズルが完成します。完成した絵は、結果の「この絵を動かす」で動き出します。</li>
               <li>「ヒントを表示」ボタンをクリックすると、完成した絵の見本が盤面のそばに出ます。使うと鑑定評価が少し下がります。</li>
               <li>「本日の一枚」は日替わりの1問です。やり直しても同じ配置で、解いた日が続くと連続日数が伸びます。</li>
               <li>「鑑定チャレンジ」は、手数と時間の条件でメダルを狙います。獲得したメダルは収蔵目録に残ります。</li>

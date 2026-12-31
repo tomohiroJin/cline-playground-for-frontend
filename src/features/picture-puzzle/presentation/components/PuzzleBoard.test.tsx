@@ -1,37 +1,17 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import PuzzleBoard from './PuzzleBoard';
-import { useCompletionOverlay } from '../hooks/use-completion-overlay';
-import { useVideoPlayback } from '../hooks/use-video-playback';
 import { addClearHistory } from '../../infrastructure/storage/clear-history-store';
 import { extractImageName } from '../utils/extract-image-name';
 import { PuzzlePiece } from '../../domain/types';
 
 // モックの設定
-jest.mock('../hooks/use-completion-overlay');
-jest.mock('../hooks/use-video-playback');
 jest.mock('../../infrastructure/storage/clear-history-store');
 jest.mock('../utils/extract-image-name');
 
 describe('PuzzleBoard', () => {
   // モックの初期化
   beforeEach(() => {
-    // useCompletionOverlayのモック
-    (useCompletionOverlay as jest.Mock).mockReturnValue({
-      overlayVisible: true,
-      toggleOverlay: jest.fn(),
-    });
-
-    // useVideoPlaybackのモック
-    (useVideoPlayback as jest.Mock).mockReturnValue({
-      videoPlaybackEnabled: false,
-      videoUrl: null,
-      enableVideoPlayback: jest.fn(),
-      disableVideoPlayback: jest.fn(),
-      getVideoUrlFromImage: jest.fn(),
-      setVideo: jest.fn(),
-    });
-
     // addClearHistoryとextractImageNameのモック
     (addClearHistory as jest.Mock).mockReturnValue([]);
     (extractImageName as jest.Mock).mockReturnValue('test_image');
@@ -44,6 +24,7 @@ describe('PuzzleBoard', () => {
 
   const baseProps = {
     imageUrl: 'test.jpg',
+    title: 'テストの絵',
     originalWidth: 800,
     originalHeight: 600,
     pieces: [] as PuzzlePiece[],
@@ -54,11 +35,10 @@ describe('PuzzleBoard', () => {
     emptyPosition: { row: 0, col: 0 },
     moveCount: 0,
     correctRate: 0,
-    score: null,
-    isBestScore: false,
     onPieceMove: jest.fn(),
     onReset: jest.fn(),
     onToggleHint: jest.fn(),
+    onCloseVideo: jest.fn(),
   };
 
   // 基本的なレンダリングテスト
@@ -73,34 +53,31 @@ describe('PuzzleBoard', () => {
   });
 
   // 完了状態のテスト
-  it('パズルが完成するとリザルト画面が表示される', () => {
-    const props = {
-      ...baseProps,
-      completed: true,
-      moveCount: 42,
-      correctRate: 100,
-      score: {
-        totalScore: 7250,
-        moveCount: 42,
-        elapsedTime: 120,
-        hintUsed: false,
-        division: 4,
-        rank: '★★☆' as const,
-        standardMoves: 100,
-        standardSeconds: 150,
-      },
-      isBestScore: true,
-    };
+  it('完成すると、手数やヒントの代わりに作品名の札が出る', () => {
+    render(<PuzzleBoard {...baseProps} completed={true} />);
 
-    render(<PuzzleBoard {...props} />);
+    expect(screen.getByText('パズルが完成しました！')).toBeInTheDocument();
+    expect(screen.getByText('テストの絵')).toBeInTheDocument();
+    expect(screen.queryByText('ヒントを表示')).not.toBeInTheDocument();
+  });
 
-    // リザルト画面が表示されていることを確認
-    expect(screen.getByText('作品を収蔵しました')).toBeInTheDocument();
-    expect(screen.getByText('02:00 / 目安 02:30')).toBeInTheDocument();
-    expect(screen.getByText('もう一度')).toBeInTheDocument();
-    expect(screen.getByText('7,250')).toBeInTheDocument();
-    expect(screen.getByText('★★☆')).toBeInTheDocument();
-    expect(screen.getByText('ベストスコア更新！')).toBeInTheDocument();
+  it('絵だけを見せている間は、「結果を見る」で飛ばせる', () => {
+    const onSkipReveal = jest.fn();
+    render(<PuzzleBoard {...baseProps} completed={true} onSkipReveal={onSkipReveal} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '結果を見る' }));
+    expect(onSkipReveal).toHaveBeenCalledTimes(1);
+  });
+
+  it('動画は消音で始まり、閉じられる', () => {
+    const onCloseVideo = jest.fn();
+    render(
+      <PuzzleBoard {...baseProps} completed={true} videoUrl="/a.mp4" onCloseVideo={onCloseVideo} />
+    );
+
+    expect(screen.getByTitle<HTMLVideoElement>('動く絵').muted).toBe(true);
+    fireEvent.click(screen.getByTitle('動画を閉じる'));
+    expect(onCloseVideo).toHaveBeenCalledTimes(1);
   });
 
   // クリア履歴保存のテスト

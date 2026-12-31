@@ -88,6 +88,7 @@ for (const viewport of [
 
     // 完成後の「もう一度」が、縮んだ盤面からはみ出して隠れていない
     await puzzlePage.completePuzzleForDebug();
+    await puzzlePage.skipReveal();
     const retry = page.getByRole('button', { name: 'もう一度' });
     await retry.scrollIntoViewIfNeeded();
     const retryBox = await retry.boundingBox();

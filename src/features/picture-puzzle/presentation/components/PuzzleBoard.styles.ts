@@ -97,20 +97,50 @@ export const HintToggleButton = styled.button<{ active: string }>`
   }
 `;
 
-export const OverlayToggleButton = styled(IconButton)<{ active: string }>`
+/** 完成した絵の上。どこを押しても結果へ進める（同じ働きのボタンが絵の下にもある） */
+export const SkipLayer = styled.div`
   position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 30;
+  inset: 0;
+  cursor: pointer;
+  z-index: 10;
 `;
 
-export const EyeIcon = styled.span`
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
+/** 完成した絵の下に出す、作品名の札 */
+export const Plaque = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+`;
+
+export const PlaqueHeading = styled.div`
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: bold;
+`;
+
+export const SkipButton = styled.button`
+  flex: none;
+  min-height: 44px;
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid var(--accent-color);
+  border-radius: 2px;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.85rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
 `;
 
 export const VideoOverlayContainer = styled.div`
@@ -127,8 +157,8 @@ export const VideoOverlayContainer = styled.div`
 `;
 
 export const VideoPlayer = styled.video`
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 `;
 

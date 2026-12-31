@@ -18,7 +18,6 @@ import {
   puzzleSeedAtom,
 } from '../store/game-atoms';
 import {
-  completionOverlayVisibleAtom,
   emptyPanelClicksAtom,
   hintModeEnabledAtom,
   hintUsedAtom,
@@ -30,6 +29,7 @@ import { completePuzzleUseCase } from '../../application/use-cases/complete-puzz
 import { PuzzleRecordStorage, TotalClearsStorage } from '../../application/ports/storage-port';
 import { extractImageName } from '../utils/extract-image-name';
 import { PuzzleScore } from '../../domain/types';
+import { UnlockProgress } from '../../domain/theme/theme-unlock-service';
 import { calculateCorrectRate } from '../../domain/puzzle/aggregates/puzzle-board';
 
 /** ゲームフロー制御フックのオプション（DI 用） */
@@ -37,7 +37,12 @@ export interface UseGameFlowOptions {
   readonly recordStorage: PuzzleRecordStorage;
   readonly totalClearsStorage: TotalClearsStorage;
   /** 完成して記録した後に1回だけ呼ばれる（遊び方ごとの記録に使う） */
-  readonly onComplete?: (result: { imageId: string; score: PuzzleScore }) => void;
+  readonly onComplete?: (result: {
+    imageId: string;
+    score: PuzzleScore;
+    /** この完成を記録する前の進み具合 */
+    before: UnlockProgress;
+  }) => void;
 }
 
 /**
@@ -61,7 +66,6 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
   const [hintUsed, setHintUsed] = useAtom(hintUsedAtom);
   const [hintModeEnabled, setHintModeEnabled] = useAtom(hintModeEnabledAtom);
 
-  const setOverlayVisible = useSetAtom(completionOverlayVisibleAtom);
   const setVideoPlaybackEnabled = useSetAtom(videoPlaybackEnabledAtom);
   const setVideoUrl = useSetAtom(videoUrlAtom);
 
@@ -91,6 +95,10 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
   useEffect(() => {
     if (boardState?.isCompleted && !prevCompletedRef.current) {
       const imageId = imageUrl ? extractImageName(imageUrl) : 'unknown';
+      const before: UnlockProgress = {
+        totalClears: totalClearsStorage.get(),
+        records: recordStorage.getAll(),
+      };
       const result = completePuzzleUseCase({
         imageId,
         actualMoves: boardState.moveCount,
@@ -102,7 +110,7 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
       });
       setScore(result.score);
       setIsBestScore(result.isBestScore);
-      onCompleteRef.current?.({ imageId, score: result.score });
+      onCompleteRef.current?.({ imageId, score: result.score, before });
     }
     prevCompletedRef.current = boardState?.isCompleted ?? false;
   }, [boardState?.isCompleted, boardState?.moveCount, boardState?.division, hintUsed, imageUrl, recordStorage, totalClearsStorage, setScore, setIsBestScore]);
@@ -145,12 +153,11 @@ export const useGameFlow = (options: UseGameFlowOptions) => {
     setIsBestScore(false);
     setEmptyPanelClicks(0);
     setHintModeEnabled(false);
-    setOverlayVisible(true);
     setVideoPlaybackEnabled(false);
     setVideoUrl(null);
     setElapsedTime(0);
     setStartTime(Date.now());
-  }, [setScore, setIsBestScore, setEmptyPanelClicks, setHintModeEnabled, setOverlayVisible, setVideoPlaybackEnabled, setVideoUrl, setElapsedTime, setStartTime]);
+  }, [setScore, setIsBestScore, setEmptyPanelClicks, setHintModeEnabled, setVideoPlaybackEnabled, setVideoUrl, setElapsedTime, setStartTime]);
 
   /** ゲームを開始する（options で難易度・シードを明示注入可能） */
   const handleStartGame = useCallback(

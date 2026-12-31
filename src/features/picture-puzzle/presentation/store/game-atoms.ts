@@ -3,6 +3,7 @@
  */
 import { atom } from 'jotai';
 import { PuzzleScore } from '../../domain/types';
+import { NextStep } from '../../domain/collection/next-step';
 
 /** ゲームフェーズ */
 export type GamePhase = 'title' | 'setup' | 'playing' | 'result';
@@ -39,6 +40,9 @@ export const gameElapsedTimeAtom = atom<number>(0);
 
 /** スコア */
 export const gameScoreAtom = atom<PuzzleScore | null>(null);
+
+/** 完成の後に示す目標と次の作品 */
+export const nextStepAtom = atom<NextStep | null>(null);
 
 /** ベストスコアフラグ */
 export const isBestScoreAtom = atom<boolean>(false);
