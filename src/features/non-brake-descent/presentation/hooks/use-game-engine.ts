@@ -50,6 +50,8 @@ import type { SpeedLine } from '../../domain/services/speed-line-service';
 import type { TrailSample } from '../../domain/services/trail-service';
 
 const SCORE_KEY = 'non_brake_descent';
+/** コンボの得点を出す高さと、浮き上がる速さ。画面上部の「x COMBO!」に重ならず、車体より上に収める */
+const COMBO_POPUP = { y: 240, vy: -1 } as const;
 
 /** ゲームエンジンフックの戻り値 */
 export interface UseGameEngineResult {
@@ -369,7 +371,7 @@ export const useGameEngine = (
           gainPoints('combo', gained.comboPoints);
           if (gained.showsCombo) {
             audio.playCombo(gained.combo);
-            addScorePopup(screenWidth / 2, 120, `+${gained.points} (${gained.combo}x)`, '#ffaa00');
+            addScorePopup(screenWidth / 2, COMBO_POPUP.y, `+${gained.points} (${gained.combo}x)`, '#ffaa00', COMBO_POPUP.vy);
           }
           gainPoints('speed', speedDomain.getBonus(speed));
           flashTransition();

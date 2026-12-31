@@ -826,6 +826,28 @@ describe('useGameEngine 統合テスト', () => {
   });
 
   // ────────────────────────────────────────────────────────────────────────────
+  describe('コンボの得点の表示', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('消えるまで、画面上部のコンボの文字に重ならない高さにいること', async () => {
+      const { result } = await startCourse(Array.from({ length: 8 }, (_, i) => buildRamp({ dir: i % 2 === 0 ? 1 : -1 })));
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' }));
+      });
+      const heights: number[] = [];
+      tickUntil(() => {
+        heights.push(...result.current.scorePopups.filter(({ text }) => /x\)$/.test(text)).map(({ y }) => y));
+        return result.current.player.ramp >= 7;
+      });
+      // 背の低いスマホでは画面全体が 0.7 倍ほどに縮むが、コンボの文字（下端が約 97px）は縮まない
+      expect(heights.length).toBeGreaterThan(0);
+      expect(Math.min(...heights)).toBeGreaterThan(160);
+    });
+  });
+
+  // ────────────────────────────────────────────────────────────────────────────
   describe('踏ん張り', () => {
     afterEach(() => {
       jest.restoreAllMocks();

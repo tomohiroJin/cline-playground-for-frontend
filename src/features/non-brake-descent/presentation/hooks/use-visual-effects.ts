@@ -75,8 +75,8 @@ export const useVisualEffects = (
     setParticles(prev => [...prev, ...createParticles(Math.random, x, y, color, count)]);
   }, []);
 
-  const addScorePopup = useCallback((x: number, y: number, text: string, color: string) => {
-    setScorePopups(prev => [...prev, createScorePopup(x, y, text, color)]);
+  const addScorePopup = useCallback((x: number, y: number, text: string, color: string, vy?: number) => {
+    setScorePopups(prev => [...prev, createScorePopup(x, y, text, color, vy)]);
   }, []);
 
   const addNearMissEffect = useCallback((x: number, y: number) => {
