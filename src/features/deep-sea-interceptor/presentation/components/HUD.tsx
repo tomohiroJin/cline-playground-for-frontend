@@ -35,6 +35,7 @@ const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMo
         }}
       >
         STAGE {uiState.stage}: {stageName}
+        {uiState.isPractice && '（練習）'}
       </div>
       <div
         style={{
@@ -108,10 +109,10 @@ const HUD = memo(function HUD({ uiState, stageName, bossEnemy, showGraze, testMo
         >
           <div style={{ fontSize: 14, color: '#aac', marginBottom: 4 }}>
             {BOSS_DISPLAY_NAMES[bossEnemy.enemyType] || 'BOSS'}
-          </div>
             {isStaggered(bossEnemy, now) && (
               <strong style={{ marginLeft: 10, color: '#9ef' }}>ひるみ中 連射{STAGGER_DAMAGE_MULTIPLIER}倍</strong>
             )}
+          </div>
           <div
             style={{
               width: '100%',

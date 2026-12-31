@@ -108,8 +108,8 @@ function handleGameEnd(
   audioRef: ReturnType<typeof createAudioSystem>,
   setNewAchievements: React.Dispatch<React.SetStateAction<Achievement[]>>
 ) {
-  // テストモードではスコアも実績も残さない
-  if (isTestMode) {
+  // テストモードと練習では、スコアも実績も残さない
+  if (isTestMode || resultUiState.isPractice) {
     setNewAchievements([]);
     return;
   }
@@ -177,8 +177,8 @@ function fireShot(
 function releaseCharge(
   gameData: GameState,
   weaponType: WeaponType,
-  audioRef: ReturnType<typeof createAudioSystem>
   power: number,
+  audioRef: ReturnType<typeof createAudioSystem>
 ) {
   if (gameData.charging) {
     if (gameData.chargeLevel >= CHARGE_READY_LEVEL) {
@@ -238,6 +238,7 @@ export function useDeepSeaGame() {
     const diffConfig = DIFFICULTY_CONFIG[selectedDifficulty];
     gameData.current = createInitialGameState();
     gameData.current.gameStartTime = gameNow();
+    gameData.current.stageEntry = entry;
     const isTestMode = testMode;
     setUiState(p => ({
       ...p,
@@ -255,12 +256,22 @@ export function useDeepSeaGame() {
       difficulty: selectedDifficulty,
       weaponType: selectedWeapon,
       testMode: isTestMode,
+      isPractice,
     }));
     getHighScore(GAME_KEY).then(highScore => {
       setUiState(p => ({ ...p, highScore }));
     });
     setGameState('playing');
   }, [selectedWeapon, selectedDifficulty, testMode, gameNow]);
+
+  // 最初の面から始める
+  const startGame = useCallback(() => beginRun(1, createInitialGameState().stageEntry, false), [beginRun]);
+
+  // 落ちた面を、その面に入った時の強さから練習する
+  const startPractice = useCallback(
+    () => beginRun(uiState.stage, gameData.current.stageEntry, true),
+    [beginRun, uiState.stage]
+  );
 
   // チャージ処理
   const handleCharge = useCallback(() => {
@@ -300,6 +311,14 @@ export function useDeepSeaGame() {
     }
   }, [gameState, releaseInputs]);
 
+  // キーで操作し始めたら画面の操作ボタンを隠す。指で押していたものは離した扱いにする
+  const { canHide, hideForKeyboard } = touchControls;
+  const switchToKeyboard = useCallback(() => {
+    if (!canHide) return;
+    releaseInputs();
+    hideForKeyboard();
+  }, [canHide, hideForKeyboard, releaseInputs]);
+
   // キーボード入力
   const handleInput = useCallback(
     (e: KeyboardEvent) => {
@@ -311,18 +330,11 @@ export function useDeepSeaGame() {
         if (isDown && !e.repeat) togglePause();
         return;
       }
-  // キーで操作し始めたら画面の操作ボタンを隠す。指で押していたものは離した扱いにする
-  const { canHide, hideForKeyboard } = touchControls;
-  const switchToKeyboard = useCallback(() => {
-    if (!canHide) return;
-    releaseInputs();
-    hideForKeyboard();
-  }, [canHide, hideForKeyboard, releaseInputs]);
-
       // ほかの操作はプレイ中だけ受け取る。ほかの画面では、Space などでボタンを押せるようにしておく
       if (gameState !== 'playing') return;
       if ((GAME_CONTROL_KEYS as readonly string[]).includes(k)) {
         if (e.preventDefault) e.preventDefault();
+        if (isDown) switchToKeyboard();
         gameData.current.keys[k] = isDown;
 
         // ショット（z キー）。押した瞬間に1回撃ち、続きはゲームループが撃つ
@@ -334,7 +346,6 @@ export function useDeepSeaGame() {
           if (isDown && !gameData.current.charging) {
             gameData.current.charging = true;
             gameData.current.chargeStartTime = gameNow();
-        if (isDown) switchToKeyboard();
           } else if (!isDown && gameData.current.charging) {
             handleCharge();
           }
@@ -431,7 +442,10 @@ export function useDeepSeaGame() {
     /** ゲームの中の時刻。描画で「いま」と比べるときに使う */
     now: gameNow(),
     startGame,
+    startPractice,
     togglePause,
+    showsTouchControls: touchControls.isShown,
+    toggleTouchControls: touchControls.toggle,
     handleTouchCharge,
     handleTouchShoot,
     handleTouchMove,
@@ -443,5 +457,3 @@ export function useDeepSeaGame() {
     testMode,
   };
 }
-    showsTouchControls: touchControls.isShown,
-    toggleTouchControls: touchControls.toggle,

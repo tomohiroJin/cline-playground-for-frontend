@@ -72,10 +72,11 @@ export default function DeepSeaInterceptorGame() {
     gameData,
     now,
     startGame,
+    startPractice,
     togglePause,
-    handleTouchCharge,
     showsTouchControls,
     toggleTouchControls,
+    handleTouchCharge,
     handleTouchShoot,
     handleTouchMove,
     selectedWeapon,
@@ -120,6 +121,8 @@ export default function DeepSeaInterceptorGame() {
             livesLost={gd.livesLost}
             playTime={now - (gd.gameStartTime || now)}
             newAchievements={newAchievements}
+            cause={gd.lastDamageCause}
+            onPractice={startPractice}
             onRetry={startGame}
             onBackToTitle={() => setGameState('title')}
           />
@@ -228,6 +231,7 @@ export default function DeepSeaInterceptorGame() {
           y={gd.player.y}
           opacity={gd.invincible && Math.floor(now / 100) % 2 === 0 ? 0.5 : 1}
           shield={now < uiState.shieldEndTime}
+          isChargeReady={gd.charging && gd.chargeLevel >= CHARGE_READY_LEVEL}
         />
         {gd.bullets.map(b => (
           <BulletSprite key={b.id} bullet={b} />
@@ -238,7 +242,6 @@ export default function DeepSeaInterceptorGame() {
         {gd.enemyBullets.map(b => (
           <EnemyBulletSprite key={b.id} bullet={b} />
         ))}
-          isChargeReady={gd.charging && gd.chargeLevel >= CHARGE_READY_LEVEL}
         {gd.items.map(i => (
           <ItemSprite key={i.id} item={i} />
         ))}
@@ -278,6 +281,9 @@ export default function DeepSeaInterceptorGame() {
           />
         )}
 
+        {/* 溜めた一撃が直撃した閃光 */}
+        {gd.chargeImpact && <ChargeImpactFlash impact={gd.chargeImpact} now={now} />}
+
         {/* ボス撃破メッセージ */}
         {gd.bossDefeated && (
           <div
@@ -288,9 +294,6 @@ export default function DeepSeaInterceptorGame() {
               transform: 'translate(-50%,-50%)',
               color: '#6f8',
               fontSize: 28,
-        {/* 溜めた一撃が直撃した閃光 */}
-        {gd.chargeImpact && <ChargeImpactFlash impact={gd.chargeImpact} now={now} />}
-
               fontWeight: 'bold',
               textShadow: '0 0 22px #0f0',
             }}

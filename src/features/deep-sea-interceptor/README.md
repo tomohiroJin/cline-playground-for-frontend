@@ -21,8 +21,6 @@
 - 画面の「遊び方」（タイトルとポーズ中）でも、操作・スコア・アイテムの説明を読める
 - ポーズからタイトルへ戻ると、その回のスコアと実績は残らない
 
-## スコアとアイテム
-
 ## チャージ（溜めた一撃）
 
 - 溜め終わると自機が光る。放つと、トーピードは前へ1発、ソナーウェーブは全方向へ8発の貫通弾、バイオミサイルは敵を追う5発を撃つ
@@ -30,6 +28,8 @@
 - ボスと中ボスに当てると1.5秒ひるみ、その間は連射が3倍効く。ひるんだ直後の0.3秒は、動きと射撃も止まる
 - 最終ボスの閉じた殻には弾かれる
 - ステージ1の5秒後に、縦に並ぶ甲殻を3体出し、溜め方の説明を出す
+
+## スコアとアイテム
 
 - **コンボ**: 3秒以内に続けて倒すとつながる。1つごとに得点の倍率が +0.1（最大5倍）。被弾すると切れる
 - **グレイズ**: 敵弾をぎりぎりでかわすと 50点×コンボの倍率。コンボの残り時間も延びる
@@ -54,6 +54,12 @@
 | 5 最深部・海溝 | 面に入って30秒後から、左右の壁が迫る | ダーツ・甲殻 | 自機の両脇を抜ける速い2発 |
 
 面の始まりの5秒間と「遊び方」に、環境の説明を出す。
+
+## 失敗したとき・練習
+
+- 失敗の画面に、最後に当たったもの（敵弾・敵の体・機雷・熱水柱）と、その面の助言を出す
+- 「この面からもう1回（練習）」で、落ちた面を、その面に入った時の強さと初期ライフから始める。面を越えると次の面へ続く
+- 練習の結果は、ランク・最高得点・実績に残らない
 
 ## 難易度・ランク・実績
 
@@ -110,17 +116,20 @@ src/features/deep-sea-interceptor/
     visuals.ts                        # 描画ヘルパー（ネオングロー・当たり判定半径・敵弾コア）
     weapon-info.ts                    # 武器の名前と説明
     how-to-play-info.ts               # 遊び方の文言（操作・スコア・アイテム）
+    defeat-info.ts                    # 失敗画面の文言（当たったもの・助言）
+    charge-lesson-text.ts             # 溜めた一撃の説明
     stage-layout.ts                   # 画面の大きさから、舞台の倍率と操作部の位置を決める
     hooks/use-deep-sea-game.ts        # 画面状態・入力・ポーズ・ゲームループ
+    hooks/use-touch-controls-visibility.ts  # 画面の操作ボタンを出すかどうか
     hooks/use-stage-layout.ts         # 今の画面に合わせた舞台の配置
     components/
       AchievementList.tsx             #   実績の一覧
       BossWarning.tsx                 #   ボス出現の警告
       BulletSprite.tsx                #   弾描画
+      ChargeImpactFlash.tsx           #   溜めた一撃が直撃した閃光
       Darkness.tsx                    #   ステージ4の暗闇
       Dialog.tsx                      #   重ねて出す窓（遊び方・ポーズ）
       EnemyBulletSprite.tsx           #   敵弾描画
-    hooks/use-touch-controls-visibility.ts  # 画面の操作ボタンを出すかどうか
       EnemySprite.tsx                 #   敵描画
       HUD.tsx                         #   ヘッドアップディスプレイ
       HowToPlay.tsx                   #   遊び方の中身
@@ -129,7 +138,6 @@ src/features/deep-sea-interceptor/
       ResultScreen.tsx                #   リザルト画面（ランク・実績）
       ShockwaveRing.tsx               #   衝撃波リング（ボス撃破演出）
       Stage.tsx                       #   画面に合わせて拡大縮小する舞台
-      ChargeImpactFlash.tsx           #   溜めた一撃が直撃した閃光
       StageClearMessage.tsx           #   ステージクリアの表示
       StageGimmicks.tsx               #   環境ギミックの表示
       StageHint.tsx                   #   面の始まりの説明
