@@ -1,13 +1,14 @@
 /**
  * 戦闘処理
  */
-import { Direction, GameMap, Position } from '../types/world';
+import { Direction, DirectionValue, GameMap, Position } from '../types/world';
 import { Enemy, EnemyState } from '../types/enemy';
 import { PerkType, Player } from '../types/player';
 import { Wall, WallType, WallState } from '../types/gimmicks';
 import { applyKnockbackToEnemy, damageEnemy, isEnemyAlive } from '../entities/enemy';
 import { canPlayerAttack, hasPerk, setAttackCooldown, getEffectiveAttackCooldown } from '../entities/player';
 import { canMove, isWall } from './collision-service';
+import { getDirectionStep } from './geometry-service';
 import { damageWall as applyDamageToWall, getWallAt } from '../entities/wall';
 import { GAME_BALANCE } from '../config/game-balance';
 
@@ -124,13 +125,26 @@ export const getAttackableWall = (player: Player, walls: Wall[], map: GameMap): 
   return undefined;
 };
 
-/** 向いている方向への1マスの差分 */
-const getStep = (direction: Player['direction']): Position => ({
-  x: direction === Direction.RIGHT ? 1 : direction === Direction.LEFT ? -1 : 0,
-  y: direction === Direction.DOWN ? 1 : direction === Direction.UP ? -1 : 0,
-});
+/** 敵を指定した方向へ弾く（壁と、others のいるマスの手前で止まる） */
+export const pushEnemy = (
+  enemy: Enemy,
+  direction: DirectionValue,
+  distance: number,
+  map: GameMap,
+  currentTime: number,
+  walls: Wall[],
+  others: readonly Enemy[] = []
+): Enemy => {
+  const step = getDirectionStep(direction);
+  const canEnter = (x: number, y: number) => canMove(map, x, y, walls) && !others.some(other => other.x === x && other.y === y);
+  let moved = enemy;
+  for (let i = 0; i < distance && canEnter(moved.x + step.x, moved.y + step.y); i++) {
+    moved = { ...moved, x: moved.x + step.x, y: moved.y + step.y };
+  }
+  return applyKnockbackToEnemy(moved, direction, currentTime + COMBAT_CONFIG.knockbackDuration);
+};
 
-/** 敵を向いている方向へ弾く（壁の手前で止まる） */
+/** 敵を向いている方向へ弾く */
 const applyKnockback = (
   enemy: Enemy,
   player: Player,
@@ -141,13 +155,7 @@ const applyKnockback = (
   const distance = hasPerk(player, PerkType.HEAVY_BLOW)
     ? GAME_BALANCE.perks.heavyBlowDistance
     : COMBAT_CONFIG.knockbackDistance;
-  const step = getStep(player.direction);
-  let moved = enemy;
-  for (let i = 0; i < distance && canMove(map, moved.x + step.x, moved.y + step.y, walls); i++) {
-    moved = { ...moved, x: moved.x + step.x, y: moved.y + step.y };
-  }
-
-  return applyKnockbackToEnemy(moved, player.direction, currentTime + COMBAT_CONFIG.knockbackDuration);
+  return pushEnemy(enemy, player.direction, distance, map, currentTime, walls);
 };
 
 /** まだプレイヤーに気づいていない敵か */
@@ -155,13 +163,16 @@ const isUnaware = ({ state }: Enemy): boolean =>
   state === EnemyState.IDLE || state === EnemyState.PATROL || state === EnemyState.RETURN;
 
 /** 特性を反映した、敵1体へのダメージ */
-const getAttackDamage = (player: Player, enemy: Enemy): number => {
+export const getAttackDamage = (player: Player, enemy: Enemy): number => {
   const { perks } = GAME_BALANCE;
   const isCornered = player.hp <= player.maxHp * perks.lastStandHpRatio;
   const power = player.stats.attackPower +
     (isCornered && hasPerk(player, PerkType.LAST_STAND) ? perks.lastStandAttackBonus : 0);
   return isUnaware(enemy) && hasPerk(player, PerkType.AMBUSH) ? power * perks.ambushMultiplier : power;
 };
+
+/** 見切りの後で、次の攻撃が強くなっているか */
+export const isFocused = (player: Player, currentTime: number): boolean => currentTime < player.focusUntil;
 
 export const playerAttack = (
   player: Player,
@@ -180,9 +191,10 @@ export const playerAttack = (
   // 1. まず敵を探す
   const target = getAttackTarget(player, enemies, map, walls);
   if (target) {
+    const multiplier = isFocused(player, currentTime) ? GAME_BALANCE.focus.damageMultiplier : 1;
     const updatedEnemies = enemies.map(enemy => {
       if (enemy.id !== target.id) return enemy;
-      const damaged = damageEnemy(enemy, getAttackDamage(player, enemy));
+      const damaged = damageEnemy(enemy, getAttackDamage(player, enemy) * multiplier);
       if (!isEnemyAlive(damaged)) {
         return damaged;
       }
@@ -190,7 +202,8 @@ export const playerAttack = (
     });
 
     return {
-      player: setAttackCooldown(player, currentTime, effectiveCooldown),
+      // 見切りの力は、敵に当てたときに使い切る（空振りや壁では減らない）
+      player: { ...setAttackCooldown(player, currentTime, effectiveCooldown), focusUntil: 0 },
       enemies: updatedEnemies,
       walls,
       didAttack: true,

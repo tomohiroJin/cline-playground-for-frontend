@@ -7,29 +7,12 @@ import {
   getHitEffectConfig,
   HIT_EFFECT_SCALES,
 } from './hit-effect-scaling';
-import { Player, PlayerClass } from '../../domain/types/player';
-import { Direction } from '../../domain/types/world';
+import { createPlayer } from '../../domain/entities/player';
+import { Player } from '../../domain/types/player';
 
 /** テスト用プレイヤー生成ヘルパー */
 function createTestPlayer(level: number): Player {
-  return {
-    x: 5, y: 5,
-    hp: 20, maxHp: 20,
-    direction: Direction.DOWN,
-    isInvincible: false,
-    invincibleUntil: 0,
-    attackCooldownUntil: 0,
-    playerClass: PlayerClass.WARRIOR,
-    level,
-    killCount: 0,
-    bossKills: 0,
-    damageTaken: 0,
-    perks: [],
-    stats: { attackPower: 2, attackRange: 1, moveSpeed: 4, attackSpeed: 1, healBonus: 0 },
-    slowedUntil: 0,
-    hasKey: false,
-    lastRegenAt: 0,
-  };
+  return { ...createPlayer(5, 5), level };
 }
 
 describe('calculatePowerLevel', () => {

@@ -10,6 +10,9 @@ import type { Position } from '../../../domain/types/world';
 /** 1タイル移動の補間時間（ms）。移動間隔 140ms より短くして追いつき遅れを防ぐ */
 export const MOVE_TWEEN_MS = 120;
 
+/** 回避で一気に進むときの補間時間（ms） */
+export const DASH_TWEEN_MS = 170;
+
 /** これを超える移動距離（タイル）は補間せずスナップする（テレポート・ステージ遷移対策） */
 export const SNAP_DISTANCE_TILES = 1.5;
 
@@ -49,13 +52,14 @@ interface TweenEntry {
   toX: number;
   toY: number;
   startAt: number;
+  durationMs: number;
   /** 直近の位置遷移（初回登録時は未設定） */
   lastTransition?: LastTransition;
 }
 
 /** エントリの現在の補間位置を計算する */
 function interpolate(entry: TweenEntry, now: number): Position {
-  const progress = easeOutQuad((now - entry.startAt) / MOVE_TWEEN_MS);
+  const progress = easeOutQuad((now - entry.startAt) / entry.durationMs);
   return {
     x: entry.fromX + (entry.toX - entry.fromX) * progress,
     y: entry.fromY + (entry.toY - entry.fromY) * progress,
@@ -73,8 +77,9 @@ export class VisualPositionTracker {
   /**
    * 論理位置を登録しつつ現在の視覚位置を返す。
    * 初回・大跳躍はスナップ、通常移動は現在の視覚位置から新目標へ補間する。
+   * glideUntil までの移動（回避など）は、離れていてもワープ扱いにせず滑らかにつなぐ。
    */
-  resolve(id: string, logical: Position, now: number): Position {
+  resolve(id: string, logical: Position, now: number, glideUntil = 0): Position {
     const entry = this.entries.get(id);
 
     if (!entry) {
@@ -82,6 +87,7 @@ export class VisualPositionTracker {
         fromX: logical.x, fromY: logical.y,
         toX: logical.x, toY: logical.y,
         startAt: now,
+        durationMs: MOVE_TWEEN_MS,
       });
       return { x: logical.x, y: logical.y };
     }
@@ -89,7 +95,8 @@ export class VisualPositionTracker {
     if (entry.toX !== logical.x || entry.toY !== logical.y) {
       const distance = Math.hypot(logical.x - entry.toX, logical.y - entry.toY);
       const current = interpolate(entry, now);
-      const isWarp = distance > SNAP_DISTANCE_TILES;
+      const isLong = distance > SNAP_DISTANCE_TILES;
+      const isWarp = isLong && now >= glideUntil;
       // 遷移前の位置（ワープ時はスナップで捨てられる元位置）を残像演出用に保存する
       entry.lastTransition = {
         fromX: current.x, fromY: current.y,
@@ -102,6 +109,7 @@ export class VisualPositionTracker {
       entry.toX = logical.x;
       entry.toY = logical.y;
       entry.startAt = now;
+      entry.durationMs = isLong ? DASH_TWEEN_MS : MOVE_TWEEN_MS;
     }
 
     return interpolate(entry, now);

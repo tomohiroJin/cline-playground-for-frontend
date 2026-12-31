@@ -4,6 +4,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import { formatTimeShort } from '../../application/services/timer-service';
+import { SURVEY_RECORDS } from '../../domain/config/survey-records';
 import { RunResult } from '../../domain/services/run-result';
 
 const Panel = styled.section`
@@ -64,6 +65,8 @@ export const RunSummary: React.FC<{ result: RunResult }> = ({ result }) => (
       <dd>Lv.{result.level}</dd>
       <dt>最大コンボ</dt>
       <dd>{result.maxCombo}</dd>
+      <dt>調査記録</dt>
+      <dd>{result.surveyCount} / {SURVEY_RECORDS.length}件</dd>
       {result.rewards.length > 0 && (
         <>
           <dt>報酬</dt>

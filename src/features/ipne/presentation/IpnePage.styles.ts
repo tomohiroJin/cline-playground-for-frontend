@@ -138,7 +138,7 @@ export const GameRegion = styled.div`
 
   /* 縦画面では、上に体力と操作の列の場所を空けて戦場を上へ寄せる */
   @media (max-width: 480px) {
-    padding-top: 7.25rem;
+    padding-top: 8.75rem;
     gap: 0.5rem;
   }
 `;

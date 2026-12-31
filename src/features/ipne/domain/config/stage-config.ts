@@ -1,6 +1,7 @@
 /**
  * 5ステージ分の設定データ
  */
+import { EnemyType } from '../types/enemy';
 import { StageConfig, StageNumber } from '../types/stage';
 
 /** ステージ1: 第一層 */
@@ -8,8 +9,8 @@ const STAGE_1: StageConfig = {
   stage: 1,
   name: '第一層',
   maze: {
-    width: 80,
-    height: 80,
+    width: 60,
+    height: 60,
     minRoomSize: 6,
     maxRoomSize: 10,
     corridorWidth: 3,
@@ -34,6 +35,7 @@ const STAGE_1: StageConfig = {
     wallCount: 6,
     wallRatio: { breakable: 0.5, passable: 0.3, invisible: 0.2 },
   },
+  survey: { points: 3, reinforcements: { min: 2, max: 2, types: [EnemyType.PATROL, EnemyType.CHARGE] } },
   maxLevel: 10,
   bossType: 'boss',
 };
@@ -43,8 +45,8 @@ const STAGE_2: StageConfig = {
   stage: 2,
   name: '第二層',
   maze: {
-    width: 85,
-    height: 85,
+    width: 64,
+    height: 64,
     minRoomSize: 6,
     maxRoomSize: 10,
     corridorWidth: 3,
@@ -69,6 +71,7 @@ const STAGE_2: StageConfig = {
     wallCount: 8,
     wallRatio: { breakable: 0.5, passable: 0.3, invisible: 0.2 },
   },
+  survey: { points: 3, reinforcements: { min: 2, max: 2, types: [EnemyType.PATROL, EnemyType.CHARGE] } },
   maxLevel: 13,
   bossType: 'boss',
 };
@@ -78,8 +81,8 @@ const STAGE_3: StageConfig = {
   stage: 3,
   name: '第三層',
   maze: {
-    width: 90,
-    height: 90,
+    width: 68,
+    height: 68,
     minRoomSize: 6,
     maxRoomSize: 10,
     corridorWidth: 3,
@@ -104,6 +107,7 @@ const STAGE_3: StageConfig = {
     wallCount: 10,
     wallRatio: { breakable: 0.5, passable: 0.3, invisible: 0.2 },
   },
+  survey: { points: 3, reinforcements: { min: 2, max: 3, types: [EnemyType.PATROL, EnemyType.CHARGE, EnemyType.RANGED] } },
   maxLevel: 16,
   bossType: 'boss',
 };
@@ -113,8 +117,8 @@ const STAGE_4: StageConfig = {
   stage: 4,
   name: '第四層',
   maze: {
-    width: 95,
-    height: 95,
+    width: 72,
+    height: 72,
     minRoomSize: 6,
     maxRoomSize: 10,
     corridorWidth: 3,
@@ -139,6 +143,7 @@ const STAGE_4: StageConfig = {
     wallCount: 16,
     wallRatio: { breakable: 0.6, passable: 0.3, invisible: 0.1 },
   },
+  survey: { points: 3, reinforcements: { min: 2, max: 3, types: [EnemyType.PATROL, EnemyType.CHARGE, EnemyType.RANGED] } },
   maxLevel: 19,
   bossType: 'boss',
 };
@@ -148,8 +153,8 @@ const STAGE_5: StageConfig = {
   stage: 5,
   name: '最深部',
   maze: {
-    width: 100,
-    height: 100,
+    width: 76,
+    height: 76,
     minRoomSize: 6,
     maxRoomSize: 10,
     corridorWidth: 3,
@@ -174,6 +179,7 @@ const STAGE_5: StageConfig = {
     wallCount: 12,
     wallRatio: { breakable: 0.5, passable: 0.3, invisible: 0.2 },
   },
+  survey: { points: 3, reinforcements: { min: 3, max: 3, types: [EnemyType.PATROL, EnemyType.CHARGE, EnemyType.RANGED] } },
   maxLevel: 22,
   bossType: 'mega_boss',
 };

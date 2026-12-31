@@ -5,11 +5,13 @@
  * 人にとっての難しさを示すものではない。
  */
 import { tickGameState } from '../../application/engine/tick-game-state';
+import { GAME_BALANCE } from '../../domain/config/game-balance';
 import { createBoss } from '../../domain/entities/enemy';
 import { createPlayer, movePlayer, updatePlayerDirection } from '../../domain/entities/player';
 import { canReach } from '../../domain/policies/enemy-ai/attack-reach';
 import { isWindingUp } from '../../domain/policies/enemy-ai/attack-state';
 import { getAttackTarget, playerAttack } from '../../domain/services/combat-service';
+import { canDash, dashPlayer } from '../../domain/services/dash-service';
 import { canMove } from '../../domain/services/collision-service';
 import { manhattanDistance } from '../../domain/services/geometry-service';
 import { DEFAULT_MOVEMENT_CONFIG, getEffectiveMoveInterval } from '../../domain/services/movement-service';
@@ -101,5 +103,63 @@ describe('ボスの構えを見て避ける意味', () => {
     const winsWithoutDodge = SEEDS.filter(seed => fightBoss(PlayerClass.THIEF, false, seed).isWon).length;
     expect(winsWithoutDodge).toBe(0);
     expect(wins).toBeGreaterThanOrEqual(SEEDS.length / 2);
+  });
+});
+
+/**
+ * 見切りを狙う動きと、離れずに殴り続ける動きで、ボス戦を比べる
+ *
+ * 見切り狙いは、床の赤が濃くなって（構えの残りが短くなって）から回避し、すぐに戻って殴る。
+ * 移動・攻撃・向きの変え方は、どちらも実際の操作でできることだけを使う。
+ */
+const FOCUS_AIM_MS = 250;
+
+const duelBoss = (playerClass: PlayerClassValue, aimsFocus: boolean, seed: number) => {
+  const map = createTestMap(12, 12);
+  const random = new SeededRandomProvider(seed);
+  let player: Player = { ...createPlayer(6, 9, playerClass), lastRegenAt: START, hp: 9999, maxHp: 9999 };
+  let enemies = [createBoss(5, 2, new SequentialIdGenerator())];
+  let nextMoveAt = START;
+  let focusCount = 0;
+  let now = START;
+  while (enemies[0].hp > 0 && now < START + TIME_LIMIT_MS) {
+    now += FRAME_MS;
+    if (now % TICK_MS === 0) {
+      ({ player, enemies } = tickGameState({
+        map, player, enemies, items: [], traps: [], walls: [], pendingLevelPoints: 0, currentTime: now, maxLevel: 10, random,
+      }));
+    }
+    const boss = enemies[0];
+    const rest = isWindingUp(boss) ? (boss.attackWindupUntil ?? now) - now : Infinity;
+    if (aimsFocus && rest <= FOCUS_AIM_MS && canReach(boss, player, map) && canDash(player, now)) {
+      // いちばん遠くへ離れられる向きへ回避する
+      const options = DIRECTIONS.map(direction => dashPlayer(player, direction, enemies, map, now));
+      const best = options.reduce((a, b) => (manhattanDistance(b.player, boss) > manhattanDistance(a.player, boss) ? b : a));
+      player = best.player;
+      focusCount += best.isFocused ? 1 : 0;
+      nextMoveAt = now + GAME_BALANCE.dash.durationMs;
+      continue;
+    }
+    const facing = DIRECTIONS.find(direction => getAttackTarget(updatePlayerDirection(player, direction), enemies, map));
+    if (facing) {
+      ({ player, enemies } = strike(player, enemies, map, facing, now));
+    } else if (now >= nextMoveAt) {
+      player = moveToBest(player, boss, map, at => -manhattanDistance(at, boss));
+      nextMoveAt = now + getEffectiveMoveInterval(player, DEFAULT_MOVEMENT_CONFIG.moveInterval, now);
+    }
+  }
+  return { damage: player.damageTaken, focusCount, isWon: enemies[0].hp <= 0 };
+};
+
+describe('見切りを狙う意味', () => {
+  it.each([PlayerClass.WARRIOR, PlayerClass.THIEF])('%s: 見切りを狙う動きは、倒すまでの被ダメージが半分以下になる', playerClass => {
+    const run = (aimsFocus: boolean) => SEEDS.map(seed => duelBoss(playerClass, aimsFocus, seed));
+    const sum = (results: ReturnType<typeof run>, key: 'damage' | 'focusCount') =>
+      results.reduce((total, result) => total + result[key], 0);
+    const aimed = run(true);
+    const plain = run(false);
+    expect(aimed.every(({ isWon }) => isWon)).toBe(true);
+    expect(sum(aimed, 'focusCount')).toBeGreaterThanOrEqual(SEEDS.length);
+    expect(sum(aimed, 'damage')).toBeLessThanOrEqual(sum(plain, 'damage') / 2);
   });
 });

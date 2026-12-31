@@ -6,6 +6,7 @@
 import { findPerk } from './upgrade-service';
 import { ComboState } from './combo-service';
 import { STAGE_REWARD_CHOICES } from '../config/story';
+import { SURVEY_RECORDS } from '../config/survey-records';
 import { Player } from '../types/player';
 import { DeepestRecord } from '../types/game-state';
 import { StageNumber, StageRewardHistory } from '../types/stage';
@@ -24,6 +25,8 @@ export interface RunResult {
   rewards: string[];
   /** 習得した特性の名前 */
   perks: string[];
+  /** 調べ終えた地点の数 */
+  surveyCount: number;
   /** 称号（全ステージを突破したときだけ） */
   titles: string[];
 }
@@ -44,6 +47,7 @@ const getTitles = ({ player, stage }: RunState): string[] => {
   // ボスの鍵を使わず、拾った鍵だけで抜けたか。全ステージのボスを倒したか
   if (player.bossKills === 0) titles.push('影の潜行者（ボスを1体も倒さず突破）');
   if (player.bossKills >= stage) titles.push('核の破壊者（全ステージのボスを撃破）');
+  if (player.surveyLog.length >= SURVEY_RECORDS.length) titles.push('調査完了（すべての調査記録を回収）');
   return titles;
 };
 
@@ -58,6 +62,7 @@ export const createRunResult = (run: RunState): RunResult => ({
     STAGE_REWARD_CHOICES.filter(({ type }) => type === reward).map(({ label }) => label)
   ),
   perks: run.player.perks.flatMap(id => findPerk(id)?.name ?? []),
+  surveyCount: run.player.surveyLog.length,
   titles: run.cleared ? getTitles(run) : [],
 });
 

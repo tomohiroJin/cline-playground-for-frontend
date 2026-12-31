@@ -178,6 +178,43 @@ const SOUND_CONFIGS: Record<SoundEffectTypeValue, SoundConfig> = {
     duration: 0.15,
     gain: 0.45,
   },
+  // 身をかわす: 風を切る短い下降音
+  [SoundEffectType.DASH]: {
+    frequency: 700,
+    type: 'triangle',
+    duration: 0.12,
+    gain: 0.35,
+    sweep: 180,
+  },
+  // 見切り: 高く澄んだ上昇音
+  [SoundEffectType.FOCUS]: {
+    frequency: 1100,
+    type: 'sine',
+    duration: 0.3,
+    gain: 0.4,
+    sweep: 2200,
+  },
+  // 職業技: 太い上昇音
+  [SoundEffectType.SKILL]: {
+    frequency: 160,
+    type: 'sawtooth',
+    duration: 0.35,
+    gain: 0.45,
+    sweep: 900,
+  },
+  // 警報・調査完了: メロディで再生するためプレースホルダー
+  [SoundEffectType.ALARM]: {
+    frequency: 880,
+    type: 'square',
+    duration: 0.12,
+    gain: 0.35,
+  },
+  [SoundEffectType.SURVEY_COMPLETE]: {
+    frequency: 587,
+    type: 'sine',
+    duration: 0.12,
+    gain: 0.35,
+  },
 };
 
 /** ゲームクリア時のメロディ */
@@ -247,6 +284,22 @@ const DYING_MELODY: readonly [number, number][] = [
   [220, 0.15],  // A3
   [196, 0.3],   // G3
   [165, 0.4],   // E3
+];
+
+/** 調査の警報（2音の繰り返し） */
+const ALARM_MELODY: readonly [number, number][] = [
+  [880, 0.12], // A5
+  [622, 0.12], // D#5
+  [880, 0.12], // A5
+  [622, 0.18], // D#5
+];
+
+/** 調査を終えたとき（静かに落ち着く） */
+const SURVEY_COMPLETE_MELODY: readonly [number, number][] = [
+  [587, 0.1],  // D5
+  [784, 0.1],  // G5
+  [880, 0.1],  // A5
+  [1175, 0.3], // D6
 ];
 
 /** 現在の音声設定 */
@@ -390,6 +443,16 @@ export function playSoundEffect(type: SoundEffectTypeValue): void {
     return;
   }
 
+  if (type === SoundEffectType.ALARM) {
+    playMelody(ALARM_MELODY, volume, 'square');
+    return;
+  }
+
+  if (type === SoundEffectType.SURVEY_COMPLETE) {
+    playMelody(SURVEY_COMPLETE_MELODY, volume, 'sine');
+    return;
+  }
+
   // 単音効果音
   const config = SOUND_CONFIGS[type];
   playTone(config, ctx.currentTime, volume);
@@ -500,3 +563,8 @@ export const playDoorOpenSound = () => playSoundEffect(SoundEffectType.DOOR_OPEN
 export const playWallBreakSound = () => playSoundEffect(SoundEffectType.WALL_BREAK);
 export const playTeleportSound = () => playSoundEffect(SoundEffectType.TELEPORT);
 export const playDyingSound = () => playSoundEffect(SoundEffectType.DYING);
+export const playDashSound = () => playSoundEffect(SoundEffectType.DASH);
+export const playFocusSound = () => playSoundEffect(SoundEffectType.FOCUS);
+export const playSkillSound = () => playSoundEffect(SoundEffectType.SKILL);
+export const playAlarmSound = () => playSoundEffect(SoundEffectType.ALARM);
+export const playSurveyCompleteSound = () => playSoundEffect(SoundEffectType.SURVEY_COMPLETE);

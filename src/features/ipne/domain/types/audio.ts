@@ -29,6 +29,11 @@ export const SoundEffectType = {
   WALL_BREAK: 'wall_break',
   TELEPORT: 'teleport',
   DYING: 'dying',
+  DASH: 'dash',
+  FOCUS: 'focus',
+  SKILL: 'skill',
+  ALARM: 'alarm',
+  SURVEY_COMPLETE: 'survey_complete',
 } as const;
 
 export type SoundEffectTypeValue = (typeof SoundEffectType)[keyof typeof SoundEffectType];

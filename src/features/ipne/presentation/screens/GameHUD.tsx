@@ -25,6 +25,7 @@ import {
   VitalsPanel,
 } from './GameHUD.styles';
 import { HelpGlyph, KeyGlyph, MapGlyph, PauseGlyph } from './HudIcons';
+import { KeyGuide } from './KeyGuide';
 import { PlayerStatList } from './PlayerStatList';
 import { getStageConfig } from '../../domain/config/stage-config';
 import { Player } from '../../domain/types/player';
@@ -32,11 +33,14 @@ import { KILL_COUNT_TABLE, getNextKillsRequired } from '../../domain/services/pr
 import { StageNumber } from '../../domain/types/stage';
 import { GameTimer } from '../../domain/types/feedback';
 import { getElapsedTime, formatTimeShort } from '../../application/services/timer-service';
+import type { SurveyPoint } from '../../domain/types/survey';
+import { ActionStatus } from './ActionStatus';
 import { HelpOverlayComponent } from './GameModals';
 
 /** GameHUD の Props 定義 */
 export interface GameHUDProps {
   player: Player;
+  surveyPoints: readonly SurveyPoint[];
   lastDamageAt: number;
   renderTime: number;
   timer: GameTimer;
@@ -64,6 +68,7 @@ const getExperienceRatio = ({ level, killCount }: Player, maxLevel: number): num
  */
 export const GameHUD: React.FC<GameHUDProps> = ({
   player,
+  surveyPoints,
   lastDamageAt,
   renderTime,
   timer,
@@ -97,6 +102,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
         <ExperienceBar>
           <ExperienceBarFill $ratio={getExperienceRatio(player, maxLevel)} />
         </ExperienceBar>
+        <ActionStatus player={player} surveyPoints={surveyPoints} />
       </VitalsPanel>
       <TerminalPanel>
         <TerminalButtons>
@@ -114,7 +120,10 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           <TerminalButton onClick={onPauseToggle} aria-label="一時停止"><PauseGlyph /></TerminalButton>
           <TerminalButton onClick={onMapToggle} aria-label="マップ表示切替"><MapGlyph /></TerminalButton>
         </TerminalButtons>
-        <SideStats><PlayerStatList player={player} /></SideStats>
+        <SideStats>
+          <PlayerStatList player={player} />
+          <KeyGuide player={player} now={renderTime} />
+        </SideStats>
       </TerminalPanel>
       {showHelp && <HelpOverlayComponent onClose={onHelpToggle} />}
       {showKeyRequiredMessage && (

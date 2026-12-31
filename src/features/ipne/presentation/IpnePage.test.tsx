@@ -58,6 +58,7 @@ const mockCanvasContext = {
   fillRect: jest.fn(),
   strokeRect: jest.fn(),
   fillText: jest.fn(),
+  strokeText: jest.fn(),
   beginPath: jest.fn(),
   moveTo: jest.fn(),
   lineTo: jest.fn(),

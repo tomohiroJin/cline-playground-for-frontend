@@ -32,7 +32,7 @@ export function useGameRender(params: UseGameRenderParams): void {
   // 依存配列用に reactive 値を明示分割代入（可読性のため）
   const {
     map, player, enemies, items, traps, walls, mapState, goalPos, debugState,
-    attackEffect, lastDamageAt, effectQueueRef, floatingTextManagerRef, comboStateRef,
+    attackEffect, skillEffect, surveyPoints, lastDamageAt, effectQueueRef, floatingTextManagerRef, comboStateRef,
     spriteRenderer, isDying,
   } = params;
 
@@ -50,7 +50,7 @@ export function useGameRender(params: UseGameRenderParams): void {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     map, player, enemies, items, traps, walls, mapState, goalPos, debugState, renderTime,
-    attackEffect, lastDamageAt, effectQueueRef, floatingTextManagerRef, comboStateRef,
+    attackEffect, skillEffect, surveyPoints, lastDamageAt, effectQueueRef, floatingTextManagerRef, comboStateRef,
     spriteRenderer, isDying,
   ]);
 

@@ -63,4 +63,6 @@ export interface Enemy {
   deathStartTime?: number;
   /** 攻撃アニメーション終了時刻（ms） */
   attackAnimUntil?: number;
+  /** 警報で現れた時刻（ms）。最初からいる敵は undefined */
+  appearedAt?: number;
 }
