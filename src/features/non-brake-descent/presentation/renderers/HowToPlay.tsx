@@ -23,7 +23,7 @@ const OBSTACLE_RULES = [
   {
     mark: '★',
     color: '#ffaa44',
-    text: `速度${CONFIG.combo.minSpeed}以上で坂を続けて下ると、コンボで加点（最大${CONFIG.combo.maxMultiplier}x）`,
+    text: `速度${CONFIG.combo.minSpeed}以上で坂を続けて下るとコンボ（MID は${CONFIG.combo.maxMid}x、HIGH は${CONFIG.combo.maxHigh}xまで）`,
   },
 ] as const;
 

@@ -21,29 +21,33 @@ describe('comboDomain', () => {
   });
 
   describe('increment', () => {
-    it('タイマーが残っている場合にコンボを加算する', () => {
-      // Act
-      const result = comboDomain.increment(2, 50);
+    const { highFrom } = CONFIG.speed;
+    const { timeout, maxMid, maxHigh } = CONFIG.combo;
+    const mid = CONFIG.combo.minSpeed;
 
-      // Assert
-      expect(result.combo).toBe(3);
-      expect(result.timer).toBe(CONFIG.combo.timeout);
+    /** 同じ速度で坂を続けて下りたときの、コンボの移り変わり */
+    const descend = (start: number, speed: number, count: number): number[] => {
+      const combos: number[] = [];
+      for (let combo = start; combos.length < count; combos.push(combo)) combo = comboDomain.increment(combo, timeout, speed).combo;
+      return combos;
+    };
+
+    it('タイマーが残っている場合にコンボを加算する', () => {
+      expect(comboDomain.increment(2, 50, mid)).toEqual({ combo: 3, timer: timeout });
     });
 
     it('タイマーが 0 の場合にコンボを 1 にリセットする', () => {
-      // Act
-      const result = comboDomain.increment(5, 0);
-
-      // Assert
-      expect(result.combo).toBe(1);
+      expect(comboDomain.increment(5, 0, highFrom).combo).toBe(1);
     });
 
-    it('最大コンボ数を超えない', () => {
-      // Act
-      const result = comboDomain.increment(CONFIG.combo.maxMultiplier, 50);
+    it('MID では 3 まで、HIGH では 5 まで伸びる', () => {
+      expect([maxMid, maxHigh]).toEqual([3, 5]);
+      expect(descend(0, mid, 6)).toEqual([1, 2, 3, 3, 3, 3]);
+      expect(descend(0, highFrom, 6)).toEqual([1, 2, 3, 4, 5, 5]);
+    });
 
-      // Assert
-      expect(result.combo).toBe(CONFIG.combo.maxMultiplier);
+    it('HIGH で伸ばした分は、MID に戻ると1段ごとに1つずつ減る', () => {
+      expect(descend(5, mid, 4)).toEqual([4, 3, 3, 3]);
     });
   });
 

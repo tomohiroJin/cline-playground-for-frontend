@@ -18,7 +18,8 @@ export const CONFIG = {
     nearMiss: 150,
   },
   collision: { groundThreshold: 22, airThreshold: 18, airYThreshold: -18, nearMissThreshold: 40 },
-  combo: { minSpeed: 8, timeout: 120, maxMultiplier: 5 },
+  /** コンボの上限は速度帯で変わる。HIGH に踏み込まないと maxMid で止まる */
+  combo: { minSpeed: 8, timeout: 120, maxMid: 3, maxHigh: 5 },
   /** 敵の揺れ幅と、飛ぶ敵の高さ（坂の表面からの距離。地上のプレイヤーの頭より必ず上にいる） */
   enemy: { walkSwing: 25, flyHeight: 34, flySwing: 3 },
   combat: { enemyKillSlowdown: 2, bounceMultiplier: 0.4, bounceSpeed: 5 },
