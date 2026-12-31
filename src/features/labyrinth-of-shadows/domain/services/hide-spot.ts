@@ -38,7 +38,7 @@ const chooseSpotNearKey = (
 
 /**
  * limit セル以内に、ほかの隅が2つあるかを答える関数を返す。隅の候補は candidates から選ぶ。
- * 自分自身がいる隅は数えない。2つ求めるのは、片方をほかの鍵が使っても残るようにするため
+ * すぐ隣の隅は、隠れ場所に向かないので数えない。2つ求めるのは、片方をほかの鍵が使っても残るようにするため
  */
 export const findCellsNearCorner = (
   maze: number[][],
@@ -46,7 +46,7 @@ export const findCellsNearCorner = (
   limit: number
 ): ((cell: Entity) => boolean) => {
   const walks = candidates.filter(c => isCornerCell(maze, c)).map(c => walkingDistances(maze, c.x, c.y));
-  return ({ x, y }) => walks.filter(steps => steps[y][x] > 0 && steps[y][x] <= limit).length >= 2;
+  return ({ x, y }) => walks.filter(steps => steps[y][x] >= GAME_BALANCE.hiding.MIN_KEY_DISTANCE && steps[y][x] <= limit).length >= 2;
 };
 
 /** 隠れ場所を選ぶ材料。鍵と開始地点はセルの座標 */
@@ -63,8 +63,17 @@ export interface HideSpotPlan {
  * 先に鍵1つにつき近くの1つを置き、残りは選んだ場所から最も遠い隅を順に取る（乱数は使わない）
  */
 export const chooseHideSpots = ({ maze, candidates, count, keys, start }: HideSpotPlan): Entity[] => {
-  const corners = candidates.filter(c => isCornerCell(maze, c));
-  const nearKeys = keys.flatMap(key => chooseSpotNearKey(maze, corners, key, start) ?? []);
+  const allCorners = candidates.filter(c => isCornerCell(maze, c));
+  // どの鍵のすぐ隣にも置かない。鍵を捜しに来た影に、隠れたまま触れられるため
+  const keySteps = keys.map(key => walkingDistances(maze, key.x, key.y));
+  const apart = allCorners.filter(c => keySteps.every(steps => steps[c.y][c.x] >= GAME_BALANCE.hiding.MIN_KEY_DISTANCE));
+  const corners = apart.length >= count ? apart : allCorners;
+  const nearKeys = keys.flatMap((key, i) => {
+    const spot = chooseSpotNearKey(maze, corners, key, start);
+    // 離すと遠すぎるときは、歩いて間に合うほうを優先する
+    const isReachable = spot && keySteps[i][spot.y][spot.x] <= GAME_BALANCE.hiding.REACH_LIMIT;
+    return (isReachable ? spot : chooseSpotNearKey(maze, allCorners, key, start)) ?? [];
+  });
   const chosen = [...new Set(nearKeys)].slice(0, count);
   const gapToChosen = (c: Entity) => Math.min(...chosen.map(s => distance(c.x, c.y, s.x, s.y)));
 

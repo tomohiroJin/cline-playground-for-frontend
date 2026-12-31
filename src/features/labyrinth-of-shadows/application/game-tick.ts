@@ -5,6 +5,9 @@ import { tryThrowStone, updateStoneProjectiles } from '../domain/services/stone'
 import { tryUseSpeedCharge } from '../domain/services/speed';
 import { GAME_BALANCE } from '../domain/constants';
 
+/** 逃走中の、BGM の張りつめ方の下限 */
+const ESCAPE_TENSION = 0.75;
+
 /** プレイヤー入力（1フレーム分） */
 export interface TickInput {
   readonly left: boolean;
@@ -100,7 +103,7 @@ export const createAdvanceGame = (audioService: AudioPort) => {
     }
 
     gameLogic.updateSounds(g, enemyResult.closest, dt, enemyResult.nearest);
-    audioService.updateBGM(Math.max(0, 1 - enemyResult.closest / 8));
+    audioService.updateBGM(Math.max(g.escaping ? ESCAPE_TENSION : 0, 1 - enemyResult.closest / 8));
 
     return { status: 'playing', closestEnemy: enemyResult.closest, moved, alerts: enemyResult.alerts, noteFound };
   };

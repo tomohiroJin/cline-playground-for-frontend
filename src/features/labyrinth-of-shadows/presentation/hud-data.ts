@@ -2,6 +2,8 @@
 export interface HUDData {
   keys: number;
   req: number;
+  /** 最後の鍵を取り、扉へ逃げているか */
+  escaping: boolean;
   maxL: number;
   lives: number;
   stamina: number;

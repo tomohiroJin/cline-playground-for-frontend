@@ -43,13 +43,26 @@ export interface Player extends Entity {
   stamina: number;
 }
 
-/** 鍵の音に気づいた追跡型の動き。来る → 鍵のあった場所を捜す → 見つからなければ闇に消える */
+/**
+ * 鍵の音に気づいた追跡型の動き。
+ * 来る → 鍵のあった場所を捜す →（2本目からは1体が隠れ場所を覗く）→ 見つからなければ闇に消える
+ */
 export interface KeyCall {
-  phase: 'coming' | 'searching';
+  phase: 'coming' | 'searching' | 'inspecting';
   /** 動き出すまでの残り時間（ms） */
   wait: number;
   /** 鍵の音が鳴り続ける残り時間（ms）。この間は、隠れない限り居場所が伝わる */
   noiseLeft: number;
+  /** 鍵の音を頼りに追う速さ（セル/ms） */
+  readonly noiseSpeed: number;
+  /** 覗きに行く隠れ場所の中心 */
+  readonly inspect?: Entity;
+  /** 覗き込んでいる残り時間（ms） */
+  stareLeft: number;
+  /** 覗いて見つけたか。見つけた相手は、格子の中でも見失わない */
+  hasFound?: boolean;
+  /** 最後の鍵で目を覚ました影か。捜しても消えず、何度でも追ってくる */
+  readonly relentless: boolean;
   /** 鍵のあった場所 */
   readonly key: Entity;
   /** 気づいたときにいた場所。消えたあと、ここへ戻る */
@@ -83,6 +96,18 @@ export interface Item extends Entity {
   dropped?: boolean;
 }
 
+/** 影に触れられた理由 */
+export type HitCause =
+  | 'inspected' // 疑われた隠れ場所に居続けた
+  | 'seenHiding' // 見られたまま隠れた
+  | 'grazed' // 隠れている所を、通りすがりに触れられた
+  | 'exhausted' // 隠れゲージが尽きた
+  | 'escape' // 最後の鍵の後、追いつかれた
+  | 'keyNoise' // 鍵の音を頼りに追いつかれた
+  | 'chased' // 見つかって追いつかれた
+  | 'wanderer'
+  | 'teleporter';
+
 /** 1プレイの振り返りに使う回数 */
 export interface PlayStats {
   /** 追跡型に見つかった回数 */
@@ -91,6 +116,8 @@ export interface PlayStats {
   hits: number;
   /** 投げた小石の数 */
   stonesUsed: number;
+  /** 鍵の音で来た影を、すべてやり過ごした回数 */
+  evaded: number;
 }
 
 /** 脱出時のスコアの内訳 */
@@ -128,6 +155,10 @@ export interface GameState {
   searchMaze?: number[][];
   /** 鍵を取った音で、あと何回追跡型を呼ぶか */
   keyCallsLeft: number;
+  /** 最後の鍵を取り、影がすべて目を覚ましたか */
+  escaping: boolean;
+  /** 最後に触れられた理由 */
+  hitCause?: HitCause;
   /** 隠れ場所に初めて入ったときの案内を出したか */
   hideSpotIntroduced: boolean;
   energy: number;

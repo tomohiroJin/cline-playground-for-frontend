@@ -10,6 +10,7 @@ import { audioService } from '../../infrastructure/audio-service';
 import { readInput } from '../read-input';
 import { cameraYaw, EYE_HEIGHT } from './geometry';
 import { minimapRenderer } from '../minimap-renderer';
+import { findRouteToExit, findSuspectedSpot } from '../../domain/services/key-call';
 import { isInHideSpot } from '../../domain/services/hide-spot';
 import { normAngle } from '../../domain/services/geometry';
 import type { AlertMarker } from '../components/EnemyIndicators';
@@ -44,10 +45,12 @@ export interface GameControllerProps {
 }
 
 const advanceGame = createAdvanceGame(audioService);
+/** 逃走中に、灯りの道しるべを引き直す間隔（ms） */
+const GUIDE_INTERVAL = 1000;
 
 /** HUDData の浅い比較（旧描画ループ実装と同一） */
 const hudEqual = (a: HUDData, b: HUDData): boolean =>
-  a.keys === b.keys && a.req === b.req && a.time === b.time && a.lives === b.lives &&
+  a.keys === b.keys && a.escaping === b.escaping && a.req === b.req && a.time === b.time && a.lives === b.lives &&
   a.maxL === b.maxL && a.hide === b.hide && a.canHide === b.canHide && a.energy === b.energy && a.eNear === b.eNear &&
   a.score === b.score && a.stamina === b.stamina && a.highScore === b.highScore &&
   a.stones === b.stones && a.sprinting === b.sprinting &&
@@ -73,7 +76,7 @@ export function GameController(props: GameControllerProps) {
   // 加速キー(E)の前フレーム押下状態。長押しでの連続消費を防ぐエッジ検出用
   const prevSpeedKeyRef = useRef(false);
   // カメラの演出に使う値。遊びの状態（gameRef）には混ぜない
-  const rigRef = useRef({ walked: 0, turn: 0, lives: 0, hideView: null as HideView | null });
+  const rigRef = useRef({ walked: 0, turn: 0, lives: 0, hideView: null as HideView | null, guideLeft: 0 });
 
   // 迷宮にいる種類の分だけ、目の前に迫る影を用意しておく
   const graspTypes = useMemo(() => [...new Set(gameRef.current?.enemies.map(e => e.type))], [gameRef]);
@@ -88,7 +91,7 @@ export function GameController(props: GameControllerProps) {
     g.lastT = now;
     if (paused) return;
     onFrame(frameMs);
-    const before = { x: g.player.x, y: g.player.y, angle: g.player.angle, hiding: g.hiding, keyCallsLeft: g.keyCallsLeft };
+    const before = { x: g.player.x, y: g.player.y, angle: g.player.angle, hiding: g.hiding, keyCallsLeft: g.keyCallsLeft, escaping: g.escaping };
 
     // マウスルック: 蓄積分を角度へ反映して消費（dy は上下視点、可動域内にクランプ）
     if (lookRef.current.dx !== 0) {
@@ -118,7 +121,7 @@ export function GameController(props: GameControllerProps) {
     const rig = rigRef.current;
     const fx = fxRef.current;
     const wasHurt = g.lives < rig.lives;
-    const keyRang = g.keyCallsLeft < before.keyCallsLeft;
+    const keyRang = g.keyCallsLeft < before.keyCallsLeft || g.escaping !== before.escaping;
     updateSceneFx(fx, { closestEnemy: result.closestEnemy, hiding: g.hiding, wasHurt, keyRang, dtMs: dt });
     if (wasHurt) {
       const toPlayer = (e: Enemy) => Math.hypot(e.x - g.player.x, e.y - g.player.y);
@@ -128,6 +131,11 @@ export function GameController(props: GameControllerProps) {
     if (keyRang) {
       glowRef.current?.blackout(g.player);
       audioService.play('snuff', 0.6);
+    }
+    rig.guideLeft -= dt;
+    if (g.escaping && rig.guideLeft <= 0) {
+      glowRef.current?.guideAlong(findRouteToExit(g));
+      rig.guideLeft = GUIDE_INTERVAL;
     }
     glowRef.current?.update(g.enemies.filter(e => e.active), dt);
     rig.lives = g.lives;
@@ -188,14 +196,14 @@ export function GameController(props: GameControllerProps) {
     if (minimapCtx) {
       minimapRenderer.render(minimapCtx, {
         maze: g.maze, player: g.player, exit: g.exit, hideSpots: g.hideSpots, items: g.items, enemies: g.enemies,
-        keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, notes: g.notes, time: g.gTime / 1000,
+        keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, notes: g.notes, suspectedSpot: findSuspectedSpot(g), time: g.gTime / 1000,
         enemyReveal: g.enemyRevealTimer > 0,
       });
     }
 
     // HUD更新（変化検知付き）
     const newHud: HUDData = {
-      keys: g.keys, req: g.reqKeys, time: Math.ceil(g.time / 1000), lives: g.lives, maxL: g.maxLives,
+      keys: g.keys, req: g.reqKeys, escaping: g.escaping, time: Math.ceil(g.time / 1000), lives: g.lives, maxL: g.maxLives,
       hide: g.hiding, canHide: isInHideSpot(g.hideSpots, g.player.x, g.player.y),
       energy: Math.round(g.energy), eNear: Math.max(0, 1 - result.closestEnemy / 7),
       score: g.score, stamina: Math.round(g.player.stamina), highScore: highScores[diff] || 0,

@@ -66,7 +66,7 @@ describe('鍵を取ったとき', () => {
     }));
   });
 
-  test('初級では1つ目の鍵だけで来る', () => {
+  test('初級では1つ目の鍵で捜しに来て、2つ目（最後）で逃走になる', () => {
     const g = createGame('EASY');
     const [first, second] = keysOf(g);
     takeKey(g, first);
@@ -74,7 +74,7 @@ describe('鍵を取ったとき', () => {
 
     chasersOf(g)[0].keyCall = undefined;
     takeKey(g, second);
-    expect(chasersOf(g)[0].keyCall).toBeUndefined();
+    expect(chasersOf(g)[0].keyCall?.relentless).toBe(true);
     expect(g.msg).not.toContain('何かが気づいた…');
   });
 
@@ -108,14 +108,15 @@ describe('鍵を取ったとき', () => {
     expect(chasersOf(g).map(e => !!e.keyCall)).toEqual([false, true]);
   });
 
-  test('小石の音を聞いた影は、鍵の音を忘れて石の方へ向かう', () => {
+  test('小石の音を聞いた影は、鍵の音を忘れて石の方へ向かい、捜し終えると消える', () => {
     const g = createGame('NORMAL');
     takeKey(g, keysOf(g)[0]);
     const [e] = chasersOf(g);
     g.stoneProjectiles = [{ x: e.x, y: e.y, dirX: 1, dirY: 0, traveled: GAME_BALANCE.stone.THROW_RANGE }];
     const stone = { x: e.x, y: e.y };
     advanceGame(g, FRAME, IDLE);
-    expect(e).toMatchObject({ aiState: 'search', lastSeenX: stone.x, lastSeenY: stone.y, keyCall: undefined });
+    expect(e.keyCall?.noiseLeft).toBeLessThanOrEqual(0);
+    expect(e).toMatchObject({ aiState: 'search', lastSeenX: stone.x, lastSeenY: stone.y, keyCall: { key: stone, inspect: undefined } });
   });
 });
 
@@ -129,6 +130,8 @@ describe('隠れる猶予', () => {
         for (let k = 0; k < CONFIG.difficulties[difficulty].keys; k++) {
           const g = createGame(difficulty, seed);
           takeKey(g, keysOf(g)[k]);
+          // 道の途中でほかの鍵を拾うと、最後の逃走が始まってしまう
+          g.items = [];
           walkIntoHideSpot(g);
 
           expect(isInHideSpot(g.hideSpots, g.player.x, g.player.y)).toBe(true);
@@ -171,7 +174,7 @@ describe('隠れたときと、隠れないとき', () => {
 
     expect(g.stats).toMatchObject({ hits: 0, spotted: 0 });
     expect(chasersOf(g).map(e => e.active)).toEqual([false, false]);
-    expect(g.msg).toBe('🌑 影は闇に消えた…');
+    expect(g.msg).toContain('🌑 影は闇に消えた…');
 
     const { VANISH_DURATION } = GAME_BALANCE.keyCall;
     g.player.x = -99; // 影から十分に離れた場所

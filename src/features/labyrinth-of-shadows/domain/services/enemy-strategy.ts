@@ -2,14 +2,13 @@
  * 敵 AI Strategy パターン
  * 敵タイプごとの振る舞いを分離する
  */
-import type { Enemy, KeyCall } from '../types';
+import type { Enemy, Entity, KeyCall } from '../types';
 import type { GameEvent } from '../game-events';
 import { createSoundEvent, createEnemyAlertEvent } from '../game-events';
 import { normAngle } from './geometry';
 import { distance } from '../../../../shared/utils/math-utils';
 import { mazeService } from './maze-service';
 import { bfsPath } from './pathfinding';
-import { keyNoiseSpeed } from './speed';
 import { canSeePlayer, hasLineOfSight } from './vision';
 import { GAME_BALANCE } from '../constants';
 
@@ -162,11 +161,26 @@ const walkByKeyCall = (params: EnemyUpdateParams, call: KeyCall): void => {
   const hears = call.noiseLeft > 0 && !isPlayerHiding;
   [e.lastSeenX, e.lastSeenY] = hears ? [playerX, playerY] : [call.key.x, call.key.y];
   if (hears || distance(e.x, e.y, call.key.x, call.key.y) > SEARCH_PULL_DISTANCE) {
-    walkToLastSeen(params, hears ? keyNoiseSpeed : enemySpeed);
+    walkToLastSeen(params, hears ? call.noiseSpeed : enemySpeed);
     return;
   }
   call.phase = 'searching';
   e.searchTimer = GAME_BALANCE.keyCall.SEARCH_DURATION;
+};
+
+/** 疑った隠れ場所へ向かい、手前で立ち止まって覗き込む。覗き終えたら true */
+const walkToInspect = (params: EnemyUpdateParams, call: KeyCall, spot: Entity): boolean => {
+  const { enemy: e, maze, enemySpeed, dt } = params;
+  const isInFront = distance(e.x, e.y, spot.x, spot.y) <= GAME_BALANCE.keyCall.INSPECT_DISTANCE
+    && hasLineOfSight(maze, e.x, e.y, spot.x, spot.y);
+  if (!isInFront) {
+    [e.lastSeenX, e.lastSeenY] = [spot.x, spot.y];
+    walkToLastSeen(params, enemySpeed);
+    return false;
+  }
+  e.dir = Math.atan2(spot.y - e.y, spot.x - e.x);
+  call.stareLeft -= dt;
+  return call.stareLeft <= 0;
 };
 
 /** 捜しても見つからなかった影は闇に消え、しばらくして元いた場所に現れる */
@@ -194,7 +208,10 @@ const respondToNoise = (e: Enemy, params: EnemyUpdateParams): boolean => {
   if (!noise) return false;
   if (distance(e.x, e.y, noise.x, noise.y) > noise.radius) return false;
   e.aiState = 'search';
-  e.keyCall = undefined; // 新しい音に気を取られ、鍵の音は忘れる
+  // 新しい音に気を取られ、鍵の音も疑った隠れ場所も忘れる。音のした所を捜し終えると闇に消える
+  e.keyCall = e.keyCall && !e.keyCall.relentless
+    ? { ...e.keyCall, phase: 'coming', wait: 0, noiseLeft: 0, key: { x: noise.x, y: noise.y }, inspect: undefined }
+    : undefined;
   e.lastSeenX = noise.x;
   e.lastSeenY = noise.y;
   e.searchTimer = searchDuration;
@@ -235,7 +252,7 @@ export class ChaserStrategy implements EnemyStrategy {
   private canSee(params: EnemyUpdateParams): boolean {
     const { enemy: e, playerX, playerY, isPlayerHiding, maze, sightRange } = params;
     // 直前まで見えていた相手は、目の前で隠れても見失わない。一度視線を切ってから隠れれば見つからない
-    const watching = e.aiState === 'chase' && e.loseSightTimer === 0;
+    const watching = e.aiState === 'chase' && (e.loseSightTimer === 0 || !!e.keyCall?.hasFound);
     return canSeePlayer({
       maze,
       enemyX: e.x,
@@ -245,7 +262,7 @@ export class ChaserStrategy implements EnemyStrategy {
       playerY,
       isPlayerHiding: isPlayerHiding && !watching,
       sightRange,
-      fovAngle: FOV_ANGLE,
+      fovAngle: e.keyCall?.hasFound ? Math.PI * 2 : FOV_ANGLE,
     });
   }
 
@@ -277,7 +294,7 @@ export class ChaserStrategy implements EnemyStrategy {
       if (reached || e.loseSightTimer > LOSE_SIGHT_GRACE) {
         e.aiState = 'search';
         // 鍵がまだ鳴っていれば、見失っても音を頼りに追い続ける
-        if (e.keyCall) e.keyCall.phase = 'coming';
+        if (e.keyCall) Object.assign(e.keyCall, { phase: 'coming', hasFound: false });
         e.searchTimer = searchDuration;
         e.path = [];
         e.pathTime = -PATH_RECALC_INTERVAL; // 次フレームで即パス再計算させる（古い chase 経路を持ち越さない）
@@ -290,9 +307,20 @@ export class ChaserStrategy implements EnemyStrategy {
       e.path = bfsPath(maze, e.x, e.y, e.lastSeenX, e.lastSeenY);
       e.pathTime = gameTime;
     }
-    const speed = (e.keyCall?.noiseLeft ?? 0) > 0 ? keyNoiseSpeed : enemySpeed;
+    const speed = e.keyCall && e.keyCall.noiseLeft > 0 ? e.keyCall.noiseSpeed : enemySpeed;
     followPath(e, maze, e.lastSeenX, e.lastSeenY, speed, dt, randomFn);
     return { events };
+  }
+
+  /** 捜すのをやめる。鍵の音で来た影は、闇に消える */
+  private giveUp({ enemy: e, gameTime }: EnemyUpdateParams, events: GameEvent[]): void {
+    if (e.keyCall) {
+      vanish(e, e.keyCall, gameTime);
+      events.push({ type: 'ENEMY_VANISHED' });
+    }
+    e.aiState = 'patrol';
+    e.lastSeenX = -1;
+    e.lastSeenY = -1;
   }
 
   private updateSearch(params: EnemyUpdateParams): EnemyUpdateResult {
@@ -305,20 +333,34 @@ export class ChaserStrategy implements EnemyStrategy {
     }
     respondToNoise(e, params); // 新しい音で捜索先を更新（search のまま）
 
-    if (e.keyCall && e.keyCall.phase !== 'searching') {
+    if (e.keyCall?.phase === 'inspecting' && e.keyCall.inspect) {
+      const spot = e.keyCall.inspect;
+      if (!walkToInspect(params, e.keyCall, spot)) return { events };
+      if (distance(playerX, playerY, spot.x, spot.y) <= GAME_BALANCE.hiding.SPOT_RADIUS) {
+        e.keyCall.hasFound = true;
+        enterChase(e, playerX, playerY, events);
+      } else {
+        this.giveUp(params, events);
+      }
+      return { events };
+    }
+    if (e.keyCall?.phase === 'coming') {
       walkByKeyCall(params, e.keyCall);
       return { events };
     }
 
     e.searchTimer -= dt;
     if (e.searchTimer <= 0) {
-      if (e.keyCall) {
-        vanish(e, e.keyCall, params.gameTime);
-        events.push({ type: 'ENEMY_VANISHED' });
+      if (e.keyCall?.inspect) {
+        e.keyCall.phase = 'inspecting';
+        e.keyCall.stareLeft = GAME_BALANCE.keyCall.STARE_DURATION;
+        e.pathTime = -PATH_RECALC_INTERVAL;
+        events.push({ type: 'ENEMY_INSPECTS' });
+      } else if (e.keyCall?.relentless) {
+        e.keyCall.phase = 'coming';
+      } else {
+        this.giveUp(params, events);
       }
-      e.aiState = 'patrol';
-      e.lastSeenX = -1;
-      e.lastSeenY = -1;
       return { events };
     }
 

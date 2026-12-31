@@ -6,15 +6,17 @@ import type { GameState } from '../../domain/types';
 import type { HUDData } from '../hud-data';
 import { CONFIG } from '../../domain/config';
 import { CONTENT } from '../../domain/content';
+import { findSuspectedSpot } from '../../domain/services/key-call';
 import { EYE_HEIGHT } from './geometry';
 import { Dust, FaintEnvironment, Mist } from './Atmosphere';
 import { Decor } from './Decor';
 import { planDecor } from './decor-layout';
 import { ExitDoor } from './ExitDoor';
+import { GuideWisps } from './GuideWisps';
 import { HallSet } from './HallSet';
 import { ItemMeshes } from './ItemMeshes';
 import { LightPool } from './LightPool';
-import { createLiveSources, createStaticSources, createTorchSources } from './light-sources';
+import { createLiveSources, createStaticSources, createTorchSources, markSuspected } from './light-sources';
 import { createTorchGlow, type TorchGlow } from './torch-glow';
 import { MazeSurfaces } from './MazeSurfaces';
 import { NoteMeshes } from './NoteMeshes';
@@ -77,10 +79,11 @@ const MazeContents = React.memo(function MazeContents({ gameRef, dustCount, glow
       <ItemMeshes gameRef={gameRef} />
       <NoteMeshes gameRef={gameRef} />
       <ExitDoor gameRef={gameRef} />
+      <GuideWisps gameRef={gameRef} />
       <HideSpotMeshes gameRef={gameRef} />
       <EnemyMeshes gameRef={gameRef} fxRef={fxRef} />
       <StoneMeshes gameRef={gameRef} />
-      <LightPool getSources={() => [...createTorchSources(plan, glow.level), ...fixedSources, ...createLiveSources(g)]} />
+      <LightPool getSources={() => [...createTorchSources(plan, glow.level), ...markSuspected(fixedSources, findSuspectedSpot(g), g.gTime), ...createLiveSources(g)]} />
       <Mist width={g.maze[0].length} depth={g.maze.length} />
       <Dust count={dustCount} />
     </>

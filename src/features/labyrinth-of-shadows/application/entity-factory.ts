@@ -66,7 +66,13 @@ export const gameStateFactory = {
     const [exitCell] = takeFarCells(1, CONFIG.placement.minExitDistance, c => wallSides(maze, c).length > 0);
 
     const hasCornerNearby = findCellsNearCorner(maze, cells, GAME_BALANCE.hiding.REACH_LIMIT);
-    const keyCells = takeFarCells(cfg.keys, CONFIG.placement.minKeyDistance, hasCornerNearby);
+    const fromExit = walkingDistances(maze, exitCell.x, exitCell.y);
+    const isKeyCell = (margin: number) => (c: Entity) =>
+      distances[c.y][c.x] >= CONFIG.placement.minKeyDistance && fromExit[c.y][c.x] >= margin && hasCornerNearby(c);
+    // 狭い迷路で足りないときは、扉からの距離だけを少しずつ譲る
+    const margins = [1, 0.75, 0.5, 0].map(rate => cfg.minKeyToExit * rate);
+    const margin = margins.find(m => cells.filter(isKeyCell(m)).length >= cfg.keys) ?? 0;
+    const keyCells = takeFarCells(cfg.keys, CONFIG.placement.minKeyDistance, isKeyCell(margin));
     // 鍵の近くの隅を薬や罠に取られないよう、隠れ場所をほかの物より先に決める
     const hideSpots = chooseHideSpots({
       maze, candidates: cells, count: cfg.hideSpots, keys: keyCells, start: playerCell,
@@ -77,7 +83,7 @@ export const gameStateFactory = {
     // 先にアイテムを配置済みセルとして cells から取り除く
     const items: Item[] = [
       ...keyCells.map(c => entityFactory.createItem(c.x, c.y, 'key')),
-      ...cells.splice(0, cfg.traps).map(c => entityFactory.createItem(c.x, c.y, 'trap')),
+      ...takeFarCells(cfg.traps, CONFIG.placement.minTrapDistance).map(c => entityFactory.createItem(c.x, c.y, 'trap')),
       ...cells.splice(0, cfg.heals).map(c => entityFactory.createItem(c.x, c.y, 'heal')),
       ...cells.splice(0, cfg.speeds).map(c => entityFactory.createItem(c.x, c.y, 'speed')),
       ...cells.splice(0, cfg.maps).map(c => entityFactory.createItem(c.x, c.y, 'map')),
@@ -129,6 +135,7 @@ export const gameStateFactory = {
       hiding: false,
       hideSpots,
       keyCallsLeft: cfg.keyCalls,
+      escaping: false,
       hideSpotIntroduced: false,
       energy: 100,
       invince: 0,
@@ -141,7 +148,7 @@ export const gameStateFactory = {
       msg: null,
       msgTimer: 0,
       score: 0,
-      stats: { spotted: 0, hits: 0, stonesUsed: 0 },
+      stats: { spotted: 0, hits: 0, stonesUsed: 0, evaded: 0 },
       combo: 0,
       lastKeyTime: 0,
       explored: { [`${playerCell.x},${playerCell.y}`]: true },

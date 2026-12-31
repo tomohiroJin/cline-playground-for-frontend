@@ -10,8 +10,9 @@ import { isPlayerNearItem, isPlayerNearExit, isPlayerCollidingEnemy } from '../d
 import { calculateKeyScore, calculateScoreBreakdown, calculateCombo } from '../domain/services/scoring';
 import { getEnemyStrategy } from '../domain/services/enemy-strategy';
 import { isInHideSpot } from '../domain/services/hide-spot';
-import { callChasersToKey } from '../domain/services/key-call';
+import { callChasersToKey, findSuspectedSpot, rejoinPursuit, startEscape } from '../domain/services/key-call';
 import { capEnemySpeed } from '../domain/services/speed';
+import { findHitCause } from '../domain/services/hit-cause';
 import { chooseDropCell } from '../domain/services/key-drop';
 import { resolveKnockback } from '../domain/services/knockback';
 import type { NoiseSource } from '../domain/services/enemy-strategy';
@@ -126,6 +127,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
       if (item.type === 'speed' && g.speedCharges >= GAME_BALANCE.speedCharge.MAX_COUNT) continue;
 
       item.got = true;
+      const wasEscaping = g.escaping;
       switch (item.type) {
         case 'key': {
           if (item.dropped) {
@@ -134,6 +136,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
             g.keys++;
             g.msg = `🔑 落とした鍵を拾い直した (${g.keys}/${g.reqKeys})`;
             audioService.play('key', 0.45);
+            this.wakeShadows(g);
             break;
           }
           g.combo = calculateCombo(g.combo, g.gTime, g.lastKeyTime);
@@ -143,8 +146,11 @@ export const createGameLogic = (audioService: AudioPort) => ({
           g.score += bonus;
           g.msg = `🔑 鍵を入手！ +${bonus}pt (${g.keys}/${g.reqKeys})`;
           audioService.play('key', 0.45);
+          if (this.wakeShadows(g)) break;
           if (callChasersToKey(g)) {
-            g.msg += '\n👁️ 何かが気づいた…';
+            g.msg += findSuspectedSpot(g)
+              ? '\n👁️ 影は、近くの青い光も覗きに来る…'
+              : '\n👁️ 何かが気づいた…';
             audioService.play('keyEcho', 0.6);
           }
           break;
@@ -187,9 +193,21 @@ export const createGameLogic = (audioService: AudioPort) => ({
           audioService.play('stoneLand', 0.2);
           break;
       }
-      g.msgTimer = CONFIG.timing.msgDuration;
+      g.msgTimer = g.escaping !== wasEscaping
+        ? GAME_BALANCE.timing.ESCAPE_MESSAGE_DURATION
+        : CONFIG.timing.msgDuration;
     }
     return trapNoise;
+  },
+
+  /** 鍵がそろったら、影をすべて目覚めさせて逃走を始める。始めたら true */
+  wakeShadows(g: GameState): boolean {
+    if (g.escaping || g.keys < g.reqKeys) return false;
+    startEscape(g);
+    g.msg = '🔑 影が、目を覚ました\n🚪 漂う灯を追い、扉へ！';
+    if (g.stats.evaded > 0) g.msg += '\n🌑 やり過ごした影は、まだ遠い';
+    audioService.play('keyEcho', 0.8);
+    return true;
   },
 
   /** 手記を拾う。拾ったらその番号を返す */
@@ -200,6 +218,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
     );
     if (!note) return undefined;
     note.got = true;
+    g.score += GAME_BALANCE.scoring.NOTE_BONUS;
     audioService.play('note', 0.4);
     return note.id;
   },
@@ -247,6 +266,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
       const damageMsg = g.hiding ? '💔 触れられて見つかった！' : '💔 ダメージ！';
       g.lives--;
       g.stats.hits++;
+      g.hitCause = findHitCause(g, e);
       g.invince = CONFIG.timing.invinceDuration;
       g.score = Math.max(0, g.score - CONFIG.score.damagePenalty);
       g.combo = 0;
@@ -294,8 +314,17 @@ export const createGameLogic = (audioService: AudioPort) => ({
       e.x = knockback.x;
       e.y = knockback.y;
       e.dir += Math.PI;
-      e.keyCall = undefined; // 1度捕まえたら、鍵の音では追わない
+      // 鍵が鳴っている間は、少し間をおいてまた追ってくる。隠れて音を断つまで終わらない
+      const keepsHearing = !!e.keyCall && !e.keyCall.relentless && e.keyCall.noiseLeft > 0;
+      if (e.keyCall && keepsHearing) {
+        e.keyCall = { ...e.keyCall, phase: 'coming', wait: GAME_BALANCE.keyCall.AFTER_HIT_WAIT, inspect: undefined, hasFound: false };
+        e.aiState = 'search';
+      } else {
+        e.keyCall = undefined;
+      }
     }
+
+    if (g.escaping && e.type === 'chaser' && !e.keyCall && e.aiState === 'patrol') rejoinPursuit(g, e);
 
     // Strategy パターンによるタイプ別 AI 更新
     const strategy = getEnemyStrategy(e.type);
@@ -340,7 +369,13 @@ export const createGameLogic = (audioService: AudioPort) => ({
         nearest = e;
       }
       if (r.events.some(ev => ev.type === 'ENEMY_VANISHED') && !g.enemies.some(other => other.keyCall)) {
-        g.msg = '🌑 影は闇に消えた…';
+        g.stats.evaded++;
+        g.score += GAME_BALANCE.scoring.EVADE_BONUS;
+        g.msg = `🌑 影は闇に消えた… +${GAME_BALANCE.scoring.EVADE_BONUS}pt`;
+        g.msgTimer = CONFIG.timing.msgDuration;
+      }
+      if (r.events.some(ev => ev.type === 'ENEMY_INSPECTS')) {
+        g.msg = '👁️ 影が、青い光を覗きに来る…';
         g.msgTimer = CONFIG.timing.msgDuration;
       }
       for (const ev of r.events) {
@@ -364,9 +399,11 @@ export const createGameLogic = (audioService: AudioPort) => ({
       audioService.playSpatial('enemy', Math.max(0.05, 0.45 * (1 - closestEnemy / 10)), pan);
       g.timers.enemySound = 400;
     }
-    if (closestEnemy < 6 && g.timers.heartbeat <= 0) {
-      audioService.play('heartbeat', Math.max(0.08, 0.35 * (1 - closestEnemy / 6)));
-      g.timers.heartbeat = Math.max(280, 750 * (closestEnemy / 6));
+    // 逃走中は、影が離れていても鼓動が止まない
+    const pressure = Math.max(1 - closestEnemy / 6, g.escaping ? 0.45 : 0);
+    if (pressure > 0 && g.timers.heartbeat <= 0) {
+      audioService.play('heartbeat', Math.max(0.08, 0.35 * pressure));
+      g.timers.heartbeat = Math.max(280, 750 * (1 - pressure));
     }
   },
 

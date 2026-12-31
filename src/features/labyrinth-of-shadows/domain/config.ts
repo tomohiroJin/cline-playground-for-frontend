@@ -6,7 +6,7 @@ export const CONFIG = {
   stamina: { drainRate: 0.022, rechargeRate: 0.014 },
   enemy: { minSpawnDist: 10 },  // 迷路2倍拡大に合わせてセル基準の距離も2倍
   /** 開始地点から歩いて何セル以上離すか */
-  placement: { minKeyDistance: 9, minExitDistance: 16 },
+  placement: { minKeyDistance: 9, minExitDistance: 16, minTrapDistance: 5 },
   timing: { invinceDuration: 2500, msgDuration: 2000 },
   score: { damagePenalty: 50 },
   items: {
@@ -16,9 +16,11 @@ export const CONFIG = {
   /** 通路を2セル幅にするための拡大率。実際に遊ぶ迷路は1辺が size × mazeScale になる */
   mazeScale: 2,
   /**
-   * keyCalls: 鍵を取った音で影が来る回数
+   * keyCalls: 鍵を取った音で影が捜しに来る回数（最後の鍵は別。必ず全員が追ってくる）
    * keyCallMinArrival: 気づいてから着くまでの、最低の時間（ms）
    * keyNoiseDuration: 鍵が鳴り続け、隠れない限り居場所が伝わる時間（ms）。0 なら鍵のあった場所を捜すだけ
+   * minKeyToExit: 鍵から扉まで歩く、最低の距離（セル）。最後の逃走を短く終わらせない
+   * escapeSpeedRatio: 最後の鍵の後に追ってくる速さ。歩く速さに対する倍率（走ると1.5倍）
    */
   difficulties: {
     EASY: {
@@ -45,6 +47,8 @@ export const CONFIG = {
       keyCalls: 1,
       keyCallMinArrival: 8000,
       keyNoiseDuration: 0,
+      minKeyToExit: 18,
+      escapeSpeedRatio: 0.85,
       scoreMultiplier: 1,
     },
     NORMAL: {
@@ -66,9 +70,11 @@ export const CONFIG = {
       searchDuration: 4000,
       stonePickups: 2,
       hideSpots: 8,
-      keyCalls: 3,
+      keyCalls: 2,
       keyCallMinArrival: 0,
       keyNoiseDuration: 25000,
+      minKeyToExit: 24,
+      escapeSpeedRatio: 1.4,
       scoreMultiplier: 1.5,
     },
     HARD: {
@@ -90,9 +96,11 @@ export const CONFIG = {
       searchDuration: 6000,
       stonePickups: 3,
       hideSpots: 10,
-      keyCalls: 4,
+      keyCalls: 3,
       keyCallMinArrival: 0,
-      keyNoiseDuration: 0,
+      keyNoiseDuration: 12000,
+      minKeyToExit: 28,
+      escapeSpeedRatio: 1.3,
       scoreMultiplier: 2,
     },
   },
