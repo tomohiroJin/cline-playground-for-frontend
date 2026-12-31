@@ -13,11 +13,25 @@ import type { Player } from '../../../domain/models/player';
 import type { DifficultyDef } from '../../../domain/models/difficulty';
 import type { MetaState } from '../../../domain/models/meta-state';
 import type { UIPhase } from '../../hooks/use-game-orchestrator';
+import { nextGoal } from '../../../domain/services/goal-service';
+import { describeLastChoice } from '../../describe-last-choice';
 import { Page } from '../shared/Page';
 import { Section } from '../shared/Section';
 import { DiffLabel, RecordPanel, EndingGrid } from '../shared/GameComponents';
 import { LE_IMAGES } from '../../images';
 import { useKeyboardControl } from '../../hooks/use-keyboard-control';
+
+/** 次に試すことを1つだけ示す枠 */
+const NextGoal = ({ meta, diff }: { meta: MetaState; diff: DifficultyDef | null }) => {
+  const goal = nextGoal(meta, diff?.id);
+  if (!goal) return null;
+  return (
+    <Section style={{ background: "rgba(251,191,36,.05)", border: "1px solid rgba(251,191,36,.2)", marginBottom: 16 }}>
+      <div style={{ fontSize: 11, color: "#fbbf24", fontFamily: "var(--sans)", fontWeight: 600, marginBottom: 6, letterSpacing: 1 }}>次に試すこと</div>
+      <p style={{ fontSize: 13, color: "var(--text)", fontFamily: "var(--sans)", lineHeight: 1.8, margin: 0 }}>{goal}</p>
+    </Section>
+  );
+};
 
 /** ゲームオーバー画面の Props */
 interface GameOverScreenProps {
@@ -30,16 +44,20 @@ interface GameOverScreenProps {
   floorColor: string;
   progressPct: number;
   log: readonly LogEntry[];
+  /** 最後の選択の後に受けた侵蝕 */
+  drainInfo: { readonly hp: number; readonly mn: number } | null;
   usedSecondLife: boolean;
   startRun: () => void;
   setPhase: (phase: UIPhase) => void;
 }
 
 /** ゲームオーバー画面 */
-export const GameOverScreen = ({ particles, player, meta, diff, floor, floorMeta, floorColor, progressPct, log, usedSecondLife, startRun, setPhase }: GameOverScreenProps) => {
+export const GameOverScreen = ({ particles, player, meta, diff, floor, floorMeta, floorColor, progressPct, log, drainInfo, usedSecondLife, startRun, setPhase }: GameOverScreenProps) => {
   const deathCause = (player?.hp ?? 0) <= 0 ? "体力消耗" : "精神崩壊";
   const flavors = DEATH_FLAVORS[deathCause];
   const flavor = flavors[meta.runs % flavors.length];
+
+  const lastChoice = describeLastChoice(log[log.length - 1], drainInfo);
 
   const menuActions = [
     startRun,
@@ -72,6 +90,13 @@ export const GameOverScreen = ({ particles, player, meta, diff, floor, floorMeta
         <DiffLabel diff={diff} />
         <p style={{ fontSize: 13, color: "#a0a0c0", lineHeight: 1.9, marginBottom: 12, fontFamily: "var(--sans)", whiteSpace: "pre-wrap" }}>{flavor}</p>
         <p style={{ fontSize: 11, color: "var(--dim)", marginBottom: 24, fontFamily: "var(--sans)" }}>しかし、得た知見は失われない。</p>
+        {lastChoice && (
+          <Section style={{ background: "rgba(248,113,113,.05)", border: "1px solid rgba(248,113,113,.2)", marginBottom: 20 }}>
+            <div style={{ fontSize: 11, color: "#f87171", fontFamily: "var(--sans)", fontWeight: 600, marginBottom: 6, letterSpacing: 1 }}>最後の選択</div>
+            <p style={{ fontSize: 13, color: "var(--text)", fontFamily: "var(--sans)", lineHeight: 1.8, margin: 0 }}>「{lastChoice.choice}」</p>
+            <p style={{ fontSize: 13, color: "#fca5a5", fontFamily: "var(--sans)", lineHeight: 1.8, margin: 0 }}>{lastChoice.effect}</p>
+          </Section>
+        )}
         <div className="divider" style={{ margin: "0 auto 24px" }} />
         <RecordPanel labelText="探索記録" entries={[
           { label: "到達",       color: floorColor, value: `${floorMeta.name}（第${floor}層）` },
@@ -96,6 +121,7 @@ export const GameOverScreen = ({ particles, player, meta, diff, floor, floorMeta
             {floor <= 2 ? DEATH_TIPS.early : floor <= 4 ? DEATH_TIPS.mid : DEATH_TIPS.late}
           </p>
         </Section>
+        <NextGoal meta={meta} diff={diff} />
         <button className={`btn btn-p tc ${selectedIndex === 0 ? 'selected' : ''}`} style={{ fontSize: 15 }} onMouseEnter={() => setSelectedIndex(0)} onClick={startRun}>再び挑む</button>
         {meta.kp > 0 && <button className={`btn tc ${selectedIndex === 1 ? 'selected' : ''}`} onMouseEnter={() => setSelectedIndex(1)} onClick={() => setPhase("unlocks")}>知見の継承 ◈ {meta.kp}pt</button>}
         <button className={`btn tc ${selectedIndex === (meta.kp > 0 ? 2 : 1) ? 'selected' : ''}`} onMouseEnter={() => setSelectedIndex(meta.kp > 0 ? 2 : 1)} onClick={() => setPhase("title")}>タイトル</button>
@@ -229,6 +255,7 @@ export const VictoryScreen = ({ particles, ending, isNewEnding, isNewDiffClear, 
             </div>
           ))}
         </div>
+        <NextGoal meta={meta} diff={diff} />
         <Section label="エンディング回収" style={{ background: "rgba(8,8,20,.5)" }}>
           <EndingGrid endings={ENDINGS} collected={meta.endings} />
           <div style={{ fontSize: 10, color: "var(--dim)", marginTop: 8, fontFamily: "var(--sans)" }}>

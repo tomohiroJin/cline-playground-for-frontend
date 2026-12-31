@@ -221,7 +221,7 @@ export const GameRouter = (props: GameRouterProps) => {
   }
 
   if (phase === "gameover") {
-    return <GameOverScreen particles={particles} player={player} meta={meta} diff={diff} floor={floor} floorMeta={floorMeta} floorColor={floorColor} progressPct={progressPct} log={log} usedSecondLife={usedSecondLife} startRun={startRun} setPhase={setPhase} />;
+    return <GameOverScreen particles={particles} player={player} meta={meta} diff={diff} floor={floor} floorMeta={floorMeta} floorColor={floorColor} progressPct={progressPct} log={log} drainInfo={drainInfo} usedSecondLife={usedSecondLife} startRun={startRun} setPhase={setPhase} />;
   }
   if (phase === "victory") {
     return <VictoryScreen particles={particles} ending={ending} isNewEnding={isNewEnding} isNewDiffClear={isNewDiffClear} reward={victoryReward} diff={diff} player={player} usedSecondLife={usedSecondLife} log={log} meta={meta} floor={floor} startRun={startRun} setPhase={setPhase} />;
