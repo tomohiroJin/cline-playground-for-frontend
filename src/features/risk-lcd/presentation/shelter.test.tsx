@@ -34,12 +34,12 @@ describe('避難所の回数制限', () => {
     fireEvent.click(screen.getByText('GAME START'));
     wait(ANNOUNCE_BASE_MS);
     fireEvent.keyDown(document, { key: 'ArrowLeft' });
-    expect(screen.getByText('避難×2')).toBeInTheDocument();
+    expect(screen.getByText('避難あと2')).toBeInTheDocument();
 
-    waitFor('避難×1');
+    waitFor('避難あと1');
     expect(screen.getByText('避難 残り1')).toBeInTheDocument();
     waitFor('避難所 終了');
-    expect(screen.queryByText(/避難×/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/避難あと/)).not.toBeInTheDocument();
     expect(screen.getByText('×1')).toBeInTheDocument();
 
     waitFor('GAME OVER');

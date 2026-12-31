@@ -13,6 +13,7 @@ import {
   Segment,
   BeatBarBg,
   BeatBarFill,
+  ArtSlot,
   PopText,
   FlashOverlay,
 } from './styles';
@@ -75,7 +76,7 @@ const LaneGrid: React.FC<Props> = ({
     <GameField $shaking={shaking}>
       {LANES.map((lane) => {
         const info = getLaneInfo(lane);
-        const multText = info.shelterLeft > 0 ? `避難×${info.shelterLeft}` : '×' + info.mult;
+        const multText = info.shelterLeft > 0 ? `避難あと${info.shelterLeft}` : '×' + info.mult;
 
         return (
           <LaneCol
@@ -119,18 +120,20 @@ const LaneGrid: React.FC<Props> = ({
                 />
               )}
             </BeatBarBg>
-            <CharacterArt
-              artKey={laneArt[lane]}
-              frame={game.artFrame}
-              here={lane === game.lane}
-              danger={
-                laneArt[lane] === 'danger' && lane === game.lane
-              }
-              hit={!game.alive && lane === game.lane}
-            />
-            {popText && popText.lane === lane && (
-              <PopText key={popText.id}>{popText.text}</PopText>
-            )}
+            <ArtSlot>
+              {popText && popText.lane === lane && (
+                <PopText key={popText.id}>{popText.text}</PopText>
+              )}
+              <CharacterArt
+                artKey={laneArt[lane]}
+                frame={game.artFrame}
+                here={lane === game.lane}
+                danger={
+                  laneArt[lane] === 'danger' && lane === game.lane
+                }
+                hit={!game.alive && lane === game.lane}
+              />
+            </ArtSlot>
           </LaneCol>
         );
       })}

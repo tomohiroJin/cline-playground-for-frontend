@@ -15,6 +15,8 @@ export const LCD = {
 export const FONT = {
   lcd: "'Silkscreen', monospace",
   ui: "'Orbitron', sans-serif",
+  /** 小さくても 8 と 0 を見分けられる、数字入りの日本語の文 */
+  text: 'sans-serif',
   emo: "'Courier New', Courier, monospace",
 } as const;
 
@@ -502,17 +504,24 @@ export const EmoArt = styled.pre`
   margin: 0;
 `;
 
-// ── ポップアップテキスト ──
+// ── ポップアップテキスト（キャラの頭上） ──
+export const ArtSlot = styled.div`
+  flex: 0 0 auto;
+  position: relative;
+`;
+
 export const PopText = styled.div`
   position: absolute;
   font-family: ${FONT.ui};
   font-weight: 900;
-  font-size: 18px;
+  font-size: 16px;
+  line-height: 1.2;
+  white-space: nowrap;
   color: ${LCD.on};
   pointer-events: none;
   z-index: 50;
   left: 50%;
-  top: 2px;
+  bottom: 100%;
   animation: ${popUp} 0.6s ease-out forwards;
 `;
 
@@ -609,6 +618,7 @@ export const MultLabel = styled.span<{
   ${({ $shelter }) =>
     $shelter &&
     css`
+      font-family: ${FONT.text};
       font-size: 11px;
     `}
 
@@ -618,10 +628,10 @@ export const MultLabel = styled.span<{
 `;
 
 export const LaneLabel = styled.span`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: ${LCD.on};
-  font-family: ${FONT.ui};
+  font-family: ${FONT.text};
   white-space: nowrap;
 `;
 
@@ -655,8 +665,8 @@ export const Segment = styled.div<{
         content: '';
         position: absolute;
         top: 0;
-        left: 25%;
-        right: 25%;
+        left: 32%;
+        right: 32%;
         height: 2px;
         background: rgba(24, 28, 18, 0.55);
       }
@@ -1187,6 +1197,53 @@ export const ResultComment = styled.div`
   max-width: 220px;
 `;
 
+export const DefeatText = styled.div`
+  font-family: ${FONT.text};
+  font-weight: 700;
+  font-size: 12px;
+  color: ${LCD.on};
+`;
+
+export const DefeatMap = styled.div`
+  display: flex;
+  border: 2px solid ${LCD.on};
+`;
+
+/** 倒れたレーンは、白黒を反転して示す */
+export const DefeatLane = styled.div<{ $here: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 60px;
+  padding: 3px 0;
+  font-family: ${FONT.text};
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1.3;
+  color: ${({ $here }) => ($here ? LCD.bg : LCD.on)};
+  background: ${({ $here }) => ($here ? LCD.on : 'none')};
+`;
+
+export const DefeatMult = styled.span`
+  font-family: ${FONT.ui};
+  font-weight: 900;
+  font-size: 13px;
+`;
+
+export const DefeatMark = styled.span`
+  font-family: ${FONT.ui};
+  font-weight: 900;
+  font-size: 20px;
+  line-height: 1.1;
+`;
+
+export const ResultNext = styled.div`
+  font-family: ${FONT.text};
+  font-weight: 700;
+  font-size: 11px;
+  color: ${LCD.on};
+`;
+
 export const ResultBest = styled.div`
   font-family: ${FONT.lcd};
   font-size: 10px;
@@ -1196,11 +1253,11 @@ export const ResultBest = styled.div`
 `;
 
 export const ResultStats = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 14px;
   width: 100%;
-  max-width: 200px;
+  max-width: 260px;
   padding: 6px 0;
   border-top: 2px solid ${LCD.ghost};
   border-bottom: 2px solid ${LCD.ghost};
@@ -1323,8 +1380,8 @@ export const TutorialTitle = styled.div`
 `;
 
 export const TutorialBody = styled.div`
-  font-family: ${FONT.lcd};
-  font-size: 10px;
+  font-family: ${FONT.text};
+  font-size: 11px;
   color: ${LCD.on};
   text-align: center;
   line-height: 1.6;
@@ -1373,13 +1430,15 @@ export const BetRow = styled.div`
 `;
 
 export const BetCard = styled(TutorialAction)`
-  font-family: ${FONT.ui};
+  font-family: ${FONT.text};
+  font-size: 12px;
   font-weight: 700;
   min-width: 84px;
   margin-top: 0;
 `;
 
 export const BetMult = styled.div`
+  font-family: ${FONT.ui};
   font-weight: 900;
   font-size: 20px;
 `;

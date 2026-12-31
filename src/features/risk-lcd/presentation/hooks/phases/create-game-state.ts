@@ -93,7 +93,6 @@ export function createGameState(
     maxStg: mx,
     walkFrame: 0,
     artFrame: 0,
-    shelterSaves: 0,
     shelterLeft: LANES.map(() => SHELTER_USES_PER_STAGE),
     dailyMode: mode === 'daily',
     practiceMode: mode === 'practice',

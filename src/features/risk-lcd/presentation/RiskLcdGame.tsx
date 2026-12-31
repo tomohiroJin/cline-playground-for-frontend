@@ -4,6 +4,7 @@ import { useAudio } from './hooks/use-audio';
 import { useInput } from './hooks/use-input';
 import { useGameEngine } from './hooks/use-game-engine';
 import { decodeShareUrl } from '../infrastructure/share';
+import { findNextUnlock } from '../domain/save-data/next-unlock';
 import { getDailyId } from '../domain/seeded-random';
 import { isValidDailyGhost } from '../infrastructure/ghost';
 import DeviceFrame from './components/DeviceFrame';
@@ -126,6 +127,7 @@ const RiskLcdGame: React.FC = () => {
             active={rs.screen === 'R'}
             game={rs.game}
             hasGold={store.hasUnlock('gold')}
+            nextUnlock={findNextUnlock(store.data)}
           />
         </div>
       </LcdScreen>

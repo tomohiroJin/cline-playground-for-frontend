@@ -19,7 +19,8 @@ import {
   RESOLVE_PAUSE_RATIO,
   RESOLVE_DELAY_OFFSET,
 } from '../../ui-config';
-import { applyHitStateUpdate, applyDodgeStateUpdate, refillStageShields } from '../../../domain/resolve-helpers';
+import { recordDefeat } from '../../../domain/defeat';
+import { HIT_OUTCOME, applyHitStateUpdate, applyDodgeStateUpdate, refillStageShields } from '../../../domain/resolve-helpers';
 import { calcCycleTiming, isFakeRevealed, pickFakeSign, type FakeSign } from '../../../domain/cycle-helpers';
 import { renderCascadeFrame, renderFinalFrame } from '../cascade-renderer';
 import { renderHitEffect, renderDodgeEffect, type RenderEffectContext } from '../render-effects';
@@ -195,6 +196,7 @@ export function useRunningPhase(
       // 2. 被弾処理
       if (judgment.hit) {
         const outcome = applyHitStateUpdate(g, judgment);
+        if (outcome === HIT_OUTCOME.Dead) g.defeat = recordDefeat(g, obs);
         renderHitEffect({ ctx: effectCtx, game: g, outcome, cfg, pause });
         return;
       }

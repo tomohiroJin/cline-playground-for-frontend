@@ -2,9 +2,12 @@ import React, { useState, useCallback } from 'react';
 import type { GameState } from '../../domain/types';
 import { computeRank } from '../../domain/scoring';
 import { extraLevel } from '../../domain/stage-progress';
+import type { NextUnlock } from '../../domain/save-data/next-unlock';
 import { encodeShareUrl, encodeBuild } from '../../infrastructure/share';
+import DefeatPanel from './DefeatPanel';
 import {
   ResultLayer,
+  ResultNext,
   ResultTitle,
   ResultRank,
   ResultComment,
@@ -22,10 +25,12 @@ interface Props {
   active: boolean;
   game: GameState | null;
   hasGold: boolean;
+  /** 次に買う物の目安。全部買っていれば無い */
+  nextUnlock?: NextUnlock;
 }
 
 // リザルト画面（ランク/統計/PT獲得/共有）
-const ResultScreen: React.FC<Props> = ({ active, game, hasGold }) => {
+const ResultScreen: React.FC<Props> = ({ active, game, hasGold, nextUnlock }) => {
   const [copyText, setCopyText] = useState('COPY');
 
   // 共有URL生成
@@ -126,7 +131,6 @@ const ResultScreen: React.FC<Props> = ({ active, game, hasGold }) => {
     ['CYCLES', game.total],
     ['MAX COMBO', game.runMaxCombo],
     ['NEAR MISS', game.runNearMiss],
-    ['SHELTER', game.shelterSaves],
     ['HIGH RISK', game.riskScore],
   ];
 
@@ -136,9 +140,20 @@ const ResultScreen: React.FC<Props> = ({ active, game, hasGold }) => {
     <ResultLayer $active={active}>
       <ResultTitle>{title}</ResultTitle>
       <ResultRank>{rank.g}</ResultRank>
-      <ResultComment>
-        {isPractice ? '練習モードです。' : rank.c}
-      </ResultComment>
+      {game.defeat ? (
+        <DefeatPanel defeat={game.defeat} />
+      ) : (
+        <ResultComment>
+          {isPractice ? '練習モードです。' : rank.c}
+        </ResultComment>
+      )}
+      {!isPractice && nextUnlock && (
+        <ResultNext data-testid="next-unlock">
+          {nextUnlock.lack > 0
+            ? `あと${nextUnlock.lack}PT で ${nextUnlock.name}`
+            : `UNLOCK で ${nextUnlock.name} を買える`}
+        </ResultNext>
+      )}
       {bestBefore !== undefined && (
         <ResultBest>
           {isNewBest ? `★ NEW BEST! ${bestBefore} → ${game.score} ★` : `${isDaily ? "TODAY'S BEST" : 'BEST'}: ${bestBefore}`}
