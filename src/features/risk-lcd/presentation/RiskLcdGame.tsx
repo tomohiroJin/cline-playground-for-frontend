@@ -79,6 +79,8 @@ const RiskLcdGame: React.FC = () => {
             active={rs.screen === 'TU'}
             step={rs.tutorialStep ?? 0}
             lane={rs.tutorialLane}
+            bet={rs.tutorialBet}
+            onBet={(index) => dispatch(index === 0 ? 'left' : 'right')}
             onNext={() => dispatch('act')}
             onBack={() => dispatch('back')}
           />

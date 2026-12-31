@@ -12,7 +12,8 @@ import { judgeCycle } from '../../domain/judgment';
 import { placeObstacles } from '../../domain/obstacle';
 import { applyDodgeStateUpdate, applyHitStateUpdate, refillStageShields } from '../../domain/resolve-helpers';
 import type { RngApi } from '../../domain/rng';
-import { calcEffBf, computeRank, computeStageBonus } from '../../domain/scoring';
+import { forecastRow } from '../../domain/forecast';
+import { computeRank, computeStageBonus } from '../../domain/scoring';
 import { SeededRand } from '../../domain/seeded-random';
 import { createStageConfig, isStageCleared } from '../../domain/stage-progress';
 import type { GameState, LaneIndex, PerkDef, RuntimeStageConfig } from '../../domain/types';
@@ -46,9 +47,9 @@ function chooseLane(g: GameState, cfg: RuntimeStageConfig, obstacles: number[], 
     : (a, b) => near(a) - near(b) || byGain(b) - byGain(a))[0];
 
   // 動く理由になった障害の予告が見えてから、判定までに動ききれるか
-  const seenAt = Math.min(...obstacles.map(l => calcEffBf(g.curBf0, l, g.bfAdj, g.bfAdjLane, g.bfAdjExtra, cfg._fogShift ?? 0)));
+  const seenAt = Math.min(...obstacles.map(l => forecastRow(g, l)));
   const ownSeenAt = obstacles.includes(g.lane)
-    ? calcEffBf(g.curBf0, g.lane, g.bfAdj, g.bfAdjLane, g.bfAdjExtra, cfg._fogShift ?? 0)
+    ? forecastRow(g, g.lane)
     : seenAt;
   const available = (ROWS + RESOLVE_DELAY_OFFSET - ownSeenAt) * step;
   const reaction = player.reactionMs * (0.7 + rng.random() * 0.6);
@@ -80,6 +81,8 @@ export function simulateRun(params: {
       lastStage: g.maxStg,
       modifier: rollStageModifier(g.stage, rng) ?? undefined,
     });
+
+    g.curStgCfg = cfg;
 
     while (!isStageCleared(g.cycle, cfg)) {
       g.cycle++;

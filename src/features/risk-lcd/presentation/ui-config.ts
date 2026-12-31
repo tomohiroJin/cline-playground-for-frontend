@@ -177,6 +177,15 @@ export const TUTORIAL_TRY_STEP = 1;
 /** そのステップで障害が落ちてくるレーン */
 export const TUTORIAL_DANGER_LANE = 1;
 
+/** チュートリアルで、待つレーンを選ぶステップ */
+export const TUTORIAL_BET_STEP = 2;
+
+/** 待つレーンの選択肢。並び順は、選ぶときに押す ◀ ▶ の向きに合わせる */
+export const TUTORIAL_BETS = [
+  { mult: 1, forecast: 8, note: '早く気づけて、逃げる時間がある。\nでも点は少ない。' },
+  { mult: 4, forecast: 2, note: '点は4倍。でも光ってから\n判定まで2段しかない。' },
+] as const;
+
 /** 音量の段階の表示 */
 export const volumeLabel = (volume: number): string =>
   volume === 0 ? 'OFF' : '■'.repeat(volume) + '□'.repeat(MAX_VOLUME - volume);

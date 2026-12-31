@@ -27,10 +27,11 @@ export interface DisplayAids {
 /** 障害の予告として見えている状態。「SAFE?」は正体が分かるまで含めない */
 const THREAT_STATES: ReadonlySet<SegState | null> = new Set<SegState>(['warn', 'danger', 'impact']);
 
-interface LaneInfo {
+export interface LaneInfo {
   mult: number;
   shelter: boolean;
-  forecast: string;
+  /** 予告の段数 */
+  forecast: number;
 }
 
 interface Props {
@@ -88,7 +89,7 @@ const LaneGrid: React.FC<Props> = ({
               >
                 {multText}
               </MultLabel>
-              <LaneLabel>{info.forecast}</LaneLabel>
+              <LaneLabel>予告{info.forecast}</LaneLabel>
             </LaneHeader>
             <SegsCol>
               {Array.from({ length: ROWS }, (_, r) => {
@@ -101,6 +102,8 @@ const LaneGrid: React.FC<Props> = ({
                   <Segment
                     key={r}
                     $state={state}
+                    $start={r === ROWS - info.forecast}
+                    data-forecast-start={r === ROWS - info.forecast || undefined}
                   >
                     {text}
                   </Segment>

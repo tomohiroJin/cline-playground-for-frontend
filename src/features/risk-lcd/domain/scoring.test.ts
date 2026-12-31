@@ -2,7 +2,6 @@ import {
   computeRank,
   comboMult,
   calcEffBf,
-  visLabel,
   wPick,
   computePoints,
   computeStageBonus,
@@ -221,23 +220,6 @@ describe('calcEffBf', () => {
     const bf0 = [0, 0, 0];
     expect(calcEffBf(bf0, 0, -10, -1, 0, 0)).toBe(0);
     expect(calcEffBf(bf0, 0, 100, -1, 0, 0)).toBe(7);
-  });
-});
-
-describe('visLabel', () => {
-  it('7以上はSAFE', () => {
-    expect(visLabel(7)).toBe('SAFE');
-    expect(visLabel(8)).toBe('SAFE');
-  });
-
-  it('4〜6はMID', () => {
-    expect(visLabel(4)).toBe('MID');
-    expect(visLabel(6)).toBe('MID');
-  });
-
-  it('3以下はRISK', () => {
-    expect(visLabel(3)).toBe('RISK');
-    expect(visLabel(0)).toBe('RISK');
   });
 });
 

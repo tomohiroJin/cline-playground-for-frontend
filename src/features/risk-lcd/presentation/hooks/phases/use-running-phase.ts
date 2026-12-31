@@ -25,7 +25,8 @@ import { renderCascadeFrame, renderFinalFrame } from '../cascade-renderer';
 import { renderHitEffect, renderDodgeEffect, type RenderEffectContext } from '../render-effects';
 import type { RenderState } from '../use-game-engine';
 import { createGameState } from './create-game-state';
-import { calcEffBf, computeStageBonus, buildSummary } from '../../../domain/scoring';
+import { computeStageBonus, buildSummary } from '../../../domain/scoring';
+import { forecastRow, forecastSteps } from '../../../domain/forecast';
 import { judgeCycle } from '../../../domain/judgment';
 import { placeObstacles } from '../../../domain/obstacle';
 import { isStageCleared, createStageConfig, extraLevel } from '../../../domain/stage-progress';
@@ -207,12 +208,11 @@ export function useRunningPhase(
 
   // カスケードアニメーションの1行を処理
   const processCascadeRow = useCallback(
-    (row: number, obs: number[], fake: FakeSign | null, fog: number) => {
+    (row: number, obs: number[], fake: FakeSign | null) => {
       const g2 = gRef.current;
       if (!g2?.alive) return;
 
-      const calcBf = (l: number) =>
-        calcEffBf(g2.curBf0, l, g2.bfAdj, g2.bfAdjLane, g2.bfAdjExtra, fog);
+      const calcBf = (l: number) => forecastRow(g2, l);
 
       const { segs, texts, dangerLanes } = renderCascadeFrame({
         row, obstacles: obs, fake, calcBf, shelterLanes: g2.st.sf,
@@ -291,14 +291,13 @@ export function useRunningPhase(
 
     const { step } = calcCycleTiming({ cfg, wm: g.st.wm || 0, speedMod: g.speedMod, slowMod: g.slowMod, cycle: g.cycle });
     const fake = pickFakeSign(cfg, obs, rng);
-    const fog = cfg._fogShift || 0;
 
     // ビートバー（判定の瞬間に満ちる）
     patch({ beatMs: step * (ROWS + RESOLVE_DELAY_OFFSET) });
 
     // カスケードアニメーション（各行をタイマーでスケジュール）
     for (let row = 0; row < ROWS; row++) {
-      addTimer(() => processCascadeRow(row, obs, fake, fog), step * row);
+      addTimer(() => processCascadeRow(row, obs, fake), step * row);
     }
 
     // ファイナル表示
@@ -339,14 +338,7 @@ export function useRunningPhase(
     g.curStgCfg = cfg;
     syncGame();
 
-    const forecast = g.curBf0
-      .map((_, i) => {
-        const v =
-          ROWS -
-          calcEffBf(g.curBf0, i, g.bfAdj, g.bfAdjLane, g.bfAdjExtra, 0);
-        return LANE_LABELS[i] + ':' + v + '段';
-      })
-      .join(' / ');
+    const forecast = LANES.map(l => `${LANE_LABELS[l]}:${forecastSteps(g, l)}段`).join(' / ');
 
     const info: AnnounceInfo = {
       kind: 'start',
