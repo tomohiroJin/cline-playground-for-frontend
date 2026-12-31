@@ -19,6 +19,7 @@ export function createMockCanvasContext(): CanvasRenderingContext2D {
     fillRect: jest.fn(),
     strokeRect: jest.fn(),
     fillText: jest.fn(),
+    measureText: jest.fn((text: string) => ({ width: text.length * 8 })),
     beginPath: jest.fn(),
     arc: jest.fn(),
     fill: jest.fn(),

@@ -40,6 +40,8 @@ export const SHIELD_KILL_INTERVAL = 5;
 export const BOSS_ARM_COUNT = 6;
 /** 腕の最大段階数 */
 export const ARM_MAX_STAGE = 6;
+/** 反撃（↓）が届く腕の段階 */
+export const ARM_COUNTER_STAGE = 3;
 
 /* ================================================================
    PARTICLE PRESETS — パーティクル生成プリセット

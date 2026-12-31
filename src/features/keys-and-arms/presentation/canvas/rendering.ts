@@ -8,6 +8,12 @@ import type { DrawingAPI } from './drawing-api';
 import type { SpriteData } from './sprite-data';
 
 /**
+ * 左右の矢印。配信される Press Start 2P に ↑↓ はあるが ←→ は無く、
+ * 端末ごとに違う書体で小さく潰れるため、図形で描く
+ */
+const SIDE_ARROW = /([←→])/;
+
+/**
  * 描画ヘルパーモジュールを生成する
  * @param $ CanvasRenderingContext2D
  */
@@ -35,11 +41,35 @@ export function createRendering($: CanvasRenderingContext2D): DrawingAPI {
   /** LCD矩形描画 */
   function rect(a: number, b: number, w: number, h: number, on: boolean): void { $.fillStyle = lcdFg(on); $.fillRect(Math.round(a), Math.round(b), w, h); }
 
+  /** 左右の矢印。(a, b) を左上とする1文字分のますに描く。小さくてもにじまないよう、縦1列ずつ点の単位で塗る */
+  function sideArrow(toRight: boolean, a: number, b: number, sz: number): void {
+    const length = Math.round(sz * .8), headHalf = Math.floor((sz - 1) / 2), shaftHalf = sz >= 8 ? 1 : 0;
+    for (let i = 0; i < length; i++) {
+      const half = i <= headHalf ? i : shaftHalf; // i は先端からの距離
+      const x = toRight ? length - 1 - i : i;
+      $.fillRect(Math.round(a) + x, b + headHalf - half, 1, half * 2 + 1);
+    }
+  }
+
+  /** 左右の矢印を含むテキスト。矢印のところで区切り、左から順に並べる */
+  function txtWithSideArrows(s: string, a: number, b: number, sz: number, centered: boolean): void {
+    const parts = s.split(SIDE_ARROW).filter(part => part !== '');
+    const widths = parts.map(part => SIDE_ARROW.test(part) ? sz : $.measureText(part).width);
+    let x = centered ? a - widths.reduce((sum, w) => sum + w, 0) / 2 : a;
+    $.textAlign = 'left';
+    parts.forEach((part, i) => {
+      if (SIDE_ARROW.test(part)) sideArrow(part === '→', x, b, sz);
+      else $.fillText(part, x, b);
+      x += widths[i];
+    });
+  }
+
   /** テキスト描画 */
   function txt(s: string, a: number, b: number, sz?: number, on?: boolean, al?: CanvasTextAlign): void {
     $.fillStyle = lcdFg(on === undefined || on);
     $.font = (sz || 8) + 'px "Press Start 2P"'; $.textAlign = al || 'left'; $.textBaseline = 'top';
-    $.fillText(s, Math.round(a), Math.round(b));
+    if (SIDE_ARROW.test(s)) txtWithSideArrows(s, Math.round(a), Math.round(b), sz || 8, al === 'center');
+    else $.fillText(s, Math.round(a), Math.round(b));
   }
 
   /** 中央揃えテキスト */
