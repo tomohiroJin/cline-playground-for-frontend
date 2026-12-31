@@ -7,6 +7,7 @@ import { render, screen } from '@testing-library/react';
 import {
   StatBar, StatusTag, Change, FlagIndicator,
   DrainDisplay, LogEntry, StepDots, DiffBadge,
+  GuidancePanel,
 } from './GameComponents';
 import { DIFFICULTY } from '../../../domain/constants/difficulty-defs';
 import type { LogEntry as LogEntryDef } from '../../../domain/models/game-state';
@@ -240,5 +241,20 @@ describe('DiffBadge', () => {
 
     // Assert
     expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('GuidancePanel（1周目の心得）', () => {
+  it('場面が進むと、別の心得から始まる', () => {
+    const { unmount } = render(<GuidancePanel show start={0} />);
+    expect(screen.getByText(/迷宮探索の心得/)).toBeInTheDocument();
+    unmount();
+    render(<GuidancePanel show start={8} />);
+    expect(screen.getByText(/体力について/)).toBeInTheDocument();
+  });
+
+  it('2周目からは出さない', () => {
+    const { container } = render(<GuidancePanel show={false} start={0} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

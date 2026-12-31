@@ -54,7 +54,7 @@ export const ENDINGS: readonly EndingDef[] = Object.freeze([
     description: "蓄積した知識が道を照らした。\n迷宮の秘密を胸に、あなたは光の中へ歩み出す。",
     cond: (p: Player) => p.inf >= CFG.ENDING_SCHOLAR_INF_MIN,
     color: "#fbbf24", icon: "📖", bonusKp: 2, gradient: "linear-gradient(135deg, #fbbf24, #f97316)",
-    goal: "探索者か挑戦者で、傷ついていても、情報値を40以上集めて脱出する",
+    goal: "探索者か挑戦者で、体力か精神が7割以下になっても、情報値を40以上集めて脱出する",
   },
   {
     id: "iron", name: "不屈の生還", subtitle: "UNYIELDING SURVIVOR",

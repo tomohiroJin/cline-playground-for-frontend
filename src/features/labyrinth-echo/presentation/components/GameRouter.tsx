@@ -198,7 +198,7 @@ export const GameRouter = (props: GameRouterProps) => {
           audioOn={audioOn} toggleAudio={toggleAudio} showLog={showLog} setShowLog={setShowLog} log={log}
           event={event} revealed={revealed} done={done} ready={ready} skip={skip}
           handleChoice={handleChoice} lowMental={lowMental}
-          guidance={<GuidancePanel show={showGuidance} />}
+          guidance={<GuidancePanel show={showGuidance} start={log.length} />}
         />
         <StatusOverlay statuses={[...player.statuses]} />
       </>
@@ -215,7 +215,7 @@ export const GameRouter = (props: GameRouterProps) => {
           resTxt={resTxt} revealed={revealed} done={done} ready={ready} skip={skip}
           resChg={resChg} drainInfo={drainInfo} proceed={proceed} lowMental={lowMental}
           isChainEvent={!!event?.chainOnly} hasChainNext={chainNext !== null}
-          guidance={<GuidancePanel show={showGuidance} />}
+          guidance={<GuidancePanel show={showGuidance} start={log.length} />}
         />
         <StatusOverlay statuses={[...player.statuses]} />
       </>

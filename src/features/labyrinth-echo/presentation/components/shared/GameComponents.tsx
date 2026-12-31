@@ -136,6 +136,8 @@ interface EndingGridProps {
 
 interface GuidancePanelProps {
   show: boolean;
+  /** 何番目の心得から始めるか。場面ごとに変えて、毎回同じ文から始まらないようにする */
+  start: number;
 }
 
 interface ToastItem {
@@ -380,8 +382,8 @@ const GUIDANCE_INTERVAL = 5000;
  * 1周目だけ出す心得（ローテーション表示）。
  * 画面に固定すると、縦に伸びた選択肢に重なって押せなくなるため、場面の下に並べる。
  */
-export const GuidancePanel = ({ show }: GuidancePanelProps) => {
-  const [index, setIndex] = useState(0);
+export const GuidancePanel = ({ show, start }: GuidancePanelProps) => {
+  const [index, setIndex] = useState(start % GUIDANCE_MESSAGES.length);
   const [visible, setVisible] = useState(true);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
