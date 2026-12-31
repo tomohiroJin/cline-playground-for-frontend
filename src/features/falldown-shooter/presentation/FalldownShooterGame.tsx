@@ -146,6 +146,7 @@ export const FalldownShooterGame: React.FC = () => {
     charge,
     scoreMultiplier: DIFFICULTIES[difficulty].scoreMultiplier,
     settleLines,
+    onPowerUp: handlePowerUp,
     onBlast: shake.blastShake,
     onDrop: addTrails,
     onSweep: lineShake,

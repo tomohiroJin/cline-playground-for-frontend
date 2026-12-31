@@ -1,7 +1,7 @@
 // 落ち物シューティング ゲームロジックモジュール
 
 import type { BlockData, BulletData, BulletProcessResult, CellDrop, KnockedCell, PowerType, RandomFn, ShotPreview } from './types';
-import { CONFIG } from './constants';
+import { CONFIG, SWEEP_LINE_GAPS } from './constants';
 import { calcTiming } from './utils';
 import { gridDomain } from './grid';
 import { blockDomain } from './block';
@@ -174,49 +174,63 @@ export const gameLogic = {
     return { blocks: newBlocks, grid: newGrid, score };
   },
 
+  /**
+   * 自機の列の山を上から崩し、盤面で一番低い列へ1マスずつ移す。今より低い所へ移せなくなったら止まる。
+   * マスは消えないので、ラインの材料は減らない
+   */
   applyLaserColumn: (
-    random: RandomFn,
     colX: number,
     blocks: BlockData[],
     grid: (string | null)[][]
-  ) => {
-    const { grid: clearedGrid, score: gridScore } = gridDomain.clearColumn(grid, colX);
-    const newBlocks = [...blocks];
-    let score = gridScore;
+  ): { grid: (string | null)[][]; drops: CellDrop[]; score: number } => {
+    const newGrid = gridDomain.clone(grid);
+    const fallingCells = new Set(blocks.flatMap(blockDomain.getCells).map(c => `${c.x},${c.y}`));
+    const drops: CellDrop[] = [];
 
-    for (let i = newBlocks.length - 1; i >= 0; i--) {
-      const block = newBlocks[i];
-      const hitCells = blockDomain.getCells(block).filter(c => c.x === colX);
-
-      if (hitCells.length > 0) {
-        const remaining = blockDomain.toSingleCells(random, block).filter(c => c.x !== colX);
-        newBlocks.splice(i, 1, ...remaining);
-        score += hitCells.length * CONFIG.score.block;
-      }
+    for (let y = gridDomain.findLandingRow(newGrid, colX) + 1; y < newGrid.length; y++) {
+      const color = newGrid[y][colX];
+      if (!color) continue;
+      const [lowest] = newGrid[0]
+        .map((_, toX) => ({ toX, toY: gridDomain.findLandingRow(newGrid, toX) }))
+        .filter(({ toX, toY }) => toX !== colX && toY > y && !fallingCells.has(`${toX},${toY}`))
+        .sort((a, b) => b.toY - a.toY || Math.abs(a.toX - colX) - Math.abs(b.toX - colX));
+      if (!lowest) break;
+      newGrid[y][colX] = null;
+      newGrid[lowest.toY][lowest.toX] = color;
+      drops.push({ x: colX, y, color, ...lowest });
     }
 
-    return { blocks: newBlocks, grid: clearedGrid, score };
+    return { grid: newGrid, drops, score: drops.length * CONFIG.score.block };
   },
 
   /**
-   * 画面に見えている落下中のマスを全部、下のものから順に低い列へ落とす。
+   * 全部の列へ同時に1発ずつ撃つ。各列で一番下の落下中のマスに当たり、低い列へ落ちる（硬い殻は割れるだけ）。
    * 積もりすぎて負けないよう、赤い線より上には積まずに消す
    */
-  applyBlastAll: (blocks: BlockData[], grid: (string | null)[][]) => {
-    const isVisible = (block: BlockData) => blockDomain.getCells(block).some(c => c.y >= 0);
-    const waiting = blocks.filter(b => !isVisible(b));
-    const knocked = blocks
-      .filter(isVisible)
-      .flatMap(b => blockDomain.getCells(b).map(c => ({ ...c, color: b.color })))
-      .sort((a, b) => b.y - a.y);
+  applyVolley: (
+    random: RandomFn,
+    blocks: BlockData[],
+    grid: (string | null)[][],
+    onPowerUp: (type: PowerType, x: number, y: number) => void
+  ) => {
+    const lowest = new Map<number, number>();
+    blocks.flatMap(blockDomain.getCells).forEach(({ x, y }) => {
+      if (y >= 0 && y > (lowest.get(x) ?? -1)) lowest.set(x, y);
+    });
+    const bullets = [...lowest]
+      .sort(([, a], [, b]) => b - a)
+      .map(([x, y]) => bulletDomain.create(random, x, y, 0, 0));
+    const shot = gameLogic.processBullets(random, bullets, blocks, grid, grid[0].length, grid.length, onPowerUp);
+    shot.pendingBombs.forEach(({ x, y }) => onPowerUp('bomb', x, y));
     return {
-      blocks: waiting,
-      ...gameLogic.dropCells(knocked, waiting, grid, CONFIG.dangerLine + 1),
-      score: knocked.length * CONFIG.score.block,
+      blocks: shot.blocks,
+      ...gameLogic.dropCells(shot.knocked, shot.blocks, shot.grid, CONFIG.dangerLine + 1),
+      hitCount: shot.hitCount,
+      score: shot.score,
     };
   },
 
-  /** 最下段を消して、上の段を1つずつ下げる。最下段が空なら何もしない */
+  /** 最下段を消して、上の段を1つずつ下げる。あと少しで揃う段なら1ライン分として数える。最下段が空なら何もしない */
   applyClearBottom: (grid: (string | null)[][]) => {
     const bottomRow = grid.length - 1;
     const cells = grid[bottomRow].filter(c => c !== null).length;
@@ -224,6 +238,7 @@ export const gameLogic = {
     return {
       grid: cleared ? gridDomain.clearRow(grid, bottomRow) : grid,
       cleared,
+      countsAsLine: grid[bottomRow].length - cells <= SWEEP_LINE_GAPS,
       score: cells * CONFIG.score.block,
     };
   },

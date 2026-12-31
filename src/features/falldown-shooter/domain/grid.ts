@@ -1,7 +1,5 @@
 // 落ち物シューティング グリッド管理モジュール
 
-import { CONFIG } from './constants';
-
 export const gridDomain = {
   create: (w: number, h: number): (string | null)[][] =>
     Array.from({ length: h }, () => Array(w).fill(null)),
@@ -45,20 +43,5 @@ export const gridDomain = {
       return newGrid;
     }
     return grid;
-  },
-
-  clearColumn: (
-    grid: (string | null)[][],
-    colX: number
-  ): { grid: (string | null)[][]; score: number } => {
-    const newGrid = gridDomain.clone(grid);
-    let score = 0;
-    for (let y = 0; y < newGrid.length; y++) {
-      if (newGrid[y][colX]) {
-        newGrid[y][colX] = null;
-        score += CONFIG.score.block;
-      }
-    }
-    return { grid: newGrid, score };
   },
 };
