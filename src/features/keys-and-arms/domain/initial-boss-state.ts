@@ -18,7 +18,7 @@ export function createInitialBossState(): BossState {
     shields: 0, hurtCD: 0, moveCD: 0, won: false, wonT: 0, walkT: 0, prevPos: 0,
     stealAnim: [-1, 0], placeAnim: [-1, 0], shieldAnim: [-1, 0],
     bossAnger: 0, bossPulse: 0, bossBreath: 0,
-    counterCD: 0, counterFlash: [-1, 0], rageWave: 0, quake: 0,
+    counterCD: 0, counterFlash: [-1, 0], rageWave: 0, lunges: 0, quake: 0,
     particles: [], shieldBreak: [], armTrail: [],
   };
 }

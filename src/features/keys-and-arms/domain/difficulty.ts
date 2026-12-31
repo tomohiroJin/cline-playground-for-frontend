@@ -32,6 +32,9 @@ export const difficulty = {
     return [5, 4, 3, 2][clamp(loop - 1, 0, 3)];
   },
 
+  /** 置いた宝石がこの個数になったとき、城の腕が1本、置いてある宝石へ伸びる */
+  bossLungeAt(loop: number): readonly number[] { return loop <= 1 ? [4] : [2, 4, 5]; },
+
   /** Stage 2 enemy goal count */
   grassGoal(loop: number): number { return 10 + loop * 4; },
 

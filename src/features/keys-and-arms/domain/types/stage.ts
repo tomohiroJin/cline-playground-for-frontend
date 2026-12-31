@@ -146,6 +146,8 @@ export interface BossState {
   counterCD: number;
   counterFlash: [number, number];
   rageWave: number;
+  /** 宝石を置いたことで腕が伸びた回数（difficulty.bossLungeAt の何番目まで済んだか） */
+  lunges: number;
   quake: number;
   // パーティクルプール（旧 GameState トップレベルから移動）
   particles: Particle[];
