@@ -1,11 +1,13 @@
 /**
  * 1回のプレイ（四刻の通し）。ゲームの状態と、判定用の手番の記録をいっしょに進める。
  * 刻を生き延びたら、得点・見覚えた種・御札を持ち越して、次の刻の盤面へ移る。
+ * 見つかって終わったら、その刻の始めの状態からやり直せる。やり直した夜は、暦と最高点に残さない（record.ts、daily.ts）。
  */
 import type { HourBoard } from '../domain/hour-board';
 import { hourScoreOf } from '../domain/hour-scores';
 import type { HourScore } from '../domain/hour-scores';
 import type { Position } from '../domain/position';
+import type { HourId } from '../domain/rules';
 import type { ScoreGain } from '../domain/score';
 import { createInitialState, finderOf, foundCellsOf, gainsOf, resolveTurn } from '../domain/turn';
 import type { GameState, PlayerAction } from '../domain/turn';
@@ -22,6 +24,10 @@ export type Session = {
   readonly hourCount: number;
   /** いまの刻の状態（得点・見覚えた種・御札は、前の刻から持ち越したもの） */
   readonly game: GameState;
+  /** いまの刻の始めの状態。「この刻からもう一度」で戻る先 */
+  readonly hourStart: GameState;
+  /** この夜を、途中の刻からやり直していれば、（いちばん新しく）やり直した刻。亥の刻から通していれば undefined */
+  readonly retriedFrom: HourId | undefined;
   readonly turns: ReadonlyArray<TurnLog>;
   /** 直前の手で、今夜はじめて見覚えた妖怪（図鑑文を出す） */
   readonly newlyMemorized: ReadonlyArray<YokaiId>;
@@ -41,19 +47,29 @@ export type Session = {
  */
 export type NightStatus = 'playing' | 'hour-cleared' | 'survived' | 'caught';
 
+/** 新しい刻の、最初の状態。戻る先（hourStart）も同じ状態にそろえる */
+const beginHour = (game: GameState): Pick<Session, 'game' | 'hourStart' | 'newlyMemorized' | 'caughtBy' | 'caughtCells' | 'gains'> => ({
+  game,
+  hourStart: game,
+  newlyMemorized: [],
+  caughtBy: undefined,
+  caughtCells: [],
+  gains: [],
+});
+
 export const startSession = (boards: ReadonlyArray<HourBoard>, playId: string, seed: number): Session => ({
   playId,
   seed,
   hourIndex: 0,
   hourCount: boards.length,
-  game: createInitialState(boards[0]),
+  ...beginHour(createInitialState(boards[0])),
+  retriedFrom: undefined,
   turns: [],
-  newlyMemorized: [],
-  caughtBy: undefined,
-  caughtCells: [],
-  gains: [],
   pastHours: [],
 });
+
+/** 途中の刻からやり直した夜か。やり直した夜は、暦と最高点に残さない */
+export const isRetried = (session: Session): boolean => session.retriedFrom !== undefined;
 
 export const nightStatusOf = (session: Session): NightStatus =>
   session.game.status !== 'survived'
@@ -93,12 +109,20 @@ export const enterNextHour = (boards: ReadonlyArray<HourBoard>, session: Session
   return {
     ...session,
     hourIndex,
-    game: createInitialState(boards[hourIndex], charms, { score, memorized }),
-    newlyMemorized: [],
-    gains: [],
+    ...beginHour(createInitialState(boards[hourIndex], charms, { score, memorized })),
     pastHours: hourScoresOf(boards, session),
   };
 };
+
+/**
+ * 見つかった刻の始めへ戻る（得点・御札・見覚え・過ぎた刻の成績は、その刻の始めのまま）。
+ * 記録に残らない夜になり、亥の刻から始め直す（startSession）まで、そのまま変わらない。
+ * 見つかって終わっていなければ、元の session を返す。playId は、ログの中で別の回として見分けるための新しい id。
+ */
+export const retryHour = (boards: ReadonlyArray<HourBoard>, session: Session, playId: string): Session =>
+  nightStatusOf(session) === 'caught'
+    ? { ...session, ...beginHour(session.hourStart), playId, turns: [], retriedFrom: boards[session.hourIndex].hour }
+    : session;
 
 export const toPlayLog = (session: Session): PlayLog => {
   const status = nightStatusOf(session);
@@ -109,5 +133,6 @@ export const toPlayLog = (session: Session): PlayLog => {
     status: status === 'hour-cleared' ? 'playing' : status,
     score: session.game.score,
     turns: session.turns,
+    ...(session.retriedFrom === undefined ? {} : { retriedFrom: session.retriedFrom }),
   };
 };

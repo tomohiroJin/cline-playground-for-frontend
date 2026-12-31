@@ -1,5 +1,7 @@
-import { advanceSession, enterNextHour, hourScoresOf, nightStatusOf, startSession, toPlayLog } from './session';
+import { advanceSession, enterNextHour, hourScoresOf, isRetried, nightStatusOf, retryHour, startSession, toPlayLog } from './session';
 import type { Session } from './session';
+import { mergeDaily } from './daily';
+import { INITIAL_RECORD, mergeRecord } from './record';
 import type { HourBoard } from '../domain/hour-board';
 import { adoptNight } from '../domain/evaluate';
 import { sumGains } from '../domain/score';
@@ -158,6 +160,96 @@ describe('session（1回のプレイと、その記録）', () => {
 
     it('遊んでいるあいだは caughtBy は undefined', () => {
       expect(advanceSession(BOARDS, start(), UP).caughtBy).toBeUndefined();
+    });
+  });
+
+  describe('この刻からもう一度（番号 20261225 の四刻）', () => {
+    const night = (adoptNight(20261225) ?? []).map(({ board }) => board);
+    const play = (session: Session, sequence: string): Session =>
+      toActions(sequence).reduce((current, action) => advanceSession(night, current, action), session);
+    const HOURS = ['↓↓→↑・・→→↑↑・↑', '↑♪↓→→・→←←・↑↑↑↓↑', '・・→↑→・→↓←↑↓↓←・←↓', '↓←↓・←♪↑↑♪・↑・・←↓↓↑↓↑↓'];
+    const WAIT_OUT = '・'.repeat(18);
+    /** 刻の始めから見つかるまで: 亥を最善で抜け、子の刻で1体を見覚えてから待ち続ける */
+    const ratStart = enterNextHour(night, play(startSession(night, 'play-1', 20261225), HOURS[0]));
+    const caught = play(play(ratStart, HOURS[1].slice(0, 6)), WAIT_OUT);
+    const retried = retryHour(night, caught, 'play-2');
+    /** いまの刻から、残りを最善の手順で夜明けまで打つ */
+    const playToDawn = (session: Session): Session =>
+      HOURS.slice(session.hourIndex).reduce((current, sequence) => enterNextHour(night, play(current, sequence)), session);
+
+    it('見つかった刻の始めの、得点・御札・見覚え・位置・手数と、過ぎた刻の成績に戻る', () => {
+      expect(nightStatusOf(caught)).toBe('caught');
+      expect(caught.game).not.toEqual(ratStart.game);
+
+      expect(retried).toMatchObject({ hourIndex: 1, playId: 'play-2', seed: 20261225, turns: [], newlyMemorized: [], caughtCells: [], gains: [] });
+      expect(retried.game).toEqual(ratStart.game);
+      expect(retried.pastHours).toEqual(ratStart.pastHours);
+      expect(retried.caughtBy).toBeUndefined();
+      expect(nightStatusOf(retried)).toBe('playing');
+    });
+
+    it('亥の刻で見つかったときも、亥の刻の始めに戻る。それでも、やり直した夜として扱う', () => {
+      const first = startSession(night, 'play-1', 20261225);
+      const again = retryHour(night, play(first, WAIT_OUT), 'play-2');
+
+      expect(again.game).toEqual(first.game);
+      expect(again.hourIndex).toBe(0);
+      expect(isRetried(first)).toBe(false);
+      expect(isRetried(again)).toBe(true);
+    });
+
+    it('遊んでいる途中・刻の変わり目・夜明けのあとは、やり直せない', () => {
+      const dawn = playToDawn(startSession(night, 'play-1', 20261225));
+
+      expect(nightStatusOf(dawn)).toBe('survived');
+      [ratStart, play(startSession(night, 'play-1', 20261225), HOURS[0]), dawn].forEach((session) =>
+        expect(retryHour(night, session, 'play-2')).toBe(session)
+      );
+    });
+
+    it('次の刻で見つかれば、その刻の始めに戻る（前にやり直した刻には戻らない）', () => {
+      const oxStart = enterNextHour(night, play(retried, HOURS[1]));
+      const again = retryHour(night, play(oxStart, WAIT_OUT), 'play-3');
+
+      expect(again.hourIndex).toBe(2);
+      expect(again.game).toEqual(oxStart.game);
+      expect(again.pastHours).toEqual(oxStart.pastHours);
+    });
+
+    it('やり直した夜は、夜明けまで行っても、最高点と暦に残らない。覚えた形は残る', () => {
+      const dawn = playToDawn(retried);
+
+      expect(dawn.game).toMatchObject({ status: 'survived', score: 2310 });
+      expect(mergeRecord(INITIAL_RECORD, dawn)).toEqual({ seen: expect.arrayContaining(['ten']), highScore: 0 });
+      const daily = { '2026-12-24': { score: 1, result: 'caught' as const } };
+      expect(mergeDaily(daily, '2026-12-25', dawn)).toBe(daily);
+    });
+
+    it('やり直しを何度くり返しても、刻をまたいでも、記録に残る夜には戻らない', () => {
+      const again = [2, 3, 4, 5].reduce((session, count) => retryHour(night, play(session, WAIT_OUT), `play-${count}`), caught);
+      const later = retryHour(night, play(enterNextHour(night, play(again, HOURS[1])), WAIT_OUT), 'play-6');
+
+      [again, later, play(later, WAIT_OUT), playToDawn(later)].forEach((session) => {
+        expect(isRetried(session)).toBe(true);
+        expect(mergeRecord(INITIAL_RECORD, session).highScore).toBe(0);
+        expect(mergeDaily({}, '2026-12-25', session)).toEqual({});
+      });
+    });
+
+    it('亥の刻から始め直した夜は、また記録に残る', () => {
+      const dawn = playToDawn(startSession(night, 'play-3', 20261225));
+
+      expect(mergeRecord(INITIAL_RECORD, dawn).highScore).toBe(2310);
+      expect(mergeDaily({}, '2026-12-25', dawn)).toEqual({ '2026-12-25': { score: 2310, result: 'survived' } });
+    });
+
+    it('プレイログは別の回になり、どの刻からやり直したかが残る。ふつうの夜には、その項目が無い', () => {
+      const log = toPlayLog(play(retried, '↑'));
+
+      expect(log).toMatchObject({ id: 'play-2', retriedFrom: 'rat', status: 'playing' });
+      expect(log.turns).toHaveLength(1);
+      expect(toPlayLog(caught)).not.toHaveProperty('retriedFrom');
+      expect(toPlayLog(enterNextHour(night, play(retried, HOURS[1])))).toMatchObject({ retriedFrom: 'rat' });
     });
   });
 

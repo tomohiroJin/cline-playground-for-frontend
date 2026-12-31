@@ -2,12 +2,12 @@
  * 日替わりの盤面（今夜の盤面）と、その記録。
  *  - 番号は日付から決まる（同じ日は、どの端末でも同じ盤面）
  *  - 百鬼夜行日に当たる日は「大行列」（各刻の行列が1体多い）
- *  - 記録は、日付ごとに、夜が終わったときのいちばん良い得点を残す
+ *  - 記録は、日付ごとに、夜が終わったときのいちばん良い得点を残す（途中の刻からやり直した夜は残さない）
  */
 import { dailySeedOf, dayKanshiOf, isHyakkiYagyoDay, parseDateKey, setsuMonthOf, toDateKey } from '../domain/calendar';
 import type { CalendarDate } from '../domain/calendar';
 import type { ProcessionScale } from '../domain/rules';
-import { nightStatusOf } from './session';
+import { isRetried, nightStatusOf } from './session';
 import type { Session } from './session';
 
 /** ある日の夜の盤面の決まり */
@@ -80,7 +80,7 @@ const keepLatest = (record: DailyRecord): DailyRecord =>
  */
 export const mergeDaily = (record: DailyRecord, dateKey: string, session: Session): DailyRecord => {
   const status = nightStatusOf(session);
-  if (status !== 'survived' && status !== 'caught') return record;
+  if (isRetried(session) || (status !== 'survived' && status !== 'caught')) return record;
   const previous = record[dateKey];
   if (previous !== undefined && previous.score >= session.game.score) return record;
   return keepLatest({ ...record, [dateKey]: { score: session.game.score, result: status } });

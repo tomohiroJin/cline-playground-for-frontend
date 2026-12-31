@@ -1,10 +1,11 @@
 /**
  * 図鑑と記録（夜をまたいで残すもの）: これまでに覚えた形と、最高点。
  * 覚えた形は、見覚えたその手で残す（そのあと見つかっても消えない）。最高点は、夜が終わったときの得点で更新する。
+ * 途中の刻からやり直した夜は、覚えた形だけを残し、最高点は変えない。
  */
 import { YOKAI_IDS } from '../domain/yokai';
 import type { YokaiId } from '../domain/yokai';
-import { nightStatusOf } from './session';
+import { isRetried, nightStatusOf } from './session';
 import type { Session } from './session';
 
 export type AkatsukiRecord = {
@@ -21,12 +22,13 @@ export type RecordRepository = {
   readonly save: (record: AkatsukiRecord) => void;
 };
 
-const isOver = (session: Session): boolean => ['survived', 'caught'].includes(nightStatusOf(session));
+const countsForHighScore = (session: Session): boolean =>
+  !isRetried(session) && ['survived', 'caught'].includes(nightStatusOf(session));
 
 /** いまのプレイを記録に重ねる。変わらなければ、元の record をそのまま返す */
 export const mergeRecord = (record: AkatsukiRecord, session: Session): AkatsukiRecord => {
   const seen = YOKAI_IDS.filter((yokai) => record.seen.includes(yokai) || session.game.memorized.includes(yokai));
-  const highScore = isOver(session) ? Math.max(record.highScore, session.game.score) : record.highScore;
+  const highScore = countsForHighScore(session) ? Math.max(record.highScore, session.game.score) : record.highScore;
   return seen.length === record.seen.length && highScore === record.highScore ? record : { seen, highScore };
 };
 
