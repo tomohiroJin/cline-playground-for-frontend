@@ -38,7 +38,7 @@ const renderBoard = ({
     onPaint: jest.fn(),
     onCross: jest.fn(),
   };
-  render(
+  const { unmount } = render(
     <NonogramBoard
       clues={clues}
       board={board}
@@ -49,7 +49,7 @@ const renderBoard = ({
       {...handlers}
     />,
   );
-  return handlers;
+  return { ...handlers, unmount };
 };
 
 const getCell = (name: string) => screen.getByRole('button', { name });
@@ -377,6 +377,16 @@ describe('NonogramBoard の数字の消し込み', () => {
     renderBoard();
 
     expect(doneNumbers(screen.getByRole('rowheader', { name: '3行目の数字 3' }))).toEqual([]);
+  });
+
+  it('0 は、塗っていないあいだ済みにし、塗ると済みから外す', () => {
+    const wrong: Board = [BOARD[0] ?? [], ['filled', 'blank', 'blank'], BOARD[2] ?? []];
+    const { unmount } = renderBoard();
+    const before = doneNumbers(screen.getByRole('rowheader', { name: '2行目の数字 0' }));
+    unmount();
+    renderBoard({ board: wrong });
+
+    expect([before, doneNumbers(screen.getByRole('rowheader', { name: '2行目の数字 0' }))]).toEqual([['0'], []]);
   });
 
   it('行の塗りが数字と一致したかを、行の見出しの点で示す', () => {

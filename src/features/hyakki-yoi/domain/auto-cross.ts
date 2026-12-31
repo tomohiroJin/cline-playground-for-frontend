@@ -3,27 +3,36 @@
  * 答えの絵とは照合しない（数字と一致しただけなので、置きまちがいのまま×が付くこともある）。
  */
 import { isSolved } from './board';
-import type { Board } from './board';
-import type { Clues } from './clues';
+import type { Board, Mark } from './board';
+import type { Clues, LineClue } from './clues';
 import { getColumn, isLineComplete } from './line-progress';
 
-/** この一手で完成した（前は完成していなかった）行・列の番号 */
+const isUntouched = (line: ReadonlyArray<Mark>): boolean => line.every((mark) => mark === 'blank');
+
+/**
+ * この一手で×を置く行・列か。前は完成していなくて、いま完成したもの。
+ * 数字が 0 の行・列は、はじめから完成しているので、まだ何も置いていなければ、この一手で置く。
+ */
+const isNewlyCompleted = (clue: LineClue, before: ReadonlyArray<Mark>, after: ReadonlyArray<Mark>): boolean =>
+  isLineComplete(clue, after) && (!isLineComplete(clue, before) || (clue.length === 0 && isUntouched(before)));
+
+/** この一手で×を置く行・列の番号 */
 const findNewlyCompleted = (
   clues: Clues,
   before: Board,
   after: Board,
 ): { readonly rows: ReadonlyArray<number>; readonly cols: ReadonlyArray<number> } => ({
   rows: clues.rows.flatMap((clue, row) =>
-    isLineComplete(clue, after[row] ?? []) && !isLineComplete(clue, before[row] ?? []) ? [row] : [],
+    isNewlyCompleted(clue, before[row] ?? [], after[row] ?? []) ? [row] : [],
   ),
   cols: clues.cols.flatMap((clue, col) =>
-    isLineComplete(clue, getColumn(after, col)) && !isLineComplete(clue, getColumn(before, col)) ? [col] : [],
+    isNewlyCompleted(clue, getColumn(before, col), getColumn(after, col)) ? [col] : [],
   ),
 });
 
 /**
  * before から after への一手で完成した行・列に×を置いた盤面を返す。
- * 前から完成していた行・列には触れない。全体が完成したときは何も置かない。
+ * 前から完成していた行・列には触れない（まだ何も置いていない、数字が 0 の行・列を除く）。全体が完成したときは何も置かない。
  */
 export const crossCompletedLines = (before: Board, after: Board, clues: Clues): Board => {
   if (isSolved(after, clues)) return after;

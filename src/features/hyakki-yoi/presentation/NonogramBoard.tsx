@@ -318,6 +318,10 @@ const renderClueNumbers = (clue: LineClue, done: ReadonlyArray<boolean>) =>
     done[index] === true ? <DoneNumber key={index}>{run}</DoneNumber> : <span key={index}>{run}</span>,
   );
 
+/** 見出しに出す数字ごとの、済みかどうか。0 は、その行・列に何も塗っていなければ済み */
+const findDoneNumbers = (clue: LineClue, line: ReadonlyArray<Mark>): ReadonlyArray<boolean> =>
+  clue.length > 0 ? findDoneRuns(clue, line) : [isLineComplete(clue, line)];
+
 const describeClue = (position: string, clue: LineClue, contradicted: boolean): string =>
   `${position}の数字 ${toClueNumbers(clue).join(' ')}${contradicted ? '（矛盾）' : ''}`;
 
@@ -451,7 +455,7 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
         <WideBar>
           <SelectedRow role="group" aria-label="選択中の行の数字">
             <SelectedRowName>{cursor.row + 1}行目</SelectedRowName>
-            {renderClueNumbers(selectedRowClue, findDoneRuns(selectedRowClue, board[cursor.row] ?? []))}
+            {renderClueNumbers(selectedRowClue, findDoneNumbers(selectedRowClue, board[cursor.row] ?? []))}
           </SelectedRow>
           <ZoomButton type="button" aria-pressed={zoomed} onClick={() => setZoomed((current) => !current)}>
             拡大
@@ -475,7 +479,7 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
                   aria-label={describeClue(`${col + 1}列目`, clue, contradictions.cols.includes(col))}
                 >
                   {renderContradictionSign(contradictions.cols.includes(col))}
-                  {renderClueNumbers(clue, findDoneRuns(clue, getColumn(board, col)))}
+                  {renderClueNumbers(clue, findDoneNumbers(clue, getColumn(board, col)))}
                 </ColumnClue>
               ))}
             </tr>
@@ -492,7 +496,7 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
                     aria-label={describeClue(`${row + 1}行目`, clue, contradictions.rows.includes(row))}
                   >
                     {renderContradictionSign(contradictions.rows.includes(row))}
-                    <RowNumbers>{renderClueNumbers(clue, findDoneRuns(clue, line))}</RowNumbers>
+                    <RowNumbers>{renderClueNumbers(clue, findDoneNumbers(clue, line))}</RowNumbers>
                     <RowDot aria-hidden="true" data-complete={complete}>
                       {complete ? '●' : '○'}
                     </RowDot>

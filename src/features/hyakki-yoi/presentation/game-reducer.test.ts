@@ -243,7 +243,7 @@ describe('reduceGame の自動×（完成した行・列）', () => {
   });
 
   it('印を置いて行・列が完成すると、残りのマスに×を置く', () => {
-    expect(toText(play(FILL_TOP_ROW, start()))).toEqual(['##x', '.x.', '.x.']);
+    expect(toText(play(FILL_TOP_ROW, start()))).toEqual(['##x', '.xx', 'xxx']);
   });
 
   it('なぞり入力で完成したときも、指を離した時点で×を置く', () => {
@@ -252,11 +252,11 @@ describe('reduceGame の自動×（完成した行・列）', () => {
       start(),
     );
 
-    expect(toText(state)).toEqual(['##x', '.x.', '.x.']);
+    expect(toText(state)).toEqual(['##x', '.xx', 'xxx']);
   });
 
   it('自動の×は、その一手と一緒に元に戻る', () => {
-    expect(toText(play([...FILL_TOP_ROW, { type: 'undone' }], start()))).toEqual(['#..', '...', '...']);
+    expect(toText(play([...FILL_TOP_ROW, { type: 'undone' }], start()))).toEqual(['#.x', '..x', 'xxx']);
   });
 
   it('設定を切ると、×を置かない', () => {
@@ -400,7 +400,7 @@ describe('reduceGame の護符の紋（日替わり）', () => {
       start({ introSeen: true, puzzles: {}, autoCross: true }),
     );
 
-    expect(toText(state)).toEqual(['#..', 'x..']);
+    expect(toText(state)).toEqual(['#x.', 'xxx']);
   });
 
   it('紋には名前が無いので、見立てはできない', () => {
