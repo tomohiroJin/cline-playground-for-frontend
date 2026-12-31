@@ -29,7 +29,15 @@ const startPlaying = async () => {
   await waitFor(() => expect(screen.getByTestId('scene')).toBeInTheDocument());
 };
 
+/** マウス視点の固定（ポインタロック）を始める・外す */
+const setPointerLock = (element: Element | null) => {
+  Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
+  fireEvent(document, new Event('pointerlockchange'));
+};
+
 describe('LabyrinthOfShadowsGame', () => {
+  afterEach(() => Reflect.deleteProperty(document, 'pointerLockElement'));
+
   beforeEach(() => {
     jest.clearAllMocks();
     sceneProps = undefined;
@@ -71,6 +79,36 @@ describe('LabyrinthOfShadowsGame', () => {
     expect(sceneProps!.paused).toBe(true);
 
     fireEvent.click(screen.getByText(/▶️ 再開/));
+    expect(sceneProps!.paused).toBe(false);
+  });
+
+  test('マウス視点の固定が外れるとポーズになって音楽も止まり、「再開」で続きから遊べる', async () => {
+    await startPlaying();
+    setPointerLock(document.body);
+    jest.mocked(audioService.stopBGM).mockClear();
+
+    setPointerLock(null);
+    expect(sceneProps!.paused).toBe(true);
+    expect(audioService.stopBGM).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText(/▶️ 再開/));
+    expect(sceneProps!.paused).toBe(false);
+  });
+
+  test.each([
+    ['画面が替わった後', false],
+    ['画面が替わる直前', true],
+  ])('終わるのと前後して固定が外れても（%s）、次の回はポーズで始まらない', async (_name, before) => {
+    await startPlaying();
+    setPointerLock(document.body);
+    React.act(() => {
+      sceneProps!.onGameEnd('gameover');
+      if (before) setPointerLock(null);
+    });
+    if (!before) setPointerLock(null);
+
+    fireEvent.click(screen.getByRole('button', { name: /もう1回（初級）/ }));
+
     expect(sceneProps!.paused).toBe(false);
   });
 

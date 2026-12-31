@@ -133,6 +133,12 @@ export default function LabyrinthOfShadowsGame() {
     });
   }, []);
 
+  // ポーズにするだけの操作。続けて呼ばれても再開しない
+  const pauseGame = useCallback(() => {
+    audioService.stopBGM();
+    setPaused(true);
+  }, []);
+
   // ポーズから途中でやめる。負けたわけではないので、物語も結果の保存も挟まない
   const quitToTitle = useCallback(() => {
     audioService.stopBGM();
@@ -146,12 +152,13 @@ export default function LabyrinthOfShadowsGame() {
   }, []);
 
   // 入力管理
-  const { keysRef } = useInput(screen, togglePause);
+  const { keysRef } = useInput(screen, togglePause, pauseGame);
 
   // 迷宮を作ってプレイ画面へ進む
   const enterMaze = useCallback((d: Difficulty) => {
     introSeenRef.current = true;
     throwRef.current = false;
+    setPaused(false);
     gameRef.current = gameStateFactory.create(d);
     audioService.startBGM(); // 従来 useGameLoop が担っていた BGM 開始を移設
     setScreen('playing');
