@@ -57,7 +57,7 @@ export const SCENE_ART: Readonly<Record<SceneId, Art>> = {
 };
 
 export const SHAPE_ART: Readonly<Record<YokaiId, ShapeArt>> = {
-  oni: { focusX: 50, src: shapeOni, alt: '見上げるほど大きな、角のあるうしろ姿。' },
+  oni: { focusX: 50, src: shapeOni, alt: '見上げるほど大きな、青い背中。角のあるうしろ姿。' },
   hi: { focusX: 48, src: shapeHi, alt: '辻に浮かぶ小さな火と、消えかけたもうひとつの火。そばにはだれもいない。' },
   kasa: { focusX: 28, src: shapeKasa, alt: '辻の角で半分ひらいた影。下のほうは暗くて見えない。' },
   biwa: { focusX: 65, src: shapeBiwa, alt: '四つの糸を張った丸い胴が、水の輪のような音の波にとけていく。' },
