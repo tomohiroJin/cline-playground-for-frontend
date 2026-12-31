@@ -1,13 +1,16 @@
 /**
  * 絵巻。横長で、右から左へ読む。
- * 未解決の枠は霧の中に控えの前半だけ（縦書き）。解いた枠は、写した絵と朱の名札と朱印。
- * 12体がそろうと、左端（巻末）に赤い円が昇る。
+ * 未解決の枠は霧の中に控えの前半だけ（縦書き）。解いた枠は、彩色の絵と朱の名札と朱印。
+ * 解いた枠どうしは、すき間なくつなげて、1本の巻物に見せる。
+ * 12体がそろうと、左端（巻末）に赤い円が昇る。結末で選んだ自分の控えは、そのさらに左に残る。
  */
 import React, { useEffect, useRef } from 'react';
 import styled, { keyframes } from 'styled-components';
 import type { ScrollFrame, ScrollFrameState } from '../domain/scroll';
 import { SEAL_LABELS } from '../domain/seal';
+import { findPainting } from './images';
 import InkPicture from './InkPicture';
+import PaintedPicture from './PaintedPicture';
 import { getInkSize } from './picture-size';
 import { COLORS, PAPER_BACKGROUND } from './theme';
 
@@ -19,21 +22,26 @@ type EmakiScrollProps = {
   readonly onOpen: (puzzleIndex: number) => void;
   /** 巻末の赤い円から結末を開く。12体がそろうまでは渡さない（円を出さない） */
   readonly onOpenEnding?: (() => void) | undefined;
+  /** 結末で選んだ自分の控え。選んでいなければ無い */
+  readonly ownNote?: string | undefined;
 };
 
-const FRAME_WIDTH_PX = 112;
-const FRAME_HEIGHT_PX = 232;
+/** 名札と朱印の帯の高さ */
+const PLATE_HEIGHT_PX = 52;
 const KANJI_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 
 // 始まりを右端にする（reference.md 5章「絵巻」）
 const Scroll = styled.ol`
+  /* 枠の幅。スマホでは2枠が並んで見え、背の低い画面でも、下のボタンまで収まる大きさにする */
+  --frame-width: max(150px, min(46vw, 27vh, 260px));
+  --frame-height: calc(var(--frame-width) * 4 / 3 + ${PLATE_HEIGHT_PX}px);
   display: flex;
   flex-direction: row-reverse;
-  gap: 8px;
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   margin: 0;
-  padding: 12px 8px;
+  padding: 10px 8px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   list-style: none;
@@ -58,8 +66,8 @@ const FrameButton = styled.button`
   justify-content: center;
   gap: 8px;
   box-sizing: border-box;
-  width: ${FRAME_WIDTH_PX}px;
-  height: ${FRAME_HEIGHT_PX}px;
+  width: var(--frame-width);
+  height: var(--frame-height);
   padding: 8px;
   border: 1px solid ${COLORS.sumi};
   border-radius: 0;
@@ -67,20 +75,22 @@ const FrameButton = styled.button`
   font: inherit;
   cursor: pointer;
 
-  /* 解いた枠は、和紙の地 */
+  /* 解いた枠は、和紙の地。枠線を付けず、隣の絵とつなげる（紙の継ぎ目だけを細く残す） */
   &[data-state='solved'] {
-    background: ${PAPER_BACKGROUND};
-    background-blend-mode: multiply;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: inset 1px 0 0 rgba(89, 88, 87, 0.35);
+    background: ${COLORS.washi};
     color: ${COLORS.shikkoku};
   }
 
   /* 未解決の枠は、黒の地にゆっくり流れる霧 */
   &:not([data-state='solved']) {
     background:
-      radial-gradient(ellipse at 30% 40%, rgba(251, 250, 245, 0.22), transparent 60%) 0 0 / 160px
-        160px,
-      radial-gradient(ellipse at 70% 60%, rgba(251, 250, 245, 0.16), transparent 65%) 40px 60px /
-        200px 200px,
+      radial-gradient(closest-side, rgba(251, 250, 245, 0.2), transparent) 0 0 / 160px 160px,
+      radial-gradient(closest-side, rgba(251, 250, 245, 0.16), transparent) 40px 60px / 200px 200px,
       ${COLORS.kuro};
     animation: ${drift} 24s linear infinite alternate;
   }
@@ -117,6 +127,16 @@ const Hint = styled.span`
     0 0 6px rgba(251, 250, 245, 0.4);
 `;
 
+// 名札と朱印の帯。絵に文字を重ねないよう、絵の下に置く
+const Plate = styled.span`
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+`;
+
 // 朱の名札。字は漆黒（朱の上の生成りは明暗比が足りない）
 const NamePlate = styled.span`
   padding: 2px 8px;
@@ -144,11 +164,11 @@ const EndingButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: ${FRAME_WIDTH_PX}px;
-  height: ${FRAME_HEIGHT_PX}px;
+  width: calc(var(--frame-width) * 0.7);
+  height: var(--frame-height);
   padding: 0;
   border: 0;
-  background: ${COLORS.kinari};
+  background: ${PAPER_BACKGROUND};
   cursor: pointer;
 
   &:focus-visible {
@@ -170,6 +190,22 @@ const Sun = styled.span`
   }
 `;
 
+// 自分の控え。巻末の余白に、縦書きで残す
+const OwnNote = styled.p`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 56px;
+  height: var(--frame-height);
+  margin: 0;
+  background: ${COLORS.kinari};
+  color: ${COLORS.shikkoku};
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  writing-mode: vertical-rl;
+`;
+
 const STATE_NOTES: Readonly<Record<Exclude<ScrollFrameState, 'solved'>, string>> = {
   open: 'を写す',
   locked: '（まだ開いていない）',
@@ -184,17 +220,27 @@ const describeFrame = (frame: ScrollFrame, index: number): string => {
   return `${number} 控え「${frame.yokai.hint}」${STATE_NOTES[frame.state]}`;
 };
 
+const renderPicture = ({ yokai, picture = [] }: ScrollFrame) => {
+  const painting = findPainting(yokai.id);
+  const inkSize = getInkSize(picture[0]?.length ?? 0);
+  return painting === undefined ? (
+    <InkPicture picture={picture} inkSize={inkSize} />
+  ) : (
+    <PaintedPicture painting={painting} picture={picture} inkSize={inkSize} lazy />
+  );
+};
+
 const renderSolvedFrame = (frame: ScrollFrame) => (
   <>
-    {frame.picture !== undefined && (
-      <InkPicture picture={frame.picture} inkSize={getInkSize(frame.picture[0]?.length ?? 0)} />
-    )}
-    <NamePlate>{frame.yokai.name}</NamePlate>
-    {frame.seal !== undefined && <SealMark>{SEAL_LABELS[frame.seal]}</SealMark>}
+    {renderPicture(frame)}
+    <Plate>
+      <NamePlate>{frame.yokai.name}</NamePlate>
+      {frame.seal !== undefined && <SealMark>{SEAL_LABELS[frame.seal]}</SealMark>}
+    </Plate>
   </>
 );
 
-const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, resumeIndex, onOpen, onOpenEnding }) => {
+const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, resumeIndex, onOpen, onOpenEnding, ownNote }) => {
   const startRef = useRef<HTMLLIElement>(null);
   const complete = onOpenEnding !== undefined;
 
@@ -241,6 +287,11 @@ const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, resumeIndex, onOpen, 
           >
             <Sun data-sun="true" />
           </EndingButton>
+        </FrameSlot>
+      )}
+      {complete && ownNote !== undefined && (
+        <FrameSlot>
+          <OwnNote>{ownNote}</OwnNote>
         </FrameSlot>
       )}
     </Scroll>

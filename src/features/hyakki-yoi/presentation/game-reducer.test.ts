@@ -477,3 +477,94 @@ describe('reduceGame の写し終えた直後（finishing）', () => {
     expect([next.finishing, play([OPEN_FIRST], next).finishing]).toEqual([false, false]);
   });
 });
+
+describe('reduceGame の物語', () => {
+  /** どれも左上の1マスで完成する12問 */
+  const TWELVE = Array.from({ length: 12 }, (_, index) => definePuzzle(`p${index}`, ['#.', '..']));
+  const PAINT: GameAction = { type: 'cellMarked', row: 0, col: 0, mark: 'filled' };
+  const NEXT: GameAction = { type: 'nextRequested' };
+
+  /** 先頭から solved 問を写し終えた保存で始める */
+  const startWith = (solved: number, saved: Partial<Parameters<typeof createGameState>[1]> = {}): GameState =>
+    createGameState(TWELVE, {
+      introSeen: true,
+      puzzles: Object.fromEntries(TWELVE.slice(0, solved).map(({ id }) => [id, { board: ['#.', '..'], missCount: 0 }])),
+      autoCross: false,
+      ...saved,
+    });
+  /** solved 問目を写し終えたところまで進める */
+  const completeNth = (solved: number, saved?: Partial<Parameters<typeof createGameState>[1]>): GameState =>
+    play([{ type: 'puzzleSelected', index: solved - 1 }, PAINT], startWith(solved - 1, saved));
+
+  it.each([
+    [3, 'yohaku'],
+    [7, 'shi'],
+    [10, 'kodomo'],
+  ] as const)('%i体めを写し終えて「次へ」を押すと、幕間を出す', (solved, id) => {
+    const state = play([NEXT], completeNth(solved));
+
+    expect([state.screen, state.interlude, state.seenInterludes]).toEqual(['interlude', { id, nextIndex: solved }, [id]]);
+  });
+
+  it.each([1, 2, 4, 6, 8, 9, 11])('%i体めでは幕間を出さず、次の問題へ移る', (solved) => {
+    const state = play([NEXT], completeNth(solved));
+
+    expect([state.screen, state.session.currentIndex]).toEqual(['puzzle', solved]);
+  });
+
+  it('幕間を閉じると、次の問題へ移る', () => {
+    const state = play([NEXT, { type: 'interludeClosed' }], completeNth(3));
+
+    expect([state.screen, state.session.currentIndex, state.interlude]).toEqual(['puzzle', 3, undefined]);
+  });
+
+  it('一度見た幕間は、もう自動では出さない', () => {
+    expect(play([NEXT], completeNth(3, { seenInterludes: ['yohaku'] })).screen).toBe('puzzle');
+  });
+
+  it('すでに数を超えている保存では、写した絵を見返して「次へ」を押しても出さない', () => {
+    expect(play([{ type: 'puzzleSelected', index: 0 }, NEXT], startWith(5)).screen).toBe('puzzle');
+  });
+
+  it('絵巻から、届いた幕間を読み返せて、閉じると絵巻へ戻る', () => {
+    const opened = play([{ type: 'interludeOpened', id: 'yohaku' }], startWith(5));
+
+    expect([opened.screen, play([{ type: 'interludeClosed' }], opened).screen]).toEqual(['interlude', 'scroll']);
+  });
+
+  it('まだ数に届いていない幕間は開けない', () => {
+    expect(play([{ type: 'interludeOpened', id: 'shi' }], startWith(5)).screen).toBe('scroll');
+  });
+
+  it('まだ写し終えていない問題では、「次へ」は何もしない', () => {
+    const state = play([{ type: 'puzzleSelected', index: 2 }], startWith(2));
+
+    expect(play([NEXT], state)).toBe(state);
+  });
+
+  it('絵巻から導入を読み返せて、閉じると絵巻へ戻る', () => {
+    const opened = play([{ type: 'introOpened' }], startWith(1));
+
+    expect([opened.screen, play([{ type: 'introClosed' }], opened).screen]).toEqual(['intro', 'scroll']);
+  });
+
+  it('結末で選んだ控えを覚え、選び直せる', () => {
+    const chosen = play([{ type: 'ownNoteChosen', id: 'added' }], startWith(12));
+
+    expect([chosen.ownNote, play([{ type: 'ownNoteChosen', id: 'watched' }], chosen).ownNote]).toEqual(['added', 'watched']);
+  });
+
+  it('保存してあった控えで始める', () => {
+    expect(startWith(12, { endingSeen: true, ownNote: 'as-seen' }).ownNote).toBe('as-seen');
+  });
+
+  it('護符の紋を写し終えても、「次へ」も幕間も無い', () => {
+    const talisman = definePuzzle('talisman', ['#.', '..']);
+    const state = createGameState(TWELVE, { introSeen: true, puzzles: startSaved(3) }, undefined, talisman);
+
+    expect(play([{ type: 'talismanOpened' }, PAINT, NEXT], state).screen).toBe('talisman');
+  });
+
+  const startSaved = (solved: number) =>
+    Object.fromEntries(TWELVE.slice(0, solved).map(({ id }) => [id, { board: ['#.', '..'], missCount: 0 }]));
+});

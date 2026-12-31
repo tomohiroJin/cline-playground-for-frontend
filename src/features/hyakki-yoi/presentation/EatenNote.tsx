@@ -22,6 +22,14 @@ const Paper = styled.p`
   background: ${COLORS.washi};
   color: ${COLORS.shikkoku};
   font-size: 1.125rem;
+
+  /* 続きが読めたら、前半の下に並べる */
+  &[data-whole='true'] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    text-align: left;
+  }
 `;
 
 // 喰われたところ。紙に開いた穴から、漆黒の地がのぞく
@@ -38,7 +46,11 @@ const Holes = styled.span`
 `;
 
 const EatenNote: React.FC<EatenNoteProps> = ({ hint, riddle }) => (
-  <Paper aria-label={riddle === undefined ? `控え「${hint}」（続きは虫に喰われている）` : `控え「${hint}」「${riddle}」`} role="note">
+  <Paper
+    role="note"
+    aria-label={riddle === undefined ? `控え「${hint}」（続きは虫に喰われている）` : `控え「${hint}」「${riddle}」`}
+    data-whole={riddle !== undefined}
+  >
     <span>{hint}</span>
     {riddle === undefined ? <Holes aria-hidden="true" /> : <span>{riddle}</span>}
   </Paper>

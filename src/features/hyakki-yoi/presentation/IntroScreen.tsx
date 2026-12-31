@@ -1,42 +1,23 @@
 /**
- * 導入（1画面）。ボタンですぐに飛ばせる。
+ * 導入（3場面）。絵巻からも読み返せる。
  */
 import React from 'react';
-import styled from 'styled-components';
-import { INTRO_TEXT } from '../domain/texts';
-import { COLORS, CONTROL_SIZE_PX } from './theme';
+import { INTRO_SCENES } from '../domain/stories';
+import StoryScreen from './StoryScreen';
 
 type IntroScreenProps = {
+  /** 絵巻から読み返しているか */
+  readonly rereading: boolean;
   readonly onClose: () => void;
 };
 
-const Story = styled.p`
-  max-width: 22em;
-  margin: 0;
-  font-size: 1rem;
-  line-height: 2;
-  text-align: left;
-`;
-
-const StartButton = styled.button`
-  min-height: ${CONTROL_SIZE_PX}px;
-  padding: 0 24px;
-  border: 2px solid ${COLORS.kinari};
-  border-radius: 4px;
-  background: ${COLORS.kinari};
-  color: ${COLORS.shikkoku};
-  font-size: 1rem;
-  font-weight: bold;
-  cursor: pointer;
-`;
-
-const IntroScreen: React.FC<IntroScreenProps> = ({ onClose }) => (
-  <>
-    <Story>{INTRO_TEXT}</Story>
-    <StartButton type="button" onClick={onClose}>
-      絵巻をひらく
-    </StartButton>
-  </>
+const IntroScreen: React.FC<IntroScreenProps> = ({ rereading, onClose }) => (
+  <StoryScreen
+    label="導入"
+    scenes={INTRO_SCENES}
+    closeLabel={rereading ? '絵巻へ戻る' : '絵巻をひらく'}
+    onClose={onClose}
+  />
 );
 
 export default IntroScreen;
