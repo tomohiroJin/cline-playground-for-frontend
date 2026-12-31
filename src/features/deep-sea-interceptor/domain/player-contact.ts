@@ -8,7 +8,7 @@ import {
   BOMB_SCORE_BONUS, MAX_POWER_SCORE_BONUS,
 } from './constants';
 import { isBoss } from './enemy';
-import type { UiState, Enemy, EnemyBullet, Item, Position, AudioEvent, ThermalVent } from './types';
+import type { DamageCause, UiState, Enemy, EnemyBullet, Item, Position, AudioEvent, ThermalVent } from './types';
 
 /** アイテム収集結果 */
 export interface ItemCollectionResult {
@@ -78,6 +78,19 @@ export interface DamageResult {
   comboReset: boolean;
   event: 'none' | 'gameover';
   audioEvents: AudioEvent[];
+  /** 当たったもの。当たっていなければ undefined */
+  cause?: DamageCause;
+}
+
+/** 自機に当たっているものを探す */
+function findDamageCause(
+  player: Position, enemies: Enemy[], enemyBullets: EnemyBullet[], thermalVents: ThermalVent[],
+): DamageCause | undefined {
+  if (enemyBullets.some(b => collision.playerEnemyBullet(player, b))) return 'bullet';
+  if (thermalVents.some(v => collision.playerThermalVent(player, v))) return 'vent';
+  const enemy = enemies.find(e => collision.playerEnemy(player, e));
+  if (!enemy) return undefined;
+  return enemy.enemyType === 'mine' ? 'mine' : 'body';
 }
 
 /** プレイヤーダメージ処理（純粋関数） */
@@ -110,12 +123,9 @@ export function processPlayerDamage(
     };
   }
 
-  let hit = false;
-  if (enemies.some(e => collision.playerEnemy(player, e))) hit = true;
-  if (enemyBullets.some(b => collision.playerEnemyBullet(player, b))) hit = true;
-  if (thermalVents.some(v => collision.playerThermalVent(player, v))) hit = true;
+  const cause = findDamageCause(player, enemies, enemyBullets, thermalVents);
 
-  if (!hit) {
+  if (!cause) {
     return {
       hit: false,
       livesLost: 0,
@@ -139,6 +149,7 @@ export function processPlayerDamage(
     comboReset: true,
     event: isGameOver ? 'gameover' : 'none',
     audioEvents,
+    cause,
   };
 }
 

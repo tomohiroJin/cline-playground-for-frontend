@@ -2,31 +2,33 @@
 
 exports[`1フレームごとの状態の記録 ステージ1 から進める 1`] = `
 {
-  "digest": "bde0603927e3b523",
+  "digest": "eee5863fc5d549ff",
   "events": [],
   "frames": 7000,
-  "next": 0.935234765522182,
+  "next": 0.19297827128320932,
   "sounds": {
     "bossAppear": 1,
-    "destroy": 41,
-    "graze": 7,
-    "hit": 5,
-    "item": 4,
+    "bossPhaseChange": 2,
+    "destroy": 59,
+    "graze": 3,
+    "hit": 31,
+    "item": 8,
     "warning": 1,
   },
   "ui": {
-    "combo": 0,
+    "combo": 14,
     "difficulty": "standard",
-    "grazeCount": 7,
+    "grazeCount": 3,
     "highScore": 500,
-    "lives": 2,
-    "maxCombo": 7,
-    "multiplier": 1,
+    "isPractice": false,
+    "lives": 96,
+    "maxCombo": 14,
+    "multiplier": 2.4000000000000004,
     "power": 1,
-    "score": 105470,
-    "shieldEndTime": 1798156840400,
-    "speedLevel": 0,
-    "spreadTime": 0,
+    "score": 111750,
+    "shieldEndTime": 1798156916256,
+    "speedLevel": 2,
+    "spreadTime": 1798156889200,
     "stage": 1,
     "testMode": false,
     "weaponType": "sonarWave",
@@ -36,7 +38,7 @@ exports[`1フレームごとの状態の記録 ステージ1 から進める 1`]
 
 exports[`1フレームごとの状態の記録 ステージ2 から進める 1`] = `
 {
-  "digest": "ce521475058b7d88",
+  "digest": "d288f925b5110f2c",
   "events": [
     "2265:stageCleared",
     "5458:gameover",
@@ -58,6 +60,7 @@ exports[`1フレームごとの状態の記録 ステージ2 から進める 1`]
     "difficulty": "abyss",
     "grazeCount": 7,
     "highScore": 253375,
+    "isPractice": false,
     "lives": 0,
     "maxCombo": 45,
     "multiplier": 1,
@@ -75,7 +78,7 @@ exports[`1フレームごとの状態の記録 ステージ2 から進める 1`]
 
 exports[`1フレームごとの状態の記録 ステージ3 から進める 1`] = `
 {
-  "digest": "3b9d68dc213c450d",
+  "digest": "075aa8ce5541c1ea",
   "events": [],
   "frames": 7000,
   "next": 0.773706337204203,
@@ -93,6 +96,7 @@ exports[`1フレームごとの状態の記録 ステージ3 から進める 1`]
     "difficulty": "cadet",
     "grazeCount": 49,
     "highScore": 500,
+    "isPractice": false,
     "lives": 67,
     "maxCombo": 3,
     "multiplier": 1.1,
@@ -110,7 +114,7 @@ exports[`1フレームごとの状態の記録 ステージ3 から進める 1`]
 
 exports[`1フレームごとの状態の記録 ステージ4 から進める 1`] = `
 {
-  "digest": "e5b94cacf2ec93fd",
+  "digest": "8426967a93c448f4",
   "events": [
     "5633:stageCleared",
   ],
@@ -131,6 +135,7 @@ exports[`1フレームごとの状態の記録 ステージ4 から進める 1`]
     "difficulty": "standard",
     "grazeCount": 44,
     "highScore": 500,
+    "isPractice": false,
     "lives": 65,
     "maxCombo": 12,
     "multiplier": 1.2,
@@ -148,7 +153,7 @@ exports[`1フレームごとの状態の記録 ステージ4 から進める 1`]
 
 exports[`1フレームごとの状態の記録 ステージ5 から進める 1`] = `
 {
-  "digest": "e99b67e783b96189",
+  "digest": "0c3c232a3e59b485",
   "events": [
     "2165:gameover",
   ],
@@ -165,6 +170,7 @@ exports[`1フレームごとの状態の記録 ステージ5 から進める 1`]
     "difficulty": "abyss",
     "grazeCount": 8,
     "highScore": 173374,
+    "isPractice": false,
     "lives": 0,
     "maxCombo": 27,
     "multiplier": 1,

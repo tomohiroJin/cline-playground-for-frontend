@@ -4,9 +4,16 @@
 
 import React, { memo } from 'react';
 import { COLOR_PALETTE } from '../../domain/constants';
+import { isStaggered, isStaggerFrozen } from '../../domain/enemy';
 import type { Enemy } from '../../domain/types';
 import { getEnemyVisual, isEnemyTelegraphing, isEnemyHitFlashing, type EnemySilhouette } from '../../domain/enemy-visual';
 import { neonGlow } from '../visuals';
+
+/** ひるんだ直後に、上へのけぞる長さ */
+const STAGGER_RECOIL = 14;
+
+/** ひるんでいる間の見た目。連射が強く効く時間だと分かるように明るくする */
+const STAGGER_FILTER = 'brightness(1.7) drop-shadow(0 0 14px #9df)';
 
 /** ボスの名称マップ */
 const BOSS_DISPLAY_NAMES: Record<string, string> = {
@@ -399,12 +406,17 @@ const EnemySprite = memo(function EnemySprite({ enemy, now }: EnemySpriteProps) 
   const isMidboss = enemy.enemyType.startsWith('midboss');
   const isMine = enemy.enemyType === 'mine';
 
+  const staggered = isStaggered(enemy, now);
+  const recoil = isStaggerFrozen(enemy, now) ? STAGGER_RECOIL : 0;
+
   return (
     <div
+      data-staggered={staggered || undefined}
       style={{
         position: 'absolute',
         left: enemy.x - enemy.size / 2,
-        top: enemy.y - enemy.size / 2,
+        top: enemy.y - enemy.size / 2 - recoil,
+        ...(staggered && { filter: STAGGER_FILTER }),
       }}
     >
       {isBoss ? (

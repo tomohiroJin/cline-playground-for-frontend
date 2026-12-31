@@ -8,8 +8,9 @@ import {
   BOSS5_SUMMON_INTERVAL_MS, BOSS5_SUMMON_COUNT, BOSS5_PHASE3_BASE_FIRE_RATE,
   BOSS5_PHASE3_MIN_FIRE_RATE, BOSS5_PHASE3_SCREEN_SHAKE, BOSS5_PHASE3_FLASH_HP_RATIO,
   BOSS5_PHASE3_SCREEN_FLASH, BOSS5_SUMMON_X_MIN, BOSS5_SUMMON_X_MAX,
+  CHARGE_LESSON_COUNT, CHARGE_LESSON_DELAY_MS, CHARGE_LESSON_SPACING,
 } from './constants';
-import { isBoss, isMidboss } from './enemy';
+import { isBoss, isMidboss, isStaggerFrozen } from './enemy';
 import { enemyAi } from './enemy-ai';
 import { getEnemyVisual } from './enemy-visual';
 import { entityFactory } from './entity-factory';
@@ -121,6 +122,8 @@ export function updateSingleEnemy(
     gd.screenShake = BOSS_PHASE_CHANGE_SCREEN_SHAKE;
   }
 
+  if (isStaggerFrozen(e, now)) return e;
+
   // 移動戦略取得
   const moveFn = getMovementStrategy(e.enemyType);
   const next = moveFn(e);
@@ -135,6 +138,15 @@ export function updateSingleEnemy(
   return next;
 }
 
+/** ステージ1の序盤に、溜めた一撃でまとめて貫ける、縦に並ぶ敵を1組だけ出す */
+function spawnChargeLesson(random: RandomFn, gd: GameState, stage: number, now: number): void {
+  if (stage !== 1 || gd.chargeLessonTime > 0 || now - gd.gameStartTime < CHARGE_LESSON_DELAY_MS) return;
+  gd.chargeLessonTime = now;
+  for (let i = 0; i < CHARGE_LESSON_COUNT; i++) {
+    gd.enemies.push(entityFactory.enemy(random, 'tank', CONFIG.canvas.width / 2, -40 - i * CHARGE_LESSON_SPACING, stage));
+  }
+}
+
 /** 敵のスポーン処理（通常敵・ミッドボス・ボスWARNING） */
 export function spawnEnemies(
   random: RandomFn,
@@ -146,6 +158,8 @@ export function spawnEnemies(
   audioEvents: AudioEvent[]
 ): void {
   if (gd.bossDefeated || gd.bossWarning) return;
+
+  spawnChargeLesson(random, gd, currentUi.stage, now);
 
   gd.spawnTimer += FRAME_MS;
   if (gd.spawnTimer > stg.rate / diffConfig.spawnRateMultiplier && gd.enemies.length < CONFIG.enemy.maxCount(currentUi.stage)) {

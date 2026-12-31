@@ -307,6 +307,28 @@ export const BOSS_DEFEAT_SCREEN_SHAKE = 500;
 /** ボス撃破時の画面フラッシュ量 */
 export const BOSS_DEFEAT_SCREEN_FLASH = 200;
 
+/** 溜めた一撃を撃てる、溜め具合の下限 */
+export const CHARGE_READY_LEVEL = 0.8;
+
+/** 溜めた一撃でひるむ時間（ms）。この間は連射の弾が強く効く */
+export const STAGGER_DURATION_MS = 1500;
+
+/** ひるんだ直後に、動きと射撃が止まる時間（ms） */
+export const STAGGER_FREEZE_MS = 300;
+
+/** ひるんでいる間の、連射の弾の威力の倍率 */
+export const STAGGER_DAMAGE_MULTIPLIER = 3;
+
+/** 溜めた一撃が直撃したときの画面シェイク量 */
+export const CHARGE_HIT_SCREEN_SHAKE = 120;
+
+/** ステージ1で、縦に並ぶ敵を出すまでの時間（ms） */
+export const CHARGE_LESSON_DELAY_MS = 5000;
+
+/** 縦に並ぶ敵の数と間隔 */
+export const CHARGE_LESSON_COUNT = 3;
+export const CHARGE_LESSON_SPACING = 100;
+
 /** ミッドボス撃破時の画面シェイク量 */
 export const MIDBOSS_DEFEAT_SCREEN_SHAKE = 200;
 

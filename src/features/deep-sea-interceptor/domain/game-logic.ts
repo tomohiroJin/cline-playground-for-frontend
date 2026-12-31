@@ -50,6 +50,10 @@ function updateEntities(gd: GameState, _now: number): void {
   }).filter(i => i.y < CONFIG.canvas.height + 60);
 }
 
+/** 回が終わったときの最高得点。練習の得点は数えない */
+const nextHighScore = ({ score, highScore, isPractice }: UiState): number =>
+  isPractice ? highScore : Math.max(score, highScore);
+
 /** 1フレームのゲーム状態を更新 */
 export function updateFrame(
   random: RandomFn,
@@ -132,6 +136,7 @@ export function updateFrame(
     gd.bossDefeated = true;
     gd.bossDefeatedTime = now;
   }
+  if (collisionResult.chargeImpact) gd.chargeImpact = collisionResult.chargeImpact;
   if (collisionResult.screenShake > gd.screenShake) gd.screenShake = collisionResult.screenShake;
   if (collisionResult.screenFlash > gd.screenFlash) gd.screenFlash = collisionResult.screenFlash;
   currentUi = {
@@ -175,6 +180,7 @@ export function updateFrame(
   }, now, gd.thermalVents);
   audioEvents.push(...damageResult.audioEvents);
   if (damageResult.hit) {
+    gd.lastDamageCause = damageResult.cause;
     gd.combo = 0;
     currentUi = { ...currentUi, combo: 0, multiplier: 1.0 };
     currentUi.lives -= damageResult.livesLost;
@@ -182,9 +188,7 @@ export function updateFrame(
     gd.livesLost += damageResult.livesLost;
     if (damageResult.event === 'gameover') {
       event = 'gameover';
-      if (currentUi.score > currentUi.highScore) {
-        currentUi.highScore = currentUi.score;
-      }
+      currentUi.highScore = nextHighScore(currentUi);
     } else {
       gd.invincible = damageResult.invincible;
       gd.invincibleEndTime = damageResult.invincibleEndTime;
@@ -224,13 +228,12 @@ export function updateFrame(
     gd.pressureBounds = { left: 0, right: CONFIG.canvas.width };
     // ステージ開始スコアを記録（次ステージのボス判定用）
     gd.stageStartScore = currentUi.score;
+    gd.stageEntry = { power: currentUi.power, speedLevel: currentUi.speedLevel };
     audioEvents.push({ name: 'stageClear' });
     event = 'stageCleared';
   } else if (stageResult.event === 'ending') {
     event = 'ending';
-    if (currentUi.score > currentUi.highScore) {
-      currentUi.highScore = currentUi.score;
-    }
+    currentUi.highScore = nextHighScore(currentUi);
   }
 
   // 集約した AudioEvent を一括再生（副作用を関数末尾に集約）

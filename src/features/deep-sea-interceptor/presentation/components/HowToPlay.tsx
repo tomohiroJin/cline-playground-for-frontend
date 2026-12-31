@@ -6,7 +6,7 @@ import React from 'react';
 import { ITEM_CONFIG, STAGE_CONFIG } from '../../domain/constants';
 import type { ItemType } from '../../domain/types';
 import { HelpHeading, HelpTable, ItemMark } from '../DeepSeaInterceptorGame.styles';
-import { CONTROLS, ITEM_EFFECTS, SCORING_TIPS } from '../how-to-play-info';
+import { CHARGE_TIP, CONTROLS, ITEM_EFFECTS, SCORING_TIPS } from '../how-to-play-info';
 
 /** 操作の一覧 */
 export function ControlsTable() {
@@ -38,6 +38,8 @@ export default function HowToPlay() {
     <>
       <HelpHeading>操作</HelpHeading>
       <ControlsTable />
+      <HelpHeading>チャージ</HelpHeading>
+      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: '#cde' }}>{CHARGE_TIP}</p>
       <HelpHeading>スコア</HelpHeading>
       <HelpTable>
         <tbody>

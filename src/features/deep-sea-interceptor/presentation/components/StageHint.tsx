@@ -4,8 +4,8 @@
 
 import React from 'react';
 
-/** この面の環境で気をつけることを、短い間だけ出す */
-export default function StageHint({ text }: { text: string }) {
+/** この面で気をつけることを、短い間だけ出す。複数の行は、1行ずつ折らずに分ける */
+export default function StageHint({ lines }: { lines: readonly string[] }) {
   return (
     <div
       style={{
@@ -23,7 +23,12 @@ export default function StageHint({ text }: { text: string }) {
         zIndex: 50,
       }}
     >
-      {text}
+      {lines.map((line, index) => (
+        <React.Fragment key={line}>
+          {index > 0 && <br />}
+          {line}
+        </React.Fragment>
+      ))}
     </div>
   );
 }

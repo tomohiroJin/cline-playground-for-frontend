@@ -254,6 +254,134 @@ describe('useDeepSeaGame', () => {
     });
   });
 
+  describe('溜めている間の連射', () => {
+    test('Z を押したままでも、溜めている間は弾が増えず、放すと連射に戻ること', async () => {
+      linkClock();
+      const hook = await openTitle();
+      await startPlaying(hook);
+      const gd = hook.current.gameData.current;
+      press('keydown', 'x');
+      press('keydown', 'z');
+      act(() => hook.current.handleTouchShoot(true));
+      for (let i = 0; i < 60; i++) step();
+      expect(gd.bullets).toHaveLength(0);
+
+      press('keyup', 'x');
+      expect(gd.bullets).toHaveLength(1);
+      expect(gd.bullets[0].charged).toBe(true);
+      step();
+      expect(gd.bullets.filter(b => !b.charged)).toHaveLength(1);
+    });
+  });
+
+  describe('練習', () => {
+    /** 指定した面で失敗する */
+    const failAt = (hook: Hook, stage: number) => {
+      const gd = hook.current.gameData.current;
+      while (hook.current.uiState.stage < stage) {
+        gd.bossDefeated = true;
+        gd.bossDefeatedTime = hook.current.now - 3000;
+        step();
+      }
+      for (let i = 0; i < 9 && hook.current.gameState === 'playing'; i++) {
+        gd.invincible = false;
+        gd.enemies.push(entityFactory.enemy(Math.random, 'basic', gd.player.x, gd.player.y));
+        step();
+      }
+      expect(hook.current.gameState).toBe('gameover');
+    };
+    const savedData = () => JSON.stringify(Object.entries(localStorage).sort());
+
+    test('落ちた面から、その面に入った時の強さと満タンのライフで始まること', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      const gd = hook.current.gameData.current;
+      gd.items.push(entityFactory.item(Math.random, gd.player.x, gd.player.y, 'power'));
+      step();
+      failAt(hook, 3);
+
+      await act(async () => hook.current.startPractice());
+      expect(hook.current.gameState).toBe('playing');
+      expect(hook.current.uiState).toMatchObject({ stage: 3, isPractice: true, score: 0, lives: 3, power: 2 });
+    });
+
+    test('練習の失敗とクリアは、得点も実績も保存しないこと', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      failAt(hook, 3);
+      const before = savedData();
+
+      await act(async () => hook.current.startPractice());
+      failAt(hook, 4);
+      expect(hook.current.uiState.stage).toBe(4);
+      await act(async () => hook.current.startPractice());
+      for (let stage = 4; stage <= 5; stage++) {
+        const gd = hook.current.gameData.current;
+        gd.bossDefeated = true;
+        gd.bossDefeatedTime = hook.current.now - 3000;
+        step();
+      }
+      expect(hook.current.gameState).toBe('ending');
+      expect(savedData()).toBe(before);
+      expect(hook.current.newAchievements).toEqual([]);
+    });
+
+    test('練習の後に最初から始めると、ステージ1の本番に戻ること', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      failAt(hook, 2);
+      await act(async () => hook.current.startPractice());
+      failAt(hook, 2);
+      await startPlaying(hook);
+      expect(hook.current.uiState).toMatchObject({ stage: 1, isPractice: false, power: 1 });
+    });
+  });
+
+  describe('画面の操作ボタンの表示', () => {
+    /** jsdom に PointerEvent が無いので、同じ値を持つイベントで代える */
+    const point = (pointerType: string) => act(() => {
+      window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType }));
+    });
+
+    test('最初は出さず、指で触ると出し、キーで操作すると隠すこと', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      expect(hook.current.showsTouchControls).toBe(false);
+      point('mouse');
+      expect(hook.current.showsTouchControls).toBe(false);
+      point('touch');
+      expect(hook.current.showsTouchControls).toBe(true);
+      press('keydown', 'ArrowLeft');
+      expect(hook.current.showsTouchControls).toBe(false);
+    });
+
+    test('隠れるとき、指で押していた操作を離した扱いにし、押したキーは残すこと', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      point('touch');
+      act(() => hook.current.handleTouchMove(1, 0));
+      act(() => hook.current.handleTouchShoot(true));
+      act(() => hook.current.handleTouchCharge(true));
+      press('keydown', 'ArrowLeft');
+      const gd = hook.current.gameData.current;
+      expect(gd.input).toEqual({ dx: 0, dy: 0 });
+      expect(gd.charging).toBe(false);
+      expect(gd.keys).toEqual({ ArrowLeft: true });
+    });
+
+    test('ポーズ中に「出す」にすると、キーで操作しても出たままになり、もう一度で隠せること', async () => {
+      const hook = await openTitle();
+      await startPlaying(hook);
+      act(() => hook.current.togglePause());
+      act(() => hook.current.toggleTouchControls());
+      act(() => hook.current.togglePause());
+      press('keydown', 'z');
+      expect(hook.current.showsTouchControls).toBe(true);
+      act(() => hook.current.toggleTouchControls());
+      expect(hook.current.showsTouchControls).toBe(false);
+    });
+  });
+
   describe('ポーズ', () => {
     test.each(['Escape', 'p', 'P'])('%s で止まり、もう一度押すと続きから始まること', async key => {
       linkClock();

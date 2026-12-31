@@ -106,13 +106,13 @@ describe('createChargedShot', () => {
     expect(bullets).toHaveLength(1);
     expect(bullets[0].charged).toBe(true);
     expect(bullets[0].piercing).toBe(true);
-    expect(bullets[0].damage).toBe(5);
+    expect(bullets[0].damage).toBe(8);
   });
 
   test('sonarWave チャージショットは8発の全方位弾であること', () => {
     const bullets = createChargedShot(Math.random, 200, 300, 'sonarWave');
     expect(bullets).toHaveLength(8);
-    expect(bullets[0].damage).toBe(4.0);
+    expect(bullets[0].damage).toBe(25);
     bullets.forEach(b => {
       expect(b.charged).toBe(true);
       expect(b.weaponType).toBe('sonarWave');
@@ -132,5 +132,16 @@ describe('createChargedShot', () => {
 describe('WEAPON_COOLDOWN', () => {
   test('sonarWave のクールダウンが 200ms であること', () => {
     expect(WEAPON_COOLDOWN.sonarWave).toBe(200);
+  });
+});
+
+describe('トーピードの W', () => {
+  const fire = (power: number, hasSpread: boolean) => createBulletsForWeapon(Math.random, 0, 0, 'torpedo', power, hasSpread);
+
+  test.each([1, 2, 3, 4, 5])('POW %d で取っても、元の弾が減らず左右に1発ずつ増えること', power => {
+    const summary = (bullets: ReturnType<typeof fire>) => bullets.map(b => `${b.angle.toFixed(3)}:${b.damage}`);
+    const [normal, spread] = [fire(power, false), fire(power, true)].map(summary);
+    expect(spread).toEqual(expect.arrayContaining(normal));
+    expect(spread).toHaveLength(normal.length + 2);
   });
 });

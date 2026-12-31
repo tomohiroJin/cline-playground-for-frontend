@@ -4,7 +4,7 @@
 
 import {
   BOMB_SCORE_BONUS, COMBO_TIMEOUT_MS, COMBO_MULTIPLIER_INCREMENT, CONFIG, GRAZE_SCORE, MAX_COMBO_MULTIPLIER,
-  MAX_POWER_SCORE_BONUS,
+  MAX_POWER_SCORE_BONUS, STAGGER_DAMAGE_MULTIPLIER, STAGGER_DURATION_MS,
 } from '../domain/constants';
 import type { ItemType } from '../domain/types';
 
@@ -15,6 +15,9 @@ export const CONTROLS: readonly { action: string; keyboard: string; touch: strin
   { action: 'チャージ', keyboard: 'X を押し続けて離す', touch: 'CHARGE を押し続けて離す' },
   { action: 'ポーズ・再開', keyboard: 'P / Esc', touch: '左上の Ⅱ' },
 ];
+
+/** チャージの使いどころの説明 */
+export const CHARGE_TIP = `溜めている間は連射が止まる。ボスに当てると${STAGGER_DURATION_MS / 1000}秒ひるみ、その間は連射が${STAGGER_DAMAGE_MULTIPLIER}倍効く`;
 
 /** スコアを伸ばすしくみの説明 */
 export const SCORING_TIPS: readonly { name: string; text: string }[] = [
@@ -37,7 +40,7 @@ export const ITEM_EFFECTS: Record<ItemType, string> = {
   power: `ショットが強くなる（最大 ${CONFIG.player.maxPower}。被弾すると1つ下がる）。最大のときは ${MAX_POWER_SCORE_BONUS} 点`,
   speed: `自機が速くなる（${CONFIG.player.maxSpeedLevel} 段階まで）`,
   shield: `${CONFIG.timing.shield / 1000}秒間、ダメージを受けない`,
-  spread: `${CONFIG.timing.spread / 1000}秒間、トーピードは3方向、ソナーウェーブは全方向へ撃つ（バイオミサイルは変わらない）`,
+  spread: `${CONFIG.timing.spread / 1000}秒間、トーピードは左右に1発ずつ増え、ソナーウェーブは全方向へ撃つ（バイオミサイルは変わらない）`,
   bomb: `ボス以外の敵と敵弾をすべて消し、${BOMB_SCORE_BONUS} 点`,
   life: `ライフを1つ回復（最大 ${CONFIG.player.maxLives}）`,
 };
