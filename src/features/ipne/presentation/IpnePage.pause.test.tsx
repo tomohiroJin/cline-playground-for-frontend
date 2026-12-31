@@ -99,6 +99,10 @@ describe('初回のチュートリアル', () => {
     expect(screen.getByText(/赤いマスから出れば空振り/)).toBeInTheDocument();
     expect(screen.getByText(/正面から近づいて一撃入れ/)).toBeInTheDocument();
     click('次へ');
+    expect(screen.getByText(/攻撃が当たる直前に回避すると「見切り」/)).toBeInTheDocument();
+    click('次へ');
+    expect(screen.getByText(/調べ始めると警報が鳴り/)).toBeInTheDocument();
+    click('次へ');
     expect(screen.getByText(/おおよその方角/)).toBeInTheDocument();
     click('次へ');
     click('はじめる');

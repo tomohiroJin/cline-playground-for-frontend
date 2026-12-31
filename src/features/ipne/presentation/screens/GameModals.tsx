@@ -42,7 +42,7 @@ import {
 import { Player, PlayerClass, PlayerClassValue, UpgradeId } from '../../domain/types/player';
 import { ClassBest } from '../../domain/types/game-state';
 import { formatTimeShort } from '../../application/services/timer-service';
-import { DODGE_RULES, KEY_RULES, MAP_RULES } from '../../domain/config/guide';
+import { ACTION_RULES, DODGE_RULES, KEY_RULES, MAP_RULES, SURVEY_RULES } from '../../domain/config/guide';
 import { CLASS_CONFIGS } from '../../domain/value-objects/player-class';
 import { OwnedPerks } from './OwnedPerks';
 import { COMBO_BONUS_TEXT, findPerk, getClassPerks } from '../../domain/services/upgrade-service';
@@ -244,6 +244,14 @@ export const HelpOverlayComponent: React.FC<{ onClose: () => void }> = ({ onClos
             <HelpKeyDescription>攻撃（押したまま方向を入れると、動かずに向きだけ変更）</HelpKeyDescription>
           </HelpKeyItem>
           <HelpKeyItem>
+            <HelpKey>Shift / Q / 回避</HelpKey>
+            <HelpKeyDescription>押している方向（なければ向いている方向）へ回避</HelpKeyDescription>
+          </HelpKeyItem>
+          <HelpKeyItem>
+            <HelpKey>E / 技</HelpKey>
+            <HelpKeyDescription>気力が満タンのとき、職業の技（戦士は旋風斬り、盗賊は影走り）</HelpKeyDescription>
+          </HelpKeyItem>
+          <HelpKeyItem>
             <HelpKey>M</HelpKey>
             <HelpKeyDescription>マップ表示切替（小窓→全画面→非表示）</HelpKeyDescription>
           </HelpKeyItem>
@@ -261,11 +269,11 @@ export const HelpOverlayComponent: React.FC<{ onClose: () => void }> = ({ onClos
       <HelpSection>
         <HelpSectionTitle>ゲームの目的</HelpSectionTitle>
         <GuideText>迷宮を探索し、鍵を手に入れてゴールへ。全5ステージの突破が目標です。</GuideText>
-        {[...KEY_RULES, ...DODGE_RULES, ...MAP_RULES].map(rule => <GuideText key={rule}>{rule}</GuideText>)}
+        {[...KEY_RULES, ...DODGE_RULES, ...ACTION_RULES, ...SURVEY_RULES, ...MAP_RULES].map(rule => <GuideText key={rule}>{rule}</GuideText>)}
         <GuideText>
           敵を倒すとレベルが上がり、「★ 強化」で3つの候補から1つ選べます。候補は毎回変わり、職業専用の特性もあります。
           {COMBO_BONUS_TEXT}
-         全ステージを突破したときのタイムで評価が決まります。
+         全ステージを突破したときのタイムで評価が決まります（調査1件につき20秒を差し引きます）。
           ヘルプ・強化の選択・一時停止の間は、敵もタイムも止まります。
         </GuideText>
       </HelpSection>

@@ -29,6 +29,8 @@ import { drawEnemies } from './draw-enemies';
 import { combatEffects } from './combat-effects';
 import { drawPlayer } from './draw-player';
 import { drawOverlays } from './draw-overlays';
+import { drawSkillEffects } from './draw-skill-effects';
+import { drawSurveyPoints } from './draw-survey-points';
 
 /**
  * currentStage 未定義時のフォールバック床バリアント（参照固定）
@@ -110,7 +112,7 @@ export function renderGameFrame(rc: RenderContext): void {
   const activeIds = new Set<string>(['player']);
   for (const enemy of enemies) activeIds.add(`enemy-${enemy.id}`);
   tracker.prune(activeIds);
-  const playerVisual = tracker.resolve('player', player, visualNow);
+  const playerVisual = tracker.resolve('player', player, visualNow, player.dashUntil);
 
   // カメラ原点（通常時は補間位置追従、全体マップ時は原点固定）
   const cameraOrigin: Position = useFullMap
@@ -174,6 +176,7 @@ export function renderGameFrame(rc: RenderContext): void {
 
   // ワールド描画（背景・マップ・パス・罠・壁・アイテム）
   drawWorld(frame, shakeOffset);
+  drawSurveyPoints(frame);
 
   // 敵の攻撃が届くマスを床に示す（敵とプレイヤーの下）
   drawAttackWarnings(frame);
@@ -183,6 +186,9 @@ export function renderGameFrame(rc: RenderContext): void {
 
   // 戦闘エフェクト処理（攻撃/被弾トリガー・外部キュー・エフェクト更新描画・フローティングテキスト）
   combatEffects(frame);
+
+  // 回避・見切り・職業技の見た目（プレイヤーの下）
+  drawSkillEffects(frame);
 
   // プレイヤー描画（プレイヤー本体・オーラ・シールド・残像・武器光跡・衝撃波・パーティクル）
   drawPlayer(frame);

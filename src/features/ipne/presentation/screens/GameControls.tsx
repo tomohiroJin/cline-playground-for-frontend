@@ -9,6 +9,8 @@ import {
   DPadButton,
   AttackButton,
 } from '../IpnePage.styles';
+import { ActionButtons } from './ActionButtons';
+import { canUseSkill } from '../../domain/services/skill-service';
 import { Direction, DirectionValue } from '../../domain/types/world';
 import { Player } from '../../domain/types/player';
 import { ClockProvider } from '../../domain/ports/clock-provider';
@@ -31,6 +33,9 @@ export interface GameControlsProps {
   onMove: (direction: (typeof Direction)[keyof typeof Direction]) => void;
   onTurn: (direction: (typeof Direction)[keyof typeof Direction]) => void;
   onAttack: () => void;
+  onDash: (direction?: DirectionValue) => void;
+  onSkill: () => void;
+  isDashReady: boolean;
   onMapToggle: () => void;
   onHelpToggle: () => void;
   onPauseToggle: () => void;
@@ -55,6 +60,9 @@ export const GameControls: React.FC<GameControlsProps> = ({
   onMove,
   onTurn,
   onAttack,
+  onDash,
+  onSkill,
+  isDashReady,
   onMapToggle,
   onHelpToggle,
   onPauseToggle,
@@ -68,6 +76,8 @@ export const GameControls: React.FC<GameControlsProps> = ({
 }) => {
   const animationFrameRef = useRef<number | null>(null);
   const attackHoldRef = useRef(false);
+  /** デバッグ中に、Shift だけが押されているか（Shift との組み合わせはデバッグ用のキーに使う） */
+  const isShiftAloneRef = useRef(false);
 
   const setAttackHold = useCallback((isHolding: boolean) => {
     attackHoldRef.current = isHolding;
@@ -75,6 +85,18 @@ export const GameControls: React.FC<GameControlsProps> = ({
       movementStateRef.current = INITIAL_MOVEMENT_STATE;
     }
   }, [movementStateRef]);
+
+  /** 押している方向へ回避する。続けて歩き出すのは、回避から1歩分の時間が経ってから */
+  const dash = useCallback(() => {
+    if (isDying) return;
+    const { activeDirection } = movementStateRef.current;
+    onDash(activeDirection ?? undefined);
+    movementStateRef.current = { ...movementStateRef.current, lastMoveTime: clock.now() };
+  }, [onDash, isDying, clock, movementStateRef]);
+
+  const triggerSkill = useCallback(() => {
+    if (!isDying) onSkill();
+  }, [onSkill, isDying]);
 
   // 止まった時点の押しっぱなしを、再開後に持ち越さない
   useEffect(() => {
@@ -156,6 +178,23 @@ export const GameControls: React.FC<GameControlsProps> = ({
         return;
       }
 
+      // 回避（Shift キー。Q でも出せる）
+      if (key === 'shift' || key === 'q') {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (key === 'shift' && debugState.enabled) isShiftAloneRef.current = true;
+        else dash();
+        return;
+      }
+      isShiftAloneRef.current = false;
+
+      // 職業技（E キー）
+      if (key === 'e') {
+        e.preventDefault();
+        if (!e.repeat) triggerSkill();
+        return;
+      }
+
       // マップ切替（Mキー）
       if (key === 'm') {
         e.preventDefault();
@@ -213,6 +252,11 @@ export const GameControls: React.FC<GameControlsProps> = ({
         setAttackHold(false);
         return;
       }
+      if (key === 'shift') {
+        if (isShiftAloneRef.current && !isPaused) dash();
+        isShiftAloneRef.current = false;
+        return;
+      }
       // 移動キーの場合、連続移動状態を停止
       const direction = getDirectionFromKey(e.key);
       if (direction) {
@@ -234,7 +278,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [onMove, onTurn, onAttack, onMapToggle, onHelpToggle, onPauseToggle, isPaused, clock, debugState.enabled, onDebugToggle, setAttackHold, isDying, movementStateRef]);
+  }, [onMove, onTurn, onAttack, onMapToggle, onHelpToggle, onPauseToggle, isPaused, clock, debugState.enabled, onDebugToggle, setAttackHold, isDying, movementStateRef, dash, triggerSkill]);
 
   // D-pad押下開始時のハンドラー
   const handleDPadPointerDown = useCallback(
@@ -333,6 +377,7 @@ export const GameControls: React.FC<GameControlsProps> = ({
           ▼
         </DPadButton>
       </DPadContainer>
+      <ActionButtons isDashReady={isDashReady} isSkillReady={canUseSkill(player)} onDash={dash} onSkill={triggerSkill} />
     </ControlsContainer>
   );
 };

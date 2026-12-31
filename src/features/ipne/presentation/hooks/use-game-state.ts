@@ -14,6 +14,8 @@ import { GameMap, AutoMapState, Position } from '../../domain/types/world';
 import { Player, PlayerClass, PlayerClassValue, UpgradeId } from '../../domain/types/player';
 import { Enemy } from '../../domain/types/enemy';
 import { Item } from '../../domain/types/items';
+import { SkillEffect } from '../../domain/types/skill';
+import { SurveyPoint } from '../../domain/types/survey';
 import { DebugState, initDebugState } from '../../infrastructure/debug/debug-service';
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { ComboState, createComboState } from '../../domain/services/combo-service';
@@ -29,6 +31,7 @@ import {
   StageConfig,
 } from '../../domain/types/stage';
 import { getStageConfig } from '../../domain/config/stage-config';
+import type { SurveyNotice } from '../screens/SurveyNotice';
 import { useSyncedState } from '../state/use-synced-state';
 import { DateClockProvider } from '../../infrastructure/clock/clock-provider';
 import { PausableClock } from '../../infrastructure/clock/pausable-clock';
@@ -64,6 +67,12 @@ export interface GameState {
   items: Item[];
   setItems: (items: Item[] | ((prev: Item[]) => Item[])) => void;
   itemsRef: React.MutableRefObject<Item[]>;
+  surveyPoints: SurveyPoint[];
+  setSurveyPoints: (points: SurveyPoint[]) => void;
+  surveyPointsRef: React.MutableRefObject<SurveyPoint[]>;
+  /** 調査を終えた直後の知らせ */
+  surveyNotice: SurveyNotice | undefined;
+  setSurveyNotice: React.Dispatch<React.SetStateAction<SurveyNotice | undefined>>;
   goalPos: { x: number; y: number };
   mapState: AutoMapState;
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>;
@@ -75,6 +84,9 @@ export interface GameState {
   setCombatState: React.Dispatch<React.SetStateAction<CombatState>>;
   attackEffect: { position: Position; until: number } | undefined;
   setAttackEffect: React.Dispatch<React.SetStateAction<{ position: Position; until: number } | undefined>>;
+  /** 直前に出した職業技の見た目 */
+  skillEffect: SkillEffect | undefined;
+  setSkillEffect: React.Dispatch<React.SetStateAction<SkillEffect | undefined>>;
   selectedClass: PlayerClassValue;
   traps: Trap[];
   setTraps: (traps: Trap[] | ((prev: Trap[]) => Trap[])) => void;
@@ -151,6 +163,9 @@ export function useGameState(): GameState {
   const [player, setPlayer, playerRef] = useSyncedState<Player>(createPlayer(0, 0));
   const [enemies, setEnemies, enemiesRef] = useSyncedState<Enemy[]>([]);
   const [items, setItems, itemsRef] = useSyncedState<Item[]>([]);
+  const [surveyPoints, setSurveyPoints, surveyPointsRef] = useSyncedState<SurveyPoint[]>([]);
+  const [surveyNotice, setSurveyNotice] = useState<SurveyNotice | undefined>(undefined);
+  const [skillEffect, setSkillEffect] = useState<SkillEffect | undefined>(undefined);
   const [goalPos, setGoalPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [mapState, setMapState] = useState<AutoMapState>({
     exploration: [], landmarks: [], hints: [], isMapVisible: true, isFullScreen: false,
@@ -188,6 +203,7 @@ export function useGameState(): GameState {
   const { initStage } = useGameSetup({
     setMap, setPlayer, setEnemies, setItems, setTraps, setWalls,
     setPendingLevelPoints, setIsGameOver, setCombatState, setAttackEffect,
+    setSkillEffect, setSurveyPoints, setSurveyNotice,
     setGoalPos, setMapState, setTimer, setShowHelp,
     setClearTime, setIsNewBest, setShowLevelUpModal,
   }, clock, idGenerator);
@@ -266,11 +282,12 @@ export function useGameState(): GameState {
     player, setPlayer, playerRef,
     enemies, setEnemies, enemiesRef,
     items, setItems, itemsRef,
+    surveyPoints, setSurveyPoints, surveyPointsRef, surveyNotice, setSurveyNotice,
     goalPos, mapState, setMapState,
     debugState, setDebugState,
     isGameOver, setIsGameOver,
     combatState, setCombatState,
-    attackEffect, setAttackEffect,
+    attackEffect, setAttackEffect, skillEffect, setSkillEffect,
     selectedClass,
     traps, setTraps, trapsRef,
     walls, setWalls, wallsRef,

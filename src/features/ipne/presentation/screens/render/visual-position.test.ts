@@ -3,6 +3,7 @@
  */
 import {
   VisualPositionTracker,
+  DASH_TWEEN_MS,
   MOVE_TWEEN_MS,
   SNAP_DISTANCE_TILES,
   TRANSITION_MEMORY_MS,
@@ -120,5 +121,24 @@ describe('getRecentTransition', () => {
     expect(tracker.getRecentTransition('nobody', 1000)).toBeUndefined();
     tracker.resolve('e1', { x: 5, y: 3 }, 1000);
     expect(tracker.getRecentTransition('e1', 1050)).toBeUndefined(); // 初回登録は遷移ではない
+  });
+});
+
+describe('回避の移動', () => {
+  it('決めた時刻までの長い移動は、ワープ扱いにせず滑らかにつなぐ', () => {
+    const tracker = new VisualPositionTracker();
+    tracker.resolve('player', { x: 5, y: 5 }, 1000);
+    tracker.resolve('player', { x: 8, y: 5 }, 1010, 1260);
+    const midway = tracker.resolve('player', { x: 8, y: 5 }, 1050, 1260);
+    expect(midway.x).toBeGreaterThan(5);
+    expect(midway.x).toBeLessThan(8);
+    expect(tracker.getRecentTransition('player', 1050)).toMatchObject({ isWarp: false });
+    expect(tracker.resolve('player', { x: 8, y: 5 }, 1010 + DASH_TWEEN_MS, 1260).x).toBe(8);
+  });
+
+  it('時刻を過ぎた後の長い移動は、これまでどおり一瞬で移す', () => {
+    const tracker = new VisualPositionTracker();
+    tracker.resolve('player', { x: 5, y: 5 }, 1000);
+    expect(tracker.resolve('player', { x: 8, y: 5 }, 2000, 1260)).toEqual({ x: 8, y: 5 });
   });
 });

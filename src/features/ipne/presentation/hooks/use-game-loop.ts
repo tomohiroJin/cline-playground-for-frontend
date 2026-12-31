@@ -6,17 +6,20 @@ import { useEffect, useMemo } from 'react';
 import { Player } from '../../domain/types/player';
 import { Enemy } from '../../domain/types/enemy';
 import { Item } from '../../domain/types/items';
+import { StageConfig } from '../../domain/types/stage';
+import { SurveyPoint } from '../../domain/types/survey';
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { GameMap, AutoMapState } from '../../domain/types/world';
 import { ScreenState, ScreenStateValue, CombatState } from '../../domain/types/game-state';
-import { MAX_LEVEL } from '../../domain/services/progression-service';
 import { tickGameState } from '../../application/engine/tick-game-state';
 import { updateMapClues } from '../../application/use-cases/map-clues';
 import { calculateViewport } from '../services/viewport-service';
+import { IdGenerator } from '../../domain/ports/id-generator';
 import { ClockProvider } from '../../domain/ports/clock-provider';
 import { MathRandomProvider } from '../../infrastructure/random/random-provider';
 import { FloatingTextManager } from '../effects/floating-text';
 import type { EffectEvent } from '../screens/GameModals';
+import type { SurveyNotice } from '../screens/SurveyNotice';
 import { useEffectDispatcher } from './use-effect-dispatcher';
 
 /** ゲームループで使用するRef群 */
@@ -28,6 +31,7 @@ interface GameLoopRefs {
   trapsRef: React.MutableRefObject<Trap[]>;
   wallsRef: React.MutableRefObject<Wall[]>;
   pendingLevelPointsRef: React.MutableRefObject<number>;
+  surveyPointsRef: React.MutableRefObject<SurveyPoint[]>;
 }
 
 /** ゲームループの状態更新関数群 */
@@ -37,6 +41,8 @@ interface GameLoopSetters {
   setItems: (items: Item[] | ((prev: Item[]) => Item[])) => void;
   setTraps: (traps: Trap[] | ((prev: Trap[]) => Trap[])) => void;
   setPendingLevelPoints: (points: number | ((prev: number) => number)) => void;
+  setSurveyPoints: (points: SurveyPoint[]) => void;
+  setSurveyNotice: React.Dispatch<React.SetStateAction<SurveyNotice | undefined>>;
   setCombatState: React.Dispatch<React.SetStateAction<CombatState>>;
   setMapState: React.Dispatch<React.SetStateAction<AutoMapState>>;
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
@@ -52,27 +58,28 @@ export function useGameLoop(
   refs: GameLoopRefs,
   setters: GameLoopSetters,
   effectQueueRef: React.MutableRefObject<EffectEvent[]> | undefined,
-  stageMaxLevel: number | undefined,
+  stageConfig: StageConfig,
   floatingTextManagerRef: React.MutableRefObject<FloatingTextManager> | undefined,
   clock: ClockProvider,
   isPaused: boolean,
+  idGenerator: IdGenerator,
 ) {
   const {
     mapRef, playerRef, enemiesRef, itemsRef,
-    trapsRef, wallsRef, pendingLevelPointsRef,
+    trapsRef, wallsRef, pendingLevelPointsRef, surveyPointsRef,
   } = refs;
 
   const {
     setPlayer, setEnemies, setItems, setTraps,
     setPendingLevelPoints, setCombatState, setMapState,
-    setIsGameOver, setScreen, onPlayerDeath,
+    setIsGameOver, setScreen, onPlayerDeath, setSurveyPoints, setSurveyNotice,
   } = setters;
 
   const randomProvider = useMemo(() => new MathRandomProvider(), []);
 
   const { dispatchTickEffects } = useEffectDispatcher(
     { mapRef, playerRef, effectQueueRef, floatingTextManagerRef, clock },
-    { setCombatState, setMapState, setIsGameOver, setScreen, onPlayerDeath },
+    { setCombatState, setMapState, setIsGameOver, setScreen, onPlayerDeath, setSurveyNotice },
   );
 
   useEffect(() => {
@@ -89,8 +96,9 @@ export function useGameLoop(
         walls: wallsRef.current,
         pendingLevelPoints: pendingLevelPointsRef.current,
         currentTime,
-        maxLevel: stageMaxLevel ?? MAX_LEVEL,
+        maxLevel: stageConfig.maxLevel,
         random: randomProvider,
+        survey: { points: surveyPointsRef.current, stageConfig, idGenerator },
       });
 
       dispatchTickEffects(tickResult.effects);
@@ -99,11 +107,12 @@ export function useGameLoop(
       setItems(tickResult.items);
       setTraps(tickResult.traps);
       setPendingLevelPoints(tickResult.pendingLevelPoints);
+      setSurveyPoints(tickResult.surveyPoints);
 
       const map = mapRef.current;
-      const { player, items, enemies } = tickResult;
+      const { player, items, enemies, surveyPoints } = tickResult;
       const { x, y, width, height } = calculateViewport(player, map[0]?.length ?? 0, map.length);
-      setMapState(prev => updateMapClues(prev, { x, y, width, height }, items, enemies, player.hasKey));
+      setMapState(prev => updateMapClues(prev, { x, y, width, height }, items, enemies, player.hasKey, surveyPoints));
     }, 200);
 
     return () => clearInterval(interval);
@@ -111,7 +120,8 @@ export function useGameLoop(
     screen, dispatchTickEffects,
     enemiesRef, itemsRef, mapRef, pendingLevelPointsRef,
     playerRef, setEnemies, setItems, setPendingLevelPoints,
-    setPlayer, setTraps, setMapState, trapsRef, wallsRef, stageMaxLevel,
+    setPlayer, setTraps, setMapState, trapsRef, wallsRef, stageConfig,
+    surveyPointsRef, setSurveyPoints, idGenerator,
     randomProvider, clock, isPaused,
   ]);
 }

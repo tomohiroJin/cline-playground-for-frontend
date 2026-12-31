@@ -10,6 +10,8 @@ import type { GameMap, AutoMapState, Position } from '../../../domain/types/worl
 import type { Player } from '../../../domain/types/player';
 import type { Enemy } from '../../../domain/types/enemy';
 import type { Item } from '../../../domain/types/items';
+import type { SkillEffect } from '../../../domain/types/skill';
+import type { SurveyPoint } from '../../../domain/types/survey';
 import type { Trap, Wall } from '../../../domain/types/gimmicks';
 import type { StageNumber } from '../../../domain/types/stage';
 import type { Viewport } from '../../services/viewport-service';
@@ -60,6 +62,10 @@ export interface RenderContext {
   debugState: DebugState;
   /** 攻撃エフェクト（位置・有効期限） */
   attackEffect?: { position: Position; until: number };
+  /** 直前に出した職業技の見た目 */
+  skillEffect?: SkillEffect;
+  /** 調査地点一覧 */
+  surveyPoints?: readonly SurveyPoint[];
   /** 最終ダメージ受付タイムスタンプ（props 値） */
   lastDamageAt: number;
   /** 死亡アニメーション中フラグ */

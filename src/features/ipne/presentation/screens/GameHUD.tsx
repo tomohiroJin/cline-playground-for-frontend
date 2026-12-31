@@ -35,11 +35,14 @@ import { KILL_COUNT_TABLE, getNextKillsRequired } from '../../domain/services/pr
 import { StageNumber } from '../../domain/types/stage';
 import { GameTimer } from '../../domain/types/feedback';
 import { getElapsedTime, formatTimeShort } from '../../application/services/timer-service';
+import type { SurveyPoint } from '../../domain/types/survey';
+import { ActionStatus } from './ActionStatus';
 import { HelpOverlayComponent } from './GameModals';
 
 /** GameHUD の Props 定義 */
 export interface GameHUDProps {
   player: Player;
+  surveyPoints: readonly SurveyPoint[];
   lastDamageAt: number;
   renderTime: number;
   timer: GameTimer;
@@ -60,6 +63,7 @@ export interface GameHUDProps {
  */
 export const GameHUD: React.FC<GameHUDProps> = ({
   player,
+  surveyPoints,
   lastDamageAt,
   renderTime,
   timer,
@@ -99,6 +103,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             }
           />
         </ExperienceBar>
+        <ActionStatus player={player} surveyPoints={surveyPoints} />
       </TopLeftStatus>
       <TopRightStatus>
         <TopRightControls>

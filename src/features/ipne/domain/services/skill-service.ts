@@ -55,7 +55,7 @@ const spendGauge = (player: Player, now: number): Player => ({
   ...player, skillGauge: 0, evadeUntil: Math.max(player.evadeUntil, now + skill.invincibleMs),
 });
 
-const useWhirlwind = (player: Player, enemies: Enemy[], map: GameMap, now: number, walls: Wall[]): SkillResult => {
+const performWhirlwind = (player: Player, enemies: Enemy[], map: GameMap, now: number, walls: Wall[]): SkillResult => {
   const { range, damageMultiplier, knockbackDistance } = skill.whirlwind;
   const tiles = getReachTiles({ x: player.x, y: player.y, attackRange: range }, map, walls);
   const struck = enemies.map(enemy =>
@@ -71,7 +71,7 @@ const useWhirlwind = (player: Player, enemies: Enemy[], map: GameMap, now: numbe
   return { player: spendGauge(player, now), enemies: pushed, effect: createEffect(SkillKind.WHIRLWIND, tiles, player, player, now) };
 };
 
-const useShadowRun = (player: Player, enemies: Enemy[], map: GameMap, now: number, walls: Wall[]): SkillResult => {
+const performShadowRun = (player: Player, enemies: Enemy[], map: GameMap, now: number, walls: Wall[]): SkillResult => {
   const { range, damageMultiplier } = skill.shadowRun;
   const line = traceOpenLine(player, player.direction, range, map, walls);
   const struck = enemies.map(enemy =>
@@ -91,6 +91,6 @@ export const executeSkill = (
 ): SkillResult => {
   if (!canUseSkill(player)) return { player, enemies };
   return player.playerClass === PlayerClass.WARRIOR
-    ? useWhirlwind(player, enemies, map, now, walls)
-    : useShadowRun(player, enemies, map, now, walls);
+    ? performWhirlwind(player, enemies, map, now, walls)
+    : performShadowRun(player, enemies, map, now, walls);
 };
