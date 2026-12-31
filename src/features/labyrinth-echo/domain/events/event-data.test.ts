@@ -8,6 +8,10 @@
  */
 import { EV } from './event-data';
 import { EVENT_TYPE } from '../constants/event-type-defs';
+import { REVENANT_EVENTS } from './revenant-events';
+import { evalCondCompat } from './condition';
+import { DIFFICULTY } from '../constants/difficulty-defs';
+import { computeFx, createNewPlayer } from '../services/unlock-service';
 import type { GameEvent } from './event-utils';
 
 /** 型安全にイベントデータを扱うためキャスト */
@@ -153,5 +157,44 @@ describe('イベントデータ整合性', () => {
     it('複数アウトカムを持つ選択肢にはdefault条件が含まれる', () => {
       expect(missingDefaults).toEqual([]);
     });
+  });
+});
+
+/**
+ * 最大値の割合へ置き換えると、契約テストの範囲（生還率・呪いの結末への到達率）に収まらないため、
+ * 元の絶対値のまま残している条件。ここに書き足して増やさないこと。
+ */
+const STILL_ABSOLUTE = [
+  'e022: mn>48', 'e024: mn>40', 'e031: mn>45', 'e041: mn>40',
+  'e047: mn>50', 'e177: mn>45', 'e183: hp>40', 'e183: mn>30',
+];
+
+describe('「高ければ…」の条件は、本当に届く', () => {
+  const fx = computeFx([]);
+  const highConditions = [...events, ...REVENANT_EVENTS].flatMap(e =>
+    e.ch.flatMap(ch => ch.o.filter(o => /^(hp|mn)%?>/.test(o.c)).map(o => ({ key: `${e.id}: ${o.c}`, condition: o.c }))));
+
+  it.each(DIFFICULTY.map(d => [d.name, d] as const))('%s: 満タンでも成立しない条件は、残した分のほかに無い', (_name, diff) => {
+    const full = createNewPlayer(diff, fx);
+    const unreachable = highConditions.filter(({ condition }) => !evalCondCompat(condition, full, fx)).map(c => c.key);
+    expect(unreachable.filter(key => !STILL_ABSOLUTE.includes(key))).toEqual([]);
+  });
+
+  it('絶対値のままの条件は、残した分だけである', () => {
+    expect(highConditions.filter(c => !c.condition.includes('%')).map(c => c.key).sort()).toEqual([...STILL_ABSOLUTE].sort());
+  });
+
+  it('割合は 50・60・70・90 の段だけを使う（60 は最後の扉）', () => {
+    const steps = new Set(highConditions.filter(c => c.condition.includes('%')).map(c => c.condition.split('>')[1]));
+    expect([...steps].sort()).toEqual(['50', '60', '70', '90']);
+  });
+
+  it('1つの選択肢の中で、先に当たる条件に隠れて選ばれない条件が無い', () => {
+    const hidden = [...events, ...REVENANT_EVENTS].flatMap(e => e.ch.flatMap(ch => {
+      const steps = ch.o.map(o => o.c.match(/^(hp|mn)(%?)>(\d+)$/)).filter(m => m !== null);
+      return steps.filter((m, i) => steps.slice(0, i).some(p => p[1] === m[1] && p[2] === m[2] && Number(p[3]) <= Number(m[3])))
+        .map(m => `${e.id}: ${ch.t} ${m[0]}`);
+    }));
+    expect(hidden).toEqual([]);
   });
 });
