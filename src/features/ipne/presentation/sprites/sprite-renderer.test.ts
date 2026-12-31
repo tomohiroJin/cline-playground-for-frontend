@@ -35,7 +35,7 @@ describe('SpriteRenderer enhance', () => {
     const sprite = makeSprite();
     const { ctx, drawn } = stubCtx();
     r.drawSprite(ctx, sprite, 0, 0, 4);
-    r.drawSprite(ctx, sprite, 0, 0, 4, { outline: true, shade: true });
+    r.drawSprite(ctx, sprite, 0, 0, 4, { outline: true, rim: '#ffffff' });
     expect(drawn).toHaveLength(2);
   });
 
@@ -54,10 +54,10 @@ describe('SpriteRenderer enhance', () => {
     const r = new SpriteRenderer();
     const sprite = makeSprite();
     const { ctx, drawn } = stubCtx();
-    // 無補正・輪郭のみ・陰影のみ の順で描画
+    // 無補正・輪郭のみ・縁光のみ の順で描画
     r.drawSprite(ctx, sprite, 0, 0, 4);                    // 無補正
     r.drawSprite(ctx, sprite, 0, 0, 4, { outline: true }); // 輪郭のみ
-    r.drawSprite(ctx, sprite, 0, 0, 4, { shade: true });   // 陰影のみ
+    r.drawSprite(ctx, sprite, 0, 0, 4, { rim: '#ffffff' });   // 縁光のみ
     // 補正の組合せが異なるため別々のキャンバスが生成される
     expect(drawn[0]).not.toBe(drawn[1]);
     expect(drawn[1]).not.toBe(drawn[2]);
@@ -68,9 +68,9 @@ describe('SpriteRenderer enhance', () => {
     const r = new SpriteRenderer();
     const sprite = makeSprite();
     const { ctx, drawn } = stubCtx();
-    // enhance 省略 と { outline: true, shade: true } で別参照
+    // enhance 省略 と { outline: true, rim: '#ffffff' } で別参照
     r.drawSprite(ctx, sprite, 0, 0, 4);
-    r.drawSprite(ctx, sprite, 0, 0, 4, { outline: true, shade: true });
+    r.drawSprite(ctx, sprite, 0, 0, 4, { outline: true, rim: '#ffffff' });
     expect(drawn[0]).not.toBe(drawn[1]);
   });
 });

@@ -16,8 +16,8 @@ import {
 
 describe('画面遷移演出改善（Phase 3-4）', () => {
   describe('ステージ開始演出', () => {
-    it('STAGE_INTRO_DURATION が 1500ms である', () => {
-      expect(STAGE_INTRO_DURATION).toBe(1500);
+    it('題字を読み終えられる長さがある', () => {
+      expect(STAGE_INTRO_DURATION).toBeGreaterThanOrEqual(2000);
     });
 
     it('0-500ms はフェードインフェーズ', () => {
@@ -26,15 +26,15 @@ describe('画面遷移演出改善（Phase 3-4）', () => {
       expect(getStageIntroPhase(499)).toBe('fadein');
     });
 
-    it('200-1500ms はテキスト表示フェーズ', () => {
+    it('フェードイン後はテキスト表示フェーズ', () => {
       expect(getStageIntroPhase(500)).toBe('text');
       expect(getStageIntroPhase(1000)).toBe('text');
-      expect(getStageIntroPhase(1499)).toBe('text');
+      expect(getStageIntroPhase(STAGE_INTRO_DURATION - 1)).toBe('text');
     });
 
-    it('1500ms 以降は完了フェーズ', () => {
-      expect(getStageIntroPhase(1500)).toBe('done');
-      expect(getStageIntroPhase(2000)).toBe('done');
+    it('演出の長さを過ぎたら完了フェーズ', () => {
+      expect(getStageIntroPhase(STAGE_INTRO_DURATION)).toBe('done');
+      expect(getStageIntroPhase(STAGE_INTRO_DURATION + 500)).toBe('done');
     });
 
     it('フェードインの alpha が 1.0→0.0 で変化する', () => {

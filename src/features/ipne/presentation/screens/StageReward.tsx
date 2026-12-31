@@ -49,8 +49,8 @@ const RewardCard = styled.button<{ $disabled: boolean }>`
   align-items: center;
   gap: 0.3rem;
   padding: 1rem;
-  background: ${({ $disabled }) => ($disabled ? 'rgba(107, 114, 128, 0.2)' : 'rgba(59, 130, 246, 0.15)')};
-  border: 1px solid ${({ $disabled }) => ($disabled ? '#4b5563' : '#3b82f6')};
+  background: ${({ $disabled }) => ($disabled ? 'rgba(107, 114, 128, 0.2)' : 'rgba(255, 181, 98, 0.15)')};
+  border: 1px solid ${({ $disabled }) => ($disabled ? '#4b5563' : '#ffb562')};
   border-radius: 8px;
   cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
   opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
@@ -58,7 +58,7 @@ const RewardCard = styled.button<{ $disabled: boolean }>`
   transition: all 0.2s;
 
   &:hover:not(:disabled) {
-    background: ${({ $disabled }) => ($disabled ? 'rgba(107, 114, 128, 0.2)' : 'rgba(59, 130, 246, 0.3)')};
+    background: ${({ $disabled }) => ($disabled ? 'rgba(107, 114, 128, 0.2)' : 'rgba(255, 181, 98, 0.3)')};
     transform: ${({ $disabled }) => ($disabled ? 'none' : 'translateY(-2px)')};
   }
 `;
@@ -71,7 +71,7 @@ const RewardLabel = styled.div`
 
 const RewardEffect = styled.div`
   font-size: 0.8rem;
-  color: #3b82f6;
+  color: #ffb562;
 `;
 
 const RewardDescription = styled.div`

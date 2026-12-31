@@ -64,15 +64,6 @@ jest.mock('../sprites/sprite-renderer', () => ({
     clearCache = jest.fn();
   },
 }));
-jest.mock('../sprites/tile-sprites', () => ({
-  FLOOR_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
-  WALL_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
-  getStageFloorSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
-  getStageFloorVariants: jest.fn(() => [{ width: 32, height: 32, palette: [], pixels: [] }]),
-  getStageWallSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
-  GOAL_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 500 },
-  START_SPRITE: { width: 32, height: 32, palette: [], pixels: [] },
-}));
 jest.mock('../sprites/player-sprites', () => ({
   getPlayerSpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
 }));
@@ -104,9 +95,6 @@ jest.mock('../sprites/item-sprites', () => ({
 }));
 jest.mock('../sprites/trap-sprites', () => ({
   getTrapSpriteSheet: jest.fn(() => ({ sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 200 })),
-}));
-jest.mock('../sprites/wall-sprites', () => ({
-  getWallSprite: jest.fn(() => ({ width: 32, height: 32, palette: [], pixels: [] })),
 }));
 jest.mock('../sprites/effect-sprites', () => ({
   ATTACK_SLASH_SPRITE_SHEET: { sprites: [{ width: 32, height: 32, palette: [], pixels: [] }], frameDuration: 100 },

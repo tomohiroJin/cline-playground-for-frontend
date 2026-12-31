@@ -33,6 +33,8 @@ import {
   MINI_BOSS_WINDUP_FRAME,
   MEGA_BOSS_WINDUP_FRAME,
 } from '../../sprites/enemy-sprites';
+import { getGlowSprite } from '../../sprites/sprite-sculptor';
+import { getAnimationFrameIndex } from '../../sprites/sprite-sheet';
 import { ATTACK_SLASH_SPRITE_SHEET } from '../../sprites/effect-sprites';
 import { drawGroundShadow } from './ground-shadow';
 import type { EnhanceOptions } from '../../sprites/sprite-renderer';
@@ -45,8 +47,8 @@ import {
 import type { Enemy } from '../../../domain/types/enemy';
 import { TRANSITION_MEMORY_MS } from './visual-position';
 
-/** 敵補正：輪郭線＋縁陰影 */
-const ENEMY_ENHANCE: EnhanceOptions = { outline: true, shade: true };
+/** 敵補正：輪郭線（陰影は彫刻器が付けている） */
+const ENEMY_ENHANCE: EnhanceOptions = { outline: true };
 
 /** 攻撃進行度の溜め→実行の境界（前 40% が溜め） */
 export const ENEMY_WINDUP_RATIO = 0.4;
@@ -176,6 +178,17 @@ function drawRangedCastLight(
   ctx.fill();
   ctx.restore();
 }
+
+/** 傷ついた敵の頭上の体力 */
+const drawHpBar = (
+  ctx: CanvasRenderingContext2D, centerX: number, top: number, width: number, height: number, ratio: number
+): void => {
+  const left = Math.round(centerX - width / 2);
+  ctx.fillStyle = 'rgba(8, 8, 14, 0.85)';
+  ctx.fillRect(left - 1, Math.round(top) - 1, Math.round(width) + 2, Math.round(height) + 2);
+  ctx.fillStyle = '#ff6a4d';
+  ctx.fillRect(left, Math.round(top), Math.round(width * Math.max(0, ratio)), Math.round(height));
+};
 
 /**
  * 敵描画層
@@ -309,13 +322,17 @@ export function drawEnemies(frame: FrameContext): void {
           ? selectEnemyAttackFrame(enemy.type, 1)
           : getEnemyStateFrame(enemy.type, enemy.state);
 
-    const drawSprite = (): void => {
-      if (enemyStateFrame) {
-        spriteRenderer.drawSprite(ctx, enemyStateFrame, enemyDrawX, enemyDrawY, spriteScale, ENEMY_ENHANCE);
-      } else {
-        spriteRenderer.drawAnimatedSprite(ctx, enemySheet, now, enemyDrawX, enemyDrawY, spriteScale, ENEMY_ENHANCE);
+    const sprite = enemyStateFrame ?? enemySheet.sprites[getAnimationFrameIndex(enemySheet, now)];
+    const drawSprite = (): void =>
+      spriteRenderer.drawSprite(ctx, sprite, enemyDrawX, enemyDrawY, spriteScale, ENEMY_ENHANCE);
+    // 眼と核は、灯りを掛けた後にもう一度重ねて暗がりでも光らせる
+    const glowSprite = getGlowSprite(sprite);
+    frame.glowQueue.push(() => {
+      if (glowSprite) spriteRenderer.drawSprite(ctx, glowSprite, enemyDrawX, enemyDrawY, spriteScale);
+      if (!isBossType && enemy.hp < enemy.maxHp) {
+        drawHpBar(ctx, enemyScreen.x, enemyDrawY - spriteScale * 3, enemyDrawSize * 0.7, spriteScale * 3, enemy.hp / enemy.maxHp);
       }
-    };
+    });
 
     // SPECIMEN 変異の脈動: 溜め中に本体をスケール変形させて描画する（drawPlayer の squash と同じパターン）
     if (enemy.type === EnemyType.SPECIMEN && isWindup && attackProgress !== undefined) {

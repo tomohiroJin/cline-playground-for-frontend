@@ -1,4 +1,5 @@
-import styled, { keyframes, css } from 'styled-components';
+import styled, { keyframes } from 'styled-components';
+import { DESK, DESK_SIDE, HUD } from './hud-theme';
 
 // アニメーション定義
 const fadeIn = keyframes`
@@ -19,7 +20,7 @@ export const PageContainer = styled.div`
   padding-top: 0;
   box-sizing: border-box;
   height: 100dvh;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+  background: radial-gradient(circle at 40% 45%, #11161c 0%, #07090d 70%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -71,16 +72,16 @@ export const StartButton = styled.button`
   font-size: 1.125rem;
   font-weight: bold;
   color: white;
-  background: linear-gradient(to right, #667eea, #764ba2);
+  background: linear-gradient(#d98f45, #9c5420);
   border: none;
   border-radius: 0.75rem;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 15px rgba(224, 140, 60, 0.4);
 
   &:hover {
     transform: scale(1.05);
-    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    box-shadow: 0 6px 20px rgba(224, 140, 60, 0.6);
   }
 
   &:active {
@@ -130,6 +131,16 @@ export const GameRegion = styled.div`
   width: 100%;
   height: 100%;
   gap: 1rem;
+
+  ${DESK} {
+    padding-right: ${DESK_SIDE};
+  }
+
+  /* 縦画面では、上に体力と操作の列の場所を空けて戦場を上へ寄せる */
+  @media (max-width: 480px) {
+    padding-top: 7.25rem;
+    gap: 0.5rem;
+  }
 `;
 
 // キャンバスラッパー（コントロール領域を除いた残りスペースに収める）
@@ -141,6 +152,10 @@ export const CanvasWrapper = styled.div`
   justify-content: center;
   width: 100%;
   position: relative;
+
+  @media (max-width: 480px) {
+    align-items: flex-start;
+  }
 `;
 
 export const Canvas = styled.canvas`
@@ -150,8 +165,7 @@ export const Canvas = styled.canvas`
   object-fit: contain;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  border-radius: 0.5rem;
-  box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
 `;
 
 // 小地図（位置と大きさは mini-map-layout.ts が決める）
@@ -170,6 +184,14 @@ export const ControlsContainer = styled.div`
   z-index: 10;
   padding: 0 1rem;
   flex-shrink: 0;
+
+  ${DESK} {
+    display: none;
+  }
+
+  @media (max-width: 480px) {
+    padding-bottom: 0.75rem;
+  }
 `;
 
 export const DPadContainer = styled.div`
@@ -182,10 +204,10 @@ export const DPadContainer = styled.div`
 export const DPadButton = styled.button<{ $direction: 'up' | 'down' | 'left' | 'right' }>`
   width: 100%;
   height: 100%;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.15);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  color: white;
+  border-radius: 0.375rem;
+  background: ${HUD.panel};
+  border: 1px solid ${HUD.line};
+  color: ${HUD.signal};
   font-size: clamp(1rem, 3vmin, 1.5rem);
   display: flex;
   align-items: center;
@@ -217,8 +239,8 @@ export const AttackButton = styled.button<{ $ready: boolean }>`
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: ${props => (props.$ready ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.08)')};
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: ${props => (props.$ready ? 'radial-gradient(circle at 40% 30%, #d98f45, #7d3f18)' : 'rgba(255, 255, 255, 0.06)')};
+  border: 1px solid ${HUD.lamp};
   color: white;
   font-size: clamp(0.65rem, 2vmin, 0.9rem);
   font-weight: bold;
@@ -239,52 +261,9 @@ export const AttackButton = styled.button<{ $ready: boolean }>`
   }
 `;
 
-export const HPBarContainer = styled.div`
-  position: relative;
-  width: clamp(120px, 20vmin, 200px);
-  height: clamp(18px, 3vmin, 24px);
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 0.25rem;
-  overflow: hidden;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-`;
-
-export const HPBarFill = styled.div<{ $ratio: number; $color: string }>`
-  width: ${props => `${Math.max(0, Math.min(1, props.$ratio)) * 100}%`};
-  height: 100%;
-  background: ${props => props.$color};
-  transition: width 0.2s ease;
-`;
-
-export const HPBarText = styled.span`
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #f8fafc;
-  font-size: clamp(0.6rem, 1.5vmin, 0.8rem);
-  font-weight: bold;
-  white-space: nowrap;
-  pointer-events: none;
-`;
-
-export const DamageOverlay = styled.div<{ $visible: boolean }>`
-  position: absolute;
-  inset: 0;
-  /* 縁だけを赤くし、被弾した瞬間も敵の構えと自分の位置が見えるようにする */
-  box-shadow: inset 0 0 clamp(2rem, 8vmin, 5rem) clamp(0.375rem, 1.5vmin, 1rem) rgba(239, 68, 68, 0.75);
-  opacity: ${props => (props.$visible ? 1 : 0)};
-  pointer-events: none;
-  transition: opacity 0.15s ease;
-  z-index: 15;
-`;
-
 export const GameOverTitle = styled.h2`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 2.5rem;
   font-weight: bold;
   color: #ef4444;
@@ -342,70 +321,6 @@ export const BackToTitleButton = styled.button`
   }
 `;
 
-// 左上ステータス群（HP・経験値バー）の縦スタック。
-// グローバルのホームボタン（fixed・左上 約52px四方）と重ならないよう top を下げる。
-export const TopLeftStatus = styled.div`
-  position: absolute;
-  top: 3.75rem;
-  left: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  z-index: 20;
-`;
-
-// 右上ステータス群（ボタン行・レベル・ステータス）の縦スタック。
-// 各要素を固定オフセットで重ね置きすると内容の伸縮や2桁レベルで重なるため、
-// flex 縦並び + gap で自動間隔にして重なりを構造的に防ぐ。
-export const TopRightStatus = styled.div`
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  max-width: calc(100% - 2rem);
-  z-index: 20;
-`;
-
-// 右上コントロール群のボタン行。TopRightStatus 内の flex 行として配置。
-// 各ボタンを固定 rem アンカーで個別配置すると内容の伸縮で重なるため、
-// flex + gap でまとめて自動間隔・自動折り返しさせる。
-export const TopRightControls = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-
-  @media (max-width: 480px) {
-    gap: 0.25rem;
-  }
-`;
-
-// マップ切替ボタン
-export const MapToggleButton = styled.button`
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 0.5rem;
-  padding: clamp(0.3rem, 0.8vmin, 0.5rem);
-  cursor: pointer;
-  font-size: clamp(1rem, 2.5vmin, 1.5rem);
-  color: white;
-  transition: all 0.2s;
-  z-index: 10;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.3);
-    transform: scale(1.1);
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
-`;
-
 // ===== MVP3: 職業選択画面 =====
 
 export const ClassSelectContainer = styled.div`
@@ -426,10 +341,12 @@ export const ClassSelectContainer = styled.div`
 `;
 
 export const ClassSelectTitle = styled.h2`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 2rem;
   font-weight: bold;
-  color: #fbbf24;
-  text-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
+  color: #ffb562;
+  text-shadow: 0 0 20px rgba(255, 181, 98, 0.5);
   margin-bottom: 1rem;
 `;
 
@@ -512,7 +429,7 @@ export const ClassBestText = styled.div`
   flex-direction: column;
   gap: 0.125rem;
   margin-top: 0.5rem;
-  color: #fbbf24;
+  color: #ffb562;
   font-size: 0.75rem;
 `;
 
@@ -524,13 +441,13 @@ export const ClassSelectButton = styled.button<{ $disabled?: boolean }>`
   background: ${props =>
     props.$disabled
       ? 'rgba(107, 114, 128, 0.5)'
-      : 'linear-gradient(to right, #667eea, #764ba2)'};
+      : 'linear-gradient(#d98f45, #9c5420)'};
   border: none;
   border-radius: 0.75rem;
   cursor: ${props => (props.$disabled ? 'not-allowed' : 'pointer')};
   transition: all 0.2s;
   box-shadow: ${props =>
-    props.$disabled ? 'none' : '0 4px 15px rgba(102, 126, 234, 0.4)'};
+    props.$disabled ? 'none' : '0 4px 15px rgba(224, 140, 60, 0.4)'};
 
   &:hover {
     transform: ${props => (props.$disabled ? 'none' : 'scale(1.05)')};
@@ -552,10 +469,12 @@ export const LevelUpOverlay = styled.div`
 `;
 
 export const LevelUpTitle = styled.h2`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 2rem;
   font-weight: bold;
-  color: #fbbf24;
-  text-shadow: 0 0 30px rgba(251, 191, 36, 0.6);
+  color: #ffb562;
+  text-shadow: 0 0 30px rgba(255, 181, 98, 0.6);
   margin-bottom: 0.5rem;
 `;
 
@@ -599,7 +518,7 @@ export const PerkChoice = styled(LevelUpChoice)`
   flex-direction: column;
   align-items: flex-start;
   gap: 0.25rem;
-  border-color: #fbbf24;
+  border-color: #ffb562;
   text-align: left;
 `;
 
@@ -629,81 +548,7 @@ export const LevelUpChoiceValue = styled.span<{ $disabled?: boolean }>`
 
 // ===== MVP3: ステータス表示 =====
 
-export const StatsDisplay = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.125rem, 0.5vmin, 0.25rem);
-  background: rgba(0, 0, 0, 0.6);
-  padding: clamp(0.375rem, 1vmin, 0.5rem) clamp(0.5rem, 1.5vmin, 0.75rem);
-  border-radius: 0.375rem;
-  z-index: 20;
-`;
-
-export const StatRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  gap: clamp(0.5rem, 1.5vmin, 1rem);
-  font-size: clamp(0.55rem, 1.2vmin, 0.7rem);
-  color: #d1d5db;
-`;
-
-export const StatLabel = styled.span`
-  color: #9ca3af;
-`;
-
-export const StatValue = styled.span`
-  color: white;
-  font-weight: bold;
-`;
-
-export const ExperienceBar = styled.div`
-  position: relative;
-  width: clamp(120px, 20vmin, 200px);
-  height: clamp(5px, 1vmin, 8px);
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0.25rem;
-  overflow: hidden;
-  z-index: 20;
-`;
-
-export const ExperienceBarFill = styled.div<{ $ratio: number }>`
-  width: ${props => `${Math.max(0, Math.min(1, props.$ratio)) * 100}%`};
-  height: 100%;
-  background: linear-gradient(to right, #a855f7, #ec4899);
-  transition: width 0.3s ease;
-`;
-
-export const LevelBadge = styled.div`
-  background: linear-gradient(to right, #a855f7, #ec4899);
-  color: white;
-  font-size: clamp(0.6rem, 1.4vmin, 0.75rem);
-  font-weight: bold;
-  padding: clamp(0.2rem, 0.5vmin, 0.25rem) clamp(0.35rem, 0.8vmin, 0.5rem);
-  border-radius: 0.25rem;
-  z-index: 20;
-`;
-
 // ===== MVP4: ヘルプUI =====
-
-export const HelpButton = styled.button`
-  min-width: 1.875rem;
-  min-height: 1.875rem;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 0.5rem;
-  padding: clamp(0.3rem, 0.8vmin, 0.5rem) clamp(0.4rem, 1vmin, 0.75rem);
-  cursor: pointer;
-  font-size: clamp(0.65rem, 1.5vmin, 0.875rem);
-  font-weight: bold;
-  color: white;
-  transition: all 0.2s;
-  z-index: 20;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.25);
-  }
-`;
 
 export const HelpOverlay = styled.div`
   position: absolute;
@@ -730,9 +575,11 @@ export const HelpContainer = styled.div`
 `;
 
 export const HelpTitle = styled.h2`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 1.75rem;
   font-weight: bold;
-  color: #fbbf24;
+  color: #ffb562;
   text-align: center;
   margin-bottom: 0.5rem;
 `;
@@ -825,7 +672,7 @@ export const OverlayActions = styled.div`
 export const OverlayPrimaryButton = styled.button`
   min-width: 12rem;
   padding: 0.875rem 2rem;
-  background: #2563eb;
+  background: #b0642a;
   border: 1px solid #60a5fa;
   border-radius: 0.5rem;
   color: white;
@@ -839,24 +686,6 @@ export const OverlayPrimaryButton = styled.button`
 `;
 
 // ===== MVP4: タイマー表示 =====
-
-export const TimerDisplay = styled.div`
-  position: absolute;
-  /* 左寄せにより HP バー(top:3.75rem)の真上に来るため、下端が HP と重ならないよう少し上げる */
-  top: 2.25rem;
-  /* 完全中央(50%)だと狭い画面で右上カラム(強化バッジ)と接触するため、左へ寄せて安全帯に収める */
-  left: calc(50% - 4.5rem);
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0.5rem;
-  padding: clamp(0.2rem, 0.5vmin, 0.3rem) clamp(0.5rem, 1.2vmin, 0.8rem);
-  z-index: 20;
-  font-family: monospace;
-  font-size: clamp(0.75rem, 1.8vmin, 1rem);
-  font-weight: bold;
-  color: white;
-`;
 
 // ===== MVP4: リザルト画面 =====
 
@@ -904,9 +733,11 @@ export const ResultTime = styled.div`
 `;
 
 export const ResultEpilogueTitle = styled.h3`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 1.5rem;
   font-weight: bold;
-  color: #fbbf24;
+  color: #ffb562;
   margin-bottom: 0.5rem;
 
   @media (max-width: 480px) {
@@ -955,7 +786,7 @@ export const ResultVideo = styled.video`
 `;
 
 export const NewBestBadge = styled.div`
-  background: linear-gradient(to right, #fbbf24, #f59e0b);
+  background: linear-gradient(#d98f45, #9c5420);
   color: #1a1a2e;
   font-size: 0.875rem;
   font-weight: bold;
@@ -975,17 +806,17 @@ export const VideoPlayButton = styled.button`
   font-size: 1rem;
   font-weight: bold;
   color: white;
-  background: linear-gradient(to right, #fbbf24, #f59e0b);
+  background: linear-gradient(#d98f45, #9c5420);
   border: none;
   border-radius: 0.5rem;
   cursor: pointer;
   transition: all 0.2s;
   margin-bottom: 1rem;
-  box-shadow: 0 4px 15px rgba(251, 191, 36, 0.4);
+  box-shadow: 0 4px 15px rgba(255, 181, 98, 0.4);
 
   &:hover {
     transform: scale(1.05);
-    box-shadow: 0 6px 20px rgba(251, 191, 36, 0.6);
+    box-shadow: 0 6px 20px rgba(255, 181, 98, 0.6);
   }
 
   &:active {
@@ -1027,7 +858,7 @@ export const AudioSettingsPanel = styled.div`
   right: 1rem;
   width: 250px;
   background: rgba(15, 15, 35, 0.95);
-  border: 1px solid rgba(102, 126, 234, 0.3);
+  border: 1px solid rgba(224, 140, 60, 0.3);
   border-radius: 0.75rem;
   padding: 1rem;
   z-index: 60;
@@ -1083,13 +914,13 @@ export const VolumeSlider = styled.input.attrs({ type: 'range' })`
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #667eea;
+    background: #d98f45;
     cursor: pointer;
     transition: background 0.2s;
   }
 
   &::-webkit-slider-thumb:hover {
-    background: #764ba2;
+    background: #9c5420;
   }
 
   &::-moz-range-thumb {
@@ -1097,7 +928,7 @@ export const VolumeSlider = styled.input.attrs({ type: 'range' })`
     height: 16px;
     border: none;
     border-radius: 50%;
-    background: #667eea;
+    background: #d98f45;
     cursor: pointer;
   }
 `;
@@ -1128,7 +959,7 @@ export const TapToStartMessage = styled.div`
   transform: translateX(-50%);
   padding: 1rem 2rem;
   background: rgba(0, 0, 0, 0.7);
-  border: 1px solid rgba(102, 126, 234, 0.5);
+  border: 1px solid rgba(224, 140, 60, 0.5);
   border-radius: 0.5rem;
   color: #e5e7eb;
   font-size: 1rem;
@@ -1138,56 +969,6 @@ export const TapToStartMessage = styled.div`
 `;
 
 // ===== MVP6: 鍵システムUI =====
-
-// 鍵インジケータ
-export const KeyIndicator = styled.div<{ $hasKey: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  background: rgba(0, 0, 0, 0.6);
-  border: 1px solid ${props => props.$hasKey ? '#fcd34d' : 'rgba(255, 255, 255, 0.2)'};
-  border-radius: 0.5rem;
-  padding: clamp(0.2rem, 0.5vmin, 0.375rem) clamp(0.3rem, 0.8vmin, 0.5rem);
-  z-index: 20;
-  opacity: ${props => props.$hasKey ? 1 : 0.5};
-  transition: all 0.3s ease;
-`;
-
-// 鍵アイコン
-export const KeyIcon = styled.span<{ $hasKey: boolean }>`
-  font-size: clamp(0.85rem, 2vmin, 1.25rem);
-  filter: ${props => props.$hasKey ? 'none' : 'grayscale(100%)'};
-`;
-
-// 鍵が必要ですメッセージ
-export const KeyRequiredMessage = styled.div`
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: rgba(0, 0, 0, 0.85);
-  border: 2px solid #fcd34d;
-  border-radius: 0.75rem;
-  padding: 1rem 1.5rem;
-  color: #fcd34d;
-  font-size: 1.25rem;
-  font-weight: bold;
-  text-align: center;
-  z-index: 100;
-  animation: ${fadeIn} 0.2s ease-out;
-
-  @media (max-width: 480px) {
-    font-size: 1rem;
-    padding: 0.75rem 1rem;
-  }
-`;
-
-export const KeyRequiredHint = styled.div`
-  margin-top: 0.375rem;
-  color: #e5e7eb;
-  font-size: 0.8rem;
-  font-weight: normal;
-`;
 
 // 職業選択画面の画像
 export const ClassImage = styled.img`
@@ -1204,76 +985,6 @@ export const ClassImage = styled.img`
 `;
 
 // ===== レベルアップポイント制UI =====
-
-// 強調アニメーション（未割り振り時のアピール）
-const glowPulse = keyframes`
-  0%, 100% {
-    box-shadow: 0 0 8px rgba(251, 191, 36, 0.6), 0 0 16px rgba(251, 191, 36, 0.3);
-    transform: scale(1);
-  }
-  50% {
-    box-shadow: 0 0 16px rgba(251, 191, 36, 0.8), 0 0 32px rgba(251, 191, 36, 0.5);
-    transform: scale(1.05);
-  }
-`;
-
-const bounce = keyframes`
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-`;
-
-// 未割り振りポイントバッジ（右上コントロール群の左端に配置）
-export const PendingPointsBadge = styled.button<{ $hasPoints: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: ${props => props.$hasPoints
-    ? 'linear-gradient(135deg, rgba(251, 191, 36, 0.4), rgba(245, 158, 11, 0.4))'
-    : 'rgba(0, 0, 0, 0.5)'};
-  border: 2px solid ${props => props.$hasPoints ? '#fbbf24' : 'rgba(255, 255, 255, 0.2)'};
-  border-radius: 0.5rem;
-  padding: ${props => props.$hasPoints ? '0.625rem 1rem' : '0.5rem 0.75rem'};
-  cursor: ${props => props.$hasPoints ? 'pointer' : 'default'};
-  z-index: 20;
-  transition: all 0.3s ease;
-  animation: ${props => props.$hasPoints ? css`${glowPulse} 1.5s ease-in-out infinite, ${bounce} 2s ease-in-out infinite` : 'none'};
-
-  &:hover {
-    ${props => props.$hasPoints && `
-      background: linear-gradient(135deg, rgba(251, 191, 36, 0.5), rgba(245, 158, 11, 0.5));
-      transform: scale(1.08);
-      box-shadow: 0 0 20px rgba(251, 191, 36, 0.7);
-    `}
-  }
-
-  &:active {
-    ${props => props.$hasPoints && `
-      transform: scale(0.98);
-    `}
-  }
-
-  /* 狭い画面で STAGE 表示に触れないようにする */
-  @media (max-width: 480px) {
-    gap: 0.25rem;
-    padding: 0.5rem;
-  }
-`;
-
-// 未割り振りポイント数表示
-export const PendingPointsCount = styled.span<{ $hasPoints: boolean }>`
-  font-size: ${props => props.$hasPoints ? 'clamp(0.75rem, 1.8vmin, 1rem)' : 'clamp(0.65rem, 1.5vmin, 0.875rem)'};
-  font-weight: bold;
-  color: ${props => props.$hasPoints ? '#fbbf24' : '#6b7280'};
-  text-shadow: ${props => props.$hasPoints ? '0 0 8px rgba(251, 191, 36, 0.5)' : 'none'};
-`;
-
-// 強化ボタンテキスト
-export const EnhanceButtonText = styled.span<{ $hasPoints: boolean }>`
-  font-size: ${props => props.$hasPoints ? 'clamp(0.65rem, 1.5vmin, 0.875rem)' : 'clamp(0.55rem, 1.2vmin, 0.75rem)'};
-  font-weight: bold;
-  color: ${props => props.$hasPoints ? '#fbbf24' : '#6b7280'};
-  text-shadow: ${props => props.$hasPoints ? '0 0 8px rgba(251, 191, 36, 0.5)' : 'none'};
-`;
 
 // レベルアップオーバーレイの閉じるボタン
 export const LevelUpCloseButton = styled.button`
@@ -1295,25 +1006,8 @@ export const LevelUpCloseButton = styled.button`
 
 // 残りポイント表示
 export const RemainingPointsText = styled.p`
-  color: #fbbf24;
+  color: #ffb562;
   font-size: 0.875rem;
   margin-top: 0.5rem;
 `;
 
-// ステージ番号表示（上部中央）
-export const StageIndicator = styled.div`
-  position: absolute;
-  top: 0.75rem;
-  /* 完全中央(50%)だと狭い画面で右上カラム(強化バッジ)と接触するため、左へ寄せて安全帯に収める */
-  left: calc(50% - 4.5rem);
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.6);
-  border: 1px solid rgba(251, 191, 36, 0.4);
-  border-radius: 0.5rem;
-  padding: clamp(0.2rem, 0.5vmin, 0.3rem) clamp(0.5rem, 1.2vmin, 0.8rem);
-  z-index: 20;
-  font-family: monospace;
-  font-size: clamp(0.65rem, 1.5vmin, 0.85rem);
-  font-weight: bold;
-  color: #fbbf24;
-`;

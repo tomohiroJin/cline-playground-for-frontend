@@ -1,8 +1,7 @@
 /**
  * ゲームフレーム描画関数
  *
- * Game.tsx の描画 useEffect 本体を単一関数として抽出したもの。
- * 描画ロジック・順序は元 effect と完全に同一（純粋な move）。
+ * 地形・敵・自分を描き、灯りと影を掛け、最後に光るものと演出を重ねる。
  */
 import { TileType } from '../../../domain/types/world';
 import {
@@ -10,16 +9,10 @@ import {
   calculateTileSize,
   getCanvasSize,
   calculateCameraOrigin,
+  getViewportTiles,
 } from '../../services/viewport-service';
 import { findPath } from '../../../domain/services/pathfinder-service';
 import { SPRITE_SIZES } from '../../config';
-import {
-  FLOOR_SPRITE,
-  WALL_SPRITE,
-  getStageFloorVariants,
-  getStageWallSprite,
-} from '../../sprites/tile-sprites';
-import type { SpriteDefinition } from '../../sprites/sprite-data';
 import type { RenderContext, FrameContext } from './render-context';
 import type { Position } from '../../../domain/types/world';
 import type { Viewport } from '../../services/viewport-service';
@@ -29,17 +22,10 @@ import { drawEnemies } from './draw-enemies';
 import { combatEffects } from './combat-effects';
 import { drawPlayer } from './draw-player';
 import { drawOverlays } from './draw-overlays';
-
-/**
- * currentStage 未定義時のフォールバック床バリアント（参照固定）
- */
-const FALLBACK_FLOOR_VARIANTS: readonly SpriteDefinition[] = [FLOOR_SPRITE];
+import { drawLights } from './draw-lights';
 
 /**
  * ゲームフレームを描画する
- *
- * Game.tsx の描画 useEffect 本体を逐語移植したもの。
- * 描画順序・ロジックは元 effect と完全に同一。
  */
 export function renderGameFrame(rc: RenderContext): void {
   const {
@@ -50,7 +36,6 @@ export function renderGameFrame(rc: RenderContext): void {
     enemies,
     goalPos,
     debugState,
-    currentStage,
     effectManagerRef,
     visualPositionsRef,
     hitStopRef,
@@ -78,11 +63,12 @@ export function renderGameFrame(rc: RenderContext): void {
   const wrapper = canvasWrapperRef.current;
   const availableWidth = wrapper ? wrapper.clientWidth : window.innerWidth;
   const availableHeight = wrapper ? wrapper.clientHeight : window.innerHeight;
-  const dynamicTileSize = calculateTileSize(availableWidth, availableHeight);
+  const tiles = getViewportTiles(availableWidth);
+  const dynamicTileSize = calculateTileSize(availableWidth, availableHeight, tiles);
 
   if (useFullMap) {
     // 全体マップ表示：マップ全体が収まるようにタイルサイズを計算
-    const canvasSize = getCanvasSize(dynamicTileSize);
+    const canvasSize = getCanvasSize(dynamicTileSize, tiles);
     // 同値でも width/height への代入はキャンバス全消去とコンテキスト状態リセットを引き起こすため、差分がある時のみ代入する
     if (canvas.width !== canvasSize.width) canvas.width = canvasSize.width;
     if (canvas.height !== canvasSize.height) canvas.height = canvasSize.height;
@@ -97,9 +83,9 @@ export function renderGameFrame(rc: RenderContext): void {
     viewport = { x: 0, y: 0, width: mapWidth, height: mapHeight, tileSize };
   } else {
     // 通常のビューポート表示（動的 tileSize を使用）
-    viewport = calculateViewport(player, mapWidth, mapHeight, dynamicTileSize);
+    viewport = calculateViewport(player, mapWidth, mapHeight, dynamicTileSize, tiles);
     tileSize = viewport.tileSize;
-    const canvasSize = getCanvasSize(tileSize);
+    const canvasSize = getCanvasSize(tileSize, tiles);
     // 同値でも width/height への代入はキャンバス全消去とコンテキスト状態リセットを引き起こすため、差分がある時のみ代入する
     if (canvas.width !== canvasSize.width) canvas.width = canvasSize.width;
     if (canvas.height !== canvasSize.height) canvas.height = canvasSize.height;
@@ -115,7 +101,7 @@ export function renderGameFrame(rc: RenderContext): void {
   // カメラ原点（通常時は補間位置追従、全体マップ時は原点固定）
   const cameraOrigin: Position = useFullMap
     ? { x: 0, y: 0 }
-    : calculateCameraOrigin(playerVisual, mapWidth, mapHeight);
+    : calculateCameraOrigin(playerVisual, mapWidth, mapHeight, tiles);
 
   // ビューポートの整数原点はタイルループの起点に使うため、補間カメラの整数部に合わせる（通常時のみ）
   if (!useFullMap) {
@@ -146,10 +132,6 @@ export function renderGameFrame(rc: RenderContext): void {
   const drawHeight = useFullMap ? mapHeight : viewport.height + 1;
   const spriteScale = tileSize / SPRITE_SIZES.base;
 
-  // 床タイルのバリアント（ベース/装飾A/装飾B）。メモ化済み参照のため draw ループで生成しない
-  const stageFloorVariants = currentStage ? getStageFloorVariants(currentStage) : FALLBACK_FLOOR_VARIANTS;
-  const stageWall = currentStage ? getStageWallSprite(currentStage) : WALL_SPRITE;
-
   const toScreenPosition = (pos: Position): Position => ({
     x: Math.round(offsetX + (pos.x - cameraOrigin.x) * tileSize + tileSize / 2),
     y: Math.round(offsetY + (pos.y - cameraOrigin.y) * tileSize + tileSize / 2),
@@ -168,8 +150,8 @@ export function renderGameFrame(rc: RenderContext): void {
     now: visualNow,
     realNow,
     viewport, tileSize, offsetX, offsetY, useFullMap, drawWidth, drawHeight,
-    spriteScale, stageFloorVariants, stageWall, startPos, path, playerScreen, toScreenPosition,
-    cameraOrigin,
+    spriteScale, startPos, path, playerScreen, playerVisual, toScreenPosition,
+    cameraOrigin, glowQueue: [],
   };
 
   // ワールド描画（背景・マップ・パス・罠・壁・アイテム）
@@ -181,11 +163,15 @@ export function renderGameFrame(rc: RenderContext): void {
   // 敵描画（敵スプライト・撃破アニメ・ボスHPオーラ・攻撃エフェクト）
   drawEnemies(frame);
 
-  // 戦闘エフェクト処理（攻撃/被弾トリガー・外部キュー・エフェクト更新描画・フローティングテキスト）
-  combatEffects(frame);
-
   // プレイヤー描画（プレイヤー本体・オーラ・シールド・残像・武器光跡・衝撃波・パーティクル）
   drawPlayer(frame);
+
+  // 灯りと影を掛けてから、自分で光るものを重ねる（全体マップ表示では掛けない）
+  if (!useFullMap) drawLights(frame);
+  for (const draw of frame.glowQueue) draw();
+
+  // 戦闘エフェクト処理（攻撃/被弾トリガー・外部キュー・エフェクト更新描画・フローティングテキスト）
+  combatEffects(frame);
 
   // オーバーレイ描画（低HP警告・コンボ・ボスWARNING・シェイク復元・暗転・ステージ演出・自動マップ・デバッグ）
   drawOverlays(frame, shakeOffset);
