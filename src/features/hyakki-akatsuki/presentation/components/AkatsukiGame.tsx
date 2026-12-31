@@ -472,7 +472,9 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   const fansRef = useRef<HTMLDivElement>(null);
   const songPassage = songPassageOf(boards, session);
   // 屏風がまだ真っ白な人の案内。1体覚えるまでは近づき方、覚えたら数手だけ、3手先の見方
-  const approach = isPlaying && record.seen.length === 0 ? approachOf(board, game) : undefined;
+  // 記録（record）は描画の後に残るので、今夜見覚えた分も見る。見ないと、最初の1体を覚えた手で、一瞬だけ案内が2行並ぶ
+  const hasNoShapes = record.seen.length === 0 && game.memorized.length === 0;
+  const approach = isPlaying && hasNoShapes ? approachOf(board, game) : undefined;
   const isLookAheadGuided = isPlaying && isFirstNight && isLookAheadTime(session.turns);
   // 知らせの行は1行だけなので、守りと歌の知らせを先に出す
   const isGuideFree = !game.guarded && !isSongArmed && songPassage === undefined;

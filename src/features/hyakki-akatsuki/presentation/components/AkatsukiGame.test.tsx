@@ -2285,6 +2285,22 @@ describe('AkatsukiGame（覚えた瞬間の墨絵・駒の動き・手がかり�
     expect(guide()).not.toBeInTheDocument();
   });
 
+  it('最初の1体を覚えた手でも、案内は1行だけ（記録を残すまでの一瞬に2行並ぶと、盤面が下へ動く）', () => {
+    renderGame();
+    playSequence('↓→・');
+    // 記録は描画の後に残すので、残す瞬間の画面を見れば、途中の表示が分かる
+    const counts: number[] = [];
+    const write = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      counts.push(screen.queryAllByTestId('first-night-guide').length);
+    });
+
+    playSequence('↑');
+    write.mockRestore();
+
+    expect(counts.length).toBeGreaterThan(0);
+    expect(Math.max(...counts)).toBe(1);
+  });
+
   it('1体でも覚えた人には、案内を出さない', () => {
     save({ seen: ['kasa'], highScore: 0 });
     renderGame();
