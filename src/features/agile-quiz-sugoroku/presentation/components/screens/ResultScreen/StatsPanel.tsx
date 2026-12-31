@@ -115,7 +115,7 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({
       {/* スキルレーダー */}
       <SectionBox>
         <SectionTitle>SKILL RADAR</SectionTitle>
-        <RadarChart data={radarData} size={220} />
+        <RadarChart data={radarData} size={280} />
       </SectionBox>
 
       {/* 統計グリッド */}

@@ -62,4 +62,19 @@ describe('RadarChart', () => {
     expect(svg?.getAttribute('width')).toBe('300');
     expect(svg?.getAttribute('height')).toBe('300');
   });
+
+  it.each([220, 300])('大きさ %i でも、長い見出しの文字が図の外にはみ出さない', (size) => {
+    const labels = ['チーム知識力', '意思決定速度', 'プロセス安定性', 'チーム連携力', '技術健全性'];
+    render(<RadarChart data={labels.map(label => ({ label, value: 0.5 }))} size={size} />);
+    labels.forEach(label => {
+      const text = screen.getByText(label);
+      const [x, y, fontSize] = ['x', 'y', 'font-size'].map(name => Number(text.getAttribute(name)));
+      // 全角の文字は、文字の大きさと同じ幅を取る
+      const halfWidth = (label.length * fontSize) / 2;
+      expect(x - halfWidth).toBeGreaterThanOrEqual(0);
+      expect(x + halfWidth).toBeLessThanOrEqual(size);
+      expect(y - fontSize / 2).toBeGreaterThanOrEqual(0);
+      expect(y + fontSize / 2).toBeLessThanOrEqual(size);
+    });
+  });
 });
