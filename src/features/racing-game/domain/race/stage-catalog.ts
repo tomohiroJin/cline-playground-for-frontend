@@ -1,13 +1,17 @@
 // 8 ステージのカタログデータ
 //
-// 数値は spec.md §2.2（2026-05-08 暫定）。プレイテストで微調整予定。
+// 持ち時間とメダルの基準は、画面なしの走り（何も押さない・真ん中・内側）の実測から決めた。
+//   GOLD   … 内側を攻めた走りの約 1.1 倍。真ん中を走るだけでは届かない
+//   SILVER … 真ん中を走った走りの約 1.1 倍
+//   時間の合計（initialTimeSec + 延長 × 4 個 × 周回数）… 何も押さない走りより短い（ステージ 1・2 を除く）
+//   数値やコースを変えたら __tests__/integration/stage-balance.test.ts で確かめる。
 // コース index は domain/track/course.ts の COURSES に対応:
 //   0=Forest, 1=City, 2=Mountain, 3=Beach, 4=Night, 5=Snow, 6=Canyon, 7=Highway
 //
 // 周回数（lapsToClear）は難易度別に段階化:
 //   easy=1 / normal=2 / hard=2 / extreme=3。
-//   複数周ステージは initialTimeSec / goldRankTimeSec / silverRankTimeSec を
-//   周回数ぶん（×lapsToClear）スケールし、1 周あたりの難度を維持する。
+//   時間はどれも、全部の周を合わせた秒数。
+// 分岐ステージの時間は a のコースのもので、b は timing に別に持つ。
 // メイン 8 ステージ（通常ステージの courseIndex、分岐ステージは branch.a）は
 //   全て異なるコースを使う（フィードバック「全く同じコースがつまらない」対応）。
 
@@ -22,10 +26,10 @@ const STAGES: readonly Stage[] = [
     intro: '霧の向こうで、東の空がうっすらと白んでいる。',
     courseIndex: 0,
     difficulty: 'easy',
-    initialTimeSec: 80,
-    checkpointBonusSec: 12,
-    goldRankTimeSec: 50,
-    silverRankTimeSec: 65,
+    initialTimeSec: 16,
+    checkpointBonusSec: 2,
+    goldRankTimeSec: 11.9,
+    silverRankTimeSec: 13.4,
     lapsToClear: 1,
   },
   {
@@ -35,10 +39,10 @@ const STAGES: readonly Stage[] = [
     intro: '潮風が頬を撫でた。朝の光が砂を金色に染めていく。',
     courseIndex: 3,
     difficulty: 'easy',
-    initialTimeSec: 72,
-    checkpointBonusSec: 11,
-    goldRankTimeSec: 48,
-    silverRankTimeSec: 62,
+    initialTimeSec: 15,
+    checkpointBonusSec: 2,
+    goldRankTimeSec: 10.4,
+    silverRankTimeSec: 11.8,
     lapsToClear: 1,
   },
   {
@@ -48,13 +52,17 @@ const STAGES: readonly Stage[] = [
     intro: '街の灯りが滲む。夜明け前のネオンは、いつも少しだけ眩しい。',
     branch: {
       a: { label: '大通りルート', courseIndex: 1 },  // City
-      b: { label: '路地裏ショート', courseIndex: 4 },  // Night（夜の路地裏）
+      b: {
+        label: '路地裏ショート',
+        courseIndex: 4,  // Night（夜の路地裏）
+        timing: { initialTimeSec: 18, checkpointBonusSec: 2, goldRankTimeSec: 23, silverRankTimeSec: 27.5 },
+      },
     },
     difficulty: 'normal',
-    initialTimeSec: 132,  // 66 × 2 周
-    checkpointBonusSec: 10,
-    goldRankTimeSec: 88,   // 44 × 2 周
-    silverRankTimeSec: 116, // 58 × 2 周
+    initialTimeSec: 21,
+    checkpointBonusSec: 2,
+    goldRankTimeSec: 25.5,
+    silverRankTimeSec: 30,
     lapsToClear: 2,
   },
   {
@@ -64,10 +72,10 @@ const STAGES: readonly Stage[] = [
     intro: '稜線の影が長く伸びる。光と闇の境界を縫って走る。',
     courseIndex: 2,  // Mountain
     difficulty: 'normal',
-    initialTimeSec: 140,  // 70 × 2 周
-    checkpointBonusSec: 10,
-    goldRankTimeSec: 112,  // 56 × 2 周
-    silverRankTimeSec: 136, // 68 × 2 周
+    initialTimeSec: 16.5,
+    checkpointBonusSec: 2,
+    goldRankTimeSec: 23,
+    silverRankTimeSec: 27,
     lapsToClear: 2,
   },
   {
@@ -77,13 +85,17 @@ const STAGES: readonly Stage[] = [
     intro: '雪の白が視界を覆う。夜明けの色は、ここではまだ見えない。',
     branch: {
       a: { label: '凍結ロング', courseIndex: 5 },  // Snow
-      b: { label: '海岸ショート', courseIndex: 3 },  // Beach（雪の無い短い道）
+      b: {
+        label: '海岸ショート',
+        courseIndex: 3,  // Beach（雪の無い短い道）
+        timing: { initialTimeSec: 9, checkpointBonusSec: 2, goldRankTimeSec: 20.5, silverRankTimeSec: 23 },
+      },
     },
     difficulty: 'hard',
-    initialTimeSec: 120,  // 60 × 2 周
-    checkpointBonusSec: 9,
-    goldRankTimeSec: 100,  // 50 × 2 周
-    silverRankTimeSec: 124, // 62 × 2 周
+    initialTimeSec: 19,
+    checkpointBonusSec: 2,
+    goldRankTimeSec: 30.5,
+    silverRankTimeSec: 33,
     lapsToClear: 2,
   },
   {
@@ -93,10 +105,10 @@ const STAGES: readonly Stage[] = [
     intro: '星はまだ落ちない。夜の底をエンジンの音だけが切り裂く。',
     courseIndex: 4,  // Night
     difficulty: 'hard',
-    initialTimeSec: 116,  // 58 × 2 周
-    checkpointBonusSec: 8,
-    goldRankTimeSec: 104,  // 52 × 2 周
-    silverRankTimeSec: 128, // 64 × 2 周
+    initialTimeSec: 16,
+    checkpointBonusSec: 2,
+    goldRankTimeSec: 23,
+    silverRankTimeSec: 27.5,
     lapsToClear: 2,
   },
   {
@@ -107,10 +119,10 @@ const STAGES: readonly Stage[] = [
     // Stage 7 は専用コース「キャニオン」（index 6）。
     courseIndex: 6,  // Canyon（専用）
     difficulty: 'extreme',
-    initialTimeSec: 150,  // 50 × 3 周
-    checkpointBonusSec: 7,
-    goldRankTimeSec: 114,  // 38 × 3 周
-    silverRankTimeSec: 150, // 50 × 3 周
+    initialTimeSec: 15.5,
+    checkpointBonusSec: 2,
+    goldRankTimeSec: 32,
+    silverRankTimeSec: 37,
     lapsToClear: 3,
   },
   {
@@ -120,15 +132,17 @@ const STAGES: readonly Stage[] = [
     intro: '夜明けまで、あとひと走りだ。',
     branch: {
       a: { label: '標準ルート', courseIndex: 7 },  // Highway（専用）
-      b: { label: '峡谷ルート', courseIndex: 6 },  // Canyon を流用
+      b: {
+        label: '峡谷ルート',
+        courseIndex: 6,  // Canyon を流用
+        timing: { initialTimeSec: 15.5, checkpointBonusSec: 2, goldRankTimeSec: 32, silverRankTimeSec: 37 },
+      },
     },
     difficulty: 'extreme',
-    // 原設計（1 周時 init=46 / gold=50）から gold > init。ランクは累計 elapsedSec 判定で
-    // 制限時間とは独立し、CP ボーナスで持ち時間が延びるため GOLD は到達可能（意図的）。
-    initialTimeSec: 138,  // 46 × 3 周
-    checkpointBonusSec: 6,
-    goldRankTimeSec: 150,  // 50 × 3 周
-    silverRankTimeSec: 180, // 60 × 3 周
+    initialTimeSec: 17.5,
+    checkpointBonusSec: 2,
+    goldRankTimeSec: 35.5,
+    silverRankTimeSec: 39,
     lapsToClear: 3,
   },
 ];

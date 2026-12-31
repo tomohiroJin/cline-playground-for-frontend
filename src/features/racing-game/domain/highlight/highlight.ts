@@ -6,7 +6,8 @@ import type { HighlightType, HighlightEvent } from './types';
 export interface HighlightTrackerState {
   events: HighlightEvent[];
   nearMissTime: number;
-  lastPositions: number[];
+  /** 前を走っている車の番号。まだ差がついていなければ null */
+  leader: number | null;
   fastestLapTime: number;
   lastHeatGauge: number[];
   lastDriftActive: boolean[];
@@ -18,20 +19,21 @@ export interface HighlightTrackerState {
 export const createTracker = (playerCount: number = 2): HighlightTrackerState => ({
   events: [],
   nearMissTime: 0,
-  lastPositions: new Array(playerCount).fill(0),
+  leader: null,
   fastestLapTime: Infinity,
   lastHeatGauge: new Array(playerCount).fill(0),
   lastDriftActive: new Array(playerCount).fill(false),
   lastDriftDuration: new Array(playerCount).fill(0),
 });
 
-/** サマリーの生成 */
+/** 1台分のサマリーの生成。相手の車の分は入れない */
 export const getSummary = (
   tracker: HighlightTrackerState,
+  playerIndex: number,
 ): { type: HighlightType; count: number; totalScore: number }[] => {
   const map = new Map<HighlightType, { count: number; totalScore: number }>();
 
-  for (const event of tracker.events) {
+  for (const event of tracker.events.filter(e => e.player === playerIndex)) {
     const entry = map.get(event.type) ?? { count: 0, totalScore: 0 };
     entry.count++;
     entry.totalScore += event.score;

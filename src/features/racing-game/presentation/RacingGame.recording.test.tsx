@@ -110,7 +110,7 @@ const start = (...labels: string[]) => {
   labels.forEach(label => fireEvent.click(screen.getByText(label)));
   fireEvent.click(screen.getByText('🏁 スタート!'));
 };
-const isResult = () => screen.queryByText(/FINISH!|Wins!/) !== null;
+const isResult = () => screen.queryByText(/FINISH!|の勝ち/) !== null;
 const isDraft = () => [...texts].some(text => text.startsWith('残り'));
 const press = (key: string) => { fireEvent.keyDown(window, { key, code: key }); step(); fireEvent.keyUp(window, { key, code: key }); };
 
@@ -183,7 +183,7 @@ describe('自由対戦の動きの記録', () => {
 
   it('スマートフォンの幅の2人対戦で、時間切れとタップでカードが決まる', () => {
     displayWidth = 309;
-    start('🏙️シティ');
+    start('👫2人', '🏙️シティ');
     const canvas = screen.getByRole('img', { name: 'レーシングゲーム画面' });
     let draftFrames = 0;
     const samples = run(6000, () => {

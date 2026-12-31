@@ -73,6 +73,22 @@ describe('updateBestRecord', () => {
     expect(updated.records[1].bestTimeSec).toBe(50);
   });
 
+  it('基準が厳しくなった後に速いタイムを出しても、取ったランクは下がらない', () => {
+    const p = updateBestRecord(createInitialProgress(), 1, { bestTimeSec: 14.2, rank: 'GOLD' });
+    const updated = updateBestRecord(p, 1, { bestTimeSec: 13, rank: 'SILVER' });
+    expect(updated.records[1]).toMatchObject({ bestTimeSec: 13, rank: 'GOLD' });
+  });
+
+  it('ルートごとのランクも下がらず、遅いタイムで良いランクを取ればランクだけ上がる', () => {
+    let p = updateBestRecord(createInitialProgress(), 3, { bestTimeSec: 50, rank: 'GOLD', chosenBranch: 'a' });
+    p = updateBestRecord(p, 3, { bestTimeSec: 24, rank: 'SILVER', chosenBranch: 'a' });
+    expect(getBestRecord(p.records[3], 'a')).toEqual({ bestTimeSec: 24, rank: 'GOLD' });
+
+    p = updateBestRecord(createInitialProgress(), 3, { bestTimeSec: 24, rank: 'SILVER', chosenBranch: 'b' });
+    p = updateBestRecord(p, 3, { bestTimeSec: 25, rank: 'GOLD', chosenBranch: 'a' });
+    expect(getBestRecord(p.records[3])).toEqual({ bestTimeSec: 24, rank: 'GOLD' });
+  });
+
   it('chosenBranch も保存できる', () => {
     const p = createInitialProgress();
     const updated = updateBestRecord(p, 3, { bestTimeSec: 70, rank: 'BRONZE', chosenBranch: 'b' });
