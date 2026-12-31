@@ -63,7 +63,7 @@ const createDefaultProps = (overrides: {
     game: { ...DEFAULT_GAME, ...game },
     derived: {
       meta: createTestMeta(),
-      fx: createTestFx(),
+      fx: createTestFx(), activeFx: createTestFx(),
       progressPct: 0,
     paths: [],
       floorMeta: FLOOR_META[1],

@@ -223,6 +223,7 @@ function GameInner() {
           meta,
           // DiffSelectScreen にはレガシー未適用のベースfxを渡す（プレビューは画面内で合成）
           fx: baseFx,
+          activeFx,
           progressPct,
           paths: state.paths,
           floorMeta,

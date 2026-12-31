@@ -62,6 +62,8 @@ export interface GameState {
 export interface DerivedState {
   meta: MetaState;
   fx: FxState;
+  /** 探索中の効果（継承と残響圧を反映済み） */
+  activeFx: FxState;
   progressPct: number;
   /** 階層の入口で選べる道 */
   paths: readonly PathDef[];
@@ -137,7 +139,7 @@ export const GameRouter = (props: GameRouterProps) => {
     usedSecondLife, chainNext, log, resTxt, resChg, drainInfo, legacyId, finaleStep,
   } = game;
 
-  const { meta, fx, progressPct, paths, floorMeta, floorColor, vignette, lowMental } = derived;
+  const { meta, fx, activeFx, progressPct, paths, floorMeta, floorColor, vignette, lowMental } = derived;
 
   const {
     showLog, audioSettings, lastBought, shake, overlay,
@@ -191,7 +193,7 @@ export const GameRouter = (props: GameRouterProps) => {
     return (
       <>
         <EventScreen
-          particles={particles} vignette={vignette} overlay={overlay} shake={shake} player={player}
+          particles={particles} vignette={vignette} overlay={overlay} shake={shake} player={player} fx={activeFx}
           floor={floor} floorMeta={floorMeta} floorColor={floorColor} diff={diff} step={step} progressPct={progressPct}
           audioOn={audioOn} toggleAudio={toggleAudio} showLog={showLog} setShowLog={setShowLog} log={log}
           event={event} revealed={revealed} done={done} ready={ready} skip={skip}
