@@ -41,6 +41,7 @@ describe('本日の一枚', () => {
     click('本日の一枚');
     expect(await screen.findByTestId('daily-banner')).toHaveTextContent('同じ配置から始まります');
     click('テスト：パズルを完成させる');
+    click('結果を見る');
     expect(screen.getByText('本日の一枚を達成。連続 1日')).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'タイトルに戻る' })[0]);
@@ -76,6 +77,7 @@ describe('鑑定チャレンジ', () => {
     await startChallenge();
     expect(screen.getByTestId('challenge-banner')).toHaveTextContent('残り 100手');
     click('テスト：パズルを完成させる');
+    click('結果を見る');
     expect(within(screen.getByTestId('result-screen')).getByText('金')).toBeInTheDocument();
 
     unmount();

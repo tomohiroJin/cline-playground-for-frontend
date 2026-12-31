@@ -114,4 +114,36 @@ describe('TitleScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: '鑑定チャレンジ' }));
     expect(onStartChallenge).toHaveBeenCalledTimes(1);
   });
+
+  describe('額に飾る絵', () => {
+    const handlers = {
+      onStart: () => {},
+      onDebugActivate: () => {},
+      onOpenCollection: () => {},
+      onStartDaily: () => {},
+      onStartChallenge: () => {},
+    };
+    const dailyStatus = {
+      puzzle: { imageId: 'starry_beach', title: '星降る砂浜', filename: 'starry_beach.webp', division: 3 },
+      streak: 0,
+    };
+
+    it('まだ収蔵品が無ければ、本日の一枚を飾る', () => {
+      render(<TitleScreen {...handlers} dailyStatus={dailyStatus} />);
+      expect(screen.getByAltText('星降る砂浜')).toBeInTheDocument();
+    });
+
+    it('収蔵品があれば、最後に収蔵した絵を飾る', () => {
+      const latestArtwork = {
+        id: 'autumn_valley',
+        filename: 'autumn_valley.webp',
+        alt: '紅葉の渓谷',
+        themeId: 'four-seasons' as const,
+        hasVideo: true,
+      };
+      render(<TitleScreen {...handlers} dailyStatus={dailyStatus} latestArtwork={latestArtwork} />);
+      expect(screen.getByAltText('紅葉の渓谷')).toBeInTheDocument();
+      expect(screen.queryByAltText('星降る砂浜')).not.toBeInTheDocument();
+    });
+  });
 });

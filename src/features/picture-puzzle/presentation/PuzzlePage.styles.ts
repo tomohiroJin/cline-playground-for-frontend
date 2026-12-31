@@ -93,7 +93,7 @@ export const GameSection = styled.section<{ $hasBanner?: boolean }>`
   background: var(--glass-bg);
   border: 1px solid ${galleryTokens.frameBorder};
   border-radius: 20px;
-  max-width: 900px;
+  max-width: 1000px;
 
   @media (max-width: 480px) {
     padding: 16px 6px;
@@ -101,6 +101,17 @@ export const GameSection = styled.section<{ $hasBanner?: boolean }>`
   @media (max-height: 480px) {
     padding-top: 8px;
   }
+`;
+
+/** 額装した盤面と、その脇に添えるもの（見本・結果）。横に入らなければ下へ折り返す */
+export const Stage = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin-bottom: 16px;
 `;
 
 export const Instructions = styled.div`

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ClearHistory } from '../../infrastructure/storage/clear-history-store';
 import { PuzzleRecord } from '../../domain/types';
 import { formatElapsedTime } from '../utils/format-elapsed-time';
+import { getArtworkTitle } from '../../domain/theme/find-artwork';
 import {
   HistoryContainer,
   TabRow,
@@ -62,7 +63,7 @@ const ClearHistoryList: React.FC<ClearHistoryListProps> = ({ history, records = 
           {records.map(record => (
             <RecordItem key={`${record.imageId}-${record.division}`}>
               <RecordLeft>
-                <RecordImageName>{record.imageId}</RecordImageName>
+                <RecordImageName>{getArtworkTitle(record.imageId)}</RecordImageName>
                 <RecordDivision>{record.division}x{record.division}</RecordDivision>
               </RecordLeft>
               <RecordCenter>
@@ -82,7 +83,7 @@ const ClearHistoryList: React.FC<ClearHistoryListProps> = ({ history, records = 
         <HistoryList>
           {history.map(entry => (
             <HistoryItem key={entry.id}>
-              <ImageName>{entry.imageName}</ImageName>
+              <ImageName>{getArtworkTitle(entry.imageName)}</ImageName>
               <ClearInfo>
                 <ClearTime>クリアタイム: {formatElapsedTime(entry.clearTime)}</ClearTime>
                 <ClearDate>

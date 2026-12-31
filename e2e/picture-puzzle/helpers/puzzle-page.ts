@@ -156,8 +156,14 @@ export class PuzzlePage {
   async completePuzzleForDebug(): Promise<void> {
     const debugButton = this.page.getByText('テスト：パズルを完成させる');
     await debugButton.click({ timeout: 5_000 });
-    // 完成アニメーションとリザルト画面表示を待機
+    // 完成した絵の札が出るまで待機（結果はこの後に出る）
     await expect(this.page.getByText('パズルが完成しました！')).toBeVisible({ timeout: 10_000 });
+  }
+
+  /** 完成した絵の演出を飛ばして、結果を出す */
+  async skipReveal(): Promise<void> {
+    await this.page.getByRole('button', { name: '結果を見る' }).click();
+    await expect(this.page.getByTestId('result-screen')).toBeVisible();
   }
 
   /** 「ゲームを終了して設定に戻る」をクリックする */
@@ -171,7 +177,7 @@ export class PuzzlePage {
 
   /** リザルト画面が表示されているか確認する */
   async expectResultScreen(): Promise<void> {
-    await expect(this.page.getByText('パズルが完成しました！')).toBeVisible({ timeout: 10_000 });
+    await expect(this.page.getByTestId('result-screen')).toBeVisible({ timeout: 10_000 });
   }
 
   /** 「もう一度」ボタンをクリックする */

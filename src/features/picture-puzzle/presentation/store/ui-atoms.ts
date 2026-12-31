@@ -6,9 +6,6 @@ import { atom } from 'jotai';
 /** ヒントモード有効フラグ */
 export const hintModeEnabledAtom = atom<boolean>(false);
 
-/** 完成オーバーレイ表示フラグ */
-export const completionOverlayVisibleAtom = atom<boolean>(true);
-
 /** 動画再生モード有効フラグ */
 export const videoPlaybackEnabledAtom = atom<boolean>(false);
 

@@ -82,7 +82,9 @@ describe('PuzzlePage', () => {
   });
 
   it('初回レンダリングでタイトル画面が表示される', () => {
-    renderWithProvider(<PuzzlePage />);
+    renderWithProvider(
+      <PuzzlePage recordStorage={mockRecordStorage} totalClearsStorage={mockTotalClearsStorage} />
+    );
 
     expect(screen.getByTestId('title-screen')).toBeInTheDocument();
     expect(screen.queryByText('遊び方')).not.toBeInTheDocument();
@@ -90,7 +92,9 @@ describe('PuzzlePage', () => {
   });
 
   it('基本的なコンポーネントがレンダリングされる', () => {
-    renderWithProvider(<PuzzlePage />);
+    renderWithProvider(
+      <PuzzlePage recordStorage={mockRecordStorage} totalClearsStorage={mockTotalClearsStorage} />
+    );
 
     // タイトル画面を通過
     fireEvent.click(screen.getByText('入館する'));
@@ -101,7 +105,9 @@ describe('PuzzlePage', () => {
   });
 
   it('クリア履歴がない場合は「クリア履歴はありません」と表示される', () => {
-    renderWithProvider(<PuzzlePage />);
+    renderWithProvider(
+      <PuzzlePage recordStorage={mockRecordStorage} totalClearsStorage={mockTotalClearsStorage} />
+    );
 
     // タイトル画面を通過
     fireEvent.click(screen.getByText('入館する'));
@@ -119,7 +125,9 @@ describe('PuzzlePage', () => {
     ];
     (getClearHistory as jest.Mock).mockReturnValue(mockHistory);
 
-    renderWithProvider(<PuzzlePage />);
+    renderWithProvider(
+      <PuzzlePage recordStorage={mockRecordStorage} totalClearsStorage={mockTotalClearsStorage} />
+    );
 
     // タイトル画面を通過
     fireEvent.click(screen.getByText('入館する'));
