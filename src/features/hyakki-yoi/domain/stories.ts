@@ -94,7 +94,7 @@ export const INTERLUDES: ReadonlyArray<Interlude> = [
 export const ENDING_SCENES: ReadonlyArray<Scene> = [
   {
     image: 'scene-asahi',
-    alt: '障子から朝の光が差し、写し終えた長い絵巻の端に、朱の円がひとつ置かれている。',
+    alt: '障子から朝の光が差し、写し終えた絵巻の、鵺の先の余白に、朱の円がひとつ置かれている。',
     text: '十二がそろった。巻末の余白だけが白い。師の控えには、こうある。「朝の日と書く者あり、守りの火と書く者あり。見た方を描け」。障子が白んでくる。元日の朝だ。朱を溶き、円をひとつ置く。',
   },
   {

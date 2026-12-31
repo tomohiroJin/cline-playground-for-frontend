@@ -758,11 +758,11 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
     await fillSolution(page, PUZZLES.findIndex((puzzle) => puzzle.id === 'nue'));
     await page.getByRole('button', { name: '巻末へ' }).click();
 
-    // 結末は縦書きの1画面。赤い円を置く
+    // 結末は縦書きの1画面。朱の円は絵の中にある
     const ending = page.getByText(ENDING_HEAD, { exact: false });
     await expect(ending).toBeVisible();
     expect(await ending.evaluate((el) => getComputedStyle(el).writingMode)).toBe('vertical-rl');
-    await expect(page.getByRole('img', { name: '巻末の赤い円' })).toBeVisible();
+    await expect(page.getByRole('img', { name: ENDING_SCENES[0]?.alt ?? '' })).toBeVisible();
 
     // 3場面を送り、最後に控えをひとつ選んで閉じる
     await page.getByRole('button', { name: 'つづき' }).click();
@@ -834,9 +834,6 @@ test.describe('百鬼うつし・宵 結末と赤い円', () => {
   test('動きを減らす設定では、赤い円を昇らせない', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openWithProgress(page, buildSolvedProgress([]));
-
-    const endingSun = page.getByRole('img', { name: '巻末の赤い円' });
-    expect(await endingSun.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
 
     await page.getByRole('button', { name: 'とばす' }).click();
     const scrollSun = page.getByRole('button', { name: '巻末の赤い円（結末を読む）' }).locator('[data-sun]');

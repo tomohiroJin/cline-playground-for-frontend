@@ -17,20 +17,13 @@ const goToLast = () => {
 };
 
 describe('EndingScreen（結末）', () => {
-  it('はじめの場面を縦書きで出し、赤い円を置く', () => {
+  it('はじめの場面を縦書きで出す。円は絵の中にあるので、画面には重ねて置かない', () => {
     renderEnding();
 
     expect([
       getComputedStyle(screen.getByText(ENDING_SCENES[0]?.text ?? '')).writingMode,
-      screen.getByRole('img', { name: '巻末の赤い円' }).tagName,
-    ]).toEqual(['vertical-rl', 'DIV']);
-  });
-
-  it('赤い円は、はじめの場面にだけ置く', () => {
-    renderEnding();
-    press('つづき');
-
-    expect(screen.queryByRole('img', { name: '巻末の赤い円' })).toBeNull();
+      screen.getAllByRole('img').map((image) => image.getAttribute('alt')),
+    ]).toEqual(['vertical-rl', [ENDING_SCENES[0]?.alt]]);
   });
 
   it('読まずに飛ばせる', () => {

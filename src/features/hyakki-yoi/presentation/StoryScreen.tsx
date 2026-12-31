@@ -65,7 +65,7 @@ const Text = styled.p`
   text-align: left;
 `;
 
-// 縦書き。行は右から左へ進み、添えるもの（円や控え）は文の左に置く
+// 縦書き。行は右から左へ進み、添えるもの（控え）は文の左に置く
 const VerticalStage = styled.div`
   display: flex;
   flex-direction: row-reverse;
