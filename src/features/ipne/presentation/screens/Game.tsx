@@ -35,6 +35,7 @@ import { GameHUD } from './GameHUD';
 import { GameControls } from './GameControls';
 import { GameCanvas } from './GameCanvas';
 import { SurveyNotice, SurveyNoticeView } from './SurveyNotice';
+import { BossBar } from './BossBar';
 import { MiniMap, useMiniMapLayout } from './MiniMap';
 
 
@@ -275,7 +276,9 @@ export const GameScreen: React.FC<{
       <GameCanvas
         canvasRef={canvasRef}
         canvasWrapperRef={canvasWrapperRef}
-      />
+      >
+        <BossBar enemies={enemies} player={player} stage={currentStage ?? 1} />
+      </GameCanvas>
       <SurveyNoticeView notice={surveyNotice} now={renderTime} />
       {isMiniMapMode && !isMiniMapHeldBack && miniMapLayout && (
         <MiniMap layout={miniMapLayout} map={map} mapState={mapState} player={player} goalPos={goalPos} />

@@ -197,7 +197,7 @@ export const LevelUpOverlayComponent: React.FC<{
   onClose: () => void;
 }> = ({ player, pendingPoints, offer, onChoose, onClose }) => (
   <LevelUpOverlay>
-    <LevelUpTitle>🎉 レベルアップ！</LevelUpTitle>
+    <LevelUpTitle>レベルアップ</LevelUpTitle>
     <LevelUpSubtitle>強化を1つ選んでください</LevelUpSubtitle>
     {pendingPoints > 1 && (
       <RemainingPointsText>残りポイント: {pendingPoints}</RemainingPointsText>

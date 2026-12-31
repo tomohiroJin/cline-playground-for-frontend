@@ -5,31 +5,29 @@
 import React from 'react';
 import {
   DamageOverlay,
-  TimerDisplay,
-  StageIndicator,
+  ExperienceBar,
+  ExperienceBarFill,
   HPBarContainer,
   HPBarFill,
   HPBarText,
-  LevelBadge,
-  ExperienceBar,
-  ExperienceBarFill,
-  StatsDisplay,
-  StatRow,
-  StatLabel,
-  StatValue,
-  PendingPointsBadge,
-  PendingPointsCount,
-  EnhanceButtonText,
   KeyIndicator,
-  KeyIcon,
-  MapToggleButton,
-  HelpButton,
-  KeyRequiredMessage,
   KeyRequiredHint,
-  TopRightControls,
-  TopLeftStatus,
-  TopRightStatus,
-} from '../IpnePage.styles';
+  KeyRequiredMessage,
+  LevelMark,
+  SideStats,
+  StageBanner,
+  StageName,
+  StageTime,
+  TerminalButton,
+  TerminalButtons,
+  TerminalPanel,
+  UpgradeButton,
+  VitalsPanel,
+} from './GameHUD.styles';
+import { HelpGlyph, KeyGlyph, MapGlyph, PauseGlyph } from './HudIcons';
+import { KeyGuide } from './KeyGuide';
+import { PlayerStatList } from './PlayerStatList';
+import { getStageConfig } from '../../domain/config/stage-config';
 import { Player } from '../../domain/types/player';
 import { KILL_COUNT_TABLE, getNextKillsRequired } from '../../domain/services/progression-service';
 import { StageNumber } from '../../domain/types/stage';
@@ -57,6 +55,13 @@ export interface GameHUDProps {
   showKeyRequiredMessage: boolean;
 }
 
+/** 次のレベルまでの進み具合（0〜1） */
+const getExperienceRatio = ({ level, killCount }: Player, maxLevel: number): number => {
+  if (level >= maxLevel) return 1;
+  const gained = killCount - (KILL_COUNT_TABLE[level] || 0);
+  return gained / Math.max(1, getNextKillsRequired(level, killCount) + gained);
+};
+
 /**
  * ゲームHUDコンポーネント
  * HP、レベル、ステータス、ボタン等の情報表示を担当
@@ -78,92 +83,52 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   showKeyRequiredMessage,
 }) => {
   const hpRatio = player.maxHp === 0 ? 0 : player.hp / player.maxHp;
-  const hpColor = hpRatio > 0.66 ? '#22c55e' : hpRatio > 0.33 ? '#facc15' : '#ef4444';
+  const hpColor = hpRatio > 0.66 ? '#3fae7a' : hpRatio > 0.33 ? '#d99a2b' : '#d9402f';
   const currentElapsed = getElapsedTime(timer, renderTime);
 
   return (
     <>
       <DamageOverlay $visible={renderTime - lastDamageAt < 150} />
-      <TimerDisplay>{formatTimeShort(currentElapsed)}</TimerDisplay>
-      {currentStage && <StageIndicator>STAGE {currentStage}</StageIndicator>}
-      <TopLeftStatus>
+      <StageBanner>
+        {currentStage && <StageName>{getStageConfig(currentStage).name}</StageName>}
+        <StageTime>{formatTimeShort(currentElapsed)}</StageTime>
+      </StageBanner>
+      <VitalsPanel>
+        <LevelMark><small>Lv.</small>{player.level}</LevelMark>
         <HPBarContainer>
           <HPBarFill $ratio={hpRatio} $color={hpColor} />
-          <HPBarText>
-            HP {player.hp}/{player.maxHp}
-          </HPBarText>
+          <HPBarText>HP {player.hp}/{player.maxHp}</HPBarText>
         </HPBarContainer>
         <ExperienceBar>
-          <ExperienceBarFill
-            $ratio={
-              player.level >= maxLevel
-                ? 1
-                : (player.killCount - (KILL_COUNT_TABLE[player.level] || 0)) /
-                  Math.max(1, getNextKillsRequired(player.level, player.killCount) + (player.killCount - (KILL_COUNT_TABLE[player.level] || 0)))
-            }
-          />
+          <ExperienceBarFill $ratio={getExperienceRatio(player, maxLevel)} />
         </ExperienceBar>
         <ActionStatus player={player} surveyPoints={surveyPoints} />
-      </TopLeftStatus>
-      <TopRightStatus>
-        <TopRightControls>
-          <PendingPointsBadge
+      </VitalsPanel>
+      <TerminalPanel>
+        <TerminalButtons>
+          <UpgradeButton
             $hasPoints={pendingLevelPoints > 0}
             onClick={onOpenLevelUpModal}
             aria-label={pendingLevelPoints > 0 ? `未割り振りポイント: ${pendingLevelPoints}` : '未割り振りポイントなし'}
           >
-            <PendingPointsCount $hasPoints={pendingLevelPoints > 0}>
-              ★ {pendingLevelPoints}
-            </PendingPointsCount>
-            <EnhanceButtonText $hasPoints={pendingLevelPoints > 0}>
-              強化
-            </EnhanceButtonText>
-          </PendingPointsBadge>
-          <KeyIndicator $hasKey={player.hasKey} aria-label={player.hasKey ? '鍵を所持' : '鍵未所持'}>
-            <KeyIcon $hasKey={player.hasKey}>🔑</KeyIcon>
+            ★ {pendingLevelPoints} 強化
+          </UpgradeButton>
+          <KeyIndicator $hasKey={player.hasKey} role="img" aria-label={player.hasKey ? '鍵を所持' : '鍵未所持'}>
+            <KeyGlyph />
           </KeyIndicator>
-          <HelpButton onClick={onHelpToggle} aria-label="ヘルプ表示">
-            H
-          </HelpButton>
-          <HelpButton onClick={onPauseToggle} aria-label="一時停止">
-            ❚❚
-          </HelpButton>
-          <MapToggleButton onClick={onMapToggle} aria-label="マップ表示切替">
-            🗺️
-          </MapToggleButton>
-        </TopRightControls>
-        <LevelBadge>Lv.{player.level}</LevelBadge>
-        <StatsDisplay>
-          <StatRow>
-            <StatLabel>攻撃力</StatLabel>
-            <StatValue>{player.stats.attackPower}</StatValue>
-          </StatRow>
-          <StatRow>
-            <StatLabel>攻撃距離</StatLabel>
-            <StatValue>{player.stats.attackRange}</StatValue>
-          </StatRow>
-          <StatRow>
-            <StatLabel>移動速度</StatLabel>
-            <StatValue>{player.stats.moveSpeed}</StatValue>
-          </StatRow>
-          <StatRow>
-            <StatLabel>攻撃速度</StatLabel>
-            <StatValue>{player.stats.attackSpeed.toFixed(1)}</StatValue>
-          </StatRow>
-          <StatRow>
-            <StatLabel>回復ボーナス</StatLabel>
-            <StatValue>+{player.stats.healBonus}</StatValue>
-          </StatRow>
-          <StatRow>
-            <StatLabel>撃破数</StatLabel>
-            <StatValue>{player.killCount}</StatValue>
-          </StatRow>
-        </StatsDisplay>
-      </TopRightStatus>
+          <TerminalButton onClick={onHelpToggle} aria-label="ヘルプ表示"><HelpGlyph /></TerminalButton>
+          <TerminalButton onClick={onPauseToggle} aria-label="一時停止"><PauseGlyph /></TerminalButton>
+          <TerminalButton onClick={onMapToggle} aria-label="マップ表示切替"><MapGlyph /></TerminalButton>
+        </TerminalButtons>
+        <SideStats>
+          <PlayerStatList player={player} />
+          <KeyGuide player={player} now={renderTime} />
+        </SideStats>
+      </TerminalPanel>
       {showHelp && <HelpOverlayComponent onClose={onHelpToggle} />}
       {showKeyRequiredMessage && (
         <KeyRequiredMessage>
-          🔑 鍵が必要です
+          鍵が必要です
           <KeyRequiredHint>迷宮で拾うか、ボスを倒すと手に入ります</KeyRequiredHint>
         </KeyRequiredMessage>
       )}

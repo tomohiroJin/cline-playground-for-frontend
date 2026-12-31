@@ -3,10 +3,12 @@
  */
 import React from 'react';
 import styled from 'styled-components';
+import { HUD } from '../hud-theme';
 import {
   Overlay,
 } from '../IpnePage.styles';
 import { StageNumber } from '../../domain/types/stage';
+import { getStageConfig } from '../../domain/config/stage-config';
 
 const StageClearContainer = styled.div`
   display: flex;
@@ -19,13 +21,17 @@ const StageClearContainer = styled.div`
 `;
 
 const StageClearTitle = styled.h2`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 2.5rem;
-  color: #fbbf24;
-  text-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
+  color: ${HUD.lamp};
+  text-shadow: 0 0 20px rgba(255, 181, 98, 0.5);
   margin: 0;
 `;
 
 const StageNumberLabel = styled.div`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 1.2rem;
   color: #94a3b8;
 `;
@@ -55,7 +61,7 @@ const StatusLabel = styled.span`
 const NextButton = styled.button`
   padding: 0.8rem 2rem;
   font-size: 1rem;
-  background: #3b82f6;
+  background: #b0642a;
   color: white;
   border: none;
   border-radius: 8px;
@@ -63,7 +69,7 @@ const NextButton = styled.button`
   margin-top: 1rem;
 
   &:hover {
-    background: #2563eb;
+    background: #c9793a;
   }
 `;
 
@@ -80,7 +86,7 @@ export const StageClearScreen: React.FC<{
   return (
     <Overlay>
       <StageClearContainer>
-        <StageNumberLabel>STAGE {stage}</StageNumberLabel>
+        <StageNumberLabel>{getStageConfig(stage).name}</StageNumberLabel>
         <StageClearTitle>クリア！</StageClearTitle>
         <StatusSummary>
           <StatusRow>

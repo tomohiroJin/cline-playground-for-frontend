@@ -34,8 +34,8 @@ import { drawGroundShadow } from './ground-shadow';
 import type { EnhanceOptions } from '../../sprites/sprite-renderer';
 import type { FrameContext } from './render-context';
 
-/** プレイヤー補正：手描きの陰影を尊重し輪郭線のみ付与 */
-const PLAYER_ENHANCE: EnhanceOptions = { outline: true, shade: false };
+/** 自分だけに縁光を付け、暗い床や敵の中でも見失わないようにする */
+const PLAYER_ENHANCE: EnhanceOptions = { outline: true, rim: '#c9b38a' };
 
 /**
  * プレイヤーを描画する

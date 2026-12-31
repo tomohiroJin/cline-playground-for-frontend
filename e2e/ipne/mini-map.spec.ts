@@ -24,7 +24,8 @@ for (const { name, width, height } of [
     const miniMap = await boxOf(page.getByRole('img', { name: '小地図' }));
     expect(isOverlapping(miniMap, await boxOf(page.getByRole('img', { name: '迷路ゲーム画面' })))).toBe(false);
     const buttons = await page.getByRole('region', { name: 'ゲーム画面' }).getByRole('button').all();
-    expect(buttons.length).toBeGreaterThan(5);
+    // 強化・ヘルプ・一時停止・地図。画面の十字ボタンは、マウスで遊ぶ広い画面では出ない
+    expect(buttons.length).toBeGreaterThanOrEqual(4);
     for (const button of buttons) expect(isOverlapping(miniMap, await boxOf(button))).toBe(false);
     expect(miniMap.x + miniMap.width).toBeLessThanOrEqual(width);
     expect(miniMap.y + miniMap.height).toBeLessThanOrEqual(height);
@@ -39,4 +40,25 @@ test('小地図を置く所がない小さな画面では、地図のボタン�
   await expect(miniMap).toBeHidden();
   await page.getByRole('button', { name: 'マップ表示切替' }).click();
   await expect(miniMap).toBeVisible();
+});
+
+test('マウスで遊ぶ広い画面では、十字ボタンの代わりに能力値を出す', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await startIpne(page, '戦士');
+  await skipTutorial(page);
+  await expect(page.getByRole('button', { name: '攻撃' })).toBeHidden();
+  await expect(page.getByText('回復ボーナス')).toBeVisible();
+});
+
+test.describe('タッチで遊ぶ画面', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('十字ボタンと攻撃ボタンが画面に収まり、能力値は一時停止の画面で見られる', async ({ page }) => {
+    await startIpne(page, '戦士');
+    await skipTutorial(page);
+    await expect(page.getByRole('button', { name: '攻撃' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('回復ボーナス')).toBeHidden();
+    await page.getByRole('button', { name: '一時停止' }).click();
+    await expect(page.getByRole('dialog', { name: '一時停止中' }).getByText('回復ボーナス')).toBeVisible();
+  });
 });

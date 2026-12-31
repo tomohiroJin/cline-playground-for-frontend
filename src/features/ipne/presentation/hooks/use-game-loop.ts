@@ -13,7 +13,7 @@ import { GameMap, AutoMapState } from '../../domain/types/world';
 import { ScreenState, ScreenStateValue, CombatState } from '../../domain/types/game-state';
 import { tickGameState } from '../../application/engine/tick-game-state';
 import { updateMapClues } from '../../application/use-cases/map-clues';
-import { calculateViewport } from '../services/viewport-service';
+import { calculateViewport, getViewportTiles } from '../services/viewport-service';
 import { IdGenerator } from '../../domain/ports/id-generator';
 import { ClockProvider } from '../../domain/ports/clock-provider';
 import { MathRandomProvider } from '../../infrastructure/random/random-provider';
@@ -111,7 +111,9 @@ export function useGameLoop(
 
       const map = mapRef.current;
       const { player, items, enemies, surveyPoints } = tickResult;
-      const { x, y, width, height } = calculateViewport(player, map[0]?.length ?? 0, map.length);
+      const { x, y, width, height } = calculateViewport(
+        player, map[0]?.length ?? 0, map.length, undefined, getViewportTiles(window.innerWidth)
+      );
       setMapState(prev => updateMapClues(prev, { x, y, width, height }, items, enemies, player.hasKey, surveyPoints));
     }, 200);
 

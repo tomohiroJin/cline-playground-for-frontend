@@ -33,6 +33,8 @@ const drawSkill = (frame: FrameContext, effect: SkillEffect): void => {
   const isWhirlwind = effect.kind === SkillKind.WHIRLWIND;
   ctx.save();
   ctx.globalAlpha = 1 - progress;
+  ctx.shadowColor = isWhirlwind ? '#ffb562' : '#a78bfa';
+  ctx.shadowBlur = tileSize * 0.4;
   // 当たったマスを淡く示す
   ctx.fillStyle = isWhirlwind ? 'rgba(251, 191, 36, 0.3)' : 'rgba(167, 139, 250, 0.35)';
   for (const tile of effect.tiles) {
@@ -80,6 +82,9 @@ const drawDashTrail = ({ ctx, player, playerScreen, tileSize, now, visualPositio
 
 export function drawSkillEffects(frame: FrameContext): void {
   drawDashTrail(frame);
-  drawFocus(frame);
-  if (frame.skillEffect) drawSkill(frame, frame.skillEffect);
+  // 暗がりに沈まないよう、灯りを掛けた後に重ねる
+  frame.glowQueue.push(() => {
+    drawFocus(frame);
+    if (frame.skillEffect) drawSkill(frame, frame.skillEffect);
+  });
 }

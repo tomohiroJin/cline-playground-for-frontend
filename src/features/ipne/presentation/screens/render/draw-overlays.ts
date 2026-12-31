@@ -20,14 +20,13 @@ import {
   getStageIntroTextAlpha,
   getGameOverTransitionAlpha,
 } from '../../effects/screen-transition';
-import { getStageAmbient, drawAmbientOverlay } from '../../effects/ambient-light';
+import { drawBossWarning, drawStageTitle } from './draw-titles';
 import type { FrameContext } from './render-context';
 
 /**
  * オーバーレイ層をまとめて描画する
  *
  * 描画順（元 renderGameFrame の順序を厳守）:
- *   0. 環境光・ヴィネット・ステージ色調（シェイク変換内。全体マップ表示では非表示）
  *   1. 低HP警告（ビネットパルス）
  *   2. コンボカウンター
  *   3. ボスWARNING演出（副作用: bossWarningRef を更新）
@@ -68,15 +67,6 @@ export function drawOverlays(
   const mapWidth = map[0]?.length ?? 0;
   const mapHeight = map.length;
 
-  // 環境光・ヴィネット（ワールド追従＝シェイク変換内。HUD 警告より下層）
-  if (!useFullMap) {
-    drawAmbientOverlay(
-      ctx, canvas.width, canvas.height,
-      playerScreen.x, playerScreen.y,
-      getStageAmbient(currentStage)
-    );
-  }
-
   // 低HP警告描画（Phase 4: HP 25%以下でビネットパルス）
   if (player.hp > 0 && player.hp / player.maxHp <= 0.25) {
     const pulseT = (now % 1500) / 1500;
@@ -111,7 +101,7 @@ export function drawOverlays(
     const fadeAlpha = remaining < 500 ? remaining / 500 : 1.0;
 
     ctx.save();
-    ctx.font = `bold ${Math.round(20 * popScale)}px monospace`;
+    ctx.font = `bold ${Math.round((canvas.width / 38) * popScale)}px monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.globalAlpha = Math.max(0, fadeAlpha);
@@ -119,11 +109,11 @@ export function drawOverlays(
     // アウトライン
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
     ctx.lineWidth = 3;
-    ctx.strokeText(comboText, canvas.width / 2, 50);
+    ctx.strokeText(comboText, canvas.width / 2, canvas.height * 0.12);
 
     // 本文（金色）
     ctx.fillStyle = '#fbbf24';
-    ctx.fillText(comboText, canvas.width / 2, 50);
+    ctx.fillText(comboText, canvas.width / 2, canvas.height * 0.12);
     ctx.restore();
   }
 
@@ -159,20 +149,7 @@ export function drawOverlays(
       }
 
       if (phase === 'text') {
-        // WARNING テキスト点滅（200ms間隔）
-        const blink = Math.floor(now / 200) % 2 === 0;
-        if (blink) {
-          ctx.save();
-          ctx.font = 'bold 32px monospace';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#dc2626';
-          ctx.strokeStyle = '#000000';
-          ctx.lineWidth = 4;
-          ctx.strokeText('⚠ WARNING ⚠', canvas.width / 2, canvas.height / 2);
-          ctx.fillText('⚠ WARNING ⚠', canvas.width / 2, canvas.height / 2);
-          ctx.restore();
-        }
+          drawBossWarning(ctx, canvas.width, canvas.height, now);
       }
 
       if (phase === 'fadeout') {
@@ -222,24 +199,8 @@ export function drawOverlays(
       ctx.restore();
     }
 
-    // ステージ名テキスト
     const textAlpha = getStageIntroTextAlpha(stageIntroElapsed);
-    if (textAlpha > 0) {
-      ctx.save();
-      ctx.globalAlpha = textAlpha;
-      ctx.font = 'bold 28px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const stageText = currentStage ? `STAGE ${currentStage}` : 'STAGE 1';
-      // テキストアウトライン
-      ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 4;
-      ctx.strokeText(stageText, canvas.width / 2, canvas.height / 2);
-      // テキスト本文
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(stageText, canvas.width / 2, canvas.height / 2);
-      ctx.restore();
-    }
+    if (textAlpha > 0) drawStageTitle(ctx, canvas.width, canvas.height, currentStage ?? 1, textAlpha);
   }
 
   // 全画面の自動マップ描画（小窓は戦場に重ねず MiniMap が別の canvas に描く）

@@ -3,6 +3,7 @@
  */
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
+import { HUD } from '../hud-theme';
 import {
   Overlay,
   SkipButton,
@@ -37,8 +38,10 @@ const StoryImage = styled.img`
 `;
 
 const StoryTitle = styled.h2`
+  font-family: ${HUD.serif};
+  letter-spacing: 0.12em;
   font-size: 1.5rem;
-  color: #fbbf24;
+  color: ${HUD.lamp};
   margin-bottom: 2rem;
   opacity: 0;
   animation: fadeIn 0.5s ease-in forwards;
@@ -67,14 +70,14 @@ const NextButtonContainer = styled.div`
 const NextButton = styled.button`
   padding: 0.8rem 2rem;
   font-size: 1rem;
-  background: #3b82f6;
+  background: #c9793a;
   color: white;
   border: none;
   border-radius: 8px;
   cursor: pointer;
 
   &:hover {
-    background: #2563eb;
+    background: #b0642a;
   }
 `;
 

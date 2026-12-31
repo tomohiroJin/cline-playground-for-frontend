@@ -5,7 +5,7 @@ import { AutoMapState, Landmark, LandmarkKind, MapHint, Position } from '../../d
 import type { MapFrame } from './auto-mapping';
 
 const CLUE_COLORS: Record<LandmarkKind, string> = {
-  key: '#fbbf24', potion: '#4ade80', boss: '#f87171', survey: '#22d3ee', surveyDone: '#64748b',
+  key: '#fbbf24', potion: '#4ade80', boss: '#f87171', survey: '#7ce8d6', surveyDone: '#64748b',
 };
 
 /** 印の半径（px）。小地図の1マスは2〜3pxしかないので、下限を設ける */

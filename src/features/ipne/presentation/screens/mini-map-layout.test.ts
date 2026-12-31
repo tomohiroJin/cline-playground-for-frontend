@@ -44,6 +44,16 @@ describe('小地図の置き場所', () => {
     expect(top + size).toBeLessThanOrEqual(area.controls.top);
   });
 
+  it.each([[1280, 900], [1366, 680], [1920, 1080]])('操作ボタンを出さない %i×%i の画面では、戦場の右に置く', (width, height) => {
+    const tile = Math.min((width - 240) / 15, height / 11);
+    const field = { left: 0, top: 0, width: tile * 15, height: tile * 11 };
+    const layout = calculateMiniMapLayout({ width, height, field, controls: { left: 0, top: 0, width: 0, height: 0 } });
+    expect(layout.coversField).toBe(false);
+    expect(isOverlapping(layout, field)).toBe(false);
+    expect(layout.left + layout.size).toBeLessThanOrEqual(width);
+    expect(layout.size).toBeGreaterThanOrEqual(180);
+  });
+
   it('置ける場所がなければ、戦場に重なることを知らせる', () => {
     expect(calculateMiniMapLayout(space(320, 480, 140)).coversField).toBe(true);
   });

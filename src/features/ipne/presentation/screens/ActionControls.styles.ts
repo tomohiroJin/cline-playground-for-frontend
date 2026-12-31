@@ -2,6 +2,7 @@
  * 回避・技のボタンと、その状態の表示のスタイル
  */
 import styled from 'styled-components';
+import { HUD } from '../hud-theme';
 
 /** 十字ボタンの右に縦に並べる */
 export const ActionButtonColumn = styled.div`
@@ -16,8 +17,9 @@ export const ActionButton = styled.button<{ $ready: boolean; $accent: string }>`
   height: 3.75rem;
   border-radius: 50%;
   border: 2px solid ${props => (props.$ready ? props.$accent : 'rgba(255, 255, 255, 0.25)')};
-  background: ${props => (props.$ready ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.05)')};
-  color: white;
+  background: ${HUD.panel};
+  box-shadow: ${props => (props.$ready ? `inset 0 0 12px ${props.$accent}55` : 'none')};
+  color: ${props => (props.$ready ? props.$accent : HUD.dim)};
   font-size: 0.875rem;
   font-weight: bold;
   line-height: 1.2;
@@ -31,34 +33,35 @@ export const ActionButton = styled.button<{ $ready: boolean; $accent: string }>`
   }
 `;
 
+/** 体力の欄の下の段。気力の棒と、残りの調査地点を横に並べる */
 export const ActionStatusList = styled.div`
+  grid-column: 1 / -1;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  color: #f8fafc;
-  font-size: clamp(0.65rem, 1.5vmin, 0.8rem);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  color: ${HUD.signal};
+  font-size: 0.6875rem;
   font-weight: bold;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
 `;
 
 export const GaugeTrack = styled.div<{ $ready: boolean }>`
   position: relative;
-  box-sizing: border-box;
-  width: clamp(120px, 20vmin, 200px);
-  padding: 0.125rem 0.375rem;
+  flex: 1;
+  padding: 0 0.375rem;
   overflow: hidden;
-  border: 1px solid ${props => (props.$ready ? '#fbbf24' : 'rgba(255, 255, 255, 0.3)')};
-  border-radius: 0.25rem;
-  background: rgba(0, 0, 0, 0.55);
-  white-space: nowrap;
+  border: 1px solid ${props => (props.$ready ? HUD.lamp : HUD.line)};
+  background: rgba(0, 0, 0, 0.45);
+  color: ${HUD.text};
+  line-height: 1.5;
 `;
 
 export const GaugeFill = styled.div<{ $ratio: number; $ready: boolean }>`
   position: absolute;
   inset: 0 auto 0 0;
   width: ${props => props.$ratio * 100}%;
-  background: ${props => (props.$ready ? 'rgba(217, 119, 6, 0.85)' : 'rgba(37, 99, 235, 0.65)')};
+  background: ${props => (props.$ready ? '#b0642a' : 'rgba(150, 110, 60, 0.6)')};
   transition: width 0.2s ease;
 `;
 

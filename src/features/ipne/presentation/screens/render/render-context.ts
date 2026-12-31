@@ -18,7 +18,6 @@ import type { Viewport } from '../../services/viewport-service';
 import type { DebugState } from '../../../infrastructure/debug/debug-service';
 import type { MovementState } from '../../../domain/services/movement-service';
 import type { SpriteRenderer } from '../../sprites/sprite-renderer';
-import type { SpriteDefinition } from '../../sprites/sprite-data';
 import type { EffectManager } from '../../effects/effect-manager';
 import type { DeathEffect } from '../../effects/death-effect';
 import type { BossWarningState } from '../../effects/boss-effects';
@@ -133,16 +132,16 @@ export interface FrameContext extends RenderContext {
   drawHeight: number;
   /** スプライト描画スケール（tileSize / SPRITE_SIZES.base） */
   spriteScale: number;
-  /** ステージ別床タイルバリアント（メモ化済み参照。座標ハッシュで選択） */
-  stageFloorVariants: readonly SpriteDefinition[];
-  /** ステージ別壁スプライト */
-  stageWall: SpriteDefinition;
   /** スタート位置（デバッグパス描画用、見つからない場合は null） */
   startPos: Position | null;
   /** デバッグ用パス（デバッグモード有効かつ showPath 時のみ非空） */
   path: Position[];
   /** プレイヤーのスクリーン座標 */
   playerScreen: Position;
+  /** プレイヤーの補間位置（タイル座標） */
+  playerVisual: Position;
+  /** 灯りを掛けた後に描く、自分で光るもの（炎・紋様・敵の核など） */
+  glowQueue: Array<() => void>;
   /** ワールド座標 → スクリーン座標変換関数 */
   toScreenPosition: (pos: Position) => Position;
   /** 浮動小数カメラ原点（タイル単位。全体マップ表示時は {x:0, y:0}） */

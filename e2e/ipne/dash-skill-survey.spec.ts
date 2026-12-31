@@ -10,7 +10,19 @@ const fixRandom = (): void => {
   };
 };
 
+test('広い画面では、回避の再使用を待つ間、キーの早見が薄くなる', async ({ page }) => {
+  await startIpne(page, '戦士');
+  await skipTutorial(page);
+
+  const dash = page.getByRole('list', { name: 'キー操作' }).getByRole('listitem').filter({ hasText: '回避' });
+  await expect(dash).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Shift');
+  await expect(dash).toHaveCSS('opacity', '0.4');
+  await expect(dash).toHaveCSS('opacity', '1');
+});
+
 test('Shift とボタンで回避でき、再使用を待つ間は押せない見た目になる', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(fixRandom);
   await startIpne(page, '戦士');
   await skipTutorial(page);

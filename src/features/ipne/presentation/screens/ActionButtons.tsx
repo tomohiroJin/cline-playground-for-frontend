@@ -19,10 +19,10 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({ isDashReady, isSki
   };
   return (
     <ActionButtonColumn>
-      <ActionButton $ready={isSkillReady} $accent="#fbbf24" aria-label="技" aria-disabled={!isSkillReady} onPointerDown={press(onSkill)}>
+      <ActionButton $ready={isSkillReady} $accent="#ffb562" aria-label="技" aria-disabled={!isSkillReady} onPointerDown={press(onSkill)}>
         技
       </ActionButton>
-      <ActionButton $ready={isDashReady} $accent="#67e8f9" aria-label="回避" aria-disabled={!isDashReady} onPointerDown={press(onDash)}>
+      <ActionButton $ready={isDashReady} $accent="#7ce8d6" aria-label="回避" aria-disabled={!isDashReady} onPointerDown={press(onDash)}>
         回避
       </ActionButton>
     </ActionButtonColumn>
