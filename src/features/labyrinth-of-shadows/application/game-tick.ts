@@ -30,6 +30,8 @@ export interface TickResult {
   readonly closestEnemy: number;
   readonly moved: boolean;
   readonly alerts: readonly EnemyAlert[];
+  /** このフレームで拾った手記の番号 */
+  readonly noteFound?: number;
 }
 
 /**
@@ -69,6 +71,7 @@ export const createAdvanceGame = (audioService: AudioPort) => {
     );
     gameLogic.updateFootstep(g, moved, dt);
     const trapNoise = gameLogic.updateItems(g);
+    const noteFound = gameLogic.updateNotes(g);
 
     // 石: 投擲入力 → 飛行更新 → 着地音（音源はこのフレームの敵更新に渡す）
     if (input.throwStone && tryThrowStone(g)) {
@@ -88,17 +91,17 @@ export const createAdvanceGame = (audioService: AudioPort) => {
 
     const exitResult = gameLogic.checkExit(g);
     if (exitResult === 'victory') {
-      return { status: 'victory', closestEnemy: Infinity, moved, alerts: [] };
+      return { status: 'victory', closestEnemy: Infinity, moved, alerts: [], noteFound };
     }
 
     const enemyResult = gameLogic.updateEnemies(g, dt, noise);
     if (g.lives <= 0) {
-      return { status: 'gameover', closestEnemy: enemyResult.closest, moved, alerts: enemyResult.alerts };
+      return { status: 'gameover', closestEnemy: enemyResult.closest, moved, alerts: enemyResult.alerts, noteFound };
     }
 
     gameLogic.updateSounds(g, enemyResult.closest, dt, enemyResult.nearest);
     audioService.updateBGM(Math.max(0, 1 - enemyResult.closest / 8));
 
-    return { status: 'playing', closestEnemy: enemyResult.closest, moved, alerts: enemyResult.alerts };
+    return { status: 'playing', closestEnemy: enemyResult.closest, moved, alerts: enemyResult.alerts, noteFound };
   };
 };

@@ -11,6 +11,9 @@ import { mazeService } from './maze-service';
 import { bfsPath, walkingDistances } from './pathfinding';
 import { capEnemySpeed, keyNoiseSpeed } from './speed';
 
+/** 現れる距離に足す余裕（セル） */
+const APPEAR_MARGIN = 0.25;
+
 const cellOf = ({ x, y }: Entity): Entity => ({ x: Math.floor(x), y: Math.floor(y) });
 
 /** 今いる場所から、最寄りの隠れ場所までの道（セルの中心の列。最初は今いるセル） */
@@ -51,7 +54,9 @@ const planAppearances = (g: GameState, count: number): Appearance[] => {
   const shortage = (c: Entity) => Math.max(0, arrival - stepsToRoute[Math.floor(c.y)][Math.floor(c.x)] / speed);
 
   // 壁越しでもすぐ隣だと「敵が近い！」がいきなり出るので、直線でも離す
-  const isAway = (c: Entity) => distance(g.player.x, g.player.y, c.x, c.y) > GAME_BALANCE.enemy.MIN_APPEAR_DISTANCE;
+  // 現れたフレームのうちに1歩動くので、その分の余裕を足す
+  const away = GAME_BALANCE.enemy.MIN_APPEAR_DISTANCE + APPEAR_MARGIN;
+  const isAway = (c: Entity) => distance(g.player.x, g.player.y, c.x, c.y) > away;
   const isUnseen = (c: Entity) => route.every(r => !mazeService.hasLineOfSight(g.maze, r.x, r.y, c.x, c.y));
 
   const candidates = stepsToRoute

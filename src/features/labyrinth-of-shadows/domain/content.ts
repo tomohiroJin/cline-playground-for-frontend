@@ -47,6 +47,7 @@ export const CONTENT = {
     enemy: [42, 'sawtooth', 0.15],
     key: [988, 'sine', 0.3],
     keyEcho: [147, 'sine', 1.2],
+    note: [520, 'triangle', 0.18],
     trap: [110, 'square', 0.35],
     door: [660, 'sine', 0.25],
     hurt: [70, 'sawtooth', 0.45],

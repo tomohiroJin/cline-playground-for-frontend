@@ -6,7 +6,7 @@ export const CONFIG = {
   stamina: { drainRate: 0.022, rechargeRate: 0.014 },
   enemy: { minSpawnDist: 10 },  // 迷路2倍拡大に合わせてセル基準の距離も2倍
   /** 開始地点から歩いて何セル以上離すか */
-  placement: { minKeyDistance: 6, minExitDistance: 12 },
+  placement: { minKeyDistance: 9, minExitDistance: 16 },
   timing: { invinceDuration: 2500, msgDuration: 2000 },
   score: { damagePenalty: 50 },
   items: {
@@ -68,7 +68,7 @@ export const CONFIG = {
       hideSpots: 8,
       keyCalls: 3,
       keyCallMinArrival: 0,
-      keyNoiseDuration: 20000,
+      keyNoiseDuration: 25000,
       scoreMultiplier: 1.5,
     },
     HARD: {
