@@ -57,13 +57,15 @@ export interface ResultScreenProps {
   drainInfo: DrainInfo | null;
   proceed: () => void;
   lowMental: boolean;
+  /** 場面の下に置く案内（1周目の心得） */
+  guidance?: ReactNode;
   isChainEvent: boolean;
 }
 
 export const ResultScreen = ({
   particles, vignette, overlay, shake, player, floor, floorMeta, floorColor,
   diff, step, progressPct, audioOn, toggleAudio, showLog, setShowLog, log,
-  resTxt, revealed, done, ready, skip, resChg, drainInfo, proceed, lowMental, isChainEvent,
+  resTxt, revealed, done, ready, skip, resChg, drainInfo, proceed, lowMental, isChainEvent, guidance,
 }: ResultScreenProps) => {
   const showProceed = done && ready && player.hp > 0 && player.mn > 0 && resChg?.fl !== "escape";
   const { selectedIndex: resSelIdx } = useKeyboardControl({
@@ -118,6 +120,7 @@ export const ResultScreen = ({
           </div>
         )}
       </div>
+      {guidance}
     </Page>
   );
 };

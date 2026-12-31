@@ -28,7 +28,7 @@ import { SettingsScreen, ResetConfirm1Screen, ResetConfirm2Screen } from './scre
 import { FloorIntroScreen } from './screens/FloorIntroScreen';
 import { GameOverScreen, VictoryScreen } from './screens/EndScreens';
 import { StatusOverlay } from './shared/StatusOverlay';
-import { GuidanceOverlay } from './shared/GameComponents';
+import { GuidancePanel } from './shared/GameComponents';
 import { EventScreen } from './screens/EventScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { FinaleScreen } from './screens/FinaleScreen';
@@ -183,7 +183,7 @@ export const GameRouter = (props: GameRouterProps) => {
   }
 
   if (phase === "floor_intro") {
-    // 案内の枠は道の選択肢に重なって押せなくなるため、この画面では出さない
+    // 道の選び方はこの画面に書いてあるため、心得は出さない
     return <FloorIntroScreen particles={particles} floor={floor} floorMeta={floorMeta} floorColor={floorColor} diff={diff} meta={meta} progressPct={progressPct} player={player} paths={paths} enterFloor={enterFloor} legacy={getLegacyById(legacyId)} />;
   }
 
@@ -196,9 +196,9 @@ export const GameRouter = (props: GameRouterProps) => {
           audioOn={audioOn} toggleAudio={toggleAudio} showLog={showLog} setShowLog={setShowLog} log={log}
           event={event} revealed={revealed} done={done} ready={ready} skip={skip}
           handleChoice={handleChoice} lowMental={lowMental}
+          guidance={<GuidancePanel show={showGuidance} />}
         />
         <StatusOverlay statuses={[...player.statuses]} />
-        <GuidanceOverlay show={showGuidance} />
       </>
     );
   }
@@ -213,9 +213,9 @@ export const GameRouter = (props: GameRouterProps) => {
           resTxt={resTxt} revealed={revealed} done={done} ready={ready} skip={skip}
           resChg={resChg} drainInfo={drainInfo} proceed={proceed} lowMental={lowMental}
           isChainEvent={!!event?.chainOnly}
+          guidance={<GuidancePanel show={showGuidance} />}
         />
         <StatusOverlay statuses={[...player.statuses]} />
-        <GuidanceOverlay show={showGuidance} />
       </>
     );
   }

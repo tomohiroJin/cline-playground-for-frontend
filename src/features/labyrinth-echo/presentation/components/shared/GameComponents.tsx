@@ -134,7 +134,7 @@ interface EndingGridProps {
   collected: readonly string[] | undefined;
 }
 
-interface GuidanceOverlayProps {
+interface GuidancePanelProps {
   show: boolean;
 }
 
@@ -376,8 +376,11 @@ const GUIDANCE_MESSAGES = [
 /** ガイダンスの表示間隔（ミリ秒） */
 const GUIDANCE_INTERVAL = 5000;
 
-/** 初回プレイ用ガイダンスオーバーレイ（ローテーション表示） */
-export const GuidanceOverlay = ({ show }: GuidanceOverlayProps) => {
+/**
+ * 1周目だけ出す心得（ローテーション表示）。
+ * 画面に固定すると、縦に伸びた選択肢に重なって押せなくなるため、場面の下に並べる。
+ */
+export const GuidancePanel = ({ show }: GuidancePanelProps) => {
   const [index, setIndex] = useState(0);
   const [visible, setVisible] = useState(true);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -402,10 +405,9 @@ export const GuidanceOverlay = ({ show }: GuidanceOverlayProps) => {
   const msg = GUIDANCE_MESSAGES[index];
   return (
     <div style={{
-      position: "fixed", bottom: 20, left: 0, right: 0, margin: "0 auto",
+      margin: "12px auto 0",
       background: "rgba(15,23,42,0.95)", border: "1px solid rgba(99,102,241,0.4)",
-      padding: "16px 20px", borderRadius: 12, zIndex: 100,
-      boxShadow: "0 4px 30px rgba(0,0,0,0.6)", color: "var(--text)", fontFamily: "var(--sans)",
+      padding: "16px 20px", borderRadius: 12, color: "var(--text)", fontFamily: "var(--sans)",
       animation: "fadeUp 0.6s ease-out", maxWidth: 400, width: "90%",
       textAlign: "center", backdropFilter: "blur(4px)",
       opacity: visible ? 1 : 0, transition: "opacity 0.4s ease",

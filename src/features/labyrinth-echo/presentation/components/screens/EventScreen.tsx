@@ -119,12 +119,14 @@ export interface EventScreenProps {
   skip: () => void;
   handleChoice: (idx: number) => void;
   lowMental: boolean;
+  /** 場面の下に置く案内（1周目の心得） */
+  guidance?: ReactNode;
 }
 
 export const EventScreen = ({
   particles, vignette, overlay, shake, player, floor, floorMeta, floorColor,
   diff, step, progressPct, audioOn, toggleAudio, showLog, setShowLog, log,
-  event, revealed, done, ready, skip, handleChoice, lowMental,
+  event, revealed, done, ready, skip, handleChoice, lowMental, guidance,
 }: EventScreenProps) => {
   const evType = EVENT_TYPE[event.tp];
   const isChainEvent = event.chainOnly;
@@ -194,6 +196,7 @@ export const EventScreen = ({
           </div>
         )}
       </div>
+      {guidance}
     </Page>
   );
 };
