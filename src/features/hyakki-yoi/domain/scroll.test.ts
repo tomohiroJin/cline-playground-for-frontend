@@ -5,9 +5,9 @@ import { buildScrollFrames } from './scroll';
 import { createSession, guessCurrent, markCurrentCell } from './session';
 
 const ROSTER: ReadonlyArray<Yokai> = [
-  { id: 'first', card: '一', name: 'いち', hint: '一つめの前半', riddle: '一つめ' },
-  { id: 'second', card: '二', name: 'に', hint: '二つめの前半', riddle: '二つめ' },
-  { id: 'third', card: '三', name: 'さん', hint: '三つめの前半', riddle: '三つめ' },
+  { id: 'first', card: '一', name: 'いち', hint: '一つめの前半', riddle: '一つめ', candidates: [] },
+  { id: 'second', card: '二', name: 'に', hint: '二つめの前半', riddle: '二つめ', candidates: [] },
+  { id: 'third', card: '三', name: 'さん', hint: '三つめの前半', riddle: '三つめ', candidates: [] },
 ];
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {

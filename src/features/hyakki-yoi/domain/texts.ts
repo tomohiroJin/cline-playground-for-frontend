@@ -23,8 +23,14 @@ export const TALISMAN_DONE_TEXT = '今日の紋を写した。次の紋は、日
 /** 数字の読み方。最初の盤にだけ出す。幅 390px の画面で1行に収まる長さにする */
 export const CLUE_GUIDE_TEXT = '数字は、続けて塗るマスの数。例：2 1 →';
 
+/** 絵を描き直したので、写しかけの盤を白紙に戻したときの一言 */
+export const RENEWED_TEXT = '絵が改まり、白紙に戻った。';
+
 /** 見立てを外したときの、墨の一言 */
 export const MISS_TEXT = '見立て違い。筆が止まり、余白に墨がひとつ落ちた。この絵の朱印は墨になる。';
+
+/** 写し直しで見立てを外したときの一言。前の朱印は良いほうが残るので、墨にはならない */
+export const RECOPY_MISS_TEXT = '見立て違い。余白に墨がひとつ落ちた。前に押した朱印は残る。';
 
 /** 「暁の帖では：…」の行の頭 */
 export const AKATSUKI_LINE_PREFIX = '暁の帖では：';

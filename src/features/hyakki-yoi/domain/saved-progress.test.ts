@@ -9,10 +9,12 @@ import {
   getMitateRemaining,
   getSeal,
   guessCurrent,
+  hasRecopy,
   isPuzzleSolved,
   isPuzzleUnlocked,
   markCurrentCell,
   selectPuzzle,
+  startRecopy,
 } from './session';
 
 const definePuzzle = (id: string, rows: ReadonlyArray<string>): Puzzle => {
@@ -30,10 +32,10 @@ describe('snapshotSession（保存する形にする）', () => {
     expect(snapshotSession(session).first?.board).toEqual(['#.', '.x']);
   });
 
-  it('見立ての経過（外した回数と、正解した時点の塗り進み具合）を書き出す', () => {
+  it('見立ての経過（外した回数と札、正解した時点の塗り進み具合）を書き出す', () => {
     const session = guessCurrent(guessCurrent(markCurrentCell(createSession(PUZZLES), 0, 0, 'filled'), 'second'), 'first');
 
-    expect(snapshotSession(session).first).toEqual({ board: ['#.', '..'], missCount: 1, hitProgress: 0.5, mitateOpened: true });
+    expect(snapshotSession(session).first).toEqual({ board: ['#.', '..'], missCount: 1, hitProgress: 0.5, mitateOpened: true, missedIds: ['second'] });
   });
 
   it('まだ正解していない問題には、塗り進み具合の項目を付けない', () => {
@@ -101,6 +103,35 @@ describe('restoreSession（保存から続きにする）', () => {
 
   it('収録していない問題の保存は無視する', () => {
     expect(restoreSession(PUZZLES, { unknown: { board: ['#'], missCount: 0 } })).toEqual(createSession(PUZZLES));
+  });
+});
+
+describe('写し直しの途中の保存', () => {
+  const FINISHED = { board: ['##', 'xx'], missCount: 0, hitProgress: 0.3 };
+  const RECOPY = { board: ['#.', '..'], missCount: 1 };
+
+  it('開き直しても、元の完成と朱印が残り、次の問題は開いたままで、続きから写せる', () => {
+    const session = restoreSession(PUZZLES, { first: { ...FINISHED, recopy: RECOPY } });
+
+    expect([
+      isPuzzleSolved(session, 0),
+      getSeal(session, 0),
+      isPuzzleUnlocked(session, 1),
+      session.recopying,
+      getCurrentBoard(startRecopy(session)),
+    ]).toEqual([true, 'kinshu', true, false, [['filled', 'blank'], ['blank', 'blank']]]);
+  });
+
+  it('書き出したものを戻すと、同じものになる', () => {
+    const saved = snapshotSession(restoreSession(PUZZLES, { first: { ...FINISHED, recopy: RECOPY } }));
+
+    expect(snapshotSession(restoreSession(PUZZLES, saved))).toEqual(saved);
+  });
+
+  it('写し直しだけが壊れていれば、写し直しだけを捨てる', () => {
+    const session = restoreSession(PUZZLES, { first: { ...FINISHED, recopy: { board: ['?'], missCount: 0 } } });
+
+    expect([isPuzzleSolved(session, 0), hasRecopy(session, 0)]).toEqual([true, false]);
   });
 });
 

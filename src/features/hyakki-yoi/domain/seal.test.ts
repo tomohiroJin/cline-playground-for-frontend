@@ -1,6 +1,6 @@
 import type { Board, Mark } from './board';
 import type { Grid } from './grid';
-import { computePaintProgress, countUntilMitate, decideSeal, forecastSeal, MITATE_OPEN_RATIO, SEAL_LABELS, SEAL_THRESHOLDS } from './seal';
+import { computePaintProgress, countUntilMitate, decideSeal, forecastSeal, MITATE_OPEN_RATIO, pickBetterMitate, SEAL_LABELS, SEAL_THRESHOLDS } from './seal';
 
 const SYMBOLS: Readonly<Record<string, Mark>> = { '#': 'filled', x: 'crossed', '.': 'blank' };
 
@@ -11,6 +11,21 @@ const toGrid = (rows: ReadonlyArray<string>): Grid => rows.map((row) => [...row]
 
 /** 塗るべきマスは4つ */
 const SOLUTION = toGrid(['##.', '#..', '..#']);
+
+describe('pickBetterMitate（朱印の良いほうを残す）', () => {
+  const SUMI = { missCount: 1, hitProgress: 0.3 };
+  const SHU = { missCount: 0, hitProgress: 0.6 };
+  const KINSHU = { missCount: 0, hitProgress: 0.3 };
+
+  it.each([
+    ['墨のあとに朱', SUMI, SHU, SHU],
+    ['金朱のあとに墨', KINSHU, SUMI, KINSHU],
+    ['朱のあとに金朱', SHU, KINSHU, KINSHU],
+    ['朱のあとに朱（先のものを残す）', SHU, { ...SHU, hitProgress: 0.7 }, SHU],
+  ])('%s', (_, first, second, expected) => {
+    expect(pickBetterMitate(first, second)).toEqual(expected);
+  });
+});
 
 describe('computePaintProgress（塗り進み具合）', () => {
   it('何も塗っていなければ 0 になる', () => {

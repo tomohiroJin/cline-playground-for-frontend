@@ -138,4 +138,22 @@ describe('進行の保存', () => {
 
     expect(readProgress().puzzles).toEqual({ oni: { board: ['#.', '..'], missCount: 0 } });
   });
+
+  it('外した札・絵の版・写し直しの途中を保存し、読み出せる', () => {
+    const recopy = { board: ['#.', '..'], missCount: 1, mitateOpened: true, missedIds: ['kitsune'] };
+    const puzzles = { oni: { board: ['##', '..'], missCount: 0, edition: 2, renewed: true, missedIds: ['kitsune'], recopy } };
+    writeProgress({ ...PROGRESS, puzzles });
+
+    expect(readProgress().puzzles).toEqual(puzzles);
+  });
+
+  it.each([
+    ['外した札', { missedIds: 'x' }],
+    ['絵の版', { edition: 'x' }],
+    ['写し直しの途中', { recopy: { board: 'x', missCount: 0 } }],
+  ])('%s だけがおかしくても、写し終えた盤は残す', (_, broken) => {
+    saveRaw({ ...PROGRESS, puzzles: { oni: { board: ['##', '..'], missCount: 0, ...broken } } });
+
+    expect(readProgress().puzzles).toEqual({ oni: { board: ['##', '..'], missCount: 0 } });
+  });
 });

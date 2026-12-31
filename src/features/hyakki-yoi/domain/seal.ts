@@ -52,11 +52,18 @@ const countTargets = (solution: Grid): number => solution.flat().filter(Boolean)
 export const countUntilMitate = (board: Board, solution: Grid): number =>
   Math.max(0, Math.ceil(countTargets(solution) * MITATE_OPEN_RATIO) - countPlaced(board));
 
+/** 朱印の良さ。大きいほど良い */
+const SEAL_RANKS: Readonly<Record<Seal, number>> = { sumi: 0, shu: 1, kinshu: 2 };
+
 /** 朱印を決める。外したことがある、または正解しないまま写し終えたときは墨 */
 export const decideSeal = ({ missCount, hitProgress }: Mitate): Seal => {
   if (missCount > 0 || hitProgress === undefined || hitProgress >= SEAL_THRESHOLDS.sumi) return 'sumi';
   return hitProgress >= SEAL_THRESHOLDS.shu ? 'shu' : 'kinshu';
 };
+
+/** 2回写したうちの、朱印の良いほうの見立て。同じなら、先のもの */
+export const pickBetterMitate = (first: Mitate, second: Mitate): Mitate =>
+  SEAL_RANKS[decideSeal(second)] > SEAL_RANKS[decideSeal(first)] ? second : first;
 
 /**
  * いま当てたときの朱印の目安。塗り進み具合ではなく、塗ったマスの数（正しいかどうかは問わない）で数える。

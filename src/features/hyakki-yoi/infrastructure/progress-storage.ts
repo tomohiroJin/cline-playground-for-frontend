@@ -4,7 +4,7 @@
  */
 import { isInterludeId, isOwnNoteId } from '../domain/stories';
 import type { InterludeId, OwnNoteId } from '../domain/stories';
-import type { SavedPuzzle, SavedPuzzles } from '../domain/saved-progress';
+import type { SavedAttempt, SavedPuzzle, SavedPuzzles } from '../domain/saved-progress';
 import { isObject, readRoot, writeRootEntry } from './storage-root';
 import type { Json } from './storage-root';
 
@@ -24,21 +24,39 @@ export type SavedProgress = {
   readonly ownNote?: OwnNoteId;
 };
 
-const isSavedPuzzle = (value: unknown): value is SavedPuzzle =>
+/** 盤面と見立ての経過がそろっているか。ほかの項目は dropBroken… で1つずつ確かめる */
+const isSavedAttempt = (value: unknown): value is SavedAttempt & Json =>
   isObject(value) &&
   Array.isArray(value.board) &&
   value.board.every((row) => typeof row === 'string') &&
   typeof value.missCount === 'number' &&
   (value.hitProgress === undefined || typeof value.hitProgress === 'number');
 
-/** 見立てが開いたかどうかだけがおかしいときは、その項目を無視する（盤面は残す） */
-const dropBrokenFlag = ({ mitateOpened, ...rest }: SavedPuzzle): SavedPuzzle =>
-  mitateOpened === true ? { ...rest, mitateOpened } : rest;
+const isString = (value: unknown): value is string => typeof value === 'string';
+
+/** 盤面と回数のほかの項目がおかしいときは、その項目だけを無視する（盤面は残す） */
+const dropBrokenItems = ({ board, missCount, hitProgress, mitateOpened, missedIds }: SavedAttempt & Json): SavedAttempt => {
+  const missed = Array.isArray(missedIds) ? missedIds.filter(isString) : [];
+  return {
+    board,
+    missCount,
+    ...(hitProgress === undefined ? {} : { hitProgress }),
+    ...(mitateOpened === true ? { mitateOpened } : {}),
+    ...(missed.length === 0 ? {} : { missedIds: missed }),
+  };
+};
+
+const toSavedPuzzle = (saved: SavedAttempt & Json): SavedPuzzle => ({
+  ...dropBrokenItems(saved),
+  ...(typeof saved.edition === 'number' ? { edition: saved.edition } : {}),
+  ...(saved.renewed === true ? { renewed: true } : {}),
+  ...(isSavedAttempt(saved.recopy) ? { recopy: dropBrokenItems(saved.recopy) } : {}),
+});
 
 const readSavedPuzzles = (value: unknown): SavedPuzzles =>
   isObject(value)
     ? Object.fromEntries(
-        Object.entries(value).flatMap(([id, saved]) => (isSavedPuzzle(saved) ? [[id, dropBrokenFlag(saved)] as const] : [])),
+        Object.entries(value).flatMap(([id, saved]) => (isSavedAttempt(saved) ? [[id, toSavedPuzzle(saved)] as const] : [])),
       )
     : {};
 
