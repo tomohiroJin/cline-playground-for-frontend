@@ -32,6 +32,7 @@ const Status = styled.p`
   margin: 0;
   min-height: 1.5em;
   font-size: 1.125rem;
+  line-height: 1.5;
 `;
 
 const BestScore = styled.p`
@@ -39,29 +40,33 @@ const BestScore = styled.p`
   font-size: 1rem;
 `;
 
+// 見覚えた札の1枚の大きさ。6枚を1段に並べて、得点の横に収まる幅にする
+const FUDA_SIZE = 'clamp(21px, calc((100vw - 210px) / 6), 30px)';
+const FUDA_GAP_PX = 4;
+const FUDA_PER_ROW = 6;
+
+// 札が12体まで増えても、盤面の位置が動かないよう、最初から2段ぶんの高さを取る
 const Tally = styled.div`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 4px;
   width: min(100%, 392px);
-  min-height: 40px;
+  height: calc(${FUDA_SIZE} * 2 + ${FUDA_GAP_PX}px);
+  line-height: 30px;
+  white-space: nowrap;
 `;
 
 const MemorizedArea = styled.div`
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  white-space: nowrap;
+  align-items: flex-start;
+  gap: 4px;
 `;
 
-// 12体まで増えるので、入りきらなければ折り返す
 const MemorizedList = styled.ul`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(${FUDA_PER_ROW}, ${FUDA_SIZE});
+  gap: ${FUDA_GAP_PX}px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -71,12 +76,12 @@ const MemorizedFuda = styled.li`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  box-sizing: border-box;
+  height: ${FUDA_SIZE};
   border: 2px solid ${COLORS.kinari};
   border-radius: 6px;
   font-family: ${MINCHO};
-  font-size: 20px;
+  font-size: calc(${FUDA_SIZE} * 0.66);
   line-height: 1;
 `;
 
@@ -150,10 +155,12 @@ const SeedLabel = styled.p`
   font-size: 0.8125rem;
 `;
 
+// 行の高さは、明朝体が読み込まれる前と後で盤面の位置が動かないよう、字体に任せずに決める
 const HourLabel = styled.p`
   margin: 0;
   font-family: ${MINCHO};
   font-size: 1.125rem;
+  line-height: 1.5;
 `;
 
 // 物語の文章（見つかったときの一言、結末）
