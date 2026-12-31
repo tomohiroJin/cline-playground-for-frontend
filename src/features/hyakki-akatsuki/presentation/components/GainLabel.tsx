@@ -6,11 +6,10 @@
  */
 import React from 'react';
 import styled from 'styled-components';
-import type { Position } from '../../domain/position';
 import type { ScoreGain } from '../../domain/score';
 import { COLORS } from '../colors';
-import { LABEL_COLUMNS, chooseLabelSpot, toBoardPercent } from '../gain-label-spot';
-import type { LabelObstacles, LabelSpot } from '../gain-label-spot';
+import { LABEL_COLUMNS, toBoardPercent } from '../gain-label-spot';
+import type { LabelSpot } from '../gain-label-spot';
 import { describeGain } from '../gain-text';
 
 const Spot = styled.div<{ $spot: LabelSpot }>`
@@ -40,13 +39,13 @@ const Label = styled.div`
   white-space: nowrap;
 `;
 
-type GainLabelProps = LabelObstacles & {
+type GainLabelProps = {
   readonly gains: ReadonlyArray<ScoreGain>;
-  readonly player: Position;
+  readonly spot: LabelSpot;
 };
 
-export const GainLabel: React.FC<GainLabelProps> = ({ gains, player, yokaiCells, dangerCells }) => (
-  <Spot $spot={chooseLabelSpot(player, { yokaiCells, dangerCells })}>
+export const GainLabel: React.FC<GainLabelProps> = ({ gains, spot }) => (
+  <Spot $spot={spot}>
     <Label data-testid="score-gain">
       {gains.map((gain) => (
         <div key={gain.kind} data-gain={gain.kind} data-points={gain.points}>

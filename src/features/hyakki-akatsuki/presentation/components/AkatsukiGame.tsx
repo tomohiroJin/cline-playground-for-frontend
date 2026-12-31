@@ -428,6 +428,9 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   const [closedAt, setClosedAt] = useState<string | undefined>(undefined);
   const turnKey = `${session.playId}:${session.turns.length}`;
   const notes = closedAt === turnKey ? [] : session.newlyMemorized;
+  // 見覚えた手の大きな墨絵は、1度だけ出す（屏風から戻ったときに、もう1度出さない）
+  const [bloomedAt, setBloomedAt] = useState<string | undefined>(undefined);
+  const fansRef = useRef<HTMLDivElement>(null);
   // 屏風がまだ真っ白な人の、1体覚えるまでの案内
   const isFirstNight = isPlaying && record.seen.length === 0 && game.memorized.length === 0;
   const nextHour = status === 'hour-cleared' ? HOUR_RULES[boards[hourIndex + 1].hour] : undefined;
@@ -450,7 +453,10 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   }, [view]);
 
   const showBoard = (): void => setView(BOARD_VIEW);
-  const openByobu = (): void => setView({ kind: 'byobu', scrollY: window.scrollY });
+  const openByobu = (): void => {
+    setBloomedAt(turnKey);
+    setView({ kind: 'byobu', scrollY: window.scrollY });
+  };
   const finishEdokoro = (then: AfterEdokoro): void => {
     showBoard();
     if (then === 'restart') restart();
@@ -554,7 +560,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
           {nightByobu}
         </>
       )}
-      <Tally $isOver={isOver}>
+      <Tally ref={fansRef} $isOver={isOver}>
         {isOver && score}
         <TonightFans memorized={game.memorized} added={session.newlyMemorized} />
       </Tally>
@@ -595,6 +601,9 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
         state={game}
         before={session.before}
         newlyMemorized={session.newlyMemorized}
+        isBlooming={bloomedAt !== turnKey}
+        onBloomEnd={() => setBloomedAt(turnKey)}
+        fansRef={fansRef}
         focus={focus}
         gains={session.gains}
         foundCells={session.caughtCells}

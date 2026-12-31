@@ -2219,4 +2219,87 @@ describe('AkatsukiGame（覚えた瞬間の墨絵・駒の動き・手がかり�
 
     expect(screen.getByTestId('best-night')).toHaveTextContent('一夜で十二扇を、そろえた。一夜の自己最高 12／12');
   });
+
+  describe('見覚えた手の大きな墨絵', () => {
+    const blooms = (): ReadonlyArray<HTMLElement> => [...document.querySelectorAll<HTMLElement>('[data-ink-bloom]')];
+    const bloomed = (): ReadonlyArray<string | undefined> => blooms().map(({ dataset }) => dataset.inkBloom);
+
+    it('新しい形を見覚えた手で出て、次の手ですぐに消える。続けて新しい形なら、その形に入れ替わる', () => {
+      renderGame();
+      playSequence('↓→・');
+      expect(bloomed()).toEqual([]);
+
+      playSequence('↑');
+      expect(bloomed()).toEqual(['kasa']);
+      playSequence('→');
+      expect(bloomed()).toEqual(['me']);
+      playSequence('→');
+      expect(bloomed()).toEqual(['kitsune']);
+      playSequence('↓');
+      expect(bloomed()).toEqual([]);
+    });
+
+    it('2回目以降の見覚えでは出さない', () => {
+      renderGame({ boards: [FIXED_BOAR_HOUR, { ...FIXED_BOAR_HOUR, hour: 'rat' }] });
+      // 亥の刻で見覚えた傘を、子の刻でもう1度見覚える
+      playSequence(CLEAR_FIXED);
+      goToNextHour('子');
+      playSequence('↓→・↑');
+      const kinds = [...document.querySelectorAll<HTMLElement>('[data-gain]')].map(({ dataset }) => dataset.gain);
+
+      expect(kinds).toContain('known');
+      expect(kinds).not.toContain('new');
+      expect(bloomed()).toEqual([]);
+    });
+
+    it('1手で2体を見覚えたら、2体を同時に、横に並べて出す', () => {
+      renderGame();
+      playSequence('↓→→↑↑・');
+
+      expect(blooms()).toHaveLength(2);
+      const [first, second] = blooms().map(({ style }) => style);
+      expect(first.top).toBe(second.top);
+      expect(first.left).not.toBe(second.left);
+    });
+
+    it('飾りなので読み上げず、指やマウスを素通しし、動きを減らす設定では出さない', () => {
+      renderGame();
+      playSequence('↓→・↑');
+      const [bloom] = blooms();
+
+      expect(bloom).toHaveAttribute('aria-hidden', 'true');
+      expect(bloom.querySelector('img')).toHaveAttribute('alt', '');
+      expect(getComputedStyle(bloom).pointerEvents).toBe('none');
+      const rules = styleText().replace(/\s+/gu, '');
+      expect(bloom.classList.value.split(' ').some((name) => rules.includes(`.${name}{display:none;}`))).toBe(true);
+    });
+
+    it('出し終わったら外し、屏風を開いて戻っても、もう1度は出さない', () => {
+      renderGame();
+      playSequence('↓→・↑');
+      const openAndClose = (): void => {
+        fireEvent.click(screen.getByRole('button', { name: '屏風' }));
+        fireEvent.click(screen.getByRole('button', { name: 'もどる' }));
+      };
+
+      openAndClose();
+      expect(bloomed()).toEqual([]);
+
+      playSequence('→');
+      const picture = blooms()[0].querySelector('img');
+      if (picture) fireEvent.animationEnd(picture);
+      expect(bloomed()).toEqual([]);
+    });
+
+    it('妖怪の危険範囲を見ているあいだは、隠す', () => {
+      renderGame();
+      playSequence('↓→・↑');
+
+      fireEvent.pointerEnter(pieceOf('oni'), { pointerType: 'mouse' });
+      fireEvent.mouseEnter(pieceOf('oni'));
+
+      expect(rangeKeys('oni').length).toBeGreaterThan(0);
+      expect(getComputedStyle(blooms()[0]).visibility).toBe('hidden');
+    });
+  });
 });

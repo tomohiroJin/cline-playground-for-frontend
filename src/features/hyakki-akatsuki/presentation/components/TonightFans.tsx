@@ -7,6 +7,7 @@ import styled, { css, keyframes } from 'styled-components';
 import { YOKAI_IDS } from '../../domain/yokai';
 import type { YokaiId } from '../../domain/yokai';
 import { COLORS } from '../colors';
+import { FAN_INK_DELAY_MS } from '../timing';
 import { YOKAI_FUDA } from '../yokai-fuda';
 import { Fan } from './Fan';
 
@@ -41,7 +42,7 @@ const Slot = styled.li<{ $isSeen: boolean; $isNew: boolean; $opensLeft: boolean 
     ${({ $isNew }) =>
       $isNew &&
       css`
-        animation: ${inkIn} 600ms ease-in 1;
+        animation: ${inkIn} 250ms ease-in ${FAN_INK_DELAY_MS}ms 1 backwards;
       `}
 
     @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@
  * 盤面の上で指を 30px 以上動かして離すと、その向きに1手動く（スワイプ）。
  * 見つかって終わったら、見つけた妖怪の危険範囲だけを、同じ朱の斜線と「×」に破線の枠を重ねて残す（data-danger="found"）。
  * 見覚えた手では、増えた得点の理由を、童のそばの札に出す（次の手で消える。GainLabel）。
+ * 新しい形を見覚えた手では、その墨絵を大きく出して、盤面の上の扇へ吸い込ませる（次の手で消える。InkBloom）。
  * 襟の守りが身代わりになった手では、盤面の明かりが1度だけ、ふっと消えて戻る。
  * 手を打つと、駒が前のマスから短く滑る。今夜見覚えた妖怪の札は墨絵になる（どちらも Pieces.tsx）。
  * 行列の妖怪は角丸の枠、辻の妖怪は四角い枠（data-kind）。
@@ -12,6 +13,7 @@
  * 見た目だけの目印: 大路と小路は地の濃淡（data-road）、子の刻の格子戸は盤面の外枠の飾り（data-lattice）。
  */
 import React from 'react';
+import type { RefObject } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import { isCloseCall } from '../../domain/close-call';
 import { isSunlitAt, placementsAt, yokaiDangerCellsAt } from '../../domain/danger';
@@ -23,11 +25,13 @@ import { nextDangerCellsOf, okamiPositionOf } from '../../domain/turn';
 import type { GameState } from '../../domain/turn';
 import type { YokaiId } from '../../domain/yokai';
 import { COLORS } from '../colors';
+import { chooseLabelSpot } from '../gain-label-spot';
 import { useSwipe } from '../hooks/use-swipe';
 import { ROAD_NAMES, hasLattice, hasRoads, roadKindAt } from '../landmarks';
 import type { RoadKind } from '../landmarks';
 import type { YokaiFocus } from '../hooks/use-yokai-focus';
 import { GainLabel } from './GainLabel';
+import { InkBloom } from './InkBloom';
 import { PlayerPiece, YokaiPiece } from './Pieces';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 
@@ -222,6 +226,11 @@ type BoardProps = {
   readonly before: GameState | undefined;
   /** 直前の手で、今夜はじめて見覚えた妖怪 */
   readonly newlyMemorized: ReadonlyArray<YokaiId>;
+  /** 大きな墨絵をまだ出していないか（同じ手で2度は出さない） */
+  readonly isBlooming: boolean;
+  readonly onBloomEnd: () => void;
+  /** 盤面の上の扇の列（大きな墨絵が飛んでいく先） */
+  readonly fansRef: RefObject<HTMLElement | null>;
   readonly focus: YokaiFocus;
   /** 直前の手で増えた得点の理由。空なら、何も出さない */
   readonly gains: ReadonlyArray<ScoreGain>;
@@ -344,12 +353,29 @@ const describeCell = (view: CellView): string =>
     .filter((part) => part !== '')
     .join('、');
 
-export const Board: React.FC<BoardProps> = ({ board, state, before, newlyMemorized, focus, gains, foundCells, onMove }) => {
+export const Board: React.FC<BoardProps> = ({
+  board,
+  state,
+  before,
+  newlyMemorized,
+  isBlooming,
+  onBloomEnd,
+  fansRef,
+  focus,
+  gains,
+  foundCells,
+  onMove,
+}) => {
   const swipe = useSwipe(onMove);
   const views = toCellViews(board, state, focus.focused, foundCells);
   const previousYokai = before ? placedYokai(board, before) : [];
+  const newShapes = isBlooming ? placedYokai(board, state).filter(({ yokai }) => newlyMemorized.includes(yokai)) : [];
   const cellsWhere = (matches: (view: CellView) => boolean): ReadonlyArray<Position> =>
     views.filter(matches).map(({ position }) => position);
+  const labelSpot = chooseLabelSpot(state.player, {
+    yokaiCells: cellsWhere(({ yokai }) => yokai.length > 0),
+    dangerCells: cellsWhere(({ danger }) => danger !== undefined),
+  });
   return (
     <Grid
       role="group"
@@ -412,14 +438,19 @@ export const Board: React.FC<BoardProps> = ({ board, state, before, newlyMemoriz
           </Cell>
         );
       })}
+      {/* 手ごとに作り直して、続けて見覚えても、前の墨絵を残さない。得点の理由の札は、この上に重ねる */}
+      <InkBloom
+        key={`bloom-${state.step}`}
+        shapes={newShapes}
+        player={state.player}
+        labelSpot={labelSpot}
+        fansRef={fansRef}
+        isPaused={focus.focused !== undefined}
+        onEnd={onBloomEnd}
+      />
       {/* 妖怪の危険範囲を見ているあいだは、範囲と数字を隠さないよう、理由を引っこめる */}
       {gains.length > 0 && focus.focused === undefined && (
-        <GainLabel
-          gains={gains}
-          player={state.player}
-          yokaiCells={cellsWhere(({ yokai }) => yokai.length > 0)}
-          dangerCells={cellsWhere(({ danger }) => danger !== undefined)}
-        />
+        <GainLabel gains={gains} spot={labelSpot} />
       )}
     </Grid>
   );

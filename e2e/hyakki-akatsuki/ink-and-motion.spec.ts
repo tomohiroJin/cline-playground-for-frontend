@@ -74,6 +74,50 @@ for (const viewport of [
       expect(await playerCell(page)).toBe('1,6');
     });
 
+    test('見覚えた手で墨絵が大きく出て、押した指を素通しし、次の手ですぐ消える', async ({ page }) => {
+      await openBoard(page);
+      for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key);
+
+      const bloom = await page.evaluate(async () => {
+        const nextFrame = (): Promise<unknown> => new Promise((resolve) => requestAnimationFrame(resolve));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+        await nextFrame();
+        const picture = document.querySelector('[data-ink-bloom="kasa"] img');
+        const cell = document.querySelector('[data-x]')?.getBoundingClientRect();
+        if (!picture || !cell) return undefined;
+        // 大きいまま止まっているところ（0.3秒）で測る
+        const [animation] = picture.getAnimations();
+        animation.pause();
+        animation.currentTime = 300;
+        const box = picture.getBoundingClientRect();
+        const under = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        const label = document.querySelector('[data-testid="score-gain"]')?.getBoundingClientRect();
+        // 扇に着くところ
+        animation.currentTime = 899;
+        const end = picture.getBoundingClientRect();
+        const fan = document.querySelector('[data-memorized="kasa"]')?.getBoundingClientRect();
+        const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        await nextFrame();
+        return {
+          cells: box.width / cell.width,
+          passesThrough: under?.closest('[data-ink-bloom]') === null && under.closest('[data-x]') !== null,
+          hasLabel: label !== undefined,
+          missX: fan ? Math.abs(end.x + end.width / 2 - (fan.x + fan.width / 2)) : undefined,
+          missY: fan ? Math.abs(end.y + end.height / 2 - (fan.y + fan.height / 2)) : undefined,
+          overflow,
+          isLeft: document.querySelector('[data-ink-bloom="kasa"]') !== null,
+        };
+      });
+
+      expect(bloom).toMatchObject({ passesThrough: true, hasLabel: true, overflow: 0, isLeft: false });
+      expect(bloom?.cells).toBeGreaterThan(2.5);
+      expect(bloom?.cells).toBeLessThan(3);
+      expect(bloom?.missX).toBeLessThan(5);
+      expect(bloom?.missY).toBeLessThan(5);
+      await expect(page.getByRole('status')).toHaveText('残り 7 手');
+    });
+
     test('動きを減らす設定では、動かずに絵だけが変わる', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await openBoard(page);
@@ -86,6 +130,7 @@ for (const viewport of [
       });
 
       expect(running).toBe(0);
+      await expect(page.locator('[data-ink-bloom="kasa"]')).toBeHidden();
       await expect(page.locator('[data-yokai="kasa"][data-ink="true"] img')).toBeVisible();
     });
   });
