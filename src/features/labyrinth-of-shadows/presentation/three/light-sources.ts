@@ -11,9 +11,13 @@ const HALL_MOON = { color: '#8fb4e8', intensity: 26, distance: 11, priority: 3, 
 const ITEM = { intensity: 1.5, distance: 2.8, priority: 0.9, y: 0.95 };
 const EXIT_OPEN = { color: '#a9c8ff', intensity: 7, distance: 7, priority: 1.8, y: 1.5 };
 
-/** 動かない灯り */
-export const createStaticSources = (g: Pick<GameState, 'hideSpots' | 'hall'>, plan: DecorPlan): LightSource[] => [
-  ...plan.torches.map((t, i) => ({ ...TORCH, id: `torch${i}`, x: t.x + t.nx * 0.35, z: t.z + t.nz * 0.35 })),
+/** 壁の松明。消えかけの分は弱め、消えた分は外して、点光源をほかの物へ譲る */
+export const createTorchSources = (plan: DecorPlan, level: (i: number) => number = () => 1): LightSource[] =>
+  plan.torches.map((t, i) => ({ ...TORCH, id: `torch${i}`, x: t.x + t.nx * 0.35, z: t.z + t.nz * 0.35, intensity: TORCH.intensity * level(i) }))
+    .filter(s => s.intensity > 0.1);
+
+/** 動かず、消えることもない灯り */
+export const createStaticSources = (g: Pick<GameState, 'hideSpots' | 'hall'>): LightSource[] => [
   ...g.hideSpots.map((s, i) => ({ ...HIDE_LAMP, id: `hide${i}`, x: s.x, z: s.y })),
   ...(g.hall ? [{ ...HALL_MOON, id: 'hall', x: g.hall.x + g.hall.size / 2 + 1.2, z: g.hall.y + g.hall.size / 2 + 1.2 }] : []),
 ];

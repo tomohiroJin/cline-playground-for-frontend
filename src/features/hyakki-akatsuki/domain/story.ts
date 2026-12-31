@@ -15,6 +15,7 @@ import type { YokaiId } from './yokai';
 export type SceneId =
   | 'intro-byobu'
   | 'intro-eri'
+  | 'intro-soroi'
   | `hour-${HourId}`
   | 'caught'
   | 'edokoro-3'
@@ -42,6 +43,17 @@ export const INTRO_SCENES: ReadonlyArray<StoryScene> = [
       '今夜は出てはならぬ夜だと、ばあさまは言った。それでも襟に何かを縫い込んで、耳打ちした。休むときは声に出せ。囲まれたら酔ったふりで歌え。亥の刻。美福門の前。',
   },
 ];
+
+/** 屏風が十二扇そろっている人の、導入の1場面め。「屏風が、白いままだった」の代わりに出す */
+export const INTRO_WITH_FULL_BYOBU: StoryScene = {
+  id: 'intro-soroi',
+  text:
+    '正月の屏風に、十二の扇がそろった。それでも、朱が足りぬ、と絵師が言った。はじめから描き直すのだという。今夜のうちに行って来い、と。それから、おれの顔を見た。「十二の形を、ひと晩で覚えて帰れ」。覚えて帰れば、ひと続きの列に描いてやる、と。',
+};
+
+/** 導入の場面。seenCount は、屏風に入っている扇の数 */
+export const introScenesOf = (seenCount: number): ReadonlyArray<StoryScene> =>
+  seenCount >= YOKAI_IDS.length ? [INTRO_WITH_FULL_BYOBU, ...INTRO_SCENES.slice(1)] : INTRO_SCENES;
 
 /** 刻の場面（刻の変わり目に出す） */
 export const HOUR_SCENES: Readonly<Record<HourId, StoryScene>> = {

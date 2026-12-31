@@ -29,6 +29,8 @@ export type Session = {
   /** この夜を、途中の刻からやり直していれば、（いちばん新しく）やり直した刻。亥の刻から通していれば undefined */
   readonly retriedFrom: HourId | undefined;
   readonly turns: ReadonlyArray<TurnLog>;
+  /** 直前の手を打つ前の状態（駒を滑らせる元の位置と、危険のすぐ隣だったかを見るため）。刻の始めでは undefined */
+  readonly before: GameState | undefined;
   /** 直前の手で、今夜はじめて見覚えた妖怪（図鑑文を出す） */
   readonly newlyMemorized: ReadonlyArray<YokaiId>;
   /** 見つかって終わったとき、見つけた妖怪 */
@@ -48,9 +50,10 @@ export type Session = {
 export type NightStatus = 'playing' | 'hour-cleared' | 'survived' | 'caught';
 
 /** 新しい刻の、最初の状態。戻る先（hourStart）も同じ状態にそろえる */
-const beginHour = (game: GameState): Pick<Session, 'game' | 'hourStart' | 'newlyMemorized' | 'caughtBy' | 'caughtCells' | 'gains'> => ({
+const beginHour = (game: GameState): Pick<Session, 'game' | 'hourStart' | 'before' | 'newlyMemorized' | 'caughtBy' | 'caughtCells' | 'gains'> => ({
   game,
   hourStart: game,
+  before: undefined,
   newlyMemorized: [],
   caughtBy: undefined,
   caughtCells: [],
@@ -86,6 +89,7 @@ export const advanceSession = (boards: ReadonlyArray<HourBoard>, session: Sessio
     ? {
         ...session,
         game: result.value,
+        before: session.game,
         turns: [...session.turns, recordTurn(board, session.game, action, result.value)],
         newlyMemorized: result.value.memorized.slice(session.game.memorized.length),
         caughtBy: finderOf(board, session.game, result.value),

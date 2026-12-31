@@ -1,8 +1,8 @@
 /* eslint-disable react/no-unknown-property */
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { GameState } from '../../domain/types';
+import type { Enemy, GameState } from '../../domain/types';
 import type { HUDData } from '../hud-data';
 import { CONTENT } from '../../domain/content';
 import { createAdvanceGame } from '../../application/game-tick';
@@ -16,7 +16,9 @@ import type { AlertMarker } from '../components/EnemyIndicators';
 import { clampPitch, type LookRef } from '../hooks/use-pointer-look';
 import { MOOD, TORCH_DECAY, TORCH_DISTANCE, torchFlicker, torchIntensity, torchLift } from './lighting-config';
 import { planHideView, wakePose, walkBob, type HideView } from './camera-rig';
+import { Grasp } from './Grasp';
 import { Lantern } from './Lantern';
+import type { TorchGlow } from './torch-glow';
 import { approach, updateSceneFx, type SceneFx } from './scene-fx';
 
 export interface GameControllerProps {
@@ -34,6 +36,7 @@ export interface GameControllerProps {
   onNoteFound: (id: number) => void;
   reducedMotion: boolean;
   fxRef: React.RefObject<SceneFx>;
+  glowRef: React.RefObject<TorchGlow | null>;
   /** ランタンの影を落とすか */
   shadows: boolean;
   /** 前のフレームからの間隔（ms）を知らせる */
@@ -58,7 +61,7 @@ const hudEqual = (a: HUDData, b: HUDData): boolean =>
 export function GameController(props: GameControllerProps) {
   const {
     gameRef, keysRef, lookRef, minimapCanvasRef, paused, diff, highScores,
-    onHudUpdate, onGameEnd, throwRef, onAlert, onNoteFound, reducedMotion, fxRef, shadows, onFrame,
+    onHudUpdate, onGameEnd, throwRef, onAlert, onNoteFound, reducedMotion, fxRef, glowRef, shadows, onFrame,
   } = props;
   const { camera } = useThree();
   const torchRef = useRef<THREE.PointLight>(null);
@@ -72,6 +75,9 @@ export function GameController(props: GameControllerProps) {
   // カメラの演出に使う値。遊びの状態（gameRef）には混ぜない
   const rigRef = useRef({ walked: 0, turn: 0, lives: 0, hideView: null as HideView | null });
 
+  // 迷宮にいる種類の分だけ、目の前に迫る影を用意しておく
+  const graspTypes = useMemo(() => [...new Set(gameRef.current?.enemies.map(e => e.type))], [gameRef]);
+
   useFrame(() => {
     const g = gameRef.current;
     if (!g || endedRef.current) return;
@@ -82,7 +88,7 @@ export function GameController(props: GameControllerProps) {
     g.lastT = now;
     if (paused) return;
     onFrame(frameMs);
-    const before = { x: g.player.x, y: g.player.y, angle: g.player.angle, hiding: g.hiding };
+    const before = { x: g.player.x, y: g.player.y, angle: g.player.angle, hiding: g.hiding, keyCallsLeft: g.keyCallsLeft };
 
     // マウスルック: 蓄積分を角度へ反映して消費（dy は上下視点、可動域内にクランプ）
     if (lookRef.current.dx !== 0) {
@@ -111,7 +117,19 @@ export function GameController(props: GameControllerProps) {
 
     const rig = rigRef.current;
     const fx = fxRef.current;
-    updateSceneFx(fx, { closestEnemy: result.closestEnemy, hiding: g.hiding, wasHurt: g.lives < rig.lives, dtMs: dt });
+    const wasHurt = g.lives < rig.lives;
+    const keyRang = g.keyCallsLeft < before.keyCallsLeft;
+    updateSceneFx(fx, { closestEnemy: result.closestEnemy, hiding: g.hiding, wasHurt, keyRang, dtMs: dt });
+    if (wasHurt) {
+      const toPlayer = (e: Enemy) => Math.hypot(e.x - g.player.x, e.y - g.player.y);
+      fx.hurtBy = g.enemies.filter(e => e.active).reduce((a, b) => (toPlayer(b) < toPlayer(a) ? b : a)).type;
+      audioService.play('grasp', 0.7);
+    }
+    if (keyRang) {
+      glowRef.current?.blackout(g.player);
+      audioService.play('snuff', 0.6);
+    }
+    glowRef.current?.update(g.enemies.filter(e => e.active), dt);
     rig.lives = g.lives;
     const step = Math.hypot(g.player.x - before.x, g.player.y - before.y);
     rig.walked += step;
@@ -206,6 +224,7 @@ export function GameController(props: GameControllerProps) {
         shadow-camera-near={0.1}
       />
       <Lantern fxRef={fxRef} getStep={() => rigRef.current} />
+      {!reducedMotion && graspTypes.map(type => <Grasp key={type} type={type} fxRef={fxRef} />)}
     </>
   );
 }

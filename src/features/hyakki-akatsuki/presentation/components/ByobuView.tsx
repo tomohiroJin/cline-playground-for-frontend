@@ -1,16 +1,19 @@
 /**
  * 屏風（六曲一双、十二の扇）。名簿の順に、右端が一番目。覚えた形の扇には影の絵が入り、まだの扇は白いまま。
  * 広い画面では右隻と左隻を横に並べ、狭い画面では右隻を上、左隻を下に置く。
- * 扇を選ぶと、大きな絵と図鑑文を読める。絵所の場面も、ここから読み返せる。
+ * 扇を選ぶと、大きな絵と図鑑文を読める。白い扇なら、ばあさまの手がかり（会える刻と、歌の要否）を出す。絵所の場面も、ここから読み返せる。
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 import type { AkatsukiRecord } from '../../application/record';
+import { FAN_HINTS } from '../../domain/hints';
 import { EDOKORO_SCENES, ZUKAN_CREDO, ZUKAN_NOTES } from '../../domain/story';
 import type { EdokoroScene } from '../../domain/story';
 import { YOKAI_IDS } from '../../domain/yokai';
 import type { YokaiId } from '../../domain/yokai';
 import { COLORS } from '../colors';
+import { REACH_NOTE, describeBestNight, goalOf } from '../best-night-text';
+import { ORDINALS, fanNameOf } from '../fan-names';
 import { SHAPE_ART } from '../story-art';
 import { MINCHO, YOKAI_FUDA } from '../yokai-fuda';
 import { Fan } from './Fan';
@@ -38,6 +41,10 @@ const Lead = styled.p`
   margin: 0;
   font-size: 0.9375rem;
   line-height: 1.6;
+`;
+
+const BestNightLine = styled.span`
+  display: block;
 `;
 
 // 右隻が先（右、または上）
@@ -226,8 +233,6 @@ const SCREENS = [
   { name: '左隻', yokai: YOKAI_IDS.slice(HALF) },
 ] as const;
 
-const ORDINALS = [...'一二三四五六七八九十', '十一', '十二'] as const;
-
 const NOT_SEEN = 'まだ見ていない。';
 
 type ByobuViewProps = {
@@ -240,7 +245,8 @@ type ByobuViewProps = {
 };
 
 export const ByobuView: React.FC<ByobuViewProps> = ({ record, added, onReadScene, onClose }) => {
-  const { seen, highScore } = record;
+  const { seen, highScore, bestNight } = record;
+  const isFull = seen.length === YOKAI_IDS.length;
   // 開いたときは、今夜増えた扇、なければ覚えたうちの最後の扇を選んでおく
   const [selected, setSelected] = useState<YokaiId | undefined>(added[added.length - 1] ?? seen[seen.length - 1]);
   const [scene, setScene] = useState<EdokoroScene | undefined>(undefined);
@@ -273,14 +279,21 @@ export const ByobuView: React.FC<ByobuViewProps> = ({ record, added, onReadScene
       </Heading>
       <Lead>
         {ZUKAN_CREDO}最高点 <span data-testid="high-score">{highScore}</span> 点。
+        {(isFull || bestNight) && (
+          <BestNightLine data-testid="best-night">
+            {isFull && goalOf(bestNight)}
+            {bestNight && describeBestNight(bestNight)}
+            {bestNight?.reach !== undefined && <small>{REACH_NOTE}</small>}
+          </BestNightLine>
+        )}
       </Lead>
       <Pair>
-        {SCREENS.map(({ name, yokai: fans }, screenIndex) => (
+        {SCREENS.map(({ name, yokai: fans }) => (
           <Screen key={name} aria-label={name}>
             {fans.map((yokai, index) => {
               const isSeen = seen.includes(yokai);
               const isSelected = selected === yokai;
-              const ordinal = `${ORDINALS[screenIndex * HALF + index]}番目の扇`;
+              const ordinal = fanNameOf(yokai);
               return (
                 <Slot key={yokai} data-fan={yokai} data-seen={isSeen ? 'true' : 'false'} data-added={added.includes(yokai) ? 'true' : undefined}>
                   <FanButton
@@ -313,7 +326,9 @@ export const ByobuView: React.FC<ByobuViewProps> = ({ record, added, onReadScene
             <Note>{ZUKAN_NOTES[selected]}</Note>
           </>
         ) : (
-          <Note>{NOT_SEEN}</Note>
+          <Note>
+            {NOT_SEEN}ばあさまに聞いた。{FAN_HINTS[selected].text}
+          </Note>
         )}
       </Detail>
       <Scenes aria-label="絵所の場面">

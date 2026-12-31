@@ -11,6 +11,6 @@ export const manifest: GameManifest = {
     '暗闇の迷宮を探索するホラーアドベンチャー。緊張感あふれる雰囲気の中、出口を目指せ。無料でブラウザからすぐにプレイ可能。',
   cardImage,
   notice: { hasAudio: true, hasFlashing: true, recommendedDevice: 'pc' },
-  lastModified: '2026-12-31',
+  lastModified: '2027-01-01',
   loadPage: () => import('./presentation/LabyrinthOfShadowsPage'),
 };
