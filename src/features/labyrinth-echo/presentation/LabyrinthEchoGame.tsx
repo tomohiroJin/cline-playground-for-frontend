@@ -5,7 +5,6 @@
  * ErrorBoundary + GameProvider + GameRouter の構成。
  */
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
-import { CFG } from '../domain/constants/config';
 import { computeFx, createNewPlayer } from '../domain/services/unlock-service';
 import { mergeLegacyIntoFx, getLegacyById } from '../domain/services/legacy-service';
 import { FLOOR_META } from '../domain/constants/floor-meta';
@@ -20,6 +19,7 @@ import { ECHO_EVENTS } from '../domain/events/echo-events';
 import { REVENANT_EVENTS } from '../domain/events/revenant-events';
 import { validateEvents, pickEvent } from '../domain/events/event-utils';
 import { computeVignette } from './compute-vignette';
+import { computeProgress } from './run-progress';
 import { applyPressureToDifficulty, dullUnlocks } from '../domain/services/pressure-service';
 import { offerPaths, enterPath } from '../domain/services/path-service';
 import type { PathDef } from '../domain/constants/path-defs';
@@ -43,10 +43,6 @@ const storage: StorageInterface = {
   save: (meta) => storageAdapter.saveMeta(meta),
   load: () => storageAdapter.loadMeta(),
 };
-
-/** 全体進捗率を計算する（プレゼンテーション層のユーティリティ） */
-const computeProgress = (floor: number, step: number): number =>
-  Math.min(100, ((floor - 1) * CFG.EVENTS_PER_FLOOR + step) / (CFG.MAX_FLOOR * CFG.EVENTS_PER_FLOOR) * 100);
 
 // イベントデータのバリデーション（通常 + echo + 亡霊イベントを統合）
 const EVENTS = validateEvents([...EV, ...ECHO_EVENTS, ...REVENANT_EVENTS], EVENT_TYPE);

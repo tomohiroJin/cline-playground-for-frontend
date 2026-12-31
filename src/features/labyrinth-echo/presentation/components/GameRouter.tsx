@@ -134,7 +134,7 @@ export const GameRouter = (props: GameRouterProps) => {
 
   const {
     player, diff, event, floor, step, ending, isNewEnding, isNewDiffClear, victoryReward,
-    usedSecondLife, log, resTxt, resChg, drainInfo, legacyId, finaleStep,
+    usedSecondLife, chainNext, log, resTxt, resChg, drainInfo, legacyId, finaleStep,
   } = game;
 
   const { meta, fx, progressPct, paths, floorMeta, floorColor, vignette, lowMental } = derived;
@@ -212,7 +212,7 @@ export const GameRouter = (props: GameRouterProps) => {
           audioOn={audioOn} toggleAudio={toggleAudio} showLog={showLog} setShowLog={setShowLog} log={log}
           resTxt={resTxt} revealed={revealed} done={done} ready={ready} skip={skip}
           resChg={resChg} drainInfo={drainInfo} proceed={proceed} lowMental={lowMental}
-          isChainEvent={!!event?.chainOnly}
+          isChainEvent={!!event?.chainOnly} hasChainNext={chainNext !== null}
           guidance={<GuidancePanel show={showGuidance} />}
         />
         <StatusOverlay statuses={[...player.statuses]} />
