@@ -35,19 +35,19 @@ exports[`乱数の順番と回数 キャラクターのコメントを選ぶ 1`]
 
 exports[`乱数の順番と回数 スプリントのイベントを続けて作る 1`] = `
 {
-  "next": 0.24702729168348014,
+  "next": 0.4157500078435987,
   "sprints": [
     "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,emergency,refinement,impl2,test2,review",
     "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,impl1,emergency,refinement,impl2,test2,review",
     "planning,impl1,test1,refinement,impl2,test2,review",
-    "planning,impl1,test1,refinement,impl2,test2,review",
-    "planning,impl1,test1,refinement,impl2,test2,review",
-    "planning,impl1,test1,emergency,impl2,test2,review",
     "planning,impl1,test1,refinement,impl2,test2,review",
     "planning,impl1,test1,refinement,impl2,test2,review",
     "planning,emergency,test1,refinement,impl2,test2,review",
     "planning,impl1,test1,refinement,impl2,test2,review",
     "planning,impl1,test1,refinement,impl2,test2,review",
+    "planning,emergency,test1,refinement,impl2,test2,review",
     "planning,impl1,test1,refinement,impl2,test2,review",
   ],
 }

@@ -24,6 +24,8 @@ interface QuizResultProps {
   isComboBreak: boolean;
   /** 正解の見返りに減った負債（見返りがあるときだけ） */
   repaidDebt?: number;
+  /** 緊急対応を外して増えた負債（外したときだけ） */
+  addedDebt?: number;
   onNext: () => void;
   /** 次へボタンのラベル */
   nextButtonLabel: string;
@@ -53,6 +55,7 @@ export const QuizResult: React.FC<QuizResultProps> = ({
   scoreText,
   isComboBreak,
   repaidDebt,
+  addedDebt,
   onNext,
   nextButtonLabel,
 }) => {
@@ -85,6 +88,11 @@ export const QuizResult: React.FC<QuizResultProps> = ({
         {repaidDebt !== undefined && (
           <div style={{ marginTop: 6, fontSize: 12, color: COLORS.orange }}>
             🧹 緊急対応に成功！ 負債を最大{repaidDebt}pt 返済
+          </div>
+        )}
+        {addedDebt !== undefined && (
+          <div style={{ marginTop: 6, fontSize: 12, color: COLORS.orange }}>
+            🚨 障害が長引き、負債が{addedDebt}pt 増えた
           </div>
         )}
         {isCorrect && stats.combo >= 2 && (

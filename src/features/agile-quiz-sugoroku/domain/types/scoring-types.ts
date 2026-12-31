@@ -35,6 +35,8 @@ export interface DifficultyConfig {
   debtMultiplier: number;
   /** 緊急対応の発生確率への上乗せ */
   emergencyRateBonus: number;
+  /** 緊急対応の発生確率に掛ける倍率（上乗せと上限の後に掛ける） */
+  emergencyRateMultiplier: number;
   /** 負債の出る工程で1ミスしたときの、負債の最低値 */
   missDebtPenalty: number;
   gradeBonus: number;

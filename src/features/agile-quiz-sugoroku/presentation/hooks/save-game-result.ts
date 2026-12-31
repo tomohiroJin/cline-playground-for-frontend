@@ -3,6 +3,7 @@
  */
 import type { AchievementDefinition } from '../../domain/types';
 import { addToLifetimeTotals, checkAchievements } from '../../domain/achievement';
+import { getScoringCorrectRate } from '../../domain/game';
 import { calculateGradeWithDifficulty } from '../../domain/scoring';
 import { classifyTeamType } from '../../domain/team';
 import { AchievementRepository } from '../../infrastructure/storage/achievement-repository';
@@ -36,7 +37,7 @@ export const classifyTeam = ({ derived, stats }: Pick<FinishedGame, 'derived' | 
 export const saveGameResult = (game: FinishedGame, teamType: TeamType): AchievementDefinition[] => {
   const { derived, stats } = game;
   const grade = calculateGradeWithDifficulty(
-    derived.correctRate,
+    getScoringCorrectRate(stats),
     derived.stability,
     derived.averageSpeed,
     game.difficulty,

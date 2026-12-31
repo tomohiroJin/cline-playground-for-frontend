@@ -29,7 +29,7 @@ export function computeAnswerResult(input: AnswerInput): AnswerResult {
  *
  * 工程ごとの負債に難易度の倍率を掛け、整数に丸める。
  * 1ミスあたりの最低値がある難易度（Extreme）では、それを下回らない。
- * 緊急対応に正解すると、負債が減る（負の値を返す）。
+ * 緊急対応は、正解すると負債が減り（負の値を返す）、外すと工程より大きく増える。
  */
 export function computeDebtDelta(
   isCorrect: boolean,
@@ -47,6 +47,7 @@ export function nextGameStats(
   prev: GameStats,
   result: AnswerResult,
   debtDelta: number,
+  isRepaying = false,
 ): GameStats {
   const newCombo = result.correct ? prev.combo + 1 : 0;
   return {
@@ -58,5 +59,6 @@ export function nextGameStats(
     emergencySuccess: prev.emergencySuccess + (result.eventId === 'emergency' && result.correct ? 1 : 0),
     combo: newCombo,
     maxCombo: Math.max(prev.maxCombo, newCombo),
+    repayingCorrect: (prev.repayingCorrect ?? 0) + (isRepaying && result.correct ? 1 : 0),
   };
 }

@@ -5,5 +5,6 @@ export {
   DIFFICULTY_CONFIGS,
   getDifficultyConfig,
   calculateGradeWithDifficulty,
+  calculateTotalScore,
 } from './difficulty';
 export { calculateStability } from './stability';

@@ -15,7 +15,7 @@ import type {
 import { CONFIG } from '../../domain/constants';
 import { getEndingStories } from '../../domain/narrative/ending-data';
 import { getStoriesForSprintCount } from '../../domain/narrative/story-data';
-import { canRepayDebt, getRepaymentTimeLimit } from '../../domain/game';
+import { canRepayDebt } from '../../domain/game';
 import { getDifficultyConfig } from '../../domain/scoring';
 import { classifyTeamType } from '../../domain/team';
 import type { AudioActions } from '../../infrastructure/audio/audio-actions';
@@ -61,12 +61,8 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
   const [teamType, setTeamType] = useState<ReturnType<typeof classifyTeamType> | null>(null);
   const [newAchievements, setNewAchievements] = useState<AchievementDefinition[]>([]);
 
-  // 今のスプリントで負債の返済を選んだか
-  const [isRepaying, setIsRepaying] = useState(false);
-
-  // 難易度に応じた制限時間。返済を選んだスプリントの間は短くなる
-  const { timeLimit: baseTimeLimit } = useMemo(() => getDifficultyConfig(game.difficulty), [game.difficulty]);
-  const timeLimit = isRepaying ? getRepaymentTimeLimit(baseTimeLimit) : baseTimeLimit;
+  // 難易度に応じた制限時間
+  const { timeLimit } = useMemo(() => getDifficultyConfig(game.difficulty), [game.difficulty]);
   const countdown = useCountdown(timeLimit, {
     onExpire: () => game.answer(-1),
     onTick: audio.onTick,
@@ -112,13 +108,11 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
     fadeIn();
   };
 
-  /** スプリント開始（repay: 負債を返済し、代わりに制限時間を短くする） */
+  /** スプリント開始（repay: 負債を返済し、代わりに正解の評価を下げる） */
   const beginSprint = (repay = false) => {
-    const repaying = repay && canRepayDebt(game.sprint, game.stats.debt);
-    setIsRepaying(repaying);
-    game.begin(game.sprint, game.stats, game.usedQuestions, repaying);
+    game.begin(game.sprint, game.stats, game.usedQuestions, repay && canRepayDebt(game.sprint, game.stats.debt));
     game.setPhase('game');
-    countdown.start(repaying ? getRepaymentTimeLimit(baseTimeLimit) : baseTimeLimit);
+    countdown.start();
     audio.onBgmStart();
     fadeIn();
   };
@@ -209,7 +203,6 @@ export function useSprintFlow(game: UseGameReturn, audio: AudioActions, fadeIn: 
     clearNewAchievements: () => setNewAchievements([]),
     time: countdown.time,
     timeLimit,
-    baseTimeLimit,
     start,
     resume,
     completeStory,

@@ -88,7 +88,7 @@ describe('AgileQuizSugorokuPage', () => {
     expect(onInit).toHaveBeenCalledTimes(1);
   });
 
-  it('負債を返済して始めると、そのスプリントの間は負債が半分・制限時間が短くなる', () => {
+  it('負債を返済して始めると、負債が半分になり、制限時間は変わらず、返済中と分かる', () => {
     new SaveRepository(new LocalStorageAdapter()).save({
       version: SAVE_VERSION, timestamp: 0, sprintCount: 3, currentSprint: 1, difficulty: 'hard',
       stats: { ...INITIAL_GAME_STATS, totalCorrect: 4, totalQuestions: 7, debt: 21 },
@@ -99,13 +99,8 @@ describe('AgileQuizSugorokuPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /続きから/ }));
     act(() => { jest.advanceTimersByTime(1000); });
     fireEvent.click(screen.getByRole('button', { name: /負債を返済して始める/ }));
-    expect(screen.getByRole('timer')).toHaveTextContent(/^8$/);
+    expect(screen.getByRole('timer')).toHaveTextContent(/^10$/);
     expect(screen.getByText('⚠ 10pt')).toBeInTheDocument();
-
-    // 2問目も短いまま
-    fireEvent.keyDown(window, { key: '1' });
-    act(() => { jest.advanceTimersByTime(1000); });
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByRole('timer')).toHaveTextContent(/^8$/);
+    expect(screen.getByText('🧹 返済中')).toBeInTheDocument();
   });
 });
