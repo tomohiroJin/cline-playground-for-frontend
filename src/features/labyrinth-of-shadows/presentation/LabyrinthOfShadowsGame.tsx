@@ -54,7 +54,7 @@ export default function LabyrinthOfShadowsGame() {
     highScore: 0,
     stones: 3,
     sprinting: false,
-    speedCharges: 0,
+    omen: '',
     boostActive: false,
   });
   const minimapCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -250,7 +250,7 @@ export default function LabyrinthOfShadowsGame() {
       <HUD h={hud} onPause={togglePause} />
       {showsTouchControls && (
         <Controls keysRef={keysRef} hiding={hud.hide} canHide={hud.canHide} energy={hud.energy} stamina={hud.stamina}
-          sprinting={hud.sprinting} speedCharges={hud.speedCharges} boostActive={hud.boostActive}
+          sprinting={hud.sprinting} tool={hud.tool} boostActive={hud.boostActive}
           stones={hud.stones} onThrowStone={throwStone} />
       )}
       {mazeSize > 0 && (

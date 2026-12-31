@@ -1,3 +1,4 @@
+import { TOOL_TYPES } from '../domain/services/tools';
 import { entityFactory, gameStateFactory } from './entity-factory';
 import { CONFIG } from '../domain/config';
 import { walkingDistances } from '../domain/services/pathfinding';
@@ -83,10 +84,10 @@ describe('labyrinth-of-shadows/entity-factory', () => {
       expect(keyItems.length).toBe(2);
     });
 
-    test('罠アイテムの数が正しい', () => {
-      const state = gameStateFactory.create('NORMAL');
+    test('？箱の数が正しい', () => {
+      const state = gameStateFactory.create('NORMAL', [], 'quiet');
       const trapItems = state.items.filter(i => i.type === 'trap');
-      expect(trapItems.length).toBe(2);
+      expect(trapItems.length).toBe(3);
     });
 
     test('敵の数が正しい', () => {
@@ -100,10 +101,11 @@ describe('labyrinth-of-shadows/entity-factory', () => {
       expect(healItems.length).toBe(2);
     });
 
-    test('新アイテム（加速）が生成される', () => {
-      const state = gameStateFactory.create('NORMAL');
-      const speedItems = state.items.filter(i => i.type === 'speed');
-      expect(speedItems.length).toBe(1);
+    test('始めに道具を1つ持ち、床には別の道具が置かれる', () => {
+      const state = gameStateFactory.create('NORMAL', [], 'quiet');
+      const onFloor = state.items.filter(i => TOOL_TYPES.some(t => t === i.type));
+      expect(onFloor).toHaveLength(1);
+      expect(onFloor[0].type).not.toBe(state.tool);
     });
 
     test('敵タイプが正しく割り当てられる（EASYは徘徊+追跡）', () => {
@@ -193,7 +195,7 @@ describe('隠れ場所', () => {
   it.each(['EASY', 'NORMAL', 'HARD'] as const)(
     '%s で、決まった数が通路の別々のセルに置かれ、アイテムや出口と重ならない',
     difficulty => {
-      const g = gameStateFactory.create(difficulty);
+      const g = gameStateFactory.create(difficulty, [], 'quiet');
       const cellOf = (e: { x: number; y: number }) => `${Math.floor(e.x)},${Math.floor(e.y)}`;
       const spots = g.hideSpots.map(cellOf);
 

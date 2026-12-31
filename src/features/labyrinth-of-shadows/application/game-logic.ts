@@ -1,6 +1,6 @@
 import { CONFIG } from '../domain/config';
 import { CONTENT } from '../domain/content';
-import type { GameState, Enemy, EnemyAlert } from '../domain/types';
+import type { GameState, Enemy, EnemyAlert, Item, ToolType } from '../domain/types';
 import { normAngle } from '../domain/services/geometry';
 import { clamp, distance } from '../../../shared/utils/math-utils';
 import { mazeService } from '../domain/services/maze-service';
@@ -9,7 +9,8 @@ import { GAME_BALANCE } from '../domain/constants';
 import { isPlayerNearItem, isPlayerNearExit, isPlayerCollidingEnemy } from '../domain/services/collision';
 import { calculateKeyScore, calculateScoreBreakdown, calculateCombo } from '../domain/services/scoring';
 import { getEnemyStrategy } from '../domain/services/enemy-strategy';
-import { isInHideSpot } from '../domain/services/hide-spot';
+import { isByCandle, isSheltered, TOOL_TYPES } from '../domain/services/tools';
+import { OMENS } from '../domain/omens';
 import { callChasersToKey, findSuspectedSpot, rejoinPursuit, startEscape } from '../domain/services/key-call';
 import { capEnemySpeed } from '../domain/services/speed';
 import { findHitCause } from '../domain/services/hit-cause';
@@ -18,10 +19,12 @@ import { resolveKnockback } from '../domain/services/knockback';
 import type { NoiseSource } from '../domain/services/enemy-strategy';
 import type { GameEvent } from '../domain/game-events';
 
+const isTool = (type: Item['type']): type is ToolType => TOOL_TYPES.some(t => t === type);
+
 // ==================== GAME LOGIC ====================
 export const createGameLogic = (audioService: AudioPort) => ({
   updateHiding(g: GameState, wantHide: boolean, dt: number) {
-    const inSpot = isInHideSpot(g.hideSpots, g.player.x, g.player.y);
+    const inSpot = isSheltered(g);
     if (inSpot && !g.hideSpotIntroduced) {
       g.hideSpotIntroduced = true;
       g.msg = '🙈 青い光の中なら隠れられる！';
@@ -33,7 +36,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
 
     if (wantHide && inSpot && g.energy > CONFIG.hiding.minEnergy) {
       g.hiding = true;
-      g.energy = Math.max(0, g.energy - dt * CONFIG.hiding.drainRate);
+      if (!isByCandle(g)) g.energy = Math.max(0, g.energy - dt * CONFIG.hiding.drainRate);
     } else {
       g.hiding = false;
       g.energy = Math.min(100, g.energy + dt * CONFIG.hiding.rechargeRate);
@@ -123,8 +126,14 @@ export const createGameLogic = (audioService: AudioPort) => ({
       if (item.got || !isPlayerNearItem(g.player.x, g.player.y, item.x, item.y, radius)) continue;
       // 小石は満杯なら拾わずフィールドに残す
       if (item.type === 'stone' && g.stones >= GAME_BALANCE.stone.MAX_COUNT) continue;
-      // 加速チャージは満杯なら拾わずフィールドに残す
-      if (item.type === 'speed' && g.speedCharges >= GAME_BALANCE.speedCharge.MAX_COUNT) continue;
+      // 道具は1つしか持てない。使えば手が空き、そのまま拾える
+      if (isTool(item.type) && g.tool) {
+        if (g.msgTimer <= 0) {
+          g.msg = `${CONTENT.items[item.type].emoji} 手がふさがっている。${CONTENT.items[g.tool].name}を使えば拾える（E）`;
+          g.msgTimer = GAME_BALANCE.timing.LOCKED_MESSAGE_DURATION;
+        }
+        continue;
+      }
 
       item.got = true;
       const wasEscaping = g.escaping;
@@ -156,12 +165,16 @@ export const createGameLogic = (audioService: AudioPort) => ({
           break;
         }
         case 'trap':
+          if (item.content && item.content !== 'noise') {
+            this.openBox(g, item, item.content);
+            break;
+          }
           g.combo = 0;
           // アイテム座標はセル整数なので中心 (+0.5) を音源にする
           trapNoise = {
             x: item.x + 0.5,
             y: item.y + 0.5,
-            radius: GAME_BALANCE.trap.NOISE_RADIUS,
+            radius: GAME_BALANCE.trap.NOISE_RADIUS * OMENS[g.omen].noise,
           };
           g.msg = '📦 罠だ！大きな音が鳴り響く…！';
           audioService.play('trap', 0.6);
@@ -177,8 +190,10 @@ export const createGameLogic = (audioService: AudioPort) => ({
           audioService.play('heal', 0.4);
           break;
         case 'speed':
-          g.speedCharges++;
-          g.msg = `⚡ 加速チャージを拾った (${g.speedCharges}/${GAME_BALANCE.speedCharge.MAX_COUNT})`;
+        case 'candle':
+        case 'ward':
+        case 'bell':
+          this.takeTool(g, item.type);
           audioService.play('speed', 0.3);
           break;
         case 'map':
@@ -198,6 +213,29 @@ export const createGameLogic = (audioService: AudioPort) => ({
         : CONFIG.timing.msgDuration;
     }
     return trapNoise;
+  },
+
+  takeTool(g: GameState, tool: ToolType): void {
+    g.tool = tool;
+    g.msg = `${CONTENT.items[tool].emoji} ${CONTENT.items[tool].name}（E）\n${CONTENT.tools[tool]}`;
+  },
+
+  /** 罠ではない箱を開ける。手がふさがっていれば、道具は箱のあった所に残る */
+  openBox(g: GameState, box: Item, content: ToolType | 'stones'): void {
+    audioService.play('speed', 0.3);
+    if (content === 'stones') {
+      const count = Math.min(GAME_BALANCE.box.STONES, GAME_BALANCE.stone.MAX_COUNT - g.stones);
+      g.stones += count;
+      g.msg = `📦 当たりだ！ 🪨 小石を${count}個手に入れた`;
+      return;
+    }
+    if (g.tool) {
+      Object.assign(box, { type: content, got: false, content: undefined });
+      g.msg = `📦 当たりだ！ ${CONTENT.items[content].emoji} ${CONTENT.items[content].name}が入っていた`;
+      return;
+    }
+    this.takeTool(g, content);
+    g.msg = `📦 当たりだ！\n${g.msg}`;
   },
 
   /** 鍵がそろったら、影をすべて目覚めさせて逃走を始める。始めたら true */
@@ -370,8 +408,9 @@ export const createGameLogic = (audioService: AudioPort) => ({
       }
       if (r.events.some(ev => ev.type === 'ENEMY_VANISHED') && !g.enemies.some(other => other.keyCall)) {
         g.stats.evaded++;
-        g.score += GAME_BALANCE.scoring.EVADE_BONUS;
-        g.msg = `🌑 影は闇に消えた… +${GAME_BALANCE.scoring.EVADE_BONUS}pt`;
+        const bonus = Math.round(GAME_BALANCE.scoring.EVADE_BONUS * OMENS[g.omen].evade);
+        g.score += bonus;
+        g.msg = `🌑 影は闇に消えた… +${bonus}pt`;
         g.msgTimer = CONFIG.timing.msgDuration;
       }
       if (r.events.some(ev => ev.type === 'ENEMY_INSPECTS')) {

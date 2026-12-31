@@ -1,5 +1,5 @@
 import { HIDE_SPOT_COLOR } from './hide-spot-color';
-import type { Entity, Item, Enemy, NoteSpot } from '../domain/types';
+import type { Entity, Item, Enemy, NoteSpot, PlacedTool } from '../domain/types';
 
 // ==================== MINIMAP DATA ====================
 export interface MinimapData {
@@ -9,6 +9,8 @@ export interface MinimapData {
   hideSpots: readonly Entity[];
   items: Item[];
   notes?: readonly NoteSpot[];
+  /** 床に置いた道具 */
+  placed?: readonly PlacedTool[];
   /** 影に疑われた隠れ場所 */
   suspectedSpot?: Entity;
   enemies: Enemy[];
@@ -66,6 +68,12 @@ export const minimapRenderer = {
     ctx.fillStyle = '#e8d6a8';
     for (const { x, y, got } of data.notes ?? []) {
       if (!got) ctx.fillRect(x * CELL + 1, y * CELL, CELL - 2, CELL);
+    }
+
+    // 置いた道具描画。蝋燭は隠れ場所と同じ色にする
+    for (const { x, y, type } of data.placed ?? []) {
+      ctx.fillStyle = type === 'candle' ? HIDE_SPOT_COLOR : type === 'ward' ? '#ff7a5c' : '#e8c06a';
+      ctx.fillRect(x * CELL - 1, y * CELL - 1, CELL - 1, CELL - 1);
     }
 
     // 出口描画

@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unknown-property */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { GameState, Item } from '../../domain/types';
@@ -8,6 +8,7 @@ import { isInHall } from '../../domain/services/hall';
 import { CEILING_HEIGHT } from './maze-geometry';
 import { IronMaterial } from './Decor';
 import { StoneMaterial } from './StoneMaterial';
+import { BellModel, CandleModel, glow, useModel, WardModel } from './ToolModels';
 import {
   createBottle, createChain, createChestIron, createChestWood, createHourglassFrame, createHourglassSand, createKey,
   createLiquid, createPedestal, createRubble, createScroll,
@@ -16,16 +17,6 @@ import {
 /** 鍵がぶら下がる高さ */
 const KEY_HEIGHT = 1.5;
 const PEDESTAL_TOP = 0.52;
-
-/** 形を1回だけ作り、部品が消えるときに片付ける */
-const useModel = (create: () => THREE.BufferGeometry): THREE.BufferGeometry => {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const geometry = useMemo(create, []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return geometry;
-};
-
-const glow = (color: string, strength: number): THREE.Color => new THREE.Color(color).multiplyScalar(strength);
 
 /** 天井から鎖で吊られ、ゆっくり回る金の鍵。落とした鍵には鎖が無い */
 function KeyModel({ item, ceiling }: { item: Item; ceiling: number }) {
@@ -96,35 +87,52 @@ function StonesModel() {
 
 const MODELS: Partial<Record<Item['type'], () => React.ReactElement>> = {
   heal: BottleModel, speed: HourglassModel, map: ScrollModel, trap: ChestModel, stone: StonesModel,
+  candle: CandleModel, ward: WardModel, bell: BellModel,
 };
-/** 石の台に載せる物。罠と小石は床に置く */
-const ON_PEDESTAL: ReadonlySet<Item['type']> = new Set(['heal', 'speed', 'map']);
+/** 石の台に載せる物。？箱と小石は床に置く */
+const ON_PEDESTAL: ReadonlySet<Item['type']> = new Set(['heal', 'speed', 'map', 'candle', 'ward', 'bell']);
+
+/** 罠の箱が震える周期と長さ（秒） */
+const RATTLE_EVERY = 2.6;
+const RATTLE_FOR = 0.35;
+
+/** 罠の箱だけが、ときどきカタリと震える。よく見れば、開ける前に見抜ける */
+const rattle = (item: Item, time: number): number => {
+  const isTrapped = item.type === 'trap' && (item.content ?? 'noise') === 'noise';
+  const t = (time + item.x * 0.37 + item.y * 0.61) % RATTLE_EVERY;
+  return isTrapped && t < RATTLE_FOR ? Math.sin(t * 70) * 0.09 * (1 - t / RATTLE_FOR) : 0;
+};
 
 function SingleItem({ item, ceiling }: { item: Item; ceiling: number }) {
+  // 開けた箱から道具が出ると、同じ物のまま種類が変わる
+  const [type, setType] = useState(item.type);
   const groupRef = useRef<THREE.Group>(null);
   const modelRef = useRef<THREE.Group>(null);
   const pedestal = useModel(createPedestal);
-  const Model = MODELS[item.type];
-  const onPedestal = ON_PEDESTAL.has(item.type);
+  const Model = MODELS[type];
+  // 箱から出た道具は、床に残る
+  const [onPedestal] = useState(ON_PEDESTAL.has(item.type));
 
   useFrame(({ clock }) => {
+    if (item.type !== type) setType(item.type);
     // item.x/y は、落とした鍵が別のセルへ移ると書き換わる live な値
     groupRef.current?.position.set(item.x + 0.5, 0, item.y + 0.5);
     const model = modelRef.current;
     if (!model) return;
     model.visible = !item.got;
     if (onPedestal) model.rotation.y = clock.elapsedTime * 0.5;
+    else model.rotation.z = rattle(item, clock.elapsedTime);
   });
 
   return (
     <group ref={groupRef}>
       {onPedestal && <mesh geometry={pedestal} castShadow receiveShadow><StoneMaterial color="#b8b2aa" /></mesh>}
       <group ref={modelRef} position={[0, onPedestal ? PEDESTAL_TOP : 0, 0]}>
-        {item.type === 'key' ? <KeyModel item={item} ceiling={ceiling} /> : Model && <Model />}
-        {item.type !== 'stone' && (
-          <mesh position={[0, item.type === 'key' ? 0.01 : -(onPedestal ? PEDESTAL_TOP : 0) + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        {type === 'key' ? <KeyModel item={item} ceiling={ceiling} /> : Model && <Model />}
+        {type !== 'stone' && (
+          <mesh position={[0, type === 'key' ? 0.01 : -(onPedestal ? PEDESTAL_TOP : 0) + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[0.27, 0.3, 40]} />
-            <meshBasicMaterial color={CONTENT.items[item.type].color} transparent opacity={0.35} depthWrite={false} />
+            <meshBasicMaterial color={CONTENT.items[type].color} transparent opacity={0.35} depthWrite={false} />
           </mesh>
         )}
       </group>

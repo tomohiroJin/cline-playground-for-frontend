@@ -5,7 +5,7 @@ import type { TickInput } from '../application/game-tick';
  * キーボードは移動専用（矢印←→も横移動）。旋回はマウスルックと
  * タッチ◀▶ボタン（turnleft/turnright 仮想キー）のみ
  */
-export function readInput(k: Record<string, boolean>, throwStone: boolean, useSpeed: boolean): TickInput {
+export function readInput(k: Record<string, boolean>, throwStone: boolean, useTool: boolean): TickInput {
   return {
     left: k['turnleft'] || false,
     right: k['turnright'] || false,
@@ -16,6 +16,6 @@ export function readInput(k: Record<string, boolean>, throwStone: boolean, useSp
     hide: k[' '] || false,
     sprint: k['shift'] || false,
     throwStone,
-    useSpeed,
+    useTool,
   };
 }

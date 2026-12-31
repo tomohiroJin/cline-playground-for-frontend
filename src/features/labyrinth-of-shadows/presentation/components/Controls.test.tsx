@@ -7,7 +7,7 @@ describe('Controls 加速ボタン', () => {
     const keysRef = { current: {} as Record<string, boolean> };
     render(
       <Controls keysRef={keysRef} hiding={false} canHide={false} energy={100} stamina={100}
-        sprinting={false} speedCharges={1} boostActive={false} stones={3} onThrowStone={jest.fn()} />
+        sprinting={false} tool="speed" boostActive={false} stones={3} onThrowStone={jest.fn()} />
     );
     const btn = screen.getByText(/加速/).closest('button')!;
     fireEvent.pointerDown(btn);
@@ -20,7 +20,7 @@ describe('Controls 加速ボタン', () => {
     const keysRef = { current: {} as Record<string, boolean> };
     render(
       <Controls keysRef={keysRef} hiding={false} canHide={false} energy={100} stamina={100}
-        sprinting={false} speedCharges={0} boostActive={true} stones={3} onThrowStone={jest.fn()} />
+        sprinting={false} boostActive={true} stones={3} onThrowStone={jest.fn()} />
     );
     expect(screen.getByText(/加速中/)).toBeInTheDocument();
   });
@@ -31,7 +31,7 @@ describe('Controls 小石ボタン', () => {
     const onThrowStone = jest.fn();
     render(
       <Controls keysRef={{ current: {} }} hiding={hiding} canHide={false} energy={100} stamina={100}
-        sprinting={false} speedCharges={0} boostActive={false} stones={stones} onThrowStone={onThrowStone} />
+        sprinting={false} boostActive={false} stones={stones} onThrowStone={onThrowStone} />
     );
     return onThrowStone;
   };
@@ -55,7 +55,7 @@ describe('Controls 移動ボタン', () => {
     const keysRef = { current: {} as Record<string, boolean> };
     const { unmount } = render(
       <Controls keysRef={keysRef} hiding={false} canHide={false} energy={100} stamina={100}
-        sprinting={false} speedCharges={0} boostActive={false} stones={3} onThrowStone={jest.fn()} />
+        sprinting={false} boostActive={false} stones={3} onThrowStone={jest.fn()} />
     );
     fireEvent.pointerDown(screen.getByRole('button', { name: '前へ進む' }));
     unmount();
@@ -73,7 +73,7 @@ describe('Controls 移動ボタン', () => {
     const keysRef = { current: {} as Record<string, boolean> };
     render(
       <Controls keysRef={keysRef} hiding={false} canHide={false} energy={100} stamina={100}
-        sprinting={false} speedCharges={0} boostActive={false} stones={3} onThrowStone={jest.fn()} />
+        sprinting={false} boostActive={false} stones={3} onThrowStone={jest.fn()} />
     );
     const btn = screen.getByRole('button', { name });
     fireEvent.pointerDown(btn);

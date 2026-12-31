@@ -6,6 +6,7 @@ import type { GameState } from '../../domain/types';
 import type { HUDData } from '../hud-data';
 import { CONFIG } from '../../domain/config';
 import { CONTENT } from '../../domain/content';
+import { OMENS } from '../../domain/omens';
 import { findSuspectedSpot } from '../../domain/services/key-call';
 import { EYE_HEIGHT } from './geometry';
 import { Dust, FaintEnvironment, Mist } from './Atmosphere';
@@ -18,6 +19,7 @@ import { ItemMeshes } from './ItemMeshes';
 import { LightPool } from './LightPool';
 import { createLiveSources, createStaticSources, createTorchSources, markSuspected } from './light-sources';
 import { createTorchGlow, type TorchGlow } from './torch-glow';
+import { PlacedTools } from './PlacedTools';
 import { MazeSurfaces } from './MazeSurfaces';
 import { NoteMeshes } from './NoteMeshes';
 import { useQuality } from './use-quality';
@@ -80,6 +82,7 @@ const MazeContents = React.memo(function MazeContents({ gameRef, dustCount, glow
       <NoteMeshes gameRef={gameRef} />
       <ExitDoor gameRef={gameRef} />
       <GuideWisps gameRef={gameRef} />
+      <PlacedTools gameRef={gameRef} />
       <HideSpotMeshes gameRef={gameRef} />
       <EnemyMeshes gameRef={gameRef} fxRef={fxRef} />
       <StoneMeshes gameRef={gameRef} />
@@ -101,6 +104,7 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
   const { quality, reportFrame } = useQuality();
   const fxRef = useRef(createSceneFx());
   const glowRef = useRef<TorchGlow | null>(null);
+  const fogScale = OMENS[gameRef.current?.omen ?? 'quiet'].fog;
 
   // デスクトップ: ポインタロック中の左クリックで石を投げる
   useEffect(() => {
@@ -131,7 +135,7 @@ export function LabyrinthScene(props: LabyrinthSceneProps) {
         // 縁のなめらかさは EffectComposer の側で処理するので、Canvas の側では二重に掛けない
         gl={{ antialias: false, toneMappingExposure: EXPOSURE }}
       >
-        <fogExp2 attach="fog" args={[MOOD.fog, MOOD.fogDensity]} />
+        <fogExp2 attach="fog" args={[MOOD.fog, MOOD.fogDensity * fogScale]} />
         <color attach="background" args={[MOOD.fog]} />
         <hemisphereLight color={MOOD.ambient} groundColor={MOOD.ground} intensity={MOOD.ambientIntensity} />
         <FaintEnvironment />

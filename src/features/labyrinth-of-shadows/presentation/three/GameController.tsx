@@ -10,8 +10,9 @@ import { audioService } from '../../infrastructure/audio-service';
 import { readInput } from '../read-input';
 import { cameraYaw, EYE_HEIGHT } from './geometry';
 import { minimapRenderer } from '../minimap-renderer';
+import { OMENS } from '../../domain/omens';
 import { findRouteToExit, findSuspectedSpot } from '../../domain/services/key-call';
-import { isInHideSpot } from '../../domain/services/hide-spot';
+import { isSheltered } from '../../domain/services/tools';
 import { normAngle } from '../../domain/services/geometry';
 import type { AlertMarker } from '../components/EnemyIndicators';
 import { clampPitch, type LookRef } from '../hooks/use-pointer-look';
@@ -54,7 +55,7 @@ const hudEqual = (a: HUDData, b: HUDData): boolean =>
   a.maxL === b.maxL && a.hide === b.hide && a.canHide === b.canHide && a.energy === b.energy && a.eNear === b.eNear &&
   a.score === b.score && a.stamina === b.stamina && a.highScore === b.highScore &&
   a.stones === b.stones && a.sprinting === b.sprinting &&
-  a.speedCharges === b.speedCharges && a.boostActive === b.boostActive;
+  a.tool === b.tool && a.omen === b.omen && a.boostActive === b.boostActive;
 
 /**
  * ゲーム進行の心臓部。useFrame（R3FのrAF）で毎フレーム:
@@ -73,8 +74,8 @@ export function GameController(props: GameControllerProps) {
   const alertIdRef = useRef(0);
   // 上下視点（ピッチ）。演出のみでゲームロジック（angle）には影響させない
   const pitchRef = useRef(0);
-  // 加速キー(E)の前フレーム押下状態。長押しでの連続消費を防ぐエッジ検出用
-  const prevSpeedKeyRef = useRef(false);
+  // 道具のキー(E)の前フレーム押下状態。長押しでの連続使用を防ぐエッジ検出用
+  const prevToolKeyRef = useRef(false);
   // カメラの演出に使う値。遊びの状態（gameRef）には混ぜない
   const rigRef = useRef({ walked: 0, turn: 0, lives: 0, hideView: null as HideView | null, guideLeft: 0 });
 
@@ -103,10 +104,10 @@ export function GameController(props: GameControllerProps) {
       lookRef.current.dy = 0;
     }
 
-    // 加速発動はエッジトリガー化：押した瞬間のみ発動し、長押しで効果切れ直後に連続消費しない
-    const speedKeyHeld = (keysRef.current ?? {})['e'] || false;
-    const input = readInput(keysRef.current ?? {}, throwRef.current, speedKeyHeld && !prevSpeedKeyRef.current);
-    prevSpeedKeyRef.current = speedKeyHeld;
+    // 道具は押した瞬間だけ使う。長押しで、拾った次の道具まで使ってしまわない
+    const toolKeyHeld = (keysRef.current ?? {})['e'] || false;
+    const input = readInput(keysRef.current ?? {}, throwRef.current, toolKeyHeld && !prevToolKeyRef.current);
+    prevToolKeyRef.current = toolKeyHeld;
     throwRef.current = false;
     const result = advanceGame(g, dt, input);
 
@@ -196,7 +197,7 @@ export function GameController(props: GameControllerProps) {
     if (minimapCtx) {
       minimapRenderer.render(minimapCtx, {
         maze: g.maze, player: g.player, exit: g.exit, hideSpots: g.hideSpots, items: g.items, enemies: g.enemies,
-        keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, notes: g.notes, suspectedSpot: findSuspectedSpot(g), time: g.gTime / 1000,
+        keys: g.keys, reqKeys: g.reqKeys, explored: g.explored, notes: g.notes, placed: g.placed, suspectedSpot: findSuspectedSpot(g), time: g.gTime / 1000,
         enemyReveal: g.enemyRevealTimer > 0,
       });
     }
@@ -204,11 +205,11 @@ export function GameController(props: GameControllerProps) {
     // HUD更新（変化検知付き）
     const newHud: HUDData = {
       keys: g.keys, req: g.reqKeys, escaping: g.escaping, time: Math.ceil(g.time / 1000), lives: g.lives, maxL: g.maxLives,
-      hide: g.hiding, canHide: isInHideSpot(g.hideSpots, g.player.x, g.player.y),
+      hide: g.hiding, canHide: isSheltered(g),
       energy: Math.round(g.energy), eNear: Math.max(0, 1 - result.closestEnemy / 7),
       score: g.score, stamina: Math.round(g.player.stamina), highScore: highScores[diff] || 0,
       stones: g.stones, sprinting: g.sprinting,
-      speedCharges: g.speedCharges, boostActive: g.speedBoost > 0,
+      tool: g.tool, omen: OMENS[g.omen].name, boostActive: g.speedBoost > 0,
     };
     if (!prevHudRef.current || !hudEqual(newHud, prevHudRef.current)) {
       prevHudRef.current = newHud;

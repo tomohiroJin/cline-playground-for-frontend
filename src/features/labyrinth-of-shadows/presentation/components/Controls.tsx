@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
+import { CONTENT } from '../../domain/content';
+import type { ToolType } from '../../domain/types';
 import { HIDE_SPOT_COLOR } from '../hide-spot-color';
 import {
   ActionButtons,
@@ -17,8 +19,8 @@ interface ControlsProps {
   stamina: number;
   /** スプリント中か（走るボタンの点灯表示に使う） */
   sprinting: boolean;
-  /** 加速チャージの所持数（ボタンのラベル・活性表示に使う） */
-  speedCharges: number;
+  /** 手に持っている道具（ボタンの絵と名前に使う） */
+  tool?: ToolType;
   /** 加速効果中か（ボタン点灯表示に使う） */
   boostActive: boolean;
   /** 小石の所持数（ボタンのラベル・活性表示に使う） */
@@ -68,7 +70,7 @@ export const Controls: React.FC<ControlsProps> = ({
   energy,
   stamina,
   sprinting,
-  speedCharges,
+  tool,
   boostActive,
   stones,
   onThrowStone,
@@ -113,12 +115,12 @@ export const Controls: React.FC<ControlsProps> = ({
           $variant="action"
           {...holdKey('e')}
           style={{
-            backgroundColor: boostActive ? '#b45309' : speedCharges > 0 ? 'rgba(180, 83, 9, 0.9)' : undefined,
+            backgroundColor: boostActive ? '#b45309' : tool ? 'rgba(180, 83, 9, 0.9)' : undefined,
             boxShadow: boostActive ? '0 0 12px #fbbf24' : undefined,
           }}
         >
-          <div style={{ fontSize: '1.25rem' }}>⚡</div>
-          <div style={{ fontSize: '0.75rem' }}>{boostActive ? '加速中!' : `加速 x${speedCharges}`}</div>
+          <div style={{ fontSize: '1.25rem' }}>{boostActive ? '⚡' : tool ? CONTENT.items[tool].emoji : '✋'}</div>
+          <div style={{ fontSize: '0.75rem' }}>{boostActive ? '加速中!' : tool ? CONTENT.items[tool].name : '道具なし'}</div>
         </ControlBtn>
         <ControlBtn
           $variant="action"

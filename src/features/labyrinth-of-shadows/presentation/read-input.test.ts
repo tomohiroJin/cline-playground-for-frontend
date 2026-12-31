@@ -10,7 +10,7 @@ const NO_KEYS = {
   hide: false,
   sprint: false,
   throwStone: false,
-  useSpeed: false,
+  useTool: false,
 };
 
 describe('readInput', () => {
@@ -45,6 +45,6 @@ describe('readInput', () => {
 
   test('石投げと加速の発動は、引数の値をそのまま渡す', () => {
     expect(readInput({}, true, false)).toEqual({ ...NO_KEYS, throwStone: true });
-    expect(readInput({}, false, true)).toEqual({ ...NO_KEYS, useSpeed: true });
+    expect(readInput({}, false, true)).toEqual({ ...NO_KEYS, useTool: true });
   });
 });

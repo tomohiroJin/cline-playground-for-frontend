@@ -5,6 +5,7 @@
 import type { GameState } from '../types';
 import { mazeService } from './maze-service';
 import { GAME_BALANCE } from '../constants';
+import { OMENS } from '../omens';
 import type { NoiseSource } from './enemy-strategy';
 
 const { SPEED, THROW_RANGE, NOISE_RADIUS } = GAME_BALANCE.stone;
@@ -39,7 +40,7 @@ export const updateStoneProjectiles = (
     const ny = p.y + p.dirY * step;
     p.traveled += step;
     if (!mazeService.isWalkable(g.maze, nx, ny) || p.traveled >= THROW_RANGE) {
-      noise = { x: p.x, y: p.y, radius: NOISE_RADIUS }; // 壁にめり込まず手前で着地
+      noise = { x: p.x, y: p.y, radius: NOISE_RADIUS * OMENS[g.omen].noise }; // 壁にめり込まず手前で着地
       return false;
     }
     p.x = nx;

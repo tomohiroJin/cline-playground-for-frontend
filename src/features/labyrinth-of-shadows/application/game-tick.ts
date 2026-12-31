@@ -2,8 +2,14 @@ import type { GameState, EnemyAlert } from '../domain/types';
 import { createGameLogic } from './game-logic';
 import type { AudioPort } from './ports/audio-port';
 import { tryThrowStone, updateStoneProjectiles } from '../domain/services/stone';
-import { tryUseSpeedCharge } from '../domain/services/speed';
+import { tryUseTool, updatePlaced } from '../domain/services/tools';
+import { CONTENT } from '../domain/content';
 import { GAME_BALANCE } from '../domain/constants';
+
+const say = (g: GameState, msg: string): void => {
+  g.msg = msg;
+  g.msgTimer = GAME_BALANCE.timing.MESSAGE_DURATION;
+};
 
 /** 逃走中の、BGM の張りつめ方の下限 */
 const ESCAPE_TENSION = 0.75;
@@ -20,8 +26,8 @@ export interface TickInput {
   /** 横移動（省略時は false。left/right はマウス・矢印キーによる旋回専用） */
   readonly strafeLeft?: boolean;
   readonly strafeRight?: boolean;
-  /** 加速チャージの発動入力（Eキー/タッチボタン。省略時は false） */
-  readonly useSpeed?: boolean;
+  /** 手に持った道具を使う入力（Eキー/タッチボタン。省略時は false） */
+  readonly useTool?: boolean;
 }
 
 /** ティックの結果状態 */
@@ -82,15 +88,21 @@ export const createAdvanceGame = (audioService: AudioPort) => {
     }
     const stoneNoise = updateStoneProjectiles(g, dt);
     if (stoneNoise) audioService.play('stoneLand', 0.35);
-    // 同一フレームに両方発生したら音の大きい罠を優先する
-    const noise = trapNoise ?? stoneNoise;
 
-    // 加速チャージ: 発動は任意タイミング（chase 中でも使える切り札）
-    if (input.useSpeed && tryUseSpeedCharge(g)) {
-      g.msg = '⚡ 加速発動！ 10秒間スピードアップ！';
-      g.msgTimer = GAME_BALANCE.timing.MESSAGE_DURATION;
-      audioService.play('speed', 0.4);
+    const used = input.useTool ? tryUseTool(g) : undefined;
+    if (used) {
+      say(g, `${CONTENT.items[used].emoji} ${CONTENT.toolUsed[used]}`);
+      audioService.play(used === 'speed' ? 'speed' : 'place', 0.4);
     }
+    const placed = updatePlaced(g, dt);
+    if (placed.noise) audioService.play('bell', 0.4);
+    if (placed.sealed) {
+      say(g, `🧿 札が、影を闇へ封じた！`);
+      audioService.play('seal', 0.7);
+    }
+    if (placed.candleOut) say(g, '🕯️ 蝋燭が、燃え尽きた');
+    // 同じフレームに重なったら、音の大きい順に選ぶ
+    const noise = trapNoise ?? placed.noise ?? stoneNoise;
 
     const exitResult = gameLogic.checkExit(g);
     if (exitResult === 'victory') {

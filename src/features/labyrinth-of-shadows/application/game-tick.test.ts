@@ -129,11 +129,11 @@ describe('Phase2: 石投げと索敵の統合', () => {
     expect(g.enemies[0].lastSeenX).toBeCloseTo(1.5);
   });
 
-  it('useSpeed 入力でチャージが消費され加速が発動する', () => {
+  it('useTool 入力で手の加速が消費され発動する', () => {
     const g = GameStateBuilder.create('EASY').build();
-    g.speedCharges = 1;
-    advanceGame(g, 16, { ...idleInput, useSpeed: true });
-    expect(g.speedCharges).toBe(0);
+    g.tool = 'speed';
+    advanceGame(g, 16, { ...idleInput, useTool: true });
+    expect(g.tool).toBeUndefined();
     expect(g.speedBoost).toBeGreaterThan(0);
   });
 });
@@ -171,7 +171,7 @@ describe('初級の追跡とスコア', () => {
       .withEnemy('wanderer', { x: 1.7, y: 1.5 })
       .build();
     advanceGame(g, 16, { ...NO_INPUT, throwStone: true });
-    expect(g.stats).toEqual({ spotted: 0, hits: 1, stonesUsed: 1, evaded: 0 });
+    expect(g.stats).toEqual({ spotted: 0, hits: 1, stonesUsed: 1, evaded: 0, toolsUsed: 0 });
 
     g.keys = g.reqKeys;
     Object.assign(g.player, { x: g.exit.x, y: g.exit.y });

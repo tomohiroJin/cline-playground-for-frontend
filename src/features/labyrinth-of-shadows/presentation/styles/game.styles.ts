@@ -633,7 +633,7 @@ export const MessageOverlay = styled.div<{ $visible: boolean }>`
   max-width: 90%;
   box-sizing: border-box;
   background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.78) 18%, rgba(0, 0, 0, 0.78) 82%, transparent);
-  padding: 0.875rem 4rem;
+  padding: 0.875rem min(4rem, 9vw);
   color: #f3ead8;
   font-weight: bold;
   font-size: 1.125rem;
@@ -644,7 +644,14 @@ export const MessageOverlay = styled.div<{ $visible: boolean }>`
   pointer-events: none;
   /* 鍵を取ったときは、点数と「何かが気づいた…」を2行で出す */
   white-space: pre-line;
+  /* 折り返すときは、文節の切れ目で折る（対応するブラウザだけ） */
+  word-break: auto-phrase;
   text-align: center;
+  /* 縦長の画面では、下の操作ボタンに重ならない高さへ上げる */
+  @media (max-width: 640px) {
+    top: 44%;
+    font-size: 1rem;
+  }
 `;
 
 export const DemoDots = styled.div`

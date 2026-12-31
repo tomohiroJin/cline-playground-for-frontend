@@ -28,7 +28,7 @@ const keysOf = (g: GameState) => g.items.filter(i => i.type === 'key');
 /** 種を固定して始め、徘徊型とテレポート型を除いた状態 */
 const createGame = (difficulty: Difficulty, seed = 1): GameState => {
   jest.spyOn(Math, 'random').mockImplementation(createSeededRandom(seed));
-  const g = gameStateFactory.create(difficulty);
+  const g = gameStateFactory.create(difficulty, [], 'quiet');
   g.enemies = chasersOf(g);
   return g;
 };

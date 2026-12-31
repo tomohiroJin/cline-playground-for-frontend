@@ -20,7 +20,7 @@ describe('TitleScreen', () => {
     expect(button).toHaveTextContent(size);
   });
 
-  test('「遊び方」を1回押すと、小石・加速・ポーズを含む全操作の一覧が開く', () => {
+  test('「遊び方」を1回押すと、小石・道具・ポーズを含む全操作の一覧が開く', () => {
     render(<TitleScreen onStart={jest.fn()} highScores={{}} />);
 
     fireEvent.click(screen.getByRole('button', { name: /遊び方/ }));
@@ -30,7 +30,7 @@ describe('TitleScreen', () => {
       expect(dialog.getByRole('cell', { name: action })).toBeInTheDocument();
     }
     expect(CONTENT.controls.map(c => c.action)).toEqual(
-      expect.arrayContaining(['小石を投げる', '加速を使う', 'ポーズ / 再開'])
+      expect.arrayContaining(['小石を投げる', '手に持った道具を使う', 'ポーズ / 再開'])
     );
 
     fireEvent.click(dialog.getByRole('button', { name: '閉じる' }));

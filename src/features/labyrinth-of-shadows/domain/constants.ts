@@ -83,6 +83,8 @@ export const GAME_BALANCE = {
     STEALTH_LOSS_PER_SPOTTED: 100,
     /** 鍵の音で来た影を、すべてやり過ごしたときの加点 */
     EVADE_BONUS: 250,
+    /** 札で影を1体封じたときの加点 */
+    SEAL_BONUS: 150,
     /** 手記1枚の加点 */
     NOTE_BONUS: 200,
     /** 勝利ボーナス */
@@ -96,9 +98,11 @@ export const GAME_BALANCE = {
     /** メッセージ表示時間（ms） */
     MESSAGE_DURATION: 2000,
     /** 加速ブースト持続時間（ms） */
-    SPEED_BOOST_DURATION: 10000,
+    SPEED_BOOST_DURATION: 7000,
     /** ロック中メッセージ表示間隔（ms） */
     LOCKED_MESSAGE_DURATION: 1500,
+    /** 始めに、今夜の気配と手持ちの道具を見せる時間（ms） */
+    OMEN_MESSAGE_DURATION: 8000,
     /** 最後の鍵を取ったときの案内の表示時間（ms） */
     ESCAPE_MESSAGE_DURATION: 4500,
     /** ダメージメッセージ表示時間（ms） */
@@ -152,8 +156,22 @@ export const GAME_BALANCE = {
     /** 一度触れた影や、小石に逸れた影が、また追い始めるまでの時間（ms） */
     REJOIN_DELAY: 2500,
   },
-  speedCharge: {
-    /** 加速チャージの最大ストック数 */
-    MAX_COUNT: 2,
+  tool: {
+    /** 蝋燭のそばで隠れられる半径（セル）と、消えるまでの時間（ms） */
+    CANDLE_RADIUS: 0.7,
+    CANDLE_DURATION: 20000,
+    /** 札を踏んだとみなす半径と、そのとき一緒に封じる半径（セル）、封じている時間（ms） */
+    WARD_RADIUS: 0.95,
+    SEAL_RADIUS: 3.5,
+    SEAL_DURATION: 20000,
+    /** 鈴を置いてから鳴るまで・鳴る間隔（ms）・鳴る回数・届く半径（セル） */
+    BELL_DELAY: 4000,
+    BELL_INTERVAL: 3000,
+    BELL_RINGS: 4,
+    BELL_RADIUS: 12,
+  },
+  box: {
+    /** ？箱から出る小石の数 */
+    STONES: 2,
   },
 } as const;
