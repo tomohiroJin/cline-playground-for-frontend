@@ -29,6 +29,7 @@ import { edokoroStorage } from '../infrastructure/edokoro-storage';
 import { nightStorage } from '../infrastructure/night-storage';
 import { playLogStorage } from '../infrastructure/play-log-storage';
 import { recordStorage } from '../infrastructure/record-storage';
+import { soundStorage } from '../infrastructure/sound-storage';
 import { manifest } from '../manifest';
 import { COLORS } from './colors';
 import { AkatsukiGame } from './components/AkatsukiGame';
@@ -37,6 +38,7 @@ import { OpeningByobu } from './components/OpeningByobu';
 import { SceneView } from './components/SceneView';
 import type { NightKeeper } from './hooks/use-akatsuki-game';
 import { useFloorArt } from './hooks/use-floor-art';
+import { useNightSound } from './hooks/use-night-sound';
 import { readDeviceToday } from './today';
 import { MINCHO } from './yokai-fuda';
 
@@ -92,15 +94,28 @@ const TonightLabel = styled.p`
   margin: 0;
   font-size: 0.8125rem;
   line-height: 1.5;
+
+  /* 幅の狭い画面では、横のボタンが3つになっても行の高さ（44px）に収まるよう、3行まで入る字の大きさにする */
+  @media (max-width: 430px) {
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+`;
+
+// 折り返すときは、日付・干支・得点などのまとまりの切れ目で折る
+const Phrase = styled.span`
+  display: inline-block;
 `;
 
 const GrandMark = styled.strong`
+  display: inline-block;
   margin-left: 0.5em;
   color: ${COLORS.shu};
   font-family: ${MINCHO};
 `;
 
 const TonightScore = styled.span`
+  display: inline-block;
   margin-left: 0.5em;
 `;
 
@@ -120,6 +135,18 @@ const BarButton = styled.button`
   color: ${COLORS.kinari};
   font-size: 0.9375rem;
   cursor: pointer;
+`;
+
+// 切ってあるときは枠を沈める（「入」「切」の字が替わるので、色だけでは示さない）
+const SoundSwitch = styled(BarButton)<{ $isOn: boolean }>`
+  min-width: 56px;
+  border-color: ${({ $isOn }) => ($isOn ? COLORS.kinari : COLORS.sumi)};
+  white-space: nowrap;
+
+  @media (max-width: 430px) {
+    min-width: 48px;
+    padding: 4px;
+  }
 `;
 
 const MAX_SEED = 0xffffffff;
@@ -189,6 +216,7 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
     [place, discardNight]
   );
   const floors = useFloorArt();
+  const { sound, isOn: isSoundOn, toggle: toggleSound } = useNightSound(soundStorage);
   // 今夜の最善点は数えるのに時間がかかるので、夜が終わってから、小分けに数える（1度数えたら、覚えておく）
   const countBestScore = useMemo(() => {
     const cache: { night?: BestNight } = {};
@@ -236,9 +264,9 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
       <Title>{manifest.title}</Title>
       <TonightBar>
         <TonightLabel data-testid="tonight" data-date={tonight.dateKey} data-scale={scale} data-mode={isTonight ? 'tonight' : 'practice'}>
-          {describeDate(tonight.date)} {tonight.kanshi}の日
+          <Phrase>{describeDate(tonight.date)}</Phrase> <Phrase>{tonight.kanshi}の日</Phrase>
           <br />
-          {isTonight ? '今夜の盤面' : '稽古の盤面'}
+          <Phrase>{isTonight ? '今夜の盤面' : '稽古の盤面'}</Phrase>
           {isTonight && tonight.isYagyoDay && <GrandMark>百鬼夜行日 ― 大行列</GrandMark>}
           {isTonight && tonightScore !== undefined && (
             <TonightScore>
@@ -252,6 +280,9 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
               今夜へ
             </BarButton>
           )}
+          <SoundSwitch type="button" role="switch" aria-checked={isSoundOn} aria-label="音" $isOn={isSoundOn} onClick={toggleSound}>
+            音 {isSoundOn ? '入' : '切'}
+          </SoundSwitch>
           <BarButton type="button" aria-expanded={isKoyomiOpen} onClick={() => setIsKoyomiOpen((isOpen) => !isOpen)}>
             暦
           </BarButton>
@@ -283,6 +314,7 @@ const HyakkiAkatsukiPage: React.FC<HyakkiAkatsukiPageProps> = ({ readToday = rea
           restored={restored}
           keeper={keeper}
           floors={floors}
+          sound={sound}
         />
       ) : (
         <>
