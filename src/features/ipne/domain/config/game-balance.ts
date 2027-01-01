@@ -181,7 +181,7 @@ export const GAME_BALANCE = {
     },
     /** 盗賊の初期値 */
     thief: {
-      initialHp: 12,
+      initialHp: 14,
       attackPower: 1,
       attackRange: 1,
       moveSpeed: 6,
