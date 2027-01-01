@@ -26,7 +26,8 @@ const config: Configuration = {
   entry: './src/index.tsx',
   output: {
     path: path.resolve(__dirname, 'dist'),
-    filename: '[name].bundle.js',
+    // 本番の配信は *.js を1年間・再確認なしでキャッシュさせるため、内容が変わったら名前も変える
+    filename: isDev ? '[name].bundle.js' : '[name].[contenthash].bundle.js',
     chunkFilename: '[name].[contenthash].chunk.js',
     publicPath: '/',
     clean: true,
