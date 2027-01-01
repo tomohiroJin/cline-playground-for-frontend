@@ -92,6 +92,8 @@ export interface Enemy extends Entity {
   path: { x: number; y: number }[];
   pathTime: number;
   teleportCooldown: number;
+  /** テレポート型がこれから跳ぶ先と、跳ぶまでの時間（ms） */
+  warp?: Entity & { left: number };
   /** AI 状態機械の現在状態 */
   aiState: EnemyAIState;
   /** 捜索状態の残り時間（ms） */
