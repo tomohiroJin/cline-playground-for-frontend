@@ -653,3 +653,113 @@ describe('写した護符の紋', () => {
     expect([opened.crestDates, play([PAINT], opened).crestDates]).toEqual([['2026-12-24'], [DATE, '2026-12-24']]);
   });
 });
+
+describe('手がかり', () => {
+  const ASK: GameAction = { type: 'hintAsked' };
+  const PAINT: GameAction = { type: 'cellMarked', row: 0, col: 0, mark: 'filled' };
+  const CHECK: GameAction = { type: 'contradictionsChecked' };
+  const open = (): GameState => play([{ type: 'puzzleSelected', index: 0 }], createGameState(PUZZLES, { introSeen: true, puzzles: {}, autoCross: false }));
+
+  it('1回目は線だけ、同じ盤でもう1回押すとマスも示す。盤には書かない', () => {
+    const first = play([ASK], open());
+    const second = play([ASK], first);
+
+    expect([first.hint?.revealed, second.hint?.revealed, play([ASK], second).hint]).toEqual([false, true, second.hint]);
+    expect(second.hint?.hint).toMatchObject({ kind: 'step', line: { axis: 'row', index: 0 }, cell: { row: 0, col: 0 }, mark: 'filled' });
+    expect(toText(second)).toEqual(['...', '...']);
+  });
+
+  it('盤が変わると消え、次はまた線だけから始まる', () => {
+    const painted = play([ASK, ASK, PAINT], open());
+
+    expect([painted.hint, play([ASK], painted).hint?.revealed]).toEqual([undefined, false]);
+  });
+
+  it.each([
+    ['なぞり始め', [{ type: 'strokeStarted', row: 0, col: 0, tool: 'filled' }]],
+    ['問題を移ったとき', [{ type: 'scrollOpened' }, { type: 'puzzleSelected', index: 0 }]],
+    ['矛盾を見たとき', [CHECK]],
+  ] as ReadonlyArray<readonly [string, ReadonlyArray<GameAction>]>)('%sに消える', (_, actions) => {
+    expect(play([ASK, ...actions], open()).hint).toBeUndefined();
+  });
+
+  it('手がかりを出すと、矛盾の表示は消える（一言の場所が1つなので）', () => {
+    expect(play([CHECK, ASK], open()).check.checked).toBe(false);
+  });
+
+  it('写しちがいのある盤では、何度押しても、線もマスも示さない', () => {
+    const wrong = play([{ type: 'cellMarked', row: 1, col: 1, mark: 'filled' }, ASK, ASK], open());
+
+    expect(wrong.hint?.hint).toEqual({ kind: 'mistaken', contradicted: true });
+  });
+
+  it('護符の紋でも出る', () => {
+    const state = createGameState(PUZZLES, { introSeen: true, puzzles: {} }, undefined, definePuzzle('talisman', ['#.', '..']));
+
+    expect(play([{ type: 'talismanOpened' }, ASK], state).hint?.hint.kind).toBe('step');
+  });
+});
+
+describe('音の合図', () => {
+  const SOLVED = { introSeen: true, puzzles: {}, autoCross: false };
+  const open = (saved: Parameters<typeof createGameState>[1] = SOLVED, puzzles = PUZZLES): GameState =>
+    play([{ type: 'puzzleSelected', index: 0 }], createGameState(puzzles, saved));
+  /** 動かす前からの、新しい合図。鳴らさなければ空 */
+  const listen = (before: GameState, ...actions: ReadonlyArray<GameAction>) => {
+    const after = play(actions, before);
+    return after.cue.id === before.cue.id ? [] : after.cue.sounds;
+  };
+  /** 2マス塗っただけでは、どの行も列もそろわない */
+  const LARGE = [definePuzzle('large', ['###', '##.', '###'])];
+
+  it('始めたときは、何も鳴らさない', () => {
+    expect(createGameState(PUZZLES, SOLVED).cue.id).toBe(0);
+  });
+
+  it('塗りは筆、×は小さな音。なぞって広げたときだけ続けて鳴り、止まっているあいだ・消すとき・離したときは鳴らない', () => {
+    const start = open(SOLVED, LARGE);
+    const stroke = play([{ type: 'strokeStarted', row: 0, col: 0, tool: 'filled' }], start);
+    const moved: GameAction = { type: 'strokeMoved', row: 0, col: 1 };
+
+    expect([
+      listen(start, { type: 'strokeStarted', row: 0, col: 0, tool: 'filled' }),
+      listen(start, { type: 'strokeStarted', row: 0, col: 0, tool: 'crossed' }),
+      listen(stroke, moved),
+      listen(play([moved], stroke), moved),
+      listen(play([moved], stroke), { type: 'strokeEnded' }),
+      listen(play([{ type: 'strokeEnded' }], stroke), { type: 'strokeStarted', row: 0, col: 0, tool: 'filled' }),
+    ]).toEqual([['brush'], ['cross'], ['brush'], [], [], []]);
+  });
+
+  it('行か列がそろうと、墨の走る音だけになる。自動の×では、×の音を鳴らさない', () => {
+    const start = open({ ...SOLVED, autoCross: true }, [definePuzzle('corner', ['##.', '#..', '..#'])]);
+
+    expect(listen(start, { type: 'cellMarked', row: 0, col: 1, mark: 'filled' })).toEqual(['ink']);
+  });
+
+  it('控えの字が読めると、その音を足す。写し直しでは、もう読めているので鳴らさない', () => {
+    const puzzle: Puzzle = { ...definePuzzle('riddle', ['###', '##.', '...']), riddle: 'あいう', riddleOrder: 'あいう' };
+    const paint = (row: number, col: number): GameAction => ({ type: 'cellMarked', row, col, mark: 'filled' });
+    const before = [paint(0, 0), paint(0, 1)];
+    const finished = play([...before, paint(0, 2), paint(1, 0), paint(1, 1)], open(SOLVED, [puzzle]));
+
+    expect(listen(play(before, open(SOLVED, [puzzle])), paint(0, 2))).toEqual(['ink', 'riddle']);
+    expect(listen(play([{ type: 'recopyStarted' }, ...before], finished), paint(0, 2))).toEqual(['ink']);
+  });
+
+  it('写し終えた一手は、絵の浮かぶ音だけ。画面を移ると、絵巻を巻く音', () => {
+    const before = play([{ type: 'strokeStarted', row: 0, col: 0, tool: 'filled' }, { type: 'strokeMoved', row: 0, col: 2 }], open());
+
+    expect([listen(before, { type: 'strokeEnded' }), listen(before, { type: 'strokeEnded' }, { type: 'scrollOpened' })]).toEqual([['finish'], ['scroll']]);
+  });
+
+  it('見立ては、当たりと外れで鳴り分ける', () => {
+    const before = play([{ type: 'cellMarked', row: 0, col: 0, mark: 'filled' }], open());
+
+    expect([listen(before, { type: 'guessed', yokaiId: 'first' }), listen(before, { type: 'guessed', yokaiId: 'second' })]).toEqual([['hit'], ['miss']]);
+  });
+
+  it('手がかり・矛盾を見る・カーソルの移動では鳴らない', () => {
+    expect(listen(open(), { type: 'hintAsked' }, { type: 'contradictionsChecked' }, { type: 'cursorMoved', row: 1, col: 1 })).toEqual([]);
+  });
+});

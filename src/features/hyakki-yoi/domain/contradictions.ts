@@ -21,12 +21,15 @@ const STATE_OF_MARK: Readonly<Record<Mark, CellState>> = {
   crossed: 'empty',
 };
 
+/** 1行・1列の印を、推論に使う状態に直す */
+export const toCellStates = (line: ReadonlyArray<Mark>): ReadonlyArray<CellState> => line.map((mark) => STATE_OF_MARK[mark]);
+
 const listContradictedLines = (
   clues: ReadonlyArray<LineClue>,
   pickLine: (index: number) => ReadonlyArray<Mark>,
 ): ReadonlyArray<number> =>
   clues
-    .map((clue, index) => ({ index, line: solveLine(clue, pickLine(index).map((mark) => STATE_OF_MARK[mark])) }))
+    .map((clue, index) => ({ index, line: solveLine(clue, toCellStates(pickLine(index))) }))
     .filter(({ line }) => line === undefined)
     .map(({ index }) => index);
 

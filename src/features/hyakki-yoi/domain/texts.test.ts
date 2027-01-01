@@ -1,7 +1,9 @@
+import type { Hint } from './hint';
 import { ROSTER } from './roster';
 import {
   AKATSUKI_LINE_PREFIX,
   COMMENTARIES,
+  describeHint,
   findCommentary,
   MISS_TEXT,
   TALISMAN_DONE_TEXT,
@@ -93,5 +95,43 @@ describe('文章の決まり', () => {
 
   it('見立てを外したときの一言は、朱印への影響を伝える', () => {
     expect(MISS_TEXT).toContain('この絵の朱印は墨になる。');
+  });
+});
+
+describe('手がかりの一言', () => {
+  const step = (axis: 'row' | 'col', index: number, mark: 'filled' | 'crossed'): Hint => ({
+    kind: 'step',
+    line: { axis, index },
+    cell: { row: axis === 'row' ? index : 14, col: axis === 'row' ? 14 : index },
+    mark,
+  });
+  const MISTAKES: ReadonlyArray<Hint> = [
+    { kind: 'mistaken', contradicted: true },
+    { kind: 'mistaken', contradicted: false },
+  ];
+
+  it('1回目は行か列だけを、2回目はマスと置く印を伝える', () => {
+    expect([describeHint(step('row', 6, 'filled'), false), describeHint(step('col', 11, 'filled'), false)]).toEqual([
+      '次に進むのは7行目。もう一度でマスも示す。',
+      '次に進むのは12列目。もう一度でマスも示す。',
+    ]);
+    expect([describeHint(step('row', 6, 'filled'), true), describeHint(step('col', 11, 'crossed'), true)]).toEqual([
+      '7行15列は、塗るマス。',
+      '15行12列は、×のマス。',
+    ]);
+  });
+
+  it('写しちがいのときは、マスも行も列も言わない', () => {
+    const texts = MISTAKES.flatMap((hint) => [describeHint(hint, false), describeHint(hint, true)]);
+
+    expect(texts.filter((text) => /[0-9行列]/.test(text))).toEqual([]);
+  });
+
+  it('どの文も、幅の狭い画面の2行（全角11字ずつ）に、文の切れ目で収まる', () => {
+    const widthOf = (text: string): number => [...text].reduce((sum, char) => sum + (/[0-9]/.test(char) ? 0.5 : 1), 0);
+    const hints = [step('row', 14, 'filled'), step('col', 14, 'crossed'), ...MISTAKES];
+    const sentences = hints.flatMap((hint) => [describeHint(hint, false), describeHint(hint, true)]).map((text) => text.split(/(?<=。)/));
+
+    expect(sentences.filter((lines) => lines.length > 2 || lines.some((line) => widthOf(line) > 11))).toEqual([]);
   });
 });
