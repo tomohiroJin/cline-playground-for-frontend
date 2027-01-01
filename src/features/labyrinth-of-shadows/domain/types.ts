@@ -1,10 +1,15 @@
 import { CONFIG } from './config';
 import { CONTENT } from './content';
+import type { OmenId } from './omens';
 
 // ==================== TYPES ====================
 export type Difficulty = keyof typeof CONFIG.difficulties;
 export type EntityType = keyof typeof CONTENT.items;
 export type SoundName = keyof typeof CONTENT.sounds;
+/** 手に持つ道具 */
+export type ToolType = 'speed' | 'candle' | 'ward' | 'bell';
+/** ？箱の中身。noise は罠 */
+export type BoxContent = ToolType | 'stones' | 'noise';
 export type EnemyType = 'wanderer' | 'chaser' | 'teleporter';
 export type EnemyAIState = 'patrol' | 'chase' | 'search';
 
@@ -21,6 +26,14 @@ export interface NoteSpot {
   readonly x: number;
   readonly y: number;
   got: boolean;
+}
+
+/** 床に置いた道具 */
+export interface PlacedTool extends Entity {
+  readonly type: Exclude<ToolType, 'speed'>;
+  /** 蝋燭は消えるまで、鈴は次に鳴るまでの時間（ms） */
+  left: number;
+  ringsLeft: number;
 }
 
 /** 投擲中の石 */
@@ -92,6 +105,8 @@ export interface Enemy extends Entity {
 export interface Item extends Entity {
   type: EntityType;
   got: boolean;
+  /** ？箱（trap）の中身。省くと罠 */
+  content?: BoxContent;
   /** 捕縛時に落とした鍵は true（再回収時にスコア/コンボを与えない目印） */
   dropped?: boolean;
 }
@@ -118,6 +133,8 @@ export interface PlayStats {
   stonesUsed: number;
   /** 鍵の音で来た影を、すべてやり過ごした回数 */
   evaded: number;
+  /** 使った道具の数 */
+  toolsUsed: number;
 }
 
 /** 脱出時のスコアの内訳 */
@@ -180,8 +197,14 @@ export interface GameState {
   explored: Record<string, boolean>;
   /** 石の所持数 */
   stones: number;
-  /** 加速チャージの所持数（Eキー/ボタンで発動） */
-  speedCharges: number;
+  /** 手に持っている道具（Eキー/ボタンで使う） */
+  tool?: ToolType;
+  /** 床に置いた道具 */
+  placed: PlacedTool[];
+  /** 最後に札が影を封じた所と時刻（gTime） */
+  sealed?: { readonly x: number; readonly y: number; readonly at: number };
+  /** 今夜の気配 */
+  omen: OmenId;
   /** 敵位置表示の残り時間 ms（地図取得でセット、>0 の間ミニマップに全敵表示） */
   enemyRevealTimer: number;
   /** 飛行中の石 */

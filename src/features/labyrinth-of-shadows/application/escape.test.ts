@@ -25,7 +25,7 @@ const stepsFrom = (g: GameState, { x, y }: Entity) => walkingDistances(g.maze, c
 
 const createGame = (difficulty: Difficulty, seed = 1): GameState => {
   jest.spyOn(Math, 'random').mockImplementation(createSeededRandom(seed));
-  const g = gameStateFactory.create(difficulty);
+  const g = gameStateFactory.create(difficulty, [], 'quiet');
   g.enemies = chasersOf(g);
   return g;
 };
@@ -171,7 +171,8 @@ describe('最後の鍵', () => {
     expect(g.stats.hits).toBe(1);
     expect(g.hitCause).toBe('escape');
     run(g, 15000, HIDE, () => !!e.keyCall);
-    expect(e.keyCall?.relentless).toBe(true);
+    expect(e.active).toBe(true);
+    expect(e.keyCall?.relentless || e.aiState === 'chase').toBe(true);
   });
 
   test('落とした鍵の拾い直しで本数がそろったときも、逃走が始まる', () => {

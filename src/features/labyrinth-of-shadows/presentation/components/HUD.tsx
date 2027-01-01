@@ -1,5 +1,6 @@
 import React from 'react';
 import type { HUDData } from '../hud-data';
+import { CONTENT } from '../../domain/content';
 import { HIDE_SPOT_COLOR } from '../hide-spot-color';
 import { HudIcon } from './HudIcon';
 import { formatTime } from '../format-time';
@@ -57,8 +58,12 @@ export const HUD: React.FC<HUDProps> = ({ h, onPause }) => (
         $bg={h.boostActive ? 'rgba(180, 83, 9, 0.4)' : undefined}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <HudIcon name="bolt" color="#e6b450" label="加速" />
-          <span style={{ color: '#f0d9a8', fontWeight: 'bold' }}>{h.speedCharges}</span>
+          {h.boostActive
+            ? <HudIcon name="bolt" color="#e6b450" label="加速中" />
+            : <span aria-hidden style={{ width: 20, textAlign: 'center' }}>{h.tool ? CONTENT.items[h.tool].emoji : '✋'}</span>}
+          <span style={{ color: h.tool ? '#f0d9a8' : '#9aa3b5', fontWeight: 'bold', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+            {h.tool ? CONTENT.items[h.tool].name : h.boostActive ? '加速中' : '道具なし'}
+          </span>
         </div>
       </HUDPanel>
     </HUDGroup>
@@ -68,7 +73,7 @@ export const HUD: React.FC<HUDProps> = ({ h, onPause }) => (
         ⏸
       </PauseButton>
       <HUDPanel $animate={h.time <= 30} $borderColor={h.time <= 30 ? '#ef4444' : undefined}>
-        <div style={{ fontSize: '0.75rem', opacity: 0.5, marginBottom: '0.125rem' }}>残り時間</div>
+        <div style={{ fontSize: '0.75rem', opacity: 0.5, marginBottom: '0.125rem' }}>{h.omen || '残り時間'}</div>
         <div
           style={{
             fontFamily: 'monospace',

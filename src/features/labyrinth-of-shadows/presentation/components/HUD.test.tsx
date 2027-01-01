@@ -6,14 +6,14 @@ import type { HUDData } from '../hud-data';
 const BASE_HUD: HUDData = {
   keys: 0, req: 2, escaping: false, maxL: 5, lives: 5, stamina: 100, time: 200, score: 0,
   eNear: 0, hide: false, canHide: false, energy: 100, highScore: 0, stones: 3, sprinting: false,
-  speedCharges: 2, boostActive: false,
+  tool: 'candle', omen: '霧の夜', boostActive: false,
 };
 
-describe('HUD 加速チャージ表示', () => {
-  test('加速の絵とストック数が表示される', () => {
+describe('HUD の道具と今夜の気配', () => {
+  test('手に持った道具と、今夜の気配が表示される', () => {
     render(<HUD h={BASE_HUD} onPause={jest.fn()} />);
-    expect(screen.getByRole('img', { name: '加速' })).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('青い蝋燭')).toBeInTheDocument();
+    expect(screen.getByText('霧の夜')).toBeInTheDocument();
   });
 });
 

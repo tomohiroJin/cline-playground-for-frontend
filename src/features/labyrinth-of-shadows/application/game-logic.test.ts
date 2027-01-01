@@ -14,7 +14,9 @@ describe('labyrinth-of-shadows/game-logic', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    state = gameStateFactory.create('EASY');
+    state = gameStateFactory.create('EASY', [], 'quiet');
+    // 始めの案内が消えた後の状態にする
+    state.msgTimer = 0;
   });
 
   describe('updateHiding', () => {
@@ -235,7 +237,7 @@ describe('labyrinth-of-shadows/game-logic', () => {
       expect(testState.score).toBe(50);
     });
 
-    test('加速アイテムはストックに加算され即時発動しない', () => {
+    test('加速は手に持つだけで、即時には発動しない', () => {
       // Arrange: 加速アイテムを確実に配置
       const testState = GameStateBuilder.create()
         .withItem('speed', 1, 1)
@@ -246,24 +248,24 @@ describe('labyrinth-of-shadows/game-logic', () => {
       gameLogic.updateItems(testState);
 
       // Assert
-      expect(testState.speedCharges).toBe(1);
+      expect(testState.tool).toBe('speed');
       expect(testState.speedBoost).toBe(0);
       expect(testState.items[0].got).toBe(true);
     });
 
-    test('ストック満杯（2個）なら加速アイテムはフィールドに残る', () => {
-      // Arrange: 加速アイテムを確実に配置し、ストックを満杯にしておく
+    test('道具を持っていれば、次の道具はフィールドに残る', () => {
+      // Arrange: 加速アイテムを確実に配置し、手をふさいでおく
       const testState = GameStateBuilder.create()
         .withItem('speed', 1, 1)
         .withPlayer({ x: 1.5, y: 1.5 })
         .build();
-      testState.speedCharges = 2;
+      testState.tool = 'bell';
 
       // Act
       gameLogic.updateItems(testState);
 
       // Assert
-      expect(testState.speedCharges).toBe(2);
+      expect(testState.tool).toBe('bell');
       expect(testState.items[0].got).toBe(false);
     });
 
@@ -352,6 +354,24 @@ describe('labyrinth-of-shadows/game-logic', () => {
       const noise = gameLogic.updateItems(testState);
 
       expect(noise).toEqual({ x: 1.5, y: 1.5, radius: 8 });
+    });
+
+    test('中身が道具の箱は、罠にならず手に入る', () => {
+      const testState = GameStateBuilder.create().withItem('trap', 1, 1).withPlayer({ x: 1.5, y: 1.5 }).build();
+      testState.items[0].content = 'ward';
+      expect(gameLogic.updateItems(testState)).toBeUndefined();
+      expect(testState.tool).toBe('ward');
+    });
+
+    test('手がふさがっていれば、箱の道具はその場に残り、使った後に拾える', () => {
+      const testState = GameStateBuilder.create().withItem('trap', 1, 1).withPlayer({ x: 1.5, y: 1.5 }).build();
+      Object.assign(testState, { tool: 'bell' });
+      testState.items[0].content = 'candle';
+      gameLogic.updateItems(testState);
+      expect(testState.items[0]).toMatchObject({ type: 'candle', got: false });
+      testState.tool = undefined;
+      gameLogic.updateItems(testState);
+      expect(testState.tool).toBe('candle');
     });
 
     test('罠以外のアイテムでは騒音源を返さない', () => {

@@ -15,9 +15,10 @@ const createState = (over: Partial<GameState> = {}): GameState =>
     maze: TEST_MAZE,
     player: { x: 1.5, y: 1.5, angle: 0, stamina: 100 }, // +x を向く
     stones: 3,
-    stats: { spotted: 0, hits: 0, stonesUsed: 0, evaded: 0 },
+    stats: { spotted: 0, hits: 0, stonesUsed: 0, evaded: 0, toolsUsed: 0 },
     stoneProjectiles: [],
     hiding: false,
+    omen: 'quiet',
     ...over,
   }) as GameState;
 

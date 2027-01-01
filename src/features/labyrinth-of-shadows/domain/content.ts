@@ -45,6 +45,9 @@ export const CONTENT = {
   chapter: { number: '第一章', title: '石牢' },
   items: {
     key: { emoji: '🔑', name: '鍵', color: '#ffdd00', bgColor: '#4a3800' },
+    candle: { emoji: '🕯️', name: '青い蝋燭', color: '#6fa8ff', bgColor: '#0c2350' },
+    ward: { emoji: '🧿', name: '封じの札', color: '#ff7a5c', bgColor: '#4a1408' },
+    bell: { emoji: '🔔', name: '呼び鈴', color: '#e8c06a', bgColor: '#40300a' },
     trap: { emoji: '📦', name: '？箱', color: '#ff8844', bgColor: '#4a2200' },
     heal: { emoji: '💊', name: '回復薬', color: '#44ff88', bgColor: '#004a20' },
     speed: { emoji: '⚡', name: '加速', color: '#ffaa00', bgColor: '#4a3000' },
@@ -55,6 +58,20 @@ export const CONTENT = {
     wanderer: { emoji: '👻', name: '亡霊', color: '#aa88ff', bgColor: '#2a0050' },
     teleporter: { emoji: '🌀', name: '歪み', color: '#ff44ff', bgColor: '#4a004a' },
     stone: { emoji: '🪨', name: '小石', color: '#c0b8a8', bgColor: '#3a362f' },
+  },
+  /** 道具の効き目。拾ったときと、始めに持っているときに見せる */
+  tools: {
+    speed: '7秒間、速く走れる',
+    candle: '置いた所で、20秒隠れられる',
+    ward: '影が踏むと、まとめて封じる',
+    bell: '置くと後で鳴り、影を呼ぶ',
+  },
+  /** 道具を使ったときの文 */
+  toolUsed: {
+    speed: '砂が落ちる。7秒間、速く走れる！',
+    candle: '青い火がともった。ここで隠れられる',
+    ward: '札を伏せた。影が踏むのを待て',
+    bell: '鈴を仕掛けた。鳴る前に離れろ',
   },
   sounds: {
     footstep: [90, 'triangle', 0.06],
@@ -74,6 +91,9 @@ export const CONTENT = {
     alert: [1150, 'square', 0.25],
     stoneThrow: [320, 'triangle', 0.12],
     stoneLand: [170, 'square', 0.3],
+    bell: [1480, 'sine', 1.1],
+    seal: [92, 'sine', 1.3],
+    place: [260, 'triangle', 0.16],
     gate: [240, 'square', 0.22],
     chapter: [65, 'sine', 4],
     snuff: [130, 'sine', 0.7],
@@ -86,7 +106,7 @@ export const CONTENT = {
     { action: '向きを変える', keyboard: 'マウス（画面をクリックして開始）', touch: '◀ / ▶' },
     { action: '走る', keyboard: 'Shift', touch: '🏃 走る' },
     { action: '隠れる（青い光の輪の中だけ）', keyboard: 'Space', touch: '👁️ 隠れる' },
-    { action: '加速を使う', keyboard: 'E', touch: '⚡ 加速' },
+    { action: '手に持った道具を使う', keyboard: 'E', touch: '道具の絵のボタン' },
     { action: '小石を投げる', keyboard: '左クリック', touch: '🪨 小石' },
     { action: 'ポーズ / 再開', keyboard: 'Esc', touch: '⏸ → 再開' },
   ],
@@ -103,7 +123,8 @@ export const CONTENT = {
         '🔑 最後の鍵：影がすべて追ってくる。漂う灯をたどって扉へ。それまでに影をやり過ごすほど、目覚めが遅い',
         '📜 手記：地図に場所が出る。拾うと200点',
         '💊 回復薬：体力回復',
-        '⚡ 加速：拾って貯めてEキーで発動',
+        '🗝️ 道具：持てるのは1つ。使い切ると次を拾える',
+        '📦 ？箱：道具か小石か、罠。罠の箱は、ときどきカタリと震える',
         '🗺️ 地図：周囲と敵の位置が見える',
       ],
       icon: '📦',
@@ -125,8 +146,23 @@ export const CONTENT = {
       icon: '👁️',
     },
     {
+      title: '🧰 道具（Eで使う）',
+      items: [
+        '⚡ 加速：7秒間、速く走れる',
+        '🕯️ 青い蝋燭：置いた所で20秒隠れられ、ゲージも減らない',
+        '🧿 封じの札：影が踏むと、そばの影ごと闇へ封じる。追われたら足もとへ',
+        '🔔 呼び鈴：4秒後に鳴り、影を呼び寄せる。鍵を取る前に仕掛けられる',
+      ],
+      icon: '🧰',
+    },
+    {
+      title: '🌙 今夜の気配',
+      items: ['迷宮は、始めるたびに様子が違う', '気配には、助かる面と困る面がある', '始めに持つ道具も、毎回変わる'],
+      icon: '🌙',
+    },
+    {
       title: '🪨 音の駆け引き',
-      items: ['クリックで小石を投げ敵を誘導。隠れたままでも投げられる', '📦 罠を踏むと大音で敵が来る', '鍵の音で来る影も石へ引き付けられる', '追跡中の敵には効かない'],
+      items: ['クリックで小石を投げ敵を誘導。隠れたままでも投げられる', '📦 罠の箱を開けると、大きな音で敵が来る', '鍵の音で来る影も石へ引き付けられる', '追跡中の敵には効かない'],
       icon: '🎯',
     },
     {

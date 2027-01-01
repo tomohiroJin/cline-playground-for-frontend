@@ -9,6 +9,9 @@ import { carveHall, isInHall } from '../domain/services/hall';
 import { chooseNoteCells, chooseNoteIds } from '../domain/services/journal';
 import { wallSides } from '../domain/services/wall-side';
 import { GAME_BALANCE } from '../domain/constants';
+import { CONTENT } from '../domain/content';
+import { drawOmen, OMENS, type OmenId } from '../domain/omens';
+import { drawBoxContent, shuffleTools } from '../domain/services/tools';
 
 // ==================== ENTITY FACTORY ====================
 export const entityFactory = {
@@ -40,9 +43,18 @@ export const entityFactory = {
 
 // ==================== GAME STATE FACTORY ====================
 export const gameStateFactory = {
-  /** readNotes: これまでに読んだ手記の番号。まだ読んでいないものを置く */
-  create(difficulty: Difficulty, readNotes: readonly number[] = []): GameState {
+  /**
+   * readNotes: これまでに読んだ手記の番号。まだ読んでいないものを置く
+   * omenId: 今夜の気配。省くと引く
+   */
+  create(
+    difficulty: Difficulty,
+    readNotes: readonly number[] = [],
+    omenId: OmenId = drawOmen(difficulty, Math.random)
+  ): GameState {
     const cfg = CONFIG.difficulties[difficulty];
+    const omen = OMENS[omenId];
+    const [startTool, ...otherTools] = shuffleTools(Math.random);
     // 通路を2セル幅にする（1セル幅では敵・罠の回避が構造的に不可能なため）。
     // 論理迷路を生成してから均一2倍拡大することで連結性と各種処理の互換を保つ
     const baseMaze = difficulty === 'HARD' && Math.random() < 0.5
@@ -75,7 +87,7 @@ export const gameStateFactory = {
     const keyCells = takeFarCells(cfg.keys, CONFIG.placement.minKeyDistance, isKeyCell(margin));
     // 鍵の近くの隅を薬や罠に取られないよう、隠れ場所をほかの物より先に決める
     const hideSpots = chooseHideSpots({
-      maze, candidates: cells, count: cfg.hideSpots, keys: keyCells, start: playerCell,
+      maze, candidates: cells, count: cfg.hideSpots + omen.spots, keys: keyCells, start: playerCell,
     });
     const isHideSpot = (c: Entity) => hideSpots.some(s => Math.floor(s.x) === c.x && Math.floor(s.y) === c.y);
     cells.splice(0, cells.length, ...cells.filter(c => !isHideSpot(c)));
@@ -83,9 +95,11 @@ export const gameStateFactory = {
     // 先にアイテムを配置済みセルとして cells から取り除く
     const items: Item[] = [
       ...keyCells.map(c => entityFactory.createItem(c.x, c.y, 'key')),
-      ...takeFarCells(cfg.traps, CONFIG.placement.minTrapDistance).map(c => entityFactory.createItem(c.x, c.y, 'trap')),
+      ...takeFarCells(cfg.boxes + omen.boxes, CONFIG.placement.minTrapDistance)
+        .map(c => ({ ...entityFactory.createItem(c.x, c.y, 'trap'), content: drawBoxContent(omen.trapRate, Math.random) })),
       ...cells.splice(0, cfg.heals).map(c => entityFactory.createItem(c.x, c.y, 'heal')),
-      ...cells.splice(0, cfg.speeds).map(c => entityFactory.createItem(c.x, c.y, 'speed')),
+      ...cells.splice(0, cfg.tools + omen.tools)
+        .map((c, i) => entityFactory.createItem(c.x, c.y, otherTools[i % otherTools.length])),
       ...cells.splice(0, cfg.maps).map(c => entityFactory.createItem(c.x, c.y, 'map')),
       ...cells.splice(0, cfg.stonePickups).map(c => entityFactory.createItem(c.x, c.y, 'stone')),
     ];
@@ -145,18 +159,20 @@ export const gameStateFactory = {
       gTime: 0,
       lastT: performance.now(),
       timers: { footstep: 0, enemySound: 0, heartbeat: 0 },
-      msg: null,
-      msgTimer: 0,
+      msg: `🌙 ${omen.name}\n${omen.text}\n${CONTENT.items[startTool].emoji} ${CONTENT.items[startTool].name}（E）\n${CONTENT.tools[startTool]}`,
+      msgTimer: GAME_BALANCE.timing.OMEN_MESSAGE_DURATION,
       score: 0,
-      stats: { spotted: 0, hits: 0, stonesUsed: 0, evaded: 0 },
+      stats: { spotted: 0, hits: 0, stonesUsed: 0, evaded: 0, toolsUsed: 0 },
       combo: 0,
       lastKeyTime: 0,
       explored: { [`${playerCell.x},${playerCell.y}`]: true },
       stones: GAME_BALANCE.stone.INITIAL_COUNT,
-      speedCharges: 0,
+      tool: startTool,
+      placed: [],
+      omen: omenId,
       enemyRevealTimer: 0,
       stoneProjectiles: [],
-      sightRange: cfg.sightRange,
+      sightRange: cfg.sightRange * omen.sight,
       searchDuration: cfg.searchDuration,
     };
   },

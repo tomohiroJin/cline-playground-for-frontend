@@ -1,3 +1,5 @@
+import type { ToolType } from '../domain/types';
+
 /** 画面上部の表示に渡す値 */
 export interface HUDData {
   keys: number;
@@ -18,8 +20,10 @@ export interface HUDData {
   /** 石の所持数 */
   stones: number;
   sprinting: boolean;
-  /** 加速チャージの所持数 */
-  speedCharges: number;
+  /** 手に持っている道具 */
+  tool?: ToolType;
+  /** 今夜の気配の名前 */
+  omen: string;
   /** 加速効果中か（ボタン点灯表示に使う） */
   boostActive: boolean;
 }

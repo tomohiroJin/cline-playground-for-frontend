@@ -6,6 +6,7 @@
 import type { Enemy, Entity, GameState, KeyCall } from '../types';
 import { CONFIG } from '../config';
 import { GAME_BALANCE } from '../constants';
+import { OMENS } from '../omens';
 import { distance } from '../../../../shared/utils/math-utils';
 import { mazeService } from './maze-service';
 import { bfsPath, walkingDistances } from './pathfinding';
@@ -117,12 +118,13 @@ export const callChasersToKey = (g: GameState): boolean => {
   const listeners = g.enemies.filter(e => e.type === 'chaser' && e.aiState !== 'chase');
   if (g.keyCallsLeft <= 0) return false;
   const { keyCalls, keyNoiseDuration } = CONFIG.difficulties[g.difficulty];
-  const suspected = g.keyCallsLeft < keyCalls ? findNearestSpot(g) : undefined;
+  const omen = OMENS[g.omen];
+  const suspected = omen.peeksFirst || g.keyCallsLeft < keyCalls ? findNearestSpot(g) : undefined;
   const appearances = planAppearances(g, listeners.length, suspected);
   if (appearances.length === 0) return false;
   g.keyCallsLeft--;
   appearances.forEach((appearance, i) => answerKey(g, listeners[i], appearance, {
-    noiseLeft: keyNoiseDuration,
+    noiseLeft: keyNoiseDuration * omen.keyNoise,
     noiseSpeed: keyNoiseSpeed,
     relentless: false,
     inspect: i === 0 ? suspected : undefined,
@@ -176,7 +178,7 @@ export const startEscape = (g: GameState): void => {
   g.escaping = true;
   const { HEAD_START, HEAD_START_PER_EVADE } = GAME_BALANCE.escape;
   // 闇へ帰した影ほど、眠りが深い
-  const wait = HEAD_START + g.stats.evaded * HEAD_START_PER_EVADE;
+  const wait = HEAD_START + g.stats.evaded * HEAD_START_PER_EVADE * OMENS[g.omen].evade;
   const chasers = g.enemies.filter(e => e.type === 'chaser' && !(e.active && e.aiState === 'chase'));
   planPursuit(g, chasers.length).forEach((cell, i) =>
     answerKey(g, chasers[i], { cell, wait }, pursuitCall(g)));
