@@ -1,9 +1,11 @@
 import { aPlayer } from '../../__tests__/builders/player-builder';
 import { createSeededRandom } from '../../../../tests/seeded-random';
+import { GAME_BALANCE } from '../config/game-balance';
+import { applyStageReward } from './progression-service';
 import { RandomProvider } from '../ports/random-provider';
 import { createPlayer } from '../entities/player';
 import { PerkType, PlayerClass, StatType, UpgradeId } from '../types/player';
-import { applyUpgrade, drawUpgradeOffer, ensureUpgradeOffer, getUpgradePool } from './upgrade-service';
+import { applyUpgrade, drawUpgradeOffer, ensureUpgradeOffer, findPerk, getUpgradePool } from './upgrade-service';
 
 /** 種から決まる乱数 */
 const seeded = (seed: number): RandomProvider => {
@@ -58,11 +60,23 @@ describe('強化の候補', () => {
   });
 
   it('候補が3つ未満になっても、残りを出せる', () => {
-    const maxed = [PerkType.KILL_HEAL, PerkType.TRAP_WARD, PerkType.HEAVY_BLOW, PerkType.LAST_STAND].reduce(
+    const maxed = getUpgradePool(warrior).filter(id => findPerk(id)).reduce(
       applyUpgrade,
       aPlayer().withStats({ attackRange: 3, moveSpeed: 8, attackSpeed: 0.5, healBonus: 5 }).build()
     );
     expect(drawUpgradeOffer(maxed, [StatType.ATTACK_POWER], seeded(1))).toEqual([StatType.ATTACK_POWER]);
+  });
+
+  it.each([PlayerClass.WARRIOR, PlayerClass.THIEF])('%s: 最大レベルまで、どう選んでも候補が尽きない', playerClass => {
+    const random = seeded(7);
+    let player = createPlayer(1, 1, playerClass);
+    // 層の合間の報酬も、すべて能力値に使った場合
+    for (const reward of ['attack_power', 'attack_power', 'attack_range', 'attack_range'] as const) player = applyStageReward(player, reward);
+    while (player.level < GAME_BALANCE.player.maxLevel) {
+      const offer = drawUpgradeOffer(player, [], random);
+      expect(offer.length).toBeGreaterThan(0);
+      player = applyUpgrade(player, offer[0]);
+    }
   });
 
   it('開き直しても候補は変わらず、選べないものが混じったときだけ引き直す', () => {

@@ -1,6 +1,7 @@
 /**
  * 成長システムのテスト
  */
+import { GAME_BALANCE } from '../domain/config/game-balance';
 import {
   KILL_COUNT_TABLE,
   LEVEL_UP_CHOICES,
@@ -202,15 +203,17 @@ describe('progression', () => {
       expect(canChooseStat(stats, StatType.HEAL_BONUS)).toBe(false);
     });
 
-    test('攻撃力は上限なしで常に選択可能であること', () => {
+    test('攻撃力が上限に達したら選択できないこと', () => {
       const stats: PlayerStats = {
-        attackPower: 100,
+        attackPower: GAME_BALANCE.player.statLimits.attackPower,
         attackRange: 1,
         moveSpeed: 4,
         attackSpeed: 1.0,
         healBonus: 0,
       };
-      expect(canChooseStat(stats, StatType.ATTACK_POWER)).toBe(true);
+      expect(canChooseStat(stats, StatType.ATTACK_POWER)).toBe(false);
+      expect(canChooseStat({ ...stats, attackPower: stats.attackPower - 1 }, StatType.ATTACK_POWER)).toBe(true);
+      expect(applyLevelUpChoice(stats, StatType.ATTACK_POWER).attackPower).toBe(stats.attackPower);
     });
   });
 
@@ -445,10 +448,11 @@ describe('progression', () => {
       expect(canChooseReward(player, 'max_hp')).toBe(true);
     });
 
-    test('attack_power報酬は常に選択可能であること', () => {
-      const player = aPlayer().withStats({ attackPower: 100 }).build();
+    test('attack_power報酬は攻撃力の上限に達したら選択できないこと', () => {
+      const { attackPower } = GAME_BALANCE.player.statLimits;
 
-      expect(canChooseReward(player, 'attack_power')).toBe(true);
+      expect(canChooseReward(aPlayer().withStats({ attackPower: attackPower - 1 }).build(), 'attack_power')).toBe(true);
+      expect(canChooseReward(aPlayer().withStats({ attackPower }).build(), 'attack_power')).toBe(false);
     });
 
     test('attack_range報酬が上限未満なら選択可能であること', () => {
@@ -490,8 +494,8 @@ describe('progression', () => {
       expect(STAT_LIMITS[StatType.HEAL_BONUS]).toBeDefined();
     });
 
-    test('ATTACK_POWERには上限が定義されていないこと', () => {
-      expect(STAT_LIMITS[StatType.ATTACK_POWER]).toBeUndefined();
+    test('ATTACK_POWERにも上限が定義されていること', () => {
+      expect(STAT_LIMITS[StatType.ATTACK_POWER]).toBeDefined();
     });
   });
 });

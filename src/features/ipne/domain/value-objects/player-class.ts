@@ -21,7 +21,7 @@ export const CLASS_CONFIGS: Record<PlayerClassValue, ClassConfig> = {
   },
   [PlayerClass.THIEF]: {
     name: '盗賊',
-    description: '移動速度が高く、避けて進むプレイスタイル。罠・特殊壁が常時うっすら見える。',
+    description: '足が速く、攻撃を見切って刺すプレイスタイル。見切った後は攻撃が3倍。罠・特殊壁が常時うっすら見える。',
     trapVisibility: 'faint',
     wallVisibility: 'faint',
   },

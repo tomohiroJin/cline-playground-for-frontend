@@ -126,4 +126,6 @@ export function useGameLoop(
     surveyPointsRef, setSurveyPoints, idGenerator,
     randomProvider, clock, isPaused,
   ]);
+
+  return { dispatchTickEffects };
 }

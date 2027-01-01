@@ -48,6 +48,8 @@ export interface Enemy {
   attackCooldownUntil: number;
   /** 構えを終えて攻撃を当てる時刻（ms）。構えていなければ undefined */
   attackWindupUntil?: number;
+  /** 見切られてひるんでいる間の終わり（ms）。この間は動かず、攻撃もしない */
+  staggeredUntil?: number;
   state: EnemyStateValue;
   patrolPath?: Position[];
   patrolIndex?: number;

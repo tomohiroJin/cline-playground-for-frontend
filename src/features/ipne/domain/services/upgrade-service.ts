@@ -37,6 +37,21 @@ export const PERKS: readonly Perk[] = [
     description: 'ダメージ罠と減速罠が効かない（転移罠は効く）',
   },
   {
+    id: PerkType.LINGERING_FOCUS,
+    name: '残心',
+    description: `見切りの後に攻められる時間が${perks.lingeringFocusMs / 1000}秒延びる`,
+  },
+  {
+    id: PerkType.LIGHT_STEP,
+    name: '軽業',
+    description: `次に回避できるまでの時間が${Math.round((1 - perks.lightStepCooldownRatio) * 100)}%短くなる`,
+  },
+  {
+    id: PerkType.INNER_FIRE,
+    name: '練気',
+    description: `技の気力が${perks.innerFireGaugeMultiplier}倍たまる`,
+  },
+  {
     id: PerkType.HEAVY_BLOW,
     name: '剛撃',
     description: `攻撃で敵を${perks.heavyBlowDistance}マス弾き飛ばす`,

@@ -36,7 +36,7 @@ const IpnePage: React.FC = () => {
   const floatingTextManagerRef = useRef(new FloatingTextManager());
 
   // ゲームループ
-  useGameLoop(state.screen, {
+  const { dispatchTickEffects } = useGameLoop(state.screen, {
     mapRef: state.mapRef,
     playerRef: state.playerRef,
     enemiesRef: state.enemiesRef,
@@ -91,7 +91,7 @@ const IpnePage: React.FC = () => {
 
   // プレイヤーの操作（移動・向き・攻撃・回避・技）
   const { handleMove, handleTurn, handleAttack, handleDash, handleSkill } =
-    usePlayerActions(state, effectQueueRef, floatingTextManagerRef);
+    usePlayerActions(state, effectQueueRef, floatingTextManagerRef, dispatchTickEffects);
 
   // 画面に応じたコンテンツをレンダリング
   return (

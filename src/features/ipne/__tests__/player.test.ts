@@ -171,8 +171,8 @@ describe('player', () => {
     test('盗賊の初期能力値が正しいこと', () => {
       const player = createPlayer(1, 1, PlayerClass.THIEF);
       expect(player.playerClass).toBe(PlayerClass.THIEF);
-      expect(player.hp).toBe(12);
-      expect(player.maxHp).toBe(12);
+      expect(player.hp).toBe(14);
+      expect(player.maxHp).toBe(14);
       expect(player.stats.attackPower).toBe(1);
       expect(player.stats.attackRange).toBe(1);
       expect(player.stats.moveSpeed).toBe(6);

@@ -21,7 +21,7 @@ import { resolvePlayerDamage } from '../use-cases/resolve-player-damage';
 import { resolveEnemyUpdates } from '../use-cases/resolve-enemy-updates';
 import { resolveRegen } from '../use-cases/resolve-regen';
 import { resolveSurvey, SurveyEvent } from '../use-cases/resolve-survey';
-import { resolveTraps } from '../use-cases/resolve-traps';
+import { resolveArrival } from '../use-cases/resolve-arrival';
 
 export const TickSoundEffect = {
   PLAYER_DAMAGE: 'player_damage',
@@ -172,49 +172,19 @@ export function tickGameState(
     }
   }
 
-  // 6. アイテム拾得処理
-  const pickupResult = d.resolveItemPickupEffects({ player: nextPlayer, items });
-  nextPlayer = pickupResult.player;
-  for (const event of pickupResult.events) {
-    const pickedItem = items.find(i => i.id === event.itemId);
-    const itemType = pickedItem?.type;
-    if (event.effectType === 'key') {
-      effects.push({ kind: 'sound', type: TickSoundEffect.KEY_PICKUP, itemType });
-    } else if (event.healed) {
-      effects.push({ kind: 'sound', type: TickSoundEffect.HEAL, itemType });
-    } else {
-      effects.push({ kind: 'sound', type: TickSoundEffect.ITEM_PICKUP, itemType });
-    }
-  }
-
-  // 7. リジェネ処理
+  // 6. リジェネ処理
   nextPlayer = resolveRegen(nextPlayer, currentTime);
 
-  // 8. 罠処理
-  const trapResult = resolveTraps({
-    player: nextPlayer,
-    traps,
-    currentTime,
-    invincibleDuration,
-    map,
-    random,
-  });
-  nextPlayer = trapResult.player;
-  effects.push(...trapResult.effects);
+  // 7. いるマスの品と罠
+  const arrival = resolveArrival({
+    player: nextPlayer, items, traps, map, pendingLevelPoints: input.pendingLevelPoints,
+    maxLevel, currentTime, invincibleDuration, random,
+  }, d.resolveItemPickupEffects);
+  nextPlayer = arrival.player;
+  let nextPendingLevelPoints = arrival.pendingLevelPoints;
+  effects.push(...arrival.effects);
 
-  // 9. レベルアップ判定
-  let nextPendingLevelPoints = input.pendingLevelPoints;
-  const effectiveLevel = nextPlayer.level + nextPendingLevelPoints;
-  if (pickupResult.triggerLevelUp && effectiveLevel < maxLevel) {
-    nextPendingLevelPoints += 1;
-    effects.push({ kind: 'sound', type: TickSoundEffect.LEVEL_UP });
-  }
-
-  if (pickupResult.triggerMapReveal) {
-    effects.push({ kind: 'display', type: TickDisplayEffect.MAP_REVEALED });
-  }
-
-  // 10. 調査（倒れたときは進めない）
+  // 8. 調査（倒れたときは進めない）
   const surveyResult = input.survey && nextPlayer.hp > 0
     ? resolveSurvey({
       ...input.survey, player: nextPlayer, enemies: updatedEnemies, map, walls,
@@ -225,7 +195,7 @@ export function tickGameState(
   nextPendingLevelPoints = surveyResult.pendingLevelPoints;
   effects.push(...surveyResult.events.map((event): GameTickEffect => ({ kind: 'survey', event })));
 
-  // 11. ゲームオーバー判定
+  // 9. ゲームオーバー判定
   const isGameOver = nextPlayer.hp <= 0;
   if (isGameOver) {
     effects.push({ kind: 'sound', type: TickSoundEffect.DYING });
@@ -235,8 +205,8 @@ export function tickGameState(
   return {
     player: nextPlayer,
     enemies: surveyResult.enemies,
-    items: pickupResult.remainingItems,
-    traps: trapResult.traps,
+    items: arrival.items,
+    traps: arrival.traps,
     surveyPoints: surveyResult.points,
     pendingLevelPoints: nextPendingLevelPoints,
     isGameOver,

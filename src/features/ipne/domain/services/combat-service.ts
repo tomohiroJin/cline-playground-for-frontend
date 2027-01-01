@@ -7,6 +7,7 @@ import { PerkType, Player } from '../types/player';
 import { Wall, WallType, WallState } from '../types/gimmicks';
 import { applyKnockbackToEnemy, damageEnemy, isEnemyAlive } from '../entities/enemy';
 import { canPlayerAttack, hasPerk, setAttackCooldown, getEffectiveAttackCooldown } from '../entities/player';
+import { isStaggered } from '../policies/enemy-ai/attack-state';
 import { canMove, isWall } from './collision-service';
 import { getDirectionStep } from './geometry-service';
 import { damageWall as applyDamageToWall, getWallAt } from '../entities/wall';
@@ -171,7 +172,7 @@ export const getAttackDamage = (player: Player, enemy: Enemy): number => {
   return isUnaware(enemy) && hasPerk(player, PerkType.AMBUSH) ? power * perks.ambushMultiplier : power;
 };
 
-/** 見切りの後で、次の攻撃が強くなっているか */
+/** 見切りの後で、攻撃が強くなっているか */
 export const isFocused = (player: Player, currentTime: number): boolean => currentTime < player.focusUntil;
 
 export const playerAttack = (
@@ -191,19 +192,19 @@ export const playerAttack = (
   // 1. まず敵を探す
   const target = getAttackTarget(player, enemies, map, walls);
   if (target) {
-    const multiplier = isFocused(player, currentTime) ? GAME_BALANCE.focus.damageMultiplier : 1;
+    const multiplier = isFocused(player, currentTime) ? GAME_BALANCE.focus.damageMultiplier[player.playerClass] : 1;
     const updatedEnemies = enemies.map(enemy => {
       if (enemy.id !== target.id) return enemy;
       const damaged = damageEnemy(enemy, getAttackDamage(player, enemy) * multiplier);
-      if (!isEnemyAlive(damaged)) {
+      // ひるんだ敵は弾かない（間合いを保ったまま続けて攻められるように）
+      if (!isEnemyAlive(damaged) || isStaggered(damaged, currentTime)) {
         return damaged;
       }
       return applyKnockback(damaged, player, map, currentTime, walls);
     });
 
     return {
-      // 見切りの力は、敵に当てたときに使い切る（空振りや壁では減らない）
-      player: { ...setAttackCooldown(player, currentTime, effectiveCooldown), focusUntil: 0 },
+      player: setAttackCooldown(player, currentTime, effectiveCooldown),
       enemies: updatedEnemies,
       walls,
       didAttack: true,

@@ -10,6 +10,7 @@ import { RandomProvider } from '../../ports/random-provider';
 import { buildDefaultEnemyAiPolicyRegistry } from './policies';
 import {
   canEnemyAttack,
+  isStaggered,
   isWindingUp,
   markEnemyAttacking,
   resolveAttackWindup,
@@ -70,13 +71,14 @@ const moveEnemy = (
 };
 
 /**
- * 1体の行動を決める（構えの続き → 構えに入る → 動く、の順に試す）
+ * 1体の行動を決める（ひるみ → 構えの続き → 構えに入る → 動く、の順に試す）
  *
  * 構えに入れるときは動かない。隣から踏み込まれて、予兆なしに体当たりを受けるのを防ぐため。
  */
 const actEnemy = (
   enemy: Enemy, player: Position, map: GameMap, currentTime: number, random: RandomProvider, walls: Wall[]
 ): { enemy: Enemy; isHit: boolean } => {
+  if (isStaggered(enemy, currentTime)) return { enemy: resolveKnockbackState(enemy, currentTime), isHit: false };
   if (isWindingUp(enemy)) {
     return resolveAttackWindup(resolveKnockbackState(enemy, currentTime), player, map, currentTime, walls);
   }

@@ -53,6 +53,8 @@ export interface StageConfig {
   /** 敵スケーリング倍率 */
   scaling: {
     hp: number;
+    /** ゴールの部屋の番人の体力だけに掛ける倍率 */
+    bossHp: number;
     damage: number;
     speed: number;
   };

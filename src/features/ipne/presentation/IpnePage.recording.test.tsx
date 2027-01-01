@@ -205,9 +205,12 @@ describe('自動操作で通しで遊んだ結果の記録', () => {
   it.each<Scenario>([
     { name: '戦士で遊ぶ', seed: 1, playerClass: PlayerClass.WARRIOR, maxSteps: 2500 },
     { name: '盗賊で遊ぶ', seed: 2, playerClass: PlayerClass.THIEF, maxSteps: 2500 },
-    { name: '最後のステージをクリアする', seed: 3, playerClass: PlayerClass.WARRIOR, maxSteps: 2500, finalStage: 1 },
+    { name: '最後のステージをクリアする', seed: 9, playerClass: PlayerClass.WARRIOR, maxSteps: 2500, finalStage: 1 },
     { name: '鍵を持たずにゴールへ行く', seed: 4, playerClass: PlayerClass.THIEF, maxSteps: 150, ignoresKey: true },
   ])('$name', async scenario => {
-    expect(await play(scenario)).toMatchSnapshot();
+    const record = await play(scenario);
+    // 途中で倒れる種になると、クリアの処理を通さなくなる
+    if (scenario.finalStage) expect(record.visited).toMatch(/finalClear$/);
+    expect(record).toMatchSnapshot();
   }, 60000);
 });

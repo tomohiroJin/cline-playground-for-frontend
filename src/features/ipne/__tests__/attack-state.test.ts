@@ -7,9 +7,13 @@
  */
 
 import { EnemyState, EnemyType } from '../domain/types/enemy';
-import { createTestEnemy } from './test-utils';
+import { createTestEnemy, createTestMap } from './test-utils';
+import { MockRandomProvider } from './mocks/mock-random-provider';
+import { updateEnemiesWithContact } from '../domain/policies/enemy-ai/enemy-orchestrator';
 import {
   markEnemyAttacking,
+  staggerEnemy,
+  startAttackWindup,
   resolveEnemyAttackState,
   ENEMY_ATTACK_ANIM_DURATION,
 } from '../domain/policies/enemy-ai/attack-state';
@@ -90,5 +94,23 @@ describe('敵攻撃アニメーション持続時間（Phase 3-2b）', () => {
     it('300ms である', () => {
       expect(ENEMY_ATTACK_ANIM_DURATION).toBe(300);
     });
+  });
+});
+
+describe('ひるみ', () => {
+  const NOW = 1000;
+  const map = createTestMap(9, 9);
+  const boss = staggerEnemy(startAttackWindup(createTestEnemy(EnemyType.BOSS, 3, 3), { x: 4, y: 3 }, NOW), NOW + 1000);
+  const update = (now: number) =>
+    updateEnemiesWithContact([boss], { x: 4, y: 3 }, map, now, new MockRandomProvider(0));
+
+  it('構えが解け、その間は動かず攻撃もしない', () => {
+    const { enemies, attackDamage, contactDamage } = update(NOW + 999);
+    expect(enemies[0]).toMatchObject({ x: 3, y: 3, attackWindupUntil: undefined });
+    expect([attackDamage, contactDamage]).toEqual([0, 0]);
+  });
+
+  it('終わると、また構えに入る', () => {
+    expect(update(NOW + 1000).enemies[0].attackWindupUntil).toBeGreaterThan(NOW + 1000);
   });
 });

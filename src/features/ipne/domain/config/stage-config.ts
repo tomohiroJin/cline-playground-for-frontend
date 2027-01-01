@@ -26,6 +26,7 @@ const STAGE_1: StageConfig = {
   },
   scaling: {
     hp: 1.0,
+    bossHp: 1.0,
     damage: 1.0,
     speed: 1.0,
   },
@@ -62,6 +63,7 @@ const STAGE_2: StageConfig = {
   },
   scaling: {
     hp: 1.3,
+    bossHp: 1.8,
     damage: 1.2,
     speed: 1.1,
   },
@@ -98,6 +100,7 @@ const STAGE_3: StageConfig = {
   },
   scaling: {
     hp: 1.6,
+    bossHp: 2.6,
     damage: 1.4,
     speed: 1.15,
   },
@@ -134,6 +137,7 @@ const STAGE_4: StageConfig = {
   },
   scaling: {
     hp: 2.0,
+    bossHp: 3.5,
     damage: 1.7,
     speed: 1.2,
   },
@@ -170,6 +174,7 @@ const STAGE_5: StageConfig = {
   },
   scaling: {
     hp: 2.5,
+    bossHp: 3.0,
     damage: 1.8,
     speed: 1.25,
   },

@@ -43,6 +43,9 @@ export const PerkType = {
   LAST_STAND: 'lastStand',
   AMBUSH: 'ambush',
   AFTERIMAGE: 'afterimage',
+  LINGERING_FOCUS: 'lingeringFocus',
+  LIGHT_STEP: 'lightStep',
+  INNER_FIRE: 'innerFire',
 } as const;
 
 export type PerkTypeValue = (typeof PerkType)[keyof typeof PerkType];
@@ -98,7 +101,7 @@ export interface Player {
   dashCooldownUntil: number;
   /** 回避・技によって攻撃を受けない間の終わり（ms）。被弾後の無敵とは別に数える */
   evadeUntil: number;
-  /** 見切りの後、次の攻撃が強くなる間の終わり（ms） */
+  /** 見切りの後、攻撃が強くなる間の終わり（ms） */
   focusUntil: number;
   /** 職業技の気力（0〜100） */
   skillGauge: number;

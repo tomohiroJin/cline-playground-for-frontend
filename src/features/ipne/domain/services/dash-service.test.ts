@@ -8,7 +8,7 @@ import { createPlayer, isPlayerInvincible } from '../entities/player';
 import { startAttackWindup } from '../policies/enemy-ai/attack-state';
 import { EnemyType } from '../types/enemy';
 import { WallType } from '../types/gimmicks';
-import { PlayerClass } from '../types/player';
+import { PerkType, PlayerClass } from '../types/player';
 import { Direction, TileType } from '../types/world';
 import { canDash, dashPlayer } from './dash-service';
 
@@ -66,24 +66,43 @@ describe('回避の時間', () => {
     expect(dashFrom(player, [], readyAt - 1)).toMatchObject({ didDash: false, player: { x: player.x } });
     expect(canDash(player, readyAt)).toBe(true);
   });
+
+  it('軽業を習得していると、次の回避までが短くなる', () => {
+    const { player } = dashFrom({ ...createPlayer(2, 5), perks: [PerkType.LIGHT_STEP] });
+    expect(player.dashCooldownUntil - NOW).toBeCloseTo(dash.cooldownMs.warrior * GAME_BALANCE.perks.lightStepCooldownRatio);
+  });
 });
 
 describe('見切り', () => {
   const windingBoss = startAttackWindup(createTestEnemy(EnemyType.BOSS, 4, 5), { x: 5, y: 5 }, NOW);
   const strikeAt = windingBoss.attackWindupUntil ?? 0;
 
-  it('当たる直前に、届くマスから回避すると、次の攻撃が強くなり気力がたまる', () => {
+  it.each([PlayerClass.WARRIOR, PlayerClass.THIEF])('%s: 当たる直前に、届くマスから回避すると、しばらく攻撃が強くなり気力がたまる', playerClass => {
     const now = strikeAt - focus.windowMs;
-    const result = dashFrom(undefined, [windingBoss], now);
+    const result = dashFrom(createPlayer(5, 5, playerClass), [windingBoss], now);
     expect(result.isFocused).toBe(true);
-    expect(result.player.focusUntil).toBe(now + focus.durationMs);
+    expect(result.player.focusUntil).toBe(now + focus.durationMs[playerClass]);
     expect(result.player.skillGauge).toBe(GAME_BALANCE.skill.gaugePerFocus);
   });
 
-  it('見切った攻撃が当たる時刻まで、攻撃を受けない', () => {
-    const { player } = dashFrom(undefined, [windingBoss], strikeAt - focus.windowMs);
-    expect(isPlayerInvincible(player, strikeAt + GAME_BALANCE.enemyAi.updateIntervalMs)).toBe(true);
-    expect(isPlayerInvincible(player, strikeAt + GAME_BALANCE.enemyAi.updateIntervalMs + 1)).toBe(false);
+  it('見切った相手だけがひるみ、構えが解ける', () => {
+    const now = strikeAt - 100;
+    const bystander = { ...createTestEnemy(EnemyType.PATROL, 10, 10), id: 'bystander' };
+    const result = dashFrom(undefined, [windingBoss, bystander], now);
+    expect(result.enemies[0]).toMatchObject({ staggeredUntil: result.player.focusUntil, attackWindupUntil: undefined });
+    expect(result.enemies[1]).toBe(bystander);
+  });
+
+  it('盗賊は戦士より長く、強く攻められる', () => {
+    expect(focus.durationMs.thief).toBeGreaterThan(focus.durationMs.warrior);
+    expect(focus.damageMultiplier.thief).toBeGreaterThan(focus.damageMultiplier.warrior);
+  });
+
+  it('残心を習得していると、攻められる時間が延びる', () => {
+    const player = { ...createPlayer(5, 5), perks: [PerkType.LINGERING_FOCUS] };
+    const now = strikeAt - 100;
+    expect(dashFrom(player, [windingBoss], now).player.focusUntil)
+      .toBe(now + focus.durationMs.warrior + GAME_BALANCE.perks.lingeringFocusMs);
   });
 
   it('早すぎる回避・届かないマスからの回避・倒した敵の構えは、見切りにならない', () => {

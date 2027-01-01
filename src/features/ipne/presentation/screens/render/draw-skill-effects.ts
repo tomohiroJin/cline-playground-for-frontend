@@ -2,6 +2,7 @@
  * 回避・見切り・職業技の見た目
  */
 import { GAME_BALANCE } from '../../../domain/config/game-balance';
+import { getFocusDuration } from '../../../domain/services/dash-service';
 import { SkillEffect, SkillKind } from '../../../domain/types/skill';
 import type { FrameContext } from './render-context';
 
@@ -49,9 +50,9 @@ const drawSkill = (frame: FrameContext, effect: SkillEffect): void => {
   ctx.restore();
 };
 
-/** 見切りの後、次の攻撃が強い間だけ、自分を囲む輪が縮んでいく */
+/** 見切りの後、攻撃が強い間だけ、自分を囲む輪が縮んでいく */
 const drawFocus = ({ ctx, player, playerScreen: { x, y }, tileSize, now }: FrameContext): void => {
-  const rest = (player.focusUntil - now) / GAME_BALANCE.focus.durationMs;
+  const rest = (player.focusUntil - now) / getFocusDuration(player);
   if (rest <= 0) return;
   ctx.save();
   ctx.strokeStyle = '#fbbf24';
