@@ -8,6 +8,7 @@ import type { EnemyUpdateParams } from './enemy-strategy';
 import type { Enemy } from '../types';
 import { OPEN_MAZE_7X7, FIXED_MAZE_9X9 } from '../../test-helpers/fixed-maze';
 import { setupAudioContextMock } from '../../test-helpers/audio-mock';
+import { GAME_BALANCE } from '../constants';
 import { distance } from '../../../../shared/utils/math-utils';
 
 beforeAll(() => {
@@ -54,25 +55,58 @@ describe('domain/services/enemy-strategy', () => {
   describe('TeleporterStrategy', () => {
     const strategy = new TeleporterStrategy();
 
-    test('テレポート型のクールダウンが減少する', () => {
-      const enemy = createEnemy({ type: 'teleporter', teleportCooldown: 5000 });
+    const teleporter = (over?: Partial<Enemy>) => createEnemy({ type: 'teleporter', teleportCooldown: 0, ...over });
+    const isWarping = (events: readonly { type: string }[]) => events.some(e => e.type === 'ENEMY_WARPING');
+
+    test('走っていると、歩いているときより早く次に跳ぶ', () => {
+      const [walked, ran] = [teleporter({ teleportCooldown: 5000 }), teleporter({ teleportCooldown: 5000 })];
+      strategy.update(createParams({ enemy: walked }));
+      strategy.update(createParams({ enemy: ran, isPlayerSprinting: true }));
+      expect(walked.teleportCooldown).toBeLessThan(5000);
+      expect(ran.teleportCooldown).toBeLessThan(walked.teleportCooldown);
+    });
+
+    test('プレイヤーが隠れている間は、跳ぶまでの時間が進まず、跳ばない', () => {
+      const enemy = teleporter();
+      const { events } = strategy.update(createParams({ enemy, isPlayerHiding: true, maze: FIXED_MAZE_9X9 }));
+      expect(enemy.teleportCooldown).toBe(0);
+      expect(isWarping(events)).toBe(false);
+    });
+
+    test('跳ぶ前に、跳ぶ先が歪んで知らせる。時間が来ると、そこへ現れる', () => {
+      const enemy = teleporter();
+      const params = createParams({ enemy, maze: FIXED_MAZE_9X9 });
+      expect(isWarping(strategy.update(params).events)).toBe(true);
+      const { x, y } = enemy.warp!;
+      expect(distance(x, y, params.playerX, params.playerY)).toBeGreaterThan(GAME_BALANCE.enemy.TELEPORT_MIN_DISTANCE);
+      expect(distance(enemy.x, enemy.y, x, y)).toBeGreaterThan(0.5);
+      enemy.aiState = 'patrol';
+      strategy.update({ ...params, isPlayerHiding: true, dt: GAME_BALANCE.enemy.WARP_WARNING });
+      expect(enemy.warp).toBeUndefined();
+      expect(enemy.teleportCooldown).toBe(GAME_BALANCE.enemy.TELEPORT_COOLDOWN);
+    });
+
+    test('小石や鈴の音がすると、遠くにいても、隠れられていても、そこへ跳ぶ', () => {
+      const enemy = teleporter({ teleportCooldown: 5000 });
+      const noise = { x: 5.5, y: 5.5, radius: 0.1 };
+      const { events } = strategy.update(createParams({ enemy, noise, isPlayerHiding: true }));
+      expect(enemy.warp).toMatchObject({ x: 5.5, y: 5.5 });
+      expect(events).toContainEqual({ type: 'ENEMY_WARPING', byNoise: true });
+    });
+
+    test('プレイヤーが跳ぶ先のすぐそばにいる間は、現れない', () => {
+      const enemy = teleporter({ teleportCooldown: 5000, warp: { x: 2.5, y: 1.5, left: 0 } });
       strategy.update(createParams({ enemy }));
-      expect(enemy.teleportCooldown).toBeLessThan(5000);
+      expect(enemy.warp).toBeDefined();
     });
 
-    test('クールダウン終了時にテレポートする', () => {
-      const enemy = createEnemy({ type: 'teleporter', teleportCooldown: 0, x: 3.5, y: 3.5 });
-      const result = strategy.update(createParams({ enemy, maze: FIXED_MAZE_9X9 }));
-      if (enemy.x !== 3.5 || enemy.y !== 3.5) {
-        expect(result.events.length).toBe(1);
-        expect(result.events[0]).toEqual({ type: 'SOUND_PLAY', sound: 'teleport', volume: 0.3 });
-      }
-    });
-
-    test('プレイヤーが隠れている場合はテレポートしない', () => {
-      const enemy = createEnemy({ type: 'teleporter', teleportCooldown: 0 });
-      strategy.update(createParams({ enemy, isPlayerHiding: true }));
-      expect(enemy.teleportCooldown).toBeLessThan(0);
+    test('追っている相手を見失うと、少しして薄れて消える', () => {
+      const enemy = teleporter({ teleportCooldown: 5000, aiState: 'chase', x: 7.5, y: 7.5 });
+      const params = createParams({ enemy, maze: FIXED_MAZE_9X9, dt: 1000 });
+      strategy.update(params);
+      expect(enemy.active).toBe(true);
+      expect(strategy.update(params).events).toContainEqual({ type: 'ENEMY_FADED' });
+      expect(enemy.active).toBe(false);
     });
 
     test('短距離でプレイヤーを追跡する', () => {

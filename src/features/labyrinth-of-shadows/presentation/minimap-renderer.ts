@@ -86,6 +86,13 @@ export const minimapRenderer = {
     const pulse = 0.5 + Math.sin(time * 6) * 0.5;
     for (const e of enemies) {
       if (!e.active) continue;
+      // 跳んでくる先の歪みは、行ったことのない所でも見せる
+      if (e.warp) {
+        ctx.beginPath();
+        ctx.arc(e.warp.x * CELL, e.warp.y * CELL, CELL + pulse * 2, 0, Math.PI * 2);
+        ctx.strokeStyle = '#f06bff';
+        ctx.stroke();
+      }
       if (!data.enemyReveal && !explored[`${Math.floor(e.x)},${Math.floor(e.y)}`]) continue;
       ctx.beginPath();
       ctx.arc(e.x * CELL, e.y * CELL, CELL / 2 + pulse, 0, Math.PI * 2);

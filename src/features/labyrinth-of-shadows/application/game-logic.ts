@@ -371,6 +371,7 @@ export const createGameLogic = (audioService: AudioPort) => ({
       playerX: g.player.x,
       playerY: g.player.y,
       isPlayerHiding: g.hiding,
+      isPlayerSprinting: g.sprinting,
       maze: g.maze,
       searchMaze: g.searchMaze,
       enemySpeed: capEnemySpeed(g.eSpeed),
@@ -411,6 +412,16 @@ export const createGameLogic = (audioService: AudioPort) => ({
         const bonus = Math.round(GAME_BALANCE.scoring.EVADE_BONUS * OMENS[g.omen].evade);
         g.score += bonus;
         g.msg = `🌑 影は闇に消えた… +${bonus}pt`;
+        g.msgTimer = CONFIG.timing.msgDuration;
+      }
+      if (r.events.some(ev => ev.type === 'ENEMY_FADED') && g.msgTimer <= 0) {
+        g.msg = '🌀 歪みは見失い、薄れて消えた';
+        g.msgTimer = CONFIG.timing.msgDuration;
+      }
+      const warping = r.events.find(ev => ev.type === 'ENEMY_WARPING');
+      // 鍵や影の案内を消さないよう、ほかの文が出ていないときだけ知らせる
+      if (warping && g.msgTimer <= 0) {
+        g.msg = warping.byNoise ? '🌀 歪みが、音のした方へ跳ぶ' : '🌀 足音を聞いて、歪みが来る…';
         g.msgTimer = CONFIG.timing.msgDuration;
       }
       if (r.events.some(ev => ev.type === 'ENEMY_INSPECTS')) {

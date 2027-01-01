@@ -65,7 +65,7 @@ export const tryUseTool = (g: GameState): ToolType | undefined => {
 const seal = (g: GameState, e: Enemy): void => {
   const wasCalled = !!e.keyCall && !e.keyCall.relentless;
   Object.assign(e, {
-    active: false, actTime: g.gTime + TOOL.SEAL_DURATION, keyCall: undefined, aiState: 'patrol', path: [],
+    active: false, actTime: g.gTime + TOOL.SEAL_DURATION, keyCall: undefined, warp: undefined, aiState: 'patrol', path: [],
   } satisfies Partial<Enemy>);
   g.score += scoring.SEAL_BONUS;
   if (wasCalled && !g.enemies.some(o => o.keyCall)) g.stats.evaded++;

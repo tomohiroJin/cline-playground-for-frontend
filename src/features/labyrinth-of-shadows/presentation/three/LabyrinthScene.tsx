@@ -20,6 +20,7 @@ import { LightPool } from './LightPool';
 import { createLiveSources, createStaticSources, createTorchSources, markSuspected } from './light-sources';
 import { createTorchGlow, type TorchGlow } from './torch-glow';
 import { PlacedTools } from './PlacedTools';
+import { WarpRift } from './WarpRift';
 import { MazeSurfaces } from './MazeSurfaces';
 import { NoteMeshes } from './NoteMeshes';
 import { useQuality } from './use-quality';
@@ -83,6 +84,7 @@ const MazeContents = React.memo(function MazeContents({ gameRef, dustCount, glow
       <ExitDoor gameRef={gameRef} />
       <GuideWisps gameRef={gameRef} />
       <PlacedTools gameRef={gameRef} />
+      <WarpRift gameRef={gameRef} />
       <HideSpotMeshes gameRef={gameRef} />
       <EnemyMeshes gameRef={gameRef} fxRef={fxRef} />
       <StoneMeshes gameRef={gameRef} />
