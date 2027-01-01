@@ -84,23 +84,20 @@ export interface StageRewardHistory {
   reward: StageRewardType;
 }
 
-/** マルチシーン用のスライド */
+/** 物語の1場面（絵1枚と本文） */
 export interface StorySceneSlide {
-  /** スライド固有のタイトル（省略時はメインタイトルを使用） */
-  title?: string;
-  /** テキスト行 */
-  lines: string[];
+  title: string;
+  lines: readonly string[];
   /** 画像キー（画像レジストリ参照） */
-  imageKey?: string;
+  imageKey: string;
+  /** 三人の記録から分かる過去の場面か */
+  fromRecords?: boolean;
 }
 
-/** ストーリーシーン */
+/** ひと続きの物語 */
 export interface StoryScene {
   id: string;
-  title: string;
-  lines: string[];
-  /** 将来の画像挿入用。未設定時は undefined */
-  imageKey?: string;
-  /** マルチシーン対応。設定時は slides を優先して表示する */
-  slides?: StorySceneSlide[];
+  slides: readonly StorySceneSlide[];
+  /** 最後の場面に添える知らせ */
+  note?: string;
 }

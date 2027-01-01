@@ -9,7 +9,6 @@ import { PageContainer } from './IpnePage.styles';
 
 // 画面コンポーネント
 import { TitleScreen } from './screens/Title';
-import { PrologueScreen } from './screens/Prologue';
 import { GameScreen } from './screens/Game';
 import { ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from './screens/GameModals';
 import { TutorialOverlay } from './screens/Tutorial';
@@ -17,11 +16,11 @@ import { PauseMenu } from './screens/PauseMenu';
 import { FloatingTextManager } from './effects/floating-text';
 import { GameOverScreen } from './screens/Clear';
 import { StageClearScreen } from './screens/StageClear';
-import { StageStoryScreen } from './screens/StageStory';
+import { StorySlides } from './screens/StorySlides';
 import { StageRewardScreen } from './screens/StageReward';
 import { FinalClearScreen } from './screens/FinalClear';
 import { loadClassBests } from '../infrastructure/storage/record-storage';
-import { getStageStory } from '../domain/config/story';
+import { getPrologueStory, getStageStory } from '../domain/config/story';
 
 // カスタムフック
 import { useGameState } from './hooks/use-game-state';
@@ -114,7 +113,9 @@ const IpnePage: React.FC = () => {
       {state.screen === ScreenState.CLASS_SELECT && (
         <ClassSelectScreen onSelect={state.handleClassSelect} bests={loadClassBests()} />
       )}
-      {state.screen === ScreenState.PROLOGUE && <PrologueScreen onSkip={state.handleSkipPrologue} />}
+      {state.screen === ScreenState.PROLOGUE && (
+        <StorySlides story={getPrologueStory()} onFinish={state.handleSkipPrologue} />
+      )}
       {(state.screen === ScreenState.GAME || state.screen === ScreenState.DYING) && (
         <>
           <GameScreen
@@ -181,9 +182,9 @@ const IpnePage: React.FC = () => {
         />
       )}
       {state.screen === ScreenState.STAGE_STORY && (
-        <StageStoryScreen
-          story={getStageStory(state.currentStage)}
-          onNext={state.handleStageStoryNext}
+        <StorySlides
+          story={getStageStory(state.currentStage, state.player.surveyLog)}
+          onFinish={state.handleStageStoryNext}
         />
       )}
       {state.screen === ScreenState.STAGE_REWARD && (

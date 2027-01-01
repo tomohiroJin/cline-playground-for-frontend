@@ -88,8 +88,4 @@ export interface StoryImageEntry {
   src: string;
   /** alt テキスト */
   alt: string;
-  /** 表示幅 (px) */
-  width: number;
-  /** 表示高さ (px) */
-  height: number;
 }
