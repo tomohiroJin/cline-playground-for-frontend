@@ -1,3 +1,4 @@
+import { OMENS } from '../domain/omens';
 import { TOOL_TYPES } from '../domain/services/tools';
 import { entityFactory, gameStateFactory } from './entity-factory';
 import { CONFIG } from '../domain/config';
@@ -210,11 +211,17 @@ describe('隠れ場所', () => {
 
 describe('Phase2: 石と索敵の初期状態', () => {
   it('GameState は石の初期所持数・視界パラメータを難易度から引き継ぐ', () => {
+    // 気配を省くと、くじ引きで「霧の夜」を引いたときに視界が変わる
     const g = gameStateFactory.create('NORMAL', [], 'quiet');
     expect(g.stones).toBe(GAME_BALANCE.stone.INITIAL_COUNT);
     expect(g.stoneProjectiles).toEqual([]);
     expect(g.sightRange).toBe(CONFIG.difficulties.NORMAL.sightRange);
     expect(g.searchDuration).toBe(CONFIG.difficulties.NORMAL.searchDuration);
+  });
+
+  it('霧の夜は、影が見つける距離が縮む', () => {
+    const g = gameStateFactory.create('NORMAL', [], 'fog');
+    expect(g.sightRange).toBeCloseTo(CONFIG.difficulties.NORMAL.sightRange * OMENS.fog.sight);
   });
 
   it('小石アイテムが難易度定義の個数だけ配置される', () => {

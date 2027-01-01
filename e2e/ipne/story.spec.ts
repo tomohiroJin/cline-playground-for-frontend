@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 test('プロローグは、押すまで待ち、最後まで読むとゲームが始まる', async ({ page }) => {
+  await page.clock.install();
   await page.addInitScript(() => localStorage.setItem('game-notice-accepted:/ipne', 'true'));
   await page.goto('/ipne');
   await page.getByText('タップしてゲームを開始').click();
   await page.getByRole('button', { name: 'ゲームを開始' }).click();
   await page.getByAltText('戦士').click();
+  // 本文は時間でも1行ずつ出る。絵の読み込みを待つ間に出そろうと、1回目の「次へ」で次の場面へ進むので、時計を止める
+  await page.clock.pauseAt(Date.now() + 60_000);
   await page.getByRole('button', { name: 'この職業で開始' }).click();
 
   const next = page.getByRole('button', { name: '次へ' });

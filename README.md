@@ -86,6 +86,7 @@ npm run ci
 
 ### 検査の範囲
 
+- **揺れるテスト**: CI の E2E は、失敗すると2回まで再試行する。再試行で通っても、揺れるテストとして CI を失敗にする（`playwright.config.ts` の `failOnFlakyTests`）。足したテストは `--repeat-each=10` で繰り返して確かめる。
 - **型検査**（`npm run typecheck`）: `src/` は `tsconfig.json`、`scripts/` は `scripts/tsconfig.json`、E2E と設定ファイルは `tsconfig.tools.json`。
   開発サーバーは起動を速くするため型検査をしない。型の誤りはエディタか `npm run typecheck` で確かめる
 - **ESLint**: `src/` だけ。React とブラウザ向けの規則が中心なので、`e2e/` と `scripts/` は型検査で見る

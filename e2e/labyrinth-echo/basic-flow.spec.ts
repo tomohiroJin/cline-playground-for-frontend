@@ -8,6 +8,14 @@ import { test, expect } from '@playwright/test';
 import { LEPage } from './helpers/le-page';
 import { SEED_BASIC_FLOW } from './helpers/seed-registry';
 
+/** 道ごとに、入りうる場面の札。「探 索」のように字の間を空けて表示する */
+const SCENE_TAGS: Readonly<Record<string, RegExp>> = {
+  探索: /探\s*索|残\s*響/,
+  遭遇: /遭\s*遇|亡\s*霊/,
+  罠: /罠/,
+  安息: /安\s*息/,
+};
+
 test.describe('迷宮の残響 - 基本フロー（UI操作）', () => {
   let game: LEPage;
 
@@ -77,8 +85,7 @@ test.describe('迷宮の残響 - seed 固定ゲームプレイ', () => {
 
     await paths.first().click();
 
-    // 種別の札は「探 索」のように字の間を空けて表示する
-    await expect(page.locator('.tag').filter({ hasText: new RegExp(label!.split('').join('\\s*')) }).first()).toBeVisible();
+    await expect(page.locator('.tag').filter({ hasText: SCENE_TAGS[label!] }).first()).toBeVisible();
   });
 
   test('選択肢を選んで結果が表示される', async ({ page }) => {
