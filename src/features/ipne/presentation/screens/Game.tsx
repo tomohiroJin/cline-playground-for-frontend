@@ -34,7 +34,7 @@ import { VisualPositionTracker } from './render/visual-position';
 import { GameHUD } from './GameHUD';
 import { GameControls } from './GameControls';
 import { GameCanvas } from './GameCanvas';
-import { SurveyNotice, SurveyNoticeView } from './SurveyNotice';
+import { SurveyNotice, SurveyNoticeView, TipView } from './SurveyNotice';
 import { BossBar } from './BossBar';
 import { MiniMap, useMiniMapLayout } from './MiniMap';
 
@@ -64,6 +64,7 @@ export const GameScreen: React.FC<{
   onSkill?: () => void;
   surveyPoints?: SurveyPoint[];
   surveyNotice?: SurveyNotice;
+  tip?: { text: string; until: number };
   skillEffect?: SkillEffect;
   onMapToggle: () => void;
   onDebugToggle: (option: keyof Omit<DebugState, 'enabled'>) => void;
@@ -112,6 +113,7 @@ export const GameScreen: React.FC<{
   onSkill = NOOP,
   surveyPoints = NO_SURVEY_POINTS,
   surveyNotice,
+  tip,
   skillEffect,
   onMapToggle,
   onDebugToggle,
@@ -280,6 +282,7 @@ export const GameScreen: React.FC<{
         <BossBar enemies={enemies} player={player} stage={currentStage ?? 1} />
       </GameCanvas>
       <SurveyNoticeView notice={surveyNotice} now={renderTime} />
+      <TipView tip={tip} notice={surveyNotice} now={renderTime} />
       {isMiniMapMode && !isMiniMapHeldBack && miniMapLayout && (
         <MiniMap layout={miniMapLayout} map={map} mapState={mapState} player={player} goalPos={goalPos} />
       )}

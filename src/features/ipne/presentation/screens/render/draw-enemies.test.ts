@@ -66,7 +66,7 @@ describe('getEnemyAttackProgress', () => {
   const boss = createTestEnemy(EnemyType.BOSS, 5, 5);
   const player = { x: 7, y: 5 };
   const winding = startAttackWindup(boss, player, START);
-  const strikeAt = START + getAttackWindupMs(EnemyType.BOSS);
+  const strikeAt = START + getAttackWindupMs(boss);
 
   it('構えても攻撃してもいない敵には進行度がない', () => {
     expect(getEnemyAttackProgress(boss, START)).toBeUndefined();

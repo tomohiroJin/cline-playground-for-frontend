@@ -84,6 +84,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 }) => {
   const hpRatio = player.maxHp === 0 ? 0 : player.hp / player.maxHp;
   const hpColor = hpRatio > 0.66 ? '#3fae7a' : hpRatio > 0.33 ? '#d99a2b' : '#d9402f';
+  const choiceCount = pendingLevelPoints + player.pendingInsights;
   const currentElapsed = getElapsedTime(timer, renderTime);
 
   return (
@@ -107,11 +108,11 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       <TerminalPanel>
         <TerminalButtons>
           <UpgradeButton
-            $hasPoints={pendingLevelPoints > 0}
+            $hasPoints={choiceCount > 0}
             onClick={onOpenLevelUpModal}
-            aria-label={pendingLevelPoints > 0 ? `未割り振りポイント: ${pendingLevelPoints}` : '未割り振りポイントなし'}
+            aria-label={choiceCount > 0 ? `未割り振りポイント: ${choiceCount}` : '未割り振りポイントなし'}
           >
-            ★ {pendingLevelPoints} 強化
+            ★ {choiceCount} 強化
           </UpgradeButton>
           <KeyIndicator $hasKey={player.hasKey} role="img" aria-label={player.hasKey ? '鍵を所持' : '鍵未所持'}>
             <KeyGlyph />
@@ -129,7 +130,10 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       {showKeyRequiredMessage && (
         <KeyRequiredMessage>
           鍵が必要です
-          <KeyRequiredHint>迷宮で拾うか、ボスを倒すと手に入ります</KeyRequiredHint>
+          <KeyRequiredHint>
+            {currentStage && getStageConfig(currentStage).isKeyHeldByGuardian
+              ? '中枢の番人を倒すと手に入ります' : '迷宮で拾うか、番人を倒すと手に入ります'}
+          </KeyRequiredHint>
         </KeyRequiredMessage>
       )}
     </>

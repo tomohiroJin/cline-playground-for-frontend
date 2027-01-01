@@ -39,6 +39,7 @@ const STAGE_1: StageConfig = {
   survey: { points: 3, reinforcements: { min: 2, max: 2, types: [EnemyType.PATROL, EnemyType.CHARGE] } },
   maxLevel: 10,
   bossType: 'boss',
+  guardian: { name: '見張る番人', windupPattern: [700] },
 };
 
 /** ステージ2: 第二層 */
@@ -63,7 +64,7 @@ const STAGE_2: StageConfig = {
   },
   scaling: {
     hp: 1.3,
-    bossHp: 1.8,
+    bossHp: 2.1,
     damage: 1.2,
     speed: 1.1,
   },
@@ -76,6 +77,8 @@ const STAGE_2: StageConfig = {
   survey: { points: 3, reinforcements: { min: 2, max: 2, types: [EnemyType.PATROL, EnemyType.CHARGE] } },
   maxLevel: 13,
   bossType: 'boss',
+  guardian: { name: 'まねる番人', windupPattern: [700, 400] },
+  feature: 'decoy',
 };
 
 /** ステージ3: 第三層 */
@@ -100,7 +103,7 @@ const STAGE_3: StageConfig = {
   },
   scaling: {
     hp: 1.6,
-    bossHp: 2.6,
+    bossHp: 2.9,
     damage: 1.4,
     speed: 1.15,
   },
@@ -113,6 +116,8 @@ const STAGE_3: StageConfig = {
   survey: { points: 3, reinforcements: { min: 2, max: 3, types: [EnemyType.PATROL, EnemyType.CHARGE, EnemyType.RANGED] } },
   maxLevel: 16,
   bossType: 'boss',
+  guardian: { name: '塞ぐ番人', windupPattern: [500, 500, 1000] },
+  feature: 'seal',
 };
 
 /** ステージ4: 第四層（壁の迷宮） */
@@ -137,7 +142,7 @@ const STAGE_4: StageConfig = {
   },
   scaling: {
     hp: 2.0,
-    bossHp: 3.5,
+    bossHp: 4.4,
     damage: 1.7,
     speed: 1.2,
   },
@@ -150,6 +155,8 @@ const STAGE_4: StageConfig = {
   survey: { points: 3, reinforcements: { min: 2, max: 3, types: [EnemyType.PATROL, EnemyType.CHARGE, EnemyType.RANGED] } },
   maxLevel: 19,
   bossType: 'boss',
+  guardian: { name: '脈打つ番人', windupPattern: [1000, 700, 400] },
+  feature: 'pulse',
 };
 
 /** ステージ5: 最深部 */
@@ -174,7 +181,7 @@ const STAGE_5: StageConfig = {
   },
   scaling: {
     hp: 2.5,
-    bossHp: 3.0,
+    bossHp: 5.5,
     damage: 1.8,
     speed: 1.25,
   },
@@ -187,6 +194,8 @@ const STAGE_5: StageConfig = {
   survey: { points: 3, reinforcements: { min: 3, max: 3, types: [EnemyType.PATROL, EnemyType.CHARGE, EnemyType.RANGED] } },
   maxLevel: 22,
   bossType: 'mega_boss',
+  guardian: { name: '中枢の番人', windupPattern: [700, 700, 400] },
+  isKeyHeldByGuardian: true,
 };
 
 /** 全ステージ設定 */

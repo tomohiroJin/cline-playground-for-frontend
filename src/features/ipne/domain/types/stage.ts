@@ -34,6 +34,14 @@ export interface GimmickPlacementConfig {
   patternLimits?: StrategicPatternLimits;
 }
 
+/**
+ * 層ごとの仕掛け
+ *
+ * decoy: まねた光（偽の調査地点）が混じる / seal: 調べ始めると周りの道が塞がる /
+ * pulse: 壁の脈が光る間、敵が速くなり、調査も速く進む
+ */
+export type LayerFeature = 'decoy' | 'seal' | 'pulse';
+
 /** ステージ設定 */
 export interface StageConfig {
   /** ステージ番号 */
@@ -69,6 +77,12 @@ export interface StageConfig {
   maxLevel: number;
   /** ボスタイプ（通常 or メガ） */
   bossType: 'boss' | 'mega_boss';
+  /** ゴールの部屋の番人の呼び名と、構えの長さの順番（ms） */
+  guardian: { name: string; windupPattern: readonly number[] };
+  /** その層だけの仕掛け */
+  feature?: LayerFeature;
+  /** 鍵を迷宮に置かず、番人を倒したときだけ手に入るようにするか */
+  isKeyHeldByGuardian?: boolean;
 }
 
 /** ステージ報酬の種類 */

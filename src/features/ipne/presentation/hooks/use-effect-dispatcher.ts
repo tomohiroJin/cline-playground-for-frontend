@@ -24,6 +24,7 @@ import {
   playAlarmSound,
   playSurveyCompleteSound,
 } from '../../infrastructure/audio/sound-effect';
+import { addKnownRecord } from '../../infrastructure/storage/record-storage';
 import { SurveyEvent } from '../../application/use-cases/resolve-survey';
 import { ClockProvider } from '../../domain/ports/clock-provider';
 import { EffectType } from '../effects/effect-types';
@@ -228,10 +229,16 @@ function dispatchSurveyEffect(
     floatingTextManagerRef?.current.addText('警報！', x, y - 0.5, FloatingTextType.PLAYER_DAMAGE, now);
     return;
   }
+  if (event.type === 'decoy') {
+    playAlarmSound();
+    floatingTextManagerRef?.current.addText('まねた光だ！', x, y - 0.5, FloatingTextType.PLAYER_DAMAGE, now);
+    return;
+  }
   playSurveyCompleteSound();
   floatingTextManagerRef?.current.addText('調査完了', x, y - 0.5, FloatingTextType.INFO, now);
-  const { recordId, reward, isStageComplete } = event;
-  setSurveyNotice({ recordId, reward, isStageComplete, until: now + SURVEY_NOTICE_MS });
+  const { recordId, isStageComplete } = event;
+  if (recordId !== undefined) addKnownRecord(recordId);
+  setSurveyNotice({ recordId, isStageComplete, until: now + SURVEY_NOTICE_MS });
 }
 
 /** 表示エフェクトのディスパッチ */

@@ -33,7 +33,7 @@ export const TutorialOverlay: React.FC<{ onFinish: () => void }> = ({ onFinish }
           </OverlayPrimaryButton>
           {!isLast && <LevelUpCloseButton onClick={onFinish}>スキップ</LevelUpCloseButton>}
         </OverlayActions>
-        <HelpHint>{index + 1} / {TUTORIAL_STEPS.length}　読んでいる間、時間は進みません</HelpHint>
+        <HelpHint>{TUTORIAL_STEPS.length > 1 && `${index + 1} / ${TUTORIAL_STEPS.length}　`}読んでいる間、時間は進みません</HelpHint>
       </HelpContainer>
     </HelpOverlay>
   );

@@ -6,8 +6,8 @@ import { SURVEY_RECORDS } from '../../domain/config/survey-records';
 import type { Player } from '../../domain/types/player';
 import { SurveyLogBox, SurveyLogText, SurveyLogTitle } from './SurveyRecord.styles';
 
-export const SurveyLog: React.FC<{ player: Player }> = ({ player: { surveyLog } }) => {
-  const records = SURVEY_RECORDS.filter(({ id }) => surveyLog.includes(id));
+export const SurveyLog: React.FC<{ player: Player }> = ({ player: { knownRecords } }) => {
+  const records = SURVEY_RECORDS.filter(({ id }) => knownRecords.includes(id));
   if (records.length === 0) return null;
   return (
     <SurveyLogBox aria-label="調査記録" tabIndex={0}>

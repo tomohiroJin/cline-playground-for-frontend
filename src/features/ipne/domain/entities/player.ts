@@ -70,6 +70,9 @@ export const createPlayer = (
     focusUntil: 0,
     skillGauge: 0,
     surveyLog: [],
+    knownRecords: [],
+    insights: [],
+    pendingInsights: 0,
   };
 };
 

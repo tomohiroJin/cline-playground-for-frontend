@@ -9,6 +9,7 @@ import { applyKnockbackToEnemy, damageEnemy, isEnemyAlive } from '../entities/en
 import { canPlayerAttack, hasPerk, setAttackCooldown, getEffectiveAttackCooldown } from '../entities/player';
 import { isStaggered } from '../policies/enemy-ai/attack-state';
 import { canMove, isWall } from './collision-service';
+import { getFocusMultiplier } from './insight-service';
 import { getDirectionStep } from './geometry-service';
 import { damageWall as applyDamageToWall, getWallAt } from '../entities/wall';
 import { GAME_BALANCE } from '../config/game-balance';
@@ -192,10 +193,10 @@ export const playerAttack = (
   // 1. まず敵を探す
   const target = getAttackTarget(player, enemies, map, walls);
   if (target) {
-    const multiplier = isFocused(player, currentTime) ? GAME_BALANCE.focus.damageMultiplier[player.playerClass] : 1;
+    const multiplier = isFocused(player, currentTime) ? getFocusMultiplier(player) : 1;
     const updatedEnemies = enemies.map(enemy => {
       if (enemy.id !== target.id) return enemy;
-      const damaged = damageEnemy(enemy, getAttackDamage(player, enemy) * multiplier);
+      const damaged = damageEnemy(enemy, Math.round(getAttackDamage(player, enemy) * multiplier));
       // ひるんだ敵は弾かない（間合いを保ったまま続けて攻められるように）
       if (!isEnemyAlive(damaged) || isStaggered(damaged, currentTime)) {
         return damaged;

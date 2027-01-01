@@ -6,6 +6,8 @@ import {
   updateEnemiesWithContact,
   EnemyUpdateResult,
 } from '../../domain/policies/enemy-ai/enemy-orchestrator';
+import { GAME_BALANCE } from '../../domain/config/game-balance';
+import { getPulse } from '../../domain/services/layer-feature';
 import { COMBAT_CONFIG } from '../../domain/services/combat-service';
 import { GameMap } from '../../domain/types/world';
 import { Item } from '../../domain/types/items';
@@ -73,6 +75,8 @@ export interface TickGameStateInput {
 }
 
 export interface TickGameStateResult {
+  /** 道が塞がったり開いたりした後の地図（変わらなければ同じ参照） */
+  map: GameMap;
   player: Player;
   enemies: Enemy[];
   items: Item[];
@@ -90,7 +94,8 @@ interface TickGameStateDependencies {
     map: GameMap,
     currentTime: number,
     random: RandomProvider,
-    walls: Wall[]
+    walls: Wall[],
+    speedRatio?: number
   ) => EnemyUpdateResult;
   resolvePlayerDamage: typeof resolvePlayerDamage;
   resolveItemPickupEffects: typeof resolveItemPickupEffects;
@@ -121,7 +126,10 @@ export function tickGameState(
   }
 
   // 2. 敵AI更新・接触判定
-  const updateResult = d.updateEnemiesWithContact(enemies, nextPlayer, map, currentTime, random, walls);
+  const isBeating = getPulse(input.survey?.stageConfig.feature, currentTime).isBeating;
+  const updateResult = d.updateEnemiesWithContact(
+    enemies, nextPlayer, map, currentTime, random, walls, isBeating ? GAME_BALANCE.layer.pulseEnemySpeed : 1
+  );
 
   // 3. 死亡アニメーション完了した敵を除去
   const updatedEnemies = resolveEnemyUpdates(updateResult.enemies, currentTime);
@@ -181,18 +189,17 @@ export function tickGameState(
     maxLevel, currentTime, invincibleDuration, random,
   }, d.resolveItemPickupEffects);
   nextPlayer = arrival.player;
-  let nextPendingLevelPoints = arrival.pendingLevelPoints;
+  const nextPendingLevelPoints = arrival.pendingLevelPoints;
   effects.push(...arrival.effects);
 
   // 8. 調査（倒れたときは進めない）
   const surveyResult = input.survey && nextPlayer.hp > 0
     ? resolveSurvey({
       ...input.survey, player: nextPlayer, enemies: updatedEnemies, map, walls,
-      pendingLevelPoints: nextPendingLevelPoints, currentTime, random,
+      currentTime, random,
     })
-    : { player: nextPlayer, points: input.survey?.points ?? [], enemies: updatedEnemies, pendingLevelPoints: nextPendingLevelPoints, events: [] };
+    : { player: nextPlayer, points: input.survey?.points ?? [], enemies: updatedEnemies, map, events: [] };
   nextPlayer = surveyResult.player;
-  nextPendingLevelPoints = surveyResult.pendingLevelPoints;
   effects.push(...surveyResult.events.map((event): GameTickEffect => ({ kind: 'survey', event })));
 
   // 9. ゲームオーバー判定
@@ -203,6 +210,7 @@ export function tickGameState(
   }
 
   return {
+    map: surveyResult.map,
     player: nextPlayer,
     enemies: surveyResult.enemies,
     items: arrival.items,

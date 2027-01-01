@@ -7,6 +7,7 @@
 import { GameRecord, BestRecords, ClassBest, DeepestRecord, Rating, RatingValue } from '../../domain/types/game-state';
 import { PlayerClass, PlayerClassValue } from '../../domain/types/player';
 import { isDeeper } from '../../domain/services/run-result';
+import { findSurveyRecord } from '../../domain/config/survey-records';
 import { TOTAL_STAGES, isStageNumber } from '../../domain/config/stage-config';
 import {
   StorageProvider,
@@ -21,6 +22,8 @@ export const STORAGE_KEYS = {
   BEST_RECORDS: 'ipne_best_records',
   DEEPEST_RECORDS: 'ipne_deepest_records',
   TUTORIAL_COMPLETED: 'ipne_tutorial_completed',
+  SURVEY_RECORDS: 'ipne_survey_records',
+  SEEN_TIPS: 'ipne_seen_tips',
 } as const;
 
 let recordStorageProvider: StorageProvider = createBrowserStorageProvider();
@@ -81,6 +84,39 @@ export function completeTutorial(): void {
     console.warn('チュートリアルの既読を保存できませんでした');
   }
 }
+
+/** 保存した文字列の並びを読む。壊れていれば空とみなす */
+function loadStrings(key: string): string[] {
+  try {
+    const stored: unknown = JSON.parse(getRecordStorageProvider().getItem(key) ?? '[]');
+    return Array.isArray(stored) ? stored.filter((value): value is string => typeof value === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveStrings(key: string, values: readonly string[]): void {
+  try {
+    getRecordStorageProvider().setItem(key, JSON.stringify(values));
+  } catch {
+    console.warn('保存に失敗しました');
+  }
+}
+
+/** これまでの挑戦で読んだ調査記録の ID（職業に共通） */
+export const loadKnownRecords = (): string[] =>
+  [...new Set(loadStrings(STORAGE_KEYS.SURVEY_RECORDS))].filter(id => findSurveyRecord(id) !== undefined);
+
+/** 読んだ調査記録を加えて保存する。途中で倒れても残るように、読むたびに呼ぶ */
+export function addKnownRecord(id: string): void {
+  const known = loadKnownRecords();
+  if (!known.includes(id)) saveStrings(STORAGE_KEYS.SURVEY_RECORDS, [...known, id]);
+}
+
+/** もう見せた手がかりの ID */
+export const loadSeenTips = (): string[] => loadStrings(STORAGE_KEYS.SEEN_TIPS);
+
+export const saveSeenTips = (ids: readonly string[]): void => saveStrings(STORAGE_KEYS.SEEN_TIPS, ids);
 
 /**
  * 新しいゲーム記録を作成する

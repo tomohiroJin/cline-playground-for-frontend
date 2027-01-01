@@ -11,7 +11,7 @@ import { SurveyPoint } from '../../domain/types/survey';
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { GameMap, AutoMapState } from '../../domain/types/world';
 import { ScreenState, ScreenStateValue, CombatState } from '../../domain/types/game-state';
-import { tickGameState } from '../../application/engine/tick-game-state';
+import { tickGameState, TickGameStateResult } from '../../application/engine/tick-game-state';
 import { updateMapClues } from '../../application/use-cases/map-clues';
 import { calculateViewport, getViewportTiles } from '../services/viewport-service';
 import { IdGenerator } from '../../domain/ports/id-generator';
@@ -36,6 +36,7 @@ interface GameLoopRefs {
 
 /** ゲームループの状態更新関数群 */
 interface GameLoopSetters {
+  setMap: (map: GameMap) => void;
   setPlayer: (player: Player | ((prev: Player) => Player)) => void;
   setEnemies: (enemies: Enemy[] | ((prev: Enemy[]) => Enemy[])) => void;
   setItems: (items: Item[] | ((prev: Item[]) => Item[])) => void;
@@ -48,6 +49,8 @@ interface GameLoopSetters {
   setIsGameOver: React.Dispatch<React.SetStateAction<boolean>>;
   setScreen: React.Dispatch<React.SetStateAction<ScreenStateValue>>;
   onPlayerDeath: () => void;
+  /** 1回の更新が終わるたびに呼ぶ */
+  onTick: (result: TickGameStateResult, now: number) => void;
 }
 
 /**
@@ -70,7 +73,7 @@ export function useGameLoop(
   } = refs;
 
   const {
-    setPlayer, setEnemies, setItems, setTraps,
+    setMap, onTick, setPlayer, setEnemies, setItems, setTraps,
     setPendingLevelPoints, setCombatState, setMapState,
     setIsGameOver, setScreen, onPlayerDeath, setSurveyPoints, setSurveyNotice,
   } = setters;
@@ -102,6 +105,7 @@ export function useGameLoop(
       });
 
       dispatchTickEffects(tickResult.effects);
+      if (tickResult.map !== mapRef.current) setMap(tickResult.map);
       setPlayer(tickResult.player);
       setEnemies(tickResult.enemies);
       setItems(tickResult.items);
@@ -115,6 +119,7 @@ export function useGameLoop(
         player, map[0]?.length ?? 0, map.length, undefined, getViewportTiles(window.innerWidth)
       );
       setMapState(prev => updateMapClues(prev, { x, y, width, height }, items, enemies, player.hasKey, surveyPoints));
+      onTick(tickResult, currentTime);
     }, 200);
 
     return () => clearInterval(interval);
@@ -123,7 +128,7 @@ export function useGameLoop(
     enemiesRef, itemsRef, mapRef, pendingLevelPointsRef,
     playerRef, setEnemies, setItems, setPendingLevelPoints,
     setPlayer, setTraps, setMapState, trapsRef, wallsRef, stageConfig,
-    surveyPointsRef, setSurveyPoints, idGenerator,
+    surveyPointsRef, setSurveyPoints, idGenerator, setMap, onTick,
     randomProvider, clock, isPaused,
   ]);
 

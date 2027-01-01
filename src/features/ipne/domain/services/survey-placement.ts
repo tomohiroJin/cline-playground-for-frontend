@@ -16,6 +16,8 @@ export interface SurveyPlacementInput {
   /** 重ねないもの（罠・アイテム・敵） */
   occupied: readonly Position[];
   count: number;
+  /** 偽の調査地点を1つ混ぜるか */
+  hasDecoy?: boolean;
 }
 
 const isInRoom = ({ rect }: Room, { x, y }: Position): boolean =>
@@ -38,13 +40,13 @@ const pickTile = (
 
 /** 調査地点を、別々の部屋に1つずつ置く（置ける部屋が足りなければ、その分だけ減る） */
 export const placeSurveyPoints = (
-  { rooms, map, start, avoidedRoomsWith, occupied, count }: SurveyPlacementInput, random: RandomProvider
+  { rooms, map, start, avoidedRoomsWith, occupied, count, hasDecoy = false }: SurveyPlacementInput, random: RandomProvider
 ): SurveyPoint[] => {
   const reachable = calculateDistances(map, start);
   const avoided = [start, ...avoidedRoomsWith];
   const candidates = random.shuffle(rooms.filter(room => !avoided.some(position => isInRoom(room, position))));
   return candidates
     .flatMap(room => pickTile(room, map, occupied, reachable, random) ?? [])
-    .slice(0, count)
-    .map(({ x, y }, i) => ({ id: `survey-${i + 1}`, x, y, progress: 0, state: SurveyState.UNTOUCHED }));
+    .slice(0, count + (hasDecoy ? 1 : 0))
+    .map(({ x, y }, i) => ({ id: `survey-${i + 1}`, x, y, progress: 0, state: SurveyState.UNTOUCHED, ...(i >= count && { isDecoy: true }) }));
 };

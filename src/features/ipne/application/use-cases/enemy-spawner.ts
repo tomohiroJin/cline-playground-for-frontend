@@ -2,6 +2,8 @@
  * 敵配置ロジック
  */
 import { GAME_BALANCE } from '../../domain/config/game-balance';
+import { getAlarmReduction } from '../../domain/services/insight-service';
+import { Player } from '../../domain/types/player';
 import { canMove } from '../../domain/services/collision-service';
 import { manhattanDistance } from '../../domain/services/geometry-service';
 import { Enemy, EnemyState, EnemyType, EnemyTypeValue } from '../../domain/types/enemy';
@@ -286,15 +288,11 @@ export const spawnEnemiesForStage = (
     const bossScaling = { ...stageConfig.scaling, hp: stageConfig.scaling.bossHp };
     const bossPosition =
       getSpawnPositionsForRoom(goalRoom, 1, usedPositions, random)[0] ?? goalRoom.center;
-    if (stageConfig.bossType === 'mega_boss') {
-      let megaBoss = createMegaBoss(bossPosition.x, bossPosition.y, idGenerator);
-      megaBoss = applyScaling(megaBoss, bossScaling);
-      enemies.push(megaBoss);
-    } else {
-      let boss = createBoss(bossPosition.x, bossPosition.y, idGenerator);
-      boss = applyScaling(boss, bossScaling);
-      enemies.push(boss);
-    }
+    const createGuardian = stageConfig.bossType === 'mega_boss' ? createMegaBoss : createBoss;
+    enemies.push({
+      ...applyScaling(createGuardian(bossPosition.x, bossPosition.y, idGenerator), bossScaling),
+      windupPattern: stageConfig.guardian.windupPattern,
+    });
   }
 
   return enemies;
@@ -302,7 +300,7 @@ export const spawnEnemiesForStage = (
 
 /** 警報で敵を出すのに要る状態 */
 interface ReinforcementInput {
-  player: Position;
+  player: Player;
   enemies: readonly Enemy[];
   map: GameMap;
   walls: Wall[];
@@ -339,11 +337,12 @@ export const spawnReinforcements = ({
 }: ReinforcementInput): Enemy[] => {
   const { reinforcementMinDistance, reinforcementMaxDistance, reinforcementDelayMs } = GAME_BALANCE.survey;
   const { min, max, types } = stageConfig.survey.reinforcements;
+  const count = Math.max(1, random.randomInt(min, max + 1) - getAlarmReduction(player));
   const tiles = collectWalkableTiles(player, reinforcementMaxDistance, map, walls).filter(tile =>
     manhattanDistance(tile, player) >= reinforcementMinDistance && !enemies.some(({ x, y }) => x === tile.x && y === tile.y)
   );
   const readyAt = currentTime + reinforcementDelayMs;
-  return random.shuffle(tiles).slice(0, random.randomInt(min, max + 1)).map(({ x, y }) => {
+  return random.shuffle(tiles).slice(0, count).map(({ x, y }) => {
     const enemy = applyScaling(createEnemyByType(random.pick(types), x, y, idGenerator), stageConfig.scaling);
     return {
       ...enemy, state: EnemyState.CHASE, lastKnownPlayerPos: { x: player.x, y: player.y }, lastSeenAt: readyAt,

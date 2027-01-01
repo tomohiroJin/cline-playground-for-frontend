@@ -9,6 +9,7 @@ import { Enemy } from '../types/enemy';
 import { Wall } from '../types/gimmicks';
 import { PerkType, Player } from '../types/player';
 import { DirectionValue, GameMap, Position } from '../types/world';
+import { getDashDistance, getFocusWindowBonus } from './insight-service';
 import { traceOpenLine, trimToLanding } from './line-movement';
 import { addSkillGauge } from './skill-service';
 
@@ -29,7 +30,7 @@ export const canDash = (player: Player, now: number): boolean => now >= player.d
 
 /** いまの位置に、もうすぐ攻撃を当てる敵か */
 const isAboutToStrike = (enemy: Enemy, player: Player, map: GameMap, now: number, walls: Wall[]): boolean =>
-  isWindingUp(enemy) && (enemy.attackWindupUntil ?? 0) - now <= focus.windowMs && canReach(enemy, player, map, walls);
+  isWindingUp(enemy) && (enemy.attackWindupUntil ?? 0) - now <= focus.windowMs + getFocusWindowBonus(player) && canReach(enemy, player, map, walls);
 
 /** 見切った後に攻められる時間（ms） */
 export const getFocusDuration = (player: Player): number =>
@@ -44,7 +45,7 @@ export const dashPlayer = (
 ): DashResult => {
   if (!canDash(player, now)) return { player, enemies, didDash: false, isFocused: false, path: [] };
 
-  const path = trimToLanding(traceOpenLine(player, direction, dash.distance[player.playerClass], map, walls), enemies);
+  const path = trimToLanding(traceOpenLine(player, direction, getDashDistance(player), map, walls), enemies);
   const { x, y } = path[path.length - 1] ?? player;
   const moved: Player = {
     ...player,

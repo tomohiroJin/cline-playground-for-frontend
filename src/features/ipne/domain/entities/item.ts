@@ -99,7 +99,9 @@ export const spawnItems = (
   excluded: Position[],
   idGenerator: IdGenerator,
   random: RandomProvider,
-  goalPos?: Position
+  goalPos?: Position,
+  /** 迷宮に鍵を置くか */
+  hasFloorKey = true
 ): Item[] => {
   const tiles = random.shuffle(collectTiles(rooms));
   const items: Item[] = [];
@@ -130,7 +132,7 @@ export const spawnItems = (
   };
 
   // 鍵はゴールから離れた位置に配置（盗賊向け：探索で発見）
-  createItemsOfType(ItemType.KEY, SPAWN_CONFIG[ItemType.KEY], 15);
+  if (hasFloorKey) createItemsOfType(ItemType.KEY, SPAWN_CONFIG[ItemType.KEY], 15);
 
   // レアアイテムから優先的にスポーン
   createItemsOfType(ItemType.MAP_REVEAL, SPAWN_CONFIG[ItemType.MAP_REVEAL]);

@@ -89,22 +89,11 @@ afterEach(() => {
 });
 
 describe('初回のチュートリアル', () => {
-  it('初回だけ出て、鍵の入手方法・敵の構えの避け方・地図の読み方を伝える', () => {
+  it('初回だけ出て、移動と攻撃と目的だけを1枚で伝える', () => {
     const { unmount } = render(<IpnePage />);
     startGame();
-    click('次へ');
-    expect(screen.getByText(/鍵がないと開きません/)).toBeInTheDocument();
-    expect(screen.getByText(/ボスを倒します/)).toBeInTheDocument();
-    click('次へ');
-    expect(screen.getByText(/赤いマスから出れば空振り/)).toBeInTheDocument();
-    expect(screen.getByText(/赤いマスが濃くなった瞬間に回避し/)).toBeInTheDocument();
-    click('次へ');
-    expect(screen.getByText(/攻撃が当たる直前に回避すると「見切り」/)).toBeInTheDocument();
-    click('次へ');
-    expect(screen.getByText(/調べ始めると警報が鳴り/)).toBeInTheDocument();
-    click('次へ');
-    expect(screen.getByText(/おおよその方角/)).toBeInTheDocument();
-    click('次へ');
+    expect(screen.getByText(/移動は WASD/)).toBeInTheDocument();
+    expect(screen.getByText(/鍵を見つけて/)).toBeInTheDocument();
     click('はじめる');
     expect(screen.queryByRole('dialog', { name: 'チュートリアル' })).not.toBeInTheDocument();
 
@@ -114,10 +103,10 @@ describe('初回のチュートリアル', () => {
     expect(screen.queryByRole('dialog', { name: 'チュートリアル' })).not.toBeInTheDocument();
   });
 
-  it('スキップでき、スキップしても次からは出ない', () => {
+  it('Esc で閉じても、次からは出ない', () => {
     const { unmount } = render(<IpnePage />);
     startGame();
-    click('スキップ');
+    act(() => game().onPauseToggle());
     expect(screen.queryByRole('dialog', { name: 'チュートリアル' })).not.toBeInTheDocument();
     unmount();
     render(<IpnePage />);
@@ -128,7 +117,7 @@ describe('初回のチュートリアル', () => {
   it('読んでいる間は時間が進まない', () => {
     render(<IpnePage />);
     startGame();
-    expectFrozenWhileOpen(() => undefined, () => click('スキップ'));
+    expectFrozenWhileOpen(() => undefined, () => click('はじめる'));
   });
 });
 

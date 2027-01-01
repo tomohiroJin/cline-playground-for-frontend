@@ -131,9 +131,12 @@ const duelBoss = (playerClass: PlayerClassValue, aimsFocus: boolean, seed: numbe
   const random = new SeededRandomProvider(seed);
   const created = createPlayer(6, 9, playerClass);
   let player: Player = { ...created, stats: { ...created.stats, ...BUILDS[stage] }, lastRegenAt: START, hp: 9999, maxHp: 9999 };
-  const { scaling, bossType } = getStageConfig(stage);
+  const { scaling, bossType, guardian } = getStageConfig(stage);
   const createStageBoss = bossType === 'mega_boss' ? createMegaBoss : createBoss;
-  let enemies = [applyScaling(createStageBoss(5, 2, new SequentialIdGenerator()), { ...scaling, hp: scaling.bossHp })];
+  let enemies: Enemy[] = [{
+    ...applyScaling(createStageBoss(5, 2, new SequentialIdGenerator()), { ...scaling, hp: scaling.bossHp }),
+    windupPattern: guardian.windupPattern,
+  }];
   let nextMoveAt = START;
   let focusCount = 0;
   let now = START;

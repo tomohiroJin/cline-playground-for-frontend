@@ -20,13 +20,34 @@ import {
   getStageIntroTextAlpha,
   getGameOverTransitionAlpha,
 } from '../../effects/screen-transition';
+import { getStageConfig } from '../../../domain/config/stage-config';
+import { getPulse } from '../../../domain/services/layer-feature';
 import { drawBossWarning, drawStageTitle } from './draw-titles';
 import type { FrameContext } from './render-context';
+
+/** 壁の脈。光っている間は、画面の縁が鼓動に合わせて赤く光る（層の紫に埋もれない色にする） */
+const drawPulse = ({ ctx, canvas, now, currentStage }: FrameContext): void => {
+  const { glow, isBeating } = getPulse(currentStage && getStageConfig(currentStage).feature, now);
+  if (glow === 0) return;
+  // 鼓動は「どく、どく」と2回で1組
+  const beat = isBeating ? 0.7 + 0.3 * Math.abs(Math.sin(now / 160)) : 1;
+  const gradient = ctx.createRadialGradient(
+    canvas.width / 2, canvas.height / 2, canvas.width * 0.3,
+    canvas.width / 2, canvas.height / 2, canvas.width * 0.72
+  );
+  gradient.addColorStop(0, 'rgba(255, 92, 110, 0)');
+  gradient.addColorStop(1, `rgba(255, 92, 110, ${glow * beat * 0.6})`);
+  ctx.save();
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+};
 
 /**
  * オーバーレイ層をまとめて描画する
  *
  * 描画順（元 renderGameFrame の順序を厳守）:
+ *   0. 壁の脈（第四層だけ）
  *   1. 低HP警告（ビネットパルス）
  *   2. コンボカウンター
  *   3. ボスWARNING演出（副作用: bossWarningRef を更新）
@@ -66,6 +87,8 @@ export function drawOverlays(
 
   const mapWidth = map[0]?.length ?? 0;
   const mapHeight = map.length;
+
+  drawPulse(frame);
 
   // 低HP警告描画（Phase 4: HP 25%以下でビネットパルス）
   if (player.hp > 0 && player.hp / player.maxHp <= 0.25) {

@@ -9,7 +9,7 @@ describe('FinalClearScreen', () => {
     clearTime: 180000, // 3分
     rating: 'b' as const,
     isNewBest: false,
-    result: { stage: 5 as const, cleared: true, time: 180000, level: 20, killCount: 120, maxCombo: 6, surveyCount: 4, rewards: [], perks: [], titles: ['核の破壊者'] },
+    result: { stage: 5 as const, cleared: true, time: 180000, level: 20, killCount: 120, maxCombo: 6, surveyCount: 2, knownRecordCount: 4, rewards: [], perks: [], insights: [], titles: ['核の破壊者'] },
   };
 
   beforeEach(() => {
@@ -78,7 +78,7 @@ describe('FinalClearScreen', () => {
     expect(screen.getByText(/結末 1 \/ 3\s札/)).toBeInTheDocument();
     expect(screen.getByText(/あと1件読むと、別の結末/)).toBeInTheDocument();
 
-    rerender(<FinalClearScreen {...defaultProps} result={{ ...defaultProps.result, surveyCount: 15 }} />);
+    rerender(<FinalClearScreen {...defaultProps} result={{ ...defaultProps.result, knownRecordCount: 15 }} />);
     expect(screen.getByText(/結末 3 \/ 3\s四人目の席/)).toBeInTheDocument();
     expect(screen.queryByText(/別の結末/)).not.toBeInTheDocument();
   });

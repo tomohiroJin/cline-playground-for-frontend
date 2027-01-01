@@ -41,7 +41,7 @@ import type { EnhanceOptions } from '../../sprites/sprite-renderer';
 import type { FrameContext } from './render-context';
 import {
   ENEMY_ATTACK_ANIM_DURATION,
-  getAttackWindupMs,
+  getWindupRest,
   isStaggered,
   isWindingUp,
 } from '../../../domain/policies/enemy-ai/attack-state';
@@ -83,7 +83,7 @@ export function selectEnemyAttackFrame(enemyType: string, progress: number): Spr
  */
 export function getEnemyAttackProgress(enemy: Enemy, now: number): number | undefined {
   if (isWindingUp(enemy) && enemy.attackWindupUntil !== undefined) {
-    const rest = (enemy.attackWindupUntil - now) / getAttackWindupMs(enemy.type);
+    const rest = getWindupRest(enemy, now);
     return ENEMY_WINDUP_RATIO * Math.max(0, Math.min(0.99, 1 - rest));
   }
   if (enemy.state !== EnemyState.ATTACK || enemy.attackAnimUntil === undefined) return undefined;

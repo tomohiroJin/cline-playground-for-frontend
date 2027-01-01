@@ -43,15 +43,49 @@ const drawSteleGlow = ({ ctx, tileSize, spriteScale, spriteRenderer, now, toScre
   ctx.restore();
 };
 
+/** まねた光が途切れる周期と、途切れている長さ（ms） */
+const DECOY_PERIOD_MS = 2400;
+const DECOY_GAP_MS = 500;
+
+/** 偽の地点の光が、いま途切れているか（本物の光は途切れない） */
+export const isDecoyDark = (point: SurveyPoint, now: number): boolean =>
+  point.isDecoy === true && now % DECOY_PERIOD_MS < DECOY_GAP_MS;
+
+/** 塞がった道のひび。石の間から光が漏れ、ふつうの壁ではないと分かる */
+const drawSeal = ({ ctx, tileSize, now, toScreenPosition }: FrameContext, { seal }: SurveyPoint): void => {
+  if (!seal) return;
+  ctx.save();
+  ctx.lineWidth = Math.max(2, tileSize / 20);
+  // 開く直前は、点滅で知らせる
+  const isOpening = seal.until - now < 1500 && Math.floor(now / 150) % 2 === 0;
+  ctx.strokeStyle = HUD.danger;
+  ctx.globalAlpha = isOpening ? 0.25 : 0.65 + Math.sin(now / 250) * 0.2;
+  const half = tileSize / 2;
+  for (const tile of seal.tiles) {
+    const { x, y } = toScreenPosition(tile);
+    ctx.beginPath();
+    ctx.moveTo(x - half * 0.7, y - half * 0.8);
+    ctx.lineTo(x - half * 0.1, y - half * 0.2);
+    ctx.lineTo(x - half * 0.35, y + half * 0.25);
+    ctx.lineTo(x + half * 0.5, y + half * 0.85);
+    ctx.moveTo(x - half * 0.1, y - half * 0.2);
+    ctx.lineTo(x + half * 0.7, y - half * 0.45);
+    ctx.stroke();
+  }
+  ctx.restore();
+};
+
 const drawPoint = (frame: FrameContext, point: SurveyPoint): void => {
   const { ctx, tileSize, spriteScale, spriteRenderer, toScreenPosition, glowQueue } = frame;
   const { x, y } = toScreenPosition(point);
   const isDone = point.state === SurveyState.DONE;
+  const isLit = !isDone && !isDecoyDark(point, frame.now);
   spriteRenderer.drawSprite(
-    ctx, isDone ? STELE_DONE_SPRITE : STELE_ACTIVE_SPRITE,
+    ctx, isLit ? STELE_ACTIVE_SPRITE : STELE_DONE_SPRITE,
     Math.round(x - tileSize / 2), Math.round(y - tileSize / 2), spriteScale, { outline: true }
   );
-  if (!isDone) glowQueue.push(() => drawSteleGlow(frame, point));
+  if (isLit) glowQueue.push(() => drawSteleGlow(frame, point));
+  if (point.seal) glowQueue.push(() => drawSeal(frame, point));
 };
 
 /** 警報で現れた敵の足元に、動き出すまで縮む輪を出す */

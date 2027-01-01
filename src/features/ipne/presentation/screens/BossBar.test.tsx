@@ -12,7 +12,7 @@ describe('ボスの体力', () => {
   it('近くのボスの名前と残りの体力を出す', () => {
     const boss = { ...createEnemy(EnemyType.BOSS, 13, 10, ids), hp: 12 };
     render(<BossBar enemies={[boss]} player={PLAYER} stage={2} />);
-    expect(screen.getByText('第二層の番人')).toBeInTheDocument();
+    expect(screen.getByText('まねる番人')).toBeInTheDocument();
     expect(screen.getByRole('meter', { name: 'ボスの体力' })).toHaveAttribute('aria-valuenow', '12');
   });
 

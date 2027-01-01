@@ -7,7 +7,6 @@ import {
   ControlsContainer,
   DPadContainer,
   DPadButton,
-  AttackButton,
 } from '../IpnePage.styles';
 import { ActionButtons } from './ActionButtons';
 import { canUseSkill } from '../../domain/services/skill-service';
@@ -336,20 +335,6 @@ export const GameControls: React.FC<GameControlsProps> = ({
         >
           ◀
         </DPadButton>
-        <AttackButton
-          onPointerDown={e => {
-            e.preventDefault();
-            setAttackHold(true);
-            if (isAttackReady) onAttack();
-          }}
-          onPointerUp={() => setAttackHold(false)}
-          onPointerLeave={() => setAttackHold(false)}
-          onPointerCancel={() => setAttackHold(false)}
-          $ready={isAttackReady}
-          aria-label="攻撃"
-        >
-          ATK
-        </AttackButton>
         <DPadButton
           $direction="right"
           onPointerDown={e => {
@@ -377,7 +362,15 @@ export const GameControls: React.FC<GameControlsProps> = ({
           ▼
         </DPadButton>
       </DPadContainer>
-      <ActionButtons isDashReady={isDashReady} isSkillReady={canUseSkill(player)} onDash={dash} onSkill={triggerSkill} />
+      <ActionButtons
+        isDashReady={isDashReady} isSkillReady={canUseSkill(player)} onDash={dash} onSkill={triggerSkill}
+        isAttackReady={isAttackReady}
+        onAttackPress={() => {
+          setAttackHold(true);
+          if (isAttackReady) onAttack();
+        }}
+        onAttackRelease={() => setAttackHold(false)}
+      />
     </ControlsContainer>
   );
 };

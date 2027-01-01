@@ -3,7 +3,7 @@
  *
  * 構えている敵の攻撃が届くマスを、床に赤く示す。時間が迫るほど濃くする。
  */
-import { getAttackWindupMs, isWindingUp } from '../../../domain/policies/enemy-ai/attack-state';
+import { getWindupRest, isWindingUp } from '../../../domain/policies/enemy-ai/attack-state';
 import { getReachTiles } from '../../../domain/policies/enemy-ai/attack-reach';
 import type { Position } from '../../../domain/types/world';
 import type { FrameContext } from './render-context';
@@ -29,7 +29,7 @@ export const getWarningTiles = (
   const tiles = new Map<string, Position & { alpha: number }>();
   for (const enemy of enemies) {
     if (!isWindingUp(enemy) || enemy.attackWindupUntil === undefined) continue;
-    const rest = (enemy.attackWindupUntil - now) / getAttackWindupMs(enemy.type);
+    const rest = getWindupRest(enemy, now);
     const alpha = MIN_ALPHA + (MAX_ALPHA - MIN_ALPHA) * Math.max(0, Math.min(1, 1 - rest));
     for (const { x, y } of getReachTiles(enemy, map, walls)) {
       const key = toKey(x, y);

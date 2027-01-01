@@ -46,6 +46,9 @@ export class PlayerBuilder {
     focusUntil: 0,
     skillGauge: 0,
     surveyLog: [],
+    knownRecords: [],
+    insights: [],
+    pendingInsights: 0,
   };
 
   at(x: number, y: number): this {
