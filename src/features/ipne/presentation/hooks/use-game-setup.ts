@@ -16,6 +16,7 @@ import { placeSurveyPoints } from '../../domain/services/survey-placement';
 import type { SurveyNotice } from '../screens/SurveyNotice';
 import { Trap, Wall } from '../../domain/types/gimmicks';
 import { initExploration, updateExploration } from '../../application/use-cases/auto-mapping';
+import { loadKnownRecords } from '../../infrastructure/storage/record-storage';
 import { createMapHints } from '../../application/use-cases/map-clues';
 import { spawnEnemies, spawnEnemiesForStage } from '../../application/use-cases/enemy-spawner';
 import { spawnItems } from '../../domain/entities/item';
@@ -86,11 +87,11 @@ export function useGameSetup(setters: GameSetupSetters, clock: ClockProvider, id
         hasKey: false, isInvincible: false,
         invincibleUntil: 0, attackCooldownUntil: 0,
         slowedUntil: 0, lastRegenAt: 0,
-        // 気力と調査記録は、次のステージへ持ち越す
+        // 気力・調査記録・調査の成果は、次のステージへ持ち越す
         dashUntil: 0, dashCooldownUntil: 0, evadeUntil: 0, focusUntil: 0,
       });
     } else {
-      setters.setPlayer(createPlayer(startPos.x, startPos.y, playerClass));
+      setters.setPlayer({ ...createPlayer(startPos.x, startPos.y, playerClass), knownRecords: loadKnownRecords() });
     }
 
     setters.setIsGameOver(false);
@@ -117,7 +118,7 @@ export function useGameSetup(setters: GameSetupSetters, clock: ClockProvider, id
     const spawnedEnemies = stageConfig
       ? spawnEnemiesForStage(rooms, startPos, goal, stageConfig, idGenerator, randomProvider)
       : spawnEnemies(rooms, startPos, goal, idGenerator, randomProvider);
-    const spawnedItems = spawnItems(rooms, spawnedEnemies, [startPos, goal], idGenerator, randomProvider, goal);
+    const spawnedItems = spawnItems(rooms, spawnedEnemies, [startPos, goal], idGenerator, randomProvider, goal, !stageConfig?.isKeyHeldByGuardian);
     setters.setEnemies(spawnedEnemies);
     setters.setItems(spawnedItems);
 
@@ -136,6 +137,7 @@ export function useGameSetup(setters: GameSetupSetters, clock: ClockProvider, id
       ],
       occupied: [...gimmickResult.traps, ...spawnedItems, ...spawnedEnemies],
       count: stageConfig.survey.points,
+      hasDecoy: stageConfig.feature === 'decoy',
     }, randomProvider) : []);
 
     // マップ探索状態初期化

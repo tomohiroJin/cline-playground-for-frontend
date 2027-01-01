@@ -74,6 +74,7 @@ const createStageConfig = (overrides?: Partial<StageConfig>): StageConfig => ({
   survey: { points: 3, reinforcements: { min: 2, max: 2, types: ['patrol'] } },
   maxLevel: 5,
   bossType: 'boss',
+  guardian: { name: '番人', windupPattern: [700] },
   ...overrides,
 });
 

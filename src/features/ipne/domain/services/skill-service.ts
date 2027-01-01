@@ -12,6 +12,7 @@ import { SkillEffect, SkillKind, SkillKindValue } from '../types/skill';
 import { GameMap, Position } from '../types/world';
 import { getAttackDamage, pushEnemy } from './combat-service';
 import { getDirectionTo } from './geometry-service';
+import { getSkillPower } from './insight-service';
 import { traceOpenLine, trimToLanding } from './line-movement';
 
 const { skill, dash, perks } = GAME_BALANCE;
@@ -60,11 +61,14 @@ const spendGauge = (player: Player, now: number): Player => ({
   ...player, skillGauge: 0, evadeUntil: Math.max(player.evadeUntil, now + skill.invincibleMs),
 });
 
+const getSkillDamage = (player: Player, enemy: Enemy, multiplier: number): number =>
+  Math.round(getAttackDamage(player, enemy) * multiplier * getSkillPower(player));
+
 const performWhirlwind = (player: Player, enemies: Enemy[], map: GameMap, now: number, walls: Wall[]): SkillResult => {
   const { range, damageMultiplier, knockbackDistance } = skill.whirlwind;
   const tiles = getReachTiles({ x: player.x, y: player.y, attackRange: range }, map, walls);
   const struck = enemies.map(enemy =>
-    isOnTile(enemy, tiles) ? damageEnemy(enemy, getAttackDamage(player, enemy) * damageMultiplier) : enemy
+    isOnTile(enemy, tiles) ? damageEnemy(enemy, getSkillDamage(player, enemy, damageMultiplier)) : enemy
   );
   // 1体ずつ順に弾く。先に動かした敵の位置も避けるので、敵どうしが重ならない
   const pushed = struck.reduce<Enemy[]>((result, enemy, i) => {
@@ -80,7 +84,7 @@ const performShadowRun = (player: Player, enemies: Enemy[], map: GameMap, now: n
   const { range, damageMultiplier } = skill.shadowRun;
   const line = traceOpenLine(player, player.direction, range, map, walls);
   const struck = enemies.map(enemy =>
-    isOnTile(enemy, line) ? damageEnemy(enemy, getAttackDamage(player, enemy) * damageMultiplier) : enemy
+    isOnTile(enemy, line) ? damageEnemy(enemy, getSkillDamage(player, enemy, damageMultiplier)) : enemy
   );
   const { x, y } = trimToLanding(line, struck).pop() ?? player;
   return {

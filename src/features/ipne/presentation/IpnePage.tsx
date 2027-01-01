@@ -3,6 +3,7 @@
  * シンプルな迷路ゲーム - タイトル→プロローグ→ゲーム→クリア の画面遷移
  */
 import React, { useCallback, useRef } from 'react';
+import type { TickGameStateResult } from '../application/engine/tick-game-state';
 import { ScreenState } from '../domain/types/game-state';
 import { toggleDebugOption, DebugState } from '../infrastructure/debug/debug-service';
 import { PageContainer } from './IpnePage.styles';
@@ -12,6 +13,7 @@ import { TitleScreen } from './screens/Title';
 import { GameScreen } from './screens/Game';
 import { ClassSelectScreen, LevelUpOverlayComponent, EffectEvent } from './screens/GameModals';
 import { TutorialOverlay } from './screens/Tutorial';
+import { InsightOverlay } from './screens/InsightOverlay';
 import { PauseMenu } from './screens/PauseMenu';
 import { FloatingTextManager } from './effects/floating-text';
 import { GameOverScreen } from './screens/Clear';
@@ -35,6 +37,12 @@ const IpnePage: React.FC = () => {
   const effectQueueRef = useRef<EffectEvent[]>([]);
   const floatingTextManagerRef = useRef(new FloatingTextManager());
 
+  const { showDueTip, currentStageConfig, wallsRef } = state;
+  const surveyNoticeUntil = state.surveyNotice?.until ?? 0;
+  const handleTick = useCallback((result: TickGameStateResult, now: number) => {
+    showDueTip({ ...result, walls: wallsRef.current, stageConfig: currentStageConfig }, now, surveyNoticeUntil);
+  }, [showDueTip, wallsRef, currentStageConfig, surveyNoticeUntil]);
+
   // ゲームループ
   const { dispatchTickEffects } = useGameLoop(state.screen, {
     mapRef: state.mapRef,
@@ -46,6 +54,8 @@ const IpnePage: React.FC = () => {
     pendingLevelPointsRef: state.pendingLevelPointsRef,
     surveyPointsRef: state.surveyPointsRef,
   }, {
+    setMap: state.setMap,
+    onTick: handleTick,
     setPlayer: state.setPlayer,
     setEnemies: state.setEnemies,
     setItems: state.setItems,
@@ -135,6 +145,7 @@ const IpnePage: React.FC = () => {
             onSkill={handleSkill}
             surveyPoints={state.surveyPoints}
             surveyNotice={state.surveyNotice}
+            tip={state.tip}
             skillEffect={state.skillEffect}
             onMapToggle={handleMapToggle}
             onDebugToggle={handleDebugToggle}
@@ -157,7 +168,15 @@ const IpnePage: React.FC = () => {
             maxLevel={state.currentStageConfig.maxLevel}
             stageRewards={state.stageRewards}
           />
-          {state.showLevelUpModal && state.pendingLevelPoints > 0 && (
+          {state.showLevelUpModal && state.player.pendingInsights > 0 && (
+            <InsightOverlay
+              player={state.player}
+              offer={state.insightOffer}
+              onChoose={state.handleInsightChoice}
+              onClose={handleCloseLevelUpModal}
+            />
+          )}
+          {state.showLevelUpModal && state.player.pendingInsights === 0 && state.pendingLevelPoints > 0 && (
             <LevelUpOverlayComponent
               player={state.player}
               pendingPoints={state.pendingLevelPoints}
@@ -183,7 +202,7 @@ const IpnePage: React.FC = () => {
       )}
       {state.screen === ScreenState.STAGE_STORY && (
         <StorySlides
-          story={getStageStory(state.currentStage, state.player.surveyLog)}
+          story={getStageStory(state.currentStage, state.player.knownRecords)}
           onFinish={state.handleStageStoryNext}
         />
       )}

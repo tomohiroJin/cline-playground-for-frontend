@@ -30,7 +30,7 @@ describe('敵の攻撃の予告', () => {
 
   it('当たる時刻が迫るほど濃くなる', () => {
     const early = show([winding]).get('5,5')?.alpha ?? 0;
-    const late = show([winding], START + getAttackWindupMs(EnemyType.BOSS)).get('5,5')?.alpha ?? 0;
+    const late = show([winding], START + getAttackWindupMs(createTestEnemy(EnemyType.BOSS, 5, 5))).get('5,5')?.alpha ?? 0;
     expect(late).toBeGreaterThan(early);
   });
 

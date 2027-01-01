@@ -4,7 +4,34 @@
 import styled from 'styled-components';
 import { HUD } from '../hud-theme';
 
-/** 十字ボタンの右に縦に並べる */
+/** 右手で押すボタンのまとまり */
+export const ActionButtonArea = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+`;
+
+/** いちばんよく押すので、右端にいちばん大きく置く */
+export const AttackButton = styled.button<{ $ready: boolean }>`
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+  border: 2px solid ${HUD.lamp};
+  background: ${props => (props.$ready ? 'radial-gradient(circle at 40% 30%, #d98f45, #7d3f18)' : 'rgba(255, 255, 255, 0.06)')};
+  color: white;
+  font-size: 1.125rem;
+  font-weight: bold;
+  opacity: ${props => (props.$ready ? 1 : 0.55)};
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+
+  &:active {
+    transform: scale(0.95);
+  }
+`;
+
+/** 技と回避は、攻撃の左に縦に並べる */
 export const ActionButtonColumn = styled.div`
   display: flex;
   flex-direction: column;

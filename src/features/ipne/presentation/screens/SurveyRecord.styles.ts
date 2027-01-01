@@ -13,6 +13,10 @@ export const SurveyNoticeAnchor = styled.div`
   margin-top: -1rem;
   pointer-events: none;
 
+  @media (max-width: 480px) {
+    position: static;
+  }
+
   ${DESK} {
     position: static;
   }
@@ -35,6 +39,12 @@ export const SurveyNoticeBox = styled.div`
   text-align: left;
   pointer-events: none;
   z-index: 14;
+
+  /* 縦画面では、戦場と操作の間に小地図があるので、戦場の上端に重ねる（自分は中央、番人の体力は下端） */
+  @media (max-width: 480px) {
+    top: 9rem;
+    bottom: auto;
+  }
 
   /* 広い画面では、戦場もボスの体力も隠さないよう、右の欄のキーの早見の下に出す */
   ${DESK} {

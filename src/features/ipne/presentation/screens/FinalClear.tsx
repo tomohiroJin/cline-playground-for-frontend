@@ -114,8 +114,8 @@ export const FinalClearScreen: React.FC<{
 }> = ({ onRetry, onBackToTitle, clearTime, rating, isNewBest, result }) => {
   const epilogue = getEndingEpilogue(rating);
   const ratingColor = getRatingColor(rating);
-  const ending = getEnding(result.surveyCount);
-  const recordsToNext = getRecordsToNextEnding(result.surveyCount);
+  const ending = getEnding(result.knownRecordCount);
+  const recordsToNext = getRecordsToNextEnding(result.knownRecordCount);
   const endingImage = getStoryImage(ending.slides[ending.slides.length - 1].imageKey);
   const endingVideo = getEndingVideo(rating);
   const [showVideo, setShowVideo] = useState(false);
@@ -155,7 +155,7 @@ export const FinalClearScreen: React.FC<{
         <FadeElement $visible={isVisible(4)}>
           <EndingName>結末 {ENDINGS.indexOf(ending) + 1} / {ENDINGS.length}　{ending.name}</EndingName>
           {recordsToNext !== undefined && (
-            <EndingHint>三人の調査記録をあと{recordsToNext}件読むと、別の結末に届く</EndingHint>
+            <EndingHint>三人の調査記録をあと{recordsToNext}件読むと、別の結末に届く（読んだ記録は次の挑戦にも残る）</EndingHint>
           )}
         </FadeElement>
         <FadeElement $visible={isVisible(4)}>

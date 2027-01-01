@@ -11,7 +11,7 @@ import {
   RatingValue,
 } from '../../domain/types/game-state';
 import { GameMap, AutoMapState, Position } from '../../domain/types/world';
-import { Player, PlayerClass, PlayerClassValue, UpgradeId } from '../../domain/types/player';
+import { Player, PlayerClass, PlayerClassValue, InsightTypeValue, UpgradeId } from '../../domain/types/player';
 import { Enemy } from '../../domain/types/enemy';
 import { Item } from '../../domain/types/items';
 import { SkillEffect } from '../../domain/types/skill';
@@ -38,6 +38,8 @@ import { PausableClock } from '../../infrastructure/clock/pausable-clock';
 import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
 import { MathRandomProvider } from '../../infrastructure/random/random-provider';
 import { applyUpgrade, drawUpgradeOffer, ensureUpgradeOffer } from '../../domain/services/upgrade-service';
+import { applyInsight, ensureInsightOffer } from '../../domain/services/insight-service';
+import { TipNotice, useTips } from './use-tips';
 import { usePause } from './use-pause';
 import { useGameSetup } from './use-game-setup';
 import { useScreenTransition } from './use-screen-transition';
@@ -110,6 +112,12 @@ export interface GameState {
   upgradeOffer: readonly UpgradeId[];
   handleOpenLevelUp: () => void;
   handleUpgradeChoice: (id: UpgradeId) => void;
+  /** 提示中の調査の成果 */
+  insightOffer: readonly InsightTypeValue[];
+  handleInsightChoice: (id: InsightTypeValue) => void;
+  /** 初めて出会ったものの手がかり */
+  tip: TipNotice | undefined;
+  showDueTip: ReturnType<typeof useTips>['showDueTip'];
   isPaused: boolean;
   showPauseMenu: boolean;
   showTutorial: boolean;
@@ -185,6 +193,8 @@ export function useGameState(): GameState {
   const [showKeyRequiredMessage, setShowKeyRequiredMessage] = useState(false);
   const [currentStage, setCurrentStage] = useState<StageNumber>(1);
   const [upgradeOffer, setUpgradeOffer] = useState<readonly UpgradeId[]>([]);
+  const [insightOffer, setInsightOffer] = useState<readonly InsightTypeValue[]>([]);
+  const { tip, showDueTip, resetTips } = useTips();
   const [stageRewards, setStageRewards] = useState<StageRewardHistory[]>([]);
 
   const currentStageConfig = getStageConfig(currentStage);
@@ -195,7 +205,7 @@ export function useGameState(): GameState {
     isPaused, showLevelUpModal, setShowLevelUpModal, showHelp, setShowHelp,
     showPauseMenu, showTutorial,
     startTutorialIfNeeded, handleTutorialFinish, handleHelpToggle, handlePauseToggle,
-  } = usePause(screen, clock, pendingLevelPoints > 0);
+  } = usePause(screen, clock, pendingLevelPoints + player.pendingInsights > 0);
 
   const [idGenerator] = useState(() => new SequentialIdGenerator());
 
@@ -226,10 +236,21 @@ export function useGameState(): GameState {
 
   // 強化の画面を開く。選ばずに閉じて開き直しても、候補は変わらない
   const handleOpenLevelUp = useCallback(() => {
-    if (pendingLevelPointsRef.current <= 0) return;
+    if (pendingLevelPointsRef.current + playerRef.current.pendingInsights <= 0) return;
     setUpgradeOffer(ensureUpgradeOffer(playerRef.current, upgradeOffer, randomProvider));
+    setInsightOffer(ensureInsightOffer(playerRef.current, insightOffer, randomProvider));
     setShowLevelUpModal(true);
-  }, [pendingLevelPointsRef, playerRef, upgradeOffer, setShowLevelUpModal]);
+  }, [pendingLevelPointsRef, playerRef, upgradeOffer, insightOffer, setShowLevelUpModal]);
+
+  // 調査の成果を選ぶ。残りがあれば続けて選び、なければレベルの強化へ進む
+  const handleInsightChoice = useCallback((id: InsightTypeValue) => {
+    if (!insightOffer.includes(id)) return;
+    const learned = applyInsight(playerRef.current, id);
+    setPlayer(learned);
+    setInsightOffer(ensureInsightOffer(learned, [], randomProvider));
+    setUpgradeOffer(ensureUpgradeOffer(learned, upgradeOffer, randomProvider));
+    if (learned.pendingInsights + pendingLevelPointsRef.current <= 0) setShowLevelUpModal(false);
+  }, [insightOffer, upgradeOffer, playerRef, pendingLevelPointsRef, setPlayer, setShowLevelUpModal]);
 
   const handleUpgradeChoice = useCallback((id: UpgradeId) => {
     if (pendingLevelPointsRef.current <= 0 || !upgradeOffer.includes(id)) return;
@@ -256,9 +277,11 @@ export function useGameState(): GameState {
     setStageRewards([]);
     comboStateRef.current = createComboState();
     setUpgradeOffer([]);
+    setInsightOffer([]);
+    resetTips();
     startStage(1, playerClass);
     startTutorialIfNeeded();
-  }, [startStage, startTutorialIfNeeded]);
+  }, [startStage, startTutorialIfNeeded, resetTips]);
 
   // サブフック: 画面遷移
   const screenTransition = useScreenTransition({
@@ -294,7 +317,8 @@ export function useGameState(): GameState {
     pendingLevelPoints, setPendingLevelPoints, pendingLevelPointsRef,
     showLevelUpModal, setShowLevelUpModal,
     timer, setTimer,
-    clock, idGenerator, upgradeOffer, handleOpenLevelUp, handleUpgradeChoice, isPaused, showPauseMenu, showTutorial,
+    clock, idGenerator, upgradeOffer, handleOpenLevelUp, handleUpgradeChoice,
+    insightOffer, handleInsightChoice, tip, showDueTip, isPaused, showPauseMenu, showTutorial,
     showHelp, clearTime, setClearTime,
     clearRating, setClearRating,
     isNewBest, setIsNewBest,

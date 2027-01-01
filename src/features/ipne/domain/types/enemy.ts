@@ -48,6 +48,12 @@ export interface Enemy {
   attackCooldownUntil: number;
   /** 構えを終えて攻撃を当てる時刻（ms）。構えていなければ undefined */
   attackWindupUntil?: number;
+  /** いまの構えの長さ（ms） */
+  attackWindupMs?: number;
+  /** 構えの長さの順番（ms）。層の番人だけが持ち、終わると最初へ戻る */
+  windupPattern?: readonly number[];
+  /** これまでに構えた回数 */
+  windupCount?: number;
   /** 見切られてひるんでいる間の終わり（ms）。この間は動かず、攻撃もしない */
   staggeredUntil?: number;
   state: EnemyStateValue;

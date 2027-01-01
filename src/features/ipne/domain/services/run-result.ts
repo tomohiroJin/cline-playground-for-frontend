@@ -3,6 +3,7 @@
  *
  * 結果画面に出す値はすべて、挑戦中の状態から導く。
  */
+import { listInsightNames } from './insight-service';
 import { findPerk } from './upgrade-service';
 import { ComboState } from './combo-service';
 import { STAGE_REWARD_CHOICES } from '../config/story';
@@ -25,8 +26,12 @@ export interface RunResult {
   rewards: string[];
   /** 習得した特性の名前 */
   perks: string[];
-  /** 調べ終えた地点の数 */
+  /** 選んだ調査の成果の名前 */
+  insights: string[];
+  /** この挑戦で読んだ調査記録の数 */
   surveyCount: number;
+  /** これまでの挑戦も含めて読んだ調査記録の数（結末はこれで決まる） */
+  knownRecordCount: number;
   /** 称号（全ステージを突破したときだけ） */
   titles: string[];
 }
@@ -44,10 +49,10 @@ interface RunState {
 const getTitles = ({ player, stage }: RunState): string[] => {
   const titles: string[] = [];
   if (player.damageTaken === 0) titles.push('無傷の踏破');
-  // ボスの鍵を使わず、拾った鍵だけで抜けたか。全ステージのボスを倒したか
-  if (player.bossKills === 0) titles.push('影の潜行者（ボスを1体も倒さず突破）');
+  // 最深部の番人は必ず倒すので、ほかの層を拾った鍵だけで抜けたかを見る
+  if (player.bossKills <= 1) titles.push('影の潜行者（最深部のほかは番人を倒さず突破）');
   if (player.bossKills >= stage) titles.push('核の破壊者（全ステージのボスを撃破）');
-  if (player.surveyLog.length >= SURVEY_RECORDS.length) titles.push('調査完了（すべての調査記録を回収）');
+  if (player.knownRecords.length >= SURVEY_RECORDS.length) titles.push('調査完了（すべての調査記録を回収）');
   return titles;
 };
 
@@ -62,7 +67,9 @@ export const createRunResult = (run: RunState): RunResult => ({
     STAGE_REWARD_CHOICES.filter(({ type }) => type === reward).map(({ label }) => label)
   ),
   perks: run.player.perks.flatMap(id => findPerk(id)?.name ?? []),
+  insights: listInsightNames(run.player),
   surveyCount: run.player.surveyLog.length,
+  knownRecordCount: run.player.knownRecords.length,
   titles: run.cleared ? getTitles(run) : [],
 });
 

@@ -37,6 +37,15 @@ describe('調査地点の配置', () => {
     }
   });
 
+  it('偽の地点は、本物の数を減らさずに1つだけ足す', () => {
+    const random = new SeededRandomProvider(2);
+    const { map, rooms } = createMapWithRooms(getStageConfig(2).maze, random);
+    const start = findStartPosition(map) as Position;
+    const points = placeSurveyPoints({ rooms, map, start, avoidedRoomsWith: [], occupied: [], count: 3, hasDecoy: true }, random);
+    expect(points.filter(({ isDecoy }) => !isDecoy)).toHaveLength(3);
+    expect(points.filter(({ isDecoy }) => isDecoy)).toHaveLength(1);
+  });
+
   it('罠やアイテムの上と隣を避ける', () => {
     const tiles = Array.from({ length: 5 }, (_, x) => ({ x: x + 1, y: 1 }));
     const map = [[1, 1, 1, 1, 1, 1, 1], [1, 0, 0, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1, 1]] as const;

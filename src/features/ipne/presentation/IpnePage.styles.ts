@@ -162,8 +162,12 @@ export const MiniMapCanvas = styled.canvas`
 // モバイル操作用コントロール
 export const ControlsContainer = styled.div`
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
+  width: 100%;
+  max-width: 30rem;
+  box-sizing: border-box;
   z-index: 10;
   padding: 0 1rem;
   flex-shrink: 0;
@@ -211,32 +215,6 @@ export const DPadButton = styled.button<{ $direction: 'up' | 'down' | 'left' | '
     if (props.$direction === 'down') return 3;
     return 2;
   }};
-
-  &:active {
-    background: rgba(255, 255, 255, 0.3);
-    transform: scale(0.95);
-  }
-`;
-
-export const AttackButton = styled.button<{ $ready: boolean }>`
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: ${props => (props.$ready ? 'radial-gradient(circle at 40% 30%, #d98f45, #7d3f18)' : 'rgba(255, 255, 255, 0.06)')};
-  border: 1px solid ${HUD.lamp};
-  color: white;
-  font-size: clamp(0.65rem, 2vmin, 0.9rem);
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: ${props => (props.$ready ? 'pointer' : 'not-allowed')};
-  user-select: none;
-  touch-action: none;
-  transition: all 0.1s;
-  grid-column: 2;
-  grid-row: 2;
-  opacity: ${props => (props.$ready ? 1 : 0.5)};
 
   &:active {
     background: rgba(255, 255, 255, 0.3);

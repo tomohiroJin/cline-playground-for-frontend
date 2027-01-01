@@ -56,7 +56,24 @@ test('調査地点の隣に立つと調べ終え、気力が満タンなら技�
   await expect(page.getByRole('dialog', { name: '一時停止中' })).toContainText('調査記録 1 / 15');
 });
 
-test('スマホの画面で、回避と技のボタンが十分に大きく、ほかの操作ボタンと重ならない', async ({ page }) => {
+test('調査を終えると成果を1つ選べ、読んだ記録は次の挑戦にも残る', async ({ page }) => {
+  await page.addInitScript(fixRandom);
+  await startIpne(page, '戦士');
+  await skipTutorial(page);
+  await standNextToSurveyPoint(page);
+  const upgrade = page.getByRole('button', { name: /未割り振りポイント/ });
+  await expect(upgrade).toHaveAccessibleName('未割り振りポイント: 1');
+  await upgrade.click();
+  await expect(page.getByText('調査の成果', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^「/ }).first().click();
+  await expect(upgrade).toHaveAccessibleName('未割り振りポイントなし');
+
+  await startIpne(page, '盗賊');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: '一時停止中' })).toContainText('調査記録 1 / 15');
+});
+
+test('スマホの画面で、右手側のボタンが十分に大きく、十字ボタンとも互いとも重ならない', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startIpne(page, '戦士');
   await skipTutorial(page);
@@ -66,11 +83,14 @@ test('スマホの画面で、回避と技のボタンが十分に大きく、�
     if (!box) throw new Error(`${name} のボタンが画面にありません`);
     return box;
   };
-  const others = await Promise.all(['上に移動', '左に移動', '右に移動', '下に移動', '攻撃'].map(boxOf));
-  for (const box of await Promise.all(['回避', '技'].map(boxOf))) {
+  const padRight = Math.max(...(await Promise.all(['上に移動', '左に移動', '右に移動', '下に移動'].map(boxOf))).map(({ x, width }) => x + width));
+  const [attack, ...others] = await Promise.all(['攻撃', '回避', '技'].map(boxOf));
+  expect(Math.min(attack.width, attack.height)).toBeGreaterThanOrEqual(80);
+  for (const box of [attack, ...others]) {
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThan(padRight);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
     expect(box.y + box.height).toBeLessThanOrEqual(844);
-    for (const other of others) expect(box.x).toBeGreaterThanOrEqual(other.x + other.width);
   }
+  for (const other of others) expect(other.x + other.width).toBeLessThanOrEqual(attack.x);
 });

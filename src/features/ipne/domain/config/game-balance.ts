@@ -61,8 +61,6 @@ export const GAME_BALANCE = {
     durationMs: 2500,
     /** 調査が進む距離（縦横の合計マス数） */
     reach: 1,
-    /** レベル上限で強化を選べないときの回復量 */
-    healAtMaxLevel: 8,
     /** 警報で現れる敵の、プレイヤーからの距離（マス） */
     reinforcementMinDistance: 3,
     reinforcementMaxDistance: 6,
@@ -70,6 +68,42 @@ export const GAME_BALANCE = {
     reinforcementDelayMs: 900,
     /** 最終評価で、調査1件につき経過時間から引く時間（ms） */
     ratingBonusMs: 20000,
+  },
+
+  /** 調査の成果（調査を終えるたびに1つ選ぶ、レベルとは別の強化） */
+  insights: {
+    /** 一度に出す候補の数 */
+    offerSize: 3,
+    /** 見切りの刃: 見切った後のダメージ倍率の上乗せ */
+    focusMultiplier: 0.5,
+    /** 先読み: 見切りになる間の延長（ms） */
+    focusWindowMs: 75,
+    /** 生還の意志: 最大 HP の上乗せ */
+    maxHp: 3,
+    /** 長い踏み込み: 回避で進む距離の上乗せ（マス） */
+    dashDistance: 1,
+    /** 奥義: 技の威力の上乗せ（元の威力に対する割合） */
+    skillPower: 0.5,
+    /** 速記: 調査の速さの上乗せ（元の速さに対する割合） */
+    surveySpeed: 0.4,
+    /** 静かな手: 警報で現れる敵の減る数 */
+    quietAlarm: 1,
+  },
+
+  /** 層ごとの仕掛け */
+  layer: {
+    /** 道が塞がる場所の、調査地点からの距離（マス） */
+    sealDistance: 4,
+    /** 調べ終えなくても道が開くまでの時間（ms） */
+    sealDurationMs: 9000,
+    /** 脈の1周（ms）と、そのうち光っている時間（ms） */
+    pulsePeriodMs: 7000,
+    pulseBeatMs: 2500,
+    /** 光りだす前に、前ぶれを見せる時間（ms） */
+    pulseWarningMs: 800,
+    /** 光っている間の、敵の動きと調査の速さの倍率 */
+    pulseEnemySpeed: 1.6,
+    pulseSurveySpeed: 2,
   },
 
   /** 回復関連 */
@@ -111,7 +145,7 @@ export const GAME_BALANCE = {
      */
     attackWindupMs: 300,
     /**
-     * ボス（ミニボス・メガボスを含む）の構え（ms）
+     * ボス（ミニボス・メガボスを含む）の構え（ms）。層の番人だけは、層ごとの間合いを使う（stage-config.ts）
      *
      * 500ms では、隣から射程の外まで3マス下がる間に当たり、足の遅い戦士は避けるほど損をした。
      */

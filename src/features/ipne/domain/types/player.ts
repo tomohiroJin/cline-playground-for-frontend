@@ -53,6 +53,19 @@ export type PerkTypeValue = (typeof PerkType)[keyof typeof PerkType];
 /** レベルアップで選べる強化 */
 export type UpgradeId = StatTypeValue | PerkTypeValue;
 
+/** 調査の成果の種類（調査を終えたときだけ選べる、レベルとは別の強化） */
+export const InsightType = {
+  FOCUS_EDGE: 'focusEdge',
+  EARLY_SIGN: 'earlySign',
+  VITALITY: 'vitality',
+  LONG_STRIDE: 'longStride',
+  SKILL_MASTERY: 'skillMastery',
+  SWIFT_HAND: 'swiftHand',
+  QUIET_HAND: 'quietHand',
+} as const;
+
+export type InsightTypeValue = (typeof InsightType)[keyof typeof InsightType];
+
 /** プレイヤー能力値 */
 export interface PlayerStats {
   attackPower: number;
@@ -107,4 +120,10 @@ export interface Player {
   skillGauge: number;
   /** この挑戦で読んだ調査記録の ID（読んだ順） */
   surveyLog: readonly string[];
+  /** これまでの挑戦も含めて読んだ調査記録の ID */
+  knownRecords: readonly string[];
+  /** 選んだ調査の成果（同じものを重ねて選べる） */
+  insights: readonly InsightTypeValue[];
+  /** まだ選んでいない調査の成果の数 */
+  pendingInsights: number;
 }

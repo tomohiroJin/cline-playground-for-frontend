@@ -3,10 +3,14 @@
  */
 import {
   STORAGE_KEYS,
+  addKnownRecord,
   createRecord,
+  loadKnownRecords,
+  loadSeenTips,
   loadBestRecords,
   loadClassBests,
   saveDeepestRecord,
+  saveSeenTips,
   saveBestRecords,
   isBestRecord,
   updateBestRecord,
@@ -29,6 +33,28 @@ describe('record', () => {
     test('ストレージキーが正しく設定されていること', () => {
       expect(STORAGE_KEYS.BEST_RECORDS).toBe('ipne_best_records');
       expect(STORAGE_KEYS.TUTORIAL_COMPLETED).toBe('ipne_tutorial_completed');
+    });
+  });
+
+  describe('読んだ調査記録', () => {
+    test('読むたびに加わり、同じものは重ならないこと', () => {
+      expect(loadKnownRecords()).toEqual([]);
+      addKnownRecord('1-1');
+      addKnownRecord('2-3');
+      addKnownRecord('1-1');
+      expect(loadKnownRecords()).toEqual(['1-1', '2-3']);
+    });
+
+    test('壊れた値や、知らない ID は無視すること', () => {
+      localStorage.setItem(STORAGE_KEYS.SURVEY_RECORDS, 'invalid json');
+      expect(loadKnownRecords()).toEqual([]);
+      localStorage.setItem(STORAGE_KEYS.SURVEY_RECORDS, JSON.stringify(['1-1', 3, '9-9', '1-1']));
+      expect(loadKnownRecords()).toEqual(['1-1']);
+    });
+
+    test('見せた手がかりを覚えること', () => {
+      saveSeenTips(['windup']);
+      expect(loadSeenTips()).toEqual(['windup']);
     });
   });
 

@@ -60,10 +60,10 @@ const toPositionKey = (pos: Position): string => `${pos.x},${pos.y}`;
 
 /** 移動間隔を守って1回分動かす */
 const moveEnemy = (
-  enemy: Enemy, player: Position, map: GameMap, currentTime: number, random: RandomProvider
+  enemy: Enemy, player: Position, map: GameMap, currentTime: number, random: RandomProvider, speedRatio: number
 ): Enemy => {
   const moved = updateEnemyAI(enemy, player, map, currentTime, random);
-  const moveInterval = 1000 / Math.max(1, enemy.speed);
+  const moveInterval = 1000 / Math.max(1, enemy.speed * speedRatio);
   const canStep = currentTime - (enemy.lastMoveAt ?? 0) >= moveInterval;
   return canStep
     ? { ...moved, lastMoveAt: currentTime }
@@ -76,7 +76,7 @@ const moveEnemy = (
  * 構えに入れるときは動かない。隣から踏み込まれて、予兆なしに体当たりを受けるのを防ぐため。
  */
 const actEnemy = (
-  enemy: Enemy, player: Position, map: GameMap, currentTime: number, random: RandomProvider, walls: Wall[]
+  enemy: Enemy, player: Position, map: GameMap, currentTime: number, random: RandomProvider, walls: Wall[], speedRatio: number
 ): { enemy: Enemy; isHit: boolean } => {
   if (isStaggered(enemy, currentTime)) return { enemy: resolveKnockbackState(enemy, currentTime), isHit: false };
   if (isWindingUp(enemy)) {
@@ -85,7 +85,7 @@ const actEnemy = (
   const isInReach = canEnemyAttack(enemy, player, map, currentTime, walls);
   const settled = isInReach
     ? resolveKnockbackState(enemy, currentTime)
-    : moveEnemy(enemy, player, map, currentTime, random);
+    : moveEnemy(enemy, player, map, currentTime, random, speedRatio);
   // 動いて射程に入ったときも、次の更新を待たずに構える
   return canEnemyAttack(settled, player, map, currentTime, walls)
     ? { enemy: startAttackWindup(settled, player, currentTime), isHit: false }
@@ -98,7 +98,9 @@ export const updateEnemiesWithContact = (
   map: GameMap,
   currentTime: number,
   random: RandomProvider,
-  walls: Wall[] = []
+  walls: Wall[] = [],
+  /** 敵の動きの速さの倍率（脈の光る間だけ速くなる） */
+  speedRatio = 1
 ): EnemyUpdateResult => {
   const occupied = new Set<string>();
   occupied.add(toPositionKey(player));
@@ -114,7 +116,7 @@ export const updateEnemiesWithContact = (
 
   for (const enemy of enemies) {
     occupied.delete(toPositionKey(enemy));
-    const action = actEnemy(enemy, player, map, currentTime, random, walls);
+    const action = actEnemy(enemy, player, map, currentTime, random, walls, speedRatio);
     let candidate = resolveEnemyAttackState(action.enemy, currentTime);
     const candidateKey = toPositionKey(candidate);
     const playerKey = toPositionKey(player);

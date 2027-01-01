@@ -24,7 +24,7 @@ const TEXTS: Record<StageNumber, readonly string[]> = {
   ],
   4: [
     '第四層。一人になった。装置の針は振れ続けて役に立たない。針の代わりに、壁の脈を数えて進む。核に近いほど速くなる。',
-    '脈を数えて分かった。五つの核は互いを支えている。一つ止まれば残りが揺らぐ。順に止めていけば、封鎖は解けるはずだ。',
+    '脈を数えて分かった。上の四つの核は枝で、いちばん下の核が根だ。根の核だけは番人が扉を離れない。根を止めれば、封鎖は解けるはずだ。',
     '脈が途切れた一瞬、外への送信が通った。届いたのは断片だけだろう。それでも外の一人は聞いている。あれは、待つのがうまい。',
   ],
   5: [
@@ -40,6 +40,14 @@ export const SURVEY_RECORDS: readonly SurveyRecord[] = ([1, 2, 3, 4, 5] as const
 
 export const findSurveyRecord = (id: string): SurveyRecord | undefined => SURVEY_RECORDS.find(record => record.id === id);
 
-/** そのステージで次に読む記録 */
-export const getNextSurveyRecord = (stage: StageNumber, log: readonly string[]): SurveyRecord | undefined =>
-  SURVEY_RECORDS.find(record => record.stage === stage && !log.includes(record.id));
+/**
+ * そのステージで次に読む記録
+ *
+ * 前の挑戦までに読んだもの（known）は後回しにして、まだ読んでいないものから読む。
+ */
+export const getNextSurveyRecord = (
+  stage: StageNumber, log: readonly string[], known: readonly string[] = []
+): SurveyRecord | undefined => {
+  const rest = SURVEY_RECORDS.filter(record => record.stage === stage && !log.includes(record.id));
+  return rest.find(({ id }) => !known.includes(id)) ?? rest[0];
+};

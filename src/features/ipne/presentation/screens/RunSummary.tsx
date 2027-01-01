@@ -43,6 +43,12 @@ const Title = styled.p`
   font-weight: bold;
 `;
 
+const Note = styled.p`
+  margin: 0.5rem 0 0;
+  color: #7ce8d6;
+  font-size: 0.8rem;
+`;
+
 /** 同じ報酬は「×2」とまとめる */
 const summarizeRewards = (rewards: readonly string[]): string =>
   [...new Set(rewards)]
@@ -66,7 +72,7 @@ export const RunSummary: React.FC<{ result: RunResult }> = ({ result }) => (
       <dt>最大コンボ</dt>
       <dd>{result.maxCombo}</dd>
       <dt>調査記録</dt>
-      <dd>{result.surveyCount} / {SURVEY_RECORDS.length}件</dd>
+      <dd>累計 {result.knownRecordCount} / {SURVEY_RECORDS.length}件（今回 {result.surveyCount}件）</dd>
       {result.rewards.length > 0 && (
         <>
           <dt>報酬</dt>
@@ -79,7 +85,16 @@ export const RunSummary: React.FC<{ result: RunResult }> = ({ result }) => (
           <dd>{result.perks.join('、')}</dd>
         </>
       )}
+      {result.insights.length > 0 && (
+        <>
+          <dt>調査の成果</dt>
+          <dd>{result.insights.join('、')}</dd>
+        </>
+      )}
     </Values>
+    {!result.cleared && result.knownRecordCount > 0 && result.knownRecordCount < SURVEY_RECORDS.length && (
+      <Note>読んだ記録は次の挑戦にも残ります。</Note>
+    )}
     {result.titles.map(title => <Title key={title}>★ {title}</Title>)}
   </Panel>
 );

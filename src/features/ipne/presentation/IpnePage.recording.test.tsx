@@ -43,6 +43,7 @@ jest.mock('./screens/GameModals', () => ({
   ClassSelectScreen: mockCapture('classSelect'),
   LevelUpOverlayComponent: mockCapture('levelUp'),
 }));
+jest.mock('./screens/InsightOverlay', () => ({ InsightOverlay: mockCapture('insight') }));
 jest.mock('./screens/Clear', () => ({ GameOverScreen: mockCapture('gameOver') }));
 jest.mock('./screens/StageClear', () => ({ StageClearScreen: mockCapture('stageClear') }));
 jest.mock('./screens/StageReward', () => ({ StageRewardScreen: mockCapture('stageReward') }));
@@ -150,9 +151,10 @@ const play = async ({ seed, playerClass, maxSteps, finalStage, ignoresKey }: Sce
         const offer = props.offer as readonly string[];
         call('onChoose', offer.includes(StatType.ATTACK_POWER) ? StatType.ATTACK_POWER : offer[0]);
       }
+      if (name === 'insight') call('onChoose', (props.offer as readonly string[])[0]);
       if (name === 'game' && game) {
         if (steps % 40 === 0) game.onMapToggle();
-        if (game.pendingLevelPoints > 0) game.onOpenLevelUpModal();
+        if (game.pendingLevelPoints + game.player.pendingInsights > 0) game.onOpenLevelUpModal();
         else playStep(game, steps, ignoresKey ?? false);
       }
     });

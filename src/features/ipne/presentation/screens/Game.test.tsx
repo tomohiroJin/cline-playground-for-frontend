@@ -216,7 +216,7 @@ describe('GameScreen 統合テスト', () => {
       const props = createMinimalProps();
       render(<GameScreen {...props} />);
 
-      const attackButton = screen.getByText('ATK');
+      const attackButton = screen.getByRole('button', { name: '攻撃' });
       expect(attackButton).toBeInTheDocument();
     });
 

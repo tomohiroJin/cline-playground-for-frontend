@@ -75,7 +75,7 @@ const STAGE_SLIDES: Record<StageNumber, readonly StorySceneSlide[]> = {
       title: '四本目の線',
       imageKey: 'marks',
       lines: [
-        '一つ目の核が静まると、壁の光も引いていった。',
+        '一つ目の扉が開くと、壁の光も引いていった。',
         '扉の脇に、短い線が三本並んでいる。久世が人数を数えるときの癖だ。',
         'その隣に、四本目があった。',
         '小刀の跡ではない。石が、内側からひとりでに裂けている。',
@@ -88,7 +88,7 @@ const STAGE_SLIDES: Record<StageNumber, readonly StorySceneSlide[]> = {
       title: '曲がり角の声',
       imageKey: 'voice',
       lines: [
-        '二つ目の核が静まった、その直後だった。',
+        '二つ目の扉を抜けた、その直後だった。',
         '「こっちです、こっち」。早見の声だ。曲がり角で、片手が上がる。',
         '駆け寄ろうとして、足が止まった。出発の朝と同じ上げ方。同じ間。同じ息つぎ。',
         '灯りを向けると、それは石に戻って崩れた。',
@@ -124,7 +124,7 @@ const STAGE_SLIDES: Record<StageNumber, readonly StorySceneSlide[]> = {
       title: '三度',
       imageKey: 'knock',
       lines: [
-        '三つ目の核が静まり、迷宮から音が消えた。',
+        '三つ目の扉が閉じ、迷宮から音が消えた。',
         'あなたは壁を三度叩いた。隊で決めた「進め」の合図だ。',
         '返事はない。手を離しかけたとき、壁が震えた。',
         '一度。二度。三度。',
@@ -137,7 +137,7 @@ const STAGE_SLIDES: Record<StageNumber, readonly StorySceneSlide[]> = {
       title: '脈',
       imageKey: 'heart',
       lines: [
-        '四つ目の核が静まると、壁が透けた。',
+        '四つ目の扉の先で、壁が透けた。',
         '光の筋が根のように縦穴を下り、一点へ集まっていく。',
         '声も、足音も、刻んだ文字も、すべてがそこへ運ばれている。',
         '人を閉じこめるための迷宮ではない。',
@@ -207,18 +207,18 @@ const ENDING_EPILOGUES: Record<RatingValue, EpilogueText> = {
 export const getPrologueStory = (): StoryScene => PROLOGUE_STORY;
 
 /**
- * 層を抜けたあとの物語。読んだ記録（surveyLog）によって、見られる場面と結末が変わる
+ * 層を抜けたあとの物語。これまでに読んだ記録（knownRecords）によって、見られる場面と結末が変わる
  */
-export const getStageStory = (stage: StageNumber, surveyLog: readonly string[]): StoryScene => {
+export const getStageStory = (stage: StageNumber, knownRecords: readonly string[]): StoryScene => {
   const records = SURVEY_RECORDS.filter(record => record.stage === stage);
-  const read = records.filter(({ id }) => surveyLog.includes(id)).length;
+  const read = records.filter(({ id }) => knownRecords.includes(id)).length;
   const isComplete = read === records.length;
   const slides = STAGE_SLIDES[stage].filter(({ fromRecords }) => isComplete || !fromRecords);
-  if (stage === 5) return { id: 'story_5', slides: [...slides, ...getEnding(surveyLog.length).slides] };
+  if (stage === 5) return { id: 'story_5', slides: [...slides, ...getEnding(knownRecords.length).slides] };
   return {
     id: `story_${stage}`,
     slides,
-    note: isComplete ? undefined : `この層の記録 ${read}/${records.length}。すべて読むと、三人に何があったかが見える`,
+    note: isComplete ? undefined : `この層の記録 ${read}/${records.length}。すべて読むと、三人に何があったかが見える。読んだ記録は、次の挑戦にも残る`,
   };
 };
 

@@ -11,7 +11,8 @@ import { ActionStatusList, GaugeFill, GaugeLabel, GaugeTrack, KeyName } from './
 const getSurveyText = (points: readonly SurveyPoint[]): string => {
   const active = points.find(({ state }) => state === SurveyState.SURVEYING);
   if (active) return `調査中 ${Math.round(active.progress * 100)}%`;
-  const rest = points.filter(({ state }) => state !== SurveyState.DONE).length;
+  // 偽の地点は数えない。残りの数と石碑の数を見比べると、偽物が混じっていると分かる
+  const rest = points.filter(({ state, isDecoy }) => state !== SurveyState.DONE && !isDecoy).length;
   return rest > 0 ? `調査地点 残り${rest}` : '調査 完了';
 };
 
