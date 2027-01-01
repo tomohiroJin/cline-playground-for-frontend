@@ -5,6 +5,7 @@
  * テストの可読性と保守性を向上させる。
  */
 import { type Page, expect } from '@playwright/test';
+import { seedMathRandom } from '../../helpers/seed-math-random';
 
 /** localStorage のキー（GamePageWrapper の注意事項ダイアログ用） */
 const NOTICE_STORAGE_KEY = 'game-notice-accepted:/labyrinth-echo';
@@ -133,16 +134,11 @@ export class LEPage {
   /* ========== seed 注入 ========== */
 
   /**
-   * テスト用 seed 固定乱数を window.__LE_TEST_RNG__ に注入する。
-   *
-   * addInitScript を使い、ページ読み込み前に window に seed を設定する。
-   * ゲームロジック側で window.__LE_TEST_RNG__ が存在する場合に
-   * SeededRandomSource として使用することを想定。
+   * 乱数の種を固定する。ゲーム側の入口（window.__LE_TEST_RNG__）は本番のビルドでは無視され、
+   * CI では効かないので、Math.random を差し替える。
    */
   async injectSeededRng(seed: number): Promise<void> {
-    await this.page.addInitScript((s) => {
-      (window as unknown as Record<string, unknown>).__LE_TEST_RNG__ = s;
-    }, seed);
+    await seedMathRandom(this.page, seed);
   }
 
   /* ========== フェーズ検出 ========== */

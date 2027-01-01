@@ -5,7 +5,9 @@ const isCI = !!process.env.CI;
 export default defineConfig({
   testDir: './e2e',
   timeout: 120_000,
+  /* 再試行は、揺れるテストを見分けて記録を残すためのもの。再試行で通っても CI は失敗にして、揺れを隠さない */
   retries: isCI ? 2 : 0,
+  failOnFlakyTests: isCI,
   /* テスト並列実行の制限（ゲーム状態の干渉を防ぐ） */
   workers: 1,
   use: {

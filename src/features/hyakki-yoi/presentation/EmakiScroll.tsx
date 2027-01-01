@@ -4,7 +4,7 @@
  * 解いた枠どうしは、すき間なくつなげて、1本の巻物に見せる。
  * 12体がそろうと、左端（巻末）に赤い円が昇る。結末で選んだ自分の控えは、そのさらに左に残る。
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import styled, { keyframes } from 'styled-components';
 import type { ScrollFrame, ScrollFrameState } from '../domain/scroll';
 import { SEAL_LABELS } from '../domain/seal';
@@ -245,8 +245,9 @@ const EmakiScroll: React.FC<EmakiScrollProps> = ({ frames, resumeIndex, onOpen, 
   const startRef = useRef<HTMLLIElement>(null);
   const complete = onOpenEnding !== undefined;
 
+  // 描かれる前に巻く。後から巻くと、右端が一瞬見え、見えない枠の絵まで読み込む。
   // 続きの枠が見える位置から始める。12体がそろっていたら巻末（左端）から（jsdom には scrollIntoView が無い）
-  useEffect(() => {
+  useLayoutEffect(() => {
     startRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   }, [complete, resumeIndex]);
 

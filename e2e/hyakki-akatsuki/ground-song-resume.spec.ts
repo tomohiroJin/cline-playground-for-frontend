@@ -73,6 +73,23 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 
   });
 }
 
+test('百鬼うつし・暁 - 開いた直後、場面が見えた瞬間に押したキーも効く', async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const scene = document.querySelector('[data-testid="scene"]');
+      if (!scene) return;
+      observer.disconnect();
+      document.documentElement.dataset.firstScene = scene.getAttribute('data-scene') ?? '';
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    });
+    observer.observe(document, { subtree: true, childList: true });
+  });
+  await page.goto(GAME_URL);
+
+  const first = await page.waitForFunction(() => document.documentElement.dataset.firstScene).then((handle) => handle.jsonValue());
+  await expect(page.locator(`[data-scene="${first}"]`)).toHaveCount(0);
+});
+
 for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 }, { width: 1366, height: 680 }, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
   for (const seen of [['kasa'], ['oni', 'hi', 'kasa', 'biwa', 'wa', 'me', 'kubi', 'kitsune', 'neko', 'okami', 'ten', 'nue']]) {
     test(`百鬼うつし・暁 - 開幕の屏風（${seen.length}扇、${viewport.width}×${viewport.height}）は1行の当てを添え、ボタンを画面の外へ出さない`, async ({ page }) => {

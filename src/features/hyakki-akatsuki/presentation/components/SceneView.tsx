@@ -3,7 +3,7 @@
  * ボタンのほか、場面のどこを押しても、矢印キー・WASD・Enter・スペース・Esc でも、すぐ先へ進む。
  * 飛ばしたキーは、ここで受け取って終わりにする（盤面の1手にしない。押しっぱなしは use-akatsuki-game が受け付けない）。
  */
-import React, { useEffect, useId, useLayoutEffect } from 'react';
+import React, { useId, useLayoutEffect } from 'react';
 import styled from 'styled-components';
 import type { StoryScene } from '../../domain/story';
 import { COLORS } from '../colors';
@@ -82,7 +82,7 @@ export const SceneView: React.FC<SceneViewProps> = ({ scene, heading, nextLabel,
     if (window.scrollY > 0) window.scrollTo(0, 0);
   }, [scene]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();

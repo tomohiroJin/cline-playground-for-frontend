@@ -1363,6 +1363,27 @@ test.describe('百鬼うつし・宵 彩色の絵', () => {
     expect(new Set(requested).size).toBeLessThan(12);
   });
 
+  test('絵巻は、現れた時点で続きの枠が見えている（右端が一瞬見えてから飛ばない）', async ({ page }) => {
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        const frames = document.querySelectorAll('ol[aria-label="絵巻"] > li');
+        if (frames.length === 0) return;
+        observer.disconnect();
+        const first = frames[0].getBoundingClientRect();
+        document.documentElement.dataset.firstFrameLeft = String(Math.round(first.left));
+      });
+      observer.observe(document, { subtree: true, childList: true });
+    });
+    const saved = JSON.parse(buildSolvedProgress([]));
+    saved.progress.endingSeen = true;
+    await openWithProgress(page, JSON.stringify(saved));
+    await expect(page.getByRole('list', { name: '絵巻' })).toBeVisible();
+
+    // 12体がそろっているので、巻末（左端）から始まる。1枚目は、画面の右の外にある
+    const left = await page.evaluate(() => Number(document.documentElement.dataset.firstFrameLeft));
+    expect(left).toBeGreaterThan(PHONE_VIEWPORT.width);
+  });
+
   test('絵が読み込めないときは、ドット絵のままにする', async ({ page }) => {
     await page.route(/\.webp$/, (route) => route.abort());
     await openWithProgress(page, buildSolvedProgress(['nue']));
