@@ -5,6 +5,7 @@ import { PUZZLES } from '../domain/puzzles';
 import { SOLVE_ORDER, SOLVE_ORDER_EDITION } from '../domain/solve-order';
 import { ENDING_SCENES, INTERLUDES, INTRO_SCENES } from '../domain/stories';
 import { createTalismanPuzzle, toDateKey } from '../domain/talisman';
+import { BEFORE_SOUND_SAVE } from '../domain/test-helpers/before-sound-save';
 import { MISS_TEXT, NO_CONTRADICTION_TEXT, RENEWED_TEXT, RIDDLE_OPENED_TEXT, TALISMAN_DONE_TEXT } from '../domain/texts';
 import { readMitateLog } from '../infrastructure/play-log-storage';
 import { readProgress, writeProgress } from '../infrastructure/progress-storage';
@@ -1319,5 +1320,77 @@ describe('HyakkiYoiPage の写した護符の紋', () => {
     renderAtScroll();
 
     expect(screen.queryByRole('region', { name: '写した護符の紋' })).toBeNull();
+  });
+});
+
+describe('HyakkiYoiPage の手がかり', () => {
+  const askHint = () => fireEvent.click(screen.getByRole('button', { name: '手がかり' }));
+  const findLine = () => document.querySelector('[data-hint-line]')?.getAttribute('data-hint-line');
+  const findCell = () => document.querySelector('[data-hint-cell]')?.getAttribute('data-hint-cell');
+
+  it('1回目は線だけを、2回目はマスも示す。盤には書かず、印を置くと消える', () => {
+    renderAtFirstPuzzle();
+    askHint();
+    const first = [findLine(), findCell()];
+    expect(screen.getByText(/^次に進むのは/)).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getAllByRole(first[0] === 'row' ? 'rowheader' : 'columnheader', { name: /（手がかり）$/ })).toHaveLength(1);
+
+    askHint();
+    const [row = 0, col = 0] = (findCell() ?? '').split('-').map(Number);
+    expect([first[1], PUZZLES[0]?.solution[row - 1]?.[col - 1]]).toEqual([undefined, true]);
+    expect(screen.getByText(`${row}行${col}列は、塗るマス。`)).toBeInTheDocument();
+    expect(document.querySelectorAll('button[data-row]:not([data-mark="blank"])')).toHaveLength(0);
+
+    pick(row, col);
+    expect([findLine(), findCell(), screen.queryByText(/塗るマス。$/)]).toEqual([undefined, undefined, null]);
+  });
+
+  it('写しちがいがあるときは、あることだけを伝え、盤には何も示さない。朱印の目安も変わらない', () => {
+    renderAtFirstPuzzle();
+    fillSolution(0, 0.3);
+    pick(1, 1);
+    const forecast = screen.getByText(/^いま当てれば/).textContent;
+    askHint();
+    askHint();
+
+    expect(screen.getByText(/^写しちがいがある。/)).toBeInTheDocument();
+    expect([findLine(), findCell(), screen.getByText(/^いま当てれば/).textContent]).toEqual([undefined, undefined, forecast]);
+  });
+
+  it('護符の紋でも使える', () => {
+    renderAtScroll();
+    fireEvent.click(screen.getByRole('button', { name: '今日の護符の紋' }));
+    askHint();
+
+    expect(screen.getByText(/^次に進むのは/)).toBeInTheDocument();
+  });
+});
+
+describe('HyakkiYoiPage の音と、音を足す前の保存', () => {
+  const getToggle = () => screen.getByRole('button', { name: '音' });
+
+  it('はじめは入で、切り替えると保存され、開き直しても残る', () => {
+    const { unmount } = render(<HyakkiYoiPage />);
+    expect(getToggle()).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(getToggle());
+    unmount();
+    render(<HyakkiYoiPage />);
+
+    expect([getToggle().getAttribute('aria-pressed'), getToggle().textContent]).toEqual(['false', '音：切']);
+  });
+
+  it('前の版の保存から続けると、写した7体・朱印・途中の盤・設定がそのままで、音を切り替えても進行は変わらない', () => {
+    localStorage.setItem('hyakki-yoi:v1', BEFORE_SOUND_SAVE);
+    const before = readProgress();
+    render(<HyakkiYoiPage />);
+    expect(screen.getAllByRole('button', { name: /（朱印：金朱）$/ })).toHaveLength(7);
+    fireEvent.click(getToggle());
+    expect(readProgress().puzzles).toEqual(before.puzzles);
+
+    fireEvent.click(screen.getByRole('button', { name: '七 控え「高みからのぞく顔」を写す' }));
+    expect(getMarks([[1, 1], [1, 2], [1, 10], [13, 2]])).toEqual(['blank', 'crossed', 'filled', 'filled']);
+    expect(screen.getByRole('checkbox', { name: '完成した行・列に×を付ける' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: '手がかり' }));
+    expect(screen.getByText(/^次に進むのは/)).toBeInTheDocument();
   });
 });

@@ -12,7 +12,7 @@ export const manifest: GameManifest = {
   // 明朝体（Shippori Mincho、SIL Open Font License 1.1）。Google Fonts から、このゲームのページを開いたときだけ読み込む。
   // 字の並びは presentation/theme.ts の FONT_FAMILY と合わせる
   font: 'Shippori+Mincho:wght@400;700',
-  notice: { hasAudio: false, hasFlashing: false, recommendedDevice: 'both' },
+  notice: { hasAudio: true, hasFlashing: false, recommendedDevice: 'both' },
   lastModified: '2026-12-25',
   loadPage: () => import(/* webpackChunkName: "HyakkiYoiPage" */ './presentation/HyakkiYoiPage'),
 };

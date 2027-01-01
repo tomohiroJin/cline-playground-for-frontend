@@ -4,6 +4,8 @@
  * 出典に裏づけのあることだけを書き、未確認の事柄は断定しない。
  */
 
+import type { Hint } from './hint';
+
 /** 解説文の区分ラベル（reference.md 6章） */
 export type SourceLabel = '古典' | '近世の絵' | '近世の怪談' | '民俗の聞き書き';
 
@@ -29,6 +31,19 @@ export const CLUE_GUIDE_TEXT = '数字は、続けて塗るマスの数。例：
  * 幅の狭い画面でも、11字ずつの2行に収まる長さにする（3行になると、盤を押し下げる）
  */
 export const NO_CONTRADICTION_TEXT = '矛盾はまだ見えません。正しいとは限りません。';
+
+/**
+ * 手がかりの一言。幅の狭い画面でも、1文が1行（11字）に収まる長さにする。
+ * 線の番号は「7行目」「12列目」、マスは「7行3列」と、読み上げの名前と同じ呼び方にする。
+ */
+export const describeHint = (hint: Hint, revealed: boolean): string => {
+  if (hint.kind === 'mistaken') {
+    return hint.contradicted ? '写しちがいがある。「矛盾を見る」へ。' : '写しちがいがある。矛盾にはまだ出ない。';
+  }
+  if (!revealed) return `次に進むのは${hint.line.index + 1}${hint.line.axis === 'row' ? '行' : '列'}目。もう一度でマスも示す。`;
+  const cell = `${hint.cell.row + 1}行${hint.cell.col + 1}列`;
+  return hint.mark === 'filled' ? `${cell}は、塗るマス。` : `${cell}は、×のマス。`;
+};
 
 /** 控えの続きの、最初の1字が読めたときの一言 */
 export const RIDDLE_OPENED_TEXT = '控えの続きが、読めはじめた。';

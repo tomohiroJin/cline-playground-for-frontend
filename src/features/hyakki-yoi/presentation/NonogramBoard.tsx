@@ -11,9 +11,11 @@ import type { Clues, LineClue } from '../domain/clues';
 import type { Contradictions } from '../domain/contradictions';
 import { moveCursor } from '../domain/cursor';
 import type { Cursor, Direction } from '../domain/cursor';
+import type { HintStep } from '../domain/hint';
 import { findDoneRuns, getColumn, isLineComplete } from '../domain/line-progress';
 import InkStrokes from './InkStrokes';
 import type { Ink } from './game-reducer';
+import HintFrame from './HintFrame';
 import { CLUE_GAP_EM, COMPACT_CLUE_GAP_EM, CROWDED_CLUE_COUNT, CROWDED_CLUE_GAP_EM, getCompactRowClueWidthEm, getRowClueWidthEm } from './text-width';
 import {
   BLOCK_SIZE,
@@ -52,6 +54,8 @@ type NonogramBoardProps = {
   readonly zoomed: boolean;
   /** 直前の一手でそろった行・列。墨を走らせる */
   readonly ink?: Ink;
+  /** 手がかりで示している線と、2回目に示すマス */
+  readonly hint?: Pick<HintStep, 'line'> & Partial<Pick<HintStep, 'cell'>>;
 };
 
 const MOUSE_MIDDLE_BUTTON = 1;
@@ -197,9 +201,9 @@ const Corner = styled.td`
   }
 `;
 
-// 矛盾は色だけで示さず、「！」の記号も添える
-// 「！」の場所は、矛盾が無いときも空けておく（付いたり消えたりしても、盤面が動かないように）
-const ContradictionSign = styled.strong`
+// 矛盾と手がかりは色だけで示さず、「！」と矢印の記号も添える
+// 記号の場所は、何も無いときも空けておく（付いたり消えたりしても、盤面が動かないように）
+const ClueMark = styled.strong`
   display: inline-block;
   min-width: 1em;
   font-weight: bold;
@@ -304,13 +308,19 @@ const renderClueNumbers = (clue: LineClue, done: ReadonlyArray<boolean>) =>
 const findDoneNumbers = (clue: LineClue, line: ReadonlyArray<Mark>): ReadonlyArray<boolean> =>
   clue.length > 0 ? findDoneRuns(clue, line) : [isLineComplete(clue, line)];
 
-const describeClue = (position: string, clue: LineClue, contradicted: boolean): string =>
-  `${position}の数字 ${toClueNumbers(clue).join(' ')}${contradicted ? '（矛盾）' : ''}`;
+/** 数字の見出しに添える印。矛盾か、手がかり。同時には出ない */
+type ClueSign = 'contradicted' | 'hinted' | undefined;
 
-const renderContradictionSign = (contradicted: boolean) => (
-  <ContradictionSign aria-hidden="true" data-shown={contradicted}>
-    {contradicted ? '！' : ''}
-  </ContradictionSign>
+const SIGN_LABELS = { contradicted: '（矛盾）', hinted: '（手がかり）' } as const;
+
+const describeClue = (position: string, clue: LineClue, sign: ClueSign): string =>
+  `${position}の数字 ${toClueNumbers(clue).join(' ')}${sign === undefined ? '' : SIGN_LABELS[sign]}`;
+
+/** 印。手がかりの矢印は、線の伸びる向き */
+const renderClueSign = (sign: ClueSign, arrow: string) => (
+  <ClueMark aria-hidden="true" data-shown={sign !== undefined}>
+    {sign === undefined ? '' : sign === 'contradicted' ? '！' : arrow}
+  </ClueMark>
 );
 
 const describeCell = (row: number, col: number, mark: Mark): string =>
@@ -368,6 +378,7 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
   onCross,
   zoomed,
   ink,
+  hint,
 }) => {
   // 押している間だけ true。なぞり入力の「動いた」「離した」を、押し始めた一筆にだけ結び付ける
   const strokingRef = useRef(false);
@@ -422,6 +433,11 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
       ?.focus();
   };
 
+  const findSign = (axis: 'row' | 'col', index: number): ClueSign => {
+    if ((axis === 'row' ? contradictions.rows : contradictions.cols).includes(index)) return 'contradicted';
+    return hint?.line.axis === axis && hint.line.index === index ? 'hinted' : undefined;
+  };
+
   const renderCell = (row: number, col: number) => {
     const mark = board[row]?.[col] ?? 'blank';
     const isCursor = row === cursor.row && col === cursor.col;
@@ -429,6 +445,9 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
       <CellSlot key={col}>
         {ink !== undefined && (row === 0 || col === 0) && (
           <InkStrokes ink={ink} row={row} col={col} rows={clues.rows.length} cols={clues.cols.length} />
+        )}
+        {hint !== undefined && (
+          <HintFrame line={hint.line} cell={hint.cell} row={row} col={col} rows={clues.rows.length} cols={clues.cols.length} />
         )}
         <Cell
           type="button"
@@ -483,9 +502,9 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
                   key={col}
                   scope="col"
                   data-selected={col === cursor.col}
-                  aria-label={describeClue(`${col + 1}列目`, clue, contradictions.cols.includes(col))}
+                  aria-label={describeClue(`${col + 1}列目`, clue, findSign('col', col))}
                 >
-                  {renderContradictionSign(contradictions.cols.includes(col))}
+                  {renderClueSign(findSign('col', col), '↓')}
                   {renderClueNumbers(clue, findDoneNumbers(clue, getColumn(board, col)))}
                 </ColumnClue>
               ))}
@@ -499,9 +518,9 @@ const NonogramBoard: React.FC<NonogramBoardProps> = ({
                   <RowClue
                     scope="row"
                     data-selected={row === cursor.row}
-                    aria-label={describeClue(`${row + 1}行目`, clue, contradictions.rows.includes(row))}
+                    aria-label={describeClue(`${row + 1}行目`, clue, findSign('row', row))}
                   >
-                    {renderContradictionSign(contradictions.rows.includes(row))}
+                    {renderClueSign(findSign('row', row), '→')}
                     <RowNumbers data-crowded={clue.length >= CROWDED_CLUE_COUNT}>
                       {renderClueNumbers(clue, findDoneNumbers(clue, line))}
                     </RowNumbers>
