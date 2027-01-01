@@ -21,7 +21,10 @@ import { RunSummary } from './RunSummary';
 import { RunResult } from '../../domain/services/run-result';
 import { RatingValue } from '../../domain/types/game-state';
 import { getRatingColor } from '../../domain/services/ending-service';
-import { getEndingImage, getEndingVideo } from '../services/ending-asset-provider';
+import { getEndingVideo } from '../services/ending-asset-provider';
+import { getStoryImage } from '../services/story-images';
+import { ENDINGS, getEnding, getRecordsToNextEnding } from '../../domain/config/endings';
+import { HUD } from '../hud-theme';
 import { getEndingEpilogue } from '../../domain/config/story';
 import { formatTimeShort } from '../../application/services/timer-service';
 
@@ -58,6 +61,20 @@ const EpilogueParagraph = styled.p<{ $visible: boolean }>`
   margin: 0.4rem 0;
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
   transition: opacity 0.5s ease-in;
+`;
+
+const EndingName = styled.p`
+  margin: 0;
+  font-family: ${HUD.serif};
+  font-size: 1.3rem;
+  letter-spacing: 0.1em;
+  color: ${HUD.lamp};
+`;
+
+const EndingHint = styled.p`
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: ${HUD.signal};
 `;
 
 const BlurImage = styled(ResultImage)<{ $visible: boolean }>`
@@ -97,7 +114,9 @@ export const FinalClearScreen: React.FC<{
 }> = ({ onRetry, onBackToTitle, clearTime, rating, isNewBest, result }) => {
   const epilogue = getEndingEpilogue(rating);
   const ratingColor = getRatingColor(rating);
-  const endingImage = getEndingImage(rating);
+  const ending = getEnding(result.surveyCount);
+  const recordsToNext = getRecordsToNextEnding(result.surveyCount);
+  const endingImage = getStoryImage(ending.slides[ending.slides.length - 1].imageKey);
   const endingVideo = getEndingVideo(rating);
   const [showVideo, setShowVideo] = useState(false);
   const [visibleElements, setVisibleElements] = useState(0);
@@ -134,6 +153,12 @@ export const FinalClearScreen: React.FC<{
           <RunSummary result={result} />
         </SummaryElement>
         <FadeElement $visible={isVisible(4)}>
+          <EndingName>結末 {ENDINGS.indexOf(ending) + 1} / {ENDINGS.length}　{ending.name}</EndingName>
+          {recordsToNext !== undefined && (
+            <EndingHint>三人の調査記録をあと{recordsToNext}件読むと、別の結末に届く</EndingHint>
+          )}
+        </FadeElement>
+        <FadeElement $visible={isVisible(4)}>
           <ResultEpilogueTitle>{epilogue.title}</ResultEpilogueTitle>
         </FadeElement>
 
@@ -164,8 +189,8 @@ export const FinalClearScreen: React.FC<{
               <>
                 <BlurImage
                   $visible={isVisible(9)}
-                  src={endingImage}
-                  alt={`${rating}ランククリア`}
+                  src={endingImage?.src}
+                  alt={endingImage?.alt}
                 />
                 <VideoPlayButton onClick={() => setShowVideo(true)}>
                   特別動画を見る
@@ -175,8 +200,8 @@ export const FinalClearScreen: React.FC<{
           ) : (
             <BlurImage
               $visible={isVisible(9)}
-              src={endingImage}
-              alt={`${rating}ランククリア`}
+              src={endingImage?.src}
+              alt={endingImage?.alt}
             />
           )}
         </FadeElement>

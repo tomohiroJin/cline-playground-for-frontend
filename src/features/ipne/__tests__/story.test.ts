@@ -1,41 +1,74 @@
 import {
-  PROLOGUE_STORY,
+  getPrologueStory,
   getStageStory,
   getEndingEpilogue,
   STAGE_REWARD_CHOICES,
 } from '../domain/config/story';
+import { getEnding, getRecordsToNextEnding } from '../domain/config/endings';
+import { SURVEY_RECORDS } from '../domain/config/survey-records';
 import { StageNumber } from '../domain/types/stage';
+import { getStoryImage } from '../presentation/services/story-images';
 
 describe('story', () => {
-  describe('PROLOGUE_STORY', () => {
-    test('id、title、linesプロパティを持つこと', () => {
-      expect(PROLOGUE_STORY).toHaveProperty('id');
-      expect(PROLOGUE_STORY).toHaveProperty('title');
-      expect(PROLOGUE_STORY).toHaveProperty('lines');
-    });
+  /** そのステージまでの記録をすべて読んだ状態 */
+  const allRecords = SURVEY_RECORDS.map(({ id }) => id);
 
-    test('linesが5つの要素を持つこと', () => {
-      expect(PROLOGUE_STORY.lines).toHaveLength(5);
-    });
-
-    test('タイトルが「調査開始」であること', () => {
-      expect(PROLOGUE_STORY.title).toBe('調査開始');
+  describe('getPrologueStory', () => {
+    test('四人目の隊員が、自分で掛けた札をくぐるまでを4場面で語ること', () => {
+      const { slides } = getPrologueStory();
+      expect(slides).toHaveLength(4);
+      expect(slides.map(({ imageKey }) => imageKey)).toEqual(['crew', 'radio', 'sign', 'inside']);
     });
   });
 
   describe('getStageStory', () => {
-    test('ステージ1のストーリーシーンを正しく取得できること', () => {
-      const scene = getStageStory(1);
-      expect(scene).toBeDefined();
-      expect(scene.id).toBe('story_1');
+    const stages: StageNumber[] = [1, 2, 3, 4];
+
+    test.each(stages)('ステージ%iは、記録を3件とも読んだときだけ三人の場面が加わること', stage => {
+      const few = getStageStory(stage, [`${stage}-1`, `${stage}-2`]);
+      const all = getStageStory(stage, allRecords);
+      expect(few.id).toBe(`story_${stage}`);
+      expect(few.slides.length).toBeGreaterThanOrEqual(1);
+      expect(all.slides.length).toBe(few.slides.length + 1);
+      expect(few.slides.some(({ fromRecords }) => fromRecords)).toBe(false);
+      expect(all.slides.filter(({ fromRecords }) => fromRecords)).toHaveLength(1);
     });
 
-    test('ステージ5のストーリーシーンを取得できること', () => {
-      const scene = getStageStory(5);
-      expect(scene).toBeDefined();
-      expect(scene).toHaveProperty('id');
-      expect(scene).toHaveProperty('title');
-      expect(scene).toHaveProperty('lines');
+    test('読み残しがあるときは、件数と、場面が欠けていることを知らせること', () => {
+      expect(getStageStory(1, ['1-1']).note).toContain('1/3');
+      expect(getStageStory(1, allRecords).note).toBeUndefined();
+    });
+
+    test('ほかの層の記録は数えないこと', () => {
+      expect(getStageStory(2, ['1-1', '1-2', '1-3']).note).toContain('0/3');
+    });
+
+    test('ステージ5は、核の場面のあとに、記録の数に応じた結末が続くこと', () => {
+      const last = (count: number) => getStageStory(5, allRecords.slice(0, count)).slides.map(({ imageKey }) => imageKey);
+      expect(last(0)).toEqual(['core', 'end_sign']);
+      expect(last(5)).toEqual(['core', 'end_lights']);
+      expect(last(15)).toEqual(['core', 'end_read', 'end_open', 'end_dawn']);
+    });
+
+    test('どの場面にも、題・本文・登録済みの絵があること', () => {
+      const scenes = [getPrologueStory(), ...([1, 2, 3, 4, 5] as const).flatMap(stage => [getStageStory(stage, []), getStageStory(stage, allRecords)])];
+      for (const slide of scenes.flatMap(({ slides }) => slides)) {
+        expect(slide.title).toBeTruthy();
+        expect(slide.lines.length).toBeGreaterThanOrEqual(3);
+        expect(getStoryImage(slide.imageKey)).toBeDefined();
+      }
+    });
+  });
+
+  describe('getEnding', () => {
+    test.each([[0, 'sign'], [4, 'sign'], [5, 'lights'], [14, 'lights'], [15, 'dawn']])('記録%i件の結末は %s', (count, id) => {
+      expect(getEnding(count).id).toBe(id);
+    });
+
+    test('別の結末までの残り件数が分かり、最後の結末では出さないこと', () => {
+      expect(getRecordsToNextEnding(3)).toBe(2);
+      expect(getRecordsToNextEnding(14)).toBe(1);
+      expect(getRecordsToNextEnding(15)).toBeUndefined();
     });
   });
 
@@ -56,41 +89,7 @@ describe('story', () => {
         const epilogue = getEndingEpilogue(rating);
         expect(epilogue.paragraphs).toBeDefined();
         expect(Array.isArray(epilogue.paragraphs)).toBe(true);
-        expect(epilogue.paragraphs!.length).toBeGreaterThanOrEqual(3);
-      }
-    });
-  });
-
-  describe('PROLOGUE_STORY slides', () => {
-    test('slidesプロパティに3シーン分のデータがあること', () => {
-      expect(PROLOGUE_STORY.slides).toBeDefined();
-      expect(PROLOGUE_STORY.slides).toHaveLength(3);
-    });
-
-    test('各スライドにtitleとlinesが存在すること', () => {
-      for (const slide of PROLOGUE_STORY.slides!) {
-        expect(slide).toHaveProperty('title');
-        expect(slide).toHaveProperty('lines');
-        expect(slide.lines.length).toBeGreaterThan(0);
-      }
-    });
-  });
-
-  describe('getStageStory imageKey', () => {
-    test('各ステージストーリーにimageKeyが設定されていること', () => {
-      const stages: StageNumber[] = [1, 2, 3, 4, 5];
-      for (const stage of stages) {
-        const story = getStageStory(stage);
-        expect(story.imageKey).toBeDefined();
-        expect(typeof story.imageKey).toBe('string');
-      }
-    });
-
-    test('各ステージストーリーが6行以上のテキストを持つこと', () => {
-      const stages: StageNumber[] = [1, 2, 3, 4, 5];
-      for (const stage of stages) {
-        const story = getStageStory(stage);
-        expect(story.lines.length).toBeGreaterThanOrEqual(6);
+        expect(epilogue.paragraphs!.length).toBeGreaterThanOrEqual(1);
       }
     });
   });

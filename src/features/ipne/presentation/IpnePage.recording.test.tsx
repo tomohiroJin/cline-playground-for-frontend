@@ -30,8 +30,14 @@ function mockCapture(name: string) {
   };
 }
 
+/** 物語の本文は遊びの記録に含めない（文章を直すたびに失敗しないように） */
+function mockStorySlides({ story, onFinish }: { story: { id: string }; onFinish: () => void }) {
+  mockScreens.push({ name: story.id === 'story_0' ? 'prologue' : 'stageStory', props: { onFinish } });
+  return null;
+}
+
 jest.mock('./screens/Title', () => ({ TitleScreen: mockCapture('title') }));
-jest.mock('./screens/Prologue', () => ({ PrologueScreen: mockCapture('prologue') }));
+jest.mock('./screens/StorySlides', () => ({ StorySlides: mockStorySlides }));
 jest.mock('./screens/Game', () => ({ GameScreen: mockCapture('game') }));
 jest.mock('./screens/GameModals', () => ({
   ClassSelectScreen: mockCapture('classSelect'),
@@ -39,7 +45,6 @@ jest.mock('./screens/GameModals', () => ({
 }));
 jest.mock('./screens/Clear', () => ({ GameOverScreen: mockCapture('gameOver') }));
 jest.mock('./screens/StageClear', () => ({ StageClearScreen: mockCapture('stageClear') }));
-jest.mock('./screens/StageStory', () => ({ StageStoryScreen: mockCapture('stageStory') }));
 jest.mock('./screens/StageReward', () => ({ StageRewardScreen: mockCapture('stageReward') }));
 jest.mock('./screens/FinalClear', () => ({ FinalClearScreen: mockCapture('finalClear') }));
 jest.mock('./hooks/use-game-audio', () => ({ useGameAudio: () => ({}) }));
@@ -138,8 +143,8 @@ const play = async ({ seed, playerClass, maxSteps, finalStage, ignoresKey }: Sce
     act(() => {
       if (name === 'title') call('onStart');
       if (name === 'classSelect') call('onSelect', playerClass);
-      if (name === 'prologue') call('onSkip');
-      if (name === 'stageClear' || name === 'stageStory') call('onNext');
+      if (name === 'prologue' || name === 'stageStory') call('onFinish');
+      if (name === 'stageClear') call('onNext');
       if (name === 'stageReward') call('onSelect', 'max_hp');
       if (name === 'levelUp') {
         const offer = props.offer as readonly string[];

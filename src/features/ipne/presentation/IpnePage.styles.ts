@@ -90,23 +90,6 @@ export const StartButton = styled.button`
 `;
 
 // プロローグ関連
-export const StoryText = styled.p<{ $active: boolean }>`
-  color: white;
-  margin-bottom: 1rem;
-  transition: all 0.7s;
-  font-size: ${props => (props.$active ? '1.5rem' : '1.125rem')};
-  opacity: ${props => (props.$active ? 1 : 0.3)};
-  text-shadow: ${props => (props.$active ? '0 0 30px rgba(255,255,255,0.5)' : 'none')};
-  text-align: center;
-  width: 100%;
-  padding: 0 1rem;
-
-  @media (max-width: 480px) {
-    font-size: ${props => (props.$active ? '1.125rem' : '0.875rem')};
-    padding: 0 0.5rem;
-  }
-`;
-
 export const SkipButton = styled.button`
   padding: 0.75rem 1.5rem;
   background: rgba(255, 255, 255, 0.1);

@@ -72,4 +72,14 @@ describe('FinalClearScreen', () => {
     expect(screen.getByText('120体')).toBeInTheDocument();
     expect(screen.getByText('★ 核の破壊者')).toBeInTheDocument();
   });
+
+  test('見た結末と、別の結末までの残り件数が分かること', () => {
+    const { rerender } = render(<FinalClearScreen {...defaultProps} />);
+    expect(screen.getByText(/結末 1 \/ 3\s札/)).toBeInTheDocument();
+    expect(screen.getByText(/あと1件読むと、別の結末/)).toBeInTheDocument();
+
+    rerender(<FinalClearScreen {...defaultProps} result={{ ...defaultProps.result, surveyCount: 15 }} />);
+    expect(screen.getByText(/結末 3 \/ 3\s四人目の席/)).toBeInTheDocument();
+    expect(screen.queryByText(/別の結末/)).not.toBeInTheDocument();
+  });
 });

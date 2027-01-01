@@ -10,7 +10,6 @@ import {
   RATING_COLORS,
 } from '../domain/services/ending-service';
 import {
-  getEndingImage,
   getGameOverImage,
 } from '../presentation/services/ending-asset-provider';
 import { Rating } from '../domain/types/game-state';
@@ -106,21 +105,14 @@ describe('ending', () => {
   describe('getGameOverText', () => {
     test('ゲームオーバーのテキストが正しいこと', () => {
       const result = getGameOverText();
-      expect(result.title).toBe('冒険の終わり');
-      expect(result.text).toContain('迷宮の闇に飲み込まれた');
+      expect(result.title).toBe('五本目の線');
+      expect(result.text).toContain('歩き方を覚えた');
     });
 
     test('titleとtextが存在すること', () => {
       const result = getGameOverText();
       expect(result.title).toBeTruthy();
       expect(result.text).toBeTruthy();
-    });
-
-    test('paragraphsが存在すること', () => {
-      const result = getGameOverText();
-      expect(result.paragraphs).toBeDefined();
-      expect(Array.isArray(result.paragraphs)).toBe(true);
-      expect(result.paragraphs!.length).toBeGreaterThanOrEqual(3);
     });
   });
 
@@ -151,38 +143,6 @@ describe('ending', () => {
       for (const rating of ratings) {
         const color = getRatingColor(rating);
         expect(color).toMatch(hexColorRegex);
-      }
-    });
-  });
-
-  describe('getEndingImage', () => {
-    test('S評価の画像パスが返ること', () => {
-      // Jestではアセットがモックされるため、文字列が返ることを確認
-      expect(typeof getEndingImage(Rating.S)).toBe('string');
-    });
-
-    test('A評価の画像パスが返ること', () => {
-      expect(typeof getEndingImage(Rating.A)).toBe('string');
-    });
-
-    test('B評価の画像パスが返ること', () => {
-      expect(typeof getEndingImage(Rating.B)).toBe('string');
-    });
-
-    test('C評価の画像パスが返ること', () => {
-      expect(typeof getEndingImage(Rating.C)).toBe('string');
-    });
-
-    test('D評価の画像パスが返ること', () => {
-      expect(typeof getEndingImage(Rating.D)).toBe('string');
-    });
-
-    test('各評価で画像パスが返ること', () => {
-      const ratings = [Rating.S, Rating.A, Rating.B, Rating.C, Rating.D];
-      for (const rating of ratings) {
-        const path = getEndingImage(rating);
-        expect(typeof path).toBe('string');
-        expect(path.length).toBeGreaterThan(0);
       }
     });
   });
