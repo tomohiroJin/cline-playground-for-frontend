@@ -210,7 +210,7 @@ describe('隠れ場所', () => {
 
 describe('Phase2: 石と索敵の初期状態', () => {
   it('GameState は石の初期所持数・視界パラメータを難易度から引き継ぐ', () => {
-    const g = gameStateFactory.create('NORMAL');
+    const g = gameStateFactory.create('NORMAL', [], 'quiet');
     expect(g.stones).toBe(GAME_BALANCE.stone.INITIAL_COUNT);
     expect(g.stoneProjectiles).toEqual([]);
     expect(g.sightRange).toBe(CONFIG.difficulties.NORMAL.sightRange);

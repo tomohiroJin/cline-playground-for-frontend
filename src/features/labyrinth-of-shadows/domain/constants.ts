@@ -39,8 +39,17 @@ export const GAME_BALANCE = {
   enemy: {
     /** BFS パス再計算間隔（ms） */
     PATH_RECALC_INTERVAL: 500,
-    /** テレポートクールダウン（ms） */
-    TELEPORT_COOLDOWN: 8000,
+    /** テレポート型が次に跳ぶまでの時間（ms）。プレイヤーが走り続けているときの長さ */
+    TELEPORT_COOLDOWN: 9000,
+    /** 走っていない間に、上の時間が進む速さの倍率。隠れている間は進まない */
+    TELEPORT_QUIET_RATE: 0.35,
+    /** 跳ぶ先の床が歪んでから、現れるまでの時間（ms） */
+    WARP_WARNING: 2000,
+    /** 現れるときに、プレイヤーから離す最低の距離（セル） */
+    WARP_CLEARANCE: 2.5,
+    /** テレポート型が見失ってから薄れて消えるまでと、消えている時間（ms） */
+    FADE_GRACE: 1200,
+    FADE_DURATION: 6000,
     /** テレポート型の追跡開始距離 */
     TELEPORT_CHASE_RANGE: 4,
     /** 徘徊型の速度倍率（eSpeed 全体が下がったため、徘徊型の存在感を維持する補正） */

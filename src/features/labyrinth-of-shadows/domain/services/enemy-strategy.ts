@@ -15,6 +15,11 @@ import { GAME_BALANCE } from '../constants';
 const {
   PATH_RECALC_INTERVAL,
   TELEPORT_COOLDOWN,
+  TELEPORT_QUIET_RATE,
+  WARP_WARNING,
+  WARP_CLEARANCE,
+  FADE_GRACE,
+  FADE_DURATION,
   TELEPORT_CHASE_RANGE,
   WANDERER_SPEED_MULTIPLIER,
   TELEPORTER_CHASE_SPEED_MULTIPLIER,
@@ -41,6 +46,8 @@ export interface EnemyUpdateParams {
   readonly playerX: number;
   readonly playerY: number;
   readonly isPlayerHiding: boolean;
+  /** 走っているか（省略時は false）。足音はテレポート型を早く呼ぶ */
+  readonly isPlayerSprinting?: boolean;
   readonly maze: number[][];
   /** 隠れ場所を壁とみなした迷路（省略時は maze） */
   readonly searchMaze?: number[][];
@@ -374,37 +381,73 @@ export class ChaserStrategy implements EnemyStrategy {
   }
 }
 
-/** テレポート型AI: 一定間隔でテレポート、短距離追跡 */
+/**
+ * テレポート型AI: 足音を聞きつけて近くへ跳び、短い距離だけ追う。
+ * 走るほど早く跳び、隠れている間は跳ばない。小石や鈴の音がすれば、どこにいてもそちらへ跳ぶ
+ */
 export class TeleporterStrategy implements EnemyStrategy {
+  /** 次に跳ぶ先を決める。足音なら、プレイヤーから少し離れた所になる */
+  private chooseWarp({ enemy: e, playerX, playerY, isPlayerHiding, isPlayerSprinting, maze, dt, noise, randomFn }: EnemyUpdateParams): Entity | undefined {
+    if (noise) return noise;
+    if (e.warp || isPlayerHiding) return undefined;
+    e.teleportCooldown -= dt * (isPlayerSprinting ? 1 : TELEPORT_QUIET_RATE);
+    if (e.teleportCooldown > 0) return undefined;
+    // 注入された randomFn を渡し、テレポート先選定を再現可能にする（Math.random 依存を排除）
+    return mazeService.getEmptyCells(maze, randomFn)
+      .map(c => ({ x: c.x + 0.5, y: c.y + 0.5 }))
+      .find(c => {
+        const d = distance(c.x, c.y, playerX, playerY);
+        return d > TELEPORT_MIN_DISTANCE && d < TELEPORT_MAX_DISTANCE;
+      });
+  }
+
+  /** 歪みの残り時間を進め、時間が来たら跳ぶ。プレイヤーがすぐそばにいる間は待つ */
+  private updateWarp({ enemy: e, playerX, playerY, dt }: EnemyUpdateParams, events: GameEvent[]): void {
+    if (!e.warp) return;
+    e.warp.left -= dt;
+    if (e.warp.left > 0 || distance(e.warp.x, e.warp.y, playerX, playerY) < WARP_CLEARANCE) return;
+    Object.assign(e, { x: e.warp.x, y: e.warp.y, warp: undefined, aiState: 'patrol', teleportCooldown: TELEPORT_COOLDOWN });
+    events.push(createSoundEvent('teleport', 0.3));
+  }
+
+  /** 見失うと薄れて消え、しばらくして、プレイヤーから遠い所に戻る */
+  private fade({ enemy: e, playerX, playerY, maze, gameTime, randomFn }: EnemyUpdateParams): void {
+    const far = mazeService.getEmptyCells(maze, randomFn)
+      .find(c => distance(c.x + 0.5, c.y + 0.5, playerX, playerY) > TELEPORT_MAX_DISTANCE);
+    if (far) [e.x, e.y] = [far.x + 0.5, far.y + 0.5];
+    Object.assign(e, {
+      active: false, actTime: gameTime + FADE_DURATION, aiState: 'patrol', warp: undefined,
+      loseSightTimer: 0, teleportCooldown: TELEPORT_COOLDOWN,
+    } satisfies Partial<Enemy>);
+  }
+
   update(params: EnemyUpdateParams): EnemyUpdateResult {
-    const { enemy: e, playerX, playerY, isPlayerHiding, maze, enemySpeed, dt, randomFn } = params;
+    const { enemy: e, playerX, playerY, isPlayerHiding, maze, enemySpeed, dt, noise, randomFn } = params;
     const events: GameEvent[] = [];
 
-    e.teleportCooldown -= dt;
-    const d = distance(playerX, playerY, e.x, e.y);
-
-    if (e.teleportCooldown <= 0 && !isPlayerHiding) {
-      // 注入された randomFn を渡し、テレポート先選定を再現可能にする（Math.random 依存を排除）
-      const emptyCells = mazeService.getEmptyCells(maze, randomFn);
-      const candidate = emptyCells.find(
-        (c) =>
-          distance(c.x + 0.5, c.y + 0.5, playerX, playerY) > TELEPORT_MIN_DISTANCE &&
-          distance(c.x + 0.5, c.y + 0.5, playerX, playerY) < TELEPORT_MAX_DISTANCE
-      );
-      if (candidate) {
-        e.x = candidate.x + 0.5;
-        e.y = candidate.y + 0.5;
-        e.teleportCooldown = TELEPORT_COOLDOWN;
-        events.push(createSoundEvent('teleport', 0.3));
-      }
+    const target = this.chooseWarp(params);
+    if (target) {
+      e.warp = { x: target.x, y: target.y, left: WARP_WARNING };
+      events.push({ type: 'ENEMY_WARPING', byNoise: !!noise }, createSoundEvent('warp', 0.3));
     }
+    this.updateWarp(params, events);
+    const d = distance(playerX, playerY, e.x, e.y);
 
     // 追っている最中に隠れても見失わない（追跡型と同じ規則）
     const canChase =
       (!isPlayerHiding || e.aiState === 'chase') &&
       d < TELEPORT_CHASE_RANGE &&
       hasLineOfSight(maze, e.x, e.y, playerX, playerY);
-    e.aiState = canChase ? 'chase' : 'patrol';
+    const wasChasing = e.aiState === 'chase';
+    if (canChase) e.loseSightTimer = 0;
+    else if (wasChasing) e.loseSightTimer += dt;
+    // 見失っても、しばらくは最後の向きへ漂う。見つけ直せなければ、薄れて消える
+    if (wasChasing && e.loseSightTimer > FADE_GRACE) {
+      this.fade(params);
+      events.push({ type: 'ENEMY_FADED' });
+      return { events };
+    }
+    e.aiState = canChase || wasChasing ? 'chase' : 'patrol';
     if (canChase) {
       e.dir = Math.atan2(playerY - e.y, playerX - e.x);
       const nx = e.x + Math.cos(e.dir) * enemySpeed * TELEPORTER_CHASE_SPEED_MULTIPLIER * dt;

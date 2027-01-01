@@ -16,7 +16,11 @@ export type GameEvent =
   /** 鍵の音で来た影が、見つけられずに闇へ消えた */
   | { readonly type: 'ENEMY_VANISHED' }
   /** 影が、鍵に近い隠れ場所を覗きに向かった */
-  | { readonly type: 'ENEMY_INSPECTS' };
+  | { readonly type: 'ENEMY_INSPECTS' }
+  /** テレポート型が見失って、薄れて消えた */
+  | { readonly type: 'ENEMY_FADED' }
+  /** テレポート型の跳ぶ先が歪み始めた。byNoise は、小石や鈴の音に引かれたとき */
+  | { readonly type: 'ENEMY_WARPING'; readonly byNoise: boolean };
 
 /** イベントを生成するヘルパー関数 */
 export const createSoundEvent = (sound: SoundName, volume: number): GameEvent => ({

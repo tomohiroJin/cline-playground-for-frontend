@@ -18,6 +18,8 @@ const PLACED = {
   ward: { color: '#ff5a3c', intensity: 1.2, distance: 2.4, priority: 1, y: 0.5 },
   bell: { color: '#e8c06a', intensity: 0.9, distance: 2.2, priority: 0.9, y: 0.6 },
 } as const;
+/** テレポート型の跳ぶ先の歪み */
+const WARP = { color: ENEMY_LOOK.teleporter.eye, intensity: 4, distance: 5, priority: 2, y: 0.9 };
 const EXIT_OPEN = { color: '#a9c8ff', intensity: 7, distance: 7, priority: 1.8, y: 1.5 };
 
 /** 壁の松明。消えかけの分は弱め、消えた分は外して、点光源をほかの物へ譲る */
@@ -43,6 +45,7 @@ export const createLiveSources = (g: GameState): LightSource[] => [
     item.got ? [] : [{ ...ITEM, id: `item${i}`, x: item.x + 0.5, z: item.y + 0.5, color: CONTENT.items[item.type].color }]),
   ...g.enemies.flatMap((e, i) =>
     e.active ? [{ id: `enemy${i}`, x: e.x, y: 1.7, z: e.y, color: ENEMY_LOOK[e.type].eye, intensity: 1.6, distance: 3.2, priority: 1.6 }] : []),
+  ...g.enemies.flatMap((e, i) => (e.active && e.warp ? [{ ...WARP, id: `warp${i}`, x: e.warp.x, z: e.warp.y }] : [])),
   ...g.placed.map((p, i) => ({ ...PLACED[p.type], id: `placed${i}`, x: p.x, z: p.y })),
   ...(g.keys >= g.reqKeys ? [{ ...EXIT_OPEN, id: 'exit', x: g.exit.x, z: g.exit.y }] : []),
 ];

@@ -98,7 +98,7 @@ export const CONFIG = {
       hideSpots: 10,
       keyCalls: 3,
       keyCallMinArrival: 0,
-      keyNoiseDuration: 12000,
+      keyNoiseDuration: 25000,
       minKeyToExit: 28,
       escapeSpeedRatio: 1.3,
       scoreMultiplier: 2,
