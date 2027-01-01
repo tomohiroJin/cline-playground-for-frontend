@@ -42,6 +42,7 @@ import type { FrameContext } from './render-context';
 import {
   ENEMY_ATTACK_ANIM_DURATION,
   getAttackWindupMs,
+  isStaggered,
   isWindingUp,
 } from '../../../domain/policies/enemy-ai/attack-state';
 import type { Enemy } from '../../../domain/types/enemy';
@@ -190,6 +191,21 @@ const drawHpBar = (
   ctx.fillRect(left, Math.round(top), Math.round(width * Math.max(0, ratio)), Math.round(height));
 };
 
+/** ひるんだ敵の頭上を回る光の粒 */
+const drawStagger = (ctx: CanvasRenderingContext2D, x: number, top: number, size: number, now: number): void => {
+  ctx.save();
+  ctx.fillStyle = '#fde68a';
+  ctx.shadowColor = '#fbbf24';
+  ctx.shadowBlur = size * 0.15;
+  for (let i = 0; i < 3; i++) {
+    const angle = now / 180 + (i * Math.PI * 2) / 3;
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(angle) * size * 0.3, top + Math.sin(angle) * size * 0.09, Math.max(2, size * 0.055), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+};
+
 /**
  * 敵描画層
  *
@@ -315,12 +331,13 @@ export function drawEnemies(frame: FrameContext): void {
     // 敵状態別フレーム選択（Phase 3）。攻撃中は attackAnimUntil から進行度を逆算し、
     // 前40%は溜め・後60%は攻撃の2段モーションにする（Phase 3-4）。
     // attackAnimUntil が未設定の場合で ATTACK 状態なら、selectEnemyAttackFrame に進行度 1 で統一。
+    const staggered = isStaggered(enemy, now);
     const enemyStateFrame =
       attackProgress !== undefined
         ? selectEnemyAttackFrame(enemy.type, attackProgress)
         : enemy.state === EnemyState.ATTACK
           ? selectEnemyAttackFrame(enemy.type, 1)
-          : getEnemyStateFrame(enemy.type, enemy.state);
+          : getEnemyStateFrame(enemy.type, staggered ? EnemyState.KNOCKBACK : enemy.state);
 
     const sprite = enemyStateFrame ?? enemySheet.sprites[getAnimationFrameIndex(enemySheet, now)];
     const drawSprite = (): void =>
@@ -329,6 +346,7 @@ export function drawEnemies(frame: FrameContext): void {
     const glowSprite = getGlowSprite(sprite);
     frame.glowQueue.push(() => {
       if (glowSprite) spriteRenderer.drawSprite(ctx, glowSprite, enemyDrawX, enemyDrawY, spriteScale);
+      if (staggered) drawStagger(ctx, enemyScreen.x, enemyDrawY, enemyDrawSize, now);
       if (!isBossType && enemy.hp < enemy.maxHp) {
         drawHpBar(ctx, enemyScreen.x, enemyDrawY - spriteScale * 3, enemyDrawSize * 0.7, spriteScale * 3, enemy.hp / enemy.maxHp);
       }

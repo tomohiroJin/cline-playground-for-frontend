@@ -41,11 +41,11 @@ export const KILL_COUNT_TABLE: Record<number, number> = {
 
 /** 能力値の上限 */
 export const STAT_LIMITS: Partial<Record<StatTypeValue, number>> = {
+  [StatType.ATTACK_POWER]: GAME_BALANCE.player.statLimits.attackPower,
   [StatType.ATTACK_RANGE]: GAME_BALANCE.player.statLimits.attackRange,
   [StatType.MOVE_SPEED]: GAME_BALANCE.player.statLimits.moveSpeed,
   [StatType.ATTACK_SPEED]: GAME_BALANCE.player.statLimits.attackSpeed,
   [StatType.HEAL_BONUS]: GAME_BALANCE.player.statLimits.healBonus,
-  // ATTACK_POWERは上限なし
 };
 
 /** レベルアップ時の選択肢 */
@@ -53,7 +53,7 @@ export const LEVEL_UP_CHOICES: LevelUpChoice[] = [
   {
     stat: StatType.ATTACK_POWER,
     increase: 1,
-    description: '攻撃力 +1',
+    description: `攻撃力 +1（上限${GAME_BALANCE.player.statLimits.attackPower}）`,
   },
   {
     stat: StatType.ATTACK_RANGE,
@@ -109,7 +109,10 @@ export const applyLevelUpChoice = (
 
   switch (statType) {
     case StatType.ATTACK_POWER:
-      newStats.attackPower += choice.increase;
+      newStats.attackPower = Math.min(
+        newStats.attackPower + choice.increase,
+        STAT_LIMITS[StatType.ATTACK_POWER] ?? Infinity
+      );
       break;
     case StatType.ATTACK_RANGE:
       newStats.attackRange = Math.min(
@@ -150,6 +153,8 @@ export const canChooseStat = (stats: PlayerStats, statType: StatTypeValue): bool
   if (limit === undefined) return true;
 
   switch (statType) {
+    case StatType.ATTACK_POWER:
+      return stats.attackPower < limit;
     case StatType.ATTACK_RANGE:
       return stats.attackRange < limit;
     case StatType.MOVE_SPEED:
@@ -190,7 +195,10 @@ export const applyStageReward = (player: Player, rewardType: StageRewardType): P
       newPlayer.hp += 5;
       break;
     case 'attack_power':
-      newPlayer.stats.attackPower += 1;
+      newPlayer.stats.attackPower = Math.min(
+        newPlayer.stats.attackPower + 1,
+        STAT_LIMITS[StatType.ATTACK_POWER] ?? Infinity
+      );
       break;
     case 'attack_range':
       newPlayer.stats.attackRange = Math.min(
@@ -233,8 +241,7 @@ export const canChooseReward = (player: Player, rewardType: StageRewardType): bo
       // maxHpには上限なし
       return true;
     case 'attack_power':
-      // attackPowerには上限なし
-      return true;
+      return canChooseStat(player.stats, StatType.ATTACK_POWER);
     case 'attack_range':
       return canChooseStat(player.stats, StatType.ATTACK_RANGE);
     case 'move_speed':

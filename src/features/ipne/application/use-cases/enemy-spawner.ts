@@ -283,15 +283,16 @@ export const spawnEnemiesForStage = (
 
   // ボスまたはメガボスをゴール部屋に配置
   if (goalRoom) {
+    const bossScaling = { ...stageConfig.scaling, hp: stageConfig.scaling.bossHp };
     const bossPosition =
       getSpawnPositionsForRoom(goalRoom, 1, usedPositions, random)[0] ?? goalRoom.center;
     if (stageConfig.bossType === 'mega_boss') {
       let megaBoss = createMegaBoss(bossPosition.x, bossPosition.y, idGenerator);
-      megaBoss = applyScaling(megaBoss, stageConfig.scaling);
+      megaBoss = applyScaling(megaBoss, bossScaling);
       enemies.push(megaBoss);
     } else {
       let boss = createBoss(bossPosition.x, bossPosition.y, idGenerator);
-      boss = applyScaling(boss, stageConfig.scaling);
+      boss = applyScaling(boss, bossScaling);
       enemies.push(boss);
     }
   }

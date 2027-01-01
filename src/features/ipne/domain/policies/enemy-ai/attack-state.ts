@@ -49,6 +49,14 @@ export const getAttackWindupMs = (type: EnemyTypeValue): number =>
 /** 攻撃の構えの途中か */
 export const isWindingUp = (enemy: Enemy): boolean => isAbleToAct(enemy) && enemy.attackWindupUntil !== undefined;
 
+/** 見切られてひるんでいるか */
+export const isStaggered = (enemy: Enemy, now: number): boolean => now < (enemy.staggeredUntil ?? 0);
+
+/** 構えを解いてひるませる */
+export const staggerEnemy = (enemy: Enemy, until: number): Enemy => ({
+  ...enemy, attackWindupUntil: undefined, staggeredUntil: until,
+});
+
 /**
  * 攻撃の構えに入る
  *

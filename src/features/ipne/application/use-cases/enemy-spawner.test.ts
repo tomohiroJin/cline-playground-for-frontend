@@ -1,6 +1,7 @@
 /**
  * enemySpawner のテスト
  */
+import { GAME_BALANCE } from '../../domain/config/game-balance';
 import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
 import { MockRandomProvider } from '../../__tests__/mocks/mock-random-provider';
 import {
@@ -63,7 +64,7 @@ const createStageConfig = (overrides?: Partial<StageConfig>): StageConfig => ({
     specimen: 1,
     miniBoss: 0,
   },
-  scaling: { hp: 1, damage: 1, speed: 1 },
+  scaling: { hp: 1, bossHp: 1, damage: 1, speed: 1 },
   gimmicks: {
     trapCount: 0,
     trapRatio: { damage: 1, slow: 0, teleport: 0 },
@@ -439,7 +440,7 @@ describe('enemySpawner', () => {
       const startPos = { x: 4, y: 4 };
       const goalPos = { x: 25, y: 25 };
       const config = createStageConfig({
-        scaling: { hp: 2, damage: 2, speed: 1.5 },
+        scaling: { hp: 2, bossHp: 3, damage: 2, speed: 1.5 },
       });
 
       // Act
@@ -462,6 +463,8 @@ describe('enemySpawner', () => {
       );
       expect(boss).toBeDefined();
       expect(boss!.speed).toBeCloseTo(1.5 * 1.5);
+      // 番人の体力だけは、別の倍率で増えること
+      expect(boss!.hp).toBe(GAME_BALANCE.enemy.boss.hp * 3);
     });
 
     it('ミニボスが指定数配置される', () => {

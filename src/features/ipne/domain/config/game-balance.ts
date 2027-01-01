@@ -34,10 +34,10 @@ export const GAME_BALANCE = {
   focus: {
     /** 攻撃が当たるまでの残りがこれ以内なら見切りになる（ms） */
     windowMs: 450,
-    /** 次の攻撃が強くなる時間（ms） */
-    durationMs: 1500,
-    /** 次の攻撃のダメージの倍率 */
-    damageMultiplier: 2,
+    /** 相手がひるみ、こちらの攻撃が強くなる時間（ms）。軽い盗賊ほど長い */
+    durationMs: { warrior: 1500, thief: 1900 },
+    /** その間のダメージの倍率 */
+    damageMultiplier: { warrior: 2, thief: 3 },
   },
 
   /** 職業技と気力 */
@@ -160,6 +160,12 @@ export const GAME_BALANCE = {
     ambushMultiplier: 2,
     /** 残影: 無敵時間の倍率 */
     afterimageInvincibleMultiplier: 1.5,
+    /** 残心: 見切りの後に攻められる時間の延長（ms） */
+    lingeringFocusMs: 800,
+    /** 軽業: 次に回避できるまでの時間の倍率 */
+    lightStepCooldownRatio: 0.7,
+    /** 練気: 気力のたまり方の倍率 */
+    innerFireGaugeMultiplier: 1.5,
   },
 
   /** プレイヤー関連 */
@@ -184,6 +190,7 @@ export const GAME_BALANCE = {
     },
     /** 能力値の上限 */
     statLimits: {
+      attackPower: 10,
       attackRange: 3,
       moveSpeed: 8,
       attackSpeed: 0.5,

@@ -3,17 +3,18 @@
  */
 import { GAME_BALANCE } from '../config/game-balance';
 import { damageEnemy, isEnemyAlive } from '../entities/enemy';
+import { hasPerk } from '../entities/player';
 import { getReachTiles } from '../policies/enemy-ai/attack-reach';
 import { Enemy } from '../types/enemy';
 import { Wall } from '../types/gimmicks';
-import { Player, PlayerClass, PlayerClassValue } from '../types/player';
+import { PerkType, Player, PlayerClass, PlayerClassValue } from '../types/player';
 import { SkillEffect, SkillKind, SkillKindValue } from '../types/skill';
 import { GameMap, Position } from '../types/world';
 import { getAttackDamage, pushEnemy } from './combat-service';
 import { getDirectionTo } from './geometry-service';
 import { traceOpenLine, trimToLanding } from './line-movement';
 
-const { skill, dash } = GAME_BALANCE;
+const { skill, dash, perks } = GAME_BALANCE;
 
 /** 技の見た目を出す時間（ms） */
 const EFFECT_MS = 450;
@@ -39,7 +40,11 @@ export interface SkillResult {
 }
 
 export const addSkillGauge = (player: Player, amount: number): Player => ({
-  ...player, skillGauge: Math.min(skill.maxGauge, player.skillGauge + amount),
+  ...player,
+  skillGauge: Math.min(
+    skill.maxGauge,
+    player.skillGauge + amount * (hasPerk(player, PerkType.INNER_FIRE) ? perks.innerFireGaugeMultiplier : 1)
+  ),
 });
 
 export const canUseSkill = (player: Player): boolean => player.skillGauge >= skill.maxGauge;

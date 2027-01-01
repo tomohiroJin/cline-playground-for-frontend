@@ -6,7 +6,10 @@
  */
 import { tickGameState } from '../../application/engine/tick-game-state';
 import { GAME_BALANCE } from '../../domain/config/game-balance';
-import { createBoss } from '../../domain/entities/enemy';
+import { applyScaling } from '../../application/use-cases/enemy-spawner';
+import { getStageConfig } from '../../domain/config/stage-config';
+import { StageNumber } from '../../domain/types/stage';
+import { createBoss, createMegaBoss } from '../../domain/entities/enemy';
 import { createPlayer, movePlayer, updatePlayerDirection } from '../../domain/entities/player';
 import { canReach } from '../../domain/policies/enemy-ai/attack-reach';
 import { isWindingUp } from '../../domain/policies/enemy-ai/attack-state';
@@ -16,7 +19,7 @@ import { canMove } from '../../domain/services/collision-service';
 import { manhattanDistance } from '../../domain/services/geometry-service';
 import { DEFAULT_MOVEMENT_CONFIG, getEffectiveMoveInterval } from '../../domain/services/movement-service';
 import { Enemy } from '../../domain/types/enemy';
-import { Player, PlayerClass, PlayerClassValue } from '../../domain/types/player';
+import { Player, PlayerClass, PlayerClassValue, PlayerStats } from '../../domain/types/player';
 import { Direction, DirectionValue, GameMap } from '../../domain/types/world';
 import { SequentialIdGenerator } from '../../infrastructure/id/sequential-id-generator';
 import { SeededRandomProvider } from '../helpers/scenario-helpers';
@@ -114,11 +117,23 @@ describe('ボスの構えを見て避ける意味', () => {
  */
 const FOCUS_AIM_MS = 250;
 
-const duelBoss = (playerClass: PlayerClassValue, aimsFocus: boolean, seed: number) => {
+/** その層に着いた頃の、攻撃を優先した強化 */
+const BUILDS: Record<StageNumber, Partial<PlayerStats>> = {
+  1: {},
+  2: { attackPower: 6 },
+  3: { attackPower: 8, attackRange: 2 },
+  4: { attackPower: 10, attackRange: 2 },
+  5: { attackPower: 10, attackRange: 3 },
+};
+
+const duelBoss = (playerClass: PlayerClassValue, aimsFocus: boolean, seed: number, stage: StageNumber = 1) => {
   const map = createTestMap(12, 12);
   const random = new SeededRandomProvider(seed);
-  let player: Player = { ...createPlayer(6, 9, playerClass), lastRegenAt: START, hp: 9999, maxHp: 9999 };
-  let enemies = [createBoss(5, 2, new SequentialIdGenerator())];
+  const created = createPlayer(6, 9, playerClass);
+  let player: Player = { ...created, stats: { ...created.stats, ...BUILDS[stage] }, lastRegenAt: START, hp: 9999, maxHp: 9999 };
+  const { scaling, bossType } = getStageConfig(stage);
+  const createStageBoss = bossType === 'mega_boss' ? createMegaBoss : createBoss;
+  let enemies = [applyScaling(createStageBoss(5, 2, new SequentialIdGenerator()), { ...scaling, hp: scaling.bossHp })];
   let nextMoveAt = START;
   let focusCount = 0;
   let now = START;
@@ -135,7 +150,7 @@ const duelBoss = (playerClass: PlayerClassValue, aimsFocus: boolean, seed: numbe
       // いちばん遠くへ離れられる向きへ回避する
       const options = DIRECTIONS.map(direction => dashPlayer(player, direction, enemies, map, now));
       const best = options.reduce((a, b) => (manhattanDistance(b.player, boss) > manhattanDistance(a.player, boss) ? b : a));
-      player = best.player;
+      ({ player, enemies } = best);
       focusCount += best.isFocused ? 1 : 0;
       nextMoveAt = now + GAME_BALANCE.dash.durationMs;
       continue;
@@ -148,7 +163,7 @@ const duelBoss = (playerClass: PlayerClassValue, aimsFocus: boolean, seed: numbe
       nextMoveAt = now + getEffectiveMoveInterval(player, DEFAULT_MOVEMENT_CONFIG.moveInterval, now);
     }
   }
-  return { damage: player.damageTaken, focusCount, isWon: enemies[0].hp <= 0 };
+  return { damage: player.damageTaken, focusCount, isWon: enemies[0].hp <= 0, seconds: (now - START) / 1000 };
 };
 
 describe('見切りを狙う意味', () => {
@@ -162,4 +177,20 @@ describe('見切りを狙う意味', () => {
     expect(sum(aimed, 'focusCount')).toBeGreaterThanOrEqual(SEEDS.length);
     expect(sum(aimed, 'damage')).toBeLessThanOrEqual(sum(plain, 'damage') / 2);
   });
+});
+
+describe('どの層でも、殴り合うより見切るほうが得になる', () => {
+  const STAGES: StageNumber[] = [1, 2, 3, 4, 5];
+  const FEW_SEEDS = SEEDS.slice(0, 5);
+
+  it.each(STAGES.flatMap(stage => [[PlayerClass.WARRIOR, stage], [PlayerClass.THIEF, stage]] as const))(
+    '%s・第%i層: 倒すまでの時間が延びず、殴り合いは体力の半分より多く失う', (playerClass, stage) => {
+      const run = (aimsFocus: boolean) => FEW_SEEDS.map(seed => duelBoss(playerClass, aimsFocus, seed, stage));
+      const average = (results: ReturnType<typeof run>, key: 'seconds' | 'damage') =>
+        results.reduce((total, result) => total + result[key], 0) / results.length;
+      const plain = run(false);
+      expect(average(run(true), 'seconds')).toBeLessThanOrEqual(average(plain, 'seconds') * 1.1);
+      expect(average(plain, 'damage')).toBeGreaterThan(createPlayer(0, 0, playerClass).maxHp / 2);
+    }
+  );
 });

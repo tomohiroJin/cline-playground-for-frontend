@@ -2,19 +2,22 @@
  * 回避と見切り
  */
 import { GAME_BALANCE } from '../config/game-balance';
+import { hasPerk } from '../entities/player';
 import { canReach } from '../policies/enemy-ai/attack-reach';
-import { isWindingUp } from '../policies/enemy-ai/attack-state';
+import { isWindingUp, staggerEnemy } from '../policies/enemy-ai/attack-state';
 import { Enemy } from '../types/enemy';
 import { Wall } from '../types/gimmicks';
-import { Player } from '../types/player';
+import { PerkType, Player } from '../types/player';
 import { DirectionValue, GameMap, Position } from '../types/world';
 import { traceOpenLine, trimToLanding } from './line-movement';
 import { addSkillGauge } from './skill-service';
 
-const { dash, focus, skill, enemyAi } = GAME_BALANCE;
+const { dash, focus, perks, skill } = GAME_BALANCE;
 
 export interface DashResult {
   player: Player;
+  /** 見切った相手がひるんだ後の敵 */
+  enemies: Enemy[];
   didDash: boolean;
   /** 当たる直前の攻撃をかわしたか（見切り） */
   isFocused: boolean;
@@ -24,42 +27,40 @@ export interface DashResult {
 
 export const canDash = (player: Player, now: number): boolean => now >= player.dashCooldownUntil;
 
-/** いまの位置に、もうすぐ当たる攻撃の時刻（構えの終わり） */
-const findImminentStrikes = (player: Player, enemies: readonly Enemy[], map: GameMap, now: number, walls: Wall[]): number[] =>
-  enemies.flatMap(enemy => {
-    if (!isWindingUp(enemy) || enemy.attackWindupUntil === undefined) return [];
-    const isImminent = enemy.attackWindupUntil - now <= focus.windowMs && canReach(enemy, player, map, walls);
-    return isImminent ? [enemy.attackWindupUntil] : [];
-  });
+/** いまの位置に、もうすぐ攻撃を当てる敵か */
+const isAboutToStrike = (enemy: Enemy, player: Player, map: GameMap, now: number, walls: Wall[]): boolean =>
+  isWindingUp(enemy) && (enemy.attackWindupUntil ?? 0) - now <= focus.windowMs && canReach(enemy, player, map, walls);
 
-/**
- * 見切りの効果
- *
- * 敵の攻撃は構えの後の更新で当たるので、その更新まで攻撃を受けないようにする
- * （見切りの表示が出たのに、同じ攻撃が当たるのを防ぐ）。
- */
-const applyFocus = (player: Player, strikes: readonly number[], now: number): Player => ({
-  ...addSkillGauge(player, skill.gaugePerFocus),
-  focusUntil: now + focus.durationMs,
-  evadeUntil: Math.max(player.evadeUntil, Math.max(...strikes) + enemyAi.updateIntervalMs + 1),
-});
+/** 見切った後に攻められる時間（ms） */
+export const getFocusDuration = (player: Player): number =>
+  focus.durationMs[player.playerClass] + (hasPerk(player, PerkType.LINGERING_FOCUS) ? perks.lingeringFocusMs : 0);
+
+const getDashCooldown = (player: Player): number =>
+  dash.cooldownMs[player.playerClass] * (hasPerk(player, PerkType.LIGHT_STEP) ? perks.lightStepCooldownRatio : 1);
 
 /** 指定した向きへ回避する。進めないときも、その場で攻撃をかわす */
 export const dashPlayer = (
-  player: Player, direction: DirectionValue, enemies: readonly Enemy[], map: GameMap, now: number, walls: Wall[] = []
+  player: Player, direction: DirectionValue, enemies: Enemy[], map: GameMap, now: number, walls: Wall[] = []
 ): DashResult => {
-  if (!canDash(player, now)) return { player, didDash: false, isFocused: false, path: [] };
+  if (!canDash(player, now)) return { player, enemies, didDash: false, isFocused: false, path: [] };
 
   const path = trimToLanding(traceOpenLine(player, direction, dash.distance[player.playerClass], map, walls), enemies);
   const { x, y } = path[path.length - 1] ?? player;
-  const strikes = findImminentStrikes(player, enemies, map, now, walls);
   const moved: Player = {
     ...player,
     x, y, direction,
     dashUntil: now + dash.durationMs,
     evadeUntil: Math.max(player.evadeUntil, now + dash.durationMs),
-    dashCooldownUntil: now + dash.cooldownMs[player.playerClass],
+    dashCooldownUntil: now + getDashCooldown(player),
   };
-  const isFocused = strikes.length > 0;
-  return { player: isFocused ? applyFocus(moved, strikes, now) : moved, didDash: true, isFocused, path };
+  const strikers = enemies.filter(enemy => isAboutToStrike(enemy, player, map, now, walls));
+  if (strikers.length === 0) return { player: moved, enemies, didDash: true, isFocused: false, path };
+
+  // 見切り: かわした相手をひるませる。構えが解けるので、同じ攻撃が後から当たることもない
+  const focusUntil = now + getFocusDuration(player);
+  return {
+    player: { ...addSkillGauge(moved, skill.gaugePerFocus), focusUntil },
+    enemies: enemies.map(enemy => (strikers.includes(enemy) ? staggerEnemy(enemy, focusUntil) : enemy)),
+    didDash: true, isFocused: true, path,
+  };
 };

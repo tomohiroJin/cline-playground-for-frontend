@@ -4,6 +4,8 @@ import {
   getAttackTarget,
   getAttackableWall,
 } from '../domain/services/combat-service';
+import { GAME_BALANCE } from '../domain/config/game-balance';
+import { PlayerClass } from '../domain/types/player';
 import { Direction } from '../domain/types/world';
 import { WallType, WallState } from '../domain/types/gimmicks';
 import { aPlayer } from './builders/player-builder';
@@ -248,14 +250,24 @@ describe('見切りの後の攻撃', () => {
   const focused = { ...aPlayer().at(4, 4).withDirection(Direction.RIGHT).build(), focusUntil: 2000 };
   const enemy = { ...anEnemy().at(5, 4).build(), hp: 20, maxHp: 20 };
 
-  test('敵に当てるとダメージが2倍になり、効果を使い切ること', () => {
-    const result = playerAttack(focused, [enemy], map, 1999);
-    expect(enemy.hp - result.enemies[0].hp).toBe(focused.stats.attackPower * 2);
-    expect(result.player.focusUntil).toBe(0);
+  test('続く間は何度当てても強く、盗賊は戦士より倍率が高いこと', () => {
+    const damageOf = (player: typeof focused) => {
+      const result = playerAttack(player, [enemy], map, 1999);
+      expect(result.player.focusUntil).toBe(2000);
+      return (enemy.hp - result.enemies[0].hp) / player.stats.attackPower;
+    };
+    const { damageMultiplier } = GAME_BALANCE.focus;
+    expect(damageOf(focused)).toBe(damageMultiplier.warrior);
+    expect(damageOf({ ...focused, playerClass: PlayerClass.THIEF })).toBe(damageMultiplier.thief);
   });
 
-  test('空振りでは効果が残り、時間が過ぎると消えること', () => {
-    expect(playerAttack(focused, [], map, 1000).player.focusUntil).toBe(2000);
+  test('ひるんだ敵は弾き飛ばされず、続けて殴れること', () => {
+    const staggered = { ...enemy, staggeredUntil: 2000 };
+    expect(playerAttack(focused, [staggered], map, 1000).enemies[0]).toMatchObject({ x: 5, y: 4, state: enemy.state });
+    expect(playerAttack(focused, [staggered], map, 2000).enemies[0].x).toBe(6);
+  });
+
+  test('時間が過ぎると、元の強さに戻ること', () => {
     const late = playerAttack(focused, [enemy], map, 2000);
     expect(enemy.hp - late.enemies[0].hp).toBe(focused.stats.attackPower);
   });

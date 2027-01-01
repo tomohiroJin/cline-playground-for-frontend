@@ -17,6 +17,9 @@ import { Wall, WallState } from '../../domain/types/gimmicks';
 import { updateExploration } from '../../application/use-cases/auto-mapping';
 import { AttackOutcome, resolveAttackOutcome } from '../../application/use-cases/resolve-attack-outcome';
 import { resolvePlayerDamage } from '../../application/use-cases/resolve-player-damage';
+import { resolveArrival } from '../../application/use-cases/resolve-arrival';
+import type { GameTickEffect } from '../../application/engine/tick-game-state';
+import { isStaggered } from '../../domain/policies/enemy-ai/attack-state';
 import { playerAttack, COMBAT_CONFIG } from '../../domain/services/combat-service';
 import { getEnemyAtPosition } from '../../domain/services/collision-service';
 import { dashPlayer } from '../../domain/services/dash-service';
@@ -70,14 +73,32 @@ const getNextPosition = ({ x, y }: Position, direction: DirectionValue): Positio
 export const usePlayerActions = (
   state: GameState,
   effectQueueRef: React.MutableRefObject<EffectEvent[]>,
-  floatingTextManagerRef: React.MutableRefObject<FloatingTextManager>
+  floatingTextManagerRef: React.MutableRefObject<FloatingTextManager>,
+  /** 品や罠の結果を、音と演出に反映する */
+  dispatchTickEffects: (effects: GameTickEffect[]) => void
 ) => {
   const { comboStateRef } = state;
   // 倒れる演出の間や、手前に別の画面が開いている間は操作を受け付けない
   const canAct = state.screen === ScreenState.GAME && !state.isPaused;
 
-  /** 動いた先で、地図とゴールを確かめる */
-  const arriveAt = useCallback((arrived: Player) => {
+  /** 動いた先で、品・罠・地図・ゴールを確かめる */
+  const arriveAt = useCallback((moved: Player, passed: readonly Position[] = []) => {
+    const arrival = resolveArrival({
+      player: moved, passed, items: state.itemsRef.current, traps: state.trapsRef.current, map: state.mapRef.current,
+      pendingLevelPoints: state.pendingLevelPointsRef.current, maxLevel: state.currentStageConfig.maxLevel,
+      currentTime: state.clock.now(), invincibleDuration: COMBAT_CONFIG.invincibleDuration, random: randomProvider,
+    });
+    const arrived = arrival.player;
+    if (arrival.effects.length > 0) {
+      state.setPlayer(arrived);
+      state.setItems(arrival.items);
+      state.setTraps(arrival.traps);
+      state.setPendingLevelPoints(arrival.pendingLevelPoints);
+      dispatchTickEffects(arrival.effects);
+    }
+    // 倒れたことは、次の更新が知らせる
+    if (arrived.hp <= 0) return;
+
     state.setMapState(prev => ({ ...prev, exploration: updateExploration(prev.exploration, arrived, state.map) }));
 
     // ゴール判定
@@ -121,7 +142,7 @@ export const usePlayerActions = (
         setTimeout(() => state.setShowKeyRequiredMessage(false), 2000);
       }
     }
-  }, [state]);
+  }, [state, dispatchTickEffects]);
 
   /** 特殊壁に触れたら、発見済みにする */
   const revealWallAt = useCallback(({ x, y }: Position) => {
@@ -165,6 +186,12 @@ export const usePlayerActions = (
       const enemyAtTarget = getEnemyAtPosition(
         state.enemiesRef.current.filter(isEnemyAlive), nextPosition.x, nextPosition.y
       );
+
+      // ひるんだ敵には、触れても傷つかない（すぐ攻められるように、そちらを向く）
+      if (enemyAtTarget && isStaggered(enemyAtTarget, currentTime)) {
+        state.setPlayer(updatePlayerDirection(player, direction));
+        return;
+      }
 
       if (enemyAtTarget) {
         const damageResult = resolvePlayerDamage({
@@ -246,8 +273,9 @@ export const usePlayerActions = (
       showGaugeFilled(player, result.player, canUseSkill, targets);
     }
     state.setPlayer(result.player);
+    state.setEnemies(result.enemies);
     if (result.path.length === 0) revealWallAt(getNextPosition(player, direction));
-    else arriveAt(result.player);
+    else arriveAt(result.player, result.path.slice(0, -1));
   }, [state, canAct, arriveAt, revealWallAt, effectQueueRef, floatingTextManagerRef]);
 
   /** 職業技（気力が満タンのときだけ出る） */
@@ -262,7 +290,9 @@ export const usePlayerActions = (
     floatingTextManagerRef.current.addText(SKILLS[player.playerClass].name, player.x, player.y - 1, FloatingTextType.COMBO, now);
     state.setSkillEffect(result.effect);
     const { player: used } = applyAttackOutcome(result.player, result.enemies, now, false);
-    if (used.x !== player.x || used.y !== player.y) arriveAt(used);
+    if (used.x === player.x && used.y === player.y) return;
+    const landing = result.effect.tiles.findIndex(({ x, y }) => x === used.x && y === used.y);
+    arriveAt(used, result.effect.tiles.slice(0, landing));
   }, [state, canAct, applyAttackOutcome, arriveAt, floatingTextManagerRef]);
 
   return { handleMove, handleTurn, handleAttack, handleDash, handleSkill };
