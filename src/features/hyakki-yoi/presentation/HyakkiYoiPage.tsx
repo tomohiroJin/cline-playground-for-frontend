@@ -37,6 +37,7 @@ import {
 import { findInterlude, findOwnNote, listReadableInterludes } from '../domain/stories';
 import { createTalismanPuzzle, toDateKey } from '../domain/talisman';
 import {
+  describeHint,
   findCommentary,
   NO_CONTRADICTION_TEXT,
   RENEWED_TEXT,
@@ -71,16 +72,20 @@ import NonogramBoard from './NonogramBoard';
 import { getInkSize } from './picture-size';
 import PlayLogPanel from './PlayLogPanel';
 import ReadingList from './ReadingList';
+import SoundToggle from './SoundToggle';
 import StoryScreen from './StoryScreen';
 import { fitWideText } from './text-width';
 import { COLORS, COMPACT_MAX_WIDTH_PX, CONTROL_SIZE_PX, FONT_FAMILY, LINE_HEIGHT, NARROW_MAX_WIDTH_PX, WIDE_BOARD_MIN_COLS } from './theme';
 import Unfold from './Unfold';
+import { useSound } from './use-sound';
 import ZoomButton from './ZoomButton';
 
 /** 画面の左右の余白（CSS px） */
 const SCREEN_PADDING_PX = 8;
 
 const Screen = styled.div`
+  /* 音の切り替えを、右上の余白に置くため */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -118,12 +123,18 @@ const Controls = styled.div`
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 16px;
+
+  /* 幅 360px でも、ボタンを2段に収める（3段になると、盤が下がる） */
+  @media (max-width: ${NARROW_MAX_WIDTH_PX}px) {
+    gap: 8px;
+  }
 `;
 
-const CheckButton = styled.button`
-  min-width: ${fitWideText(5, 16)};
+// 矛盾を見る・手がかり
+const AidButton = styled.button<{ readonly $chars: number }>`
+  min-width: ${({ $chars }) => fitWideText($chars, 12)};
   min-height: ${CONTROL_SIZE_PX}px;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 2px solid ${COLORS.kinari};
   border-radius: 4px;
   background: ${COLORS.shikkoku};
@@ -195,6 +206,12 @@ const CheckResult = styled.p`
   line-height: 1.4;
   /* 2行になるとき、語の途中で折れにくいように長さをそろえる */
   text-wrap: balance;
+
+  /* 手がかりは2文あるので、文の切れ目で折る */
+  &[data-hint='true'] {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
 
   /* 知らせと拡大ボタンにはさまれても2行に収める（3行になると、盤を押し下げる） */
   @media (max-width: ${NARROW_MAX_WIDTH_PX}px) {
@@ -349,6 +366,8 @@ const HyakkiYoiPage: React.FC = () => {
   const [zoomed, setZoomed] = useState(false);
   const [logEntries, setLogEntries] = useState<ReadonlyArray<MitateLogEntry>>(() => readMitateLog());
 
+  const sound = useSound(state.cue);
+
   const { session, screen, introSeen, autoCross, endingSeen, seenInterludes, ownNote, talisman, crestDates, finishing } = state;
   const complete = isAllSolved(session);
   const { currentIndex } = session;
@@ -448,6 +467,9 @@ const HyakkiYoiPage: React.FC = () => {
     </>
   );
 
+  const step = state.hint?.hint.kind === 'step' ? state.hint.hint : undefined;
+  const shownHint = step === undefined ? undefined : { line: step.line, cell: state.hint?.revealed === true ? step.cell : undefined };
+
   /** 盤面。見立てた瞬間の印を重ねる */
   const renderBoard = ({ clues }: Puzzle) => (
     <BoardArea>
@@ -465,6 +487,7 @@ const HyakkiYoiPage: React.FC = () => {
         onCross={(row, col) => dispatch({ type: 'cellMarked', row, col, mark: 'crossed' })}
         zoomed={zoomed}
         ink={state.ink}
+        hint={shownHint}
       />
       {state.lastGuess !== undefined && !isTalisman && (
         <BoardMark key={`${state.lastGuess}-${mitate.missCount}`} outcome={state.lastGuess} card={card} />
@@ -472,8 +495,9 @@ const HyakkiYoiPage: React.FC = () => {
     </BoardArea>
   );
 
-  /** 盤のすぐ上の一言。調べた結果が先で、無ければ、盤が白紙に戻ったこと・控えが読めはじめたこと */
+  /** 盤のすぐ上の一言。手がかりと調べた結果が先で、無ければ、盤が白紙に戻ったこと・控えが読めはじめたこと */
   const describeNote = (): string => {
+    if (state.hint !== undefined) return describeHint(state.hint.hint, state.hint.revealed);
     if (state.check.checked) return describeCheck(state.check);
     if (isBoardRenewed(active)) return RENEWED_TEXT;
     return !isTalisman && !session.recopying && readCount === 1 ? RIDDLE_OPENED_TEXT : '';
@@ -491,15 +515,18 @@ const HyakkiYoiPage: React.FC = () => {
       {!isTalisman && puzzle?.id === SOLVE_ORDER[0] && <ClueGuide />}
       <Controls>
         <ModeSwitch mode={mode} onChange={setMode} />
+        <AidButton $chars={4} type="button" onClick={() => dispatch({ type: 'hintAsked' })}>
+          手がかり
+        </AidButton>
         <HistoryButtons
           canUndo={canUndo(active)}
           canRedo={canRedo(active)}
           onUndo={() => dispatch({ type: 'undone' })}
           onRedo={() => dispatch({ type: 'redone' })}
         />
-        <CheckButton type="button" onClick={() => dispatch({ type: 'contradictionsChecked' })}>
+        <AidButton $chars={5} type="button" onClick={() => dispatch({ type: 'contradictionsChecked' })}>
           矛盾を見る
-        </CheckButton>
+        </AidButton>
       </Controls>
       <Sheet data-wide={wide}>
         <BoardNotes>
@@ -512,7 +539,7 @@ const HyakkiYoiPage: React.FC = () => {
               onGo={goToMitate}
             />
           )}
-          <CheckResult aria-live="polite">
+          <CheckResult aria-live="polite" data-hint={state.hint !== undefined}>
             {describeNote()}
           </CheckResult>
           {wide && <ZoomButton zoomed={zoomed} onToggle={() => setZoomed((current) => !current)} />}
@@ -617,6 +644,7 @@ const HyakkiYoiPage: React.FC = () => {
 
   return (
     <Screen ref={topRef}>
+      <SoundToggle enabled={sound.enabled} onToggle={sound.toggle} />
       <Title>{manifest.title}</Title>
       {screen === 'intro' && <IntroScreen rereading={introSeen} onClose={() => dispatch({ type: 'introClosed' })} />}
       {screen === 'scroll' && renderScroll()}

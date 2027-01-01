@@ -1,15 +1,17 @@
 /**
  * 画面の状態と、その移り変わり（純粋関数）。
  * 進行（session）に加えて、なぞっている途中の一筆・「矛盾を見る」の結果・直前の見立ての結果・
- * 十字カーソルの位置・自動×の設定を持つ。
+ * 手がかり・十字カーソルの位置・自動×の設定・鳴らす音を持つ。
  * 護符の紋（日替わり）は、12問とは別の進行（talisman）に持つ。画面が talisman の間は、盤面の操作はそちらに働く。
  */
 import { crossCompletedLines } from '../domain/auto-cross';
 import { placeMark } from '../domain/board';
-import type { Board, PlacedMark } from '../domain/board';
+import type { Board, Mark, PlacedMark } from '../domain/board';
 import { findContradictions, NO_CONTRADICTIONS } from '../domain/contradictions';
 import type { Contradictions } from '../domain/contradictions';
 import type { Cursor } from '../domain/cursor';
+import { findHint } from '../domain/hint';
+import type { Hint } from '../domain/hint';
 import type { Puzzle } from '../domain/puzzles';
 import { findNewLines, listCompleteLines } from '../domain/line-progress';
 import type { BoardLine } from '../domain/line-progress';
@@ -21,6 +23,7 @@ import {
   createSession,
   getCurrentBoard,
   getNextIndex,
+  getReadCount,
   guessCurrent,
   isAllSolved,
   isCurrentFinished,
@@ -40,11 +43,18 @@ import { beginStroke, extendStroke } from '../domain/stroke';
 import type { Stroke } from '../domain/stroke';
 import { findTalismanDate } from '../domain/talisman';
 import { addCrestDate, recoverCrestDates } from '../domain/talisman-crests';
+import type { SoundName } from '../infrastructure/sound/sound-recipes';
 
 /** 「矛盾を見る」の結果。checked が false の間は、何も表示しない */
 export type Check = {
   readonly checked: boolean;
   readonly contradictions: Contradictions;
+};
+
+/** 「手がかり」の結果。revealed が false の間は、線だけを示す */
+export type ShownHint = {
+  readonly hint: Hint;
+  readonly revealed: boolean;
 };
 
 export type GuessOutcome = 'hit' | 'miss';
@@ -86,6 +96,13 @@ export type Ink = {
   readonly lines: ReadonlyArray<BoardLine>;
 };
 
+/** 直前の操作で鳴らす音。鳴らすものが無い操作では、前のまま変わらない */
+export type Cue = {
+  /** 鳴らすたびに変わる番号 */
+  readonly id: number;
+  readonly sounds: ReadonlyArray<SoundName>;
+};
+
 const NO_SAVED_GAME: SavedGame = { introSeen: false, puzzles: {} };
 
 export type GameState = {
@@ -97,6 +114,8 @@ export type GameState = {
   readonly stroke: Stroke | undefined;
   /** 押した時点の盤面のもの。盤面が変わるか問題を移ると消す */
   readonly check: Check;
+  /** 押した時点の盤面のもの。盤面が変わるか問題を移ると消す */
+  readonly hint: ShownHint | undefined;
   /** 選んでいる問題での、直前の見立ての結果 */
   readonly lastGuess: GuessOutcome | undefined;
   /** 十字カーソル（選択中のマス）。選んでいる問題の盤面の中に収める */
@@ -119,6 +138,8 @@ export type GameState = {
   readonly ink: Ink;
   /** 写し終えた直後か。絵を見せる位置へ送り、続けてのタップを受け止めるあいだだけ true */
   readonly finishing: boolean;
+  /** 直前の操作で鳴らす音 */
+  readonly cue: Cue;
 };
 
 export type GameAction =
@@ -138,6 +159,7 @@ export type GameAction =
   | { readonly type: 'scrollOpened' }
   | { readonly type: 'puzzleSelected'; readonly index: number }
   | { readonly type: 'contradictionsChecked' }
+  | { readonly type: 'hintAsked' }
   | { readonly type: 'guessed'; readonly yokaiId: string }
   | { readonly type: 'cursorMoved'; readonly row: number; readonly col: number }
   | { readonly type: 'autoCrossToggled' }
@@ -148,7 +170,12 @@ export type GameAction =
 
 const NOT_CHECKED: Check = { checked: false, contradictions: NO_CONTRADICTIONS };
 
+/** 盤を調べた結果（矛盾と手がかり）を消す */
+const NO_NOTES = { check: NOT_CHECKED, hint: undefined } as const;
+
 const NO_INK: Ink = { id: 0, lines: [] };
+
+const NO_CUE: Cue = { id: 0, sounds: [] };
 
 const TOP_LEFT: Cursor = { row: 0, col: 0 };
 
@@ -173,7 +200,7 @@ export const createGameState = (
     introSeen: saved.introSeen,
     session: restoreSession(puzzles, saved.puzzles, orderIds, findFormerOrder(saved.solveOrder)),
     stroke: undefined,
-    check: NOT_CHECKED,
+    ...NO_NOTES,
     lastGuess: undefined,
     cursor: TOP_LEFT,
     autoCross: saved.autoCross ?? true,
@@ -185,6 +212,7 @@ export const createGameState = (
     crestDates: recoverCrestDates(saved.crestDates ?? [], saved.talisman ?? {}),
     ink: NO_INK,
     finishing: false,
+    cue: NO_CUE,
   };
   return saved.introSeen ? goHome(state) : state;
 };
@@ -225,12 +253,13 @@ const commitStroke = (state: GameState): GameState =>
     : {
         ...withActiveSession(state, commitBoard(state, getActiveSession(state), state.stroke.board)),
         stroke: undefined,
+        hint: undefined,
       };
 
 /** 盤面を変える操作。途中の一筆を確定し、矛盾の表示を消してから行う */
 const changeBoard = (state: GameState, change: (session: Session) => Session): GameState => {
   const committed = commitStroke(state);
-  return { ...withActiveSession(committed, change(getActiveSession(committed))), check: NOT_CHECKED };
+  return { ...withActiveSession(committed, change(getActiveSession(committed))), ...NO_NOTES };
 };
 
 const markCell = (state: GameState, row: number, col: number, mark: PlacedMark): GameState =>
@@ -250,7 +279,7 @@ const startStroke = (state: GameState, row: number, col: number, tool: PlacedMar
   return isCurrentFinished(active)
     ? committed
     : moveCursorTo(
-        { ...committed, check: NOT_CHECKED, stroke: beginStroke(getCurrentBoard(active), row, col, tool) },
+        { ...committed, ...NO_NOTES, stroke: beginStroke(getCurrentBoard(active), row, col, tool) },
         row,
         col,
       );
@@ -261,7 +290,7 @@ const openPuzzle = (state: GameState, index: number): GameState => {
   const committed = commitStroke(state);
   const session = selectPuzzle(committed.session, index);
   return session.currentIndex === index
-    ? { ...committed, session, check: NOT_CHECKED, screen: 'puzzle', lastGuess: undefined, cursor: TOP_LEFT }
+    ? { ...committed, session, ...NO_NOTES, screen: 'puzzle', lastGuess: undefined, cursor: TOP_LEFT }
     : state;
 };
 
@@ -309,7 +338,7 @@ const closeInterlude = (state: GameState): GameState => {
 const recopy = (state: GameState): GameState =>
   state.screen !== 'puzzle' || !isCurrentFinished(state.session)
     ? state
-    : { ...state, session: startRecopy(state.session), check: NOT_CHECKED, lastGuess: undefined, cursor: TOP_LEFT, finishing: false };
+    : { ...state, session: startRecopy(state.session), ...NO_NOTES, lastGuess: undefined, cursor: TOP_LEFT, finishing: false };
 
 /** 盤を離れる。途中の一筆を確定し、写し直しの途中なら、元の写し終えた状態に戻す（途中の盤は残る） */
 const leaveBoard = (state: GameState): GameState => {
@@ -321,7 +350,7 @@ const leaveBoard = (state: GameState): GameState => {
 const openTalisman = (state: GameState): GameState =>
   state.talisman.puzzles.length === 0
     ? state
-    : { ...commitStroke(state), check: NOT_CHECKED, screen: 'talisman', lastGuess: undefined, cursor: TOP_LEFT };
+    : { ...commitStroke(state), ...NO_NOTES, screen: 'talisman', lastGuess: undefined, cursor: TOP_LEFT };
 
 /** 見立て。護符の紋には名前が無いので、見立てはできない */
 const guess = (state: GameState, yokaiId: string): GameState => {
@@ -336,7 +365,21 @@ const checkContradictions = (state: GameState): GameState => {
   const puzzle = active.puzzles[active.currentIndex];
   return puzzle === undefined
     ? state
-    : { ...state, check: { checked: true, contradictions: findContradictions(getVisibleBoard(state), puzzle.clues) } };
+    : {
+        ...state,
+        check: { checked: true, contradictions: findContradictions(getVisibleBoard(state), puzzle.clues) },
+        hint: undefined,
+      };
+};
+
+/** 手がかり。1回目は線だけを、同じ盤のままもう1回押すと、その線で決まるマスも示す */
+const askHint = (state: GameState): GameState => {
+  const active = getActiveSession(state);
+  const puzzle = active.puzzles[active.currentIndex];
+  if (puzzle === undefined || isCurrentFinished(active)) return state;
+  if (state.hint !== undefined) return state.hint.revealed ? state : { ...state, hint: { ...state.hint, revealed: true } };
+  const hint = findHint(getVisibleBoard(state), puzzle);
+  return hint === undefined ? state : { ...state, check: NOT_CHECKED, hint: { hint, revealed: false } };
 };
 
 const applyAction = (state: GameState, action: GameAction): GameState => {
@@ -379,6 +422,8 @@ const applyAction = (state: GameState, action: GameAction): GameState => {
       return openPuzzle(state, action.index);
     case 'contradictionsChecked':
       return checkContradictions(state);
+    case 'hintAsked':
+      return askHint(state);
     case 'guessed':
       return guess(state, action.yokaiId);
     case 'cursorMoved':
@@ -414,6 +459,37 @@ const decideInk = (before: GameState, after: GameState): Ink => {
   return lines.length === 0 ? before.ink : { id: before.ink.id + 1, lines };
 };
 
+const countMarks = (state: GameState, mark: Mark): number =>
+  getVisibleBoard(state).flat().filter((each) => each === mark).length;
+
+/** 置いた印の音。なぞっている間は、印が増えたときだけ鳴らす。消すときは鳴らさない */
+const listenMark = (before: GameState, action: GameAction, after: GameState): ReadonlyArray<SoundName> => {
+  const placed =
+    action.type === 'cellMarked'
+      ? getVisibleBoard(after)[action.row]?.[action.col]
+      : action.type === 'strokeStarted' || action.type === 'strokeMoved'
+        ? after.stroke?.writes
+        : undefined;
+  if (placed === undefined || placed === 'blank' || countMarks(after, placed) <= countMarks(before, placed)) return [];
+  return [placed === 'filled' ? 'brush' : 'cross'];
+};
+
+/** この操作で鳴らす音。どの音も、同じことが画面にも出る */
+const listenTo = (before: GameState, action: GameAction, after: GameState): ReadonlyArray<SoundName> => {
+  const [from, to] = [getActiveSession(before), getActiveSession(after)];
+  if (before.screen !== after.screen || from.currentIndex !== to.currentIndex) return ['scroll'];
+  if (!isActiveSolved(before) && isActiveSolved(after)) return ['finish'];
+  if (action.type === 'guessed') return before.session === after.session || after.lastGuess === undefined ? [] : [after.lastGuess];
+  const inked = before.ink.id !== after.ink.id;
+  const read = from.recopying === to.recopying && !to.recopying && getReadCount(to) > getReadCount(from);
+  return [...(inked ? (['ink'] as const) : listenMark(before, action, after)), ...(read ? (['riddle'] as const) : [])];
+};
+
+const decideCue = (before: GameState, action: GameAction, after: GameState): Cue => {
+  const sounds = listenTo(before, action, after);
+  return sounds.length === 0 ? before.cue : { id: before.cue.id + 1, sounds };
+};
+
 /** 護符の紋を写し終えていれば、その日付を足す */
 const collectCrest = (state: GameState): ReadonlyArray<string> => {
   const date = findTalismanDate(state.talisman.puzzles[0]?.id ?? '');
@@ -423,5 +499,6 @@ const collectCrest = (state: GameState): ReadonlyArray<string> => {
 export const reduceGame = (state: GameState, action: GameAction): GameState => {
   const next = applyAction(state, action);
   if (next === state) return state;
-  return { ...next, finishing: decideFinishing(state, next), ink: decideInk(state, next), crestDates: collectCrest(next) };
+  const settled = { ...next, finishing: decideFinishing(state, next), ink: decideInk(state, next), crestDates: collectCrest(next) };
+  return { ...settled, cue: decideCue(state, action, settled) };
 };
