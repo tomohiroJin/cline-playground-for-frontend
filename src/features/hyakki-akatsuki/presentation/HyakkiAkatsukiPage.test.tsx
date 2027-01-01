@@ -7,6 +7,9 @@ import { DAILY_KEY } from '../infrastructure/daily-storage';
 import { NIGHT_KEY } from '../infrastructure/night-storage';
 import { PLAY_LOG_KEY } from '../infrastructure/play-log-storage';
 import { RECORD_KEY } from '../infrastructure/record-storage';
+import { SOUND_KEY } from '../infrastructure/sound-storage';
+import { installFakeAudio } from '../audio-test-helpers';
+import type { FakeAudio } from '../audio-test-helpers';
 
 const positionOf = (selector: string): string | undefined => {
   const cell = document.querySelector(selector)?.closest<HTMLElement>('[data-x]');
@@ -725,6 +728,137 @@ describe('HyakkiAkatsukiPage（シードから作った盤面で遊ぶ）', () =
       openWith('?seed=20261225');
 
       expect(screen.queryByRole('region', { name: '判定用のログ' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('音', () => {
+    const held: { audio?: FakeAudio } = {};
+    const audio = (): FakeAudio => {
+      if (!held.audio) throw new Error('準備ができていない');
+      return held.audio;
+    };
+    beforeEach(() => {
+      held.audio = installFakeAudio();
+    });
+    afterEach(() => {
+      cleanup();
+      audio().restore();
+    });
+
+    const toggle = (): HTMLElement => screen.getByRole('switch', { name: '音' });
+    const setVisibility = (state: DocumentVisibilityState): void => {
+      jest.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+      fireEvent(document, new Event('visibilitychange'));
+    };
+
+    it('開いただけでは鳴らさず、最初の操作のあと、盤面に入ると刻の音が鳴る', () => {
+      openWith('?seed=20261225', { keepIntro: true });
+      expect(toggle()).toHaveTextContent('音 入');
+      expect(audio().openedCount()).toBe(0);
+
+      fireEvent.click(screen.getByRole('button', { name: '次へ' }));
+      expect(audio().openedCount()).toBe(1);
+      expect(audio().endlessCount()).toBe(0);
+      leaveIntro();
+
+      expect(audio().endlessCount()).toBeGreaterThan(0);
+    });
+
+    it('歩くたびに音が鳴り、切ると止まって、次に開いたときも切れている', () => {
+      openWith('?seed=20261225');
+      const before = audio().startedCount();
+      playSequence('↓');
+      expect(audio().startedCount()).toBeGreaterThan(before);
+
+      fireEvent.click(toggle());
+      expect(toggle()).toHaveAttribute('aria-checked', 'false');
+      expect(toggle()).toHaveTextContent('音 切');
+      expect(audio().states()).toEqual([]);
+      const whenOff = audio().startedCount();
+      playSequence('↓');
+      expect(audio().startedCount()).toBe(whenOff);
+
+      cleanup();
+      openWith('?seed=20261225', { keepIntro: true });
+      fireEvent.click(screen.getByRole('button', { name: '続きから' }));
+      expect(toggle()).toHaveTextContent('音 切');
+      expect(audio().openedCount()).toBe(1);
+
+      // 入れ直すと、その操作から鳴る
+      fireEvent.click(toggle());
+      expect(audio().states()).toEqual(['running']);
+      expect(audio().endlessCount()).toBeGreaterThan(0);
+    });
+
+    it('刻を生き延びると環境の音が止まり、次の刻でまた1つだけ鳴る', () => {
+      openWith('?seed=20261225');
+      playSequence('↓↓→↑・・→→↑↑・↑');
+      expect(screen.getByRole('button', { name: '子の刻へ' })).toBeInTheDocument();
+      expect(audio().endlessCount()).toBe(0);
+
+      goToRatHour();
+
+      expect(audio().endlessCount()).toBeGreaterThan(0);
+      fireEvent.click(screen.getByRole('button', { name: '別の盤面' }));
+      const onNextBoard = audio().endlessCount();
+      cleanup();
+      openWith('?seed=20261226');
+      expect(onNextBoard).toBe(audio().endlessCount());
+    });
+
+    it('見つかって夜が終わると環境の音が止まり、「この刻からもう一度」で戻る', () => {
+      openWith('');
+      const playing = audio().endlessCount();
+      playSequence('・・・');
+      expect(screen.getByTestId('caught-line')).toBeInTheDocument();
+      expect(audio().endlessCount()).toBe(0);
+
+      fireEvent.click(screen.getByRole('button', { name: 'この刻からもう一度' }));
+      expect(audio().endlessCount()).toBe(playing);
+    });
+
+    it('別のタブへ移ると止まり、戻ると鳴る。ページを離れると、何も残らない', () => {
+      openWith('?seed=20261225');
+      setVisibility('hidden');
+      expect(audio().states()).toEqual(['suspended']);
+      setVisibility('visible');
+      expect(audio().states()).toEqual(['running']);
+
+      cleanup();
+      expect(audio().states()).toEqual([]);
+      fireEvent.click(document.body);
+      expect(audio().openedCount()).toBe(1);
+    });
+
+    it('音ができる前の main で書かれた保存から、途中の夜を続けられる。音の入・切は、ほかの保存に触れない', () => {
+      // main のビルドで、番号 20261225 の亥の刻を生き延び、子の刻で1手打って、実際に書かれた値（ログは省いた）
+      const night =
+        '{"date":"2026-12-25","mode":"practice","seed":20261225,"playId":"mycm3lwj-1","seenBefore":[],"inputs":"ddruwwrruuwu>u","score":410}';
+      const saved: Readonly<Record<string, string>> = {
+        [NIGHT_KEY]: night,
+        'hyakki-akatsuki:v1:edokoro': '{"told":0}',
+        [RECORD_KEY]: '{"seen":["kasa","me","kitsune"],"highScore":0}',
+      };
+      Object.entries(saved).forEach(([key, value]) => localStorage.setItem(key, value));
+
+      openWith('?seed=20261225', { keepIntro: true });
+      fireEvent.click(toggle());
+      fireEvent.click(screen.getByRole('button', { name: '続きから' }));
+
+      expect(screen.getByTestId('score')).toHaveTextContent('410');
+      expect(screen.getByRole('status')).toHaveTextContent('残り 13 手');
+      expect(localStorage.getItem(SOUND_KEY)).toBe('{"on":false}');
+      Object.entries(saved).forEach(([key, value]) => expect(localStorage.getItem(key)).toBe(value));
+    });
+
+    it('音が使えない環境でも、最後まで遊べる', () => {
+      audio().restore();
+      held.audio = installFakeAudio({ canStart: false });
+      openWith('?seed=20261225');
+
+      playSequence('↓↓→↑・・→→↑↑・↑');
+
+      expect(screen.getByRole('button', { name: '子の刻へ' })).toBeInTheDocument();
     });
   });
 });

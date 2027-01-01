@@ -313,6 +313,29 @@
 - 四刻を通した最善点（画面の「今夜の最善点」）は、判定とは別の計算で、1夜あたりの調べる状態は平均 22万・最大 46万（前は平均 31万・最大 65万）。Jest の中で1夜あたり約0.2〜0.3秒（前は約0.46秒）。画面では、夜が終わって結果と「今夜の最善点を数えている…」を出したあと、60ミリ秒待ってから、**8ミリ秒ずつ小分けに**数える（`solveNightSteps`。区切りごとに画面へ制御を返すので、数えているあいだもボタンが効く。答えと調べる状態の数は、まとめて数えるときと同じ）。Chromium で測ると、小分けにする前は1度に 76 ミリ秒（CPU を4分の1に絞ると 547 ミリ秒）止まっていたのが、50ミリ秒を超える停止なし（CPU を4分の1に絞って最長 55〜60 ミリ秒）になった。数え終わるまでは、表示から約0.2秒（CPU を4分の1に絞ると約0.6秒、大行列の夜で約1.2秒）。
 - 探索の答えは、縮めた盤面の総当たり（`domain/solver.test.ts`）と一致することを確かめている。
 
+## 音
+
+音の素材は使わず、Web Audio で合成する。音だけで伝わる情報は無い（消したまま遊べる）。
+
+- 切り替えは、いちばん上の行の「音 入／音 切」。入から始まり（サイトのほかのゲームと同じ）、選んだら `hyakki-akatsuki:v1:sound` に `{ "on": false }` の形で残す。壊れた値は、選んでいないのと同じに扱う。
+- 最初に押すかキーを打つまで、音の準備をしない。別のタブへ移ると止まり、戻ると続きから鳴る。切ったとき・ページを離れたときは、`AudioContext` ごと閉じる。音が使えない環境では、何も鳴らさずに遊べる。
+- どの手で何を鳴らすかは `application/night-sound.ts`、音の作りは `infrastructure/night-synth.ts`、重ねる数と始め・止めは `infrastructure/sound-engine.ts`。
+- 環境の音は刻ごとに違い、同時には1つだけ。遊んでいないとき（刻を生き延びた・見つかった・夜明け）は止める。替えるときは、前の音が 0.4 秒で消える。
+- 場面の音は同時に3つまで。同じ音は 0.09 秒あける。いっぱいのとき、足音のような手ごとの音は省き、見つかった音などは古い音と入れ替える。
+- 書き出して測った値（`e2e/hyakki-akatsuki/sound-render.spec.ts`。1 を超えると割れる。耳で聞いた良し悪しは、ここでは分からない）:
+
+  | 場面の音 | 最大の振れ | 聞こえる長さ | | 環境の音 | 最大の振れ | 妖怪が隣にいるとき |
+  |---|---|---|---|---|---|---|
+  | 歩く | 0.10 | 0.07秒 | | 亥 | 0.040 | 0.053 |
+  | 待つ | 0.09 | 0.29秒 | | 子 | 0.042 | 0.052 |
+  | 新しい形／見覚え済み | 0.15／0.06 | 1.03秒／0.20秒 | | 丑 | 0.037 | 0.054 |
+  | 歌を構える／打つ | 0.08／0.11 | 0.43秒／0.79秒 | | 寅 | 0.039 | 0.053 |
+  | 襟の守り | 0.22 | 1.00秒 | | | | |
+  | 見つかる | 0.22 | 1.17秒 | | | | |
+  | 刻の替わり／夜明け | 0.22／0.12 | 1.95秒／2.85秒 | | | | |
+
+  同じ音を4つ（上限より1つ多く）同時に鳴らし、環境の音を足しても、最大は 0.86（見つかる音）。
+
 ## 判定用のログ
 
 面白さの判定（`design.md` 6章）のために、手番ごとの記録を localStorage の `hyakki-akatsuki:v1:play-log` に残す（直近30回ぶん）。
@@ -348,13 +371,17 @@
 | `application/night-save.ts` | 途中の夜を、打った手の列で残し、打ち直して戻す |
 | `application/edokoro.ts` | 絵所の場面をいつ出すか |
 | `application/record.ts` | 屏風と記録（覚えた形と最高点）の形、更新、保存値の検証 |
+| `application/night-sound.ts` | どの手で何の音を鳴らすか、妖怪の近さ、音の入・切の保存値の検証 |
 | `application/daily.ts` | 今夜の盤面の決まり（番号、大行列かどうか）と、日替わりの記録の形、更新、保存値の検証 |
 | `infrastructure/play-log-storage.ts` | プレイログの localStorage への読み書き |
 | `infrastructure/record-storage.ts` | 屏風と記録の localStorage への読み書き |
 | `infrastructure/edokoro-storage.ts` | 絵所の場面の印の localStorage への読み書き |
 | `infrastructure/night-storage.ts` | 途中の夜の localStorage への読み書き |
+| `infrastructure/sound-storage.ts` | 音の入・切の localStorage への読み書き |
+| `infrastructure/night-synth.ts` | 場面の音と環境の音の合成 |
+| `infrastructure/sound-engine.ts` | 音の出口（準備・停止・片付け、同時に鳴らす数） |
 | `infrastructure/daily-storage.ts` | 日替わりの記録の localStorage への読み書き |
-| `presentation/hooks/` | 状態の保持・キーボード入力・ログの保存、危険範囲を見る妖怪の選択、スワイプ |
+| `presentation/hooks/` | 状態の保持・キーボード入力・ログの保存、危険範囲を見る妖怪の選択、スワイプ、音の入・切（`use-night-sound.ts`）と進みに合わせた鳴らし方（`use-night-cues.ts`） |
 | `presentation/components/` | 一夜を遊ぶ画面、盤面、得点の理由の札、刻ごとの得点の表、物語の場面、屏風、暦の画面、開発用のログ表示 |
 | `presentation/story-art.ts` | 物語の絵と、代わりの文 |
 | `presentation/today.ts` | 端末の現地日付の読み取り |
@@ -363,6 +390,7 @@
 | `presentation/landmarks.ts` | 見た目だけの目印（大路・小路・格子戸）の位置 |
 | `presentation/HyakkiAkatsukiPage.tsx` | ページ（導入と亥の刻の場面を出し、今夜の盤面か稽古の盤面かを決めて四刻の盤面を作る。日替わりの記録を残す） |
 | `test-helpers.ts` | テスト用の道具（固定の盤面、入力列の変換、状態のハッシュ） |
+| `audio-test-helpers.ts` | テスト用の、数を数えるだけの AudioContext の代わり |
 
 ## E2E で使う属性
 
@@ -377,6 +405,7 @@
 - 文章: 見覚えの直後の図鑑文 `data-testid="zukan-note"` と `data-yokai`、見つかったときの一言 `data-testid="caught-line"` と `data-caught-by`、結末 `data-testid="ending"` と `data-ending="few|some|many"`
 - 屏風: `data-testid="byobu"`、扇は `data-fan="<妖怪>"` と `data-seen="true|false"`（今夜増えた扇は `data-added="true"`）、選んだ扇の文 `data-testid="fan-detail"`、絵所の場面のボタン `data-edokoro`、夜が終わった画面の小さな屏風 `data-testid="night-byobu"`、記録に残らないことの断り `data-testid="retry-note"`、覚えた数 `data-testid="seen-count"`、最高点 `data-testid="high-score"`
 
+- 音の切り替え: `role="switch"`、名前は「音」
 - 今夜の行: `data-testid="tonight"` に `data-date`（`2027-01-01` の形）、`data-scale`（`usual`／`grand`＝大行列）、`data-mode`（`tonight`／`practice`＝稽古の盤面）。今夜の記録: `data-testid="tonight-score"`
 - 暦の画面: `data-testid="koyomi"`、日のマスは `data-day`、百鬼夜行日なら `data-yagyo="true"`、今夜なら `data-today="true"`、その夜の得点 `data-testid="koyomi-score"`、次の百鬼夜行日 `data-testid="koyomi-next"`
 

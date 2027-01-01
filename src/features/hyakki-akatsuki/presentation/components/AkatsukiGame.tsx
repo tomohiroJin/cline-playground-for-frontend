@@ -7,6 +7,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import type { EdokoroRepository } from '../../application/edokoro';
+import { SILENCE } from '../../application/night-sound';
+import type { NightSound } from '../../application/night-sound';
 import { upsertPlayLog } from '../../application/play-log';
 import type { PlayLogRepository } from '../../application/play-log';
 import type { RecordRepository } from '../../application/record';
@@ -28,6 +30,7 @@ import { describeStreak } from '../gain-text';
 import { LOOK_AHEAD_GUIDES, describeApproach } from '../guide-text';
 import { useAkatsukiGame } from '../hooks/use-akatsuki-game';
 import type { NightKeeper } from '../hooks/use-akatsuki-game';
+import { useNightCues } from '../hooks/use-night-cues';
 import { usePreloadShapes } from '../hooks/use-preload-shapes';
 import { useYokaiFocus } from '../hooks/use-yokai-focus';
 import { SHAPE_ART } from '../story-art';
@@ -336,6 +339,8 @@ type AkatsukiGameProps = {
   readonly keeper?: NightKeeper;
   /** 盤の地の絵を読み込めた刻。読み込めていない刻は、絵の無い盤面で出す */
   readonly floors?: ReadonlySet<HourId>;
+  /** 音の出口。渡さなければ鳴らさない */
+  readonly sound?: NightSound;
 };
 
 const NO_FLOORS: ReadonlySet<HourId> = new Set();
@@ -427,6 +432,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   restored,
   keeper,
   floors = NO_FLOORS,
+  sound = SILENCE,
 }) => {
   const [view, setView] = useState<View>(BOARD_VIEW);
   const {
@@ -448,6 +454,7 @@ export const AkatsukiGame: React.FC<AkatsukiGameProps> = ({
   const focus = useYokaiFocus();
   const { game, hourIndex } = session;
   const board = boards[hourIndex];
+  useNightCues(sound, board, session, isSongArmed);
   const status = nightStatusOf(session);
   const isPlaying = status === 'playing';
   const isOver = status === 'survived' || status === 'caught';

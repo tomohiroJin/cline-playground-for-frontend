@@ -5,7 +5,7 @@ describe('manifest（百鬼うつし・暁）', () => {
     expect(manifest.font).toBe('Shippori+Mincho:wght@400;700');
   });
 
-  it('点滅も音も無い', () => {
-    expect(manifest.notice).toMatchObject({ hasAudio: false, hasFlashing: false });
+  it('音はあるが、点滅は無い', () => {
+    expect(manifest.notice).toMatchObject({ hasAudio: true, hasFlashing: false });
   });
 });
